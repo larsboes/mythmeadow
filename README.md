@@ -11,9 +11,9 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-Open <http://127.0.0.1:3010>, choose **Create room**, and open the invite link in a second tab. Each room holds up to four players. Everyone sees the same plot, and the server awards the crop to one player. A new tab can join an active room and see the current plot.
+Open <http://127.0.0.1:3010> and choose **Create farm**. Use **Copy invite** to join the same farm in a second tab. Click the golden crop in the isometric scene, or use the **Harvest** button. Each room holds up to four players. Everyone sees the same plot, and the server awards the crop to one player. A new tab can join an active room and see the current plot.
 
-The prototype uses HTML controls and keeps room state in memory. The next milestone is to connect the same harvest interaction to an isometric farm scene. To try the prototype across devices, serve it behind HTTPS with same-origin WebSocket upgrades and bind the Bun server to an address reachable by the proxy.
+The farm scene uses Canvas 2D and keeps room state in memory through Shallot’s multiplayer server. To try the prototype across devices, serve it behind HTTPS with same-origin WebSocket upgrades and bind the Bun server to an address reachable by the proxy.
 
 ## Verify
 

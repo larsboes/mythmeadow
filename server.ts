@@ -37,4 +37,5 @@ const server = serveRooms(farm, {
         });
     },
 });
-console.log(`Fablefurrow room server listening on port ${server.port}`);
+const host = values.host.includes(":") ? `[${values.host}]` : values.host;
+console.log(`Fablefurrow is running at http://${host}:${server.port}/`);

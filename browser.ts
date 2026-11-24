@@ -1,14 +1,17 @@
 import { createApp } from "@dylanebert/shallot/app";
 import { client } from "@dylanebert/shallot/multiplayer";
 import { farm, FarmSession } from "./farm";
+import { mountFarmScene } from "./scene";
 
 const status = document.querySelector<HTMLParagraphElement>("#status")!;
 const create = document.querySelector<HTMLButtonElement>("#create")!;
 const field = document.querySelector<HTMLElement>("#field")!;
-const invite = document.querySelector<HTMLInputElement>("#invite")!;
+const copy = document.querySelector<HTMLButtonElement>("#copy")!;
 const plot = document.querySelector<HTMLParagraphElement>("#plot")!;
 const inventory = document.querySelector<HTMLOutputElement>("#inventory")!;
 const harvest = document.querySelector<HTMLButtonElement>("#harvest")!;
+const canvas = document.querySelector<HTMLCanvasElement>("#farm-scene")!;
+const setScene = mountFarmScene(canvas, () => harvest.click());
 
 async function join(code: string, creator?: string) {
     create.disabled = true;
@@ -32,14 +35,22 @@ async function join(code: string, creator?: string) {
     });
     const url = new URL(location.href);
     url.search = new URLSearchParams({ room: code }).toString();
-    invite.value = url.href;
+    copy.onclick = async () => {
+        try {
+            await navigator.clipboard.writeText(url.href);
+            copy.textContent = "Copied";
+        } catch {
+            window.prompt("Copy this invite link", url.href);
+        }
+    };
     let previous = performance.now();
     let roomShown = false;
     const update = (now: number) => {
         if (failed) {
             app.dispose();
             field.hidden = true;
-            showError("The farm closed or refused the connection. You can create a new room.");
+            setScene("preview");
+            showError("The farm closed or refused the connection. You can create a new farm.");
             return;
         }
         app.world.step((now - previous) / 1000);
@@ -53,12 +64,14 @@ async function join(code: string, creator?: string) {
                 create.hidden = true;
                 field.hidden = false;
                 status.textContent = "You joined the farm.";
+                copy.textContent = "Copy invite";
             }
             const nextPlot = snapshot.harvested ? "The plot has been harvested." : "One crop is ready.";
             if (plot.textContent !== nextPlot) plot.textContent = nextPlot;
             const nextInventory = String(snapshot.crops);
             if (inventory.value !== nextInventory) inventory.value = nextInventory;
             harvest.disabled = snapshot.harvested;
+            setScene(snapshot.harvested ? "harvested" : "ready");
         }
         requestAnimationFrame(update);
     };
@@ -80,11 +93,11 @@ create.onclick = async () => {
         const { code, creator } = await response.json();
         await join(code, creator);
     } catch {
-        showError("Could not create a room. Please try again.");
+        showError("Could not create a farm. Please try again.");
     }
 };
 
 const code = new URL(location.href).searchParams.get("room");
 if (code) {
-    void join(code).catch(() => showError("Could not join that room. You can create a new one."));
+    void join(code).catch(() => showError("Could not join that room. You can create a new farm."));
 }
