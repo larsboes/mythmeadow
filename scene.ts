@@ -1,5 +1,7 @@
+import { creatureSprites, drawCreature } from "./creature-view";
+import { Channel, CROSSING, DRY_BED, FARM_CHANNEL, Form, IONA, OFFERING_STONE, distance, REED_BANK, SLUICE, Stage, TRACKS, type StoryState } from "./story";
 import type { PlayerPosition } from "./farm";
-import { BUSHES, COTTAGE, CROP_TILE, FARM_SIZE, isPath, isWater, TREES } from "./map";
+import { BUSHES, COTTAGE, CROP_TILE, FARM_SIZE, isPath, isWater, TREES, type Tile } from "./map";
 
 type Point = [number, number];
 type Draw = { depth: number; paint: () => void };
@@ -29,6 +31,9 @@ export function mountFarmScene(canvas: HTMLCanvasElement, harvest: () => void) {
     still.height = HEIGHT;
     const background = still.getContext("2d")!;
     const layers: Draw[] = [];
+    const sprites = creatureSprites();
+    let story: StoryState | undefined;
+    let marker: Tile | undefined;
     let view: FarmView = "preview";
     let hovered = false;
     let dirty = true;
@@ -208,8 +213,78 @@ export function mountFarmScene(canvas: HTMLCanvasElement, harvest: () => void) {
         }
     }
 
+    function storyScenery() {
+        const morning = story && story.stage >= Stage.Morning;
+        const clearing = story?.channel === Channel.Clearing;
+        const crossing = story?.stage === Stage.Complete && story.form === Form.Reedwake;
+        const watered = story?.stage === Stage.Complete && story.form === Form.Rainmantle;
+        if (morning && clearing) {
+            for (const [x, z] of [[7, 6], [7, 5], [7, 4]]) {
+                diamond(context, x, z, "#80bbad", 0.17);
+                const [px, py] = center([x, z]);
+                ellipse(context, px - 6, py + 2, 12, 1.5, "#daebcb");
+                ellipse(context, px + 8, py - 6, 8, 1.5, "#c6e4cd");
+            }
+        }
+        if (morning && !clearing) {
+            for (const [x, z] of [[4, 5], [5, 5]]) {
+                diamond(context, x, z, "#527994", 0.25);
+                const [px, py] = center([x, z]);
+                ellipse(context, px, py, 11, 2.4, "#90bdc2");
+            }
+            const [px, py] = center([4, 5]);
+            context.fillStyle = "#635239";
+            context.fillRect(px - 2, py - 20, 4, 20);
+            context.fillStyle = "#e9bd72";
+            context.fillRect(px - 12, py - 26, 24, 10);
+        }
+        if (crossing) {
+            for (const t of [REED_BANK, CROSSING]) {
+                diamond(context, t[0], t[1], "#9b8657", 0.10);
+                const [px, py] = center(t);
+                ellipse(context, px, py, 20, 3, "#cab377", -.35);
+            }
+        }
+        if (watered) {
+            diamond(context, DRY_BED[0], DRY_BED[1], "#568887", 0.16);
+            const [px, py] = center(DRY_BED);
+            for (const offset of [-11, 0, 11]) ellipse(context, px + offset, py, 4, 7, "#abd17d", .3);
+        }
+        const [gx, gy] = center(SLUICE);
+        ellipse(context, gx, gy, 19, 8, "#5e7561");
+        context.fillStyle = "#584e40";
+        context.fillRect(gx - 14, gy - 24, 5, 24);
+        context.fillRect(gx + 9, gy - 24, 5, 24);
+        context.fillStyle = "#987653";
+        context.fillRect(gx - 15, gy - 23, 30, 5);
+        const [sx, sy] = center(OFFERING_STONE);
+        ellipse(context, sx, sy, 18, 10, "#627c71");
+        ellipse(context, sx - 2, sy - 4, 15, 7, "#a3b6a1");
+        if (story?.stage === Stage.Waiting) ellipse(context, sx - 1, sy - 10, 6, 6, "#efb660");
+        if (story && (story.stage === Stage.Tracks || (morning && clearing))) {
+            const [tx, ty] = center(story.stage === Stage.Tracks ? TRACKS : REED_BANK);
+            for (const [dx, dy] of [[-16, -8], [0, 0], [13, 8]]) {
+                ellipse(context, tx + dx, ty + dy, 4, 2.5, "#466f69", .45);
+            }
+        }
+    }
+
+    function center(tile: Tile): Point {
+        return project(tile[0] + .5, tile[1] + .5);
+    }
+
+    function paintIona() {
+        const [x, y] = center(IONA);
+        ellipse(context, x, y, 14, 6, "#344c4260");
+        ellipse(context, x, y - 12, 11, 13, "#81566e");
+        ellipse(context, x, y - 25, 8, 9, "#d4a573");
+        ellipse(context, x, y - 32, 12, 5, "#dac396");
+        ellipse(context, x + 2, y - 35, 7, 6, "#e8d1aa");
+        ellipse(context, x - 5, y - 15, 5, 3, "#e2bd71", -.4);
+    }
+
     function draw(now: number) {
-        if (dirty || (view !== "harvested" && !motion.matches)) {
+        if (dirty || ((view !== "harvested" || story) && !motion.matches)) {
             const drawables = layers.slice();
             let moving = false;
             for (const [slot, track] of avatars) {
@@ -220,8 +295,42 @@ export function mountFarmScene(canvas: HTMLCanvasElement, harvest: () => void) {
             if (view !== "harvested") {
                 drawables.push({ depth: CROP_TILE[0] + CROP_TILE[1] + 1, paint: () => paintCrop(now) });
             }
+            if (story) {
+                drawables.push({ depth: IONA[0] + IONA[1] + 1, paint: paintIona });
+                if (story.stage >= Stage.Offering) {
+                    const skittish = story.stage < Stage.Sluice && Array.from(avatars.values()).some(
+                        (track) => distance(track.x, track.z, OFFERING_STONE) <= 1,
+                    );
+                    const home = story.stage < Stage.Sluice ? (skittish ? SLUICE : OFFERING_STONE) :
+                        story.stage < Stage.Dusk ? SLUICE :
+                        story.form === Form.Reedwake ? REED_BANK :
+                        story.stage === Stage.Complete ? DRY_BED : FARM_CHANNEL;
+                    const [cx, cy] = center(home);
+                    const bob = motion.matches ? 0 : Math.sin(now / 430) * 2.2;
+                    const form = story.form;
+                    const influence = story.experience;
+                    drawables.push({ depth: home[0] + home[1] + 1, paint: () => {
+                        ellipse(context, cx + 10, cy + 2, 16, 5, "#35524f65");
+                        drawCreature(context, sprites, form, cx + 10, cy, bob);
+                        if (form === Form.Rillkin && influence) {
+                            if (influence & 1) ellipse(context, cx + 4, cy - 45 - bob, 3, 8, "#a4b96a", -.35);
+                            if (influence & 2) ellipse(context, cx + 15, cy - 44 - bob, 4, 7, "#b3dfdf", .35);
+                        }
+                    } });
+                }
+            }
             context.drawImage(still, 0, 0);
+            if (story) storyScenery();
             drawables.sort((a, b) => a.depth - b.depth).forEach(({ paint }) => paint());
+            if (story?.stage === Stage.Dusk) {
+                context.fillStyle = "#29395532";
+                context.fillRect(0, 0, WIDTH, HEIGHT);
+            }
+            if (marker && (marker[0] !== CROP_TILE[0] || marker[1] !== CROP_TILE[1])) {
+                const [mx, my] = center(marker);
+                ellipse(context, mx, my - 65, 7, 7, "#fff2b9");
+                ellipse(context, mx, my - 65, 3, 3, "#a97140");
+            }
             dirty = moving;
         }
         requestAnimationFrame(draw);
@@ -245,8 +354,17 @@ export function mountFarmScene(canvas: HTMLCanvasElement, harvest: () => void) {
         if (view === "ready" && canReachCrop && onCrop(event)) harvest();
     });
     requestAnimationFrame(draw);
-    return (next: FarmView, players: PlayerPosition[] = [], localSlot?: number, inReach = false) => {
-        if (view !== next || ownSlot !== localSlot || canReachCrop !== inReach) {
+    return (
+        next: FarmView, players: PlayerPosition[] = [], localSlot?: number,
+        inReach = false, nextStory?: StoryState, nextMarker?: Tile,
+    ) => {
+        if (
+            view !== next || ownSlot !== localSlot || canReachCrop !== inReach || marker !== nextMarker ||
+            story?.stage !== nextStory?.stage || story?.channel !== nextStory?.channel ||
+            story?.form !== nextStory?.form || story?.experience !== nextStory?.experience
+        ) {
+            story = nextStory;
+            marker = nextMarker;
             view = next;
             ownSlot = localSlot;
             canReachCrop = inReach;

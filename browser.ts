@@ -3,6 +3,7 @@ import { client } from "@dylanebert/shallot/multiplayer";
 import { farm, FarmSession } from "./farm";
 import type { Tile } from "./map";
 import { mountFarmScene } from "./scene";
+import { journalEntries, storyBeat, storyChoices, type StoryChoice } from "./story";
 
 const status = document.querySelector<HTMLParagraphElement>("#status")!;
 const create = document.querySelector<HTMLButtonElement>("#create")!;
@@ -13,6 +14,36 @@ const inventory = document.querySelector<HTMLOutputElement>("#inventory")!;
 const harvest = document.querySelector<HTMLButtonElement>("#harvest")!;
 const canvas = document.querySelector<HTMLCanvasElement>("#farm-scene")!;
 const setScene = mountFarmScene(canvas, () => harvest.click());
+
+const chapter = document.querySelector<HTMLElement>("#chapter")!;
+const speaker = document.querySelector<HTMLElement>("#speaker")!;
+const dialogue = document.querySelector<HTMLElement>("#dialogue")!;
+const objective = document.querySelector<HTMLElement>("#objective")!;
+const storyActions = document.querySelector<HTMLElement>("#story-actions")!;
+const journal = document.querySelector<HTMLElement>("#journal")!;
+const entries = document.querySelector<HTMLUListElement>("#journal-entries")!;
+
+function text(element: HTMLElement, value: string) {
+    if (element.textContent !== value) element.textContent = value;
+}
+
+function renderChoices(choices: StoryChoice[], send: (id: number) => void) {
+    const ids = choices.map(({ id }) => id).join(",");
+    if (storyActions.dataset.actions !== ids) {
+        storyActions.dataset.actions = ids;
+        storyActions.replaceChildren(...choices.map(({ id, label }) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = label;
+            button.onclick = () => send(id);
+            return button;
+        }));
+    }
+    choices.forEach(({ enabled }, index) => {
+        const button = storyActions.children[index] as HTMLButtonElement;
+        button.disabled = !enabled;
+    });
+}
 
 let movePlayer: ((dx: number, dz: number) => void) | undefined;
 let lastMove = -Infinity;
@@ -54,6 +85,7 @@ async function join(code: string, creator?: string) {
         movePlayer = undefined;
         app?.dispose();
         field.hidden = true;
+        chapter.hidden = true;
         setScene("preview");
         showError(message);
     }
@@ -111,6 +143,9 @@ async function join(code: string, creator?: string) {
                 clearTimeout(timeout);
                 create.hidden = true;
                 field.hidden = false;
+                chapter.hidden = false;
+                delete storyActions.dataset.actions;
+                delete entries.dataset.count;
                 status.textContent = "Walk with WASD or the arrow keys.";
                 lastMove = -Infinity;
                 movePlayer = (dx, dz) => joined.world.resource(FarmSession).client?.move(dx, dz);
@@ -122,8 +157,25 @@ async function join(code: string, creator?: string) {
             const nextInventory = String(snapshot.crops);
             if (inventory.value !== nextInventory) inventory.value = nextInventory;
             harvest.disabled = snapshot.harvested || !snapshot.canReachCrop;
+            const beat = storyBeat(snapshot.story, snapshot.crops > 0, snapshot.harvested);
+            text(speaker, beat.speaker);
+            text(dialogue, beat.line);
+            text(objective, beat.objective);
+            const own = snapshot.players.find((player) => player.slot === snapshot.ownSlot);
+            if (own) renderChoices(storyChoices(snapshot.story, own.x, own.z, snapshot.crops),
+                (id) => joined.world.resource(FarmSession).client?.storyAction(id));
+            const log = journalEntries(snapshot.story);
+            journal.hidden = log.length === 0;
+            if (entries.dataset.count !== String(log.length)) {
+                entries.dataset.count = String(log.length);
+                entries.replaceChildren(...log.map((entry) => {
+                    const row = document.createElement("li");
+                    row.textContent = entry;
+                    return row;
+                }));
+            }
             setScene(snapshot.harvested ? "harvested" : "ready",
-                snapshot.players, snapshot.ownSlot, snapshot.canReachCrop);
+                snapshot.players, snapshot.ownSlot, snapshot.canReachCrop, snapshot.story, beat.marker);
         }
         requestAnimationFrame(update);
     };

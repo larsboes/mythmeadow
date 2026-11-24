@@ -1,6 +1,6 @@
 # Fablefurrow
 
-Fablefurrow is a browser co-op game about tending a shared farm, befriending creatures, and shaping what happens in the valley. The current prototype tests the first shared interaction.
+Fablefurrow is a browser co-op game about tending a shared farm, befriending creatures, and shaping what happens in the valley. The current prototype includes the first playable chapter, The Waking Valley.
 
 ## Run locally
 
@@ -14,6 +14,17 @@ bun run dev
 Open <http://127.0.0.1:3010> and choose **Create farm**. Use **Copy invite** to join the same farm in a second tab. Walk with **WASD** or the **arrow keys**. Your avatar is marked **You**. Walk beside the golden crop, then click it or use **Harvest**. Each room holds up to four players. Everyone sees the other players and the same plot, and the server awards the crop to one player. A new tab can join an active room and see the current plot.
 
 The farm scene uses Canvas 2D and keeps room state in memory through Shallot’s multiplayer server. To try the prototype across devices, serve it behind HTTPS with same-origin WebSocket upgrades and bind the Bun server to an address reachable by the proxy.
+
+## Play the first chapter
+
+1. Talk to Iona near the cottage and follow the marked tracks.
+2. Harvest the golden crop, take it to the flat stone, and step away with your friends to earn the rillkin's trust.
+3. At the sluice, propose and confirm a channel. Return to the cottage to rest, then see the changed farm the next morning.
+4. Practice with your companion at the reed bank or the farm channel. Choose an available evolution and use its ability to open a crossing or water the dry bed.
+
+The farmhouse and companion belong to the whole room. Use a new room to try a different branch. The valley journal records what your group chose. Iona's lines respond to the shared game state using authored dialogue.
+
+The three original low-poly creature models are in [art/creatures](art/creatures). The game projects the same meshes into the isometric Canvas view. To regenerate the GLB assets, run `bun scripts/export-creatures.ts`.
 
 ## Develop with live reload
 
