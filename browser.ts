@@ -1,4 +1,4 @@
-import { createApp } from "@dylanebert/shallot/app";
+import { createApp, type App } from "@dylanebert/shallot/app";
 import { client } from "@dylanebert/shallot/multiplayer";
 import { farm, FarmSession } from "./farm";
 import { mountFarmScene } from "./scene";
@@ -21,18 +21,42 @@ async function join(code: string, creator?: string) {
     endpoint.searchParams.set("intent", "join");
     endpoint.searchParams.set("code", code);
     if (creator) endpoint.searchParams.set("creator", creator);
-    let failed = false;
-    const app = await createApp({
+    let app: App | undefined;
+    let stopped = false;
+    const timeout = window.setTimeout(() => {
+        stop("The farm took too long to join. Please try again.");
+    }, 8000);
+
+    function stop(message: string) {
+        if (stopped) return;
+        stopped = true;
+        clearTimeout(timeout);
+        app?.dispose();
+        field.hidden = true;
+        setScene("preview");
+        showError(message);
+    }
+
+    const joined = await createApp({
         defaults: false,
         plugins: [
             client(farm, {
                 url: endpoint.href,
                 onError() {
-                    failed = true;
+                    stop("The farm closed or refused the connection. You can create a new farm.");
                 },
             }),
         ],
+    }).catch((error: unknown) => {
+        console.error(error);
+        stop("Could not connect to the farm. Please try again.");
     });
+    if (!joined) return;
+    if (stopped) {
+        joined.dispose();
+        return;
+    }
+    app = joined;
     const url = new URL(location.href);
     url.search = new URLSearchParams({ room: code }).toString();
     copy.onclick = async () => {
@@ -43,24 +67,27 @@ async function join(code: string, creator?: string) {
             window.prompt("Copy this invite link", url.href);
         }
     };
-    let previous = performance.now();
+    let previous: number | undefined;
     let roomShown = false;
     const update = (now: number) => {
-        if (failed) {
-            app.dispose();
-            field.hidden = true;
-            setScene("preview");
-            showError("The farm closed or refused the connection. You can create a new farm.");
+        if (stopped) return;
+        let snapshot;
+        try {
+            // The first frame's timestamp can precede the code that registered it.
+            joined.world.step(previous === undefined ? 0 : (now - previous) / 1000);
+            previous = now;
+            const session = joined.world.resource(FarmSession).client;
+            session?.update();
+            snapshot = session?.snapshot();
+        } catch (error) {
+            console.error(error);
+            stop("The farm stopped updating. Please try again.");
             return;
         }
-        app.world.step((now - previous) / 1000);
-        previous = now;
-        const session = app.world.resource(FarmSession).client;
-        session?.update();
-        const snapshot = session?.snapshot();
         if (snapshot) {
             if (!roomShown) {
                 roomShown = true;
+                clearTimeout(timeout);
                 create.hidden = true;
                 field.hidden = false;
                 status.textContent = "You joined the farm.";
@@ -75,7 +102,7 @@ async function join(code: string, creator?: string) {
         }
         requestAnimationFrame(update);
     };
-    harvest.onclick = () => app.world.resource(FarmSession).client?.harvest();
+    harvest.onclick = () => joined.world.resource(FarmSession).client?.harvest();
     requestAnimationFrame(update);
 }
 
