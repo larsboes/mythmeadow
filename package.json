@@ -1,0 +1,23 @@
+{
+    "name": "fablefurrow",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "packageManager": "bun@1.4.5",
+    "engines": {
+        "bun": ">=1.4.5"
+    },
+    "scripts": {
+        "dev": "bun server.ts",
+        "test": "bun test",
+        "typecheck": "tsc --project tsconfig.json"
+    },
+    "dependencies": {
+        "@dylanebert/shallot": "github:larsboes/shallot#24f52e6f21dceb9f8e67245c402d72f9cbdbc8d2",
+        "vite": "8.3.8"
+    },
+    "devDependencies": {
+        "@types/bun": "1.4.5",
+        "typescript": "7.0.2"
+    }
+}
