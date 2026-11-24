@@ -9,6 +9,7 @@
     },
     "scripts": {
         "dev": "bun server.ts",
+        "dev:watch": "bun watch.ts",
         "test": "bun test",
         "typecheck": "tsc --project tsconfig.json"
     },
