@@ -1,7 +1,8 @@
 import { parseArgs } from "node:util";
 import { serveRooms } from "@dylanebert/shallot/multiplayer/bun";
 import { build } from "vite";
-import { farm } from "./farm";
+import { farm, withIonaDialogue } from "./farm";
+import { geminiIonaWriter } from "./gemini";
 
 const { values } = parseArgs({
     options: {
@@ -22,7 +23,10 @@ if (!("output" in bundle)) throw new Error("Expected one browser build.");
 const files = new Map(
     bundle.output.map((file) => [`/${file.fileName}`, file]),
 );
-const server = serveRooms(farm, {
+const key = process.env.FABLEFURROW_GEMINI_API_KEY;
+const model = process.env.FABLEFURROW_GEMINI_MODEL;
+const game = key && model ? withIonaDialogue(geminiIonaWriter(key, model)) : farm;
+const server = serveRooms(game, {
     hostname: values.host,
     port,
     fetch(request) {

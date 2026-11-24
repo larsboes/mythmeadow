@@ -1,10 +1,11 @@
-import { component, u32 } from "@dylanebert/shallot/ecs";
+import { component, text, u32 } from "@dylanebert/shallot/ecs";
 import {
     type Game,
     IntentSender,
     Replicate,
     ReplicationReceiver,
 } from "@dylanebert/shallot/multiplayer";
+import { cleanIonaLine, IONA_LINE_BYTES, ionaMemory, type IonaWriter } from "./iona";
 import { isNearCrop, isWalkable, SPAWN_TILES } from "./map";
 import {
     Channel, CROSSING, distance, Form, IONA, OFFERING_STONE, SLUICE, Stage,
@@ -13,11 +14,12 @@ import {
 
 const Plot = component("FarmPlot", { harvested: u32 });
 const Story = component("ValleyStory", { stage: u32, channel: u32, form: u32, experience: u32, proposal: u32 });
+const IonaAside = component("IonaAside", { stage: u32, line: text(IONA_LINE_BYTES) });
 const Avatar = component("FarmAvatar", { slot: u32, x: u32, z: u32 });
 const Inventory = component("FarmInventory", { crops: u32 });
 const MoveClock = component("FarmMoveClock", { nextTick: u32 });
 const slots = SPAWN_TILES.map((_, slot) => slot);
-const schema = [Plot, Avatar, Inventory, Story];
+const schema = [Plot, Avatar, Inventory, Story, IonaAside];
 const Action = { Harvest: 0, Move: 1 } as const;
 const MOVE_INTERVAL = 9;
 
@@ -29,6 +31,7 @@ type FarmSnapshot = {
     canReachCrop: boolean;
     players: PlayerPosition[];
     story: StoryState;
+    ionaAside?: string;
 };
 
 type FarmClient = {
@@ -67,7 +70,7 @@ export const farm: Game = {
     rules(world, seat) {
         const slot = world.get(seat, Avatar)!.slot;
         return [
-            new Map([[seat, [Plot, Story]]]),
+            new Map([[seat, [Plot, Story, IonaAside]]]),
             ...slots.map((owner) => new Map([[seat, owner === slot ? [Avatar, Inventory] : [Avatar]]])),
         ];
     },
@@ -182,15 +185,44 @@ export const farm: Game = {
                 const [seat] = world.query([Inventory, Avatar]);
                 if (plot === undefined || seat === undefined) return;
                 const own = world.get(seat, Avatar)!;
+                const story = world.get(plot, Story)!;
+                const aside = world.get(plot, IonaAside);
                 return {
                     harvested: world.get(plot, Plot)!.harvested !== 0,
                     crops: world.get(seat, Inventory)!.crops,
                     ownSlot: own.slot,
                     canReachCrop: isNearCrop(own.x, own.z),
-                    story: world.get(plot, Story)!,
+                    story,
+                    ionaAside: aside?.stage === story.stage ? aside.line : undefined,
                     players: Array.from(world.query([Avatar]), (eid) => world.get(eid, Avatar)!),
                 };
             },
         };
     },
 };
+
+const DialogueAttempt = { create: () => ({ stage: -1 }) };
+
+export function withIonaDialogue(write: IonaWriter): Game {
+    return {
+        ...farm,
+        onSend(world) {
+            const [plot] = world.query([Plot, Story]);
+            if (plot === undefined) return;
+            const story = world.get(plot, Story)!;
+            const attempted = world.resource(DialogueAttempt);
+            if (attempted.stage === story.stage) return;
+            attempted.stage = story.stage;
+            const memory = ionaMemory(story);
+            if (!memory) return;
+
+            const expectedStage = story.stage;
+            const signal = AbortSignal.any([world.signal, AbortSignal.timeout(4500)]);
+            void Promise.resolve().then(() => write(memory, signal)).then((value) => {
+                if (signal.aborted || world.get(plot, Story)?.stage !== expectedStage) return;
+                const line = cleanIonaLine(value);
+                if (line) world.add(plot, IonaAside, { stage: expectedStage, line });
+            }).catch(() => {});
+        },
+    };
+}

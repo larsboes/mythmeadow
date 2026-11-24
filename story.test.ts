@@ -1,14 +1,25 @@
 import { expect, test } from "bun:test";
-import { createApp } from "@dylanebert/shallot/app";
+import { createApp, type App } from "@dylanebert/shallot/app";
 import { Time } from "@dylanebert/shallot/ecs";
 import { local } from "@dylanebert/shallot/multiplayer";
-import { farm, FarmSession } from "./farm";
+import { farm, FarmSession, withIonaDialogue } from "./farm";
+import type { IonaMemory } from "./iona";
 import { Channel, Form, journalEntries, Stage, StoryAction } from "./story";
 
 for (const wetland of [true, false]) {
     const route = wetland ? "clearing and Reedwake" : "farm and Rainmantle";
     test(`The Waking Valley plays through the ${route} branch`, async () => {
-        const host = await local(farm, {
+        const requests: IonaMemory[] = [];
+        let finishEvolution: ((line: string) => void) | undefined;
+        const dawnLine = "I can hear the reeds moving again.";
+        const closingLine = "That crossing will be here when we come back.";
+        const game = wetland ? withIonaDialogue(async (memory) => {
+            requests.push(memory);
+            if (requests.length === 1) return dawnLine;
+            if (requests.length === 2) return new Promise((resolve) => { finishEvolution = resolve; });
+            return closingLine;
+        }) : farm;
+        const host = await local(game, {
             rooms: true,
             seed: 129,
             faults: { minDelay: 0, maxDelay: 0, loss: 0, duplication: 0 },
@@ -18,11 +29,13 @@ for (const wetland of [true, false]) {
         const secondSeat = await host.join(room.code);
         const first = await createApp({ defaults: false, plugins: [firstSeat.plugin] });
         const second = await createApp({ defaults: false, plugins: [secondSeat.plugin] });
+        let late: App | undefined;
+        const apps = [first, second];
         try {
             const step = () => {
                 for (let i = 0; i < 20; i++) {
                     host.pump(Time.FIXED_DT);
-                    for (const app of [first, second]) {
+                    for (const app of apps) {
                         app.world.step(Time.FIXED_DT);
                         app.world.resource(FarmSession).client?.update();
                     }
@@ -73,17 +86,44 @@ for (const wetland of [true, false]) {
 
             move(-1, 0, 5);
             action(StoryAction.Rest, Stage.Morning);
+            await Bun.sleep(0);
+            step();
+            expect(snapshot().ionaAside).toBe(wetland ? dawnLine : undefined);
+            expect(observer.snapshot()!.ionaAside).toBe(snapshot().ionaAside);
+            if (wetland) {
+                expect(requests).toHaveLength(1);
+                expect(requests[0]!.facts).toContain("The group sent water into the clearing.");
+            }
             move(1, 0, wetland ? 4 : 2);
             action(StoryAction.SeeMorning, Stage.Bond);
             action(wetland ? StoryAction.Reedwake : StoryAction.Rainmantle, Stage.Bond);
             action(wetland ? StoryAction.ScoutReeds : StoryAction.TendBeds, Stage.Bond);
             action(wetland ? StoryAction.Reedwake : StoryAction.Rainmantle, Stage.Evolved);
             expect(snapshot().story.form).toBe(wetland ? Form.Reedwake : Form.Rainmantle);
+            await Bun.sleep(0);
+            expect(snapshot().ionaAside).toBeUndefined();
+            if (wetland) expect(finishEvolution).toBeDefined();
             if (!wetland) move(0, 1);
             action(StoryAction.UseGift, Stage.Complete);
             expect(journalEntries(snapshot().story)).toHaveLength(4);
-            if (wetland) move(1, 0, 2);
+            if (wetland) {
+                await Bun.sleep(0);
+                step();
+                expect(requests).toHaveLength(3);
+                expect(snapshot().ionaAside).toBe(closingLine);
+                finishEvolution!("An old remark arriving after the chapter ended.");
+                await Bun.sleep(0);
+                step();
+                expect(observer.snapshot()!.ionaAside).toBe(closingLine);
+                const lateSeat = await host.join(room.code);
+                late = await createApp({ defaults: false, plugins: [lateSeat.plugin] });
+                apps.push(late);
+                step();
+                expect(late.world.resource(FarmSession).client?.snapshot()?.ionaAside).toBe(closingLine);
+                move(1, 0, 2);
+            }
         } finally {
+            late?.dispose();
             first.dispose();
             second.dispose();
             host.dispose();

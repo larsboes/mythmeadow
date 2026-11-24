@@ -26,6 +26,10 @@ The farmhouse and companion belong to the whole room. Use a new room to try a di
 
 The three original low-poly creature models are in [art/creatures](art/creatures). The game projects the same meshes into the isometric Canvas view. To regenerate the GLB assets, run `bun scripts/export-creatures.ts`.
 
+## Optional AI dialogue
+
+The chapter works with authored dialogue by default. To add a generated aside from Iona at dawn, evolution, and the chapter ending, set `FABLEFURROW_GEMINI_API_KEY` and `FABLEFURROW_GEMINI_MODEL` in the server environment and restart Bun. Use a [Gemini model ID](https://ai.google.dev/gemini-api/docs/models) available to your key that supports structured output. The room sends the current scene and established journal facts to Gemini. Those asides are shared with everyone in the room, including late joiners to the current scene. Choices, abilities, journal facts, and progress come from the game rules. The authored scene is displayed immediately and remains available if a request fails or arrives after the players have moved on.
+
 ## Develop with live reload
 
 Run `bun run dev:watch` and open the Vite URL printed in the terminal, normally <http://127.0.0.1:5173>. Browser edits trigger a page reload. Bun watches the room server and its imports. A server restart clears its in-memory rooms.

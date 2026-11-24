@@ -25,6 +25,7 @@
             .story { background: #e7dec2; padding: 15px 22px; border-top: 1px solid #d4c9ac; }
             .story p { margin: 0 0 .35rem; }
             #objective { font-weight: 650; }
+            #iona-aside { color: #4a5541; border-left: 3px solid #9a8363; padding-left: .65rem; }
             #story-actions { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .65rem; }
             #journal { margin-top: .75rem; }
             #journal summary { cursor: pointer; }
@@ -55,6 +56,9 @@
                 </div>
                 <section id="chapter" class="story" aria-label="The Waking Valley" hidden>
                     <p><strong id="speaker"></strong> <span id="dialogue"></span></p>
+                    <p id="iona-aside" aria-live="polite" hidden>
+                        <strong>Iona</strong> <span id="iona-line"></span>
+                    </p>
                     <p id="objective" role="status"></p>
                     <div id="story-actions"></div>
                     <details id="journal" hidden>

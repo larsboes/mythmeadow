@@ -18,6 +18,8 @@ const setScene = mountFarmScene(canvas, () => harvest.click());
 const chapter = document.querySelector<HTMLElement>("#chapter")!;
 const speaker = document.querySelector<HTMLElement>("#speaker")!;
 const dialogue = document.querySelector<HTMLElement>("#dialogue")!;
+const ionaAside = document.querySelector<HTMLElement>("#iona-aside")!;
+const ionaLine = document.querySelector<HTMLElement>("#iona-line")!;
 const objective = document.querySelector<HTMLElement>("#objective")!;
 const storyActions = document.querySelector<HTMLElement>("#story-actions")!;
 const journal = document.querySelector<HTMLElement>("#journal")!;
@@ -160,6 +162,8 @@ async function join(code: string, creator?: string) {
             const beat = storyBeat(snapshot.story, snapshot.crops > 0, snapshot.harvested);
             text(speaker, beat.speaker);
             text(dialogue, beat.line);
+            ionaAside.hidden = !snapshot.ionaAside;
+            text(ionaLine, snapshot.ionaAside ?? "");
             text(objective, beat.objective);
             const own = snapshot.players.find((player) => player.slot === snapshot.ownSlot);
             if (own) renderChoices(storyChoices(snapshot.story, own.x, own.z, snapshot.crops),
