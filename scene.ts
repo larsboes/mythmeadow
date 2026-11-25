@@ -1,11 +1,13 @@
-import { characters, paintCharacter } from "./characters";
-import { creatureSprites, drawCreature } from "./creature-view";
+import { characters, paintCharacter, type Wardrobe } from "./characters";
+import { creatureSprites, drawCreature, wildSprite } from "./creature-view";
 import { Channel, CROSSING, DRY_BED, FARM_CHANNEL, Form, IONA, OFFERING_STONE, distance, REED_BANK, SLUICE, Stage, TRACKS, type StoryState } from "./story";
 import type { PlayerPosition } from "./farm";
+import { species } from "./progression";
 import {
-    BUSHES, COTTAGE, CROP_TILE, FARM_GATE, FARM_SIZE, isPath, isTrailBridge,
-    isTrailPath, isTrailWater, isWater, TRAIL_CROSSING, TRAIL_GATE, TRAIL_LANDMARKS,
-    TRAIL_SIZE, TRAIL_TREES, TREES, type Tile, Zone,
+    BUSHES, COTTAGE, CROP_TILE, FARM_GATE, FARM_SIZE, isPath, isReachBridge, isReachPath,
+    isReachWater, isTrailBridge, isTrailPath, isTrailWater, isWater, REACH_ENTRY, REACH_SIZE,
+    REACH_TREES, regionLandmarks, TRAIL_CROSSING, TRAIL_GATE, TRAIL_SIZE, TRAIL_TREES,
+    TREES, type Tile, WILLOW_EXIT, Zone,
 } from "./map";
 
 type Point = [number, number];
@@ -23,6 +25,8 @@ type AvatarTrack = {
     z: number;
     startedAt: number;
     appearance: number;
+    style: Wardrobe;
+    activeCompanion: number;
 };
 
 export function mountFarmScene(canvas: HTMLCanvasElement, harvest: () => void) {
@@ -39,6 +43,7 @@ export function mountFarmScene(canvas: HTMLCanvasElement, harvest: () => void) {
     let discovered = 0;
 
     function project(x: number, z: number, height = 0): Point {
+        if (zone === Zone.LanternReach) return [520 + (x - z) * 26, 97 + (x + z) * 13 - height];
         if (zone === Zone.Willowbank) return [520 + (x - z) * 33, 107 + (x + z) * 16 - height];
         return [520 + (x - z) * 45, 120 + (x + z) * 23 - height];
     }
@@ -167,26 +172,29 @@ export function mountFarmScene(canvas: HTMLCanvasElement, harvest: () => void) {
 
     const [cropX, cropY] = project(CROP_TILE[0] + 0.5, CROP_TILE[1] + 0.5);
     function paintTrail() {
+        const reach = zone === Zone.LanternReach;
+        const size = reach ? REACH_SIZE : TRAIL_SIZE;
         const sky = background.createLinearGradient(0, 0, 0, HEIGHT);
-        sky.addColorStop(0, "#d3dfcc");
-        sky.addColorStop(1, "#869f87");
+        sky.addColorStop(0, reach ? "#f4deb0" : "#d3dfcc");
+        sky.addColorStop(1, reach ? "#a4ad91" : "#869f87");
         background.fillStyle = sky;
         background.fillRect(0, 0, WIDTH, HEIGHT);
         ellipse(background, 530, 481, 364, 104, "#465f4f50");
-        const left = project(0, TRAIL_SIZE), front = project(TRAIL_SIZE, TRAIL_SIZE);
-        const right = project(TRAIL_SIZE, 0);
+        const left = project(0, size), front = project(size, size);
+        const right = project(size, 0);
         const lowered = ([x, y]: Point): Point => [x, y + 27];
         shape(background, [left, front, lowered(front), lowered(left)], "#76614d");
         shape(background, [front, right, lowered(right), lowered(front)], "#5f5744");
-        const grasses = ["#779867", "#81a474", "#809c6b", "#8ca980"];
-        for (let z = 0; z < TRAIL_SIZE; z++) {
-            for (let x = 0; x < TRAIL_SIZE; x++) {
+        const grasses = reach ? ["#9ba568", "#a7aa73", "#939e67", "#a4a674"] :
+            ["#779867", "#81a474", "#809c6b", "#8ca980"];
+        for (let z = 0; z < size; z++) {
+            for (let x = 0; x < size; x++) {
                 const swatch = (x * 17 + z * 23) % grasses.length;
-                const bridge = isTrailBridge(x, z) && x >= 7;
-                const water = isTrailWater(x, z) && !bridge;
-                const path = isTrailPath(x, z);
+                const bridge = reach ? isReachBridge(x, z) : isTrailBridge(x, z) && x >= 7;
+                const water = (reach ? isReachWater(x, z) : isTrailWater(x, z)) && !bridge;
+                const path = reach ? isReachPath(x, z) : isTrailPath(x, z);
                 diamond(background, x, z, bridge ? "#ad8d61" : water ? "#679da2" :
-                    path ? "#b9b18d" : grasses[swatch]!);
+                    path ? (reach ? "#cfb689" : "#b9b18d") : grasses[swatch]!);
                 const [px, py] = center([x, z]);
                 if (bridge) {
                     ellipse(background, px - 8, py + 2, 12, 1.4, "#e1bd88", .36);
@@ -199,14 +207,26 @@ export function mountFarmScene(canvas: HTMLCanvasElement, harvest: () => void) {
                 }
             }
         }
-        for (const [x, z, size] of TRAIL_TREES) tree(x, z, size);
-        for (const [index, landmark] of TRAIL_LANDMARKS.entries()) {
+        for (const [x, z, height] of reach ? REACH_TREES : TRAIL_TREES) tree(x, z, height);
+        if (reach) {
+            for (const tile of [[6, 5], [8, 7], [10, 10], [12, 10], [13, 11]] as Tile[]) {
+                const [x, y] = center(tile);
+                place(tile[0] + .5, tile[1] + .5, () => {
+                    context.fillStyle = "#6c523a";
+                    context.fillRect(x - 2, y - 20, 4, 19);
+                    ellipse(context, x, y - 22, 7, 7, "#c38b55");
+                    ellipse(context, x, y - 23, 4, 5, "#f6d490");
+                });
+            }
+        }
+        for (const [index, landmark] of regionLandmarks.entries()) {
+            if (landmark.zone !== zone) continue;
             const [x, z] = landmark.tile;
             const [px, py] = center(landmark.tile);
             place(x + .5, z + .5, () => {
                 ellipse(context, px, py, 19, 8, "#4b665c7a");
                 shape(context, [[px - 14, py], [px - 10, py - 25], [px + 3, py - 31],
-                    [px + 12, py - 17], [px + 13, py]], ["#8fa9a0", "#a7aaa1", "#9aa596"][index]!);
+                    [px + 12, py - 17], [px + 13, py]], ["#8fa9a0", "#a7aaa1", "#9aa596", "#b79c79", "#9a9388"][index]!);
                 context.fillStyle = "#597066";
                 context.fillRect(px - 4, py - 17, 11, 2);
                 context.fillRect(px - 2, py - 11, 8, 2);
@@ -227,11 +247,15 @@ export function mountFarmScene(canvas: HTMLCanvasElement, harvest: () => void) {
         ];
     }
 
-    function paintAvatar(slot: number, appearance: number, x: number, z: number) {
+    function paintAvatar(slot: number, track: AvatarTrack, x: number, z: number) {
         const [tileX, py] = project(x + 0.5, z + 0.5);
         const px = tileX + (slot - 1.5) * 7;
-        paintCharacter(context, appearance, px, py, zone === Zone.Farm ? 1 : .82);
-        const label = slot === ownSlot ? "You" : characters[appearance]?.name ?? "Friend";
+        if (track.activeCompanion) {
+            const follower = wildSprite(track.activeCompanion - 1);
+            context.drawImage(sprites[follower]!, px + 3, py - 30, 34, 34);
+        }
+        paintCharacter(context, track.appearance, px, py, zone === Zone.Farm ? 1 : .82, track.style);
+        const label = slot === ownSlot ? "You" : characters[track.appearance]?.name ?? "Friend";
         const half = 12 + label.length * 2.7;
         context.fillStyle = slot === ownSlot ? "#264331" : "#344744";
         context.beginPath();
@@ -354,8 +378,17 @@ export function mountFarmScene(canvas: HTMLCanvasElement, harvest: () => void) {
             let moving = false;
             for (const [slot, track] of avatars) {
                 const [x, z] = avatarPosition(track, now);
-                drawables.push({ depth: x + z + 1, paint: () => paintAvatar(slot, track.appearance, x, z) });
+                drawables.push({ depth: x + z + 1, paint: () => paintAvatar(slot, track, x, z) });
                 moving ||= x !== track.x || z !== track.z;
+            }
+            for (const [index, creature] of species.entries()) {
+                if (creature.zone !== zone) continue;
+                const [cx, cy] = center(creature.tile);
+                const bob = motion.matches ? 0 : Math.sin(now / 490 + index) * 2.5;
+                drawables.push({ depth: creature.tile[0] + creature.tile[1] + 1, paint: () => {
+                    ellipse(context, cx, cy + 3, 18, 7, "#405d485e");
+                    drawCreature(context, sprites, wildSprite(index), cx, cy, bob);
+                } });
             }
             if (zone === Zone.Farm && view !== "harvested") {
                 drawables.push({ depth: CROP_TILE[0] + CROP_TILE[1] + 1, paint: () => paintCrop(now) });
@@ -388,10 +421,13 @@ export function mountFarmScene(canvas: HTMLCanvasElement, harvest: () => void) {
             if (zone === Zone.Farm) {
                 if (story) storyScenery();
                 sign(FARM_GATE, "Willowbank ↓");
-            } else {
+            } else if (zone === Zone.Willowbank) {
                 sign(TRAIL_GATE, "↑ Farm");
+                sign(WILLOW_EXIT, "Lantern Reach ↓");
                 if (story?.stage === Stage.Complete && story.form === Form.Reedwake)
                     sign(TRAIL_CROSSING, "Reed path →");
+            } else {
+                sign(REACH_ENTRY, "↑ Willowbank");
             }
             drawables.sort((a, b) => a.depth - b.depth).forEach(({ paint }) => paint());
             if (zone === Zone.Farm && story?.stage === Stage.Dusk) {
@@ -465,18 +501,23 @@ export function mountFarmScene(canvas: HTMLCanvasElement, harvest: () => void) {
                 dirty = true;
             }
         }
-        for (const { slot, x, z, appearance } of visiblePlayers) {
+        for (const { slot, x, z, appearance, coat, hair, skin, headwear, activeCompanion } of visiblePlayers) {
             const track = avatars.get(slot);
+            const style = { coat, hair, skin, headwear };
             if (track?.x === x && track.z === z) {
-                if (track.appearance !== appearance) {
+                const previous = track.style;
+                if (track.appearance !== appearance || track.activeCompanion !== activeCompanion || previous.coat !== coat || previous.hair !== hair ||
+                    previous.skin !== skin || previous.headwear !== headwear) {
                     track.appearance = appearance;
+                    track.activeCompanion = activeCompanion;
+                    track.style = style;
                     dirty = true;
                 }
                 continue;
             }
             const now = performance.now();
             const [fromX, fromZ] = track ? avatarPosition(track, now) : [x, z];
-            avatars.set(slot, { fromX, fromZ, x, z, appearance, startedAt: now });
+            avatars.set(slot, { fromX, fromZ, x, z, appearance, style, activeCompanion, startedAt: now });
             dirty = true;
         }
     };

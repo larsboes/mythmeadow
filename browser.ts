@@ -1,9 +1,11 @@
 import { createApp, type App } from "@dylanebert/shallot/app";
 import { client } from "@dylanebert/shallot/multiplayer";
-import { characters, paintCharacter } from "./characters";
+import { characters, defaultWardrobe, paintCharacter, wardrobe, type Wardrobe } from "./characters";
 import { farm, FarmSession } from "./farm";
-import { TRAIL_LANDMARKS, trailLandmarkNear, Zone, type Tile } from "./map";
+import { landmarkNear, regionLandmarks, Zone, type Tile } from "./map";
 import { mountFarmScene } from "./scene";
+import { wildNear } from "./progression";
+import { mountTraining } from "./training-view";
 import { journalEntries, storyBeat, storyChoices, type StoryChoice } from "./story";
 
 const status = document.querySelector<HTMLParagraphElement>("#status")!;
@@ -33,7 +35,31 @@ const storyActions = document.querySelector<HTMLElement>("#story-actions")!;
 const journal = document.querySelector<HTMLElement>("#journal")!;
 const entries = document.querySelector<HTMLUListElement>("#journal-entries")!;
 
+const renderTraining = mountTraining(document.querySelector<HTMLElement>("#companions")!);
+const lookPreview = document.querySelector<HTMLCanvasElement>("#look-preview")!;
+const previewContext = lookPreview.getContext("2d")!;
+
 let selectedLook = 0;
+const style: Wardrobe = { ...defaultWardrobe };
+function updateLook() {
+    previewContext.clearRect(0, 0, lookPreview.width, lookPreview.height);
+    paintCharacter(previewContext, selectedLook, 50, 71, 1.6, style);
+}
+for (const field of ["coat", "hair", "skin", "headwear"] as const) {
+    const control = document.querySelector<HTMLSelectElement>(`#style-${field}`)!;
+    const list = wardrobe[field];
+    control.replaceChildren(...list.map((entry, index) => {
+        const option = document.createElement("option");
+        option.textContent = typeof entry === "string" ? entry : entry.name;
+        option.value = String(index);
+        return option;
+    }));
+    control.onchange = () => {
+        style[field] = Number(control.value);
+        updateLook();
+    };
+}
+updateLook();
 const lookButtons = characters.map((character, id) => {
     const button = document.createElement("button");
     button.type = "button";
@@ -51,6 +77,7 @@ const lookButtons = characters.map((character, id) => {
     button.append(portrait, name, role);
     button.onclick = () => {
         selectedLook = id;
+        updateLook();
         lookButtons.forEach((option, index) => option.setAttribute("aria-pressed", String(index === id)));
     };
     return button;
@@ -103,7 +130,7 @@ window.addEventListener("keydown", (event) => {
     movePlayer(...direction);
 });
 
-async function join(code: string, appearance: number, creator?: string) {
+async function join(code: string, appearance: number, clothing: Wardrobe, creator?: string) {
     create.disabled = true;
     status.textContent = "Joining the farm…";
     const endpoint = new URL("/game", location.origin);
@@ -126,6 +153,7 @@ async function join(code: string, appearance: number, creator?: string) {
         field.hidden = true;
         chapter.hidden = true;
         setScene("preview");
+        renderTraining();
         showError(message);
     }
 
@@ -174,7 +202,7 @@ async function join(code: string, appearance: number, creator?: string) {
             snapshot = session?.snapshot();
             if (snapshot && !snapshot.selected && !appearanceSent) {
                 appearanceSent = true;
-                session?.chooseAppearance(appearance);
+                session?.chooseAppearance(appearance, clothing);
             }
         } catch (error) {
             console.error(error);
@@ -196,24 +224,29 @@ async function join(code: string, appearance: number, creator?: string) {
                 movePlayer = (dx, dz) => joined.world.resource(FarmSession).client?.move(dx, dz);
                 copy.textContent = "Copy invite";
             }
-            const onTrail = snapshot.zone === Zone.Willowbank;
+            const onTrail = snapshot.zone !== Zone.Farm;
+            const inReach = snapshot.zone === Zone.LanternReach;
+            const area = inReach ? "Lantern Reach" : onTrail ? "Willowbank Trail" : "Home Farm";
             const own = snapshot.players.find((player) => player.slot === snapshot.ownSlot);
-            const landmark = onTrail && own ? trailLandmarkNear(own.x, own.z, snapshot.discovered) : -1;
-            const markers = TRAIL_LANDMARKS.filter((_, index) => !(snapshot.discovered & (1 << index)));
-            const nextPlot = onTrail ? "Follow the marked trail. Walk north past the Farm sign to return." :
+            const landmark = onTrail && own ? landmarkNear(snapshot.zone, own.x, own.z, snapshot.discovered) : -1;
+            const wild = own ? wildNear(snapshot.zone, own.x, own.z) : -1;
+            const markers = regionLandmarks.filter((entry, index) =>
+                entry.zone === snapshot.zone && !(snapshot.discovered & (1 << index)));
+            const nextPlot = inReach ? "Follow the lanterns to the shrine. North leads back to Willowbank." :
+                onTrail ? "Follow the south path to Lantern Reach, or head north to Home Farm." :
                 "Follow the south path to Willowbank Trail.";
-            text(placeName, onTrail ? "Willowbank Trail" : "Home Farm");
+            text(placeName, area);
             text(plot, nextPlot);
             explore.hidden = landmark === -1;
-            if (landmark >= 0) text(explore, `Inspect ${TRAIL_LANDMARKS[landmark]!.name}`);
+            if (landmark >= 0) text(explore, `Inspect ${regionLandmarks[landmark]!.name}`);
             const nextInventory = String(snapshot.crops);
             if (inventory.value !== nextInventory) inventory.value = nextInventory;
             cropCount.hidden = onTrail;
             harvest.hidden = onTrail;
             harvest.disabled = snapshot.harvested || !snapshot.canReachCrop;
             const beat = onTrail ? {
-                speaker: "Willowbank Trail",
-                line: markers.length ? "The trail forks through old waterworks and down to the ferry rope." :
+                speaker: area,
+                line: markers.length ? (inReach ? "Old lanterns link a hillside cairn to the shrine across the creek." : "The trail forks through old waterworks and down to the ferry rope.") :
                     "You've recorded every landmark on this stretch of the trail.",
                 objective: markers.length ? "Look for the trail's old markers." : "Return to Home Farm when you're ready.",
                 marker: markers[0]?.tile,
@@ -227,7 +260,7 @@ async function join(code: string, appearance: number, creator?: string) {
                 (id) => joined.world.resource(FarmSession).client?.storyAction(id));
             const log = [
                 ...journalEntries(snapshot.story),
-                ...TRAIL_LANDMARKS.flatMap(({ name, detail }, index) =>
+                ...regionLandmarks.flatMap(({ name, detail }, index) =>
                     snapshot.discovered & (1 << index) ? [`${name}. ${detail}`] : []),
             ];
             journal.hidden = log.length === 0;
@@ -239,6 +272,8 @@ async function join(code: string, appearance: number, creator?: string) {
                     return row;
                 }));
             }
+            renderTraining(snapshot.training, wild,
+                (action, target) => joined.world.resource(FarmSession).client?.train(action, target));
             setScene(snapshot.harvested ? "harvested" : "ready",
                 snapshot.players, snapshot.ownSlot, snapshot.canReachCrop, snapshot.story, beat.marker,
                 snapshot.zone, snapshot.discovered);
@@ -262,14 +297,15 @@ create.onclick = async () => {
     create.disabled = true;
     picker.inert = true;
     const appearance = selectedLook;
+    const clothing = { ...style };
     try {
         if (invitedRoom) {
-            await join(invitedRoom, appearance);
+            await join(invitedRoom, appearance, clothing);
         } else {
             const response = await fetch("/rooms", { method: "POST" });
             if (!response.ok) throw new Error("Could not reserve a room.");
             const { code, creator } = await response.json();
-            await join(code, appearance, creator);
+            await join(code, appearance, clothing, creator);
         }
     } catch {
         showError(invitedRoom ? "Could not join that farm. Please try again." :

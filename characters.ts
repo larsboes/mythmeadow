@@ -9,8 +9,44 @@ export function isCharacter(value: number | undefined): value is number {
     return value !== undefined && Number.isInteger(value) && value >= 0 && value < characters.length;
 }
 
-export function paintCharacter(ctx: CanvasRenderingContext2D, appearance: number, x: number, y: number, scale = 1) {
+export const wardrobe = {
+    coat: [
+        { name: "Preset", color: "" }, { name: "Rust", color: "#af5e47" },
+        { name: "Lake", color: "#388087" }, { name: "Moss", color: "#667d46" },
+        { name: "Plum", color: "#8d557a" },
+    ],
+    hair: [
+        { name: "Preset", color: "" }, { name: "Ink", color: "#24242d" },
+        { name: "Copper", color: "#a65a3b" }, { name: "Honey", color: "#cda66b" },
+        { name: "Silver", color: "#b7aea2" },
+    ],
+    skin: [
+        { name: "Preset", color: "" }, { name: "Ivory", color: "#f0cda9" },
+        { name: "Amber", color: "#c78d69" }, { name: "Umber", color: "#956148" },
+        { name: "Deep", color: "#683e32" },
+    ],
+    headwear: ["Preset", "Field hat", "Bandana", "Braids", "Cap", "None"],
+} as const;
+export type Wardrobe = { coat: number; hair: number; skin: number; headwear: number };
+export const defaultWardrobe = { coat: 0, hair: 0, skin: 0, headwear: 0 };
+
+function option(value: number | undefined, length: number) {
+    return value !== undefined && Number.isInteger(value) && value >= 0 && value < length;
+}
+
+export function isWardrobe(coat?: number, hair?: number, skin?: number, headwear?: number) {
+    return option(coat, wardrobe.coat.length) && option(hair, wardrobe.hair.length) &&
+        option(skin, wardrobe.skin.length) && option(headwear, wardrobe.headwear.length);
+}
+
+export function paintCharacter(ctx: CanvasRenderingContext2D, appearance: number, x: number, y: number, scale = 1,
+    style: Wardrobe = defaultWardrobe,
+) {
     const look = characters[appearance] ?? characters[0];
+    const coat = wardrobe.coat[style.coat]?.color || look.coat;
+    const hair = wardrobe.hair[style.hair]?.color || look.hair;
+    const skin = wardrobe.skin[style.skin]?.color || look.skin;
+    const headwear = [look.headwear, "hat", "band", "braids", "cap", "none"][style.headwear];
     const oval = (offsetX: number, offsetY: number, radiusX: number, radiusY: number, fill: string) => {
         ctx.beginPath();
         ctx.ellipse(x + offsetX * scale, y + offsetY * scale, radiusX * scale, radiusY * scale, 0, 0, 2 * Math.PI);
@@ -20,12 +56,12 @@ export function paintCharacter(ctx: CanvasRenderingContext2D, appearance: number
     oval(0, 1, 12, 4, "#253a3360");
     oval(-4, 0, 4, 3, "#373332");
     oval(4, 0, 4, 3, "#373332");
-    oval(0, -12, 10, 11, look.coat);
+    oval(0, -12, 10, 11, coat);
     oval(-6, -14, 3, 6, look.accent);
-    oval(0, -26, 9, 9, look.hair);
-    oval(1, -24, 7, 7, look.skin);
+    oval(0, -26, 9, 9, hair);
+    oval(1, -24, 7, 7, skin);
     oval(5, -24, 1.2, 1.2, "#332628");
-    switch (look.headwear) {
+    switch (headwear) {
         case "hat":
             oval(0, -31, 12, 3, look.accent);
             oval(-1, -34, 7, 5, look.accent);
@@ -35,7 +71,7 @@ export function paintCharacter(ctx: CanvasRenderingContext2D, appearance: number
             oval(-7, -28, 3, 1.8, look.accent);
             break;
         case "braids":
-            oval(-7, -22, 3, 7, look.hair);
+            oval(-7, -22, 3, 7, hair);
             oval(-7, -17, 2.3, 2, look.accent);
             break;
         case "cap":

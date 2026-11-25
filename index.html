@@ -30,6 +30,18 @@
             .look[aria-pressed="true"] { background: #d2bf91; color: #23382d; border-color: #f3cd80; box-shadow: 0 0 0 2px #e0b372; }
             .look canvas { width: 76px; max-width: 100%; border-radius: 7px; background: #a9bd9b; }
             .look small { font-weight: 500; }
+            .wardrobe { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.1rem; margin-top: 12px; }
+            .wardrobe canvas { width: 88px; border-radius: 8px; background: #a9bd9b; }
+            .wardrobe label { display: grid; gap: .18rem; color: #efe4c8; font-size: .9rem; }
+            .wardrobe select { background: #28473a; color: #fcf2d5; font: inherit; padding: .35rem; border: 1px solid #6c8c73; border-radius: 6px; }
+            #companions { padding: 10px 22px 13px; border-top: 1px solid #c7c5a7; background: #dae3c9; }
+            #companions p { margin: .35rem 0; }
+            .training-roster, .training-party, .training-actions { display: flex; flex-wrap: wrap; gap: .45rem .75rem; align-items: center; }
+            .training-party { font-weight: 650; }
+            .training-profile { display: grid; gap: 2px; justify-items: center; background: #ece7cc;
+                border-radius: 8px; padding: .3rem .55rem .5rem; }
+            .training-profile canvas { width: 64px; background: transparent; }
+            .training-profile progress { max-width: 95px; accent-color: #5b8c68; }
             #invite-home { color: #f0dc9b; display: inline-block; margin-top: .6rem; }
             @media (max-width: 540px) { .looks { grid-template-columns: repeat(2,minmax(0,1fr)); } }
             .story { background: #e7dec2; padding: 15px 22px; border-top: 1px solid #d4c9ac; }
@@ -55,6 +67,13 @@
             <section id="picker" aria-labelledby="picker-title">
                 <h2 id="picker-title">Choose your character</h2>
                 <div class="looks" id="looks" role="group" aria-labelledby="picker-title"></div>
+                <div class="wardrobe">
+                    <canvas id="look-preview" width="100" height="86" aria-label="Your customized character"></canvas>
+                    <label>Coat <select id="style-coat"></select></label>
+                    <label>Hair <select id="style-hair"></select></label>
+                    <label>Skin tone <select id="style-skin"></select></label>
+                    <label>Headwear <select id="style-headwear"></select></label>
+                </div>
                 <a id="invite-home" href="/" hidden>Create a separate farm</a>
             </section>
             <section class="farm" aria-label="Farm">
@@ -82,6 +101,7 @@
                         <ul id="journal-entries"></ul>
                     </details>
                 </section>
+                <section id="companions" aria-label="Creature companions" hidden></section>
                 <canvas id="farm-scene" width="1040" height="660" role="img"
                     aria-label="Isometric farm with an orchard, cottage, creek, and crop beds">An isometric farm.</canvas>
             </section>

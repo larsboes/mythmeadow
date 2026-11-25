@@ -11,13 +11,15 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-Open <http://127.0.0.1:3010>, pick a character, and choose **Create farm**. Use **Copy invite** to join the same farm in a second tab. Walk with **WASD** or the **arrow keys**. Your avatar is marked **You**. Walk beside the golden crop, then click it or use **Harvest**. Each room holds up to four players. Everyone sees the other players and the same plot, and the server awards the crop to one player. A new tab can join an active room and see the current plot.
+Open <http://127.0.0.1:3010>, pick a character, customize their coat, hair, skin tone, and headwear, then choose **Create farm**. Use **Copy invite** to join the same farm in a second tab. Walk with **WASD** or the **arrow keys**. Your avatar is marked **You**. Walk beside the golden crop, then click it or use **Harvest**. Each room holds up to four players. Everyone sees the other players and the same plot, and the server awards the crop to one player. A new tab can join an active room and see the current plot.
 
 The farm scene uses Canvas 2D and keeps room state in memory through Shallot’s multiplayer server. To try the prototype across devices, serve it behind HTTPS with same-origin WebSocket upgrades and bind the Bun server to an address reachable by the proxy.
 
-## Explore Willowbank Trail
+## Explore the valley
 
-Follow the south path past the **Willowbank** sign to leave the farm. Willowbank Trail has three landmarks your group can inspect. Discoveries go into the shared valley journal. Walk north past the **Farm** sign to return. The Reedwake chapter ending opens a second connection through the reed crossing.
+Walk south past the **Willowbank** sign to leave the farm. Follow Willowbank Trail south again to reach **Lantern Reach**, a larger area with lantern cairns and a shrine across a creek. Five landmarks across the two routes can be inspected for the shared journal. Follow the north signs back home. The Reedwake chapter ending opens a shortcut across the farm creek to Willowbank.
+
+Approach **Mosskip**, **Glowmoth**, or **Cindernewt** to meet a wild creature. Befriend a first companion, then win practice matches to earn XP and earn the trust of other creatures. Use **Brace** before a lunge to absorb the hit and strengthen the next strike. At level 2 each companion learns a signature move. Levels cap at 5 in this slice. Each player has their own roster and every creature has its own XP for the life of that room.
 
 ## Play the first chapter
 
@@ -28,7 +30,7 @@ Follow the south path past the **Willowbank** sign to leave the farm. Willowbank
 
 The farmhouse and companion belong to the whole room. Use a new room to try a different branch. The valley journal records what your group chose. Iona's lines respond to the shared game state using authored dialogue.
 
-The three original low-poly creature models are in [art/creatures](art/creatures). The game projects the same meshes into the isometric Canvas view. To regenerate the GLB assets, run `bun scripts/export-creatures.ts`.
+The original low-poly creature models are in [art/creatures](art/creatures). The game projects the same meshes into the isometric Canvas view. To regenerate the GLB assets, run `bun scripts/export-creatures.ts`.
 
 ## Optional AI dialogue
 

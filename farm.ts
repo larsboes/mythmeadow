@@ -5,12 +5,13 @@ import {
     Replicate,
     ReplicationReceiver,
 } from "@dylanebert/shallot/multiplayer";
-import { isCharacter } from "./characters";
+import { defaultWardrobe, isCharacter, isWardrobe, type Wardrobe } from "./characters";
 import { cleanIonaLine, IONA_LINE_BYTES, ionaMemory, type IonaWriter } from "./iona";
 import {
-    FARM_GATE, isNearCrop, isTrailWalkable, isWalkable, SPAWN_TILES, TRAIL_CROSSING,
-    TRAIL_GATE, trailLandmarkNear, Zone,
+    FARM_GATE, isNearCrop, isReachWalkable, isTrailWalkable, isWalkable, landmarkNear,
+    REACH_ENTRY, SPAWN_TILES, TRAIL_CROSSING, TRAIL_GATE, WILLOW_EXIT, Zone,
 } from "./map";
+import { applyTraining, Result, species, TrainingAction, trainingDefaults, wildNear, type Training } from "./progression";
 import {
     Channel, CROSSING, distance, Form, IONA, OFFERING_STONE, SLUICE, Stage,
     StoryAction, storyChoices, type StoryState,
@@ -19,16 +20,21 @@ import {
 const Plot = component("FarmPlot", { harvested: u32 });
 const Story = component("ValleyStory", { stage: u32, channel: u32, form: u32, experience: u32, proposal: u32 });
 const IonaAside = component("IonaAside", { stage: u32, line: text(IONA_LINE_BYTES) });
-const Avatar = component("FarmAvatar", { slot: u32, x: u32, z: u32, zone: u32, appearance: u32 });
+const Avatar = component("FarmAvatar", { slot: u32, x: u32, z: u32, zone: u32, appearance: u32, coat: u32, hair: u32, skin: u32, headwear: u32, activeCompanion: u32 });
 const Trail = component("WillowbankTrail", { discovered: u32 });
 const Inventory = component("FarmInventory", { crops: u32, selected: u32 });
+const CreatureTraining = component("CreatureTraining", {
+    owned: u32, earned: u32, partner: u32, mossXp: u32, glowXp: u32, cinderXp: u32,
+    opponent: u32, result: u32, stamina: u32, rivalStamina: u32, turn: u32, focus: u32,
+    signatureUsed: u32, lastDamage: u32, lastReply: u32, rewardXp: u32,
+});
 const MoveClock = component("FarmMoveClock", { nextTick: u32 });
 const slots = SPAWN_TILES.map((_, slot) => slot);
-const schema = [Plot, Avatar, Inventory, Story, IonaAside, Trail];
+const schema = [Plot, Avatar, Inventory, Story, IonaAside, Trail, CreatureTraining];
 const Action = { Harvest: 0, Move: 1, Explore: 15, Appearance: 16 } as const;
 const MOVE_INTERVAL = 9;
 
-export type PlayerPosition = { slot: number; x: number; z: number; zone: number; appearance: number };
+export type PlayerPosition = { slot: number; x: number; z: number; zone: number; appearance: number; activeCompanion: number } & Wardrobe;
 type FarmSnapshot = {
     harvested: boolean;
     crops: number;
@@ -40,13 +46,15 @@ type FarmSnapshot = {
     players: PlayerPosition[];
     story: StoryState;
     ionaAside?: string;
+    training: Training;
 };
 
 type FarmClient = {
     update(): void;
     move(dx: number, dz: number): void;
     harvest(): void;
-    chooseAppearance(appearance: number): void;
+    chooseAppearance(appearance: number, style?: Wardrobe): void;
+    train(action: number, target?: number): void;
     explore(): void;
     storyAction(id: number): void;
     snapshot(): FarmSnapshot | undefined;
@@ -76,19 +84,26 @@ export const farm: Game = {
         world.add(seat, Avatar, { slot, x, z, appearance: slot });
         world.add(seat, MoveClock);
         world.add(seat, Inventory);
+        world.add(seat, CreatureTraining, trainingDefaults);
         world.add(seat, Replicate, { rule: slot + 1 });
     },
     rules(world, seat) {
         const slot = world.get(seat, Avatar)!.slot;
         return [
             new Map([[seat, [Plot, Story, IonaAside, Trail]]]),
-            ...slots.map((owner) => new Map([[seat, owner === slot ? [Avatar, Inventory] : [Avatar]]])),
+            ...slots.map((owner) => new Map([[seat, owner === slot ? [Avatar, Inventory, CreatureTraining] : [Avatar]]])),
         ];
     },
     validateIntent(_world, _seat, record) {
         if (record.kind !== "operation" || record.text !== undefined) return false;
         const [action, dx, dz] = record.values;
-        if (action === Action.Appearance) return record.values.length === 2 && isCharacter(dx);
+        if (action === Action.Appearance) {
+            const [, appearance, coat, hair, skin, headwear] = record.values;
+            return record.values.length === 6 && isCharacter(appearance) && isWardrobe(coat, hair, skin, headwear);
+        }
+        if (action === TrainingAction.Switch) return record.values.length === 2 &&
+            Number.isInteger(dx) && dx! >= 0 && dx! < species.length;
+        if (Object.values(TrainingAction).some((id) => id === action)) return record.values.length === 1;
         if (action === Action.Harvest || action === Action.Explore || Object.values(StoryAction).some((id) => id === action))
             return record.values.length === 1;
         return action === Action.Move && record.values.length === 3 &&
@@ -114,15 +129,31 @@ export const farm: Game = {
             const state = world.storage(Story);
             if (action === Action.Appearance) {
                 if (!inventory.selected) {
-                    world.storage(Avatar).appearance.set(seat, dx!);
+                    const [, appearance, coat, hair, skin, headwear] = operation.values;
+                    const avatar = world.storage(Avatar);
+                    avatar.appearance.set(seat, appearance!);
+                    avatar.coat.set(seat, coat!);
+                    avatar.hair.set(seat, hair!);
+                    avatar.skin.set(seat, skin!);
+                    avatar.headwear.set(seat, headwear!);
                     world.storage(Inventory).selected.set(seat, 1);
                 }
                 continue;
             }
+            const training = world.get(seat, CreatureTraining)!;
+            if (Object.values(TrainingAction).some((id) => id === action)) {
+                const next = applyTraining(training, action!, wildNear(zone, x, z), dx);
+                if (next) {
+                    world.add(seat, CreatureTraining, next);
+                    if (next.owned && (!training.owned || next.partner !== training.partner))
+                        world.storage(Avatar).activeCompanion.set(seat, next.partner + 1);
+                }
+                continue;
+            }
+            if (training.result === Result.Active) continue;
             if (action === Action.Explore) {
-                if (zone !== Zone.Willowbank) continue;
                 const discovered = world.get(plot, Trail)!.discovered;
-                const found = trailLandmarkNear(x, z, discovered);
+                const found = landmarkNear(zone, x, z, discovered);
                 if (found >= 0) world.storage(Trail).discovered.set(plot, discovered | (1 << found));
                 continue;
             }
@@ -139,6 +170,12 @@ export const farm: Game = {
                 } else if (zone === Zone.Willowbank && at(TRAIL_GATE) && dz === -1) {
                     [nextX, nextZ] = FARM_GATE;
                     nextZone = Zone.Farm;
+                } else if (zone === Zone.Willowbank && at(WILLOW_EXIT) && dz === 1) {
+                    [nextX, nextZ] = REACH_ENTRY;
+                    nextZone = Zone.LanternReach;
+                } else if (zone === Zone.LanternReach && at(REACH_ENTRY) && dz === -1) {
+                    [nextX, nextZ] = WILLOW_EXIT;
+                    nextZone = Zone.Willowbank;
                 } else if (hasCrossing && zone === Zone.Farm && at(CROSSING) && dx === 1) {
                     [nextX, nextZ] = TRAIL_CROSSING;
                     nextZone = Zone.Willowbank;
@@ -152,7 +189,8 @@ export const farm: Game = {
                         ([tx, tz]) => tx === nextX && tz === nextZ,
                     );
                     if (!crossing && (!isWalkable(nextX, nextZ) || landmark)) continue;
-                } else if (!isTrailWalkable(nextX, nextZ)) continue;
+                } else if (!(nextZone === Zone.Willowbank ? isTrailWalkable(nextX, nextZ) :
+                    isReachWalkable(nextX, nextZ))) continue;
                 const positions = world.storage(Avatar);
                 positions.x.set(seat, nextX);
                 positions.z.set(seat, nextZ);
@@ -222,8 +260,11 @@ export const farm: Game = {
             harvest() {
                 send([Action.Harvest]);
             },
-            chooseAppearance(appearance) {
-                send([Action.Appearance, appearance]);
+            chooseAppearance(appearance, style = defaultWardrobe) {
+                send([Action.Appearance, appearance, style.coat, style.hair, style.skin, style.headwear]);
+            },
+            train(action, target) {
+                send(target === undefined ? [action] : [action, target]);
             },
             explore() {
                 send([Action.Explore]);
@@ -247,6 +288,7 @@ export const farm: Game = {
                     discovered: world.get(plot, Trail)!.discovered,
                     canReachCrop: own.zone === Zone.Farm && isNearCrop(own.x, own.z),
                     story,
+                    training: world.get(seat, CreatureTraining)!,
                     ionaAside: aside?.stage === story.stage ? aside.line : undefined,
                     players: Array.from(world.query([Avatar]), (eid) => world.get(eid, Avatar)!),
                 };

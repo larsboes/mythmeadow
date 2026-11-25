@@ -102,7 +102,7 @@ test("invited players share positions and can harvest once from beside the crop"
                 peer()?.snapshot()?.players.some(({ slot: playerSlot, x, z }) =>
                     playerSlot === slot && x === expectedX && z === expectedZ)));
             // Wait for the authoritative move cooldown while both clients process replication.
-            const ready = performance.now() + 150;
+            const ready = performance.now() + 200;
             await until(() => performance.now() >= ready);
         };
         await advance(first, 1, 0, 4, 4);
@@ -155,7 +155,7 @@ test("invited players share positions and can harvest once from beside the crop"
             newcomer()!.move(dx, dz);
             await until(() => first()?.snapshot()?.players.some((player) =>
                 player.slot === visitorSlot && player.x === x && player.z === z && player.zone === zone) === true);
-            const ready = performance.now() + 150;
+            const ready = performance.now() + 200;
             await until(() => performance.now() >= ready);
         };
         for (let z = 6; z <= 8; z++) await moveVisitor(0, 1, 3, z, Zone.Farm);

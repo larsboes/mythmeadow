@@ -1,8 +1,9 @@
 import { creatures, faceNormal, type Vec3 } from "./creature-models";
 import { Form } from "./story";
 
+let sprites: HTMLCanvasElement[] | undefined;
 export function creatureSprites() {
-    return Object.values(creatures).map((meshes) => {
+    return sprites ??= Object.values(creatures).map((meshes) => {
         const sprite = document.createElement("canvas");
         sprite.width = 228;
         sprite.height = 248;
@@ -43,4 +44,8 @@ export function drawCreature(
 ) {
     const size = form === Form.Rillkin ? 70 : 94;
     ctx.drawImage(sprites[form] ?? sprites[0]!, x - size / 2, y - size * .91 - lift, size, size);
+}
+
+export function wildSprite(index: number) {
+    return 3 + index;
 }

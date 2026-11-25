@@ -38,7 +38,7 @@ export function isNearCrop(x: number, z: number) {
     return Math.abs(x - CROP_TILE[0]) + Math.abs(z - CROP_TILE[1]) === 1;
 }
 
-export const Zone = { Farm: 0, Willowbank: 1 } as const;
+export const Zone = { Farm: 0, Willowbank: 1, LanternReach: 2 } as const;
 export const TRAIL_SIZE = 13;
 export const FARM_GATE = [3, 8] as const;
 export const TRAIL_GATE = [6, 0] as const;
@@ -89,8 +89,51 @@ export function isTrailWalkable(x: number, z: number) {
         !trailBlocked.has(x + z * TRAIL_SIZE);
 }
 
-export function trailLandmarkNear(x: number, z: number, discovered: number) {
-    return TRAIL_LANDMARKS.findIndex(({ tile }, index) =>
-        !(discovered & (1 << index)) && Math.abs(x - tile[0]) + Math.abs(z - tile[1]) <= 1,
+export const REACH_SIZE = 17;
+export const WILLOW_EXIT = [6, 12] as const;
+export const REACH_ENTRY = [8, 0] as const;
+
+export const REACH_TREES = [
+    [1.4, 1.3, 45], [3.5, 2.5, 42], [6.3, 1.1, 38], [10.4, 2.7, 44],
+    [13.5, 2.4, 45], [15.0, 3.1, 43], [1.5, 7.4, 48], [3.1, 10.6, 44],
+    [6.5, 12.3, 37], [9.4, 13.3, 41], [11.6, 15.7, 44], [14.6, 14.8, 42],
+    [15.9, 8.6, 40], [14.2, 6.1, 48], [2.6, 14.6, 47],
+] as const;
+
+export const REACH_LANDMARKS = [
+    { tile: [4, 5] as Tile, name: "The lantern cairn", detail: "Hollow lanterns mark a route used by the valley's old night ferries." },
+    { tile: [13, 11] as Tile, name: "The shuttered shrine", detail: "A carved creek map continues beyond the shrine. One channel ends at the farm." },
+] as const;
+
+export function isReachBridge(x: number, z: number) {
+    return z === 10 && x >= 10 && x <= 13;
+}
+
+export function isReachWater(x: number, z: number) {
+    return (x === 11 && z >= 6) || (x >= 4 && x <= 6 && z >= 8 && z <= 10);
+}
+
+export function isReachPath(x: number, z: number) {
+    return x === 8 || z === 5 && x >= 4 && x <= 8 || z === 10 && x >= 8 && x <= 14;
+}
+
+const reachBlocked = new Set(REACH_TREES.map(([x, z]) =>
+    Math.floor(x) + Math.floor(z) * REACH_SIZE,
+));
+
+export function isReachWalkable(x: number, z: number) {
+    return x >= 0 && z >= 0 && x < REACH_SIZE && z < REACH_SIZE &&
+        (!isReachWater(x, z) || isReachBridge(x, z)) && !reachBlocked.has(x + z * REACH_SIZE);
+}
+
+export const regionLandmarks = [
+    ...TRAIL_LANDMARKS.map((landmark) => ({ ...landmark, zone: Zone.Willowbank })),
+    ...REACH_LANDMARKS.map((landmark) => ({ ...landmark, zone: Zone.LanternReach })),
+];
+
+export function landmarkNear(zone: number, x: number, z: number, discovered: number) {
+    return regionLandmarks.findIndex((landmark, index) =>
+        landmark.zone === zone && !(discovered & (1 << index)) &&
+        Math.abs(x - landmark.tile[0]) + Math.abs(z - landmark.tile[1]) <= 1,
     );
 }
