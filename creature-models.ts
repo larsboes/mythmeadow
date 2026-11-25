@@ -1,5 +1,5 @@
 export type Vec3 = readonly [number, number, number];
-export type Mesh = { color: string; vertices: Vec3[]; normals?: Vec3[]; vertexColors?: Vec3[]; faces: [number, number, number][] };
+export type Mesh = { color: string; vertices: Vec3[]; normals?: Vec3[]; vertexColors?: Vec3[]; paintMasks?: Vec3[]; faces: [number, number, number][] };
 type Part = readonly [color: string, center: Vec3, radii: Vec3, pitch?: number];
 
 const rillkin: Part[] = [

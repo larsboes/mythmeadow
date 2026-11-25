@@ -1,38 +1,59 @@
 import type { AvatarFace } from "./avatar-render";
 import type { Vec3 } from "./creature-models";
 
-let loading: Promise<HTMLImageElement | undefined> | undefined;
+import { dyeChannel, type AvatarDyes, type SignatureName } from "./avatar-signatures";
 
-export function loadMiraProjection() {
+const urls = {
+    rowan: new URL("./art/characters/concepts/rowan-projection.webp", import.meta.url).href,
+    jun: new URL("./art/characters/concepts/jun-projection.webp", import.meta.url).href,
+    mira: new URL("./art/characters/concepts/mira-projection.webp", import.meta.url).href,
+    kit: new URL("./art/characters/concepts/kit-projection.webp", import.meta.url).href,
+};
+
+const loading = new Map<SignatureName, Promise<HTMLImageElement | undefined>>();
+
+export function loadAvatarProjection(name: SignatureName) {
     if (typeof Image === "undefined") return Promise.resolve(undefined);
-    return loading ??= new Promise((resolve) => {
+    const cached = loading.get(name);
+    if (cached) return cached;
+    const pending = new Promise<HTMLImageElement | undefined>((resolve) => {
         const image = new Image();
         image.onload = () => resolve(image);
-        image.onerror = () => resolve(undefined);
-        image.src = new URL("./art/characters/concepts/mira-projection.webp", import.meta.url).href;
+        image.onerror = () => {
+            loading.delete(name);
+            resolve(undefined);
+        };
+        image.src = urls[name];
     });
+    loading.set(name, pending);
+    return pending;
 }
 
-let texturePixels: ImageData | undefined;
+const texturePixels = new WeakMap<HTMLImageElement, ImageData>();
 export function readProjectionPixels(image: HTMLImageElement): ImageData | undefined {
-    if (texturePixels) return texturePixels;
+    const cached = texturePixels.get(image);
+    if (cached) return cached;
+    if (image.width !== 1536 || image.height !== 1024) return undefined;
     const surface = document.createElement("canvas");
     surface.width = image.width;
     surface.height = image.height;
     const ctx = surface.getContext("2d");
-    if (!ctx || surface.width !== 1536 || surface.height !== 1024) return undefined;
+    if (!ctx) return undefined;
     ctx.drawImage(image, 0, 0);
-    texturePixels = ctx.getImageData(0, 0, surface.width, surface.height);
-    return texturePixels;
+    const pixels = ctx.getImageData(0, 0, surface.width, surface.height);
+    texturePixels.set(image, pixels);
+    return pixels;
 }
 
-export function paintProjectedMira(ctx: CanvasRenderingContext2D, faces: AvatarFace[],
-    transform: (vertex: Vec3, center?: number) => Vec3, center: number, unit: number, texture: ImageData,
+export type AvatarProjection = { texture: ImageData; dyes: AvatarDyes };
+
+export function paintIllustratedAvatar(ctx: CanvasRenderingContext2D, faces: AvatarFace[],
+    transform: (vertex: Vec3, center?: number) => Vec3, center: number, unit: number, art?: AvatarProjection,
 ) {
     const { width, height } = ctx.canvas;
     const pixels = ctx.createImageData(width, height);
     const depth = new Float32Array(width * height).fill(-Infinity);
-    const source = texture.data;
+    const source = art?.texture.data;
     const scale = 1004 / 3.16;
     const clamp = (value: number) => Math.max(0, Math.min(1, value));
     const smoothstep = (lower: number, upper: number, value: number) => {
@@ -44,7 +65,7 @@ export function paintProjectedMira(ctx: CanvasRenderingContext2D, faces: AvatarF
         return [width / 2 + x * unit, height / 2 - y * unit, z];
     };
 
-    for (const { vertices, normals, normal } of faces) {
+    for (const { vertices, normals, normal, vertexColors, paintMasks } of faces) {
         if (transform(normal)[2] <= 0) continue;
         const [p, q, r] = vertices.map(project) as [Vec3, Vec3, Vec3];
         const area = (q[1] - r[1]) * (p[0] - r[0]) + (r[0] - q[0]) * (p[1] - r[1]);
@@ -66,27 +87,40 @@ export function paintProjectedMira(ctx: CanvasRenderingContext2D, faces: AvatarF
             if (pointDepth <= depth[index]!) continue;
             depth[index] = pointDepth;
 
-            const px = (a[0] * u + b[0] * v + c[0] * w) * scale;
-            const py = 1010 - (a[1] * u + b[1] * v + c[1] * w) * scale;
-            const pz = (a[2] * u + b[2] * v + c[2] * w) * scale;
-            const nx = na[0] * u + nb[0] * v + nc[0] * w;
-            const nz = na[2] * u + nb[2] * v + nc[2] * w;
-            const head = 1 - smoothstep(130, 157, py);
-            const front = clamp(.5 + nz * 2.2) * (1 - head) + smoothstep(-12, 16, pz) * head;
-            let side = clamp((Math.abs(nx) - .51) * 2);
-            if (py > 305 && py < 540 && Math.abs(px) > 89) side *= .05;
-            if (py > 460 && py < 785) side *= .46;
-            if (py > 145 && py < 460) side *= .58;
-            const headProfile = (1 - smoothstep(14, 33, pz)) * smoothstep(-43, -22, pz);
-            side = side * (1 - head) + headProfile * head;
-            const row = Math.max(0, Math.min(1023, Math.round(py))) * 1536;
-            const frontPixel = (row + Math.round(323 + px)) * 4;
-            const rearPixel = (row + Math.round(1212 - px)) * 4;
-            const sidePixel = (row + Math.round(756 + pz)) * 4;
             const target = index * 4;
-            for (let channel = 0; channel < 3; channel++) {
-                pixels.data[target + channel] = (source[frontPixel + channel]! * front +
-                    source[rearPixel + channel]! * (1 - front)) * (1 - side) + source[sidePixel + channel]! * side;
+            if (source && art && paintMasks) {
+                const px = (a[0] * u + b[0] * v + c[0] * w) * scale;
+                const py = 1010 - (a[1] * u + b[1] * v + c[1] * w) * scale;
+                const pz = (a[2] * u + b[2] * v + c[2] * w) * scale;
+                const nx = na[0] * u + nb[0] * v + nc[0] * w;
+                const nz = na[2] * u + nb[2] * v + nc[2] * w;
+                const head = 1 - smoothstep(143, 176, py);
+                const front = smoothstep(-.46, .46, nz) * (1 - head) + smoothstep(-13, 18, pz) * head;
+                let side = smoothstep(.46, .96, Math.abs(nx));
+                side *= 1 - .94 * smoothstep(74, 104, Math.abs(px)) *
+                    smoothstep(300, 336, py) * (1 - smoothstep(516, 556, py));
+                side *= 1 - .54 * smoothstep(440, 486, py) * (1 - smoothstep(764, 808, py));
+                side *= 1 - .42 * smoothstep(144, 180, py) * (1 - smoothstep(435, 476, py));
+                const headProfile = (1 - smoothstep(15, 37, pz)) * smoothstep(-46, -24, pz);
+                side = side * (1 - head) + headProfile * head;
+                const row = Math.max(0, Math.min(1023, Math.round(py))) * 1536;
+                const frontPixel = (row + Math.round(323 + px)) * 4;
+                const rearPixel = (row + Math.round(1212 - px)) * 4;
+                const sidePixel = (row + Math.round(756 + pz)) * 4;
+                const [ma, mb, mc] = paintMasks;
+                const coat = ma[0] * u + mb[0] * v + mc[0] * w;
+                const hair = ma[1] * u + mb[1] * v + mc[1] * w;
+                const skin = ma[2] * u + mb[2] * v + mc[2] * w;
+                for (const channel of [0, 1, 2] as const) {
+                    const base = (source[frontPixel + channel]! * front +
+                        source[rearPixel + channel]! * (1 - front)) * (1 - side) + source[sidePixel + channel]! * side;
+                    pixels.data[target + channel] = dyeChannel(base / 255, coat, hair, skin, art.dyes, channel) * 255;
+                }
+            } else if (vertexColors) {
+                const [ca, cb, cc] = vertexColors;
+                for (const channel of [0, 1, 2] as const) {
+                    pixels.data[target + channel] = (ca[channel] * u + cb[channel] * v + cc[channel] * w) * 255;
+                }
             }
             pixels.data[target + 3] = 255;
         }

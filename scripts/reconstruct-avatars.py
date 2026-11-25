@@ -1,0 +1,239 @@
+"""Bake the illustrated avatar meshes and textures.
+
+Requires NumPy, Pillow, SciPy and scikit-image. Run from the repo root with
+python scripts/reconstruct-avatars.py [rowan|jun|mira|kit ...].
+"""
+
+from pathlib import Path
+import base64
+import struct
+import sys
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage as ndi
+from skimage.measure import marching_cubes
+
+ROOT = Path(__file__).resolve().parent.parent
+ART = ROOT / "art/characters"
+# Each source sheet needs a center line for the front, profile and rear.
+REGISTRATION = {
+    "rowan": ((332, 765, 1216), (154, 83, 49), (68, 51, 38), (186, 131, 87)),
+    "jun": ((317, 753, 1220), (58, 76, 99), (40, 35, 32), (166, 111, 67)),
+    "mira": ((323, 756, 1212), (119, 119, 87), (77, 57, 48), (177, 119, 79)),
+    "kit": ((351, 769, 1222), (109, 59, 60), (119, 62, 32), (231, 170, 130)),
+}
+CROPS = ((81, 574), (651, 929), (974, 1485))
+TARGET_CENTERS = (323, 756, 1212)
+TARGET_HALVES = (256, 132, 256)
+HEIGHT = 1004
+SOLE = 1010
+
+def mask_for(art):
+    backing = np.median(np.concatenate((art[:, :9], art[:, -9:]), axis=1), axis=1)
+    foreground = np.linalg.norm(art - backing[:, None, :], axis=2) > 34
+    labels, _ = ndi.label(ndi.binary_closing(foreground, iterations=2))
+    largest = np.argmax(np.bincount(labels.ravel())[1:]) + 1
+    return ndi.binary_fill_holes(labels == largest)
+
+def aligned_panel(source, index, source_center):
+    left, right = CROPS[index]
+    cropped = source[:, left:right]
+    shape = mask_for(cropped)
+    rows, cols = np.nonzero(shape)
+    y0, y1 = rows.min(), rows.max()
+    scale = (HEIGHT - 8) / (y1 - y0)
+    half = TARGET_HALVES[index]
+    sy = (np.arange(1024) - SOLE) / scale + y1
+    sx = (np.arange(half * 2) - half) / scale + source_center - left
+    yy, xx = np.meshgrid(sy, sx, indexing="ij")
+    points = [yy, xx]
+    atlas = np.stack([ndi.map_coordinates(cropped[:, :, ch], points, order=1, mode="nearest")
+                      for ch in range(3)], axis=2)
+    silhouette = ndi.map_coordinates(shape, points, order=0, mode="constant")
+    assert cols.min() > 0 and cols.max() < right - left - 1, "Move the panel crop away from the artwork"
+    return atlas, silhouette
+
+def extend_ink(art, silhouette, index):
+    # Extend solid texels past the outlines to avoid sampling cream backdrop
+    # as the model turns. Preserve eye whites in the frontal panel.
+    yy, xx = np.indices(silhouette.shape)
+    half = silhouette.shape[1] // 2
+    eye_area = (index == 0) & (yy > 60) & (yy < 117) & (abs(xx - half) < 41)
+    distance = np.linalg.norm(art - np.array([240, 228, 207]), axis=2)
+    neutral = (art[:, :, 0] > 218) & (art[:, :, 1] > 209) & (art[:, :, 2] > 185)
+    head_backing = (yy < 175) & (art[:, :, 2] > 109) & (art[:, :, 0] - art[:, :, 1] < 20)
+    backing = (neutral | head_backing) & ~eye_area
+    inner = ndi.binary_erosion(silhouette, iterations=3) & ~backing
+    ink = inner & ((distance > 53) | eye_area)
+    nearest = ndi.distance_transform_edt(~ink, return_distances=False, return_indices=True)
+    projected = art[nearest[0], nearest[1]]
+    projected[inner] = art[inner]
+    return projected
+
+def spans(row):
+    edges = np.flatnonzero(np.diff(np.pad(row, 1).astype(int)))
+    return [(a, b - 1) for a, b in zip(edges[::2], edges[1::2]) if b - a > 4]
+
+def reconstruct(front_mask, side_mask, name):
+    # Reconstruct each cross-section from the front outline and the depth
+    # envelope in profile. Separate arm and leg spans use swept volumes.
+    step = 5.8
+    xs = np.arange(-246, 248, step)
+    ys = np.arange(3, 1017, step)
+    zs = np.arange(-123, 125, step)
+    xx, zz = np.meshgrid(xs, zs, indexing='ij')
+    volume = np.empty((len(ys), len(xs), len(zs)), dtype=np.float32)
+    for index, y in enumerate(ys):
+        front_edges = spans(front_mask[int(y)])
+        side_edges = spans(side_mask[int(y)])
+        volume[index] = -100
+        if not front_edges or not side_edges:
+            continue
+        if y < 150:
+            # Hair wisps belong to the head volume. Extruding each wisp separately
+            # would reveal repeated copies of the face from oblique angles.
+            front_edges = [(front_edges[0][0], front_edges[-1][1])]
+        z_min = min(a for a, _ in side_edges) - TARGET_HALVES[1]
+        z_max = max(b for _, b in side_edges) - TARGET_HALVES[1]
+        if name == "rowan" and y < 150:
+            # The profile shows a tilted brim, while the front brim sits level.
+            # Sweep the crown continuously into the brim to resolve the mismatch.
+            rows = [12, 24, 37, 50, 62, 78, 97, 112, 125, 139, 150]
+            z_min = np.interp(y, rows, [-9, -27, -38, -49, -66, -83, -93, -68, -47, -32, -22])
+            z_max = np.interp(y, rows, [15, 25, 35, 47, 66, 89, 99, 92, 77, 54, 39])
+        for lo, hi in front_edges:
+            mid = (lo + hi) / 2 - TARGET_HALVES[0]
+            width = (hi - lo) / 2
+            depth = (z_max - z_min) / 2
+            center = (z_min + z_max) / 2
+            if 310 < y < 557 and abs(mid) > 94 and width < 73:
+                # The arms overlap the torso in the profile illustration.
+                # Give each its own forearm depth across the A-pose.
+                center = np.interp(y, [330, 450, 535], [-11, 4, 20])
+                depth = width * .83
+            elif 467 < y < 850 and len(front_edges) == 2:
+                depth *= .87
+            # Flatten the front of the head and chest gently for the facial planes.
+            exponent = 2.7 if 58 < y < 151 else 2.2
+            ax = abs((xx - mid) / max(width, 2))
+            az = abs((zz - center) / max(depth, 3))
+            distance = (1 - (ax ** exponent + az ** exponent) ** (1 / exponent)) * min(width, depth)
+            volume[index] = np.maximum(volume[index], distance)
+    volume = ndi.gaussian_filter(np.maximum(volume, -15), (1.06 if name == "rowan" else .76, .8, .85))
+    points, triangles, normals, _ = marching_cubes(volume, 0, allow_degenerate=False, gradient_direction='ascent')
+    assert len(points) < 65_536, len(points)
+    points = np.c_[points[:, 1] * step + xs[0], points[:, 0] * step + ys[0], points[:, 2] * step + zs[0]]
+    normals = normals[:, [1, 0, 2]]
+    xyz = np.c_[points[:, 0], SOLE - points[:, 1], points[:, 2]] * (3.16 / HEIGHT)
+    normals[:, 1] *= -1
+    normals /= np.linalg.norm(normals, axis=1)[:, None]
+    orientation = np.cross(xyz[triangles[:, 1]] - xyz[triangles[:, 0]], xyz[triangles[:, 2]] - xyz[triangles[:, 0]])
+    if np.sum(orientation * normals[triangles[:, 0]]) < 0:
+        triangles = triangles[:, [0, 2, 1]]
+    return xyz, points, triangles, normals
+
+
+def sample(art, mask, px, py):
+    # Edge samples land on the illustration just inside the ink outline.
+    sample_x = np.clip(px, 0, art.shape[1] - 1)
+    sample_y = np.clip(py, 0, art.shape[0] - 1)
+    iy, ix = np.rint(sample_y).astype(int), np.rint(sample_x).astype(int)
+    valid = mask[iy, ix]
+    innermask = ndi.binary_erosion(mask, iterations=2)
+    nearest = ndi.distance_transform_edt(~innermask, return_distances=False, return_indices=True)
+    sample_y = np.where(valid, sample_y, nearest[0, iy, ix])
+    sample_x = np.where(valid, sample_x, nearest[1, iy, ix])
+    return np.stack([ndi.map_coordinates(art[:, :, i], [sample_y, sample_x], order=1) for i in range(3)], axis=1)
+
+def smoothstep(lower, upper, value):
+    t = np.clip((value - lower) / (upper - lower), 0, 1)
+    return t * t * (3 - 2 * t)
+
+def project_color(panels, masks, points, normals):
+    x, y, z = points.T
+    front = sample(panels[0], masks[0], TARGET_HALVES[0] + x, y)
+    rear = sample(panels[2], masks[2], TARGET_HALVES[2] - x, y)
+    profile = sample(panels[1], masks[1], TARGET_HALVES[1] + z, y)
+    nx, _, nz = normals.T
+    head = 1 - smoothstep(143, 176, y)
+    fw = smoothstep(-.46, .46, nz) * (1 - head) + smoothstep(-13, 18, z) * head
+    side = smoothstep(.46, .96, abs(nx))
+    side *= 1 - .94 * smoothstep(74, 104, abs(x)) * smoothstep(300, 336, y) * (1 - smoothstep(516, 556, y))
+    side *= 1 - .54 * smoothstep(440, 486, y) * (1 - smoothstep(764, 808, y))
+    side *= 1 - .42 * smoothstep(144, 180, y) * (1 - smoothstep(435, 476, y))
+    head_profile = (1 - smoothstep(15, 37, z)) * smoothstep(-46, -24, z)
+    side = side * (1 - head) + head_profile * head
+    return (front * fw[:, None] + rear * (1 - fw[:, None])) * (1 - side[:, None]) + profile * side[:, None]
+
+def paint_masks(color, points, references, name):
+    x, y, z = points.T
+    r, g, b = color.T
+    brightness = np.mean(color, axis=1)
+    hue = color / np.maximum(1, brightness)[:, None]
+    def likeness(palette, start, end):
+        expected = np.array(palette) / np.mean(palette)
+        return 1 - smoothstep(start, end, np.linalg.norm(hue - expected, axis=1))
+
+    coat_rgb, hair_rgb, skin_rgb = references
+    torso = smoothstep(135, 177, y) * (1 - smoothstep(435, 495, y))
+    coat = torso * likeness(coat_rgb, .05, .23) * smoothstep(32, 73, brightness)
+    if name == "rowan":
+        # Keep the cream cuffs and olive overalls distinct from the copper shirt.
+        coat *= (1 - smoothstep(178, 198, r)) * (1 - smoothstep(322, 374, y))
+    if name == "kit":
+        coat *= 1 - smoothstep(69, 111, abs(x))
+    if name == "jun":
+        coat *= smoothstep(0, 12, b - r)
+    face = smoothstep(50, 72, y) * (1 - smoothstep(141, 172, y)) * (1 - smoothstep(44, 76, abs(x)))
+    face *= smoothstep(-22, 19, z)
+    arms = smoothstep(290, 371, y) * (1 - smoothstep(537, 567, y)) * smoothstep(89, 148, abs(x))
+    skin = np.maximum(face, arms) * likeness(skin_rgb, .065, .34) * smoothstep(56, 111, brightness)
+    upper = 1 - smoothstep(132, 169, y)
+    if name == "rowan":
+        upper *= smoothstep(48, 79, y) * (1 - smoothstep(64, 91, abs(x)))
+    if name == "kit":
+        upper *= smoothstep(45, 73, y) * smoothstep(15, 39, r - b)
+    if name == "mira":
+        braid = smoothstep(140, 164, y) * (1 - smoothstep(315, 345, y)) * smoothstep(24, 51, abs(x))
+        upper = np.maximum(upper, braid)
+    hair = upper * likeness(hair_rgb, .10, .32) * (1 - smoothstep(86, 122, brightness))
+    hair *= 1 - skin
+    coat *= 1 - np.maximum(hair, skin)
+    masks = np.c_[coat, hair, skin]
+    return np.rint(masks * 255 / np.maximum(1, masks.sum(axis=1))[:, None]).astype("uint8")
+
+def bake(name):
+    source = ART / "concepts" / f"{name}-turnaround.png"
+    target = ART / "meshes" / f"{name}.ts"
+    centers, *references = REGISTRATION[name]
+    rgb = np.asarray(Image.open(source).convert("RGB"), dtype=float)
+    assert rgb.shape == (1024, 1536, 3), f"Unexpected sheet dimensions for {name}"
+    atlas = np.zeros_like(rgb, dtype="uint8")
+    panels, masks = [], []
+    for i, center in enumerate(centers):
+        art, mask = aligned_panel(rgb, i, center)
+        paint = extend_ink(art, mask, i)
+        x = TARGET_CENTERS[i] - TARGET_HALVES[i]
+        atlas[:, x:x + paint.shape[1]] = paint
+        panels.append(paint)
+        masks.append(mask)
+    projection = source.with_name(f"{name}-projection.webp")
+    Image.fromarray(atlas).save(projection, lossless=True, method=6)
+    xyz, points, triangles, normals = reconstruct(masks[0], masks[1], name)
+    colors = project_color(panels, masks, points, normals)
+    masks = paint_masks(colors, points, references, name)
+    assert xyz[:, 1].min() > -.025
+    quantized = np.rint(xyz * 8192).astype("<i2")
+    a, b, c = (quantized[triangles[:, n]].astype("int64") for n in range(3))
+    triangles = triangles[np.any(np.cross(b - a, c - a), axis=1)]
+    data = (struct.pack("<II", len(xyz), len(triangles)) + quantized.tobytes() +
+            np.rint(normals * 127).astype("int8").tobytes() +
+            np.rint(colors).astype("uint8").tobytes() + masks.tobytes() + triangles.astype("<u2").tobytes())
+    encoded = base64.b64encode(data).decode("ascii")
+    target.write_text(f'// Generated from art/characters/concepts/{name}-turnaround.png.\nexport default "{encoded}";\n')
+    print(name, len(xyz), "vertices,", len(triangles), "triangles")
+
+if __name__ == "__main__":
+    for character in sys.argv[1:] or REGISTRATION:
+        bake(character)

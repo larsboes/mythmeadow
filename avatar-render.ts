@@ -1,16 +1,16 @@
 import { avatarModel } from "./avatar-models";
-import { loadMiraProjection, paintProjectedMira, readProjectionPixels } from "./avatar-projection";
-import { isMiraSignature } from "./mira-model";
+import { loadAvatarProjection, paintIllustratedAvatar, readProjectionPixels, type AvatarProjection } from "./avatar-projection";
+import { signatureDyes, signatureFor, signatures, type AvatarDyes, type SignatureName } from "./avatar-signatures";
 import { defaultWardrobe, wardrobeFields, type Wardrobe } from "./characters";
 import { faceNormal, type Mesh, type Vec3 } from "./creature-models";
 
-export type AvatarFace = { vertices: [Vec3, Vec3, Vec3]; normal: Vec3; normals: [Vec3, Vec3, Vec3]; color: Vec3; vertexColors?: [Vec3, Vec3, Vec3] };
+export type AvatarFace = { vertices: [Vec3, Vec3, Vec3]; normal: Vec3; normals: [Vec3, Vec3, Vec3]; color: Vec3; vertexColors?: [Vec3, Vec3, Vec3]; paintMasks?: [Vec3, Vec3, Vec3] };
 type View = { yaw: number; tilt: number; center: number; zoom: number };
 
 export const bodyView: View = { yaw: .34, tilt: .08, center: 1.59, zoom: .56 };
 
 export function avatarFaces(parts: Mesh[]): AvatarFace[] {
-    return parts.flatMap(({ color, vertices, faces, normals, vertexColors }) => {
+    return parts.flatMap(({ color, vertices, faces, normals, vertexColors, paintMasks }) => {
         const channel = (i: number) => parseInt(color.slice(i, i + 2), 16) / 255;
         const rgb: Vec3 = [channel(1), channel(3), channel(5)];
         return faces.map(([a, b, c]) => {
@@ -20,12 +20,14 @@ export function avatarFaces(parts: Mesh[]): AvatarFace[] {
                 [normals[a]!, normals[b]!, normals[c]!] : [normal, normal, normal];
             const painted: [Vec3, Vec3, Vec3] | undefined = vertexColors ?
                 [vertexColors[a]!, vertexColors[b]!, vertexColors[c]!] : undefined;
-            return { vertices: points, normal, normals: shading, color: rgb, vertexColors: painted };
+            const masks: [Vec3, Vec3, Vec3] | undefined = paintMasks ?
+                [paintMasks[a]!, paintMasks[b]!, paintMasks[c]!] : undefined;
+            return { vertices: points, normal, normals: shading, color: rgb, vertexColors: painted, paintMasks: masks };
         });
     });
 }
 
-function paintFaces(ctx: CanvasRenderingContext2D, faces: AvatarFace[], view: View, art?: ImageData) {
+function paintFaces(ctx: CanvasRenderingContext2D, faces: AvatarFace[], view: View, art?: AvatarProjection) {
     const w = ctx.canvas.width, h = ctx.canvas.height;
     const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw);
     const ct = Math.cos(view.tilt), st = Math.sin(view.tilt);
@@ -34,8 +36,8 @@ function paintFaces(ctx: CanvasRenderingContext2D, faces: AvatarFace[], view: Vi
         return [cy * x + sy * z, (y - center) * ct - depth * st, (y - center) * st + depth * ct];
     };
     const unit = h * view.zoom * .5;
-    if (art) {
-        paintProjectedMira(ctx, faces, transform, view.center, unit, art);
+    if (faces[0]?.vertexColors) {
+        paintIllustratedAvatar(ctx, faces, transform, view.center, unit, art);
         return;
     }
     const projected = faces.flatMap((face) => {
@@ -45,11 +47,8 @@ function paintFaces(ctx: CanvasRenderingContext2D, faces: AvatarFace[], view: Vi
             return total + Math.max(0, nx * -.4 + ny * .72 + nz * .56) / 3;
         }, 0);
         const points = face.vertices.map((v) => transform(v, view.center));
-        const rgb = face.vertexColors ?
-            [0, 1, 2].map((i) => face.vertexColors!.reduce((sum, color) => sum + color[i]!, 0) / 3) : face.color;
-        const brightness = face.vertexColors ? .90 + light * .10 : light;
         return [{ points, depth: points.reduce((sum, p) => sum + p[2], 0),
-            color: `rgb(${rgb.map((value) => Math.round(value * brightness * 255)).join(" ")})` }];
+            color: `rgb(${face.color.map((value) => Math.round(value * light * 255)).join(" ")})` }];
     }).sort((a, b) => a.depth - b.depth);
     ctx.clearRect(0, 0, w, h);
     for (const { points, color } of projected) {
@@ -83,12 +82,13 @@ function mountGraphics(canvas: HTMLCanvasElement) {
         layout(location=0) in vec3 position;
         layout(location=1) in vec3 normal;
         layout(location=2) in vec3 tint;
-        layout(location=3) in float painted;
+        layout(location=3) in vec4 paint;
         uniform vec4 view;
         uniform float aspect;
         out vec3 color;
         out vec3 modelPosition;
         out vec3 modelNormal;
+        out vec3 mask;
         vec3 rotate(vec3 p) {
             float cy = cos(view.x), sy = sin(view.x);
             float ct = cos(view.y), st = sin(view.y);
@@ -100,17 +100,20 @@ function mountGraphics(canvas: HTMLCanvasElement) {
             gl_Position = vec4(p.x * view.w / aspect, p.y * view.w, -p.z * .4, 1.);
             vec3 light = normalize(vec3(-.4, .72, .56));
             float brightness = .62 + .38 * max(0., dot(rotate(normal), light));
-            color = tint * mix(brightness, .90 + brightness * .10, painted);
+            color = tint * mix(brightness, 1., paint.w);
             modelPosition = position;
             modelNormal = normal;
+            mask = paint.xyz;
         }`);
     const fragment = shader(gl.FRAGMENT_SHADER, `#version 300 es
         precision highp float;
         in vec3 color;
         in vec3 modelPosition;
         in vec3 modelNormal;
+        in vec3 mask;
         uniform sampler2D projection;
         uniform bool useProjection;
+        uniform mat3 dyes;
         out vec4 pixel;
         vec3 painting(vec2 at) {
             return texture(projection, (at + .5) / vec2(1536., 1024.)).rgb;
@@ -122,16 +125,18 @@ function mountGraphics(canvas: HTMLCanvasElement) {
             }
             vec3 point = modelPosition * (1004. / 3.16);
             float row = 1010. - point.y;
-            float head = 1. - smoothstep(130., 157., row);
-            float front = mix(clamp(.5 + modelNormal.z * 2.2, 0., 1.), smoothstep(-12., 16., point.z), head);
-            float side = clamp((abs(modelNormal.x) - .51) * 2., 0., 1.);
-            if (row > 305. && row < 540. && abs(point.x) > 89.) side *= .05;
-            if (row > 460. && row < 785.) side *= .46;
-            if (row > 145. && row < 460.) side *= .58;
-            float headProfile = (1. - smoothstep(14., 33., point.z)) * smoothstep(-43., -22., point.z);
+            float head = 1. - smoothstep(143., 176., row);
+            float front = mix(smoothstep(-.46, .46, modelNormal.z), smoothstep(-13., 18., point.z), head);
+            float side = smoothstep(.46, .96, abs(modelNormal.x));
+            side *= 1. - .94 * smoothstep(74., 104., abs(point.x)) *
+                smoothstep(300., 336., row) * (1. - smoothstep(516., 556., row));
+            side *= 1. - .54 * smoothstep(440., 486., row) * (1. - smoothstep(764., 808., row));
+            side *= 1. - .42 * smoothstep(144., 180., row) * (1. - smoothstep(435., 476., row));
+            float headProfile = (1. - smoothstep(15., 37., point.z)) * smoothstep(-46., -24., point.z);
             side = mix(side, headProfile, head);
             vec3 base = mix(painting(vec2(1212. - point.x, row)), painting(vec2(323. + point.x, row)), front);
-            pixel = vec4(mix(base, painting(vec2(756. + point.z, row)), side), 1.);
+            vec3 rgb = mix(base, painting(vec2(756. + point.z, row)), side);
+            pixel = vec4(clamp(rgb * (vec3(1.) + dyes * mask), 0., 1.), 1.);
         }`);
     const program = vertex && fragment ? gl.createProgram() : null;
     if (!program || !vertex || !fragment) {
@@ -163,10 +168,11 @@ function mountGraphics(canvas: HTMLCanvasElement) {
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     for (let i = 0; i < 4; i++) {
         gl.enableVertexAttribArray(i);
-        gl.vertexAttribPointer(i, i === 3 ? 1 : 3, gl.FLOAT, false, 40, i * 12);
+        gl.vertexAttribPointer(i, i === 3 ? 4 : 3, gl.FLOAT, false, 52, i * 12);
     }
     const viewLocation = gl.getUniformLocation(program, "view");
     const useProjection = gl.getUniformLocation(program, "useProjection");
+    const dyeLocation = gl.getUniformLocation(program, "dyes");
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -175,30 +181,34 @@ function mountGraphics(canvas: HTMLCanvasElement) {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     gl.uniform1f(gl.getUniformLocation(program, "aspect"), canvas.width / canvas.height);
     let count = 0;
-    let textured = false;
+    let textured: HTMLImageElement | undefined;
     return {
         setProjection(image: HTMLImageElement) {
+            if (textured === image) return;
             gl.bindTexture(gl.TEXTURE_2D, texture);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-            textured = true;
+            textured = image;
         },
         upload(faces: AvatarFace[]) {
-            const values = new Float32Array(faces.length * 30);
+            const values = new Float32Array(faces.length * 39);
             let i = 0;
-            for (const { vertices, normals, color, vertexColors } of faces) {
+            for (const { vertices, normals, color, vertexColors, paintMasks } of faces) {
                 for (const [index, vertex] of vertices.entries()) {
                     values.set(vertex, i);
                     values.set(normals[index]!, i + 3);
                     values.set(vertexColors?.[index] ?? color, i + 6);
-                    values[i + 9] = vertexColors ? 1 : 0;
-                    i += 10;
+                    if (paintMasks) values.set(paintMasks[index]!, i + 9);
+                    values[i + 12] = vertexColors ? 1 : 0;
+                    i += 13;
                 }
             }
             count = faces.length * 3;
             gl.bufferData(gl.ARRAY_BUFFER, values, gl.STATIC_DRAW);
         },
-        draw(view: View, projecting: boolean) {
-            gl.uniform1i(useProjection, Number(projecting && textured));
+        draw(view: View, projection: HTMLImageElement | undefined, dyes: AvatarDyes | undefined) {
+            const painted = Boolean(projection && textured === projection && dyes);
+            gl.uniform1i(useProjection, Number(painted));
+            if (painted && dyes) gl.uniformMatrix3fv(dyeLocation, false, dyes.flat().map((ratio) => ratio - 1));
             gl.viewport(0, 0, canvas.width, canvas.height);
             gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
             gl.uniform4f(viewLocation, view.yaw, view.tilt, view.center, view.zoom);
@@ -214,23 +224,24 @@ export function mountAvatarPreview(
     try { graphics = mountGraphics(canvas); } catch { graphics = undefined; }
     let faces: AvatarFace[] = [];
     const view = { ...bodyView };
-    let projecting = false;
-    let signature = false;
+    let signature: SignatureName | undefined;
     let closeUp = false;
     let projection: HTMLImageElement | undefined;
-    let requested = false;
+    let dyes: AvatarDyes | undefined;
+    let generation = 0;
     const draw = () => {
-        if (graphics) graphics.draw(view, projecting);
+        if (graphics) graphics.draw(view, projection, dyes);
         else {
             const ctx = fallback.getContext("2d");
-            const art = projecting && projection ? readProjectionPixels(projection) : undefined;
-            if (ctx) paintFaces(ctx, faces, view, art);
+            const texture = projection ? readProjectionPixels(projection) : undefined;
+            if (ctx) paintFaces(ctx, faces, view, texture && dyes ? { texture, dyes } : undefined);
         }
     };
     const frame = () => {
+        const framing = signature ? signatures[signature] : undefined;
         view.tilt = closeUp ? 0 : bodyView.tilt;
-        view.center = closeUp ? (signature ? 2.88 : 2.64) : bodyView.center;
-        view.zoom = closeUp ? (signature ? 2.55 : 1.65) : bodyView.zoom;
+        view.center = closeUp ? framing?.center ?? 2.64 : bodyView.center;
+        view.zoom = closeUp ? framing?.zoom ?? 1.65 : bodyView.zoom;
     };
     const showRenderer = () => {
         canvas.hidden = !graphics;
@@ -264,16 +275,18 @@ export function mountAvatarPreview(
         setLook(appearance: number, style: Wardrobe) {
             faces = avatarFaces(avatarModel(appearance, style));
             graphics?.upload(faces);
-            signature = isMiraSignature(appearance, style);
-            projecting = signature && !style.coat && !style.hair && !style.skin;
+            const id = ++generation;
+            const next = signatureFor(appearance, style);
+            if (next !== signature) projection = undefined;
+            signature = next;
+            dyes = next ? signatureDyes(next, style) : undefined;
             frame();
-            if (projecting && !requested) {
-                requested = true;
-                void loadMiraProjection().then((image) => {
-                    if (!image) return;
+            if (next && !projection) {
+                void loadAvatarProjection(next).then((image) => {
+                    if (id !== generation || !image) return;
                     projection = image;
                     graphics?.setProjection(image);
-                    if (projecting) draw();
+                    draw();
                 });
             }
             draw();
@@ -295,9 +308,11 @@ export function mountAvatarPreview(
 }
 
 export function paintAvatarPortrait(ctx: CanvasRenderingContext2D, appearance: number) {
-    const frame = isMiraSignature(appearance, defaultWardrobe) ? { center: 2.87, zoom: 2.17 } :
-        { center: 2.57, zoom: 1.40 };
-    paintFaces(ctx, avatarFaces(avatarModel(appearance)), { ...bodyView, ...frame });
+    const name = signatureFor(appearance, defaultWardrobe);
+    const preset = name ? signatures[name] : undefined;
+    paintFaces(ctx, avatarFaces(avatarModel(appearance)), {
+        ...bodyView, yaw: .14, center: preset?.center ?? 2.57, zoom: (preset?.zoom ?? 1.68) * .83,
+    });
 }
 
 const sprites = new Map<string, HTMLCanvasElement>();
