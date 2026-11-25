@@ -186,19 +186,27 @@ export function avatarModel(appearance: number, style: Wardrobe = defaultWardrob
             const brightness = (source[0] + source[1] + source[2]) / 3;
             paint(eye, iris * smooth(.16, .28, brightness) * (1 - smooth(.49, .68, brightness)), light);
         }
-        if (style.top) {
+        if (style.top >= 5) {
+            // Keep the fitted arms, hands and neck. Draw the tailored torso in
+            // its own layer and use matching cloth on the original sleeve shape.
+            const core = 1 - smooth(.26, .36, Math.abs(x));
+            const torso = (style.top === 5 ? smooth(1.34, 1.53, y) : smooth(1.54, 1.75, y)) *
+                (1 - smooth(2.48, 2.66, y));
+            nextX *= 1 - core * torso * .22;
+            nextZ *= 1 - core * torso * .56;
+            const sleeveEnd = 1.97 + Math.max(0, Math.abs(x) - .42) * .18;
+            const sleeve = smooth(sleeveEnd - .02, sleeveEnd + .045, y) * (1 - smooth(2.53, 2.68, y));
+            const clothLight = .82 + .17 * Math.max(0, -.38 * normal[0] + .61 * normal[1] + .65 * normal[2]);
+            // An opaque material on the sleeves keeps straps and rolled shirt
+            // cuffs from the signature costume from bleeding into the new coat.
+            paint(coatTone, sleeve * .995, clothLight);
+            paint(lower, core * smooth(1.31, 1.49, y) * (1 - smooth(1.72, 1.87, y)), light);
+        } else if (style.top) {
             const torso = smooth(1.57, 1.74, y) * (1 - smooth(2.51, 2.66, y));
             const width = 1 - smooth(style.top === 3 ? .22 : .31, style.top === 3 ? .32 : .47, Math.abs(x));
             const garment = style.top === 1 ? lower : coatTone;
-            const stitches = .79 + .13 * Math.min(1, (source[0] + source[1] + source[2]));
+            const stitches = .79 + .13 * Math.min(1, source[0] + source[1] + source[2]);
             paint(garment, torso * width * (style.top === 2 ? .24 : .79), light * stitches);
-            if (style.top >= 5) {
-                // Fit the character under the new tailored layer, keeping the arms free.
-                const chest = smooth(1.53, 1.70, y) * (1 - smooth(2.47, 2.62, y)) *
-                    (1 - smooth(.23, .39, Math.abs(x)));
-                nextX *= 1 - chest * .10;
-                nextZ *= 1 - chest * .23;
-            }
         }
         if (style.trousers || style.footwear) {
             const sole = style.footwear === 3 ? .205 : style.footwear === 2 ? .24 : style.footwear === 1 ? .38 : fit.boot;
@@ -378,11 +386,24 @@ export function avatarModel(appearance: number, style: Wardrobe = defaultWardrob
     if (reshapeHead && hairstyle >= 7 && hairstyle <= 10) {
         if (hairstyle === 9) {
             soft(accent, [0, scalp + .055, -.180], [.063, .028, .044]);
-            fitRing(hair, [[scalp - .575, .010, .012, -.260, .045],
-                [scalp - .47, .055, .050, -.247, .018], [scalp - .31, .078, .057, -.273, -.014],
-                [scalp - .125, .080, .064, -.262], [scalp + .034, .064, .061, -.187]]);
-            line(trim, [[-.035, scalp + .007, -.230], [-.055, scalp - .157, -.312],
-                [-.030, scalp - .351, -.316], [.016, scalp - .492, -.282]], .006);
+            const pony = rings(hair, [[scalp - .64, .009, .011, -.237, .051],
+                [scalp - .56, .035, .027, -.253, .035], [scalp - .47, .052, .047, -.281, .016],
+                [scalp - .36, .066, .057, -.292, -.002], [scalp - .25, .078, .065, -.293, -.014],
+                [scalp - .16, .077, .066, -.279, -.016], [scalp - .077, .073, .061, -.245, -.013],
+                [scalp - .017, .064, .055, -.210, -.006], [scalp + .034, .055, .051, -.183]], 48);
+            const hairTone = rgb(hair);
+            pony.vertexColors = pony.vertices.map(([x, y, z], index): Vec3 => {
+                const [nx, ny, nz] = pony.normals![index]!;
+                const strand = Math.sin(19 * Math.atan2(nx, nz) + (y - scalp) * 4);
+                const sweep = Math.max(0, -.73 * nx + .52 * ny - .35 * nz);
+                const light = .78 + .33 * sweep + strand * .036;
+                return [Math.min(1, hairTone[0] * light), Math.min(1, hairTone[1] * light),
+                    Math.min(1, hairTone[2] * light)];
+            });
+            parts.push(pony);
+            line(trim, [[-.033, scalp + .008, -.227], [-.057, scalp - .106, -.280],
+                [-.059, scalp - .232, -.339], [-.034, scalp - .363, -.343],
+                [-.008, scalp - .477, -.319]], .0034);
         } else {
             const drop = hairstyle === 10 ? .39 : hairstyle === 8 ? .79 : .69;
             const wave = hairstyle === 7 ? .068 : .022;
@@ -461,36 +482,101 @@ export function avatarModel(appearance: number, style: Wardrobe = defaultWardrob
 
     if (style.top >= 5) {
         const long = style.top === 5;
-        const hem = long ? 1.36 : 1.61;
-        const edge = tint(coat, .62);
-        const lining = style.top === 7 ? "#402526" : "#d7c2a2";
-        const panels = rings(coat, [[hem, long ? .351 : .295, .235, .009], [hem + .073, long ? .347 : .295, .239, .009],
-            [1.99, long ? .278 : .291, .257, .009], [2.22, .300, .246, .016],
-            [2.49, .319, .192, .010], [2.61, .132, .134]], 48);
-        panels.vertexColors = panels.vertices.map(([x, y, z], index): Vec3 => {
-            const [nx, ny, nz] = panels.normals![index]!;
-            const weave = style.top === 6 ? Math.cos(x * 94 + y * 89) * Math.sin(z * 85 + y * 73) * .051 : 0;
-            const light = .83 + .17 * Math.max(0, -.37 * nx + .72 * ny + .55 * nz) + weave;
-            return [coatTone[0] * light, coatTone[1] * light, coatTone[2] * light];
-        });
-        parts.push(panels);
-        fitRing(edge, [[hem, long ? .354 : .298, .239, .009],
-            [hem + .024, long ? .353 : .299, .241, .009]]);
+        const evening = style.top === 7;
+        const hem = long ? 1.37 : 1.65;
+        const edge = tint(coat, .60);
+        const collar = evening ? "#2e222a" : tint(coat, long ? 1.20 : .82);
+        const shirt = long ? "#393735" : "#e6d6b6";
+        // Each row describes height, half width, depth, center, and the
+        // opening between the front panels. The back stays continuous.
+        const profile = [
+            [hem, long ? .363 : .309, long ? .242 : .224, .003, long ? .059 : .024],
+            [hem + .065, long ? .350 : .316, .237, .009, long ? .038 : .011],
+            [1.87, .305, .241, .010, .004],
+            [2.01, long ? .257 : .280, .253, .012, .002],
+            [2.18, .287, .250, .012, .017],
+            [2.32, .306, .236, .008, evening ? .072 : .054],
+            [2.47, .318, .215, -.009, evening ? .119 : .102],
+            [2.55, .276, .163, -.009, .125],
+            [2.61, .124, .128, -.010, .094],
+        ] as const;
+        function dimensions(y: number) {
+            let i = profile.findIndex((row) => row[0] >= y);
+            if (i <= 0) i = i === 0 ? 1 : profile.length - 1;
+            const a = profile[i - 1]!, b = profile[i]!;
+            const t = Math.max(0, Math.min(1, (y - a[0]) / (b[0] - a[0])));
+            const at = (channel: 1 | 2 | 3 | 4) => a[channel] + (b[channel] - a[channel]) * t;
+            return { width: at(1), depth: at(2), center: at(3), gap: at(4) };
+        }
+        const shell: Mesh = { color: coat, vertices: [], faces: [], vertexColors: [] };
+        const around = 72, rows = 42;
+        for (let h = 0; h <= rows; h++) {
+            const y = hem + (2.61 - hem) * h / rows;
+            const { width, depth, center, gap } = dimensions(y);
+            const start = Math.asin(gap / width);
+            for (let side = 0; side <= around; side++) {
+                const angle = start + (2 * Math.PI - 2 * start) * side / around;
+                const x = Math.sin(angle) * width;
+                const z = center + Math.cos(angle) * depth;
+                const fold = long ? Math.cos(angle * 7 + h * .11) * .016 * (1 - smooth(1.64, 2.00, y)) : 0;
+                shell.vertices.push([x + Math.sin(angle) * fold, y, z + Math.cos(angle) * fold]);
+                const facing = -.48 * Math.sin(angle) + .88 * Math.cos(angle);
+                const light = facing > .49 ? 1 : facing > -.25 ? .91 : .75;
+                const weave = style.top === 6 ? Math.cos(x * 60 + y * 64) * Math.sin(z * 61 - y * 47) * .036 : 0;
+                const falloff = .89 + .11 * smooth(hem, 2.36, y);
+                const shade = (light + weave) * falloff;
+                shell.vertexColors!.push([coatTone[0] * shade, coatTone[1] * shade, coatTone[2] * shade]);
+                if (h > 0 && side > 0) {
+                    const d = h * (around + 1) + side;
+                    const c = d - 1, b = d - around - 1, a = b - 1;
+                    shell.faces.push([a, b, c], [b, d, c]);
+                }
+            }
+        }
+        parts.push(shell);
+        const facingPoint = (x: number, y: number, lift = .009): Vec3 => {
+            const { width, depth, center } = dimensions(y);
+            return [x, y, center + depth * Math.sqrt(Math.max(0, 1 - (x / width) ** 2)) + lift];
+        };
+        const patch = (shade: string, outline: Vec3[]) => {
+            const face: Mesh = { color: shade, vertices: outline, faces: [] };
+            for (let i = 1; i < outline.length - 1; i++) {
+                const normal = faceNormal(outline[0]!, outline[i]!, outline[i + 1]!);
+                face.faces.push(normal[2] >= 0 ? [0, i, i + 1] : [0, i + 1, i]);
+            }
+            parts.push(face);
+        };
+        patch(shirt, [[-.135, 2.603, .105], [0, 2.14, .236], [.135, 2.603, .105]]);
+        if (!long) {
+            patch(evening ? "#684053" : "#705240", [[-.022, 2.57, .158], [-.022, 2.31, .229],
+                [0, 2.26, .240], [.022, 2.31, .229], [.022, 2.57, .158]]);
+        }
         for (const sign of [-1, 1]) {
-            line(lining, [[sign * .127, 2.548, .153], [sign * .198, 2.406, .219],
-                [sign * .102, 2.302, .249], [sign * .027, 2.168, .266]], .020);
-            line(edge, [[sign * .130, 2.543, .169], [sign * .185, 2.409, .230],
-                [sign * .094, 2.309, .264], [sign * .022, 2.168, .273]], .006);
-            line(tint(coat, 1.31), [[sign * .071, 1.861, .244], [sign * .133, 1.870, .224],
-                [sign * .205, 1.900, .184]], .009);
+            const points = [[.101, 2.59], [.198, 2.47], [.145, 2.42], [.177, 2.37],
+                [.075, 2.235], [.025, 2.18]] as const;
+            const lapel = points.map(([x, y]) => facingPoint(x * sign, y, .017));
+            patch(collar, [lapel[4]!, lapel[0]!, lapel[1]!, lapel[2]!]);
+            patch(collar, [lapel[4]!, lapel[2]!, lapel[3]!]);
+            patch(collar, [lapel[4]!, lapel[5]!, lapel[0]!]);
+            line(edge, [lapel[0]!, lapel[1]!, lapel[2]!, lapel[3]!, lapel[4]!], .004);
+            const pocketY = long ? 1.78 : 1.94;
+            const pocket = [[.117, pocketY], [.223, pocketY + .017],
+                [.226, pocketY + .048], [.115, pocketY + .033]] as const;
+            patch(tint(coat, .78), pocket.map(([x, y]) => facingPoint(x * sign, y, .014)));
+            line(tint(coat, 1.16), pocket.slice(2).map(([x, y]) => facingPoint(x * sign, y, .018)), .004);
+            line(edge, [hem + .01, hem + .10, 1.90, 2.03, 2.15].map((y) =>
+                facingPoint(dimensions(y).gap * sign, y, .008)), .004);
         }
         if (long) {
-            fitRing(edge, [[1.950, .286, .266, .012], [2.005, .285, .266, .012]]);
-            soft("#c59159", [-.022, 1.982, .283], [.049, .034, .016]);
-            soft(edge, [-.022, 1.982, .296], [.027, .019, .008]);
+            const belt = rings(edge, [[1.959, .272, .255, .012], [2.013, .271, .259, .012]], 40);
+            parts.push(belt);
+            soft("#cca06b", [0, 1.988, .281], [.036, .030, .011]);
+            soft("#584033", [0, 1.988, .289], [.022, .016, .006]);
         }
-        for (const y of long ? [1.72, 1.84, 2.13] : [1.91, 2.04, 2.17])
-            soft(style.top === 7 ? "#c6a56e" : "#a17a54", [.039, y, .267], [.014, .015, .009]);
+        for (const y of long ? [1.69, 1.82, 2.10] : [1.83, 1.96, 2.09]) {
+            const buttons = long ? [-.073, .073] : [.031];
+            for (const x of buttons) soft(evening ? "#bd9a66" : "#966743", facingPoint(x, y, .014), [.012, .013, .007]);
+        }
     } else if (style.top === 2) {
         const edge = tint(coat, .72);
         const wool = rings(coat, [[1.75, .421, .275], [1.88, .410, .276], [2.12, .409, .268],
