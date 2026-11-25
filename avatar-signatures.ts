@@ -10,7 +10,13 @@ import junAutumn from "./art/characters/meshes/jun-autumn";
 import kitAutumn from "./art/characters/meshes/kit-autumn";
 import renAutumn from "./art/characters/meshes/ren-autumn";
 import meiAutumn from "./art/characters/meshes/mei-autumn";
-import { characters, collectionHair, styleCollections, wardrobe, type Wardrobe } from "./characters";
+import rowanPersonal from "./art/characters/meshes/rowan-personal";
+import junPersonal from "./art/characters/meshes/jun-personal";
+import miraPersonal from "./art/characters/meshes/mira-personal";
+import kitPersonal from "./art/characters/meshes/kit-personal";
+import renPersonal from "./art/characters/meshes/ren-personal";
+import meiPersonal from "./art/characters/meshes/mei-personal";
+import { characters, collectionClothes, collectionHair, styleCollections, wardrobe, type Wardrobe } from "./characters";
 import type { Mesh, Vec3 } from "./creature-models";
 
 export const signatures = {
@@ -27,6 +33,12 @@ export const signatures = {
     "kit-autumn": { data: kitAutumn, center: 2.87, zoom: 2.44, base: [[152, 104, 73], [104, 56, 34], [231, 170, 130]] },
     "ren-autumn": { data: renAutumn, center: 2.88, zoom: 2.44, base: [[152, 104, 73], [42, 38, 40], [202, 150, 109]] },
     "mei-autumn": { data: meiAutumn, center: 2.87, zoom: 2.44, base: [[152, 104, 73], [43, 34, 42], [218, 163, 125]] },
+    "rowan-personal": { data: rowanPersonal, center: 2.89, zoom: 2.47, base: [[146, 69, 47], [62, 45, 37], [185, 132, 87]] },
+    "jun-personal": { data: junPersonal, center: 2.89, zoom: 2.47, base: [[61, 94, 118], [40, 35, 32], [166, 111, 67]] },
+    "mira-personal": { data: miraPersonal, center: 2.89, zoom: 2.47, base: [[30, 79, 76], [47, 35, 32], [178, 117, 84]] },
+    "kit-personal": { data: kitPersonal, center: 2.89, zoom: 2.47, base: [[98, 61, 82], [104, 56, 34], [231, 170, 130]] },
+    "ren-personal": { data: renPersonal, center: 2.89, zoom: 2.47, base: [[95, 111, 80], [42, 38, 40], [202, 150, 109]] },
+    "mei-personal": { data: meiPersonal, center: 2.89, zoom: 2.47, base: [[172, 86, 79], [43, 34, 42], [218, 163, 125]] },
 } as const;
 
 export type SignatureName = keyof typeof signatures;
@@ -82,15 +94,17 @@ function palette(hex: string | undefined, reference: Vec3): Vec3 {
     return [ratio(0), ratio(1), ratio(2)];
 }
 
-type BaseSignature = Exclude<SignatureName, `${string}-autumn`>;
+type BaseSignature = Exclude<SignatureName, `${string}-${"autumn" | "personal"}`>;
+const autumn = styleCollections[0];
+const personal = styleCollections[3];
 
 export function signatureFor(appearance: number): BaseSignature | undefined;
 export function signatureFor(appearance: number, style: Wardrobe): SignatureName | undefined;
 export function signatureFor(appearance: number, style?: Wardrobe): SignatureName | undefined {
     const character = characters[appearance];
-    const autumn = styleCollections[0];
     if (!character) return undefined;
     const name = character.name.toLowerCase() as BaseSignature;
+    if (style?.top === personal.clothes.top) return `${name}-personal`;
     if (style && style.top === autumn.clothes.top &&
         style.trousers === autumn.clothes.trousers && style.footwear === autumn.clothes.footwear &&
         style.headwear === autumn.clothes.headwear && style.accessory === autumn.clothes.accessory &&
@@ -98,10 +112,27 @@ export function signatureFor(appearance: number, style?: Wardrobe): SignatureNam
     return name;
 }
 
-/** Original hair is covered when a fitted hairstyle or headwear is active. */
-export function surfaceWardrobe(style: Wardrobe, signature: SignatureName): Wardrobe {
-    if (signature.endsWith("-autumn")) return style.coat === styleCollections[0].clothes.coat ? { ...style, coat: 0 } : style;
-    return style.hairStyle || style.headwear ? { ...style, hair: 0 } : style;
+export function overlaysFor(appearance: number, style: Wardrobe, signature: SignatureName): Wardrobe {
+    if (signature.endsWith("-autumn")) {
+        return { ...style, top: 0, headwear: 0, hairStyle: 0, trousers: 0, footwear: 0, accessory: 0 };
+    }
+    if (!signature.endsWith("-personal")) return style;
+    const outfit = collectionClothes(personal, appearance);
+    const hair = collectionHair(personal, appearance);
+    return {
+        ...style, top: 0,
+        headwear: style.headwear === outfit.headwear ? 0 : style.headwear,
+        hairStyle: style.hairStyle === hair.hairStyle ? 0 : style.hairStyle,
+        footwear: style.footwear === outfit.footwear ? 0 : style.footwear,
+        accessory: style.accessory === outfit.accessory ? 0 : style.accessory,
+    };
+}
+
+/** Cover the original hair paint when a fitted hairstyle or hat is active. */
+export function surfaceWardrobe(appearance: number, style: Wardrobe, signature: SignatureName): Wardrobe {
+    if (signature.endsWith("-autumn")) return style.coat === autumn.clothes.coat ? { ...style, coat: 0 } : style;
+    const overlays = overlaysFor(appearance, style, signature);
+    return overlays.hairStyle || overlays.headwear ? { ...style, hair: 0 } : style;
 }
 
 export function signatureDyes(name: SignatureName, style: Wardrobe): AvatarDyes {

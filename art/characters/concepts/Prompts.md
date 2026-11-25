@@ -66,3 +66,36 @@ Ren, an original Korean young adult man, charming cheerful expression with warm 
 ### mei-autumn
 
 Mei, an original Chinese young adult woman, sweet quietly confident expression, almond dark-brown eyes, warm ivory-beige complexion, straight black waist-length hair with light face framing and two tiny ochre hair clips at her left temple, graceful petite build. She is a seed archivist. Autumn Edit outfit: fitted camel wool coat to mid thigh with two rows of dark antique-brass buttons, elegant notched lapels, a thin darker belt and gold buckle, two welt pockets, full-length cuffed sleeves, oxblood neck scarf tucked into a dark charcoal mock-neck top. Dark indigo tailored straight-leg trousers with clean crease and fitted oxblood leather ankle boots, no accessory bag, no hat. Keep the character's established face, hair color, skin, and identity. Keep her waist-length dark hair, light face framing and tiny ochre clips.
+
+
+## Personal outfits
+
+Built-in ImageGen produced the six personal outfit turnarounds. Each original signature sheet was provided as an identity reference.
+
+### Shared prompt
+
+Create a polished original Fablefurrow anime RPG model turnaround, landscape 1536x1024, of the original young adult identified in the reference. Preserve their recognizable face, hair color, skin tone, eye color and identity, then style them as instructed. Exactly THREE aligned full-body modeling views: front at about x330, right-facing profile x760, back x1210. Clean solid warm white background, all heads and shoes visible; no shadows outside figures, text, borders, inset portraits or additional subjects. Natural relaxed A stance with arms 15 degrees off body. Realistic slender human proportions, stylized expressive eyes with clean highlights, fine tapered anime ink and attractive graphic two-step cel shadows. Keep outfit construction geometrically consistent front to back. Exceptional attention to cuffs, stitches, hems and facial expression. No logos, no existing IP.
+
+### Rowan
+
+Cider Market. Tan, warm amber eyes, approachable slightly uneven smile and subtle freckles across the bridge of his nose. His dark brown hair is a swept-up textured quiff with neat sides, no hat. Cropped deep rust work jacket with a pale shearling collar, cream ribbed knit underneath, straight forest-green trousers, double welt pockets, and stout brown work boots. Tiny apple-leaf brass pin.
+
+### Jun
+
+Ridge Runner. Warm brown skin, glossy dark eyes, a small notch through one eyebrow and a bright, self-assured almost-smile. His dark curls are short with a low taper and a defined curly fringe, no headband. Lightweight slate-blue cropped scout jacket with asymmetric zipper and muted ochre underlayer, dark straight charcoal trail pants with one narrow angled pocket, cool gray lace-up ankle hikers. Sharply sporty silhouette, fabric panels and neat seams.
+
+### Mira
+
+River Festival. Rich warm brown skin, detailed hazel eyes, soft berry lip tint and a tiny beauty mark under the outer corner of her left eye. Dark espresso hair pulled into a high wavy ponytail with swept bangs and a muted teal ribbon, no hat. Fitted dark teal cropped jacket with sleeve vents, a high-waisted calf-length deep peacock-blue wrap skirt edged with fine ochre river-wave embroidery, side slit low enough to show boots, fitted wine-red ankle boots. Subtle small brass studs, no satchel. Elegant light asymmetry, silhouette reads clearly.
+
+### Kit
+
+Archive Evening. Pale freckled face, clear gray-blue eyes behind fine round bronze glasses, gently amused smile, freckles stay visible. Copper hair cut into a soft curled shoulder-length bob, side parted with two small antique-brass clips, no hat. Plum double-breasted waistcoat over a white high collar and billowing ivory sleeves, tapered warm slate trousers, polished oxblood brogues, tiny embroidered pin. Deliberately bookish graceful silhouette.
+
+### Ren
+
+Orchard Social. Keep this original Korean man’s honey-beige skin, friendly dark eyes, lifted dark eyebrows and open shy smile, with blush warmed cheeks. His black hair has a cute short textured fringe swept off-center and neatly tapered sides, no hat. Sage cropped bomber with cream ribbing and dark brass zip, ivory shirt beneath, tobacco straight trousers and pale cream canvas sneakers with warm brown soles. Simple apple-pip seam detail on the cuff, clean easy silhouette.
+
+### Mei
+
+Seed Faire. Keep original Chinese young adult woman’s warm ivory-beige complexion, bright almond brown eyes, soft micro-freckles and rose blush with a small closed smile. Long black waist-length hair in a half-up arrangement with a small coral ribbon tying it in the back, a straight face-framing side fringe, no hat. Fitted coral cropped cardigan over an ivory blouse, deep plum calf-length pleated skirt, a fine embroidered seed motif along the hem and a slim sash, wine-red low ankle boots. Charming balanced silhouette, no bag.

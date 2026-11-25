@@ -1,6 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import { avatarModel } from "../avatar-models";
-import { characters, collectionHair, defaultWardrobe, styleCollections } from "../characters";
+import { characters, collectionClothes, collectionHair, collectionName, defaultWardrobe, styleCollections } from "../characters";
 import { makeGlb } from "./glb";
 
 const out = new URL("../art/characters/", import.meta.url);
@@ -14,10 +14,12 @@ for (const [index, character] of characters.entries()) {
     );
 }
 
-const autumn = styleCollections[0];
-for (const [index, character] of characters.entries()) {
-    const name = character.name.toLowerCase();
-    const look = { ...defaultWardrobe, ...autumn.clothes, ...collectionHair(autumn, index) };
-    await Bun.write(new URL(`${name}-autumn.glb`, out), makeGlb(`${character.name} Autumn Edit`,
-        avatarModel(index, look), "Fablefurrow character models"));
+for (const collection of [styleCollections[0], styleCollections[3]]) {
+    for (const [index, character] of characters.entries()) {
+        const name = character.name.toLowerCase();
+        const look = { ...defaultWardrobe, ...collectionClothes(collection, index), ...collectionHair(collection, index) };
+        await Bun.write(new URL(`${name}-${collection.id}.glb`, out),
+            makeGlb(collection.id === "autumn" ? `${character.name} Autumn Edit` :
+                `${character.name} — ${collectionName(collection, index)}`, avatarModel(index, look), "Fablefurrow character models"));
+    }
 }

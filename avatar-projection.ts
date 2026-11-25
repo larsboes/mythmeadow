@@ -16,6 +16,12 @@ const urls = {
     "kit-autumn": new URL("./art/characters/concepts/kit-autumn-projection.webp", import.meta.url).href,
     "ren-autumn": new URL("./art/characters/concepts/ren-autumn-projection.webp", import.meta.url).href,
     "mei-autumn": new URL("./art/characters/concepts/mei-autumn-projection.webp", import.meta.url).href,
+    "rowan-personal": new URL("./art/characters/concepts/rowan-personal-projection.webp", import.meta.url).href,
+    "jun-personal": new URL("./art/characters/concepts/jun-personal-projection.webp", import.meta.url).href,
+    "mira-personal": new URL("./art/characters/concepts/mira-personal-projection.webp", import.meta.url).href,
+    "kit-personal": new URL("./art/characters/concepts/kit-personal-projection.webp", import.meta.url).href,
+    "ren-personal": new URL("./art/characters/concepts/ren-personal-projection.webp", import.meta.url).href,
+    "mei-personal": new URL("./art/characters/concepts/mei-personal-projection.webp", import.meta.url).href,
 };
 
 const loading = new Map<SignatureName, Promise<HTMLImageElement | undefined>>();
@@ -55,7 +61,8 @@ export function readProjectionPixels(image: HTMLImageElement): ImageData | undef
 
 export function usesLongHairProjection(signature?: SignatureName) {
     return signature === "mira-autumn" || signature === "kit-autumn" ||
-        signature === "mei-autumn" || signature === "mei";
+        signature === "mei-autumn" || signature === "mei" || signature === "mei-personal" ||
+        signature === "kit-personal" || signature === "mira-personal";
 }
 
 export type AvatarProjection = { texture: ImageData; dyes: AvatarDyes; signature: SignatureName };

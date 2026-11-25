@@ -302,7 +302,7 @@ export function mountAvatarPreview(
             const next = signatureFor(appearance, style);
             if (next !== signature) projection = undefined;
             signature = next;
-            dyes = next ? signatureDyes(next, surfaceWardrobe(style, next)) : undefined;
+            dyes = next ? signatureDyes(next, surfaceWardrobe(appearance, style, next)) : undefined;
             frame();
             if (next && !projection) {
                 void loadAvatarProjection(next).then((image) => {

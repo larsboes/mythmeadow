@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { createApp } from "@dylanebert/shallot/app";
 import { Time } from "@dylanebert/shallot/ecs";
 import { local } from "@dylanebert/shallot/multiplayer";
-import { characters, styleCollections } from "./characters";
+import { characters, collectionClothes, collectionHair, styleCollections } from "./characters";
 import { farm, FarmSession } from "./farm";
 import { Zone } from "./map";
 import { levelFor, Result, TrainingAction as A, xpFor } from "./progression";
@@ -89,7 +89,18 @@ test("an explorer reaches Lantern Reach, earns levels, and recruits a second com
         expect(friend.snapshot()!.players).toEqual(expect.arrayContaining([
             expect.objectContaining({ slot: own().ownSlot, appearance: 2, ...autumnLook }),
         ]));
-        move(0, -1, 4);
+        const personal = styleCollections[3];
+        const personalLook = { ...autumnLook, ...collectionClothes(personal, 2), ...collectionHair(personal, 2) };
+        player.restyle(1, personalLook);
+        tick();
+        expect(position()).toMatchObject({ top: autumn.clothes.top, hairStyle: personalLook.hairStyle });
+        move(0, -1, 3);
+        player.restyle(0, personalLook);
+        tick();
+        expect(friend.snapshot()!.players).toEqual(expect.arrayContaining([
+            expect.objectContaining({ slot: own().ownSlot, appearance: 2, ...personalLook }),
+        ]));
+        move(0, -1);
         train(A.Befriend);
         expect(own().training.owned).toBe(1);
         expect(friend.snapshot()!.training.owned).toBe(0);

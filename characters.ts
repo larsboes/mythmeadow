@@ -27,7 +27,7 @@ export const wardrobe = {
     ],
     headwear: ["Preset", "Field hat", "Bandana", "Braids tie", "Cap", "None", "Knit beanie", "Tweed flat cap"],
     hairStyle: ["Signature", "Curls", "Long braid", "Twin buns", "Side part", "Shaved", "Short sweep",
-        "Long waves", "Long sleek", "High ponytail", "Shoulder-length layers", "Textured side sweep", "Slick back"],
+        "Long waves", "Long sleek", "High ponytail", "Shoulder-length layers", "Textured side sweep", "Slick back", "Long half-up ribbon"],
     face: ["Oval", "Round", "Angular"],
     eyes: [
         { name: "Hazel", color: "#71523a" }, { name: "Brown", color: "#4d3328" },
@@ -35,7 +35,7 @@ export const wardrobe = {
         { name: "Gray", color: "#666672" },
     ],
     marks: ["None", "Freckles", "Cheek paint"],
-    top: ["Signature outfit", "Work overalls", "Wool poncho", "Field vest", "Trail jacket", "Belted autumn coat", "Estate tweed jacket", "Velvet dinner jacket"],
+    top: ["Signature outfit", "Work overalls", "Wool poncho", "Field vest", "Trail jacket", "Belted autumn coat", "Estate tweed jacket", "Velvet dinner jacket", "Personal outfit"],
     trousers: ["Signature", "Sand", "Forest", "Indigo", "Charcoal"],
     footwear: ["Signature", "Ankle boots", "Canvas shoes", "Leather brogues"],
     accessory: ["Signature", "Map satchel", "Round glasses", "Neckerchief", "Lantern pin", "No extra accessory"],
@@ -74,6 +74,8 @@ export const styleCollections = [
         hair: { hairStyle: 11 } },
     { id: "velvet", name: "Velvet evening", clothes: { top: 7, coat: 9, trousers: 4, footwear: 3, headwear: 5, accessory: 2 },
         hair: { hairStyle: 12 } },
+    { id: "personal", name: "Personal outfit", clothes: { top: 8, coat: 0, trousers: 0, footwear: 1, headwear: 5, accessory: 5 },
+        hair: { hairStyle: 11 } },
 ] as const;
 
 export const shopFields = {
@@ -83,10 +85,29 @@ export const shopFields = {
 
 export type StyleShop = keyof typeof shopFields;
 
+type StyleCollection = (typeof styleCollections)[number];
 const autumnHairstyles = [11, 1, 7, 7, 11, 8] as const;
+const personalLooks = [
+    { name: "Cider Market", hairStyle: 11, footwear: 1 },
+    { name: "Ridge Runner", hairStyle: 1, footwear: 1 },
+    { name: "River Festival", hairStyle: 9, footwear: 1 },
+    { name: "Archive Evening", hairStyle: 10, footwear: 3 },
+    { name: "Orchard Social", hairStyle: 6, footwear: 2 },
+    { name: "Seed Faire", hairStyle: 13, footwear: 1 },
+] as const;
 
-export function collectionHair(collection: (typeof styleCollections)[number], appearance: number) {
-    return collection.id === "autumn"
-        ? { hairStyle: autumnHairstyles[appearance] ?? collection.hair.hairStyle }
-        : collection.hair;
+export function collectionName(collection: StyleCollection, appearance: number) {
+    return collection.id === "personal" ? personalLooks[appearance]?.name ?? collection.name : collection.name;
+}
+
+export function collectionClothes(collection: StyleCollection, appearance: number) {
+    return collection.id === "personal"
+        ? { ...collection.clothes, footwear: personalLooks[appearance]?.footwear ?? collection.clothes.footwear }
+        : collection.clothes;
+}
+
+export function collectionHair(collection: StyleCollection, appearance: number) {
+    if (collection.id === "autumn") return { hairStyle: autumnHairstyles[appearance] ?? collection.hair.hairStyle };
+    if (collection.id === "personal") return { hairStyle: personalLooks[appearance]?.hairStyle ?? collection.hair.hairStyle };
+    return collection.hair;
 }

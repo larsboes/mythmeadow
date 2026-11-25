@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { avatarModel } from "./avatar-models";
 import { avatarFaces } from "./avatar-render";
 import { signatureFor } from "./avatar-signatures";
-import { characters, collectionHair, defaultWardrobe, styleCollections, wardrobe, wardrobeFields, type Wardrobe } from "./characters";
+import { characters, collectionClothes, collectionHair, defaultWardrobe, styleCollections, wardrobe, wardrobeFields, type Wardrobe } from "./characters";
 import { makeGlb } from "./scripts/glb";
 
 test("each wardrobe control changes actual avatar geometry or materials", () => {
@@ -29,6 +29,7 @@ test("all wardrobe options keep the illustrated base and its original texture co
         }
         for (const field of wardrobeFields) {
             for (const value of wardrobe[field].keys()) {
+                if (field === "top" && value === styleCollections[3].clothes.top) continue;
                 const mesh = avatarModel(i, { ...defaultWardrobe, [field]: value })[0]!;
                 expect(mesh.faces.length, `${preset.name} ${field} ${value}`).toBeGreaterThan(signature.faces.length * .80);
                 expect(mesh.paintMasks === signature.paintMasks).toBe(true);
@@ -75,5 +76,24 @@ test("each character has a fitted Autumn Edit and can restore their signature me
         expect(avatarModel(index, dyed)[0]!.vertexColors).not.toBe(mesh!.vertexColors);
         expect(signatureFor(index, { ...look, footwear: 2 })).toBe(name);
         expect(avatarFaces([mesh!]).every(({ normal }) => normal.every(Number.isFinite))).toBe(true);
+    }
+});
+
+test("personal outfits have their own fitted mesh and keep it through face and hair edits", () => {
+    const collection = styleCollections[3];
+    for (const [index, character] of characters.entries()) {
+        const name = character.name.toLowerCase();
+        const look = { ...defaultWardrobe, ...collectionClothes(collection, index), ...collectionHair(collection, index) };
+        const key = signatureFor(index, look);
+        expect(key === `${name}-personal`).toBe(true);
+        const [mesh] = avatarModel(index, look);
+        expect(mesh!.vertices).not.toBe(avatarModel(index)[0]!.vertices);
+        expect(avatarFaces([mesh!]).every(({ normal }) => normal.every(Number.isFinite))).toBe(true);
+        const dyed = avatarModel(index, { ...look, coat: 6 })[0]!;
+        expect(dyed.vertices).toBe(mesh!.vertices);
+        const edited = avatarModel(index, { ...look, hairStyle: 2, eyes: 3, marks: 1 });
+        expect(edited[0]!.textureVertices).toBe(mesh!.vertices);
+        expect(edited[0]!.faces.length).toBeGreaterThan(mesh!.faces.length * .8);
+        expect(edited.length).toBeGreaterThan(1);
     }
 });

@@ -1,5 +1,5 @@
 import { characters, defaultWardrobe, wardrobe, type Wardrobe } from "./characters";
-import { signatureDyes, signatureFor, signatureMesh, surfaceWardrobe } from "./avatar-signatures";
+import { overlaysFor, signatureDyes, signatureFor, signatureMesh, surfaceWardrobe } from "./avatar-signatures";
 import { ellipsoid, faceNormal, type Mesh, type Vec3 } from "./creature-models";
 
 type Ring = readonly [height: number, width: number, depth: number, offsetZ?: number, offsetX?: number];
@@ -131,11 +131,8 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
     const base = characters[appearance] ?? characters[0];
     const name = signatureFor(appearance) ?? "rowan";
     const signature = signatureFor(appearance, selection) ?? name;
-    const original = signatureMesh(signature, surfaceWardrobe(selection, signature));
-    // The Autumn Edit has its own fitted coat, boots, hair and scarf.
-    const style = signature.endsWith("-autumn")
-        ? { ...selection, top: 0, headwear: 0, hairStyle: 0, trousers: 0, footwear: 0, accessory: 0 }
-        : selection;
+    const original = signatureMesh(signature, surfaceWardrobe(appearance, selection, signature));
+    const style = overlaysFor(appearance, selection, signature);
     if (!(style.top || style.headwear || style.face || style.hairStyle || style.eyes || style.marks ||
         style.trousers || style.footwear || (style.accessory > 0 && style.accessory < 5))) return [original];
 
@@ -390,7 +387,7 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
             }
         }
     }
-    if (reshapeHead && hairstyle >= 7 && hairstyle <= 10) {
+    if (reshapeHead && ((hairstyle >= 7 && hairstyle <= 10) || hairstyle === 13)) {
         if (hairstyle === 9) {
             soft(accent, [0, scalp + .055, -.180], [.063, .028, .044]);
             const pony = rings(hair, [[scalp - .64, .009, .011, -.237, .051],
@@ -412,7 +409,7 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
                 [-.059, scalp - .232, -.339], [-.034, scalp - .363, -.343],
                 [-.008, scalp - .477, -.319]], .0034);
         } else {
-            const drop = hairstyle === 10 ? .39 : hairstyle === 8 ? .79 : .69;
+            const drop = hairstyle === 10 ? .39 : hairstyle === 13 ? .92 : hairstyle === 8 ? .79 : .69;
             const wave = hairstyle === 7 ? .068 : .022;
             for (const sign of [-1, 1]) {
                 for (let strand = 0; strand < 3; strand++) {
@@ -432,6 +429,15 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
                 }
             }
         }
+    }
+
+    if (reshapeHead && hairstyle === 13) {
+        soft(hair, [0, scalp + .013, -.167], [.094, .068, .044]);
+        soft(accent, [0, scalp - .034, -.207], [.047, .026, .017]);
+        line(accent, [[-.023, scalp - .032, -.211], [-.059, scalp - .067, -.224],
+            [-.066, scalp - .132, -.230]], .009);
+        line(accent, [[.022, scalp - .035, -.213], [.051, scalp - .078, -.222],
+            [.042, scalp - .124, -.231]], .008);
     }
 
     if (reshapeHead && (hat === 1 || hat === 4 || hat === 6 || hat === 7)) {

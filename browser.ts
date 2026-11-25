@@ -2,7 +2,7 @@ import { signatureFor } from "./avatar-signatures";
 import { mountAvatarPreview, paintAvatarPortrait } from "./avatar-render";
 import { createApp, type App } from "@dylanebert/shallot/app";
 import { client } from "@dylanebert/shallot/multiplayer";
-import { characters, collectionHair, defaultWardrobe, isCharacter, isWardrobe,
+import { characters, collectionClothes, collectionHair, collectionName, defaultWardrobe, isCharacter, isWardrobe,
     readWardrobe, shopFields, styleCollections, wardrobe, wardrobeFields, type Wardrobe, type WardrobeField } from "./characters";
 import { farm, FarmSession } from "./farm";
 import { landmarkNear, regionLandmarks, styleShopNear, styleShops, Zone, type Tile } from "./map";
@@ -87,7 +87,7 @@ const requestedLook = characters.findIndex(({ name }) => name.toLowerCase() === 
 let selectedLook = isCharacter(requestedLook) ? requestedLook : remembered.appearance;
 const requestedCollection = styleCollections.find(({ id }) => id === pageParams.get("look"));
 const style: Wardrobe = requestedCollection
-    ? { ...defaultWardrobe, ...requestedCollection.clothes, ...collectionHair(requestedCollection, selectedLook) }
+    ? { ...defaultWardrobe, ...collectionClothes(requestedCollection, selectedLook), ...collectionHair(requestedCollection, selectedLook) }
     : isCharacter(requestedLook) ? { ...defaultWardrobe } : remembered.style;
 const lookArtwork = document.querySelector<HTMLAnchorElement>("#look-artwork")!;
 lookArtwork.href = new URL("./art/characters/concepts/mira-autumn-illustration.webp", import.meta.url).href;
@@ -110,12 +110,15 @@ function updateLook() {
     controls.forEach((control, field) => { control.value = String(style[field]); });
     resetLook.setAttribute("aria-pressed", String(availableFields().every((field) => style[field] === 0)));
     collectionButtons.forEach(({ button, collection }) => {
-        const outfit = { ...collection.clothes, ...collectionHair(collection, selectedLook) } as Partial<Wardrobe>;
+        button.textContent = collectionName(collection, selectedLook);
+        const outfit = { ...collectionClothes(collection, selectedLook), ...collectionHair(collection, selectedLook) } as Partial<Wardrobe>;
         const selected = Object.entries(outfit).every(([field, value]) =>
             !availableFields().includes(field as WardrobeField) || style[field as WardrobeField] === value);
         button.setAttribute("aria-pressed", String(selected));
     });
     const character = characters[selectedLook]!;
+    const personalOption = controls.get("top")?.options?.namedItem("personal-outfit");
+    if (personalOption) personalOption.textContent = collectionName(styleCollections[3], selectedLook);
     lookArtwork.hidden = signatureFor(selectedLook, style) !== "mira-autumn";
     turntable.setAttribute("aria-label", `${character.name} in your chosen wardrobe`);
 }
@@ -144,6 +147,7 @@ const optionPanels = sections.map(({ fields }, index) => {
             const option = document.createElement("option");
             option.textContent = typeof entry === "string" ? entry : entry.name;
             option.value = String(index);
+            if (field === "top" && index === styleCollections[3].clothes.top) option.id = "personal-outfit";
             return option;
         }));
         control.onchange = () => {
@@ -180,7 +184,7 @@ const collectionButtons = styleCollections.map((collection) => {
     button.type = "button";
     button.textContent = collection.name;
     button.onclick = () => {
-        if (openShop?.kind !== "salon") Object.assign(style, collection.clothes);
+        if (openShop?.kind !== "salon") Object.assign(style, collectionClothes(collection, selectedLook));
         if (openShop?.kind !== "tailor") Object.assign(style, collectionHair(collection, selectedLook));
         updateLook();
     };
@@ -238,8 +242,11 @@ const lookButtons = characters.map((character, id) => {
     role.textContent = character.role;
     button.append(portrait, name, role);
     button.onclick = () => {
-        if (signatureFor(selectedLook, style)?.endsWith("-autumn")) {
-            Object.assign(style, collectionHair(styleCollections[0], id));
+        const outfit = signatureFor(selectedLook, style);
+        if (outfit?.endsWith("-autumn")) Object.assign(style, collectionHair(styleCollections[0], id));
+        if (outfit?.endsWith("-personal")) {
+            const personal = styleCollections[3];
+            Object.assign(style, collectionClothes(personal, id), collectionHair(personal, id), { coat: style.coat });
         }
         selectedLook = id;
         updateLook();

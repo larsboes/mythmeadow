@@ -1,7 +1,7 @@
 """Bake the illustrated avatar meshes and textures.
 
 Requires NumPy, Pillow, SciPy and scikit-image. Run from the repo root with
-python scripts/reconstruct-avatars.py [character or character-autumn ...].
+python scripts/reconstruct-avatars.py [character, character-autumn or character-personal ...].
 """
 
 from pathlib import Path
@@ -30,6 +30,12 @@ REGISTRATION = {
     "kit-autumn": ((354, 773, 1218), (152, 104, 73), (104, 56, 34), (231, 170, 130)),
     "ren-autumn": ((334, 749, 1197), (152, 104, 73), (42, 38, 40), (202, 150, 109)),
     "mei-autumn": ((357, 766, 1184), (152, 104, 73), (43, 34, 42), (218, 163, 125)),
+    "rowan-personal": ((327, 758, 1212), (146, 69, 47), (62, 45, 37), (185, 132, 87)),
+    "jun-personal": ((314, 761, 1225), (61, 94, 118), (40, 35, 32), (166, 111, 67)),
+    "mira-personal": ((312, 755, 1214), (30, 79, 76), (47, 35, 32), (178, 117, 84)),
+    "kit-personal": ((347, 758, 1194), (98, 61, 82), (104, 56, 34), (231, 170, 130)),
+    "ren-personal": ((355, 757, 1188), (95, 111, 80), (42, 38, 40), (202, 150, 109)),
+    "mei-personal": ((350, 764, 1191), (172, 86, 79), (43, 34, 42), (218, 163, 125)),
 }
 CROPS = ((81, 574), (651, 929), (974, 1485))
 TARGET_CENTERS = (323, 756, 1212)
@@ -90,7 +96,9 @@ def reconstruct(front_mask, side_mask, name):
     step = 5.8
     xs = np.arange(-246, 248, step)
     ys = np.arange(3, 1017, step)
-    zs = np.arange(-123, 125, step)
+    # Leave an empty cell beyond each panel edge so long hair has a rear cap.
+    depth_range = (-143, 143) if name.endswith("-personal") else (-123, 125)
+    zs = np.arange(*depth_range, step)
     xx, zz = np.meshgrid(xs, zs, indexing='ij')
     volume = np.empty((len(ys), len(xs), len(zs)), dtype=np.float32)
     for index, y in enumerate(ys):
@@ -173,7 +181,7 @@ def project_color(panels, masks, points, normals, name):
     side *= 1 - .42 * smoothstep(144, 180, y) * (1 - smoothstep(435, 476, y))
     head_profile = (1 - smoothstep(15, 37, z)) * smoothstep(-46, -24, z)
     side = side * (1 - head) + head_profile * head
-    if name in ("mei", "mira-autumn", "kit-autumn", "mei-autumn"):
+    if name in ("mei", "mira-autumn", "kit-autumn", "mei-autumn", "mira-personal", "kit-personal", "mei-personal"):
         locks = smoothstep(29, 56, abs(x)) * (1 - smoothstep(195, 262, y)) * smoothstep(51, 82, y)
         side *= 1 - .96 * locks
         fw = fw * (1 - locks) + smoothstep(-35, 4, z) * locks
@@ -195,6 +203,8 @@ def paint_masks(color, points, references, name):
     torso = smoothstep(135, 177, y) * (1 - smoothstep(435, 495, y))
     if name.endswith("-autumn"):
         torso = smoothstep(175, 213, y) * (1 - smoothstep(561, 581, y))
+    if name.endswith("-personal"):
+        torso = smoothstep(152, 194, y) * (1 - smoothstep(360, 446, y))
     coat = torso * likeness(coat_rgb, .05, .23) * smoothstep(32, 73, brightness)
     if name == "rowan":
         # Keep the cream cuffs and olive overalls distinct from the copper shirt.
@@ -216,7 +226,7 @@ def paint_masks(color, points, references, name):
         upper *= smoothstep(48, 79, y) * (1 - smoothstep(64, 91, abs(x)))
     if name == "kit":
         upper *= smoothstep(45, 73, y) * smoothstep(15, 39, r - b)
-    if name in ("mira-autumn", "kit-autumn", "mei", "mei-autumn"):
+    if name in ("mira-autumn", "kit-autumn", "mei", "mei-autumn", "mira-personal", "kit-personal", "mei-personal"):
         upper = np.maximum(upper, (1 - smoothstep(250, 283, y)) *
                            np.maximum(1 - smoothstep(-28, -5, z), smoothstep(24, 52, abs(x))))
     if name == "mira":
@@ -237,7 +247,12 @@ def bake(name):
     atlas = np.zeros_like(rgb, dtype="uint8")
     panels, masks = [], []
     for i, center in enumerate(centers):
-        crop = (625, 940) if (name.endswith("-autumn") or name in ("ren", "mei")) and i == 1 else None
+        crop = None
+        if i == 1:
+            if name.endswith("-personal"):
+                crop = (603, 940)
+            elif name.endswith("-autumn") or name in ("ren", "mei"):
+                crop = (625, 940)
         art, mask = aligned_panel(rgb, i, center, crop)
         paint = extend_ink(art, mask, i)
         x = TARGET_CENTERS[i] - TARGET_HALVES[i]
