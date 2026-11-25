@@ -11,9 +11,11 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-Open <http://127.0.0.1:3010>, pick a base character, customize their face, hair, clothing and accessories in the live dressing room, then choose **Create farm**. Use **Copy invite** to join the same farm in a second tab. Walk with **WASD** or the **arrow keys**. The browser remembers the look you joined with on this device. Your avatar is marked **You**. Walk beside the golden crop, then click it or use **Harvest**. Each room holds up to four players. Everyone sees the other players and the same plot, and the server awards the crop to one player. A new tab can join an active room and see the current plot.
+Open <http://127.0.0.1:3010>, pick a base character, customize their face, hair, clothing and accessories in the live dressing room, then choose **Create farm**. Use **Copy invite** to join the same farm in a second tab. Walk with **WASD** or the **arrow keys**. Drag the 3D preview to turn it, or use the buttons to rotate, face front, or zoom in. The browser remembers the look you joined with on this device. Your avatar is marked **You**. Walk beside the golden crop, then click it or use **Harvest**. Each room holds up to four players. Everyone sees the other players and the same plot, and the server awards the crop to one player. A new tab can join an active room and see the current plot.
 
 The farm scene uses Canvas 2D and keeps room state in memory through Shallot’s multiplayer server. To try the prototype across devices, serve it behind HTTPS with same-origin WebSocket upgrades and bind the Bun server to an address reachable by the proxy.
+
+The dressing room uses WebGL 2 where available, with a Canvas projection of the same model as a fallback. In-game avatars use cached projections of that geometry. The [four base character GLBs](art/characters) can be opened in a 3D editor. Regenerate them with `bun scripts/export-avatars.ts`.
 
 ## Explore the valley
 

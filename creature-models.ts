@@ -91,7 +91,7 @@ const cindernewt: Part[] = [
     ["#472d31", [.18, .67, .78], [.063, .069, .06]],
 ];
 
-function ellipsoid([color, center, radii, pitch = 0]: Part): Mesh {
+export function ellipsoid([color, center, radii, pitch = 0]: Part): Mesh {
     const rings = 6;
     const sides = 10;
     const vertices: Vec3[] = [];

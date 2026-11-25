@@ -1,4 +1,5 @@
-import { characters, paintCharacter, readWardrobe, wardrobeFields, type Wardrobe } from "./characters";
+import { paintAvatarModelSprite } from "./avatar-render";
+import { characters, readWardrobe, wardrobeFields, type Wardrobe } from "./characters";
 import { creatureSprites, drawCreature, wildSprite } from "./creature-view";
 import { Channel, CROSSING, DRY_BED, FARM_CHANNEL, Form, IONA, OFFERING_STONE, distance, REED_BANK, SLUICE, Stage, TRACKS, type StoryState } from "./story";
 import type { PlayerPosition } from "./farm";
@@ -27,6 +28,7 @@ type AvatarTrack = {
     appearance: number;
     style: Wardrobe;
     activeCompanion: number;
+    direction: number;
 };
 
 export function mountFarmScene(canvas: HTMLCanvasElement, harvest: () => void) {
@@ -254,17 +256,18 @@ export function mountFarmScene(canvas: HTMLCanvasElement, harvest: () => void) {
             const follower = wildSprite(track.activeCompanion - 1);
             context.drawImage(sprites[follower]!, px + 3, py - 30, 34, 34);
         }
-        paintCharacter(context, track.appearance, px, py, zone === Zone.Farm ? 1 : .82, track.style);
+        paintAvatarModelSprite(context, track.appearance, track.style, px, py,
+            zone === Zone.Farm ? 62 : 51, track.direction);
         const label = slot === ownSlot ? "You" : characters[track.appearance]?.name ?? "Friend";
         const half = 12 + label.length * 2.7;
         context.fillStyle = slot === ownSlot ? "#264331" : "#344744";
         context.beginPath();
-        context.roundRect(px - half, py - 55, half * 2, 17, 7);
+        context.roundRect(px - half, py - 64, half * 2, 17, 7);
         context.fill();
         context.fillStyle = "#fff5ca";
         context.font = "bold 11px system-ui";
         context.textAlign = "center";
-        context.fillText(label, px, py - 43);
+        context.fillText(label, px, py - 52);
     }
 
     function sign(tile: Tile, label: string) {
@@ -518,7 +521,8 @@ export function mountFarmScene(canvas: HTMLCanvasElement, harvest: () => void) {
             }
             const now = performance.now();
             const [fromX, fromZ] = track ? avatarPosition(track, now) : [x, z];
-            avatars.set(slot, { fromX, fromZ, x, z, appearance, style, activeCompanion, startedAt: now });
+            const direction = track ? (x > track.x ? 1 : x < track.x ? 3 : z < track.z ? 2 : 0) : 0;
+            avatars.set(slot, { fromX, fromZ, x, z, appearance, style, activeCompanion, direction, startedAt: now });
             dirty = true;
         }
     };

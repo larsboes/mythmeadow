@@ -1,6 +1,7 @@
+import { mountAvatarPreview, paintAvatarPortrait } from "./avatar-render";
 import { createApp, type App } from "@dylanebert/shallot/app";
 import { client } from "@dylanebert/shallot/multiplayer";
-import { characters, defaultWardrobe, isCharacter, isWardrobe, paintCharacter,
+import { characters, defaultWardrobe, isCharacter, isWardrobe,
     readWardrobe, wardrobe, wardrobeFields, type Wardrobe, type WardrobeField } from "./characters";
 import { farm, FarmSession } from "./farm";
 import { landmarkNear, regionLandmarks, Zone, type Tile } from "./map";
@@ -37,8 +38,22 @@ const journal = document.querySelector<HTMLElement>("#journal")!;
 const entries = document.querySelector<HTMLUListElement>("#journal-entries")!;
 
 const renderTraining = mountTraining(document.querySelector<HTMLElement>("#companions")!);
-const lookPreview = document.querySelector<HTMLCanvasElement>("#look-preview")!;
-const previewContext = lookPreview.getContext("2d")!;
+const turntable = document.querySelector<HTMLElement>("#turntable")!;
+const preview = mountAvatarPreview(
+    turntable,
+    document.querySelector<HTMLCanvasElement>("#look-preview")!,
+    document.querySelector<HTMLCanvasElement>("#look-fallback")!,
+);
+document.querySelector<HTMLButtonElement>("#turn-left")!.onclick = () => preview.turn(-Math.PI / 4);
+document.querySelector<HTMLButtonElement>("#turn-right")!.onclick = () => preview.turn(Math.PI / 4);
+document.querySelector<HTMLButtonElement>("#show-front")!.onclick = () => preview.showFront();
+const closeUp = document.querySelector<HTMLButtonElement>("#face-zoom")!;
+let lookingAtFace = false;
+closeUp.onclick = () => {
+    lookingAtFace = !lookingAtFace;
+    closeUp.setAttribute("aria-pressed", String(lookingAtFace));
+    preview.zoomFace(lookingAtFace);
+};
 
 const lookStorageKey = "fablefurrow:wardrobe";
 function loadLook() {
@@ -73,11 +88,10 @@ const controls = new Map<WardrobeField, HTMLSelectElement>();
 let activeSection = 0;
 
 function updateLook() {
-    previewContext.clearRect(0, 0, lookPreview.width, lookPreview.height);
-    paintCharacter(previewContext, selectedLook, 120, 183, 3.6, style);
+    preview.setLook(selectedLook, style);
     controls.forEach((control, field) => { control.value = String(style[field]); });
     const character = characters[selectedLook]!;
-    lookPreview.setAttribute("aria-label", `${character.name} in your chosen wardrobe`);
+    turntable.setAttribute("aria-label", `${character.name} in your chosen wardrobe`);
 }
 
 const tabButtons = sections.map(({ name }, index) => {
@@ -131,7 +145,7 @@ const lookButtons = characters.map((character, id) => {
     portrait.width = 100;
     portrait.height = 90;
     portrait.setAttribute("aria-hidden", "true");
-    paintCharacter(portrait.getContext("2d")!, id, 50, 75, 1.6);
+    paintAvatarPortrait(portrait.getContext("2d")!, id);
     const name = document.createElement("strong");
     name.textContent = character.name;
     const role = document.createElement("small");
