@@ -9,6 +9,13 @@ const urls = {
     mira: new URL("./art/characters/concepts/mira-projection.webp", import.meta.url).href,
     "mira-autumn": new URL("./art/characters/concepts/mira-autumn-projection.webp", import.meta.url).href,
     kit: new URL("./art/characters/concepts/kit-projection.webp", import.meta.url).href,
+    "ren": new URL("./art/characters/concepts/ren-projection.webp", import.meta.url).href,
+    "mei": new URL("./art/characters/concepts/mei-projection.webp", import.meta.url).href,
+    "rowan-autumn": new URL("./art/characters/concepts/rowan-autumn-projection.webp", import.meta.url).href,
+    "jun-autumn": new URL("./art/characters/concepts/jun-autumn-projection.webp", import.meta.url).href,
+    "kit-autumn": new URL("./art/characters/concepts/kit-autumn-projection.webp", import.meta.url).href,
+    "ren-autumn": new URL("./art/characters/concepts/ren-autumn-projection.webp", import.meta.url).href,
+    "mei-autumn": new URL("./art/characters/concepts/mei-autumn-projection.webp", import.meta.url).href,
 };
 
 const loading = new Map<SignatureName, Promise<HTMLImageElement | undefined>>();
@@ -46,7 +53,21 @@ export function readProjectionPixels(image: HTMLImageElement): ImageData | undef
     return pixels;
 }
 
+export function usesLongHairProjection(signature?: SignatureName) {
+    return signature === "mira-autumn" || signature === "kit-autumn" ||
+        signature === "mei-autumn" || signature === "mei";
+}
+
 export type AvatarProjection = { texture: ImageData; dyes: AvatarDyes; signature: SignatureName };
+
+function sample(source: Uint8ClampedArray, row: number, nextRow: number,
+    column: number, u: number, v: number, channel: number,
+) {
+    const first = (row + column) * 4 + channel;
+    const next = (nextRow + column) * 4 + channel;
+    return (source[first]! * (1 - u) + source[first + 4]! * u) * (1 - v) +
+        (source[next]! * (1 - u) + source[next + 4]! * u) * v;
+}
 
 export function paintIllustratedAvatar(ctx: CanvasRenderingContext2D, faces: AvatarFace[],
     transform: (vertex: Vec3, center?: number) => Vec3, center: number, unit: number, art?: AvatarProjection,
@@ -55,6 +76,7 @@ export function paintIllustratedAvatar(ctx: CanvasRenderingContext2D, faces: Ava
     const pixels = ctx.createImageData(width, height);
     const depth = new Float32Array(width * height).fill(-Infinity);
     const source = art?.texture.data;
+    const longAutumnHair = art && usesLongHairProjection(art.signature);
     const scale = 1004 / 3.16;
     const clamp = (value: number) => Math.max(0, Math.min(1, value));
     const smoothstep = (lower: number, upper: number, value: number) => {
@@ -112,26 +134,34 @@ export function paintIllustratedAvatar(ctx: CanvasRenderingContext2D, faces: Ava
                 side *= 1 - .42 * smoothstep(144, 180, py) * (1 - smoothstep(435, 476, py));
                 const headProfile = (1 - smoothstep(15, 37, pz)) * smoothstep(-46, -24, pz);
                 side = side * (1 - head) + headProfile * head;
-                if (art.signature === "mira-autumn") {
+                if (longAutumnHair) {
                     // Frontal/rear painting matches the wide locks. The profile
                     // sheet has exposed skin and collar at the same depth.
                     const locks = smoothstep(29, 56, Math.abs(px)) *
                         (1 - smoothstep(195, 262, py)) * smoothstep(51, 82, py);
                     side *= 1 - .96 * locks;
                     front = front * (1 - locks) + smoothstep(-35, 4, pz) * locks;
+                    const face = (1 - smoothstep(36, 54, Math.abs(px))) * smoothstep(48, 67, py) *
+                        (1 - smoothstep(141, 163, py)) * smoothstep(0, 22, pz);
+                    side *= 1 - face;
+                    front = front * (1 - face) + face;
                 }
-                const row = Math.max(0, Math.min(1023, Math.round(py))) * 1536;
-                const frontPixel = (row + Math.round(323 + px)) * 4;
-                const rearPixel = (row + Math.round(1212 - px)) * 4;
-                const sidePixel = (row + Math.round(756 + pz)) * 4;
+                const vRow = Math.max(0, Math.min(1023, py));
+                const row = Math.floor(vRow), nextRow = Math.min(row + 1, 1023);
+                const av = vRow - row;
+                const rowStart = row * 1536;
+                const nextStart = nextRow * 1536;
+                const uf = 323 + px, ur = 1212 - px, us = 756 + pz;
+                const xf = Math.floor(uf), xr = Math.floor(ur), xs = Math.floor(us);
                 const [ma, mb, mc] = paintMasks;
                 const weight = textureWeights ? textureWeights[0] * u + textureWeights[1] * v + textureWeights[2] * w : 1;
                 const coat = ma[0] * u + mb[0] * v + mc[0] * w;
                 const hair = ma[1] * u + mb[1] * v + mc[1] * w;
                 const skin = ma[2] * u + mb[2] * v + mc[2] * w;
                 for (const channel of [0, 1, 2] as const) {
-                    const base = (source[frontPixel + channel]! * front +
-                        source[rearPixel + channel]! * (1 - front)) * (1 - side) + source[sidePixel + channel]! * side;
+                    const base = (sample(source, rowStart, nextStart, xf, uf - xf, av, channel) * front +
+                        sample(source, rowStart, nextStart, xr, ur - xr, av, channel) * (1 - front)) * (1 - side) +
+                        sample(source, rowStart, nextStart, xs, us - xs, av, channel) * side;
                     const dyed = dyeChannel(base / 255, coat, hair, skin, art.dyes, channel);
                     const tint = ca[channel] * u + cb[channel] * v + cc[channel] * w;
                     pixels.data[target + channel] = (tint * (1 - weight) + dyed * weight) * 255;

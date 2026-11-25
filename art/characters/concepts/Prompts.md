@@ -29,3 +29,40 @@ Production outfit illustration for the original Fablefurrow character Mira, a yo
 ### Model turnaround
 
 Create a production model turnaround sheet for the original indie anime RPG heroine Mira of Fablefurrow, wearing her new Autumn Edit outfit. Use the attached screenshot to identify the character and the wardrobe theme, improve them substantially. Landscape 1536x1024, plain solid ivory background. Exactly three aligned full-body orthographic views of the SAME character: FRONT at about x320, right-facing PROFILE at x755, BACK at x1210. Clear gutters and all shoes fully visible. Same height, proportions, outfit construction and colors in every view; standard relaxed modeling stance with feet a bit apart and arms slightly away from torso. Young adult with slender natural proportions, rich warm brown skin, focused hazel eyes, and long espresso brown hair with soft side part, distinct broad S-waves and tapered clumps flowing to the upper back. Fitted double-breasted camel wool coat to mid thigh, elegant pronounced notched lapels, clean princess seams, two orderly lines of small antique brass buttons, thin brown belt with gold buckle, tailored full-length sleeves reaching the wrists, charcoal mock-neck knit and a slim wine-red silk neck scarf tucked flat below the collar, dark indigo tailored straight-leg trousers with a slight crease, matching clean oxblood leather ankle boots with subtle heels and neat toes. No pockets bulging, no hip bag, no other accessories. Art direction: precise tapered line art, strong anime eye expression, controlled two-step cel shading with rich local contrast, textile details, silhouette from a professionally illustrated original countryside fashion game. No logos, text, border, panel lines, shadows on background, extra props, characters, or existing game characters.
+
+
+## Ren, Mei, and the extended Autumn Edit
+
+Built-in ImageGen created all seven turnarounds. Rowan, Jun, and Kit used their signature artwork as an identity reference for the new outfits.
+
+### Shared prompt
+
+Original Fablefurrow JRPG 3D production turnaround, landscape 1536x1024. Exactly THREE aligned, separated full-body orthographic views of the same young adult character, front centered near x325, right-facing profile near x760, back near x1210, head and soles aligned and fully visible. Light warm white studio background with no shadows, labels, graphics, or cropping. Relaxed A-stance, arms slightly apart from the torso, slender believable human proportions 6.5-7 heads tall. Crisp tapered anime linework, two-step cel shade, expressive attractive face, subtle garment seam detail, strongly readable silhouettes. All clothing and colors exactly match across the three views. No logos, existing game characters or extra subjects.
+
+### ren
+
+Ren, an original Korean young adult man, charming cheerful expression with warm dark-brown eyes, honey-beige complexion, tousled short ink-black hair with a lifted side part and one loose forelock, slim athletic build. He is a friendly orchard apprentice. Signature clothes: fitted teal cropped field jacket with olive cuffs over a warm cream knit, thin muted russet belt, straight chocolate-charcoal trousers, two-tone dark leather lace-up boots. Small embroidered apple twig at chest. No hat, glasses or bag.
+
+### mei
+
+Mei, an original Chinese young adult woman, sweet quietly confident expression, almond dark-brown eyes, warm ivory-beige complexion, straight black waist-length hair with light face framing and two tiny ochre hair clips at her left temple, graceful petite build. She is a seed archivist. Signature clothes: dove-blue field blouse with plum trim under a dark warm plum sleeveless fitted waistcoat with tiny botanical embroidery, straight deep slate trousers, warm russet ankle boots and a muted coral cloth ribbon at the sleeve. No hat or satchel.
+
+### rowan-autumn
+
+Autumn Edit outfit: fitted camel wool coat to mid thigh with two rows of dark antique-brass buttons, elegant notched lapels, a thin darker belt and gold buckle, two welt pockets, full-length cuffed sleeves, oxblood neck scarf tucked into a dark charcoal mock-neck top. Dark indigo tailored straight-leg trousers with clean crease and fitted oxblood leather ankle boots, no accessory bag, no hat. Keep the character's established face, hair color, skin, and identity. Rowan, original warm tan young adult man, short dark brown wavy hair swept up and left, amber eyes, confident orchard-keeper face. Match the reference identity while changing the outfit; remove his straw hat.
+
+### jun-autumn
+
+Autumn Edit outfit: fitted camel wool coat to mid thigh with two rows of dark antique-brass buttons, elegant notched lapels, a thin darker belt and gold buckle, two welt pockets, full-length cuffed sleeves, oxblood neck scarf tucked into a dark charcoal mock-neck top. Dark indigo tailored straight-leg trousers with clean crease and fitted oxblood leather ankle boots, no accessory bag, no hat. Keep the character's established face, hair color, skin, and identity. Jun, original warm brown young adult man, short tousled ink-black curls, warm dark eyes, lean scout silhouette. Match the reference identity while changing the outfit; remove his cloth headband.
+
+### kit-autumn
+
+Autumn Edit outfit: fitted camel wool coat to mid thigh with two rows of dark antique-brass buttons, elegant notched lapels, a thin darker belt and gold buckle, two welt pockets, full-length cuffed sleeves, oxblood neck scarf tucked into a dark charcoal mock-neck top. Dark indigo tailored straight-leg trousers with clean crease and fitted oxblood leather ankle boots, no accessory bag, no hat. Keep the character's established face, hair color, skin, and identity. Kit, original pale freckled young adult with auburn long waves partly pinned back by two small brass clasps and round bronze spectacles, soft gray-blue eyes. Match the reference identity while changing the outfit; remove the field cap.
+
+### ren-autumn
+
+Ren, an original Korean young adult man, charming cheerful expression with warm dark-brown eyes, honey-beige complexion, tousled short ink-black hair with a lifted side part and one loose forelock, slim athletic build. He is a friendly orchard apprentice. Autumn Edit outfit: fitted camel wool coat to mid thigh with two rows of dark antique-brass buttons, elegant notched lapels, a thin darker belt and gold buckle, two welt pockets, full-length cuffed sleeves, oxblood neck scarf tucked into a dark charcoal mock-neck top. Dark indigo tailored straight-leg trousers with clean crease and fitted oxblood leather ankle boots, no accessory bag, no hat. Keep the character's established face, hair color, skin, and identity. Keep his short ink-black side-parted hair and playful forelock.
+
+### mei-autumn
+
+Mei, an original Chinese young adult woman, sweet quietly confident expression, almond dark-brown eyes, warm ivory-beige complexion, straight black waist-length hair with light face framing and two tiny ochre hair clips at her left temple, graceful petite build. She is a seed archivist. Autumn Edit outfit: fitted camel wool coat to mid thigh with two rows of dark antique-brass buttons, elegant notched lapels, a thin darker belt and gold buckle, two welt pockets, full-length cuffed sleeves, oxblood neck scarf tucked into a dark charcoal mock-neck top. Dark indigo tailored straight-leg trousers with clean crease and fitted oxblood leather ankle boots, no accessory bag, no hat. Keep the character's established face, hair color, skin, and identity. Keep her waist-length dark hair, light face framing and tiny ochre clips.

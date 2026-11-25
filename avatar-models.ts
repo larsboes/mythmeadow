@@ -122,6 +122,8 @@ const fittings = {
     rowan: { eyes: [[-.057, 2.898], [.065, 2.898]], boot: .40, scalp: 2.99, neck: 2.70, cut: 2.73, complexion: [211, 153, 109] },
     jun: { eyes: [[-.051, 2.895], [.067, 2.895]], boot: .43, scalp: 3.005, neck: 2.72, cut: 2.746, complexion: [194, 136, 91] },
     mira: { eyes: [[-.049, 2.903], [.075, 2.903]], boot: .66, scalp: 3.014, neck: 2.72, cut: 2.75, complexion: [187, 124, 88] },
+    ren: { eyes: [[-.059, 2.900], [.062, 2.900]], boot: .36, scalp: 3.002, neck: 2.70, cut: 2.736, complexion: [216, 163, 123] },
+    mei: { eyes: [[-.054, 2.889], [.064, 2.889]], boot: .36, scalp: 3.002, neck: 2.70, cut: 2.731, complexion: [227, 174, 139] },
     kit: { eyes: [[-.056, 2.861], [.079, 2.867]], boot: .72, scalp: 2.987, neck: 2.63, cut: 2.691, complexion: [241, 183, 143] },
 } as const;
 
@@ -131,7 +133,7 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
     const signature = signatureFor(appearance, selection) ?? name;
     const original = signatureMesh(signature, surfaceWardrobe(selection, signature));
     // The Autumn Edit has its own fitted coat, boots, hair and scarf.
-    const style = signature === "mira-autumn"
+    const style = signature.endsWith("-autumn")
         ? { ...selection, top: 0, headwear: 0, hairStyle: 0, trousers: 0, footwear: 0, accessory: 0 }
         : selection;
     if (!(style.top || style.headwear || style.face || style.hairStyle || style.eyes || style.marks ||
@@ -142,7 +144,7 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
     const hair = wardrobe.hair[style.hair]?.color || base.hair;
     const skin = wardrobe.skin[style.skin]?.color || base.skin;
     const accent = base.accent;
-    const hat = style.headwear || ({ hat: 1, band: 2, braids: 3, cap: 4 }[base.headwear]);
+    const hat = style.headwear || ({ hat: 1, band: 2, braids: 3, cap: 4, none: 5 }[base.headwear]);
     const hairstyle = style.hairStyle || base.hairStyle;
     const reshapeHead = Boolean(style.hairStyle || style.headwear);
     const coatTone = rgb(coat);

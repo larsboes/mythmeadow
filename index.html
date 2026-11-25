@@ -24,7 +24,7 @@
             #copy { background: #d8dfc7; }
             #picker { margin-bottom: 18px; }
             #picker h2 { margin: 0 0 .55rem; font: 600 1.35rem/1.2 Georgia, serif; }
-            .looks { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; }
+            .looks { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 10px; }
             .look { display: grid; justify-items: center; gap: 2px; padding: .55rem .25rem .75rem;
                 background: #28473a; color: #f3ebd1; border: 1px solid #64907a; }
             .look[aria-pressed="true"] { background: #d2bf91; color: #23382d; border-color: #f3cd80; box-shadow: 0 0 0 2px #e0b372; }
@@ -55,6 +55,7 @@
             .style-panel select { background: #28473a; color: #fcf2d5; font: inherit; padding: .45rem; border: 1px solid #6c8c73; border-radius: 6px; width: 100%; }
             .style-collections { display: flex; flex-wrap: wrap; gap: .45rem; }
             .style-collections button { background: #634f3d; color: #f6e8ca; }
+            .style-collections button[aria-pressed="true"] { background: #ebc37d; color: #25382c; }
             #style-shop { width: min(900px, calc(100% - 24px)); max-height: calc(100% - 24px);
                 padding: 22px; border: 1px solid #8b7754; border-radius: 16px; background: #223d32; color: #f6e8ca; }
             #style-shop::backdrop { background: #10211caa; }
@@ -62,6 +63,7 @@
             #style-shop-greeting { color: #e4d4ae; margin: .45rem 0 0; }
             #style-shop footer { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 16px; }
             @media (max-width: 680px) {
+                .looks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
                 .dressing-room { grid-template-columns: 1fr; gap: 12px; }
                 .turntable { max-width: 235px; }
             }
@@ -101,8 +103,8 @@
                 <div class="dressing-room">
                     <figure class="portrait">
                         <div class="turntable" id="turntable" role="img" aria-label="Your 3D character">
-                            <canvas id="look-preview" width="480" height="480" aria-hidden="true"></canvas>
-                            <canvas id="look-fallback" width="480" height="480" aria-hidden="true" hidden></canvas>
+                            <canvas id="look-preview" width="760" height="760" aria-hidden="true"></canvas>
+                            <canvas id="look-fallback" width="760" height="760" aria-hidden="true" hidden></canvas>
                         </div>
                         <div class="view-actions" aria-label="Preview controls" role="group">
                             <button type="button" id="turn-left">Turn left</button>
@@ -113,12 +115,13 @@
                         <figcaption>Drag to turn your character <a id="look-artwork" target="_blank" rel="noopener" hidden>View outfit illustration</a></figcaption>
                     </figure>
                     <div class="wardrobe">
-                        <div id="style-collections" class="style-collections" role="group" aria-label="Styled looks"></div>
+                        <div id="style-collections" class="style-collections" role="group" aria-label="Styled looks">
+                            <button id="reset-look" type="button">Signature look</button>
+                        </div>
                         <nav id="wardrobe-tabs" aria-label="Customize"></nav>
                         <div id="wardrobe-panels"></div>
                         <div class="wardrobe-actions">
                             <button id="surprise-look" type="button">Surprise me</button>
-                            <button id="reset-look" type="button">Reset to preset</button>
                         </div>
                     </div>
                 </div>

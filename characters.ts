@@ -3,6 +3,8 @@ export const characters = [
     { name: "Jun", role: "Trail scout", coat: "#3b718e", skin: "#be825e", hair: "#221e2b", accent: "#b4d9df", headwear: "band", outfit: 4, hairStyle: 1, build: .92, fieldBag: false },
     { name: "Mira", role: "Creek guide", coat: "#617b53", skin: "#986145", hair: "#372924", accent: "#d8c15c", headwear: "braids", outfit: 2, hairStyle: 2, build: 1.02, fieldBag: false },
     { name: "Kit", role: "Mapmaker", coat: "#805873", skin: "#ecc3a3", hair: "#9a512e", accent: "#e1abc3", headwear: "cap", outfit: 3, hairStyle: 3, build: .86, fieldBag: true },
+    { name: "Ren", role: "Orchard apprentice", coat: "#437373", skin: "#d3a37c", hair: "#302c31", accent: "#d1bc83", headwear: "none", outfit: 4, hairStyle: 11, build: .92, fieldBag: false },
+    { name: "Mei", role: "Seed archivist", coat: "#78536c", skin: "#deae8b", hair: "#302a30", accent: "#ca827c", headwear: "none", outfit: 3, hairStyle: 8, build: .86, fieldBag: false },
 ] as const;
 
 export const wardrobe = {
@@ -80,3 +82,11 @@ export const shopFields = {
 } satisfies Record<string, readonly WardrobeField[]>;
 
 export type StyleShop = keyof typeof shopFields;
+
+const autumnHairstyles = [11, 1, 7, 7, 11, 8] as const;
+
+export function collectionHair(collection: (typeof styleCollections)[number], appearance: number) {
+    return collection.id === "autumn"
+        ? { hairStyle: autumnHairstyles[appearance] ?? collection.hair.hairStyle }
+        : collection.hair;
+}

@@ -1,5 +1,5 @@
 import { avatarModel } from "./avatar-models";
-import { loadAvatarProjection, paintIllustratedAvatar, readProjectionPixels, type AvatarProjection } from "./avatar-projection";
+import { loadAvatarProjection, paintIllustratedAvatar, readProjectionPixels, usesLongHairProjection, type AvatarProjection } from "./avatar-projection";
 import { signatureDyes, signatureFor, signatures, surfaceWardrobe, type AvatarDyes, type SignatureName } from "./avatar-signatures";
 import { wardrobeFields, type Wardrobe } from "./characters";
 import { faceNormal, type Mesh, type Vec3 } from "./creature-models";
@@ -147,6 +147,10 @@ function mountGraphics(canvas: HTMLCanvasElement) {
                     (1. - smoothstep(195., 262., row)) * smoothstep(51., 82., row);
                 side *= 1. - .96 * locks;
                 front = mix(front, smoothstep(-35., 4., point.z), locks);
+                float face = (1. - smoothstep(36., 54., abs(point.x))) * smoothstep(48., 67., row) *
+                    (1. - smoothstep(141., 163., row)) * smoothstep(0., 22., point.z);
+                side *= 1. - face;
+                front = mix(front, 1., face);
             }
             vec3 base = mix(painting(vec2(1212. - point.x, row)), painting(vec2(323. + point.x, row)), front);
             vec3 rgb = mix(base, painting(vec2(756. + point.z, row)), side);
@@ -226,7 +230,7 @@ function mountGraphics(canvas: HTMLCanvasElement) {
         draw(view: View, projection: HTMLImageElement | undefined, dyes: AvatarDyes | undefined, signature?: SignatureName) {
             const painted = Boolean(projection && textured === projection && dyes);
             gl.uniform1i(useProjection, Number(painted));
-            gl.uniform1i(autumnFit, Number(signature === "mira-autumn"));
+            gl.uniform1i(autumnFit, Number(usesLongHairProjection(signature)));
             if (painted && dyes) gl.uniformMatrix3fv(dyeLocation, false, dyes.flat().map((ratio) => ratio - 1));
             gl.viewport(0, 0, canvas.width, canvas.height);
             gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);

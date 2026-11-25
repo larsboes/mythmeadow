@@ -1,6 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import { avatarModel } from "../avatar-models";
-import { characters, defaultWardrobe, styleCollections } from "../characters";
+import { characters, collectionHair, defaultWardrobe, styleCollections } from "../characters";
 import { makeGlb } from "./glb";
 
 const out = new URL("../art/characters/", import.meta.url);
@@ -15,6 +15,9 @@ for (const [index, character] of characters.entries()) {
 }
 
 const autumn = styleCollections[0];
-const mira = characters.findIndex(({ name }) => name === "Mira");
-await Bun.write(new URL("mira-autumn.glb", out), makeGlb("Mira Autumn Edit",
-    avatarModel(mira, { ...defaultWardrobe, ...autumn.clothes, ...autumn.hair }), "Fablefurrow character models"));
+for (const [index, character] of characters.entries()) {
+    const name = character.name.toLowerCase();
+    const look = { ...defaultWardrobe, ...autumn.clothes, ...collectionHair(autumn, index) };
+    await Bun.write(new URL(`${name}-autumn.glb`, out), makeGlb(`${character.name} Autumn Edit`,
+        avatarModel(index, look), "Fablefurrow character models"));
+}
