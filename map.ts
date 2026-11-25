@@ -1,3 +1,5 @@
+import type { StyleShop } from "./characters";
+
 export const FARM_SIZE = 9;
 
 export type Tile = readonly [x: number, z: number];
@@ -66,6 +68,19 @@ export const TRAIL_LANDMARKS = [
     },
 ] as const;
 
+export const styleShops = [
+    { kind: "tailor", tile: [5, 2], name: "Vale & Hem", keeper: "Ellis Vale", sign: "Tailor",
+        welcome: "Try on a coat. A good fit should feel as easy as walking the trail.", roof: "#6b523b", awning: "#8a5c48" },
+    { kind: "salon", tile: [5, 5], name: "The Copper Comb", keeper: "Vera Ash", sign: "Salon",
+        welcome: "Take a seat and try a style. I can work with any length.", roof: "#594b55", awning: "#a07071" },
+] as const satisfies readonly { kind: StyleShop; tile: Tile; name: string; keeper: string; sign: string;
+    welcome: string; roof: string; awning: string }[];
+
+export function styleShopNear(zone: number, x: number, z: number) {
+    return zone === Zone.Willowbank ? styleShops.findIndex(({ tile }) =>
+        Math.abs(x - tile[0]) + Math.abs(z - tile[1]) === 1) : -1;
+}
+
 export function isTrailBridge(x: number, z: number) {
     return z === 6 && x >= 6 && x <= 12;
 }
@@ -86,7 +101,8 @@ const trailBlocked = new Set(TRAIL_TREES.map(([x, z]) =>
 export function isTrailWalkable(x: number, z: number) {
     return x >= 0 && z >= 0 && x < TRAIL_SIZE && z < TRAIL_SIZE &&
         (!isTrailWater(x, z) || isTrailBridge(x, z)) &&
-        !trailBlocked.has(x + z * TRAIL_SIZE);
+        !trailBlocked.has(x + z * TRAIL_SIZE) &&
+        !styleShops.some(({ tile }) => tile[0] === x && tile[1] === z);
 }
 
 export const REACH_SIZE = 17;

@@ -8,7 +8,7 @@ import {
     BUSHES, COTTAGE, CROP_TILE, FARM_GATE, FARM_SIZE, isPath, isReachBridge, isReachPath,
     isReachWater, isTrailBridge, isTrailPath, isTrailWater, isWater, REACH_ENTRY, REACH_SIZE,
     REACH_TREES, regionLandmarks, TRAIL_CROSSING, TRAIL_GATE, TRAIL_SIZE, TRAIL_TREES,
-    TREES, type Tile, WILLOW_EXIT, Zone,
+    TREES, styleShops, type Tile, WILLOW_EXIT, Zone,
 } from "./map";
 
 type Point = [number, number];
@@ -210,6 +210,30 @@ export function mountFarmScene(canvas: HTMLCanvasElement, harvest: () => void) {
             }
         }
         for (const [x, z, height] of reach ? REACH_TREES : TRAIL_TREES) tree(x, z, height);
+        if (!reach) for (const shop of styleShops) {
+            const [x, z] = shop.tile;
+            const corner = (dx: number, dz: number, y = 0) => project(x + dx, z + dz, y);
+            const [px, py] = center(shop.tile);
+            place(x + .88, z + .88, () => {
+                const a = .10, b = .90, top = 43, ridge = 68;
+                ellipse(context, px + 7, py + 7, 28, 9, "#344c3b66");
+                shape(context, [corner(b, a), corner(b, b), corner(b, b, top), corner(b, a, top)], "#a98969");
+                shape(context, [corner(a, b), corner(b, b), corner(b, b, top), corner(a, b, top)], "#dfc39c");
+                shape(context, [corner(a, b, top), corner(b, b, top), corner(.5, b, ridge)], "#c1a181");
+                shape(context, [corner(a, a, top), corner(.5, a, ridge), corner(.5, b, ridge), corner(a, b, top)], shop.roof);
+                shape(context, [corner(.5, a, ridge), corner(b, a, top), corner(b, b, top), corner(.5, b, ridge)], shop.awning);
+                shape(context, [corner(.24, b, 17), corner(.52, b, 17), corner(.52, b, 32), corner(.24, b, 32)], "#f7d88f");
+                shape(context, [corner(.63, b), corner(.82, b), corner(.82, b, 26), corner(.63, b, 26)], "#503f37");
+                const [sx, sy] = corner(.42, b, 47);
+                context.fillStyle = "#423631";
+                context.fillRect(sx - 22, sy - 9, 44, 16);
+                context.fillStyle = "#f5dfb8";
+                context.font = "bold 10px system-ui";
+                context.textAlign = "center";
+                context.fillText(shop.sign, sx, sy + 3);
+                context.textAlign = "start";
+            });
+        }
         if (reach) {
             for (const tile of [[6, 5], [8, 7], [10, 10], [12, 10], [13, 11]] as Tile[]) {
                 const [x, y] = center(tile);

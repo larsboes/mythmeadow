@@ -52,6 +52,14 @@
             .style-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
             .style-panel label { display: grid; gap: .18rem; color: #efe4c8; font-size: .9rem; }
             .style-panel select { background: #28473a; color: #fcf2d5; font: inherit; padding: .45rem; border: 1px solid #6c8c73; border-radius: 6px; width: 100%; }
+            .style-collections { display: flex; flex-wrap: wrap; gap: .45rem; }
+            .style-collections button { background: #634f3d; color: #f6e8ca; }
+            #style-shop { width: min(900px, calc(100% - 24px)); max-height: calc(100% - 24px);
+                padding: 22px; border: 1px solid #8b7754; border-radius: 16px; background: #223d32; color: #f6e8ca; }
+            #style-shop::backdrop { background: #10211caa; }
+            #style-shop h2 { margin: 0; font-family: Georgia, serif; }
+            #style-shop-greeting { color: #e4d4ae; margin: .45rem 0 0; }
+            #style-shop footer { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 16px; }
             @media (max-width: 680px) {
                 .dressing-room { grid-template-columns: 1fr; gap: 12px; }
                 .turntable { max-width: 235px; }
@@ -104,6 +112,7 @@
                         <figcaption>Drag to turn your character</figcaption>
                     </figure>
                     <div class="wardrobe">
+                        <div id="style-collections" class="style-collections" role="group" aria-label="Styled looks"></div>
                         <nav id="wardrobe-tabs" aria-label="Customize"></nav>
                         <div id="wardrobe-panels"></div>
                         <div class="wardrobe-actions">
@@ -124,6 +133,7 @@
                         <p class="inventory">Your crops <output id="inventory">0</output></p>
                         <button id="harvest" type="button" disabled>Harvest</button>
                         <button id="explore" type="button" hidden>Inspect landmark</button>
+                        <button id="visit-style-shop" type="button" hidden>Visit shop</button>
                         <button id="copy" type="button">Copy invite</button>
                     </div>
                 </div>
@@ -144,6 +154,15 @@
                     aria-label="Isometric farm with an orchard, cottage, creek, and crop beds">An isometric farm.</canvas>
             </section>
         </main>
+        <dialog id="style-shop" aria-labelledby="style-shop-title">
+            <h2 id="style-shop-title"></h2>
+            <p id="style-shop-greeting"></p>
+            <div id="style-shop-fitting"></div>
+            <footer>
+                <button id="close-style-shop" type="button">Cancel</button>
+                <button id="apply-style" type="button">Apply look</button>
+            </footer>
+        </dialog>
         <script type="module" src="./browser.ts"></script>
     </body>
 </html>

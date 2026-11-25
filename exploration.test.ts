@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { createApp } from "@dylanebert/shallot/app";
 import { Time } from "@dylanebert/shallot/ecs";
 import { local } from "@dylanebert/shallot/multiplayer";
+import { styleCollections } from "./characters";
 import { farm, FarmSession } from "./farm";
 import { Zone } from "./map";
 import { levelFor, Result, TrainingAction as A, xpFor } from "./progression";
@@ -54,11 +55,34 @@ test("an explorer reaches Lantern Reach, earns levels, and recruits a second com
         expect(friend.snapshot()!.players).toEqual(expect.arrayContaining([
             expect.objectContaining({ slot: own().ownSlot, appearance: 2, ...style }),
         ]));
+        const autumn = styleCollections[0];
+        const autumnLook = { ...style, ...autumn.clothes, ...autumn.hair };
+        player.restyle(0, autumnLook);
+        tick();
+        expect(position()).toMatchObject(style);
+
         train(A.Befriend);
         expect(own().training.owned).toBe(0);
         move(0, 1, 5);
         expect(position()).toMatchObject({ x: 6, z: 0, zone: Zone.Willowbank });
-        move(0, 1);
+        move(0, 1, 2);
+        player.restyle(1, autumnLook);
+        tick();
+        expect(position()).toMatchObject(style);
+        player.restyle(0, { ...autumnLook, top: 99 });
+        tick();
+        expect(position()).toMatchObject(style);
+        player.restyle(0, autumnLook);
+        tick();
+        expect(position()).toMatchObject({ ...style, ...autumn.clothes });
+        move(0, 1, 3);
+        player.restyle(1, { ...autumnLook, top: 7 });
+        tick();
+        expect(position()).toMatchObject(autumnLook);
+        expect(friend.snapshot()!.players).toEqual(expect.arrayContaining([
+            expect.objectContaining({ slot: own().ownSlot, appearance: 2, ...autumnLook }),
+        ]));
+        move(0, -1, 4);
         train(A.Befriend);
         expect(own().training.owned).toBe(1);
         expect(friend.snapshot()!.training.owned).toBe(0);

@@ -2,11 +2,11 @@ import { mountAvatarPreview, paintAvatarPortrait } from "./avatar-render";
 import { createApp, type App } from "@dylanebert/shallot/app";
 import { client } from "@dylanebert/shallot/multiplayer";
 import { characters, defaultWardrobe, isCharacter, isWardrobe,
-    readWardrobe, wardrobe, wardrobeFields, type Wardrobe, type WardrobeField } from "./characters";
+    readWardrobe, shopFields, styleCollections, wardrobe, wardrobeFields, type Wardrobe, type WardrobeField } from "./characters";
 import { farm, FarmSession } from "./farm";
-import { landmarkNear, regionLandmarks, Zone, type Tile } from "./map";
+import { landmarkNear, regionLandmarks, styleShopNear, styleShops, Zone, type Tile } from "./map";
 import { mountFarmScene } from "./scene";
-import { wildNear } from "./progression";
+import { Result, wildNear } from "./progression";
 import { mountTraining } from "./training-view";
 import { journalEntries, storyBeat, storyChoices, type StoryChoice } from "./story";
 
@@ -14,6 +14,13 @@ const status = document.querySelector<HTMLParagraphElement>("#status")!;
 const create = document.querySelector<HTMLButtonElement>("#create")!;
 const picker = document.querySelector<HTMLElement>("#picker")!;
 const looks = document.querySelector<HTMLElement>("#looks")!;
+const dressing = document.querySelector<HTMLElement>(".dressing-room")!;
+const shopDialog = document.querySelector<HTMLDialogElement>("#style-shop")!;
+const visitShop = document.querySelector<HTMLButtonElement>("#visit-style-shop")!;
+const shopTitle = document.querySelector<HTMLElement>("#style-shop-title")!;
+const shopGreeting = document.querySelector<HTMLElement>("#style-shop-greeting")!;
+const shopFitting = document.querySelector<HTMLElement>("#style-shop-fitting")!;
+const shopApply = document.querySelector<HTMLButtonElement>("#apply-style")!;
 const inviteHome = document.querySelector<HTMLAnchorElement>("#invite-home")!;
 const placeName = document.querySelector<HTMLElement>("#place-name")!;
 const explore = document.querySelector<HTMLButtonElement>("#explore")!;
@@ -88,6 +95,8 @@ const tabs = document.querySelector<HTMLElement>("#wardrobe-tabs")!;
 const panels = document.querySelector<HTMLElement>("#wardrobe-panels")!;
 const controls = new Map<WardrobeField, HTMLSelectElement>();
 let activeSection = 0;
+let openShop: (typeof styleShops)[number] | undefined;
+let beforeShop: { appearance: number; style: Wardrobe } | undefined;
 
 function updateLook() {
     preview.setLook(selectedLook, style);
@@ -101,11 +110,7 @@ const tabButtons = sections.map(({ name }, index) => {
     button.type = "button";
     button.textContent = name;
     button.setAttribute("aria-pressed", String(index === activeSection));
-    button.onclick = () => {
-        activeSection = index;
-        tabButtons.forEach((tab, i) => tab.setAttribute("aria-pressed", String(i === index)));
-        optionPanels.forEach((panel, i) => { panel.hidden = i !== index; });
-    };
+    button.onclick = () => selectSection(index);
     return button;
 });
 tabs.replaceChildren(...tabButtons);
@@ -137,6 +142,69 @@ const optionPanels = sections.map(({ fields }, index) => {
     return panel;
 });
 panels.replaceChildren(...optionPanels);
+
+function selectSection(index: number) {
+    activeSection = index;
+    tabButtons.forEach((tab, i) => tab.setAttribute("aria-pressed", String(i === index)));
+    optionPanels.forEach((panel, i) => { panel.hidden = i !== index; });
+}
+
+function availableFields(): readonly WardrobeField[] {
+    return openShop ? shopFields[openShop.kind] : wardrobeFields;
+}
+
+function updateShopTabs() {
+    const available = availableFields();
+    tabButtons.forEach((tab, i) => { tab.hidden = !sections[i]!.fields.some(([field]) => available.includes(field)); });
+    if (tabButtons[activeSection]!.hidden) selectSection(tabButtons.findIndex((tab) => !tab.hidden));
+}
+
+const presets = document.querySelector<HTMLElement>("#style-collections")!;
+for (const collection of styleCollections) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = collection.name;
+    button.onclick = () => {
+        if (openShop?.kind !== "salon") Object.assign(style, collection.clothes);
+        if (openShop?.kind !== "tailor") Object.assign(style, collection.hair);
+        updateLook();
+    };
+    presets.append(button);
+}
+
+function openStyleShop(index: number, appearance: number, outfit: Wardrobe, apply: (style: Wardrobe) => void) {
+    const shop = styleShops[index];
+    if (!shop || shopDialog.open) return;
+    beforeShop = { appearance: selectedLook, style: { ...style } };
+    openShop = shop;
+    selectedLook = appearance;
+    Object.assign(style, outfit);
+    shopTitle.textContent = shop.name;
+    shopGreeting.textContent = `${shop.keeper} · ${shop.welcome}`;
+    shopFitting.append(dressing);
+    selectSection(shop.kind === "salon" ? 1 : 2);
+    updateShopTabs();
+    if (lookingAtFace !== (shop.kind === "salon")) closeUp.click();
+    updateLook();
+    shopApply.onclick = () => {
+        apply({ ...style });
+        shopDialog.close();
+    };
+    shopDialog.showModal();
+}
+
+shopDialog.addEventListener("close", () => {
+    if (!beforeShop) return;
+    picker.insertBefore(dressing, inviteHome);
+    selectedLook = beforeShop.appearance;
+    Object.assign(style, beforeShop.style);
+    beforeShop = undefined;
+    openShop = undefined;
+    updateShopTabs();
+    updateLook();
+});
+document.querySelector<HTMLButtonElement>("#close-style-shop")!.onclick = () => shopDialog.close();
+
 updateLook();
 const lookButtons = characters.map((character, id) => {
     const button = document.createElement("button");
@@ -162,11 +230,11 @@ const lookButtons = characters.map((character, id) => {
 });
 looks.replaceChildren(...lookButtons);
 document.querySelector<HTMLButtonElement>("#reset-look")!.onclick = () => {
-    Object.assign(style, defaultWardrobe);
+    for (const field of availableFields()) style[field] = defaultWardrobe[field];
     updateLook();
 };
 document.querySelector<HTMLButtonElement>("#surprise-look")!.onclick = () => {
-    for (const field of wardrobeFields) style[field] = Math.floor(Math.random() * wardrobe[field].length);
+    for (const field of availableFields()) style[field] = Math.floor(Math.random() * wardrobe[field].length);
     updateLook();
 };
 if (invitedRoom) {
@@ -206,7 +274,7 @@ const movement: Record<string, Tile> = {
     d: [1, 0], arrowright: [1, 0],
 };
 window.addEventListener("keydown", (event) => {
-    if (!movePlayer || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (!movePlayer || shopDialog.open || event.metaKey || event.ctrlKey || event.altKey) return;
     const direction = movement[event.key.toLowerCase()];
     if (!direction) return;
     event.preventDefault();
@@ -238,6 +306,8 @@ async function join(code: string, appearance: number, clothing: Wardrobe, creato
         app?.dispose();
         field.hidden = true;
         chapter.hidden = true;
+        visitShop.hidden = true;
+        if (shopDialog.open) shopDialog.close();
         setScene("preview");
         renderTraining();
         showError(message);
@@ -276,6 +346,7 @@ async function join(code: string, appearance: number, clothing: Wardrobe, creato
     let previous: number | undefined;
     let roomShown = false;
     let appearanceSent = false;
+    let savedLook: string | undefined;
     const update = (now: number) => {
         if (stopped) return;
         let snapshot;
@@ -301,13 +372,6 @@ async function join(code: string, appearance: number, clothing: Wardrobe, creato
                 clearTimeout(timeout);
                 create.hidden = true;
                 picker.hidden = true;
-                try {
-                    localStorage.setItem(lookStorageKey, JSON.stringify({
-                        appearance, style: wardrobeFields.map((field) => clothing[field]),
-                    }));
-                } catch {
-                    // The chosen look is still kept by the room.
-                }
                 field.hidden = false;
                 chapter.hidden = false;
                 delete storyActions.dataset.actions;
@@ -321,12 +385,27 @@ async function join(code: string, appearance: number, clothing: Wardrobe, creato
             const inReach = snapshot.zone === Zone.LanternReach;
             const area = inReach ? "Lantern Reach" : onTrail ? "Willowbank Trail" : "Home Farm";
             const own = snapshot.players.find((player) => player.slot === snapshot.ownSlot);
+            if (own) {
+                const look = JSON.stringify({ appearance: own.appearance, style: wardrobeFields.map((field) => own[field]) });
+                if (look !== savedLook) {
+                    savedLook = look;
+                    try { localStorage.setItem(lookStorageKey, look); } catch { /* Storage is optional. */ }
+                }
+            }
+            const nearbyShop = own && snapshot.training.result !== Result.Active
+                ? styleShopNear(snapshot.zone, own.x, own.z) : -1;
+            visitShop.hidden = nearbyShop < 0;
+            if (nearbyShop >= 0) {
+                text(visitShop, `Visit ${styleShops[nearbyShop]!.name}`);
+                visitShop.onclick = () => openStyleShop(nearbyShop, own!.appearance, readWardrobe(own!), (outfit) =>
+                    joined.world.resource(FarmSession).client?.restyle(nearbyShop, outfit));
+            }
             const landmark = onTrail && own ? landmarkNear(snapshot.zone, own.x, own.z, snapshot.discovered) : -1;
             const wild = own ? wildNear(snapshot.zone, own.x, own.z) : -1;
             const markers = regionLandmarks.filter((entry, index) =>
                 entry.zone === snapshot.zone && !(snapshot.discovered & (1 << index)));
             const nextPlot = inReach ? "Follow the lanterns to the shrine. North leads back to Willowbank." :
-                onTrail ? "Follow the south path to Lantern Reach, or head north to Home Farm." :
+                onTrail ? "The tailor and salon are on the west side of the north path. South leads to Lantern Reach." :
                 "Follow the south path to Willowbank Trail.";
             text(placeName, area);
             text(plot, nextPlot);

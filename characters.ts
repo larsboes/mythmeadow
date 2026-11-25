@@ -10,7 +10,8 @@ export const wardrobe = {
         { name: "Preset", color: "" }, { name: "Rust", color: "#af5e47" },
         { name: "Lake", color: "#388087" }, { name: "Moss", color: "#667d46" },
         { name: "Plum", color: "#8d557a" }, { name: "Ochre", color: "#ba8847" },
-        { name: "Slate", color: "#4e5b68" },
+        { name: "Slate", color: "#4e5b68" }, { name: "Camel", color: "#a57553" },
+        { name: "Olive tweed", color: "#57563d" }, { name: "Oxblood", color: "#713938" },
     ],
     hair: [
         { name: "Preset", color: "" }, { name: "Ink", color: "#24242d" },
@@ -22,8 +23,9 @@ export const wardrobe = {
         { name: "Amber", color: "#c78d69" }, { name: "Umber", color: "#956148" },
         { name: "Deep", color: "#683e32" }, { name: "Rose", color: "#d8a28a" },
     ],
-    headwear: ["Preset", "Field hat", "Bandana", "Braids tie", "Cap", "None", "Knit beanie"],
-    hairStyle: ["Signature", "Curls", "Long braid", "Twin buns", "Side part", "Shaved", "Short sweep"],
+    headwear: ["Preset", "Field hat", "Bandana", "Braids tie", "Cap", "None", "Knit beanie", "Tweed flat cap"],
+    hairStyle: ["Signature", "Curls", "Long braid", "Twin buns", "Side part", "Shaved", "Short sweep",
+        "Long waves", "Long sleek", "High ponytail", "Shoulder-length layers", "Textured side sweep", "Slick back"],
     face: ["Oval", "Round", "Angular"],
     eyes: [
         { name: "Hazel", color: "#71523a" }, { name: "Brown", color: "#4d3328" },
@@ -31,9 +33,9 @@ export const wardrobe = {
         { name: "Gray", color: "#666672" },
     ],
     marks: ["None", "Freckles", "Cheek paint"],
-    top: ["Signature outfit", "Work overalls", "Wool poncho", "Field vest", "Trail jacket"],
+    top: ["Signature outfit", "Work overalls", "Wool poncho", "Field vest", "Trail jacket", "Belted autumn coat", "Estate tweed jacket", "Velvet dinner jacket"],
     trousers: ["Signature", "Sand", "Forest", "Indigo", "Charcoal"],
-    footwear: ["Signature", "Ankle boots", "Canvas shoes"],
+    footwear: ["Signature", "Ankle boots", "Canvas shoes", "Leather brogues"],
     accessory: ["Signature", "Map satchel", "Round glasses", "Neckerchief", "Lantern pin", "No extra accessory"],
 } as const;
 
@@ -62,3 +64,19 @@ export function readWardrobe(partial: Partial<Wardrobe>): Wardrobe {
         [field, partial[field] ?? defaultWardrobe[field]],
     )) as Wardrobe;
 }
+
+export const styleCollections = [
+    { name: "Autumn edit", clothes: { top: 5, coat: 7, trousers: 3, footwear: 1, headwear: 5, accessory: 3 },
+        hair: { hairStyle: 7 } },
+    { name: "Estate tailoring", clothes: { top: 6, coat: 8, trousers: 4, footwear: 3, headwear: 7, accessory: 4 },
+        hair: { hairStyle: 11 } },
+    { name: "Velvet evening", clothes: { top: 7, coat: 9, trousers: 4, footwear: 3, headwear: 5, accessory: 2 },
+        hair: { hairStyle: 12 } },
+] as const;
+
+export const shopFields = {
+    salon: ["hairStyle", "hair"] as const,
+    tailor: ["top", "coat", "trousers", "footwear", "headwear", "accessory"] as const,
+} satisfies Record<string, readonly WardrobeField[]>;
+
+export type StyleShop = keyof typeof shopFields;

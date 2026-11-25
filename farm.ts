@@ -5,11 +5,11 @@ import {
     Replicate,
     ReplicationReceiver,
 } from "@dylanebert/shallot/multiplayer";
-import { isCharacter, isWardrobe, readWardrobe, wardrobeFields, type Wardrobe, type WardrobeField } from "./characters";
+import { isCharacter, isWardrobe, readWardrobe, shopFields, wardrobeFields, type Wardrobe, type WardrobeField } from "./characters";
 import { cleanIonaLine, IONA_LINE_BYTES, ionaMemory, type IonaWriter } from "./iona";
 import {
     FARM_GATE, isNearCrop, isReachWalkable, isTrailWalkable, isWalkable, landmarkNear,
-    REACH_ENTRY, SPAWN_TILES, TRAIL_CROSSING, TRAIL_GATE, WILLOW_EXIT, Zone,
+    REACH_ENTRY, SPAWN_TILES, TRAIL_CROSSING, TRAIL_GATE, WILLOW_EXIT, styleShopNear, styleShops, Zone,
 } from "./map";
 import { applyTraining, Result, species, TrainingAction, trainingDefaults, wildNear, type Training } from "./progression";
 import {
@@ -36,7 +36,7 @@ const CreatureTraining = component("CreatureTraining", {
 const MoveClock = component("FarmMoveClock", { nextTick: u32 });
 const slots = SPAWN_TILES.map((_, slot) => slot);
 const schema = [Plot, Avatar, Inventory, Story, IonaAside, Trail, CreatureTraining];
-const Action = { Harvest: 0, Move: 1, Explore: 15, Appearance: 16 } as const;
+const Action = { Harvest: 0, Move: 1, Explore: 15, Appearance: 16, Restyle: 24 } as const;
 const MOVE_INTERVAL = 9;
 
 export type PlayerPosition = { slot: number; x: number; z: number; zone: number; appearance: number; activeCompanion: number } & Wardrobe;
@@ -59,6 +59,7 @@ type FarmClient = {
     move(dx: number, dz: number): void;
     harvest(): void;
     chooseAppearance(appearance: number, style?: Partial<Wardrobe>): void;
+    restyle(shop: number, style: Wardrobe): void;
     train(action: number, target?: number): void;
     explore(): void;
     storyAction(id: number): void;
@@ -105,6 +106,9 @@ export const farm: Game = {
         if (action === Action.Appearance) {
             const [, appearance, ...style] = record.values;
             return isCharacter(appearance) && isWardrobe(style);
+        }
+        if (action === Action.Restyle) {
+            return Number.isInteger(dx) && dx! >= 0 && dx! < styleShops.length && isWardrobe(record.values.slice(2));
         }
         if (action === TrainingAction.Switch) return record.values.length === 2 &&
             Number.isInteger(dx) && dx! >= 0 && dx! < species.length;
@@ -153,6 +157,15 @@ export const farm: Game = {
                 continue;
             }
             if (training.result === Result.Active) continue;
+            if (action === Action.Restyle) {
+                const shop = styleShops[dx!];
+                if (inventory.selected && shop && dx === styleShopNear(zone, x, z)) {
+                    const avatar = world.storage(Avatar);
+                    const selection = operation.values.slice(2);
+                    for (const field of shopFields[shop.kind]) avatar[field].set(seat, selection[wardrobeFields.indexOf(field)]!);
+                }
+                continue;
+            }
             if (action === Action.Explore) {
                 const discovered = world.get(plot, Trail)!.discovered;
                 const found = landmarkNear(zone, x, z, discovered);
@@ -265,6 +278,9 @@ export const farm: Game = {
             chooseAppearance(appearance, selection = {}) {
                 const style = readWardrobe(selection);
                 send([Action.Appearance, appearance, ...wardrobeFields.map((field) => style[field])]);
+            },
+            restyle(shop, style) {
+                send([Action.Restyle, shop, ...wardrobeFields.map((field) => style[field])]);
             },
             train(action, target) {
                 send(target === undefined ? [action] : [action, target]);
