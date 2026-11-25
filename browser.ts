@@ -1,6 +1,7 @@
 import { createApp, type App } from "@dylanebert/shallot/app";
 import { client } from "@dylanebert/shallot/multiplayer";
-import { characters, defaultWardrobe, paintCharacter, wardrobe, type Wardrobe } from "./characters";
+import { characters, defaultWardrobe, isCharacter, isWardrobe, paintCharacter,
+    readWardrobe, wardrobe, wardrobeFields, type Wardrobe, type WardrobeField } from "./characters";
 import { farm, FarmSession } from "./farm";
 import { landmarkNear, regionLandmarks, Zone, type Tile } from "./map";
 import { mountFarmScene } from "./scene";
@@ -39,26 +40,87 @@ const renderTraining = mountTraining(document.querySelector<HTMLElement>("#compa
 const lookPreview = document.querySelector<HTMLCanvasElement>("#look-preview")!;
 const previewContext = lookPreview.getContext("2d")!;
 
-let selectedLook = 0;
-const style: Wardrobe = { ...defaultWardrobe };
+const lookStorageKey = "fablefurrow:wardrobe";
+function loadLook() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(lookStorageKey) ?? "null");
+        if (isCharacter(saved?.appearance) && Array.isArray(saved.style) && isWardrobe(saved.style)) {
+            return {
+                appearance: saved.appearance,
+                style: readWardrobe(Object.fromEntries(
+                    wardrobeFields.map((field, index) => [field, saved.style[index]]),
+                )),
+            };
+        }
+    } catch {
+        // The dressing room also works in browsers that block local storage.
+    }
+    return { appearance: 0, style: { ...defaultWardrobe } };
+}
+
+const remembered = loadLook();
+let selectedLook = remembered.appearance;
+const style: Wardrobe = remembered.style;
+const sections: { name: string; fields: [WardrobeField, string][] }[] = [
+    { name: "Face", fields: [["skin", "Skin tone"], ["face", "Face shape"], ["eyes", "Eye color"], ["marks", "Face details"]] },
+    { name: "Hair", fields: [["hairStyle", "Hairstyle"], ["hair", "Hair color"]] },
+    { name: "Clothing", fields: [["top", "Top"], ["coat", "Top color"], ["trousers", "Trousers"], ["footwear", "Shoes"]] },
+    { name: "Accessories", fields: [["headwear", "Headwear"], ["accessory", "Accessory"]] },
+];
+const tabs = document.querySelector<HTMLElement>("#wardrobe-tabs")!;
+const panels = document.querySelector<HTMLElement>("#wardrobe-panels")!;
+const controls = new Map<WardrobeField, HTMLSelectElement>();
+let activeSection = 0;
+
 function updateLook() {
     previewContext.clearRect(0, 0, lookPreview.width, lookPreview.height);
-    paintCharacter(previewContext, selectedLook, 50, 71, 1.6, style);
+    paintCharacter(previewContext, selectedLook, 120, 183, 3.6, style);
+    controls.forEach((control, field) => { control.value = String(style[field]); });
+    const character = characters[selectedLook]!;
+    lookPreview.setAttribute("aria-label", `${character.name} in your chosen wardrobe`);
 }
-for (const field of ["coat", "hair", "skin", "headwear"] as const) {
-    const control = document.querySelector<HTMLSelectElement>(`#style-${field}`)!;
-    const list = wardrobe[field];
-    control.replaceChildren(...list.map((entry, index) => {
-        const option = document.createElement("option");
-        option.textContent = typeof entry === "string" ? entry : entry.name;
-        option.value = String(index);
-        return option;
-    }));
-    control.onchange = () => {
-        style[field] = Number(control.value);
-        updateLook();
+
+const tabButtons = sections.map(({ name }, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = name;
+    button.setAttribute("aria-pressed", String(index === activeSection));
+    button.onclick = () => {
+        activeSection = index;
+        tabButtons.forEach((tab, i) => tab.setAttribute("aria-pressed", String(i === index)));
+        optionPanels.forEach((panel, i) => { panel.hidden = i !== index; });
     };
-}
+    return button;
+});
+tabs.replaceChildren(...tabButtons);
+
+const optionPanels = sections.map(({ fields }, index) => {
+    const panel = document.createElement("div");
+    panel.className = "style-panel";
+    panel.hidden = index !== activeSection;
+    for (const [field, name] of fields) {
+        const label = document.createElement("label");
+        label.textContent = name;
+        const control = document.createElement("select");
+        control.id = `style-${field}`;
+        const list = wardrobe[field];
+        control.replaceChildren(...list.map((entry, index) => {
+            const option = document.createElement("option");
+            option.textContent = typeof entry === "string" ? entry : entry.name;
+            option.value = String(index);
+            return option;
+        }));
+        control.onchange = () => {
+            style[field] = Number(control.value);
+            updateLook();
+        };
+        controls.set(field, control);
+        label.append(control);
+        panel.append(label);
+    }
+    return panel;
+});
+panels.replaceChildren(...optionPanels);
 updateLook();
 const lookButtons = characters.map((character, id) => {
     const button = document.createElement("button");
@@ -83,6 +145,14 @@ const lookButtons = characters.map((character, id) => {
     return button;
 });
 looks.replaceChildren(...lookButtons);
+document.querySelector<HTMLButtonElement>("#reset-look")!.onclick = () => {
+    Object.assign(style, defaultWardrobe);
+    updateLook();
+};
+document.querySelector<HTMLButtonElement>("#surprise-look")!.onclick = () => {
+    for (const field of wardrobeFields) style[field] = Math.floor(Math.random() * wardrobe[field].length);
+    updateLook();
+};
 if (invitedRoom) {
     status.textContent = "Choose your character to join your friend's farm.";
     create.textContent = "Join farm";
@@ -215,6 +285,13 @@ async function join(code: string, appearance: number, clothing: Wardrobe, creato
                 clearTimeout(timeout);
                 create.hidden = true;
                 picker.hidden = true;
+                try {
+                    localStorage.setItem(lookStorageKey, JSON.stringify({
+                        appearance, style: wardrobeFields.map((field) => clothing[field]),
+                    }));
+                } catch {
+                    // The chosen look is still kept by the room.
+                }
                 field.hidden = false;
                 chapter.hidden = false;
                 delete storyActions.dataset.actions;

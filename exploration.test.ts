@@ -42,7 +42,13 @@ test("an explorer reaches Lantern Reach, earns levels, and recruits a second com
             }
         };
 
-        const style = { coat: 2, hair: 4, skin: 3, headwear: 5 };
+        const style = {
+            coat: 2, hair: 4, skin: 3, headwear: 5, hairStyle: 3, face: 2,
+            eyes: 1, marks: 2, top: 2, trousers: 3, footwear: 2, accessory: 4,
+        };
+        player.chooseAppearance(2, { ...style, eyes: 99 });
+        tick();
+        expect(own().selected).toBe(false);
         player.chooseAppearance(2, style);
         tick();
         expect(friend.snapshot()!.players).toEqual(expect.arrayContaining([

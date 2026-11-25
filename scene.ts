@@ -1,4 +1,4 @@
-import { characters, paintCharacter, type Wardrobe } from "./characters";
+import { characters, paintCharacter, readWardrobe, wardrobeFields, type Wardrobe } from "./characters";
 import { creatureSprites, drawCreature, wildSprite } from "./creature-view";
 import { Channel, CROSSING, DRY_BED, FARM_CHANNEL, Form, IONA, OFFERING_STONE, distance, REED_BANK, SLUICE, Stage, TRACKS, type StoryState } from "./story";
 import type { PlayerPosition } from "./farm";
@@ -501,13 +501,14 @@ export function mountFarmScene(canvas: HTMLCanvasElement, harvest: () => void) {
                 dirty = true;
             }
         }
-        for (const { slot, x, z, appearance, coat, hair, skin, headwear, activeCompanion } of visiblePlayers) {
+        for (const player of visiblePlayers) {
+            const { slot, x, z, appearance, activeCompanion } = player;
             const track = avatars.get(slot);
-            const style = { coat, hair, skin, headwear };
+            const style = readWardrobe(player);
             if (track?.x === x && track.z === z) {
                 const previous = track.style;
-                if (track.appearance !== appearance || track.activeCompanion !== activeCompanion || previous.coat !== coat || previous.hair !== hair ||
-                    previous.skin !== skin || previous.headwear !== headwear) {
+                if (track.appearance !== appearance || track.activeCompanion !== activeCompanion ||
+                    wardrobeFields.some((field) => previous[field] !== style[field])) {
                     track.appearance = appearance;
                     track.activeCompanion = activeCompanion;
                     track.style = style;

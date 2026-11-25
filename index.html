@@ -30,10 +30,23 @@
             .look[aria-pressed="true"] { background: #d2bf91; color: #23382d; border-color: #f3cd80; box-shadow: 0 0 0 2px #e0b372; }
             .look canvas { width: 76px; max-width: 100%; border-radius: 7px; background: #a9bd9b; }
             .look small { font-weight: 500; }
-            .wardrobe { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.1rem; margin-top: 12px; }
-            .wardrobe canvas { width: 88px; border-radius: 8px; background: #a9bd9b; }
-            .wardrobe label { display: grid; gap: .18rem; color: #efe4c8; font-size: .9rem; }
-            .wardrobe select { background: #28473a; color: #fcf2d5; font: inherit; padding: .35rem; border: 1px solid #6c8c73; border-radius: 6px; }
+            .dressing-room { display: grid; grid-template-columns: minmax(190px, .7fr) minmax(0, 1.3fr);
+                gap: 22px; margin-top: 18px; padding: 18px; background: #233f33; border: 1px solid #52735f;
+                border-radius: 14px; }
+            .portrait { display: grid; gap: .5rem; margin: 0; }
+            .portrait canvas { width: 100%; max-width: 290px; margin: auto; border-radius: 10px; background: #afbd94; }
+            .portrait figcaption { text-align: center; color: #e6d9b9; }
+            .wardrobe { display: grid; gap: .8rem; align-content: start; }
+            .wardrobe nav, .wardrobe-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+            .wardrobe nav button, .wardrobe-actions button { background: #315446; color: #f0e7cb; }
+            .wardrobe nav button[aria-pressed="true"] { background: #ebc37d; color: #25382c; }
+            .style-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+            .style-panel label { display: grid; gap: .18rem; color: #efe4c8; font-size: .9rem; }
+            .style-panel select { background: #28473a; color: #fcf2d5; font: inherit; padding: .45rem; border: 1px solid #6c8c73; border-radius: 6px; width: 100%; }
+            @media (max-width: 680px) {
+                .dressing-room { grid-template-columns: 1fr; gap: 12px; }
+                .portrait canvas { max-width: 170px; }
+            }
             #companions { padding: 10px 22px 13px; border-top: 1px solid #c7c5a7; background: #dae3c9; }
             #companions p { margin: .35rem 0; }
             .training-roster, .training-party, .training-actions { display: flex; flex-wrap: wrap; gap: .45rem .75rem; align-items: center; }
@@ -67,12 +80,19 @@
             <section id="picker" aria-labelledby="picker-title">
                 <h2 id="picker-title">Choose your character</h2>
                 <div class="looks" id="looks" role="group" aria-labelledby="picker-title"></div>
-                <div class="wardrobe">
-                    <canvas id="look-preview" width="100" height="86" aria-label="Your customized character"></canvas>
-                    <label>Coat <select id="style-coat"></select></label>
-                    <label>Hair <select id="style-hair"></select></label>
-                    <label>Skin tone <select id="style-skin"></select></label>
-                    <label>Headwear <select id="style-headwear"></select></label>
+                <div class="dressing-room">
+                    <figure class="portrait">
+                        <canvas id="look-preview" width="240" height="220" role="img" aria-label="Your customized character"></canvas>
+                        <figcaption>Live preview</figcaption>
+                    </figure>
+                    <div class="wardrobe">
+                        <nav id="wardrobe-tabs" aria-label="Customize"></nav>
+                        <div id="wardrobe-panels"></div>
+                        <div class="wardrobe-actions">
+                            <button id="surprise-look" type="button">Surprise me</button>
+                            <button id="reset-look" type="button">Reset to preset</button>
+                        </div>
+                    </div>
                 </div>
                 <a id="invite-home" href="/" hidden>Create a separate farm</a>
             </section>

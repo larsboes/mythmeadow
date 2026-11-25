@@ -5,7 +5,7 @@ import {
     Replicate,
     ReplicationReceiver,
 } from "@dylanebert/shallot/multiplayer";
-import { defaultWardrobe, isCharacter, isWardrobe, type Wardrobe } from "./characters";
+import { isCharacter, isWardrobe, readWardrobe, wardrobeFields, type Wardrobe, type WardrobeField } from "./characters";
 import { cleanIonaLine, IONA_LINE_BYTES, ionaMemory, type IonaWriter } from "./iona";
 import {
     FARM_GATE, isNearCrop, isReachWalkable, isTrailWalkable, isWalkable, landmarkNear,
@@ -20,7 +20,12 @@ import {
 const Plot = component("FarmPlot", { harvested: u32 });
 const Story = component("ValleyStory", { stage: u32, channel: u32, form: u32, experience: u32, proposal: u32 });
 const IonaAside = component("IonaAside", { stage: u32, line: text(IONA_LINE_BYTES) });
-const Avatar = component("FarmAvatar", { slot: u32, x: u32, z: u32, zone: u32, appearance: u32, coat: u32, hair: u32, skin: u32, headwear: u32, activeCompanion: u32 });
+const wardrobeComponents = Object.fromEntries(
+    wardrobeFields.map((field) => [field, u32]),
+) as Record<WardrobeField, typeof u32>;
+const Avatar = component("FarmAvatar", {
+    slot: u32, x: u32, z: u32, zone: u32, appearance: u32, activeCompanion: u32, ...wardrobeComponents,
+});
 const Trail = component("WillowbankTrail", { discovered: u32 });
 const Inventory = component("FarmInventory", { crops: u32, selected: u32 });
 const CreatureTraining = component("CreatureTraining", {
@@ -53,7 +58,7 @@ type FarmClient = {
     update(): void;
     move(dx: number, dz: number): void;
     harvest(): void;
-    chooseAppearance(appearance: number, style?: Wardrobe): void;
+    chooseAppearance(appearance: number, style?: Partial<Wardrobe>): void;
     train(action: number, target?: number): void;
     explore(): void;
     storyAction(id: number): void;
@@ -98,8 +103,8 @@ export const farm: Game = {
         if (record.kind !== "operation" || record.text !== undefined) return false;
         const [action, dx, dz] = record.values;
         if (action === Action.Appearance) {
-            const [, appearance, coat, hair, skin, headwear] = record.values;
-            return record.values.length === 6 && isCharacter(appearance) && isWardrobe(coat, hair, skin, headwear);
+            const [, appearance, ...style] = record.values;
+            return isCharacter(appearance) && isWardrobe(style);
         }
         if (action === TrainingAction.Switch) return record.values.length === 2 &&
             Number.isInteger(dx) && dx! >= 0 && dx! < species.length;
@@ -129,13 +134,10 @@ export const farm: Game = {
             const state = world.storage(Story);
             if (action === Action.Appearance) {
                 if (!inventory.selected) {
-                    const [, appearance, coat, hair, skin, headwear] = operation.values;
+                    const [, appearance, ...style] = operation.values;
                     const avatar = world.storage(Avatar);
                     avatar.appearance.set(seat, appearance!);
-                    avatar.coat.set(seat, coat!);
-                    avatar.hair.set(seat, hair!);
-                    avatar.skin.set(seat, skin!);
-                    avatar.headwear.set(seat, headwear!);
+                    wardrobeFields.forEach((field, index) => avatar[field].set(seat, style[index]!));
                     world.storage(Inventory).selected.set(seat, 1);
                 }
                 continue;
@@ -260,8 +262,9 @@ export const farm: Game = {
             harvest() {
                 send([Action.Harvest]);
             },
-            chooseAppearance(appearance, style = defaultWardrobe) {
-                send([Action.Appearance, appearance, style.coat, style.hair, style.skin, style.headwear]);
+            chooseAppearance(appearance, selection = {}) {
+                const style = readWardrobe(selection);
+                send([Action.Appearance, appearance, ...wardrobeFields.map((field) => style[field])]);
             },
             train(action, target) {
                 send(target === undefined ? [action] : [action, target]);
