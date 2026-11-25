@@ -1,8 +1,7 @@
 import { expect, test } from "bun:test";
 import { avatarModel } from "./avatar-models";
 import { avatarFaces } from "./avatar-render";
-import { signatureFor } from "./avatar-signatures";
-import { characters, defaultWardrobe, wardrobeFields, type Wardrobe } from "./characters";
+import { characters, defaultWardrobe, wardrobe, wardrobeFields, type Wardrobe } from "./characters";
 import { makeGlb } from "./scripts/glb";
 
 test("each wardrobe control changes actual avatar geometry or materials", () => {
@@ -15,7 +14,7 @@ test("each wardrobe control changes actual avatar geometry or materials", () => 
     }
 });
 
-test("all illustrated looks support dyes and retain the editable wardrobe", () => {
+test("all wardrobe options keep the illustrated base and its original texture coordinates", () => {
     for (const [i, preset] of characters.entries()) {
         const signature = avatarModel(i, defaultWardrobe)[0]!;
         expect(signature.vertexColors?.length, preset.name).toBe(signature.vertices.length);
@@ -27,9 +26,14 @@ test("all illustrated looks support dyes and retain the editable wardrobe", () =
                 rgb.some((channel, j) => channel !== signature.vertexColors?.[index]?.[j]),
             ), `${preset.name} ${field}`).toBe(true);
         }
-        const custom = { ...defaultWardrobe, hairStyle: 4 };
-        expect(signatureFor(i, custom)).toBeUndefined();
-        expect(avatarModel(i, custom).every(({ vertexColors }) => vertexColors === undefined)).toBe(true);
+        for (const field of wardrobeFields) {
+            for (const value of wardrobe[field].keys()) {
+                const mesh = avatarModel(i, { ...defaultWardrobe, [field]: value })[0]!;
+                expect(mesh.faces.length, `${preset.name} ${field} ${value}`).toBeGreaterThan(signature.faces.length * .80);
+                expect(mesh.paintMasks === signature.paintMasks).toBe(true);
+                expect((mesh.textureVertices ?? mesh.vertices) === signature.vertices).toBe(true);
+            }
+        }
     }
 });
 

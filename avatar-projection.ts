@@ -65,7 +65,7 @@ export function paintIllustratedAvatar(ctx: CanvasRenderingContext2D, faces: Ava
         return [width / 2 + x * unit, height / 2 - y * unit, z];
     };
 
-    for (const { vertices, normals, normal, vertexColors, paintMasks } of faces) {
+    for (const { vertices, normals, normal, color, vertexColors, paintMasks, textureVertices, textureWeights } of faces) {
         if (transform(normal)[2] <= 0) continue;
         const [p, q, r] = vertices.map(project) as [Vec3, Vec3, Vec3];
         const area = (q[1] - r[1]) * (p[0] - r[0]) + (r[0] - q[0]) * (p[1] - r[1]);
@@ -74,8 +74,16 @@ export function paintIllustratedAvatar(ctx: CanvasRenderingContext2D, faces: Ava
         const right = Math.min(width - 1, Math.floor(Math.max(p[0], q[0], r[0])));
         const top = Math.max(0, Math.floor(Math.min(p[1], q[1], r[1])));
         const bottom = Math.min(height - 1, Math.floor(Math.max(p[1], q[1], r[1])));
-        const [a, b, c] = vertices;
+        const [a, b, c] = textureVertices ?? vertices;
         const [na, nb, nc] = normals;
+        const lighting = (n: Vec3) => {
+            const [nx, ny, nz] = transform(n);
+            return -.4 * nx + .72 * ny + .56 * nz;
+        };
+        const la = vertexColors ? 0 : lighting(na);
+        const lb = vertexColors ? 0 : lighting(nb);
+        const lc = vertexColors ? 0 : lighting(nc);
+        const [ca, cb, cc] = vertexColors ?? [color, color, color];
         for (let y = top; y <= bottom; y++) for (let x = left; x <= right; x++) {
             const fx = x + .5 - r[0], fy = y + .5 - r[1];
             const u = ((q[1] - r[1]) * fx + (r[0] - q[0]) * fy) / area;
@@ -108,18 +116,21 @@ export function paintIllustratedAvatar(ctx: CanvasRenderingContext2D, faces: Ava
                 const rearPixel = (row + Math.round(1212 - px)) * 4;
                 const sidePixel = (row + Math.round(756 + pz)) * 4;
                 const [ma, mb, mc] = paintMasks;
+                const weight = textureWeights ? textureWeights[0] * u + textureWeights[1] * v + textureWeights[2] * w : 1;
                 const coat = ma[0] * u + mb[0] * v + mc[0] * w;
                 const hair = ma[1] * u + mb[1] * v + mc[1] * w;
                 const skin = ma[2] * u + mb[2] * v + mc[2] * w;
                 for (const channel of [0, 1, 2] as const) {
                     const base = (source[frontPixel + channel]! * front +
                         source[rearPixel + channel]! * (1 - front)) * (1 - side) + source[sidePixel + channel]! * side;
-                    pixels.data[target + channel] = dyeChannel(base / 255, coat, hair, skin, art.dyes, channel) * 255;
+                    const dyed = dyeChannel(base / 255, coat, hair, skin, art.dyes, channel);
+                    const tint = ca[channel] * u + cb[channel] * v + cc[channel] * w;
+                    pixels.data[target + channel] = (tint * (1 - weight) + dyed * weight) * 255;
                 }
-            } else if (vertexColors) {
-                const [ca, cb, cc] = vertexColors;
+            } else {
+                const light = vertexColors ? 1 : .62 + .38 * Math.max(0, la * u + lb * v + lc * w);
                 for (const channel of [0, 1, 2] as const) {
-                    pixels.data[target + channel] = (ca[channel] * u + cb[channel] * v + cc[channel] * w) * 255;
+                    pixels.data[target + channel] = (ca[channel] * u + cb[channel] * v + cc[channel] * w) * light * 255;
                 }
             }
             pixels.data[target + 3] = 255;

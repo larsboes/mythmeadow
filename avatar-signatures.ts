@@ -65,11 +65,14 @@ function palette(hex: string | undefined, reference: Vec3): Vec3 {
     return [ratio(0), ratio(1), ratio(2)];
 }
 
-export function signatureFor(appearance: number, style: Wardrobe): SignatureName | undefined {
-    if (style.top || style.headwear || style.face || style.hairStyle || style.eyes || style.marks ||
-        style.trousers || style.footwear || style.accessory) return undefined;
+export function signatureFor(appearance: number): SignatureName | undefined {
     const character = characters[appearance];
     if (character) return character.name.toLowerCase() as SignatureName;
+}
+
+/** Original hair is covered when a fitted hairstyle or headwear is active. */
+export function surfaceWardrobe(style: Wardrobe): Wardrobe {
+    return style.hairStyle || style.headwear ? { ...style, hair: 0 } : style;
 }
 
 export function signatureDyes(name: SignatureName, style: Wardrobe): AvatarDyes {

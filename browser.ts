@@ -1,4 +1,3 @@
-import { signatureFor } from "./avatar-signatures";
 import { mountAvatarPreview, paintAvatarPortrait } from "./avatar-render";
 import { createApp, type App } from "@dylanebert/shallot/app";
 import { client } from "@dylanebert/shallot/multiplayer";
@@ -83,12 +82,11 @@ const sections: { name: string; fields: [WardrobeField, string][] }[] = [
     { name: "Face", fields: [["skin", "Skin tone"], ["face", "Face shape"], ["eyes", "Eye color"], ["marks", "Face details"]] },
     { name: "Hair", fields: [["hairStyle", "Hairstyle"], ["hair", "Hair color"]] },
     { name: "Clothing", fields: [["top", "Top"], ["coat", "Top color"], ["trousers", "Trousers"], ["footwear", "Shoes"]] },
-    { name: "Accessories", fields: [["headwear", "Headwear"], ["accessory", "Accessory"]] },
+    { name: "Accessories", fields: [["headwear", "Headwear"], ["accessory", "Extra accessory"]] },
 ];
 const tabs = document.querySelector<HTMLElement>("#wardrobe-tabs")!;
 const panels = document.querySelector<HTMLElement>("#wardrobe-panels")!;
 const controls = new Map<WardrobeField, HTMLSelectElement>();
-const lookNote = document.querySelector<HTMLParagraphElement>("#signature-look-note")!;
 let activeSection = 0;
 
 function updateLook() {
@@ -96,9 +94,6 @@ function updateLook() {
     controls.forEach((control, field) => { control.value = String(style[field]); });
     const character = characters[selectedLook]!;
     turntable.setAttribute("aria-label", `${character.name} in your chosen wardrobe`);
-    lookNote.textContent = signatureFor(selectedLook, style)
-        ? "Illustrated outfit. You can change the outfit, hair, and skin colors in this look."
-        : "Custom outfit. Reset to preset to return to the illustrated look.";
 }
 
 const tabButtons = sections.map(({ name }, index) => {

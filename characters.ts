@@ -32,9 +32,9 @@ export const wardrobe = {
     ],
     marks: ["None", "Freckles", "Cheek paint"],
     top: ["Signature outfit", "Work overalls", "Wool poncho", "Field vest", "Trail jacket"],
-    trousers: ["Charcoal", "Sand", "Forest", "Indigo"],
-    footwear: ["Trail boots", "Ankle boots", "Canvas shoes"],
-    accessory: ["Signature", "Map satchel", "Round glasses", "Neckerchief", "Lantern pin", "None"],
+    trousers: ["Signature", "Sand", "Forest", "Indigo", "Charcoal"],
+    footwear: ["Signature", "Ankle boots", "Canvas shoes"],
+    accessory: ["Signature", "Map satchel", "Round glasses", "Neckerchief", "Lantern pin", "No extra accessory"],
 } as const;
 
 export type WardrobeField = keyof typeof wardrobe;
