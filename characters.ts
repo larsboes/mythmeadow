@@ -1,8 +1,8 @@
 export const characters = [
-    { name: "Rowan", role: "Orchard keeper", coat: "#ad684c", skin: "#d6a77c", hair: "#392d28", accent: "#e9c47e", headwear: "hat" },
-    { name: "Jun", role: "Trail scout", coat: "#3b718e", skin: "#be825e", hair: "#221e2b", accent: "#b4d9df", headwear: "band" },
-    { name: "Mira", role: "Creek guide", coat: "#617b53", skin: "#986145", hair: "#372924", accent: "#d8c15c", headwear: "braids" },
-    { name: "Kit", role: "Mapmaker", coat: "#805873", skin: "#ecc3a3", hair: "#9a512e", accent: "#e1abc3", headwear: "cap" },
+    { name: "Rowan", role: "Orchard keeper", coat: "#ad684c", skin: "#d6a77c", hair: "#392d28", accent: "#e9c47e", headwear: "hat", outfit: 1, hairStyle: 4, build: 1.0, fieldBag: false },
+    { name: "Jun", role: "Trail scout", coat: "#3b718e", skin: "#be825e", hair: "#221e2b", accent: "#b4d9df", headwear: "band", outfit: 4, hairStyle: 1, build: .92, fieldBag: false },
+    { name: "Mira", role: "Creek guide", coat: "#617b53", skin: "#986145", hair: "#372924", accent: "#d8c15c", headwear: "braids", outfit: 2, hairStyle: 2, build: 1.02, fieldBag: false },
+    { name: "Kit", role: "Mapmaker", coat: "#805873", skin: "#ecc3a3", hair: "#9a512e", accent: "#e1abc3", headwear: "cap", outfit: 3, hairStyle: 3, build: .86, fieldBag: true },
 ] as const;
 
 export const wardrobe = {
@@ -23,7 +23,7 @@ export const wardrobe = {
         { name: "Deep", color: "#683e32" }, { name: "Rose", color: "#d8a28a" },
     ],
     headwear: ["Preset", "Field hat", "Bandana", "Braids tie", "Cap", "None", "Knit beanie"],
-    hairStyle: ["Short sweep", "Curls", "Long braid", "Twin buns", "Side part", "Shaved"],
+    hairStyle: ["Signature", "Curls", "Long braid", "Twin buns", "Side part", "Shaved", "Short sweep"],
     face: ["Oval", "Round", "Angular"],
     eyes: [
         { name: "Hazel", color: "#71523a" }, { name: "Brown", color: "#4d3328" },
@@ -31,10 +31,10 @@ export const wardrobe = {
         { name: "Gray", color: "#666672" },
     ],
     marks: ["None", "Freckles", "Cheek paint"],
-    top: ["Trail jacket", "Work overalls", "Wool poncho", "Field vest"],
+    top: ["Signature outfit", "Work overalls", "Wool poncho", "Field vest", "Trail jacket"],
     trousers: ["Charcoal", "Sand", "Forest", "Indigo"],
     footwear: ["Trail boots", "Ankle boots", "Canvas shoes"],
-    accessory: ["None", "Map satchel", "Round glasses", "Neckerchief", "Lantern pin"],
+    accessory: ["Signature", "Map satchel", "Round glasses", "Neckerchief", "Lantern pin", "None"],
 } as const;
 
 export type WardrobeField = keyof typeof wardrobe;

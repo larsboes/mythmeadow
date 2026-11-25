@@ -5,7 +5,7 @@ import { faceNormal, type Mesh, type Vec3 } from "./creature-models";
 export type AvatarFace = { vertices: [Vec3, Vec3, Vec3]; normal: Vec3; normals: [Vec3, Vec3, Vec3]; color: Vec3 };
 type View = { yaw: number; tilt: number; center: number; zoom: number };
 
-export const bodyView: View = { yaw: .34, tilt: .08, center: 1.34, zoom: .63 };
+export const bodyView: View = { yaw: .34, tilt: .08, center: 1.59, zoom: .56 };
 
 export function avatarFaces(parts: Mesh[]): AvatarFace[] {
     return parts.flatMap(({ color, vertices, faces, normals }) => {
@@ -206,7 +206,7 @@ export function mountAvatarPreview(
         },
         zoomFace(on: boolean) {
             view.tilt = on ? 0 : bodyView.tilt;
-            view.center = on ? 2.14 : bodyView.center;
+            view.center = on ? 2.64 : bodyView.center;
             view.zoom = on ? 1.65 : bodyView.zoom;
             draw();
         },
@@ -214,7 +214,7 @@ export function mountAvatarPreview(
 }
 
 export function paintAvatarPortrait(ctx: CanvasRenderingContext2D, appearance: number) {
-    paintFaces(ctx, avatarFaces(avatarModel(appearance)), { ...bodyView, center: 1.96, zoom: 1.33 });
+    paintFaces(ctx, avatarFaces(avatarModel(appearance)), { ...bodyView, center: 2.57, zoom: 1.40 });
 }
 
 const sprites = new Map<string, HTMLCanvasElement>();
@@ -231,7 +231,7 @@ export function paintAvatarModelSprite(
         const drawing = sprite.getContext("2d");
         if (!drawing) return;
         paintFaces(drawing, avatarFaces(avatarModel(appearance, style)), {
-            yaw: .53 + direction * Math.PI / 2, tilt: .33, center: 1.18, zoom: .69,
+            yaw: .53 + direction * Math.PI / 2, tilt: .33, center: 1.43, zoom: .61,
         });
         if (sprites.size >= 48) sprites.delete(sprites.keys().next().value!);
         sprites.set(key, sprite);
