@@ -1,3 +1,4 @@
+import { signatureFor } from "./avatar-signatures";
 import { mountAvatarPreview, paintAvatarPortrait } from "./avatar-render";
 import { createApp, type App } from "@dylanebert/shallot/app";
 import { client } from "@dylanebert/shallot/multiplayer";
@@ -84,7 +85,12 @@ function loadLook() {
 const remembered = loadLook();
 const requestedLook = characters.findIndex(({ name }) => name.toLowerCase() === pageParams.get("character"));
 let selectedLook = isCharacter(requestedLook) ? requestedLook : remembered.appearance;
-const style: Wardrobe = isCharacter(requestedLook) ? { ...defaultWardrobe } : remembered.style;
+const requestedCollection = styleCollections.find(({ id }) => id === pageParams.get("look"));
+const style: Wardrobe = requestedCollection
+    ? { ...defaultWardrobe, ...requestedCollection.clothes, ...requestedCollection.hair }
+    : isCharacter(requestedLook) ? { ...defaultWardrobe } : remembered.style;
+const lookArtwork = document.querySelector<HTMLAnchorElement>("#look-artwork")!;
+lookArtwork.href = new URL("./art/characters/concepts/mira-autumn-illustration.webp", import.meta.url).href;
 const sections: { name: string; fields: [WardrobeField, string][] }[] = [
     { name: "Face", fields: [["skin", "Skin tone"], ["face", "Face shape"], ["eyes", "Eye color"], ["marks", "Face details"]] },
     { name: "Hair", fields: [["hairStyle", "Hairstyle"], ["hair", "Hair color"]] },
@@ -102,6 +108,7 @@ function updateLook() {
     preview.setLook(selectedLook, style);
     controls.forEach((control, field) => { control.value = String(style[field]); });
     const character = characters[selectedLook]!;
+    lookArtwork.hidden = signatureFor(selectedLook, style) !== "mira-autumn";
     turntable.setAttribute("aria-label", `${character.name} in your chosen wardrobe`);
 }
 

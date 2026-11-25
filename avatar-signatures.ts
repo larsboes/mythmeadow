@@ -1,14 +1,17 @@
 import rowan from "./art/characters/meshes/rowan";
 import jun from "./art/characters/meshes/jun";
 import mira from "./art/characters/meshes/mira";
+import miraAutumn from "./art/characters/meshes/mira-autumn";
 import kit from "./art/characters/meshes/kit";
-import { characters, wardrobe, type Wardrobe } from "./characters";
+import { characters, styleCollections, wardrobe, type Wardrobe } from "./characters";
 import type { Mesh, Vec3 } from "./creature-models";
 
 export const signatures = {
     rowan: { data: rowan, center: 2.81, zoom: 2.26, base: [[154, 83, 49], [68, 51, 38], [186, 131, 87]] },
     jun: { data: jun, center: 2.87, zoom: 2.50, base: [[58, 76, 99], [40, 35, 32], [166, 111, 67]] },
     mira: { data: mira, center: 2.88, zoom: 2.55, base: [[119, 119, 87], [77, 57, 48], [177, 119, 79]] },
+    "mira-autumn": { data: miraAutumn, center: 2.88, zoom: 2.51,
+        base: [[152, 104, 73], [47, 35, 32], [178, 117, 84]] },
     kit: { data: kit, center: 2.85, zoom: 2.34, base: [[109, 59, 60], [119, 62, 32], [231, 170, 130]] },
 } as const;
 
@@ -65,13 +68,23 @@ function palette(hex: string | undefined, reference: Vec3): Vec3 {
     return [ratio(0), ratio(1), ratio(2)];
 }
 
-export function signatureFor(appearance: number): SignatureName | undefined {
+type BaseSignature = Exclude<SignatureName, "mira-autumn">;
+
+export function signatureFor(appearance: number): BaseSignature | undefined;
+export function signatureFor(appearance: number, style: Wardrobe): SignatureName | undefined;
+export function signatureFor(appearance: number, style?: Wardrobe): SignatureName | undefined {
     const character = characters[appearance];
-    if (character) return character.name.toLowerCase() as SignatureName;
+    const autumn = styleCollections[0];
+    if (character?.name === "Mira" && style && style.top === autumn.clothes.top &&
+        style.trousers === autumn.clothes.trousers && style.footwear === autumn.clothes.footwear &&
+        style.headwear === autumn.clothes.headwear && style.accessory === autumn.clothes.accessory &&
+        style.hairStyle === autumn.hair.hairStyle) return "mira-autumn";
+    if (character) return character.name.toLowerCase() as BaseSignature;
 }
 
 /** Original hair is covered when a fitted hairstyle or headwear is active. */
-export function surfaceWardrobe(style: Wardrobe): Wardrobe {
+export function surfaceWardrobe(style: Wardrobe, signature: SignatureName): Wardrobe {
+    if (signature === "mira-autumn") return style.coat === styleCollections[0].clothes.coat ? { ...style, coat: 0 } : style;
     return style.hairStyle || style.headwear ? { ...style, hair: 0 } : style;
 }
 

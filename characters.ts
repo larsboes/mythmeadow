@@ -66,11 +66,11 @@ export function readWardrobe(partial: Partial<Wardrobe>): Wardrobe {
 }
 
 export const styleCollections = [
-    { name: "Autumn edit", clothes: { top: 5, coat: 7, trousers: 3, footwear: 1, headwear: 5, accessory: 3 },
+    { id: "autumn", name: "Autumn edit", clothes: { top: 5, coat: 7, trousers: 3, footwear: 1, headwear: 5, accessory: 3 },
         hair: { hairStyle: 7 } },
-    { name: "Estate tailoring", clothes: { top: 6, coat: 8, trousers: 4, footwear: 3, headwear: 7, accessory: 4 },
+    { id: "estate", name: "Estate tailoring", clothes: { top: 6, coat: 8, trousers: 4, footwear: 3, headwear: 7, accessory: 4 },
         hair: { hairStyle: 11 } },
-    { name: "Velvet evening", clothes: { top: 7, coat: 9, trousers: 4, footwear: 3, headwear: 5, accessory: 2 },
+    { id: "velvet", name: "Velvet evening", clothes: { top: 7, coat: 9, trousers: 4, footwear: 3, headwear: 5, accessory: 2 },
         hair: { hairStyle: 12 } },
 ] as const;
 

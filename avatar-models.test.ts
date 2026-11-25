@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { avatarModel } from "./avatar-models";
 import { avatarFaces } from "./avatar-render";
-import { characters, defaultWardrobe, wardrobe, wardrobeFields, type Wardrobe } from "./characters";
+import { signatureFor } from "./avatar-signatures";
+import { characters, defaultWardrobe, styleCollections, wardrobe, wardrobeFields, type Wardrobe } from "./characters";
 import { makeGlb } from "./scripts/glb";
 
 test("each wardrobe control changes actual avatar geometry or materials", () => {
@@ -56,4 +57,19 @@ test("all exported base characters have finite, nondegenerate shaded faces", () 
         expect(primitive.attributes.COLOR_0).toBeNumber();
         expect(primitive.indices).toBeNumber();
     }
+});
+
+test("Mira's Autumn Edit keeps its fitted mesh when dyed and follows individual wardrobe choices", () => {
+    const mira = characters.findIndex(({ name }) => name === "Mira");
+    const autumn = styleCollections[0];
+    const look = { ...defaultWardrobe, ...autumn.clothes, ...autumn.hair };
+    expect(signatureFor(mira, look)).toBe("mira-autumn");
+    const [mesh] = avatarModel(mira, look);
+    expect(mesh!.vertices).not.toBe(avatarModel(mira)[0]!.vertices);
+    const dyed = { ...look, coat: 6, hair: 2 };
+    expect(signatureFor(mira, dyed)).toBe("mira-autumn");
+    expect(avatarModel(mira, dyed)[0]!.vertices).toBe(mesh!.vertices);
+    expect(avatarModel(mira, dyed)[0]!.vertexColors).not.toBe(mesh!.vertexColors);
+    expect(signatureFor(mira, { ...look, footwear: 2 })).toBe("mira");
+    expect(avatarFaces([mesh!]).every(({ normal }) => normal.every(Number.isFinite))).toBe(true);
 });

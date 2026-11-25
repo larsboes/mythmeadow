@@ -125,10 +125,15 @@ const fittings = {
     kit: { eyes: [[-.056, 2.861], [.079, 2.867]], boot: .72, scalp: 2.987, neck: 2.63, cut: 2.691, complexion: [241, 183, 143] },
 } as const;
 
-export function avatarModel(appearance: number, style: Wardrobe = defaultWardrobe): Mesh[] {
-    const name = signatureFor(appearance) ?? "rowan";
+export function avatarModel(appearance: number, selection: Wardrobe = defaultWardrobe): Mesh[] {
     const base = characters[appearance] ?? characters[0];
-    const original = signatureMesh(name, surfaceWardrobe(style));
+    const name = signatureFor(appearance) ?? "rowan";
+    const signature = signatureFor(appearance, selection) ?? name;
+    const original = signatureMesh(signature, surfaceWardrobe(selection, signature));
+    // The Autumn Edit has its own fitted coat, boots, hair and scarf.
+    const style = signature === "mira-autumn"
+        ? { ...selection, top: 0, headwear: 0, hairStyle: 0, trousers: 0, footwear: 0, accessory: 0 }
+        : selection;
     if (!(style.top || style.headwear || style.face || style.hairStyle || style.eyes || style.marks ||
         style.trousers || style.footwear || (style.accessory > 0 && style.accessory < 5))) return [original];
 
@@ -624,7 +629,7 @@ export function avatarModel(appearance: number, style: Wardrobe = defaultWardrob
         }
     }
 
-    if (style.footwear) {
+    if (style.footwear >= 2) {
         const plain = style.footwear === 2 ? "#e5d5ad" : "#b58d64";
         for (const sign of [-1, 1]) {
             for (const y of [.106, .151, .195]) {
@@ -654,9 +659,14 @@ export function avatarModel(appearance: number, style: Wardrobe = defaultWardrob
         line(frame, [[lx + .04, ly, z], [0, (ly + ry) / 2 + .009, z + .009], [rx - .04, ry, z]], .006);
     } else if (style.accessory === 3) {
         const neck = fit.neck;
-        fitRing(accent, [[neck - .101, .132, .134], [neck - .061, .155, .153],
-            [neck + .012, .121, .104], [neck + .04, .092, .084]]);
-        soft(tint(accent, .77), [.038, neck - .109, .131], [.058, .095, .029]);
+        const burgundy = "#6d3741";
+        fitRing(burgundy, [[neck - .069, .119, .113], [neck - .039, .133, .125],
+            [neck + .012, .116, .104], [neck + .032, .100, .095]]);
+        line("#a46b71", [[-.086, neck - .032, .096], [0, neck - .042, .127],
+            [.075, neck - .029, .101]], .004);
+        soft(burgundy, [.038, neck - .049, .121], [.034, .026, .020]);
+        fitRing("#59303b", [[neck - .155, .021, .010, .143, .053],
+            [neck - .115, .027, .016, .141, .045], [neck - .050, .021, .012, .128, .037]]);
     } else if (style.accessory === 4) {
         const x = -.156, y = 2.31, z = front(x, y);
         soft("#70533b", [x, y, z], [.037, .043, .013]);

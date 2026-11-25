@@ -7,6 +7,7 @@ const urls = {
     rowan: new URL("./art/characters/concepts/rowan-projection.webp", import.meta.url).href,
     jun: new URL("./art/characters/concepts/jun-projection.webp", import.meta.url).href,
     mira: new URL("./art/characters/concepts/mira-projection.webp", import.meta.url).href,
+    "mira-autumn": new URL("./art/characters/concepts/mira-autumn-projection.webp", import.meta.url).href,
     kit: new URL("./art/characters/concepts/kit-projection.webp", import.meta.url).href,
 };
 
@@ -45,7 +46,7 @@ export function readProjectionPixels(image: HTMLImageElement): ImageData | undef
     return pixels;
 }
 
-export type AvatarProjection = { texture: ImageData; dyes: AvatarDyes };
+export type AvatarProjection = { texture: ImageData; dyes: AvatarDyes; signature: SignatureName };
 
 export function paintIllustratedAvatar(ctx: CanvasRenderingContext2D, faces: AvatarFace[],
     transform: (vertex: Vec3, center?: number) => Vec3, center: number, unit: number, art?: AvatarProjection,
@@ -103,7 +104,7 @@ export function paintIllustratedAvatar(ctx: CanvasRenderingContext2D, faces: Ava
                 const nx = na[0] * u + nb[0] * v + nc[0] * w;
                 const nz = na[2] * u + nb[2] * v + nc[2] * w;
                 const head = 1 - smoothstep(143, 176, py);
-                const front = smoothstep(-.46, .46, nz) * (1 - head) + smoothstep(-13, 18, pz) * head;
+                let front = smoothstep(-.46, .46, nz) * (1 - head) + smoothstep(-13, 18, pz) * head;
                 let side = smoothstep(.46, .96, Math.abs(nx));
                 side *= 1 - .94 * smoothstep(74, 104, Math.abs(px)) *
                     smoothstep(300, 336, py) * (1 - smoothstep(516, 556, py));
@@ -111,6 +112,14 @@ export function paintIllustratedAvatar(ctx: CanvasRenderingContext2D, faces: Ava
                 side *= 1 - .42 * smoothstep(144, 180, py) * (1 - smoothstep(435, 476, py));
                 const headProfile = (1 - smoothstep(15, 37, pz)) * smoothstep(-46, -24, pz);
                 side = side * (1 - head) + headProfile * head;
+                if (art.signature === "mira-autumn") {
+                    // Frontal/rear painting matches the wide locks. The profile
+                    // sheet has exposed skin and collar at the same depth.
+                    const locks = smoothstep(29, 56, Math.abs(px)) *
+                        (1 - smoothstep(195, 262, py)) * smoothstep(51, 82, py);
+                    side *= 1 - .96 * locks;
+                    front = front * (1 - locks) + smoothstep(-35, 4, pz) * locks;
+                }
                 const row = Math.max(0, Math.min(1023, Math.round(py))) * 1536;
                 const frontPixel = (row + Math.round(323 + px)) * 4;
                 const rearPixel = (row + Math.round(1212 - px)) * 4;

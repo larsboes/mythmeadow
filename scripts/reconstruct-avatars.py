@@ -1,7 +1,7 @@
 """Bake the illustrated avatar meshes and textures.
 
 Requires NumPy, Pillow, SciPy and scikit-image. Run from the repo root with
-python scripts/reconstruct-avatars.py [rowan|jun|mira|kit ...].
+python scripts/reconstruct-avatars.py [rowan|jun|mira|mira-autumn|kit ...].
 """
 
 from pathlib import Path
@@ -21,6 +21,7 @@ REGISTRATION = {
     "rowan": ((332, 765, 1216), (154, 83, 49), (68, 51, 38), (186, 131, 87)),
     "jun": ((317, 753, 1220), (58, 76, 99), (40, 35, 32), (166, 111, 67)),
     "mira": ((323, 756, 1212), (119, 119, 87), (77, 57, 48), (177, 119, 79)),
+    "mira-autumn": ((341, 752, 1197), (152, 104, 73), (47, 35, 32), (178, 117, 84)),
     "kit": ((351, 769, 1222), (109, 59, 60), (119, 62, 32), (231, 170, 130)),
 }
 CROPS = ((81, 574), (651, 929), (974, 1485))
@@ -36,8 +37,8 @@ def mask_for(art):
     largest = np.argmax(np.bincount(labels.ravel())[1:]) + 1
     return ndi.binary_fill_holes(labels == largest)
 
-def aligned_panel(source, index, source_center):
-    left, right = CROPS[index]
+def aligned_panel(source, index, source_center, crop=None):
+    left, right = crop or CROPS[index]
     cropped = source[:, left:right]
     shape = mask_for(cropped)
     rows, cols = np.nonzero(shape)
@@ -150,7 +151,7 @@ def smoothstep(lower, upper, value):
     t = np.clip((value - lower) / (upper - lower), 0, 1)
     return t * t * (3 - 2 * t)
 
-def project_color(panels, masks, points, normals):
+def project_color(panels, masks, points, normals, name):
     x, y, z = points.T
     front = sample(panels[0], masks[0], TARGET_HALVES[0] + x, y)
     rear = sample(panels[2], masks[2], TARGET_HALVES[2] - x, y)
@@ -164,6 +165,10 @@ def project_color(panels, masks, points, normals):
     side *= 1 - .42 * smoothstep(144, 180, y) * (1 - smoothstep(435, 476, y))
     head_profile = (1 - smoothstep(15, 37, z)) * smoothstep(-46, -24, z)
     side = side * (1 - head) + head_profile * head
+    if name == "mira-autumn":
+        locks = smoothstep(29, 56, abs(x)) * (1 - smoothstep(195, 262, y)) * smoothstep(51, 82, y)
+        side *= 1 - .96 * locks
+        fw = fw * (1 - locks) + smoothstep(-35, 4, z) * locks
     return (front * fw[:, None] + rear * (1 - fw[:, None])) * (1 - side[:, None]) + profile * side[:, None]
 
 def paint_masks(color, points, references, name):
@@ -177,6 +182,8 @@ def paint_masks(color, points, references, name):
 
     coat_rgb, hair_rgb, skin_rgb = references
     torso = smoothstep(135, 177, y) * (1 - smoothstep(435, 495, y))
+    if name == "mira-autumn":
+        torso = smoothstep(175, 213, y) * (1 - smoothstep(561, 581, y))
     coat = torso * likeness(coat_rgb, .05, .23) * smoothstep(32, 73, brightness)
     if name == "rowan":
         # Keep the cream cuffs and olive overalls distinct from the copper shirt.
@@ -188,12 +195,17 @@ def paint_masks(color, points, references, name):
     face = smoothstep(50, 72, y) * (1 - smoothstep(141, 172, y)) * (1 - smoothstep(44, 76, abs(x)))
     face *= smoothstep(-22, 19, z)
     arms = smoothstep(290, 371, y) * (1 - smoothstep(537, 567, y)) * smoothstep(89, 148, abs(x))
+    if name == "mira-autumn":
+        arms = smoothstep(478, 499, y) * (1 - smoothstep(550, 570, y)) * smoothstep(135, 163, abs(x))
     skin = np.maximum(face, arms) * likeness(skin_rgb, .065, .34) * smoothstep(56, 111, brightness)
     upper = 1 - smoothstep(132, 169, y)
     if name == "rowan":
         upper *= smoothstep(48, 79, y) * (1 - smoothstep(64, 91, abs(x)))
     if name == "kit":
         upper *= smoothstep(45, 73, y) * smoothstep(15, 39, r - b)
+    if name == "mira-autumn":
+        upper = np.maximum(upper, (1 - smoothstep(250, 283, y)) *
+                           np.maximum(1 - smoothstep(-28, -5, z), smoothstep(24, 52, abs(x))))
     if name == "mira":
         braid = smoothstep(140, 164, y) * (1 - smoothstep(315, 345, y)) * smoothstep(24, 51, abs(x))
         upper = np.maximum(upper, braid)
@@ -212,7 +224,8 @@ def bake(name):
     atlas = np.zeros_like(rgb, dtype="uint8")
     panels, masks = [], []
     for i, center in enumerate(centers):
-        art, mask = aligned_panel(rgb, i, center)
+        crop = (625, 929) if name == "mira-autumn" and i == 1 else None
+        art, mask = aligned_panel(rgb, i, center, crop)
         paint = extend_ink(art, mask, i)
         x = TARGET_CENTERS[i] - TARGET_HALVES[i]
         atlas[:, x:x + paint.shape[1]] = paint
@@ -221,7 +234,7 @@ def bake(name):
     projection = source.with_name(f"{name}-projection.webp")
     Image.fromarray(atlas).save(projection, lossless=True, method=6)
     xyz, points, triangles, normals = reconstruct(masks[0], masks[1], name)
-    colors = project_color(panels, masks, points, normals)
+    colors = project_color(panels, masks, points, normals, name)
     masks = paint_masks(colors, points, references, name)
     assert xyz[:, 1].min() > -.025
     quantized = np.rint(xyz * 8192).astype("<i2")

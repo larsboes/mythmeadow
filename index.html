@@ -45,6 +45,7 @@
             .view-actions button { padding: .42em .55em; font-size: .82rem; background: #315446; color: #f0e7cb; }
             .view-actions button[aria-pressed="true"] { background: #ebc37d; color: #25382c; }
             .portrait figcaption { text-align: center; color: #e6d9b9; }
+            #look-artwork { color: #f3d9a4; margin-inline-start: .6em; }
             .wardrobe { display: grid; gap: .8rem; align-content: start; }
             .wardrobe nav, .wardrobe-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
             .wardrobe nav button, .wardrobe-actions button { background: #315446; color: #f0e7cb; }
@@ -109,7 +110,7 @@
                             <button type="button" id="turn-right">Turn right</button>
                             <button type="button" id="face-zoom" aria-pressed="false">Close-up</button>
                         </div>
-                        <figcaption>Drag to turn your character</figcaption>
+                        <figcaption>Drag to turn your character <a id="look-artwork" target="_blank" rel="noopener" hidden>View outfit illustration</a></figcaption>
                     </figure>
                     <div class="wardrobe">
                         <div id="style-collections" class="style-collections" role="group" aria-label="Styled looks"></div>

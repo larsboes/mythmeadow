@@ -120,6 +120,7 @@ function mountGraphics(canvas: HTMLCanvasElement) {
         in vec3 mask;
         uniform sampler2D projection;
         uniform bool useProjection;
+        uniform bool autumnFit;
         uniform mat3 dyes;
         out vec4 pixel;
         vec3 painting(vec2 at) {
@@ -141,6 +142,12 @@ function mountGraphics(canvas: HTMLCanvasElement) {
             side *= 1. - .42 * smoothstep(144., 180., row) * (1. - smoothstep(435., 476., row));
             float headProfile = (1. - smoothstep(15., 37., point.z)) * smoothstep(-46., -24., point.z);
             side = mix(side, headProfile, head);
+            if (autumnFit) {
+                float locks = smoothstep(29., 56., abs(point.x)) *
+                    (1. - smoothstep(195., 262., row)) * smoothstep(51., 82., row);
+                side *= 1. - .96 * locks;
+                front = mix(front, smoothstep(-35., 4., point.z), locks);
+            }
             vec3 base = mix(painting(vec2(1212. - point.x, row)), painting(vec2(323. + point.x, row)), front);
             vec3 rgb = mix(base, painting(vec2(756. + point.z, row)), side);
             vec3 dyed = clamp(rgb * (vec3(1.) + dyes * mask), 0., 1.);
@@ -180,6 +187,7 @@ function mountGraphics(canvas: HTMLCanvasElement) {
     }
     const viewLocation = gl.getUniformLocation(program, "view");
     const useProjection = gl.getUniformLocation(program, "useProjection");
+    const autumnFit = gl.getUniformLocation(program, "autumnFit");
     const dyeLocation = gl.getUniformLocation(program, "dyes");
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -215,9 +223,10 @@ function mountGraphics(canvas: HTMLCanvasElement) {
             count = faces.length * 3;
             gl.bufferData(gl.ARRAY_BUFFER, values, gl.STATIC_DRAW);
         },
-        draw(view: View, projection: HTMLImageElement | undefined, dyes: AvatarDyes | undefined) {
+        draw(view: View, projection: HTMLImageElement | undefined, dyes: AvatarDyes | undefined, signature?: SignatureName) {
             const painted = Boolean(projection && textured === projection && dyes);
             gl.uniform1i(useProjection, Number(painted));
+            gl.uniform1i(autumnFit, Number(signature === "mira-autumn"));
             if (painted && dyes) gl.uniformMatrix3fv(dyeLocation, false, dyes.flat().map((ratio) => ratio - 1));
             gl.viewport(0, 0, canvas.width, canvas.height);
             gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -240,11 +249,11 @@ export function mountAvatarPreview(
     let dyes: AvatarDyes | undefined;
     let generation = 0;
     const draw = () => {
-        if (graphics) graphics.draw(view, projection, dyes);
+        if (graphics) graphics.draw(view, projection, dyes, signature);
         else {
             const ctx = fallback.getContext("2d");
             const texture = projection ? readProjectionPixels(projection) : undefined;
-            if (ctx) paintFaces(ctx, faces, view, texture && dyes ? { texture, dyes } : undefined);
+            if (ctx) paintFaces(ctx, faces, view, texture && dyes && signature ? { texture, dyes, signature } : undefined);
         }
     };
     const frame = () => {
@@ -286,10 +295,10 @@ export function mountAvatarPreview(
             faces = avatarFaces(avatarModel(appearance, style));
             graphics?.upload(faces);
             const id = ++generation;
-            const next = signatureFor(appearance);
+            const next = signatureFor(appearance, style);
             if (next !== signature) projection = undefined;
             signature = next;
-            dyes = next ? signatureDyes(next, surfaceWardrobe(style)) : undefined;
+            dyes = next ? signatureDyes(next, surfaceWardrobe(style, next)) : undefined;
             frame();
             if (next && !projection) {
                 void loadAvatarProjection(next).then((image) => {
