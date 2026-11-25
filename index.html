@@ -46,6 +46,7 @@
             .view-actions button[aria-pressed="true"] { background: #ebc37d; color: #25382c; }
             .portrait figcaption { text-align: center; color: #e6d9b9; }
             .wardrobe { display: grid; gap: .8rem; align-content: start; }
+            #mira-look-note { margin: 0; font-size: .9rem; color: #e6d9b9; }
             .wardrobe nav, .wardrobe-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
             .wardrobe nav button, .wardrobe-actions button { background: #315446; color: #f0e7cb; }
             .wardrobe nav button[aria-pressed="true"] { background: #ebc37d; color: #25382c; }
@@ -106,6 +107,7 @@
                     <div class="wardrobe">
                         <nav id="wardrobe-tabs" aria-label="Customize"></nav>
                         <div id="wardrobe-panels"></div>
+                        <p id="mira-look-note" hidden></p>
                         <div class="wardrobe-actions">
                             <button id="surprise-look" type="button">Surprise me</button>
                             <button id="reset-look" type="button">Reset to preset</button>

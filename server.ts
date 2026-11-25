@@ -35,7 +35,8 @@ const server = serveRooms(game, {
         const file = files.get(path === "/" ? "/index.html" : path);
         if (!file) return new Response(null, { status: 404 });
         const contents = file.type === "asset" ? file.source : file.code;
-        const type = path === "/" || path === "/index.html" ? "text/html" : "text/javascript";
+        const type = path === "/" || path === "/index.html" ? "text/html"
+            : path.endsWith(".webp") ? "image/webp" : "text/javascript";
         return new Response(typeof contents === "string" ? contents : new Uint8Array(contents), {
             headers: { "Content-Type": type },
         });

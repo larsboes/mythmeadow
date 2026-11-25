@@ -1,4 +1,5 @@
 import { characters, defaultWardrobe, wardrobe, type Wardrobe } from "./characters";
+import { isMiraSignature, miraSignature } from "./mira-model";
 import { ellipsoid, faceNormal, type Mesh, type Vec3 } from "./creature-models";
 
 type Ring = readonly [height: number, width: number, depth: number, offsetZ?: number, offsetX?: number];
@@ -137,6 +138,7 @@ function tint(hex: string, multiplier: number) {
 }
 
 export function avatarModel(appearance: number, style: Wardrobe = defaultWardrobe): Mesh[] {
+    if (isMiraSignature(appearance, style)) return [miraSignature(style)];
     const base = characters[appearance] ?? characters[0];
     const coat = wardrobe.coat[style.coat]?.color || base.coat;
     const hair = wardrobe.hair[style.hair]?.color || base.hair;

@@ -1,3 +1,4 @@
+import { isMiraSignature } from "./mira-model";
 import { mountAvatarPreview, paintAvatarPortrait } from "./avatar-render";
 import { createApp, type App } from "@dylanebert/shallot/app";
 import { client } from "@dylanebert/shallot/multiplayer";
@@ -18,7 +19,8 @@ const inviteHome = document.querySelector<HTMLAnchorElement>("#invite-home")!;
 const placeName = document.querySelector<HTMLElement>("#place-name")!;
 const explore = document.querySelector<HTMLButtonElement>("#explore")!;
 const cropCount = document.querySelector<HTMLElement>(".inventory")!;
-const invitedRoom = new URL(location.href).searchParams.get("room");
+const pageParams = new URL(location.href).searchParams;
+const invitedRoom = pageParams.get("room");
 const field = document.querySelector<HTMLElement>("#field")!;
 const copy = document.querySelector<HTMLButtonElement>("#copy")!;
 const plot = document.querySelector<HTMLParagraphElement>("#plot")!;
@@ -74,8 +76,9 @@ function loadLook() {
 }
 
 const remembered = loadLook();
-let selectedLook = remembered.appearance;
-const style: Wardrobe = remembered.style;
+const requestedLook = characters.findIndex(({ name }) => name.toLowerCase() === pageParams.get("character"));
+let selectedLook = isCharacter(requestedLook) ? requestedLook : remembered.appearance;
+const style: Wardrobe = isCharacter(requestedLook) ? { ...defaultWardrobe } : remembered.style;
 const sections: { name: string; fields: [WardrobeField, string][] }[] = [
     { name: "Face", fields: [["skin", "Skin tone"], ["face", "Face shape"], ["eyes", "Eye color"], ["marks", "Face details"]] },
     { name: "Hair", fields: [["hairStyle", "Hairstyle"], ["hair", "Hair color"]] },
@@ -85,6 +88,7 @@ const sections: { name: string; fields: [WardrobeField, string][] }[] = [
 const tabs = document.querySelector<HTMLElement>("#wardrobe-tabs")!;
 const panels = document.querySelector<HTMLElement>("#wardrobe-panels")!;
 const controls = new Map<WardrobeField, HTMLSelectElement>();
+const miraLookNote = document.querySelector<HTMLParagraphElement>("#mira-look-note")!;
 let activeSection = 0;
 
 function updateLook() {
@@ -92,6 +96,10 @@ function updateLook() {
     controls.forEach((control, field) => { control.value = String(style[field]); });
     const character = characters[selectedLook]!;
     turntable.setAttribute("aria-label", `${character.name} in your chosen wardrobe`);
+    miraLookNote.hidden = character.name !== "Mira";
+    miraLookNote.textContent = isMiraSignature(selectedLook, style)
+        ? "Mira’s illustrated look. Changing features or equipment switches to the customizable model."
+        : "Choose Reset to preset to return to Mira’s illustrated look.";
 }
 
 const tabButtons = sections.map(({ name }, index) => {

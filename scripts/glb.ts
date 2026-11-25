@@ -8,21 +8,47 @@ export function makeGlb(name: string, model: Mesh[], generator: string) {
         min?: number[]; max?: number[];
     }[] = [];
     let offset = 0;
+    const addView = (bytes: Buffer, target: number) => {
+        const index = views.length;
+        views.push({ buffer: 0, byteOffset: offset, byteLength: bytes.length, target });
+        buffers.push(bytes);
+        const padding = (4 - bytes.length % 4) % 4;
+        if (padding) buffers.push(Buffer.alloc(padding));
+        offset += bytes.length + padding;
+        return index;
+    };
     const add = (data: number[], bounds = false) => {
         const floats = new Float32Array(data);
-        const bytes = Buffer.from(floats.buffer);
-        const index = views.length;
-        views.push({ buffer: 0, byteOffset: offset, byteLength: bytes.length, target: 34962 });
-        offset += bytes.length;
-        buffers.push(bytes);
-        const axes = [0, 1, 2].map((axis) => data.filter((_, i) => i % 3 === axis));
+        const bufferView = addView(Buffer.from(floats.buffer), 34962);
+        const index = accessors.length;
+        const axes = bounds ? [0, 1, 2].map((axis) => data.filter((_, i) => i % 3 === axis)) : [];
         accessors.push({
-            bufferView: index, componentType: 5126, count: data.length / 3, type: "VEC3",
+            bufferView, componentType: 5126, count: data.length / 3, type: "VEC3",
             ...(bounds ? { min: axes.map((v) => Math.min(...v)), max: axes.map((v) => Math.max(...v)) } : {}),
         });
         return index;
     };
-    const primitives = model.map(({ vertices, faces, normals: smooth }, material) => {
+    const addIndices = (data: number[], vertexCount: number) => {
+        const short = vertexCount <= 65536;
+        const indices = short ? new Uint16Array(data) : new Uint32Array(data);
+        const bufferView = addView(Buffer.from(indices.buffer), 34963);
+        const index = accessors.length;
+        accessors.push({ bufferView, componentType: short ? 5123 : 5125, count: data.length, type: "SCALAR" });
+        return index;
+    };
+    const linear = (srgb: number) => srgb <= .04045 ? srgb / 12.92 : ((srgb + .055) / 1.055) ** 2.4;
+    const primitives = model.map(({ vertices, faces, normals: smooth, vertexColors }, material) => {
+        if (vertexColors && smooth) {
+            return {
+                attributes: {
+                    POSITION: add(vertices.flat(), true),
+                    NORMAL: add(smooth.flat()),
+                    COLOR_0: add(vertexColors.flat().map(linear)),
+                },
+                indices: addIndices(faces.flat(), vertices.length),
+                material,
+            };
+        }
         const positions: number[] = [];
         const normals: number[] = [];
         for (const [i, j, k] of faces) {
@@ -33,18 +59,17 @@ export function makeGlb(name: string, model: Mesh[], generator: string) {
         }
         return { attributes: { POSITION: add(positions, true), NORMAL: add(normals) }, material };
     });
-    const materials = model.map(({ color }) => ({
+    const materials = model.map(({ color, vertexColors }) => ({
         pbrMetallicRoughness: {
-            baseColorFactor: [...[1, 3, 5].map((index) => {
-                const srgb = parseInt(color.slice(index, index + 2), 16) / 255;
-                return srgb <= .04045 ? srgb / 12.92 : ((srgb + .055) / 1.055) ** 2.4;
-            }), 1],
+            baseColorFactor: [...[1, 3, 5].map((index) => linear(parseInt(color.slice(index, index + 2), 16) / 255)), 1],
             metallicFactor: 0,
             roughnessFactor: .87,
         },
+        ...(vertexColors ? { extensions: { KHR_materials_unlit: {} } } : {}),
     }));
     const scene = {
         asset: { version: "2.0", generator },
+        ...(model.some(({ vertexColors }) => vertexColors) ? { extensionsUsed: ["KHR_materials_unlit"] } : {}),
         scene: 0,
         scenes: [{ nodes: [0] }],
         nodes: [{ name, mesh: 0 }],
