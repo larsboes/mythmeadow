@@ -11,9 +11,13 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-Open <http://127.0.0.1:3010> and choose **Create farm**. Use **Copy invite** to join the same farm in a second tab. Walk with **WASD** or the **arrow keys**. Your avatar is marked **You**. Walk beside the golden crop, then click it or use **Harvest**. Each room holds up to four players. Everyone sees the other players and the same plot, and the server awards the crop to one player. A new tab can join an active room and see the current plot.
+Open <http://127.0.0.1:3010>, pick a character, and choose **Create farm**. Use **Copy invite** to join the same farm in a second tab. Walk with **WASD** or the **arrow keys**. Your avatar is marked **You**. Walk beside the golden crop, then click it or use **Harvest**. Each room holds up to four players. Everyone sees the other players and the same plot, and the server awards the crop to one player. A new tab can join an active room and see the current plot.
 
 The farm scene uses Canvas 2D and keeps room state in memory through Shallot’s multiplayer server. To try the prototype across devices, serve it behind HTTPS with same-origin WebSocket upgrades and bind the Bun server to an address reachable by the proxy.
+
+## Explore Willowbank Trail
+
+Follow the south path past the **Willowbank** sign to leave the farm. Willowbank Trail has three landmarks your group can inspect. Discoveries go into the shared valley journal. Walk north past the **Farm** sign to return. The Reedwake chapter ending opens a second connection through the reed crossing.
 
 ## Play the first chapter
 

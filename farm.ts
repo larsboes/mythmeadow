@@ -5,8 +5,12 @@ import {
     Replicate,
     ReplicationReceiver,
 } from "@dylanebert/shallot/multiplayer";
+import { isCharacter } from "./characters";
 import { cleanIonaLine, IONA_LINE_BYTES, ionaMemory, type IonaWriter } from "./iona";
-import { isNearCrop, isWalkable, SPAWN_TILES } from "./map";
+import {
+    FARM_GATE, isNearCrop, isTrailWalkable, isWalkable, SPAWN_TILES, TRAIL_CROSSING,
+    TRAIL_GATE, trailLandmarkNear, Zone,
+} from "./map";
 import {
     Channel, CROSSING, distance, Form, IONA, OFFERING_STONE, SLUICE, Stage,
     StoryAction, storyChoices, type StoryState,
@@ -15,19 +19,23 @@ import {
 const Plot = component("FarmPlot", { harvested: u32 });
 const Story = component("ValleyStory", { stage: u32, channel: u32, form: u32, experience: u32, proposal: u32 });
 const IonaAside = component("IonaAside", { stage: u32, line: text(IONA_LINE_BYTES) });
-const Avatar = component("FarmAvatar", { slot: u32, x: u32, z: u32 });
-const Inventory = component("FarmInventory", { crops: u32 });
+const Avatar = component("FarmAvatar", { slot: u32, x: u32, z: u32, zone: u32, appearance: u32 });
+const Trail = component("WillowbankTrail", { discovered: u32 });
+const Inventory = component("FarmInventory", { crops: u32, selected: u32 });
 const MoveClock = component("FarmMoveClock", { nextTick: u32 });
 const slots = SPAWN_TILES.map((_, slot) => slot);
-const schema = [Plot, Avatar, Inventory, Story, IonaAside];
-const Action = { Harvest: 0, Move: 1 } as const;
+const schema = [Plot, Avatar, Inventory, Story, IonaAside, Trail];
+const Action = { Harvest: 0, Move: 1, Explore: 15, Appearance: 16 } as const;
 const MOVE_INTERVAL = 9;
 
-export type PlayerPosition = { slot: number; x: number; z: number };
+export type PlayerPosition = { slot: number; x: number; z: number; zone: number; appearance: number };
 type FarmSnapshot = {
     harvested: boolean;
     crops: number;
     ownSlot: number;
+    selected: boolean;
+    zone: number;
+    discovered: number;
     canReachCrop: boolean;
     players: PlayerPosition[];
     story: StoryState;
@@ -38,6 +46,8 @@ type FarmClient = {
     update(): void;
     move(dx: number, dz: number): void;
     harvest(): void;
+    chooseAppearance(appearance: number): void;
+    explore(): void;
     storyAction(id: number): void;
     snapshot(): FarmSnapshot | undefined;
 };
@@ -53,6 +63,7 @@ export const farm: Game = {
         const plot = world.create();
         world.add(plot, Plot);
         world.add(plot, Story);
+        world.add(plot, Trail);
         world.add(plot, Replicate);
     },
     onJoin(world, seat) {
@@ -62,7 +73,7 @@ export const farm: Game = {
         const slot = slots.find((candidate) => !occupied.has(candidate));
         if (slot === undefined) throw new Error("No farm seat is available.");
         const [x, z] = SPAWN_TILES[slot]!;
-        world.add(seat, Avatar, { slot, x, z });
+        world.add(seat, Avatar, { slot, x, z, appearance: slot });
         world.add(seat, MoveClock);
         world.add(seat, Inventory);
         world.add(seat, Replicate, { rule: slot + 1 });
@@ -70,14 +81,15 @@ export const farm: Game = {
     rules(world, seat) {
         const slot = world.get(seat, Avatar)!.slot;
         return [
-            new Map([[seat, [Plot, Story, IonaAside]]]),
+            new Map([[seat, [Plot, Story, IonaAside, Trail]]]),
             ...slots.map((owner) => new Map([[seat, owner === slot ? [Avatar, Inventory] : [Avatar]]])),
         ];
     },
     validateIntent(_world, _seat, record) {
         if (record.kind !== "operation" || record.text !== undefined) return false;
         const [action, dx, dz] = record.values;
-        if (action === Action.Harvest || Object.values(StoryAction).some((id) => id === action))
+        if (action === Action.Appearance) return record.values.length === 2 && isCharacter(dx);
+        if (action === Action.Harvest || action === Action.Explore || Object.values(StoryAction).some((id) => id === action))
             return record.values.length === 1;
         return action === Action.Move && record.values.length === 3 &&
             Number.isInteger(dx) && Number.isInteger(dz) &&
@@ -96,33 +108,66 @@ export const farm: Game = {
         for (const operation of operations) {
             if (operation.tick !== tick) continue;
             const [action, dx, dz] = operation.values;
-            const { x, z } = world.get(seat, Avatar)!;
+            const { x, z, zone } = world.get(seat, Avatar)!;
             const story = world.get(plot, Story)!;
             const inventory = world.get(seat, Inventory)!;
             const state = world.storage(Story);
+            if (action === Action.Appearance) {
+                if (!inventory.selected) {
+                    world.storage(Avatar).appearance.set(seat, dx!);
+                    world.storage(Inventory).selected.set(seat, 1);
+                }
+                continue;
+            }
+            if (action === Action.Explore) {
+                if (zone !== Zone.Willowbank) continue;
+                const discovered = world.get(plot, Trail)!.discovered;
+                const found = trailLandmarkNear(x, z, discovered);
+                if (found >= 0) world.storage(Trail).discovered.set(plot, discovered | (1 << found));
+                continue;
+            }
             if (action === Action.Move) {
                 if (tick < world.get(seat, MoveClock)!.nextTick) continue;
-                const nextX = x + dx!;
-                const nextZ = z + dz!;
-                const crossing = story.stage === Stage.Complete && story.form === Form.Reedwake &&
-                    nextX === CROSSING[0] && nextZ === CROSSING[1];
-                const landmark = [IONA, OFFERING_STONE, SLUICE].some(
-                    ([tx, tz]) => tx === nextX && tz === nextZ,
-                );
-                if (!crossing && (!isWalkable(nextX, nextZ) || landmark)) continue;
+                let nextX = x + dx!;
+                let nextZ = z + dz!;
+                let nextZone = zone;
+                const hasCrossing = story.stage === Stage.Complete && story.form === Form.Reedwake;
+                const at = (tile: readonly [number, number]) => x === tile[0] && z === tile[1];
+                if (zone === Zone.Farm && at(FARM_GATE) && dz === 1) {
+                    [nextX, nextZ] = TRAIL_GATE;
+                    nextZone = Zone.Willowbank;
+                } else if (zone === Zone.Willowbank && at(TRAIL_GATE) && dz === -1) {
+                    [nextX, nextZ] = FARM_GATE;
+                    nextZone = Zone.Farm;
+                } else if (hasCrossing && zone === Zone.Farm && at(CROSSING) && dx === 1) {
+                    [nextX, nextZ] = TRAIL_CROSSING;
+                    nextZone = Zone.Willowbank;
+                } else if (hasCrossing && zone === Zone.Willowbank && at(TRAIL_CROSSING) && dx === 1) {
+                    [nextX, nextZ] = CROSSING;
+                    nextZone = Zone.Farm;
+                }
+                if (nextZone === Zone.Farm) {
+                    const crossing = hasCrossing && nextX === CROSSING[0] && nextZ === CROSSING[1];
+                    const landmark = [IONA, OFFERING_STONE, SLUICE].some(
+                        ([tx, tz]) => tx === nextX && tz === nextZ,
+                    );
+                    if (!crossing && (!isWalkable(nextX, nextZ) || landmark)) continue;
+                } else if (!isTrailWalkable(nextX, nextZ)) continue;
                 const positions = world.storage(Avatar);
                 positions.x.set(seat, nextX);
                 positions.z.set(seat, nextZ);
+                if (nextZone !== zone) positions.zone.set(seat, nextZone);
                 world.storage(MoveClock).nextTick.set(seat, tick + MOVE_INTERVAL);
                 if (story.stage === Stage.Waiting) {
                     const tooClose = Array.from(world.query([Avatar])).some((peer) => {
                         const player = world.get(peer, Avatar)!;
-                        return distance(player.x, player.z, OFFERING_STONE) <= 1;
+                        return player.zone === Zone.Farm && distance(player.x, player.z, OFFERING_STONE) <= 1;
                     });
                     if (!tooClose) state.stage.set(plot, Stage.Sluice);
                 }
                 continue;
             }
+            if (zone !== Zone.Farm) continue;
             if (action === Action.Harvest) {
                 if (!isNearCrop(x, z) || world.get(plot, Plot)!.harvested) continue;
                 world.storage(Plot).harvested.set(plot, 1);
@@ -177,6 +222,12 @@ export const farm: Game = {
             harvest() {
                 send([Action.Harvest]);
             },
+            chooseAppearance(appearance) {
+                send([Action.Appearance, appearance]);
+            },
+            explore() {
+                send([Action.Explore]);
+            },
             storyAction(id) {
                 send([id]);
             },
@@ -191,7 +242,10 @@ export const farm: Game = {
                     harvested: world.get(plot, Plot)!.harvested !== 0,
                     crops: world.get(seat, Inventory)!.crops,
                     ownSlot: own.slot,
-                    canReachCrop: isNearCrop(own.x, own.z),
+                    selected: world.get(seat, Inventory)!.selected !== 0,
+                    zone: own.zone,
+                    discovered: world.get(plot, Trail)!.discovered,
+                    canReachCrop: own.zone === Zone.Farm && isNearCrop(own.x, own.z),
                     story,
                     ionaAside: aside?.stage === story.stage ? aside.line : undefined,
                     players: Array.from(world.query([Avatar]), (eid) => world.get(eid, Avatar)!),

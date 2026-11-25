@@ -1,12 +1,20 @@
 import { createApp, type App } from "@dylanebert/shallot/app";
 import { client } from "@dylanebert/shallot/multiplayer";
+import { characters, paintCharacter } from "./characters";
 import { farm, FarmSession } from "./farm";
-import type { Tile } from "./map";
+import { TRAIL_LANDMARKS, trailLandmarkNear, Zone, type Tile } from "./map";
 import { mountFarmScene } from "./scene";
 import { journalEntries, storyBeat, storyChoices, type StoryChoice } from "./story";
 
 const status = document.querySelector<HTMLParagraphElement>("#status")!;
 const create = document.querySelector<HTMLButtonElement>("#create")!;
+const picker = document.querySelector<HTMLElement>("#picker")!;
+const looks = document.querySelector<HTMLElement>("#looks")!;
+const inviteHome = document.querySelector<HTMLAnchorElement>("#invite-home")!;
+const placeName = document.querySelector<HTMLElement>("#place-name")!;
+const explore = document.querySelector<HTMLButtonElement>("#explore")!;
+const cropCount = document.querySelector<HTMLElement>(".inventory")!;
+const invitedRoom = new URL(location.href).searchParams.get("room");
 const field = document.querySelector<HTMLElement>("#field")!;
 const copy = document.querySelector<HTMLButtonElement>("#copy")!;
 const plot = document.querySelector<HTMLParagraphElement>("#plot")!;
@@ -24,6 +32,35 @@ const objective = document.querySelector<HTMLElement>("#objective")!;
 const storyActions = document.querySelector<HTMLElement>("#story-actions")!;
 const journal = document.querySelector<HTMLElement>("#journal")!;
 const entries = document.querySelector<HTMLUListElement>("#journal-entries")!;
+
+let selectedLook = 0;
+const lookButtons = characters.map((character, id) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "look";
+    button.setAttribute("aria-pressed", String(id === selectedLook));
+    const portrait = document.createElement("canvas");
+    portrait.width = 100;
+    portrait.height = 90;
+    portrait.setAttribute("aria-hidden", "true");
+    paintCharacter(portrait.getContext("2d")!, id, 50, 75, 1.6);
+    const name = document.createElement("strong");
+    name.textContent = character.name;
+    const role = document.createElement("small");
+    role.textContent = character.role;
+    button.append(portrait, name, role);
+    button.onclick = () => {
+        selectedLook = id;
+        lookButtons.forEach((option, index) => option.setAttribute("aria-pressed", String(index === id)));
+    };
+    return button;
+});
+looks.replaceChildren(...lookButtons);
+if (invitedRoom) {
+    status.textContent = "Choose your character to join your friend's farm.";
+    create.textContent = "Join farm";
+    inviteHome.hidden = false;
+}
 
 function text(element: HTMLElement, value: string) {
     if (element.textContent !== value) element.textContent = value;
@@ -66,7 +103,7 @@ window.addEventListener("keydown", (event) => {
     movePlayer(...direction);
 });
 
-async function join(code: string, creator?: string) {
+async function join(code: string, appearance: number, creator?: string) {
     create.disabled = true;
     status.textContent = "Joining the farm…";
     const endpoint = new URL("/game", location.origin);
@@ -124,6 +161,7 @@ async function join(code: string, creator?: string) {
     };
     let previous: number | undefined;
     let roomShown = false;
+    let appearanceSent = false;
     const update = (now: number) => {
         if (stopped) return;
         let snapshot;
@@ -134,16 +172,21 @@ async function join(code: string, creator?: string) {
             const session = joined.world.resource(FarmSession).client;
             session?.update();
             snapshot = session?.snapshot();
+            if (snapshot && !snapshot.selected && !appearanceSent) {
+                appearanceSent = true;
+                session?.chooseAppearance(appearance);
+            }
         } catch (error) {
             console.error(error);
             stop("The farm stopped updating. Please try again.");
             return;
         }
-        if (snapshot) {
+        if (snapshot?.selected) {
             if (!roomShown) {
                 roomShown = true;
                 clearTimeout(timeout);
                 create.hidden = true;
+                picker.hidden = true;
                 field.hidden = false;
                 chapter.hidden = false;
                 delete storyActions.dataset.actions;
@@ -153,22 +196,40 @@ async function join(code: string, creator?: string) {
                 movePlayer = (dx, dz) => joined.world.resource(FarmSession).client?.move(dx, dz);
                 copy.textContent = "Copy invite";
             }
-            const nextPlot = snapshot.harvested ? "The plot has been harvested." :
-                snapshot.canReachCrop ? "The golden crop is ready." : "Walk beside the golden crop to harvest it.";
-            if (plot.textContent !== nextPlot) plot.textContent = nextPlot;
+            const onTrail = snapshot.zone === Zone.Willowbank;
+            const own = snapshot.players.find((player) => player.slot === snapshot.ownSlot);
+            const landmark = onTrail && own ? trailLandmarkNear(own.x, own.z, snapshot.discovered) : -1;
+            const markers = TRAIL_LANDMARKS.filter((_, index) => !(snapshot.discovered & (1 << index)));
+            const nextPlot = onTrail ? "Follow the marked trail. Walk north past the Farm sign to return." :
+                "Follow the south path to Willowbank Trail.";
+            text(placeName, onTrail ? "Willowbank Trail" : "Home Farm");
+            text(plot, nextPlot);
+            explore.hidden = landmark === -1;
+            if (landmark >= 0) text(explore, `Inspect ${TRAIL_LANDMARKS[landmark]!.name}`);
             const nextInventory = String(snapshot.crops);
             if (inventory.value !== nextInventory) inventory.value = nextInventory;
+            cropCount.hidden = onTrail;
+            harvest.hidden = onTrail;
             harvest.disabled = snapshot.harvested || !snapshot.canReachCrop;
-            const beat = storyBeat(snapshot.story, snapshot.crops > 0, snapshot.harvested);
+            const beat = onTrail ? {
+                speaker: "Willowbank Trail",
+                line: markers.length ? "The trail forks through old waterworks and down to the ferry rope." :
+                    "You've recorded every landmark on this stretch of the trail.",
+                objective: markers.length ? "Look for the trail's old markers." : "Return to Home Farm when you're ready.",
+                marker: markers[0]?.tile,
+            } : storyBeat(snapshot.story, snapshot.crops > 0, snapshot.harvested);
             text(speaker, beat.speaker);
             text(dialogue, beat.line);
-            ionaAside.hidden = !snapshot.ionaAside;
-            text(ionaLine, snapshot.ionaAside ?? "");
+            ionaAside.hidden = onTrail || !snapshot.ionaAside;
+            text(ionaLine, onTrail ? "" : snapshot.ionaAside ?? "");
             text(objective, beat.objective);
-            const own = snapshot.players.find((player) => player.slot === snapshot.ownSlot);
-            if (own) renderChoices(storyChoices(snapshot.story, own.x, own.z, snapshot.crops),
+            renderChoices(!onTrail && own ? storyChoices(snapshot.story, own.x, own.z, snapshot.crops) : [],
                 (id) => joined.world.resource(FarmSession).client?.storyAction(id));
-            const log = journalEntries(snapshot.story);
+            const log = [
+                ...journalEntries(snapshot.story),
+                ...TRAIL_LANDMARKS.flatMap(({ name, detail }, index) =>
+                    snapshot.discovered & (1 << index) ? [`${name}. ${detail}`] : []),
+            ];
             journal.hidden = log.length === 0;
             if (entries.dataset.count !== String(log.length)) {
                 entries.dataset.count = String(log.length);
@@ -179,10 +240,12 @@ async function join(code: string, creator?: string) {
                 }));
             }
             setScene(snapshot.harvested ? "harvested" : "ready",
-                snapshot.players, snapshot.ownSlot, snapshot.canReachCrop, snapshot.story, beat.marker);
+                snapshot.players, snapshot.ownSlot, snapshot.canReachCrop, snapshot.story, beat.marker,
+                snapshot.zone, snapshot.discovered);
         }
         requestAnimationFrame(update);
     };
+    explore.onclick = () => joined.world.resource(FarmSession).client?.explore();
     harvest.onclick = () => joined.world.resource(FarmSession).client?.harvest();
     requestAnimationFrame(update);
 }
@@ -190,22 +253,26 @@ async function join(code: string, creator?: string) {
 function showError(message: string) {
     status.textContent = message;
     create.hidden = false;
+    picker.hidden = false;
+    picker.inert = false;
     create.disabled = false;
 }
 
 create.onclick = async () => {
     create.disabled = true;
+    picker.inert = true;
+    const appearance = selectedLook;
     try {
-        const response = await fetch("/rooms", { method: "POST" });
-        if (!response.ok) throw new Error("Could not reserve a room.");
-        const { code, creator } = await response.json();
-        await join(code, creator);
+        if (invitedRoom) {
+            await join(invitedRoom, appearance);
+        } else {
+            const response = await fetch("/rooms", { method: "POST" });
+            if (!response.ok) throw new Error("Could not reserve a room.");
+            const { code, creator } = await response.json();
+            await join(code, appearance, creator);
+        }
     } catch {
-        showError("Could not create a farm. Please try again.");
+        showError(invitedRoom ? "Could not join that farm. Please try again." :
+            "Could not create a farm. Please try again.");
     }
 };
-
-const code = new URL(location.href).searchParams.get("room");
-if (code) {
-    void join(code).catch(() => showError("Could not join that room. You can create a new farm."));
-}

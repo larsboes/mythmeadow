@@ -5,6 +5,7 @@ import { Time } from "@dylanebert/shallot/ecs";
 import { client } from "@dylanebert/shallot/multiplayer";
 import { serveRooms } from "@dylanebert/shallot/multiplayer/bun";
 import { farm, FarmSession } from "./farm";
+import { Zone } from "./map";
 
 test("invited players share positions and can harvest once from beside the crop", async () => {
     const server = serveRooms(farm, { hostname: "127.0.0.1", port: 0 });
@@ -68,8 +69,16 @@ test("invited players share positions and can harvest once from beside the crop"
         await until(() => first()?.snapshot()?.players.length === 2 &&
             second()?.snapshot()?.players.length === 2);
 
+        first()!.chooseAppearance(3);
+        second()!.chooseAppearance(0);
+        await until(() => first()?.snapshot()?.selected === true &&
+            second()?.snapshot()?.selected === true);
         const firstPlayer = first()!.snapshot()!;
         const secondPlayer = second()!.snapshot()!;
+        expect(firstPlayer.players).toEqual(expect.arrayContaining([
+            expect.objectContaining({ slot: firstPlayer.ownSlot, appearance: 3 }),
+            expect.objectContaining({ slot: secondPlayer.ownSlot, appearance: 0 }),
+        ]));
         expect(firstPlayer.ownSlot).not.toBe(secondPlayer.ownSlot);
         expect(firstPlayer.players).toEqual(expect.arrayContaining(secondPlayer.players));
         expect(firstPlayer.canReachCrop).toBe(false);
@@ -112,8 +121,8 @@ test("invited players share positions and can harvest once from beside the crop"
         second()!.harvest();
         await until(() => !!first()?.snapshot()?.harvested && !!second()?.snapshot()?.harvested);
         expect(first()!.snapshot()!.players).toEqual(expect.arrayContaining([
-            { slot: firstPlayer.ownSlot, x: 6, z: 4 },
-            { slot: secondPlayer.ownSlot, x: 7, z: 5 },
+            expect.objectContaining({ slot: firstPlayer.ownSlot, x: 6, z: 4 }),
+            expect.objectContaining({ slot: secondPlayer.ownSlot, x: 7, z: 5 }),
         ]));
         expect([first()!.snapshot()!.crops, second()!.snapshot()!.crops].sort()).toEqual([0, 1]);
 
@@ -122,6 +131,7 @@ test("invited players share positions and can harvest once from beside the crop"
         await until(() => routes === 2);
         expect(first()!.snapshot()).toMatchObject({
             ownSlot: beforeReconnect.ownSlot,
+            selected: true,
             crops: beforeReconnect.crops,
             harvested: true,
         });
@@ -140,6 +150,22 @@ test("invited players share positions and can harvest once from beside the crop"
         await until(() => newcomer()?.snapshot()?.harvested === true);
         expect(newcomer()!.snapshot()).toMatchObject({ harvested: true, crops: 0 });
         expect(newcomer()!.snapshot()!.players).toHaveLength(3);
+        const visitorSlot = newcomer()!.snapshot()!.ownSlot;
+        const moveVisitor = async (dx: number, dz: number, x: number, z: number, zone: number) => {
+            newcomer()!.move(dx, dz);
+            await until(() => first()?.snapshot()?.players.some((player) =>
+                player.slot === visitorSlot && player.x === x && player.z === z && player.zone === zone) === true);
+            const ready = performance.now() + 150;
+            await until(() => performance.now() >= ready);
+        };
+        for (let z = 6; z <= 8; z++) await moveVisitor(0, 1, 3, z, Zone.Farm);
+        await moveVisitor(0, 1, 6, 0, Zone.Willowbank);
+        for (let z = 1; z <= 4; z++) await moveVisitor(0, 1, 6, z, Zone.Willowbank);
+        for (let x = 5; x >= 4; x--) await moveVisitor(-1, 0, x, 4, Zone.Willowbank);
+        expect(newcomer()!.snapshot()).toMatchObject({ zone: Zone.Willowbank, canReachCrop: false });
+        newcomer()!.explore();
+        await until(() => first()?.snapshot()?.discovered === 1 &&
+            newcomer()?.snapshot()?.discovered === 1);
     } finally {
         for (const app of apps) app.dispose();
         for (const socket of sockets) socket.destroy();

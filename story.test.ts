@@ -3,6 +3,7 @@ import { createApp, type App } from "@dylanebert/shallot/app";
 import { Time } from "@dylanebert/shallot/ecs";
 import { local } from "@dylanebert/shallot/multiplayer";
 import { farm, FarmSession, withIonaDialogue } from "./farm";
+import { Zone } from "./map";
 import type { IonaMemory } from "./iona";
 import { Channel, Form, journalEntries, Stage, StoryAction } from "./story";
 
@@ -121,6 +122,12 @@ for (const wetland of [true, false]) {
                 step();
                 expect(late.world.resource(FarmSession).client?.snapshot()?.ionaAside).toBe(closingLine);
                 move(1, 0, 2);
+                player.move(1, 0);
+                step();
+                expect(position()).toMatchObject({ x: 12, z: 6, zone: Zone.Willowbank });
+                player.move(1, 0);
+                step();
+                expect(position()).toMatchObject({ x: 8, z: 4, zone: Zone.Farm });
             }
         } finally {
             late?.dispose();

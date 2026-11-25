@@ -37,3 +37,60 @@ export function isWalkable(x: number, z: number) {
 export function isNearCrop(x: number, z: number) {
     return Math.abs(x - CROP_TILE[0]) + Math.abs(z - CROP_TILE[1]) === 1;
 }
+
+export const Zone = { Farm: 0, Willowbank: 1 } as const;
+export const TRAIL_SIZE = 13;
+export const FARM_GATE = [3, 8] as const;
+export const TRAIL_GATE = [6, 0] as const;
+export const TRAIL_CROSSING = [12, 6] as const;
+
+export const TRAIL_TREES = [
+    [0.5, 1.5, 44], [1.3, 2.5, 40], [3.2, 1.7, 45], [4.65, 0.5, 40],
+    [8.4, 0.6, 41], [10.65, 1.5, 47], [11.7, 2.0, 36], [0.55, 7.5, 41],
+    [1.4, 9.2, 45], [3.6, 11.45, 41], [5.5, 12.4, 43], [8.3, 12.6, 44],
+    [10.7, 11.8, 41], [12.4, 9.4, 43], [12.4, 11.65, 47],
+] as const;
+
+export const TRAIL_LANDMARKS = [
+    {
+        tile: [3, 4] as Tile, name: "The flood marker",
+        detail: "Three cuts show where the spring rose. The highest mark is freshly scraped.",
+    },
+    {
+        tile: [10, 8] as Tile, name: "Ferry lookout",
+        detail: "Across the shallows, a ferry rope still points toward a settlement upstream.",
+    },
+    {
+        tile: [6, 10] as Tile, name: "The bellstone",
+        detail: "A hollow stone rings when the current rises. A pair of tiny tracks leads into the mist.",
+    },
+] as const;
+
+export function isTrailBridge(x: number, z: number) {
+    return z === 6 && x >= 6 && x <= 12;
+}
+
+export function isTrailWater(x: number, z: number) {
+    return x === 7 || (z >= 8 && x >= 8 && x <= 9);
+}
+
+export function isTrailPath(x: number, z: number) {
+    return x === 6 || z === 4 && x >= 3 && x <= 6 ||
+        z === 6 && x >= 7 || x === 10 && z >= 6 && z <= 8;
+}
+
+const trailBlocked = new Set(TRAIL_TREES.map(([x, z]) =>
+    Math.floor(x) + Math.floor(z) * TRAIL_SIZE,
+));
+
+export function isTrailWalkable(x: number, z: number) {
+    return x >= 0 && z >= 0 && x < TRAIL_SIZE && z < TRAIL_SIZE &&
+        (!isTrailWater(x, z) || isTrailBridge(x, z)) &&
+        !trailBlocked.has(x + z * TRAIL_SIZE);
+}
+
+export function trailLandmarkNear(x: number, z: number, discovered: number) {
+    return TRAIL_LANDMARKS.findIndex(({ tile }, index) =>
+        !(discovered & (1 << index)) && Math.abs(x - tile[0]) + Math.abs(z - tile[1]) <= 1,
+    );
+}
