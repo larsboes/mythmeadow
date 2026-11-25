@@ -2,18 +2,21 @@ import { avatarModel } from "./avatar-models";
 import { wardrobeFields, type Wardrobe } from "./characters";
 import { faceNormal, type Mesh, type Vec3 } from "./creature-models";
 
-export type AvatarFace = { vertices: [Vec3, Vec3, Vec3]; normal: Vec3; color: Vec3 };
+export type AvatarFace = { vertices: [Vec3, Vec3, Vec3]; normal: Vec3; normals: [Vec3, Vec3, Vec3]; color: Vec3 };
 type View = { yaw: number; tilt: number; center: number; zoom: number };
 
 export const bodyView: View = { yaw: .34, tilt: .08, center: 1.34, zoom: .63 };
 
 export function avatarFaces(parts: Mesh[]): AvatarFace[] {
-    return parts.flatMap(({ color, vertices, faces }) => {
+    return parts.flatMap(({ color, vertices, faces, normals }) => {
         const channel = (i: number) => parseInt(color.slice(i, i + 2), 16) / 255;
         const rgb: Vec3 = [channel(1), channel(3), channel(5)];
         return faces.map(([a, b, c]) => {
             const points = [vertices[a]!, vertices[b]!, vertices[c]!] as [Vec3, Vec3, Vec3];
-            return { vertices: points, normal: faceNormal(...points), color: rgb };
+            const normal = faceNormal(...points);
+            const shading: [Vec3, Vec3, Vec3] = normals ?
+                [normals[a]!, normals[b]!, normals[c]!] : [normal, normal, normal];
+            return { vertices: points, normal, normals: shading, color: rgb };
         });
     });
 }
@@ -28,9 +31,11 @@ function paintFaces(ctx: CanvasRenderingContext2D, faces: AvatarFace[], view: Vi
     };
     const unit = h * view.zoom * .5;
     const projected = faces.flatMap((face) => {
-        const [nx, ny, nz] = transform(face.normal);
-        if (nz <= 0) return [];
-        const light = .62 + .38 * Math.max(0, nx * -.4 + ny * .72 + nz * .56);
+        if (transform(face.normal)[2] <= 0) return [];
+        const light = .59 + .41 * face.normals.reduce((total, normal) => {
+            const [nx, ny, nz] = transform(normal);
+            return total + Math.max(0, nx * -.4 + ny * .72 + nz * .56) / 3;
+        }, 0);
         const points = face.vertices.map((v) => transform(v, view.center));
         return [{ points, depth: points.reduce((sum, p) => sum + p[2], 0),
             color: `rgb(${face.color.map((value) => Math.round(value * light * 255)).join(" ")})` }];
@@ -123,10 +128,10 @@ function mountGraphics(canvas: HTMLCanvasElement) {
         upload(faces: AvatarFace[]) {
             const values = new Float32Array(faces.length * 27);
             let i = 0;
-            for (const { vertices, normal, color } of faces) {
-                for (const vertex of vertices) {
+            for (const { vertices, normals, color } of faces) {
+                for (const [index, vertex] of vertices.entries()) {
                     values.set(vertex, i);
-                    values.set(normal, i + 3);
+                    values.set(normals[index]!, i + 3);
                     values.set(color, i + 6);
                     i += 9;
                 }

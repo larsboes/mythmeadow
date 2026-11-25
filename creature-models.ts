@@ -1,5 +1,5 @@
 export type Vec3 = readonly [number, number, number];
-export type Mesh = { color: string; vertices: Vec3[]; faces: [number, number, number][] };
+export type Mesh = { color: string; vertices: Vec3[]; normals?: Vec3[]; faces: [number, number, number][] };
 type Part = readonly [color: string, center: Vec3, radii: Vec3, pitch?: number];
 
 const rillkin: Part[] = [
@@ -91,15 +91,24 @@ const cindernewt: Part[] = [
     ["#472d31", [.18, .67, .78], [.063, .069, .06]],
 ];
 
-export function ellipsoid([color, center, radii, pitch = 0]: Part): Mesh {
-    const rings = 6;
-    const sides = 10;
+export function ellipsoid(
+    [color, center, radii, pitch = 0]: Part,
+    detail?: { rings: number; sides: number },
+): Mesh {
+    const rings = detail?.rings ?? 6;
+    const sides = detail?.sides ?? 10;
     const vertices: Vec3[] = [];
     const faces: Mesh["faces"] = [];
+    const normals: Vec3[] | undefined = detail ? [] : undefined;
     const sin = Math.sin(pitch);
     const cos = Math.cos(pitch);
     const vertex = (x: number, y: number, z: number) => {
         vertices.push([center[0] + x, center[1] + y * cos - z * sin, center[2] + y * sin + z * cos]);
+        if (normals) {
+            const nx = x / (radii[0] ** 2), ny = y / (radii[1] ** 2), nz = z / (radii[2] ** 2);
+            const length = Math.hypot(nx, ny, nz);
+            normals.push([nx / length, (ny * cos - nz * sin) / length, (ny * sin + nz * cos) / length]);
+        }
     };
     vertex(0, radii[1], 0);
     for (let ring = 1; ring < rings; ring++) {
@@ -126,16 +135,16 @@ export function ellipsoid([color, center, radii, pitch = 0]: Part): Mesh {
         const last = bottom - sides;
         faces.push([last + side, last + next, bottom]);
     }
-    return { color, vertices, faces };
+    return normals ? { color, vertices, faces, normals } : { color, vertices, faces };
 }
 
 export const creatures = {
-    rillkin: rillkin.map(ellipsoid),
-    reedwake: reedwake.map(ellipsoid),
-    rainmantle: rainmantle.map(ellipsoid),
-    mosskip: mosskip.map(ellipsoid),
-    glowmoth: glowmoth.map(ellipsoid),
-    cindernewt: cindernewt.map(ellipsoid),
+    rillkin: rillkin.map((part) => ellipsoid(part)),
+    reedwake: reedwake.map((part) => ellipsoid(part)),
+    rainmantle: rainmantle.map((part) => ellipsoid(part)),
+    mosskip: mosskip.map((part) => ellipsoid(part)),
+    glowmoth: glowmoth.map((part) => ellipsoid(part)),
+    cindernewt: cindernewt.map((part) => ellipsoid(part)),
 };
 
 export function faceNormal(a: Vec3, b: Vec3, c: Vec3): Vec3 {

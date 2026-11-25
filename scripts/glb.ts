@@ -22,14 +22,14 @@ export function makeGlb(name: string, model: Mesh[], generator: string) {
         });
         return index;
     };
-    const primitives = model.map(({ vertices, faces }, material) => {
+    const primitives = model.map(({ vertices, faces, normals: smooth }, material) => {
         const positions: number[] = [];
         const normals: number[] = [];
         for (const [i, j, k] of faces) {
             const a = vertices[i]!, b = vertices[j]!, c = vertices[k]!;
             const normal = faceNormal(a, b, c);
             positions.push(...a, ...b, ...c);
-            normals.push(...normal, ...normal, ...normal);
+            normals.push(...(smooth?.[i] ?? normal), ...(smooth?.[j] ?? normal), ...(smooth?.[k] ?? normal));
         }
         return { attributes: { POSITION: add(positions, true), NORMAL: add(normals) }, material };
     });
