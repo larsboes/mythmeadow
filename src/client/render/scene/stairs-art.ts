@@ -2,14 +2,14 @@ import { districts, neighborTile } from "../../../domain/valley-map";
 import { districtTrackMid } from "./district-themes";
 import { farmArtRandom } from "./farm-scatter";
 import { mixHex } from "./landscape-verge";
-import { LEVEL_HEIGHT, projectTile, shape, type SceneState } from "./projection";
+import { LEVEL_HEIGHT, projectTile, shape, type Projector } from "./projection";
 import type { Rock } from "./terrace-art";
 import { stairsAscent } from "./terrace-geometry";
 
 const steps = 4;
 
 /** Flagstones laid into the two trail ends, with shallow treads and narrow retaining edges. */
-export function paintStairs(ctx: CanvasRenderingContext2D, state: SceneState, x: number, z: number, rock: Rock) {
+export function paintStairs(ctx: CanvasRenderingContext2D, state: Projector, x: number, z: number, rock: Rock) {
     const ascent = stairsAscent(state.zone, x, z);
     if (!ascent) return;
     const [dx, dz] = ascent;

@@ -81,9 +81,19 @@ export function createStorybookRenderer(
         const visible = ([x, y]: Point, horizontal: number, vertical: number) =>
             Math.abs(x - camX) <= halfWidth + horizontal && Math.abs(y - camY) <= halfHeight + vertical;
         const chunks: SceneChunk[] = [];
-        for (const district of nearby) {
-            if (terrainOverlaps(district, camX, camY)) chunks.push(terrain.get(district));
+        const missing: number[] = [];
+        // Keep a stable compositing order when either side of a seam becomes the active district.
+        const cameraDistricts = [...new Set([state.zone, ...nearby])].sort((a, b) => a - b);
+        for (const district of cameraDistricts) {
+            if (!terrainOverlaps(district, camX, camY, halfWidth, halfHeight)) continue;
+            if (district === state.zone) chunks.push(terrain.get(district));
+            else {
+                const cached = terrain.getIfReady(district);
+                if (cached) chunks.push(cached);
+                else missing.push(district);
+            }
         }
+        terrain.warmUrgent(missing);
         if (gpu) {
             try {
                 gpu.draw(chunks, camX, camY, zoom, context.canvas.width, context.canvas.height);

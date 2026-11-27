@@ -3,7 +3,7 @@ import type { DistrictTheme } from "./district-themes";
 import { farmArtRandom } from "./farm-scatter";
 import { paintMeadowSeams } from "./landscape-verge";
 import { clipToTileSpace, paintMeadowBase, paintWash, strokeTrack } from "./ground-brush";
-import { ellipse, projectTile, shape, SY, type SceneState } from "./projection";
+import { ellipse, projectTile, shape, SY, type Projector } from "./projection";
 import { paintShoreline } from "./shoreline";
 import { paintTrackSeams } from "./track-seams";
 import { paintSand } from "./beach";
@@ -11,7 +11,7 @@ import { paintSand } from "./beach";
 const adjacent = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
 const inBounds = (size: number, x: number, z: number) => x >= 0 && z >= 0 && x < size && z < size;
 
-function* paintMeadow(ctx: CanvasRenderingContext2D, state: SceneState, theme: DistrictTheme) {
+function* paintMeadow(ctx: CanvasRenderingContext2D, state: Projector, theme: DistrictTheme) {
     const { size, grass } = theme;
     const [x, y] = projectTile(state, 0, 0);
     const gradient = ctx.createLinearGradient(x - 230, y, x + 170, y + size * SY * 2);
@@ -43,7 +43,7 @@ function* paintMeadow(ctx: CanvasRenderingContext2D, state: SceneState, theme: D
     }
 }
 
-function paintTracks(ctx: CanvasRenderingContext2D, state: SceneState, theme: DistrictTheme) {
+function paintTracks(ctx: CanvasRenderingContext2D, state: Projector, theme: DistrictTheme) {
     const { size, track, path, water, bridge } = theme;
     const hasTrack = (x: number, z: number) => path(x, z) && (!water(x, z) || bridge(x, z));
     const random = farmArtRandom(theme.seed ^ 409);
@@ -88,7 +88,7 @@ function paintTracks(ctx: CanvasRenderingContext2D, state: SceneState, theme: Di
 type Axis = "x" | "z";
 
 /** Paint one plank run. `u` runs along the deck, `v` across it; the axis maps them to tile x and z. */
-function paintDeckRun(ctx: CanvasRenderingContext2D, state: SceneState, theme: DistrictTheme,
+function paintDeckRun(ctx: CanvasRenderingContext2D, state: Projector, theme: DistrictTheme,
     axis: Axis, lane: number, from: number) {
     const at = (u: number, v: number): [number, number] => axis === "x" ? [u, lane + v] : [lane + v, u];
     const bridge = (u: number) => theme.bridge(...at(u, 0).map(Math.floor) as [number, number]);
@@ -158,7 +158,7 @@ export function deckAxis({ bridge, path }: Pick<DistrictTheme, "bridge" | "path"
     return roadsZ > roadsX ? "z" : "x";
 }
 
-function paintDecks(ctx: CanvasRenderingContext2D, state: SceneState, theme: DistrictTheme) {
+function paintDecks(ctx: CanvasRenderingContext2D, state: Projector, theme: DistrictTheme) {
     const { size, bridge } = theme;
     for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) {
         if (!bridge(x, z)) continue;
@@ -169,7 +169,7 @@ function paintDecks(ctx: CanvasRenderingContext2D, state: SceneState, theme: Dis
 }
 
 /** Bake continuous ground, shoreline and routes into the existing terrain chunk. */
-export function* paintDistrictGround(ctx: CanvasRenderingContext2D, state: SceneState, theme: DistrictTheme) {
+export function* paintDistrictGround(ctx: CanvasRenderingContext2D, state: Projector, theme: DistrictTheme) {
     yield* paintMeadow(ctx, state, theme);
     ctx.save();
     paintMeadowBase(ctx, state, theme.size, "#0000");

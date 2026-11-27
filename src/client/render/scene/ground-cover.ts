@@ -3,7 +3,7 @@ import { clumps, isNear, isRocky } from "../../../domain/terrain/analysis";
 import { Ground } from "../../../domain/terrain/ground";
 import type { DistrictTheme } from "./district-themes";
 import { farmArtRandom } from "./farm-scatter";
-import { ellipse, projectTile, shape, type SceneState } from "./projection";
+import { ellipse, projectTile, shape, type Projector } from "./projection";
 
 /**
  * Low ground cover baked into the terrain image: no sprites, no collision. Biome plants grow in
@@ -110,7 +110,7 @@ function coverFor(theme: DistrictTheme, x: number, z: number, primary: Uint8Arra
 }
 
 /** Paint the district's ground cover, a few rows per slice. */
-export function* paintGroundCover(state: SceneState, ctx: CanvasRenderingContext2D, theme: DistrictTheme) {
+export function* paintGroundCover(state: Projector, ctx: CanvasRenderingContext2D, theme: DistrictTheme) {
     const { size } = theme.region;
     const primary = clumps(size, theme.seed ^ 0xc07e2, .47);
     const secondary = clumps(size, theme.seed ^ 0x5ec0d, .44);

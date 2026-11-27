@@ -1,4 +1,4 @@
-import { projectTile, shape, SX, SY, type SceneState } from "./projection";
+import { projectTile, shape, SX, SY, type Projector } from "./projection";
 
 type Palette = readonly (readonly [width: number, tint: string])[];
 
@@ -12,13 +12,13 @@ export function paintWash(ctx: CanvasRenderingContext2D, x: number, y: number, r
 }
 
 /** Paint the square meadow and leave its polygon as the active path for clipping. */
-export function paintMeadowBase(ctx: CanvasRenderingContext2D, state: SceneState, size: number, color: string | CanvasGradient) {
+export function paintMeadowBase(ctx: CanvasRenderingContext2D, state: Projector, size: number, color: string | CanvasGradient) {
     shape(ctx, [projectTile(state, 0, 0), projectTile(state, size, 0),
         projectTile(state, size, size), projectTile(state, 0, size)], color);
 }
 
 /** Transform a saved context to district tile units and clip to its bounds. */
-export function clipToTileSpace(ctx: CanvasRenderingContext2D, state: SceneState, size: number) {
+export function clipToTileSpace(ctx: CanvasRenderingContext2D, state: Projector, size: number) {
     const [x, y] = projectTile(state, 0, 0);
     ctx.transform(SX, SY, -SX, SY, x, y);
     ctx.beginPath();

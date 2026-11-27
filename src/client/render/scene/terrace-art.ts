@@ -2,7 +2,7 @@ import type { Tile } from "../../../domain/map";
 import { Ground } from "../../../domain/terrain/ground";
 import { districts } from "../../../domain/valley-map";
 import { farmArtRandom } from "./farm-scatter";
-import { ellipse, LEVEL_HEIGHT, projectTile, shape, type Point, type SceneState } from "./projection";
+import { ellipse, LEVEL_HEIGHT, projectTile, shape, type Point, type Projector } from "./projection";
 import { faceDrops, levelAt, stairsAscent, tracePolygon } from "./terrace-geometry";
 
 /** Terrace art: cliff faces, deck posts, stairs, snow, rims, and contact shadows. */
@@ -108,7 +108,7 @@ function paintDeckPosts(ctx: CanvasRenderingContext2D, [topA, topB, baseB, baseA
     ctx.stroke();
 }
 
-export function paintFaces(ctx: CanvasRenderingContext2D, state: SceneState, x: number, z: number, rock: Rock) {
+export function paintFaces(ctx: CanvasRenderingContext2D, state: Projector, x: number, z: number, rock: Rock) {
     const { terrain } = districts[state.zone]!;
     const top = terrain.level(x, z);
     const [dropS, dropE] = faceDrops(state.zone, x, z);
@@ -161,7 +161,7 @@ function paintFallSheet(ctx: CanvasRenderingContext2D, corners: [Point, Point, P
 }
 
 /** Foam and spray where a fall lands on the tile in front of it. */
-export function paintFallFoam(ctx: CanvasRenderingContext2D, state: SceneState, level: number) {
+export function paintFallFoam(ctx: CanvasRenderingContext2D, state: Projector, level: number) {
     const region = districts[state.zone]!;
     const random = farmArtRandom(0xf0a + state.zone * 41 + level);
     for (const { tile: [x, z], toward: [dx, dz] } of region.falls) {
@@ -179,7 +179,7 @@ export function paintFallFoam(ctx: CanvasRenderingContext2D, state: SceneState, 
 }
 
 /** An even blanket of snow over a terrace's tops; routes stay as trodden slush. */
-export function paintSnow(ctx: CanvasRenderingContext2D, state: SceneState, columns: readonly Tile[], depth: number) {
+export function paintSnow(ctx: CanvasRenderingContext2D, state: Projector, columns: readonly Tile[], depth: number) {
     const { terrain, isPath } = districts[state.zone]!;
     const random = farmArtRandom(0x5a0 + state.zone * 131 + depth);
     // One path per surface so translucent snow never doubles up along tile seams.
@@ -204,7 +204,7 @@ export function paintSnow(ctx: CanvasRenderingContext2D, state: SceneState, colu
 }
 
 /** A subtle rim where a terrace drops away on a side the camera cannot see. */
-export function paintBackRims(ctx: CanvasRenderingContext2D, state: SceneState, columns: readonly Tile[], level: number) {
+export function paintBackRims(ctx: CanvasRenderingContext2D, state: Projector, columns: readonly Tile[], level: number) {
     const { terrain } = districts[state.zone]!;
     ctx.lineCap = "round";
     for (const [x, z] of columns) {
@@ -233,7 +233,7 @@ export function paintBackRims(ctx: CanvasRenderingContext2D, state: SceneState, 
 }
 
 /** Soft contact shadow on lower ground along the foot of a cliff behind it. */
-export function paintFootShadows(ctx: CanvasRenderingContext2D, state: SceneState, level: number) {
+export function paintFootShadows(ctx: CanvasRenderingContext2D, state: Projector, level: number) {
     const { terrain, size } = districts[state.zone]!;
     for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) {
         if (terrain.level(x, z) !== level) continue;

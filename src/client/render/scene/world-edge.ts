@@ -1,7 +1,7 @@
 import { districts } from "../../../domain/valley-map";
 import { farmArtRandom } from "./farm-scatter";
 import { districtEdges, pointOnEdge, type EdgeRun } from "./landscape-verge";
-import { edgeGradient, projectTile, shape, SX, SY, TERRAIN_HEIGHT, TERRAIN_PAD, WIDTH, type Point, type SceneState } from "./projection";
+import { edgeGradient, projectTile, shape, SX, SY, TERRAIN_HEIGHT, TERRAIN_PAD, WIDTH, type Point, type Projector, type SceneState } from "./projection";
 import { addScenery, type TerrainLayer } from "./scenery";
 
 /**
@@ -37,12 +37,12 @@ function paintCloudPuff(ctx: CanvasRenderingContext2D, x: number, y: number, siz
 
 const facesCamera = ({ outward: [x, z] }: EdgeRun) => x > 0 || z > 0;
 
-function edgePoint(state: SceneState, run: EdgeRun, distance: number, offset = 0): Point {
+function edgePoint(state: Projector, run: EdgeRun, distance: number, offset = 0): Point {
     return projectTile(state, ...pointOnEdge(run, distance, offset));
 }
 
 /** Split an edge into contiguous stretches of water and of land, in edge-tile units. */
-function stretches(state: SceneState, run: EdgeRun) {
+function stretches(state: Projector, run: EdgeRun) {
     const region = districts[state.zone]!;
     const wet = (i: number) => {
         const [tx, tz] = pointOnEdge(run, i + .5, -.5).map(Math.floor) as [number, number];
@@ -62,12 +62,12 @@ function fitsRaster(x: number, y: number, margin: number) {
         y - margin > 0 && y + margin < TERRAIN_HEIGHT;
 }
 
-function edgeFade(ctx: CanvasRenderingContext2D, state: SceneState, run: EdgeRun, at: number, reach: number) {
+function edgeFade(ctx: CanvasRenderingContext2D, state: Projector, run: EdgeRun, at: number, reach: number) {
     return edgeGradient(ctx, edgePoint(state, run, at), edgePoint(state, run, at + 1), edgePoint(state, run, at, reach));
 }
 
 /** Water keeps going beyond the last playable tile, losing contrast as it meets the cloud sea. */
-function paintOpenSea(ctx: CanvasRenderingContext2D, state: SceneState, run: EdgeRun, water: readonly string[]) {
+function paintOpenSea(ctx: CanvasRenderingContext2D, state: Projector, run: EdgeRun, water: readonly string[]) {
     for (const { from, to } of stretches(state, run).filter((part) => part.water)) {
         let reach = 3.6;
         const at = (end: number, sign: number) => edgePoint(state, run, end + sign * reach * .55, reach);
@@ -91,7 +91,7 @@ function paintOpenSea(ctx: CanvasRenderingContext2D, state: SceneState, run: Edg
 }
 
 /** The island's earthen underside below land on an edge the camera can see, dissolving into cloud. */
-function paintUnderside(ctx: CanvasRenderingContext2D, state: SceneState, run: EdgeRun, random: () => number) {
+function paintUnderside(ctx: CanvasRenderingContext2D, state: Projector, run: EdgeRun, random: () => number) {
     for (const { from, to } of stretches(state, run).filter((part) => !part.water)) {
         const top: Point[] = [], bottom: Point[] = [];
         for (let i = from; i <= to; i++) {
@@ -120,10 +120,9 @@ function paintUnderside(ctx: CanvasRenderingContext2D, state: SceneState, run: E
 }
 
 /**
- * Paint the end of the world beyond a district's exposed edges and add cloud wisps in front of the
- * edges nearest the camera.
+ * Paint the static sea and haze beyond a district's exposed edges.
  */
-export function paintWorldEdge(ctx: CanvasRenderingContext2D, state: SceneState, water: readonly string[], layers: TerrainLayer[]) {
+export function paintWorldEdge(ctx: CanvasRenderingContext2D, state: Projector, water: readonly string[]) {
     // The fringe is at sea level. Do not repaint it through every lifted terrace clip.
     if (state.groundLift) return;
     const random = farmArtRandom(5813 + state.zone * 211);
@@ -167,7 +166,13 @@ export function paintWorldEdge(ctx: CanvasRenderingContext2D, state: SceneState,
         }
     }
     ctx.restore();
-    for (const run of runs) {
+}
+
+/** Low cloud wisps are sorted with scenery and cut on the main thread. */
+export function addEdgeClouds(state: SceneState, layers: TerrainLayer[]) {
+    if (state.groundLift) return;
+    const random = farmArtRandom(5813 + state.zone * 211);
+    for (const run of districtEdges(state.zone).filter(({ shared }) => !shared)) {
         if (!facesCamera(run)) continue;
         for (let i = 1.5; i < run.length - 1; i += 3.5 + random() * 3) {
             const offset = .55 + random() * .5, size = 16 + random() * 10, seed = random() * 1e6;

@@ -1,7 +1,7 @@
 import type { Tile } from "../../../domain/map";
 import { Ground } from "../../../domain/terrain/ground";
 import { districts, districtTile, worldTile } from "../../../domain/valley-map";
-import { LEVEL_HEIGHT, projectTile, SY, type Point, type SceneState } from "./projection";
+import { LEVEL_HEIGHT, projectTile, SY, type Point, type Projector } from "./projection";
 
 /** Terrace geometry: levels across seams, stairs, visible face drops, and column outlines. */
 
@@ -36,7 +36,7 @@ export function faceDrops(zone: number, x: number, z: number): [south: number, e
 }
 
 /** Screen outline of a tile's lifted top and its visible faces, in baked-canvas coordinates. */
-function columnOutline(state: SceneState, x: number, z: number, top: number, [south, east]: [number, number]): Point[] {
+function columnOutline(state: Projector, x: number, z: number, top: number, [south, east]: [number, number]): Point[] {
     const at = (px: number, pz: number, level: number) => projectTile(state, px, pz, level * LEVEL_HEIGHT);
     return [
         at(x, z, top), at(x + 1, z, top), at(x + 1, z, top - east), at(x + 1, z + 1, top - east),
@@ -49,7 +49,7 @@ function stairsTop(zone: number, x: number, z: number) {
 }
 
 /** A column's outline; with `rise`, stairs include the steps climbing to the next level. */
-export function outlineOf(state: SceneState, x: number, z: number, rise = false) {
+export function outlineOf(state: Projector, x: number, z: number, rise = false) {
     const base = districts[state.zone]!.terrain.level(x, z);
     const top = rise ? stairsTop(state.zone, x, z) : base;
     const [south, east] = faceDrops(state.zone, x, z);

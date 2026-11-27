@@ -1,7 +1,7 @@
 import type { Tile } from "../../../domain/map";
 import { Ground } from "../../../domain/terrain/ground";
 import { districts } from "../../../domain/valley-map";
-import { LEVEL_HEIGHT, TERRAIN_PAD, type SceneState } from "./projection";
+import { LEVEL_HEIGHT, TERRAIN_PAD, type Projector } from "./projection";
 import { addRaster, type TerrainLayer } from "./scenery";
 import { paintStairs } from "./stairs-art";
 import { paintBackRims, paintFaces, paintFallFoam, paintFootShadows, paintSnow, type Rock } from "./terrace-art";
@@ -14,7 +14,7 @@ import { hidesGround, outlineOf, tracePolygon } from "./terrace-geometry";
  * are visible; a higher level never paints over nearer, lower ground.
  */
 
-type Painter = (state: SceneState, ctx: CanvasRenderingContext2D, layers: TerrainLayer[]) => Generator<unknown, void>;
+type Painter<S extends Projector> = (state: S, ctx: CanvasRenderingContext2D, layers: TerrainLayer[]) => Generator<unknown, void>;
 
 export type { Rock };
 
@@ -22,8 +22,8 @@ export type { Rock };
  * Run a ground painter once per terrace level. A flat district runs it once, exactly as before.
  * Layers are kept only from the pass that matches their tile's level.
  */
-export function* paintTerraces(state: SceneState, ctx: CanvasRenderingContext2D, layers: TerrainLayer[],
-    painter: Painter, rock: Rock) {
+export function* paintTerraces<S extends Projector>(state: S, ctx: CanvasRenderingContext2D, layers: TerrainLayer[],
+    painter: Painter<S>, rock?: Rock) {
     const zone = state.zone;
     const { terrain, size } = districts[zone]!;
     if (terrain.maxLevel === 0) {
@@ -53,15 +53,17 @@ export function* paintTerraces(state: SceneState, ctx: CanvasRenderingContext2D,
                 if (job.next().done) break;
                 yield;
             }
-            state.groundLift = lift;
-            if (level >= (rock.snowline ?? Infinity)) paintSnow(ctx, state, columns, level - rock.snowline! + 1);
-            paintFootShadows(ctx, state, level);
-            paintFallFoam(ctx, state, level);
-            if (level > 0) paintBackRims(ctx, state, columns, level);
-            state.groundLift = 0;
-            for (const [x, z] of columns) {
-                paintFaces(ctx, state, x, z, rock);
-                if (terrain.kind(x, z) === Ground.Stairs) stairs.push([x, z]);
+            if (rock) {
+                state.groundLift = lift;
+                if (level >= (rock.snowline ?? Infinity)) paintSnow(ctx, state, columns, level - rock.snowline! + 1);
+                paintFootShadows(ctx, state, level);
+                paintFallFoam(ctx, state, level);
+                if (level > 0) paintBackRims(ctx, state, columns, level);
+                state.groundLift = 0;
+                for (const [x, z] of columns) {
+                    paintFaces(ctx, state, x, z, rock);
+                    if (terrain.kind(x, z) === Ground.Stairs) stairs.push([x, z]);
+                }
             }
         } finally {
             ctx.restore();
@@ -78,14 +80,14 @@ export function* paintTerraces(state: SceneState, ctx: CanvasRenderingContext2D,
     }
     // Both landings must already exist so the stair apron joins the higher trail.
     stairs.sort(([ax, az], [bx, bz]) => ax + az - bx - bz);
-    for (const [x, z] of stairs) paintStairs(ctx, state, x, z, rock);
+    if (rock) for (const [x, z] of stairs) paintStairs(ctx, state, x, z, rock);
 }
 
 /**
  * Cut raised columns back out of the baked canvas as sorted sprites, so a cliff covers a walker or
  * tree behind it. Columns on one diagonal share a sprite in short runs to keep culling tight.
  */
-export function addTerraceOccluders(state: SceneState, canvas: HTMLCanvasElement, layers: TerrainLayer[]) {
+export function addTerraceOccluders(state: Projector, canvas: HTMLCanvasElement, layers: TerrainLayer[]) {
     const { terrain, size } = districts[state.zone]!;
     if (terrain.maxLevel === 0) return;
     const groups = new Map<string, Tile[]>();

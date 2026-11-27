@@ -3,7 +3,7 @@ import { districts, neighborTile } from "../../../domain/valley-map";
 import { districtWaterDeep, type DistrictTheme } from "./district-themes";
 import { farmArtRandom } from "./farm-scatter";
 import { mixHex } from "./landscape-verge";
-import { edgeGradient, ellipse, projectTile, shape, type Point, type SceneState } from "./projection";
+import { edgeGradient, ellipse, projectTile, shape, type Point, type Projector } from "./projection";
 
 type Edge = { from: Tile; to: Tile; outer: boolean; direction: number };
 const sides = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
@@ -80,7 +80,7 @@ function* openMouthRuns(loops: Edge[][], open: Map<Edge, string>) {
     }
 }
 
-function paintOpenMouths(ctx: CanvasRenderingContext2D, state: SceneState, loops: Edge[][], open: Map<Edge, string>, ocean: boolean) {
+function paintOpenMouths(ctx: CanvasRenderingContext2D, state: Projector, loops: Edge[][], open: Map<Edge, string>, ocean: boolean) {
     for (const { start, end, color } of openMouthRuns(loops, open)) {
         const [dx, dz] = sides[start.direction]!;
         const at = ([x, z]: Tile, offset: number) => projectTile(state, x + dx * offset, z + dz * offset);
@@ -99,7 +99,7 @@ function paintOpenMouths(ctx: CanvasRenderingContext2D, state: SceneState, loops
     }
 }
 
-function softenedPath(ctx: CanvasRenderingContext2D, state: SceneState, loops: Edge[][], open: Map<Edge, string>, banksOnly = false) {
+function softenedPath(ctx: CanvasRenderingContext2D, state: Projector, loops: Edge[][], open: Map<Edge, string>, banksOnly = false) {
     const mix = (a: Point, b: Point, t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
     ctx.beginPath();
     for (const loop of loops) {
@@ -133,7 +133,7 @@ function softenedPath(ctx: CanvasRenderingContext2D, state: SceneState, loops: E
 }
 
 /** Paint pools and their ripples into the terrain image; no water work is added to the draw loop. */
-export function* paintShoreline(ctx: CanvasRenderingContext2D, state: SceneState, theme: DistrictTheme) {
+export function* paintShoreline(ctx: CanvasRenderingContext2D, state: Projector, theme: DistrictTheme) {
     const { size, bank, waterColors, water } = theme;
     const loops = shoreline(size, water);
     const open = new Map<Edge, string>();

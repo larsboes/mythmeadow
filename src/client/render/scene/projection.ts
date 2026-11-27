@@ -103,7 +103,7 @@ export function projectWorld(x: number, z: number, height = 0): Point {
     return [OX + (x - z) * SX, OY + (x + z) * SY - height];
 }
 
-type Projector = Pick<SceneState, "zone" | "localProjection" | "groundLift">;
+export type Projector = Pick<SceneState, "zone" | "localProjection" | "groundLift">;
 
 export function projectTile(state: Projector, x: number, z: number, height = 0): Point {
     const [wx, wz] = state.localProjection ? [x, z] : worldTile(state.zone, x, z);
