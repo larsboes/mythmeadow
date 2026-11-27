@@ -48,7 +48,7 @@ export function buildFarmSnapshot(world: World): FarmSnapshot | undefined {
         decor: [dc.d0, dc.d1, dc.d2, dc.d3],
         town: { bistro: town.bistro, atelier: town.atelier, greenhouse: town.greenhouse, pavilion: town.pavilion },
         stats: { rankXp: stats.rankXp, steward: stats.steward, tactician: stats.tactician, explorer: stats.explorer, patron: stats.patron },
-        bonds: { iona: bonds.iona, ellis: bonds.ellis, vera: bonds.vera, coop: bonds.coop, partner: bonds.partner },
+        bonds: { iona: bonds.iona, ellis: bonds.ellis, vera: bonds.vera, coop: bonds.coop, partner: bonds.partner, notes: bonds.notes },
         canReachCrop: own.zone === Zone.Farm && isNearCrop(own.x, own.z),
         nearPlot: own.zone === Zone.Farm ? gardenPlotNear(own.x, own.z) : -1,
         nearForage: forageNear(own.zone, own.x, own.z, collectedForage, atmosphere.weather === "rain"),

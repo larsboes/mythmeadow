@@ -22,6 +22,21 @@ export function ionaMemory(story: StoryState, context?: StoryContext): IonaMemor
     };
 }
 
+const welcomesByPath: Readonly<Record<string, string>> = {
+    Steward: "There are bowls on the step if you're bringing anything in from the garden. I left one out for seeds.",
+    Tactician: "I laid a dry towel over the bench. Your companion looks like they're getting used to being the brave one.",
+    Explorer: "The old map is still on my table. Come put a pebble on the first place you'd take me.",
+    Patron: "The lane hasn't sounded this busy in years. Leave the latch open when you come in; I don't think you'll be the last visitor.",
+};
+
+/** A personal welcome stays on the player's device, separate from the optional shared AI aside. */
+export function ionaWelcome(story: StoryState, facts: { bistro: boolean; marketOpen: boolean; bond: number; path: string }) {
+    if (story.stage !== Stage.Complete) return undefined;
+    if (facts.bond >= 60 && facts.bistro) return "I asked them to save a corner table at the tea house. We can trade stories there once the kettles are on.";
+    if (facts.marketOpen) return "I saw lamplight across the creek last night and almost went down to see. Save me a little space in the court next time you go.";
+    return welcomesByPath[facts.path];
+}
+
 export function cleanIonaLine(value: unknown): string | undefined {
     if (typeof value !== "string" || !value.isWellFormed() || /[<>\p{C}]/u.test(value))
         return undefined;

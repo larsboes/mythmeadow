@@ -114,11 +114,15 @@ button:disabled { cursor: default; opacity: .55; }
 .style-collections { display: flex; flex-wrap: wrap; gap: .45rem; }
 .style-collections button { background: #634f3d; color: #f6e8ca; }
 .style-collections button[aria-pressed="true"] { background: #ebc37d; color: #25382c; }
-#cloud-save, #valley-map, #valley-hub { width: min(550px, calc(100% - 24px)); background: #22372d; color: #f0e6c5;
+#cloud-save, #valley-map, #valley-hub, #bond-visit { width: min(550px, calc(100% - 24px)); background: #22372d; color: #f0e6c5;
     border: 1px solid #9bb091; border-radius: 12px; padding: 20px; }
-#cloud-save::backdrop, #valley-map::backdrop, #valley-hub::backdrop { background: #10211caa; }
+#cloud-save::backdrop, #valley-map::backdrop, #valley-hub::backdrop, #bond-visit::backdrop { background: #10211caa; }
 #cloud-save input { display: block; width: 100%; font: inherit; padding: .55rem; margin: .4rem 0 .8rem; }
 #cloud-save .actions { margin-top: .7rem; }
+#bond-visit h2 { margin: 0; font-family: Georgia, serif; }
+#bond-visit p:empty, #hub-secret:empty { display: none; }
+#bond-visit footer { margin-top: .8rem; }
+.dialog-note { color: #c6d2b2; font-size: .9rem; }
 #map-districts { display: grid; gap: .65rem; padding-left: 1.6rem; }
 #map-districts li { padding: .5rem; background: #2f483b; border-radius: 6px; }
 #map-districts span { display: block; margin-top: .2rem; }

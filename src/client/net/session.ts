@@ -1,6 +1,7 @@
 import type { App } from "@dylanebert/shallot/app";
 import type { Wardrobe } from "../../domain/characters";
 import { homesteadIntent } from "../../domain/homestead-save";
+import { isPersonalProgress } from "../../domain/personal-save";
 import type { Tile } from "../../domain/map";
 import { Result } from "../../domain/progression";
 import { routeTo, sameTile, valleyAccess, type ValleyPosition } from "../../domain/valley-map";
@@ -147,7 +148,7 @@ export async function connectFarmSession(options: {
             if (!chosen) {
                 chosen = true;
                 session!.chooseAppearance(options.appearance, options.clothing);
-                if (options.entry !== "replay" && options.savedProfile.personal?.length === 21) session!.loadProfile(options.savedProfile.personal);
+                if (options.entry !== "replay" && isPersonalProgress(options.savedProfile.personal)) session!.loadProfile(options.savedProfile.personal);
                 const homestead = options.entry === "homestead" ? homesteadIntent(options.savedProfile.homestead) : undefined;
                 if (homestead) session!.loadHomestead(homestead);
             }

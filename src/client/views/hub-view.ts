@@ -1,6 +1,7 @@
 import { RECIPES, TOWN_BUILDINGS, VALLEY_NPCS } from "../../domain/map";
+import { eventsFor, willowVisits } from "../../domain/willowbank-visits";
 import { playChime } from "../audio";
-import { btn } from "../ui/dom";
+import { btn, el } from "../ui/dom";
 import { listRow } from "../ui/list-row";
 
 type HubSnapshot = {
@@ -8,7 +9,7 @@ type HubSnapshot = {
     dishes: number;
     town: { bistro: number; atelier: number; greenhouse: number; pavilion: number };
     stats: { rankXp: number; steward: number; tactician: number; explorer: number; patron: number };
-    bonds: { iona: number; ellis: number; vera: number; coop: number; partner: number };
+    bonds: { iona: number; ellis: number; vera: number; coop: number; partner: number; notes: number };
 };
 
 export function renderValleyHub(
@@ -59,7 +60,15 @@ export function renderValleyHub(
                 actions.choosePartner(idx);
             }));
         }
-        if (score >= 60 || atmoIdx >= 2) {
+        const shop = willowVisits.findIndex(({ npc: id }) => id === npc.id);
+        const memories = eventsFor(shop).filter(({ id }) => snapshot.bonds.notes & (1 << id));
+        if (memories.length) {
+            rowActions.push(btn(`Memories (${memories.length})`, () => {
+                elements.secret.replaceChildren(el("h3", { text: `With ${npc.name}` }), ...memories.map((entry) =>
+                    el("p", {}, el("strong", { text: "title" in entry ? entry.title : "Moonberry Tart" }), ` — ${entry.line}`)));
+                elements.secret.scrollIntoView({ block: "start" });
+            }));
+        } else if (shop < 0 && (score >= 60 || atmoIdx >= 2)) {
             rowActions.push(btn("Secret scene", () => {
                 void playChime("fanfare");
                 elements.secret.textContent = `${npc.name}: "${npc.secretLine}"`;

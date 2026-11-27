@@ -110,6 +110,7 @@
                             <button id="harvest" type="button" hidden disabled>Harvest</button>
                             <button id="explore" type="button" hidden>Inspect landmark</button>
                             <button id="open-map" type="button">Valley map</button>
+                            <button id="talk-villager" type="button" hidden>Talk to villager</button>
                         </div>
                         <span id="walk-feedback" role="status"></span>
                     </div>
@@ -192,6 +193,14 @@
                 </div>
             </section>
         </main>
+        <dialog id="bond-visit" aria-labelledby="bond-visit-title">
+            <h2 id="bond-visit-title"></h2>
+            <p id="bond-visit-line"></p>
+            <p id="bond-visit-hint" class="dialog-note"></p>
+            <p id="bond-visit-outcome" class="hub-secret" role="status"></p>
+            <div class="actions" id="bond-visit-actions"></div>
+            <footer><button id="close-bond-visit" type="button" autofocus>Leave</button></footer>
+        </dialog>
         <dialog id="style-shop" aria-labelledby="style-shop-title">
             <h2 id="style-shop-title"></h2>
             <p id="style-shop-greeting"></p>
@@ -226,7 +235,7 @@
             <div id="hub-bonds" class="hub-stack"></div>
             <div id="hub-town" class="hub-stack"></div>
             <div id="hub-kitchen" class="hub-stack"></div>
-            <p id="hub-secret" class="hub-secret"></p>
+            <div id="hub-secret" class="hub-secret" aria-live="polite"></div>
             <footer>
                 <button id="close-valley-hub" type="button">Close</button>
             </footer>

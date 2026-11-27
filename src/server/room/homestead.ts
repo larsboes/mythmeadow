@@ -57,7 +57,7 @@ export function applyLoadProfile(world: World, seat: number, values: number[]) {
     world.storage(Restore).personal.set(seat, 1);
     const [, crops, dishes, rankXp, steward, tactician, explorer, patron,
         iona, ellis, vera, coop, partnerBond, owned, partnerCreature,
-        mossXp, glowXp, cinderXp, dewXp, foxXp, owlXp, caughtTotal] = values;
+        mossXp, glowXp, cinderXp, dewXp, foxXp, owlXp, caughtTotal, notes] = values;
     const invStore = world.storage(Inventory);
     invStore.crops.set(seat, crops!);
     invStore.dishes.set(seat, dishes!);
@@ -73,6 +73,7 @@ export function applyLoadProfile(world: World, seat: number, values: number[]) {
     bondStore.vera.set(seat, Math.min(100, vera!));
     bondStore.coop.set(seat, Math.min(100, coop!));
     bondStore.partner.set(seat, partnerBond!);
+    bondStore.notes.set(seat, notes ?? 0);
     const tStore = world.storage(CreatureTraining);
     tStore.owned.set(seat, owned!);
     tStore.earned.set(seat, owned!);

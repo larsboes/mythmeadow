@@ -11,6 +11,7 @@ import type { FarmClient, FarmSnapshot } from "../../server/room/schema";
 import { playChime } from "../audio";
 import { el, setSelectOptions, setText } from "../ui/dom";
 import { bindModal } from "../ui/modal";
+import { mountBondVisit } from "./bond-visit-view";
 import { renderValleyHub } from "./hub-view";
 import { renderValleyMap } from "./map-view";
 import { mountStoryView } from "./story-view";
@@ -67,6 +68,7 @@ export function mountHudView(options: {
     const harvest = root.querySelector<HTMLButtonElement>("#harvest")!;
 
     const quest = mountStoryView(root.querySelector<HTMLDetailsElement>("#chapter")!);
+    const bondVisit = mountBondVisit(root);
 
     const mapDialog = root.querySelector<HTMLDialogElement>("#valley-map")!;
     const mapDistricts = root.querySelector<HTMLElement>("#map-districts")!;
@@ -110,8 +112,8 @@ export function mountHudView(options: {
     return {
         fieldCrownsEl: fieldCrowns,
         harvestEl: harvest,
-        isModalOpen: () => mapDialog.open || valleyHub.open,
-        context: () => Number(mapDialog.open) + 2 * Number(valleyHub.open),
+        isModalOpen: () => mapDialog.open || valleyHub.open || bondVisit.isOpen(),
+        context: () => Number(mapDialog.open) + 2 * Number(valleyHub.open) + 4 * Number(bondVisit.isOpen()),
         enterRoom(code: string) {
             field.hidden = false;
             quest.enterRoom();
@@ -211,6 +213,7 @@ export function mountHudView(options: {
 
             const nearbyShop = own && snapshot.training.result !== Result.Active
                 ? (snapshot.zone === Zone.Farm ? HOME_WARDROBE : valleyShopNear(own, snapshot.market, snapshot.atmosphere.phase)) : -1;
+            bondVisit.update(snapshot, client, nearbyShop);
             visitShop.hidden = nearbyShop < 0;
             if (nearbyShop >= 0) {
                 setText(visitShop, nearbyShop === HOME_WARDROBE ? "Wardrobe" : `Visit ${styleShops[nearbyShop]!.name}`);

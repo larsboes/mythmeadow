@@ -3,10 +3,12 @@ import { Ferry } from "../../domain/ferry-quest";
 import {
     DECOR_ITEMS, GARDEN_PLOTS, RECIPES, SEEDS, TOWN_BUILDINGS, VALLEY_NPCS,
 } from "../../domain/map";
+import { isPersonalProgress } from "../../domain/personal-save";
 import { species, TrainingAction } from "../../domain/progression";
 import { Channel, Form, Stage, StoryAction } from "../../domain/story";
 import { Market } from "../../domain/valley-events";
 import { districts } from "../../domain/valley-map";
+import { willowMomentCount } from "../../domain/willowbank-visits";
 import { Action } from "./schema";
 
 /** Validate an incoming Shallot client operation record before applying it to the room. */
@@ -35,9 +37,8 @@ export function validateFarmIntent(record: { kind: string; text?: string; values
         return record.values.length === 1;
     }
     if (action === Action.Cook) return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < RECIPES.length;
-    if (action === Action.LoadProfile) {
-        return record.values.length === 22 && record.values.every((v) => Number.isInteger(v) && v >= 0);
-    }
+    if (action === Action.LoadProfile) return isPersonalProgress(record.values.slice(1));
+    if (action === Action.BondMoment) return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < willowMomentCount;
     if (action === Action.LoadHomestead) {
         const [, ...values] = record.values;
         if (values.some((v) => !Number.isInteger(v) || v < 0)) return false;

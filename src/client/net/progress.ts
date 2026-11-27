@@ -29,6 +29,7 @@ export function createProgressSaver(mode: FarmEntry, profile: SavedProfile, repo
             snapshot.training.mossXp, snapshot.training.glowXp, snapshot.training.cinderXp, snapshot.training.dewXp,
             snapshot.training.foxXp, snapshot.training.owlXp, snapshot.training.caughtTotal,
         ];
+        if (snapshot.bonds.notes) personal.push(snapshot.bonds.notes);
         const homestead = mode === "homestead" ? saveHomestead(snapshot) : profile.homestead;
         const personalKey = JSON.stringify(personal);
         const worldKey = JSON.stringify(homestead);

@@ -1,4 +1,5 @@
 import { decodeWardrobe, encodeWardrobe, isCharacter, wardrobe, wardrobeFields } from "./characters";
+import { isPersonalProgress } from "./personal-save";
 
 export const accountKeyStorage = "fablefurrow:owner-key";
 
@@ -47,6 +48,6 @@ export function readCloudSave(value: unknown): CloudSave | undefined {
         filtered[field] = [...new Set(values)];
     }
     const personal = record.personal;
-    if (personal !== undefined && (!Array.isArray(personal) || personal.length !== 21 || !personal.every(count))) return;
+    if (personal !== undefined && !isPersonalProgress(personal)) return;
     return { appearance, style: encodeWardrobe(style), looks, personal, boutique: { crowns: boutique.crowns, owned: filtered } };
 }

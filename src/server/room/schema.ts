@@ -25,7 +25,7 @@ export const ForageState = component("ForageState", { collected: u32 });
 export const DecorState = component("DecorState", { d0: u32, d1: u32, d2: u32, d3: u32 });
 export const TownState = component("TownState", { bistro: u32, atelier: u32, greenhouse: u32, pavilion: u32 });
 export const PlayerStats = component("PlayerStats", { rankXp: u32, steward: u32, tactician: u32, explorer: u32, patron: u32 });
-export const Bonds = component("PlayerBonds", { iona: u32, ellis: u32, vera: u32, coop: u32, partner: u32 });
+export const Bonds = component("PlayerBonds", { iona: u32, ellis: u32, vera: u32, coop: u32, partner: u32, notes: u32 });
 export const Inventory = component("FarmInventory", { crops: u32, selected: u32, foraged: u32, fished: u32, fed: u32, requests: u32, dishes: u32 });
 export const CreatureTraining = component("CreatureTraining", {
     owned: u32, earned: u32, partner: u32,
@@ -46,7 +46,7 @@ export const Action = {
     Harvest: 0, Move: 1, Explore: 15, Appearance: 16, Restyle: 24,
     Plant: 25, Water: 26, HarvestPlot: 27, Forage: 28, Fish: 29, PlaceDecor: 30, FeedCompanion: 31, SellCrop: 32,
     FulfillRequest: 33, BuildTown: 37, GiftNpc: 38, ChoosePartner: 39, BattleSnack: 40,
-    Cook: 42, ServeDish: 43, LoadProfile: 44, LoadHomestead: 45, Donate: 46, Travel: 47, Ping: 48, Run: 49, Ferry: 50,
+    Cook: 42, ServeDish: 43, LoadProfile: 44, LoadHomestead: 45, Donate: 46, Travel: 47, Ping: 48, Run: 49, Ferry: 50, BondMoment: 51,
 } as const;
 
 export const MOVE_INTERVAL = 7;
@@ -78,7 +78,7 @@ export type FarmSnapshot = {
     decor: number[];
     town: { bistro: number; atelier: number; greenhouse: number; pavilion: number };
     stats: { rankXp: number; steward: number; tactician: number; explorer: number; patron: number };
-    bonds: { iona: number; ellis: number; vera: number; coop: number; partner: number };
+    bonds: { iona: number; ellis: number; vera: number; coop: number; partner: number; notes: number };
     canReachCrop: boolean;
     nearPlot: number;
     nearForage: number;
@@ -114,6 +114,7 @@ export type FarmClient = {
     buildTown(idx: number): void;
     giftNpc(npcIdx: number): void;
     choosePartner(npcIdx: number): void;
+    bondMoment(id: number): void;
     battleSnack(): void;
     cook(recipeIdx: number): void;
     serveDish(): void;

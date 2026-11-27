@@ -2,6 +2,7 @@ import type { World } from "@dylanebert/shallot/ecs";
 import { Zone } from "../../domain/map";
 import { applyTraining, Result, TrainingAction, wildNear } from "../../domain/progression";
 import { Market } from "../../domain/valley-events";
+import { applyBondMoment } from "./bond-handlers";
 import { applyAppearance, applyLoadHomestead, applyLoadProfile } from "./homestead";
 import { Action, Avatar, CreatureTraining, Inventory, Plot, Story, Trail } from "./schema";
 import { applyValleyAction, grantPath } from "./world-handlers";
@@ -51,6 +52,7 @@ export function applyFarmIntent(world: World, seat: number, tick: number, operat
             continue;
         }
         if (training.result === Result.Active) continue;
+        if (action === Action.BondMoment) { applyBondMoment(world, seat, plot, tick, dx!); continue; }
         applyValleyAction(world, seat, plot, tick, operation.values);
     }
 }

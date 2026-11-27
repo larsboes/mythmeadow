@@ -121,6 +121,7 @@ export const farm: Game = {
             buildTown(idx) { send([Action.BuildTown, idx]); },
             giftNpc(npcIdx) { send([Action.GiftNpc, npcIdx]); },
             choosePartner(npcIdx) { send([Action.ChoosePartner, npcIdx]); },
+            bondMoment(id) { send([Action.BondMoment, id]); },
             ferryAction(action) { send([Action.Ferry, action]); },
             donate() { send([Action.Donate]); },
             travel(zone) { send([Action.Travel, zone]); },

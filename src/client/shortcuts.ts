@@ -106,6 +106,7 @@ export function mountKeyboardShortcuts(options: {
             "#forage-action",
             "#garden-action",
             "#fish-action",
+            "#talk-villager",
             "#visit-style-shop",
         ], root)) {
             return true;

@@ -1,6 +1,8 @@
 import { Ferry, ferryDialogue, ferryObjective, ferryOptions } from "../../domain/ferry-quest";
+import { ionaWelcome } from "../../domain/iona";
 import { regionLandmarks, Zone } from "../../domain/map";
 import { Result } from "../../domain/progression";
+import { Market } from "../../domain/valley-events";
 import { journalEntries, storyBeat, storyChoices, type StoryChoice } from "../../domain/story";
 import type { FarmClient, FarmSnapshot, PlayerPosition } from "../../server/room/schema";
 import { btn, el, setText } from "../ui/dom";
@@ -81,8 +83,11 @@ export function mountStoryView(root: HTMLDetailsElement) {
         }
         setText(speaker, beat.speaker);
         setText(dialogue, beat.line);
-        ionaAside.hidden = onTrail || !snapshot.ionaAside;
-        setText(ionaLine, onTrail ? "" : snapshot.ionaAside ?? "");
+        const greeting = onTrail ? undefined : ionaWelcome(snapshot.story, {
+            marketOpen: snapshot.market === Market.Open, bistro: Boolean(snapshot.town.bistro), bond: snapshot.bonds.iona, path,
+        }) ?? snapshot.ionaAside;
+        ionaAside.hidden = !greeting;
+        setText(ionaLine, greeting ?? "");
         setText(objective, beat.objective);
         renderStoryChoices(storyActions, !onTrail && own ? storyChoices(snapshot.story, own.x, own.z, snapshot.crops) : [],
             (id) => client.storyAction(id));
