@@ -2,18 +2,13 @@
 
 Make Fablefurrow responsive from the first input and bring the whole valley up to the opening farm’s visual standard. Keep Shallot, the room protocol, saves, wardrobe IDs, Canvas as the default, and Retro. Don’t make an engine migration a prerequisite for better art.
 
-## Resume here
-
-Read `AGENTS.md` and the relevant slice below. Inspect `git status` first; the working tree includes substantial unrelated work. Do not stash, reset, or stage it wholesale. At each green checkpoint update the active slice, test evidence, and next step. Keep raw traces, images, and scripts with the local evidence rather than in Git.
-
-**Current checkpoint:** The implementation and automated route are complete. The remaining acceptance check is hands-on presentation on the physical display. If a specific interaction still feels bad, reproduce it in visible Chrome at the same game zoom. Compare root and foot motion separately before changing another timing constant. Do not use a hidden window or timing marks to infer what reached the display.
+Implementation and automated route checks are complete. Hands-on movement acceptance is tracked in [TODO.md](../TODO.md). Compare root and foot motion separately at normal game zoom before changing timing; hidden-window traces do not show what actually reached the display.
 
 ## A. Movement and turns
 
 - [x] Derive all four sprite facings from projected tile travel. Warm the equipped look during room join and after changes; never substitute another heading. Use a directional stand-in while the exact facing is still baking.
 - [x] Replace the two-pose cross-fade with separate eight-frame walk and run cycles. Drive them by rendered distance, with contact, passing, and planted/swing legs. Keep prediction bounded and keep one image per avatar per frame. Heading and stride tests protect the geometry and phase boundary; the contact sheet shows all four facings and both gaits.
 - [x] Match confirmed interpolation to click-route cadence. On slow devices, reduce backing resolution and effects rather than deliberately dropping active movement to 30 FPS. Keep the existing keyboard send cadence and server validation. Check first press, reversals, stop, click routing, adjacent crossings, Retro, reduced motion, co-op, and reconnection.
-- [ ] Check physical presentation and foot sliding at normal game zoom. A fully covered Chrome window does not give reliable presentation evidence. Offscreen Chrome traces and Interceptor keepalive answer different questions.
 
 ## B. Willowbank art reference
 
@@ -33,9 +28,9 @@ Read `AGENTS.md` and the relevant slice below. Inspect `git status` first; the w
 - [x] Replay Farm → Willowbank → Lantern Reach → Mistwood in installed Chrome. Check the map-guided route, two-player room, a 390 px viewport, dressed characters, and opt-in GPU terrain/sprites. Verify a dropped client resumes and can move again. Use a managed Interceptor window for real Chrome interaction and day/dusk captures without stealing focus.
 - [x] Run `bun run check` and `git diff --check`. Keep compositor intervals, Canvas frame timings, and input timings separate in reporting.
 
-## Local evidence
+## Benchmark results
 
-Archive: `/Users/me/Developer/fablefurrow-perf/storybook-overhaul.Fi3Drx/` (not in Git). Includes replay scripts and JSON, paired wardrobe sheets, before/after district images, and four compressed Chrome compositor traces. Temporary servers used separate SQLite files, not the player’s homestead.
+Temporary servers used disposable SQLite files, not the player's homestead.
 
 - **Keyboard:** Three alternating before/after Chrome 158 runs on the Apple M4 Pro. Immediate cold taps measured about 15 ms median to the Canvas draw; fast buffered reversals still wait the legal turn. No prediction corrections in the tap/run samples. The old run rendered two stride poses and 207 partial-alpha avatar draws; the new run rendered all eight poses with no avatar cross-fades.
 - **Click route:** Over three Farm → Willowbank runs per build, gaps over 34 ms between moving-footing draws fell from 16 to zero. This measures application draws, not physical refresh. Terrain builds at startup cost more for the richer Willowbank chunk (~7 ms vs <1 ms in the isolated probe); neither of the later crossings had a demand build on the active route.

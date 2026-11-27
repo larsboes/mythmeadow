@@ -1,10 +1,13 @@
 # Willowbank market hamlet
 
-**Goal:** Turn the roadside shops into a small, readable town. The creek trail and bridge stay as through routes; a side lane opens into a court with full-scale buildings, thresholds, walls, and planted edges. Use a calm composition (enclosure, quiet ground, framed views), not extra decoration everywhere.
+Willowbank's side lane opens into a court with full-scale buildings, clear thresholds, low walls, and planted edges. The creek trail and bridge stay open as through routes.
 
-## Plan
+## Shipped
 
-1. [ ] Author one Willowbank layout for footprints, court approach, shop doors and night stalls. Keep bridge, trail, landmark IDs, market flags, town upgrade IDs and saves intact. Validate routes and server interaction range at each door and stall.
-2. [ ] Paint the court, three distinct buildings, connected lane, and low garden boundaries. Move existing construction rewards off the bridge/road. Bake fixed art into existing terrain and sprite caches; render the same footprints in Retro.
-3. [ ] Show the existing market work as visible changes: produce, dyed cloth, and a restored evening court. Open shop stalls and light windows at dusk without adding a new quest, changing progression, or rebuilding terrain each frame.
-4. [ ] Check normal-zoom daylight and dusk views from both approaches, including the bridge, shop access, and a return save for an old tile. Test Canvas, opt-in GPU, and Retro in disposable Chrome rooms; run `bun run check` and `git diff --check`.
+One shared layout drives building footprints, court paving, shop thresholds, dusk stalls, and authoritative interaction range in Storybook and Retro. The existing market quest visibly adds produce, dyed cloth, and an evening court with lit windows and open stalls. Travel routes, landmark IDs, upgrade IDs, and save formats are unchanged.
+
+The bistro and atelier still use their existing upgrade flags: they replace a cottage and workshop on the same parcels instead of putting buildings on the through road. The flood marker moved to the approach; its discovery index didn't change. Stalls keep the same footprints at every quest stage so an evening transition cannot block a player in place. Day/night and stock variants are immutable rasters in the existing cache, not a second terrain build.
+
+## Verification
+
+Chrome covered daylight and dusk at normal zoom, both shop doors and bridge approaches, and the crossing to Lantern Reach and back. Clean, partial, and open-market fixtures exercised Canvas, opt-in WebGL sprites, Retro, and a 390 px viewport. Room tests completed the quest with four clients, rejected out-of-range evening restyles, and confirmed that a blocked legacy checkpoint falls back to Home Farm without losing town progress. `bun run check`: 54 passed at this milestone.
