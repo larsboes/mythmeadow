@@ -3,7 +3,9 @@ import { worldRaster, type TerrainLayer } from "./scenery";
 import { districts } from "../../../domain/valley-map";
 import { sceneMeasure, traceScene } from "../../scene-performance";
 import type { TerrainChunk } from "./gpu-terrain";
-import { HEIGHT, OX, OY, projectWorld, TERRAIN_HEIGHT, TERRAIN_PAD, WIDTH, type Draw, type SceneState } from "./projection";
+import { groundHeight, HEIGHT, OX, OY, projectWorld, TERRAIN_HEIGHT, TERRAIN_PAD, WIDTH, type Draw, type SceneState } from "./projection";
+import { districtRock } from "./district-themes";
+import { addTerraceOccluders, paintTerraces } from "./terraces";
 import { paintFarmTerrain, paintTrailTerrain } from "./terrain";
 
 export type SceneChunk = TerrainChunk & { layers: Draw[] };
@@ -44,19 +46,28 @@ export function createTerrainCache(state: SceneState) {
         const background = canvas.getContext("2d")!;
         background.translate(TERRAIN_PAD, 0);
         const layers: TerrainLayer[] = [];
-        const paint = district === Zone.Farm ? paintFarmTerrain(state, background, layers) : paintTrailTerrain(state, background, layers);
+        const painter = district === Zone.Farm ? paintFarmTerrain : paintTrailTerrain;
+        const paint = paintTerraces(state, background, layers, painter, districtRock(district));
         return { district, canvas, layers, paint };
     }
 
-    function advance(job: ReturnType<typeof prepare>) {
-        const { zone, localProjection } = state;
-        state.zone = job.district;
+    /** Paint one slice in district-local projection, then restore the live frame's projection. */
+    function inDistrict<T>(district: number, work: () => T) {
+        const { zone, localProjection, groundLift } = state;
+        state.zone = district;
         state.localProjection = true;
-        try { return job.paint.next().done; }
+        try { return work(); }
         finally {
             state.zone = zone;
             state.localProjection = localProjection;
+            state.groundLift = groundLift;
         }
+    }
+
+    function advance(job: ReturnType<typeof prepare>) {
+        const done = inDistrict(job.district, () => job.paint.next().done);
+        if (done) inDistrict(job.district, () => addTerraceOccluders(state, job.canvas, job.layers));
+        return done;
     }
 
     function finish(job: ReturnType<typeof prepare>) {
@@ -67,7 +78,7 @@ export function createTerrainCache(state: SceneState) {
             const position = {
                 depth: layer.depth + baseX + baseZ,
                 order: district * 2 + 1,
-                anchor: projectWorld(baseX + layer.tile[0], baseZ + layer.tile[1]),
+                anchor: projectWorld(baseX + layer.tile[0], baseZ + layer.tile[1], groundHeight(district, ...layer.tile)),
             };
             if ("sprite" in layer) return { ...position, ...worldRaster(state, layer, x + TERRAIN_PAD, y) };
             return {
@@ -76,12 +87,14 @@ export function createTerrainCache(state: SceneState) {
                 paint: () => {
                     state.zone = district;
                     state.localProjection = true;
+                    state.groundLift = groundHeight(district, ...layer.tile);
                     state.context.save();
                     state.context.translate(x + TERRAIN_PAD, y);
                     try { layer.paint(); }
                     finally {
                         state.context.restore();
                         state.localProjection = false;
+                        state.groundLift = undefined;
                     }
                 },
             };

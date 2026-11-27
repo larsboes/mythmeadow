@@ -151,6 +151,7 @@ button:disabled { cursor: default; opacity: .55; }
 .biome-fen { background: #3c655c; }
 .biome-briar { background: #4f6948; }
 .biome-frost { background: #4c656c; }
+.biome-coast { background: #4f6f78; }
 .valley-map-detail { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
     padding: 10px 12px; background: #2b4539; border: 1px solid #6c8872; border-radius: 8px; }
 .valley-map-detail-head strong { display: block; font-family: Georgia, serif; color: #fff4d2; }

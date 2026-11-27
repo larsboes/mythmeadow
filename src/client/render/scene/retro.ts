@@ -5,6 +5,7 @@ import {
     COTTAGE, FORAGE_SPOTS, GARDEN_PLOTS, regions, SEEDS, TOWN_BUILDINGS, Zone,
 } from "../../../domain/map";
 import { species } from "../../../domain/progression";
+import { Ground, type GroundKind } from "../../../domain/terrain/ground";
 import { districts } from "../../../domain/valley-map";
 import { isWillowCourt } from "../../../domain/willowbank";
 import { gaitPhase } from "../avatar/avatar-gait";
@@ -20,6 +21,19 @@ const AFFINITY_COLORS: Record<string, string> = {
     Ember: "#d97252",
 };
 
+/** Two checker tones per ground kind. */
+const retroGround: Readonly<Record<GroundKind, readonly [string, string]>> = {
+    [Ground.Grass]: ["#6f9c58", "#77a560"],
+    [Ground.Path]: ["#c9b382", "#c9b382"],
+    [Ground.Water]: ["#468996", "#5197a4"],
+    [Ground.Bridge]: ["#a07850", "#a87f56"],
+    [Ground.Deck]: ["#a07850", "#a87f56"],
+    [Ground.Sand]: ["#e2cf9c", "#dccb96"],
+    [Ground.Thicket]: ["#2f5a3a", "#356240"],
+    [Ground.Rock]: ["#808479", "#888c80"],
+    [Ground.Stairs]: ["#b9b39e", "#b9b39e"],
+};
+
 export function paintRetroWorld(state: SceneState, now: number) {
     const { context, zone } = state;
     const region = regions[zone]!;
@@ -32,13 +46,26 @@ export function paintRetroWorld(state: SceneState, now: number) {
     for (let z = 0; z < size; z++) {
         for (let x = 0; x < size; x++) {
             const px = ox + x * tilePx, py = oy + z * tilePx;
-            const water = region.isWater(x, z);
-            const path = region.isPath(x, z);
-            context.fillStyle = water ? ((x + z + Math.floor(now / 500)) % 2 ? "#468996" : "#5197a4")
+            const kind = region.terrain.kind(x, z)!;
+            const level = region.terrain.level(x, z);
+            context.fillStyle = region.isWater(x, z) ? ((x + z + Math.floor(now / 500)) % 2 ? "#468996" : "#5197a4")
                 : zone === Zone.Willowbank && isWillowCourt(x, z) ? ((x + z) % 2 ? "#baac8f" : "#baad92")
-                : path ? "#c9b382"
-                : (x + z) % 2 ? "#6f9c58" : "#77a560";
+                : retroGround[kind][(x + z) % 2]!;
             context.fillRect(px, py, tilePx, tilePx);
+            // Higher terraces read lighter; a dark lip marks every drop to a lower neighbor.
+            if (level) {
+                context.fillStyle = `rgba(255, 250, 230, ${Math.min(.32, level * .08)})`;
+                context.fillRect(px, py, tilePx, tilePx);
+            }
+            context.fillStyle = "#1d2a2160";
+            if (region.terrain.level(x, z + 1) < level) context.fillRect(px, py + tilePx - 5, tilePx, 5);
+            if (region.terrain.level(x + 1, z) < level) context.fillRect(px + tilePx - 4, py, 4, tilePx);
+            if (region.terrain.level(x, z - 1) < level) context.fillRect(px, py, tilePx, 2);
+            if (region.terrain.level(x - 1, z) < level) context.fillRect(px, py, 2, tilePx);
+            if (kind === Ground.Stairs) {
+                context.fillStyle = "#8f8a78";
+                for (let i = 0; i < 4; i++) context.fillRect(px + 4, py + 4 + i * 7, tilePx - 8, 3);
+            }
             context.strokeStyle = "#00000014";
             context.strokeRect(px, py, tilePx, tilePx);
         }

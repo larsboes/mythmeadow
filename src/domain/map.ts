@@ -3,6 +3,7 @@ import type { GladeFeature } from "./meadow-gen";
 import { regions } from "./regions";
 import { willowParcels } from "./willowbank";
 import { Zone } from "./zone";
+import { COAST_BEACON, COAST_SAMPHIRE } from "./regions/coast";
 import { CROP_TILE } from "./regions/home-farm";
 
 export type Tile = readonly [x: number, z: number];
@@ -110,6 +111,8 @@ export const regionLandmarks = [
         detail: "An overgrown timber arch frames the western road into Willowbank." },
     { name: "Frostpeak overlook", tile: [5, 6] as Tile, zone: Zone.FrostpeakPass,
         detail: "Crisp mountain air sweeps across the northernmost granite ridge." },
+    { name: "Driftwood beacon", tile: COAST_BEACON, zone: Zone.Coast,
+        detail: "A cairn of sea-bleached timber still holds the ash of the last signal fire." },
 ];
 
 export function landmarkNear(zone: number, x: number, z: number, discovered: number) {
@@ -154,6 +157,7 @@ export const FORAGE_SPOTS = [
     { zone: Zone.WhisperingFen, tile: [9, 5] as Tile, name: "Marsh Marigold", crowns: 32 },
     { zone: Zone.BriarwoodVale, tile: [6, 19] as Tile, name: "Briar Blackberry", crowns: 26 },
     { zone: Zone.FrostpeakPass, tile: [17, 6] as Tile, name: "Alpine Gentian", crowns: 38 },
+    { zone: Zone.Coast, tile: COAST_SAMPHIRE, name: "Rock Samphire", crowns: 34 },
 ] as const;
 
 export const DECOR_ITEMS = [

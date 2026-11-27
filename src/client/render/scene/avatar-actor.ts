@@ -7,9 +7,9 @@ import { ellipse, projectWorld, TOOL_ANIMATION_MS, type AvatarTrack, type SceneS
 import { bakeSceneSprite } from "./scenery";
 
 /** Paint one interpolated avatar and its local footing or guest nameplate. */
-export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack, x: number, z: number, now: number) {
+export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack, x: number, z: number, now: number, lift = 0) {
     const { context } = state;
-    const [tileX, py] = projectWorld(x + 0.5, z + 0.5);
+    const [tileX, py] = projectWorld(x + 0.5, z + 0.5, lift);
     const own = slot === state.ownSlot;
     const px = own ? tileX : tileX + (slot - 1.5) * 7;
     const size = own ? 74 : 66;

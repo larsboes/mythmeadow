@@ -2,7 +2,7 @@ import type { Tile } from "./map";
 
 export type TreeSpec = readonly [x: number, z: number, size: number];
 export type GladeFeature = {
-    kind: "pond" | "boulder" | "log" | "wildflowers" | "hill" | "fern" | "stump" | "stairs" | "waterfall";
+    kind: "pond" | "boulder" | "log" | "wildflowers" | "hill" | "fern" | "stump" | "waterfall";
     tile: Tile;
     variant: number;
 };
@@ -141,11 +141,6 @@ export function generateMeadowFoliage(config: MeadowConfig): {
             const variant = Math.floor(nextRandom(rng) * 3);
             features.push({ kind: "hill", tile: [x, z], variant });
             solidFeatures.push([x, z]);
-            // Add walkable stone stairs beside the hill when an adjacent tile is open.
-            const stairTile: Tile = [x, z + 1];
-            if (z + 1 < size - 1 && !protectedTiles.has(x + (z + 1) * size) && !isWater(x, z + 1) && !isBlocked?.(x, z + 1) && !occupied.has(x + (z + 1) * size)) {
-                features.push({ kind: "stairs", tile: stairTile, variant });
-            }
         }
     }
 

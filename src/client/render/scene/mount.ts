@@ -13,7 +13,7 @@ import { rillkinBank } from "./farm-details";
 import { paintAtmosphere } from "./props";
 import { paintRetroWorld } from "./retro";
 import {
-    avatarPosition, displayAvatar, type FarmView, HEIGHT, LIGHT_TRANSITION_MS, type SceneState, type TownFlags, WIDTH,
+    avatarLift, avatarPosition, displayAvatar, type FarmView, HEIGHT, LIGHT_TRANSITION_MS, type SceneState, type TownFlags, WIDTH,
 } from "./projection";
 import type { TerrainMode } from "./gpu-terrain";
 import { createFireflyStudy } from "./firefly-study";
@@ -201,7 +201,8 @@ export function mountFarmScene(
                 scheduleNext();
                 return;
             }
-            continuingMotion = storybook.draw(now, camera.follow(focus, motion.matches), nearby, !fireflyStudy);
+            const lift = local ? avatarLift(local, now, motion.matches) : 0;
+            continuingMotion = storybook.draw(now, camera.follow(focus, motion.matches, lift), nearby, !fireflyStudy);
             paintAtmosphere(state, now);
             if (motion.matches) fireflyStudy?.hide();
             else fireflyStudy?.draw(now);

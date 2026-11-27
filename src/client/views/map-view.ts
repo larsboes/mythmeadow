@@ -19,7 +19,7 @@ type MapSnapshot = {
 const biomeClasses: readonly string[] = [
     "biome-farm", "biome-willow", "biome-reach", "biome-mist",
     "biome-orchard", "biome-clover", "biome-pine", "biome-ridge",
-    "biome-fen", "biome-briar", "biome-frost",
+    "biome-fen", "biome-briar", "biome-frost", "biome-coast",
 ];
 
 let selectedZone: number | undefined;

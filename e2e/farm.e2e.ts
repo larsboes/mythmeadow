@@ -44,8 +44,8 @@ test("Continue restores the confirmed district and harvest after the server rest
 
     await page.getByRole("button", { name: "Valley map", exact: true }).click();
     const map = page.getByRole("dialog", { name: "Valley map" });
-    const willowbank = map.getByRole("listitem").filter({ hasText: "Willowbank" });
-    await willowbank.getByRole("button", { name: "Walk there", exact: true }).click();
+    await map.getByRole("button", { name: /^Willowbank/ }).click();
+    await map.getByRole("button", { name: "Walk there", exact: true }).click();
     await expect(location(page)).toHaveText("Willowbank");
 
     // Disconnect cleanly without clearing the browser's saved profile.

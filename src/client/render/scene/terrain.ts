@@ -13,7 +13,9 @@ import { addFarmEdgeDetails } from "./farm-details";
 import { paintFarmCreek, paintFarmMeadow, paintFarmTracks } from "./farm-ground";
 import { addPlant } from "./foliage";
 import { paintGladeFeatures } from "./glade-props";
-import { paintLandscapeFringe, paintMeadowSeams } from "./landscape-verge";
+import { paintMeadowSeams } from "./landscape-verge";
+import { paintWorldEdge } from "./world-edge";
+import { addTerrainCover, routeLanterns } from "./terrain-cover";
 
 type OutlyingTownBuilding = Exclude<(typeof TOWN_BUILDINGS)[number], { zone: typeof Zone.Willowbank }>;
 export const TOWN_BUILDING_ROOFS: Record<OutlyingTownBuilding["id"], { roof: string; dark: string }> = {
@@ -24,6 +26,7 @@ export const TOWN_BUILDING_ROOFS: Record<OutlyingTownBuilding["id"], { roof: str
 const nearFarmCrowns = ["oak", "copper", "willow", "oak", "copper"] as const;
 const outerFarmCrowns = ["willow", "oak", "birch", "oak", "copper"] as const;
 const farmVerge = "#779364";
+const farmWater = ["#2f6a6b", "#4a8f87", "#8fbea3"] as const;
 
 function* addFarmPlanting(state: SceneState, ground: CanvasRenderingContext2D, layers: TerrainLayer[]) {
     for (const [i, [x, z, size]] of homeFarm.trees.entries()) {
@@ -39,13 +42,14 @@ function* addFarmPlanting(state: SceneState, ground: CanvasRenderingContext2D, l
 }
 
 export function* paintFarmTerrain(state: SceneState, background: CanvasRenderingContext2D, layers: TerrainLayer[]) {
-    paintLandscapeFringe(background, state, farmVerge, layers);
+    paintWorldEdge(background, state, farmWater, layers);
     yield* paintFarmMeadow(state, background);
     paintMeadowSeams(background, state, farmVerge);
     paintFarmTracks(state, background);
     paintFarmCreek(state, background);
     yield;
     yield* addFarmPlanting(state, background, layers);
+    yield* addTerrainCover(state, background, layers, outerFarmCrowns, 0xfab1e);
     paintGladeFeatures(state, background, layers, meadowFeatures(Zone.Farm));
     addFarmCottage(state, layers);
     addFarmEdgeDetails(state, background, layers);
@@ -74,17 +78,20 @@ export function* paintFarmTerrain(state: SceneState, background: CanvasRendering
 export function* paintTrailTerrain(state: SceneState, background: CanvasRenderingContext2D, layers: TerrainLayer[]) {
     const zone = state.zone;
     const theme = districtTheme(zone);
-    paintLandscapeFringe(background, state, theme.grass[1], layers);
+    paintWorldEdge(background, state, theme.waterColors, layers);
     yield* paintDistrictGround(background, state, theme);
     yield* addDistrictPlanting(state, background, layers, theme);
+    yield* addTerrainCover(state, background, layers, theme.crowns, theme.seed, theme.snowline);
 
     if (zone === Zone.Willowbank) {
         addWillowCourt(state, background, layers);
         addLanternPosts(state, layers, [[6.79, 1.10], [6.92, 6.96], [12.56, 6.94], [6.91, 13.08]]);
     } else if (zone === Zone.LanternReach) {
         addLanternPosts(state, layers, [[8.92, 1.80], [6.42, 5.91], [8.92, 7.33], [10.18, 10.09], [12.98, 10.89], [17.92, 16.82]]);
-    } else {
+    } else if (zone === Zone.Mistwood) {
         addLanternPosts(state, layers, [[7.94, 4.11], [6.15, 7.89], [8.99, 7.11], [8.91, 15.99], [13.18, 16.92], [16.99, 13.22]]);
+    } else {
+        addLanternPosts(state, layers, routeLanterns(zone));
     }
     yield;
 

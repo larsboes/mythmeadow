@@ -9,7 +9,7 @@ import { createForegroundStaging } from "./foreground";
 import { createGpuTerrain, type TerrainMode } from "./gpu-terrain";
 import { ionaStageOffsetX } from "./npc-actor";
 import {
-    avatarPosition, displayAvatar, ellipse, HEIGHT, projectWorld, tileCenter, TOOL_ANIMATION_MS, WIDTH,
+    atGround, avatarLift, avatarPosition, displayAvatar, ellipse, groundHeight, HEIGHT, projectWorld, tileCenter, TOOL_ANIMATION_MS, WIDTH,
     type DistrictDraw, type Draw, type Point, type SceneState,
 } from "./projection";
 import { paintDistrictLighting, paintDistrictSigns } from "./props";
@@ -109,7 +109,7 @@ export function createStorybookRenderer(
             state.zone = district;
             const emitMark = (tile: Tile, paint: () => void, key?: string, revision = 0, rasterSize?: number) => {
                 const markKey = key && `${district}:${key}`;
-                const anchor = tileCenter(state, tile);
+                const anchor = tileCenter(state, tile, groundHeight(district, ...tile));
                 if (!visible(anchor, 55, 55)) return;
                 if (markKey && !markKeys.has(markKey)) markKeys.set(markKey, {});
                 marks.push({
@@ -117,7 +117,7 @@ export function createStorybookRenderer(
                     anchor,
                     rasterSize,
                     atlasCache: markKey ? { key: markKeys.get(markKey)!, revision: () => revision } : undefined,
-                    paint: () => { state.zone = district; paint(); },
+                    paint: () => { state.zone = district; atGround(state, district, tile, paint); },
                 });
             };
             paintDistrictLighting(state, now, emitMark);
@@ -125,7 +125,7 @@ export function createStorybookRenderer(
             if (district === state.zone) paintDistrictSigns(state, emitMark, localActors);
             paintDistrictActors(state, now, localActors);
             for (const actor of localActors) {
-                const anchor = tileCenter(state, actor.tile, actor.elevation);
+                const anchor = tileCenter(state, actor.tile, (actor.elevation ?? 0) + groundHeight(district, ...actor.tile));
                 if (!visible(anchor, 70, 105)) continue;
                 actors.push({
                     depth: actor.depth + baseX + baseZ, order: district * 2,
@@ -133,7 +133,7 @@ export function createStorybookRenderer(
                     atlasCache: actor.atlasCache,
                     atlasPaint: actor.atlasPaint,
                     rasterSize: actor.rasterSize,
-                    paint: () => { state.zone = district; actor.paint(); },
+                    paint: () => { state.zone = district; atGround(state, district, actor.tile, actor.paint); },
                 });
             }
         }
@@ -142,11 +142,12 @@ export function createStorybookRenderer(
         for (const [slot, confirmed] of state.avatars) {
             const track = displayAvatar(state, slot, confirmed);
             const [x, z] = avatarPosition(track, now, motion.matches);
-            const anchor = projectWorld(x + .5, z + .5);
+            const lift = avatarLift(track, now, motion.matches);
+            const anchor = projectWorld(x + .5, z + .5, lift);
             if (!visible(anchor, 100, 100)) continue;
             actors.push({
                 depth: x + z + 1, order: districts.length * 2, anchor, sprites: true,
-                paint: () => paintAvatar(state, slot, track, x, z, now),
+                paint: () => paintAvatar(state, slot, track, x, z, now, lift),
             });
             moving ||= x !== track.x || z !== track.z ||
                 !motion.matches && track.toolUse > 0 && now - track.toolStartedAt < TOOL_ANIMATION_MS;
@@ -175,8 +176,8 @@ export function createStorybookRenderer(
                     const a = avatarPosition(list[i]!, now, motion.matches);
                     const b = avatarPosition(list[j]!, now, motion.matches);
                     if (Math.hypot(a[0] - b[0], a[1] - b[1]) <= 2.2) {
-                        const [ax, ay] = projectWorld(a[0] + .5, a[1] + .5, 28);
-                        const [bx, by] = projectWorld(b[0] + .5, b[1] + .5, 28);
+                        const [ax, ay] = projectWorld(a[0] + .5, a[1] + .5, 28 + avatarLift(list[i]!, now, motion.matches));
+                        const [bx, by] = projectWorld(b[0] + .5, b[1] + .5, 28 + avatarLift(list[j]!, now, motion.matches));
                         const mx = (ax + bx) / 2, my = (ay + by) / 2 - Math.abs(Math.sin(now / 520)) * 5;
                         ellipse(context, mx, my, 9, 9, "#f5be7a44");
                         ellipse(context, mx, my, 4, 4, "#f39da8dd");
@@ -201,7 +202,7 @@ export function createStorybookRenderer(
             }
         }
         if (state.marker && (state.zone !== Zone.Farm || state.marker[0] !== CROP_TILE[0] || state.marker[1] !== CROP_TILE[1])) {
-            const [mx, my] = tileCenter(state, state.marker);
+            const [mx, my] = tileCenter(state, state.marker, groundHeight(state.zone, ...state.marker));
             const x = state.zone === Zone.Farm && state.marker[0] === IONA[0] && state.marker[1] === IONA[1] ? mx + ionaStageOffsetX : mx;
             ellipse(context, x, my - 65, 7, 7, "#fff2b9");
             ellipse(context, x, my - 65, 3, 3, "#a97140");

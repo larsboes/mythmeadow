@@ -63,11 +63,14 @@ fablefurrow/
     │   ├── ferry-quest.ts        # Ferry quest rules & dialogue
     │   ├── homestead-save.ts     # Homestead save schema & validation
     │   ├── iona.ts               # Iona memory & line sanitization
-    │   ├── map.ts                # Districts, tiles, walkability, items, NPCs
+    │   ├── map.ts                # Landmarks, items, NPCs; re-exports district constants
+    │   ├── zone.ts               # District ids (replicated zone values)
+    │   ├── terrain/              # Ground kinds, ASCII grid parser, climbing rule, defineRegion
+    │   ├── regions/              # One authored terrain grid per district, plus the registry
     │   ├── progression.ts        # Creature species, combat, XP, catch odds
     │   ├── story.ts              # Chapter stages, choices, journal
     │   ├── valley-events.ts      # Time, weather, market state
-    │   └── valley-map.ts         # Cross-district routing & world coordinates
+    │   └── valley-map.ts         # Seams, story routes, routing & world coordinates
     ├── server/                   # Bun server, Shallot ECS room & persistence
     │   ├── server.ts             # HTTP/WS server & asset serving
     │   ├── watch.ts              # Dev Vite + Bun watch runner
@@ -93,7 +96,7 @@ fablefurrow/
     │   │   ├── mesh.ts           # Shared Vec3, Mesh, normals, procedural primitives
     │   │   ├── avatar/           # Avatar models, rig, gait, sprites, WebGL2 preview
     │   │   ├── creature-*.ts     # Creature models & sprite views
-    │   │   └── scene/            # Storybook 2.5D, Retro 2D, GPU terrain/atlas, terrain cache
+    │   │   └── scene/            # Storybook 2.5D, Retro 2D, GPU terrain/atlas, terrain cache, terraces, world edge
     │   ├── ui/                   # Unified reusable UI components (`dom`, `modal`, `portrait`, `list-row`)
     │   ├── views/                # Feature panels (`intro`, `wardrobe`, `turntable`, `boutique`, `hud`, `story`, `map`, `hub`, `training`, `cloud`, `play-shell`, `view-mode`)
     │   └── styles/               # Extracted CSS (`main.css`, `play.css`)
@@ -107,4 +110,5 @@ fablefurrow/
 - **Incremental, Green-Build Changes**: Run `bun run check` after every slice.
 - **No Inline `style.cssText` in TS**: Use CSS classes in `src/client/styles/` and unified `src/client/ui/` builders.
 - **No Top-Level DOM Queries**: Views and components must accept a root container `HTMLElement` (or mount into one) rather than querying global `#ids` at module import time.
+- **Author Terrain as Data**: Change a district by editing its rows in `src/domain/regions/`, never with coordinate predicates. Keep levels equal on both sides of a border gap, and put higher ground north or west of lower ground when its cliff face should be visible.
 - **Keep Domain Pure & Tested**: New mechanics (quests, shortcuts/easter-egg state machines, progression) belong in `src/domain/` with unit tests in `src/tests/` before wiring DOM/server bindings.

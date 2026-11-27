@@ -1,6 +1,8 @@
 import { CROP_TILE } from "../../../domain/map";
-import { districtTile } from "../../../domain/valley-map";
-import { HEIGHT, OX, OY, projectWorld, RETRO_TILE, SX, SY, WIDTH, type Point } from "./projection";
+import { districts, districtTile } from "../../../domain/valley-map";
+import { HEIGHT, LEVEL_HEIGHT, OX, OY, projectWorld, RETRO_TILE, SX, SY, WIDTH, type Point } from "./projection";
+
+const maxLevel = Math.max(...districts.map(({ terrain }) => terrain.maxLevel));
 
 /** World-space center and extents of the painted Storybook viewport. */
 export type StorybookView = { x: number; y: number; zoom: number; halfWidth: number; halfHeight: number };
@@ -31,11 +33,11 @@ export function createSceneCamera(canvas: HTMLCanvasElement) {
             userZoom = next;
             return true;
         },
-        follow(focus: Point | undefined, reducedMotion: boolean): StorybookView {
+        follow(focus: Point | undefined, reducedMotion: boolean, lift = 0): StorybookView {
             retro = false;
             zoom = focus && !reducedMotion ? userZoom : Math.min(1.15, userZoom);
             // The position is already interpolated; a second smoothing pass causes drift after a stop.
-            [x, y] = focus ? projectWorld(focus[0] + .5, focus[1] + .5) : [WIDTH / 2, HEIGHT / 2];
+            [x, y] = focus ? projectWorld(focus[0] + .5, focus[1] + .5, lift) : [WIDTH / 2, HEIGHT / 2];
             return { x, y, zoom, halfWidth: WIDTH / (2 * zoom), halfHeight: HEIGHT / (2 * zoom) };
         },
         followRetro([tx, tz]: Point): Point {
@@ -54,8 +56,17 @@ export function createSceneCamera(canvas: HTMLCanvasElement) {
                 return districtTile(Math.floor((px - x) / RETRO_TILE), Math.floor((py - y) / RETRO_TILE));
             }
             const [wx, wy] = worldPoint(event);
-            const dx = (wx - OX) / SX, dy = (wy - OY) / SY;
-            return districtTile(Math.floor((dx + dy) / 2), Math.floor((dy - dx) / 2));
+            // A raised tile is drawn higher on screen: test each level's lifted grid, keep the nearest hit.
+            let hit: ReturnType<typeof districtTile>, nearest = -Infinity;
+            for (let level = 0; level <= maxLevel; level++) {
+                const dx = (wx - OX) / SX, dy = (wy + level * LEVEL_HEIGHT - OY) / SY;
+                const x = Math.floor((dx + dy) / 2), z = Math.floor((dy - dx) / 2);
+                const tile = districtTile(x, z);
+                if (!tile || districts[tile.zone]!.terrain.level(tile.x, tile.z) !== level || x + z <= nearest) continue;
+                hit = tile;
+                nearest = x + z;
+            }
+            return hit;
         },
     };
 }

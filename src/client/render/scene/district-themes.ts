@@ -1,6 +1,7 @@
 import type { Region } from "../../../domain/terrain/region";
 import { regions, Zone } from "../../../domain/map";
 import type { FoliageKind } from "./foliage";
+import type { Rock } from "./terraces";
 
 type TileRule = (x: number, z: number) => boolean;
 type Wash = readonly [x: number, z: number, radius: number, color: string];
@@ -16,6 +17,12 @@ type ThemeArt = {
     flowers: readonly [string, string, string];
     seed: number;
     paving?: boolean;
+    /** Cliff stone; the grass rim always follows `grass`. */
+    stone?: Omit<Rock, "lip" | "snowline">;
+    /** Terraces at or above this level carry snow. */
+    snowline?: number;
+    /** Dry, middle, and wet sand for beaches. */
+    sand?: readonly [string, string, string];
 };
 
 const themes: Partial<Record<number, ThemeArt>> = {
@@ -75,6 +82,7 @@ const themes: Partial<Record<number, ThemeArt>> = {
         bank: ["#6c8a72", "#676b62", "#979c84", "#9ebfb0"],
         waterColors: ["#305966", "#4b7b86", "#87aba7"],
         flowers: ["#dce0be", "#e0b892", "#9fc4b6"], seed: 8164,
+        stone: { lit: "#9c9a88", shade: "#6f7165", seam: "#4a4d43" },
     },
     [Zone.SuncrestRidge]: {
         crowns: ["pine", "copper", "oak", "birch", "pine"],
@@ -84,6 +92,7 @@ const themes: Partial<Record<number, ThemeArt>> = {
         bank: ["#788e5e", "#7c7358", "#ae9f7a", "#b0c89e"],
         waterColors: ["#336b75", "#4c8b8e", "#8ebcb2"],
         flowers: ["#f2d89d", "#e3a698", "#d6deb0"], seed: 5047,
+        stone: { lit: "#b8a07a", shade: "#8a7257", seam: "#5a4935" },
     },
     [Zone.WhisperingFen]: {
         crowns: ["willow", "willow", "birch", "oak", "willow"],
@@ -111,6 +120,18 @@ const themes: Partial<Record<number, ThemeArt>> = {
         bank: ["#6a8878", "#656d68", "#959e8e", "#a2c5be"],
         waterColors: ["#315f72", "#4b8394", "#8db8be"],
         flowers: ["#e0e6d2", "#b8cde0", "#d8c4a0"], seed: 4057,
+        stone: { lit: "#a9aba3", shade: "#787d78", seam: "#4b524f" }, snowline: 3,
+    },
+    [Zone.Coast]: {
+        crowns: ["pine", "birch", "pine", "oak", "bramble"],
+        grass: ["#a9b87f", "#829c6a", "#5f7f60"],
+        washes: [[19, 8, 130, "#c3c08a"], [20, 16, 120, "#6f8f68"], [10, 12, 160, "#e8dcae"]],
+        track: ["#a59c72", "#b6a97c", "#d9c79a", "#f0e5bf"],
+        bank: ["#c9b585", "#b8a275", "#e3d3a6", "#d6ecdf"],
+        waterColors: ["#21607a", "#3b8aa0", "#8cc8c4"],
+        flowers: ["#f2e2b8", "#c9b8dc", "#f4c2b0"], seed: 6203,
+        stone: { lit: "#b3a487", shade: "#82745f", seam: "#57503f" },
+        sand: ["#efe2bb", "#e0cd9b", "#bda97c"],
     },
 };
 
@@ -137,4 +158,13 @@ export function districtTheme(zone: number): DistrictTheme {
         resolved.set(zone, theme);
     }
     return theme;
+}
+
+const earth: Omit<Rock, "lip" | "snowline"> = { lit: "#a39274", shade: "#77684f", seam: "#4f4536" };
+const farmRim = "#7a9566";
+
+/** Cliff colors for a district's terraces. */
+export function districtRock(zone: number): Rock {
+    const art = themes[zone];
+    return { ...(art?.stone ?? earth), lip: art?.grass[1] ?? farmRim, snowline: art?.snowline };
 }

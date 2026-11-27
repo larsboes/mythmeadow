@@ -2,6 +2,7 @@ import type { Region } from "../terrain/region";
 import { Zone } from "../zone";
 import { briarwoodVale } from "./briarwood-vale";
 import { cloverHollow } from "./clover-hollow";
+import { coast } from "./coast";
 import { frostpeakPass } from "./frostpeak-pass";
 import { highlandPines } from "./highland-pines";
 import { homeFarm } from "./home-farm";
@@ -24,12 +25,13 @@ const byZone: Record<(typeof Zone)[keyof typeof Zone], Region> = {
     [Zone.WhisperingFen]: whisperingFen,
     [Zone.BriarwoodVale]: briarwoodVale,
     [Zone.FrostpeakPass]: frostpeakPass,
+    [Zone.Coast]: coast,
 };
 
 /** Every district, indexed by its zone id. The single source for terrain, origin, and scenery. */
 export const regions: readonly Region[] = Object.values(Zone).map((zone) => byZone[zone]);
 
 export {
-    briarwoodVale, cloverHollow, frostpeakPass, highlandPines, homeFarm, lanternReach, mistwood,
+    briarwoodVale, cloverHollow, coast, frostpeakPass, highlandPines, homeFarm, lanternReach, mistwood,
     orchardUplands, suncrestRidge, whisperingFen, willowbank,
 };

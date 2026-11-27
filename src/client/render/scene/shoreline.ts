@@ -90,6 +90,14 @@ export function* paintShoreline(ctx: CanvasRenderingContext2D, state: SceneState
     ctx.strokeStyle = bank[3] + "93";
     ctx.lineWidth = 6;
     ctx.stroke();
+    if (theme.sand) {
+        // Surf: foam bands that follow the shoreline curve on the water side.
+        for (const [width, color] of [[20, "#eef8f426"], [11, "#f2fbf73a"], [3.4, "#ffffffb0"]] as const) {
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.stroke();
+        }
+    }
     // Color from nearby trees falls across the channel. Clip the reflections to the same mask as the ripples.
     for (const [x, z, height] of theme.trees) {
         const tx = Math.floor(x), tz = Math.floor(z);

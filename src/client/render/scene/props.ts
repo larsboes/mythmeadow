@@ -1,5 +1,6 @@
 import { Ferry, ferryCrossings } from "../../../domain/ferry-quest";
-import { CROP_TILE, FORAGE_SPOTS, GARDEN_PLOTS, SEEDS, Zone, type Tile } from "../../../domain/map";
+import { CROP_TILE, FORAGE_SPOTS, GARDEN_PLOTS, regions, SEEDS, Zone, type Tile } from "../../../domain/map";
+import { Ground } from "../../../domain/terrain/ground";
 import { Channel, CROSSING, DRY_BED, Form, OFFERING_STONE, REED_BANK, SLUICE, Stage, TRACKS } from "../../../domain/story";
 import { Market, type ValleyTime } from "../../../domain/valley-events";
 import { nightStalls } from "../../../domain/willowbank";
@@ -247,12 +248,29 @@ export function paintDecorItem(state: SceneState, encoded: number, now: number) 
     }
 }
 
+const stillWaterCache = new Map<number, readonly Tile[]>();
+
+/** A few sheltered fresh-water tiles for lilies and glints, never on open sea beside sand. */
+function stillWater(zone: number): readonly Tile[] {
+    const cached = stillWaterCache.get(zone);
+    if (cached) return cached;
+    const { terrain, size, isWater } = regions[zone]!;
+    const tiles: Tile[] = [];
+    for (let z = 1; z < size - 1 && tiles.length < 4; z++) for (let x = 1; x < size - 1 && tiles.length < 4; x++) {
+        if (!isWater(x, z) || (x * 7 + z * 13) % 9 !== 0) continue;
+        const sea = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => terrain.kind(x + dx!, z + dz!) === Ground.Sand);
+        if (!sea && x > 3) tiles.push([x, z]);
+    }
+    stillWaterCache.set(zone, tiles);
+    return tiles;
+}
+
 export function paintDistrictLighting(state: SceneState, now: number, emit: MarkSink) {
     const { zone } = state;
-    const lake: Tile[] = zone === Zone.Farm ? [[8, 5], [8, 7], [8, 10]]
+    const lake: readonly Tile[] = zone === Zone.Farm ? [[8, 5], [8, 7], [8, 10]]
         : zone === Zone.Willowbank ? [[7, 2], [7, 8], [8, 10]]
         : zone === Zone.LanternReach ? [[5, 9], [11, 9], [11, 14]]
-        : [[2, 5], [12, 7]];
+        : stillWater(zone);
     lake.forEach((tile, index) => {
         if (index % 2 === 0) emit(tile, () => {
             const [x, y] = tileCenter(state, tile);

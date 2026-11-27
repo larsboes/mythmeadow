@@ -5,6 +5,7 @@ import { paintMeadowSeams } from "./landscape-verge";
 import { clipToTileSpace, paintMeadowBase, paintWash, strokeTrack } from "./ground-brush";
 import { ellipse, projectTile, shape, SY, type SceneState } from "./projection";
 import { paintShoreline } from "./shoreline";
+import { paintSand } from "./beach";
 
 const adjacent = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
 const inBounds = (size: number, x: number, z: number) => x >= 0 && z >= 0 && x < size && z < size;
@@ -82,42 +83,58 @@ function paintTracks(ctx: CanvasRenderingContext2D, state: SceneState, theme: Di
     ctx.restore();
 }
 
+type Axis = "x" | "z";
+
+/** Paint one plank run. `u` runs along the deck, `v` across it; the axis maps them to tile x and z. */
+function paintDeckRun(ctx: CanvasRenderingContext2D, state: SceneState, theme: DistrictTheme,
+    axis: Axis, lane: number, from: number) {
+    const at = (u: number, v: number): [number, number] => axis === "x" ? [u, lane + v] : [lane + v, u];
+    const bridge = (u: number) => theme.bridge(...at(u, 0).map(Math.floor) as [number, number]);
+    const water = (u: number) => theme.water(...at(u, 0).map(Math.floor) as [number, number]);
+    const path = (u: number) => theme.path(...at(u, 0).map(Math.floor) as [number, number]);
+    const deck = (u: number, v: number, h = 0) => projectTile(state, ...at(u, v), h);
+    const plank = (u: number, v: number, length: number, width: number, h: number, color: string) =>
+        shape(ctx, [deck(u, v, h), deck(u + length, v, h), deck(u + length, v + width, h), deck(u, v + width, h)], color);
+    // The road opens onto the boardwalk rather than turning into one.
+    const start = !water(from) && path(from) && water(from + 1) ? from + .62 : from + .05;
+    let end = from + 1;
+    while (end < theme.size && bridge(end)) end++;
+    end -= .13;
+    // Fill the strip sometimes covered by the shoreline stroke, including the sand under the first boards.
+    for (const [lip, sign] of [[start, -1], [end, 1]] as const) {
+        const [bank, trail] = [lip + sign * .14, lip + sign * .55];
+        shape(ctx, [deck(lip - sign * .13, .11), deck(bank, .08), deck(trail, .24),
+            deck(trail, .76), deck(bank, .92), deck(lip - sign * .13, .83)], theme.track[1]);
+        shape(ctx, [deck(lip - sign * .10, .18), deck(bank, .16), deck(trail, .28),
+            deck(trail, .72), deck(bank, .84), deck(lip - sign * .10, .79)], theme.track[2]);
+        for (const i of [0, 1, 2, 3]) {
+            const [px, py] = deck(lip + sign * (.19 + i * .06), .27 + (i * .19) % .48);
+            ellipse(ctx, px, py, 1.1 + (i % 2) * .55, .66, theme.track[3], .22);
+        }
+    }
+    plank(start, .11, end - start, .79, -3, "#343f3b8c");
+    plank(start, .10, end - start, .72, 1, "#634c3d");
+    const count = Math.ceil((end - start) * 7);
+    const step = (end - start) / count;
+    for (let i = 0; i < count; i++) {
+        plank(start + i * step, .13, step - .023, .66, 2, ["#bc9467", "#a57e58", "#c6a174", "#b38a61"][i % 4]!);
+        if (i % 2 === 0) for (const border of [.18, .74]) {
+            const [px, py] = deck(start + (i + .44) * step, border, 2.2);
+            ellipse(ctx, px, py, .85, .66, "#684e3b");
+        }
+    }
+    plank(start, .09, end - start, .048, 3, "#d4ac77");
+    plank(start, .83, end - start, .052, 3, "#9f7651");
+}
+
 function paintDecks(ctx: CanvasRenderingContext2D, state: SceneState, theme: DistrictTheme) {
-    const deck = (x: number, z: number, h = 0) => projectTile(state, x, z, h);
-    const plank = (x: number, z: number, width: number, depth: number, h: number, color: string) =>
-        shape(ctx, [deck(x, z, h), deck(x + width, z, h), deck(x + width, z + depth, h), deck(x, z + depth, h)], color);
-    for (let z = 0; z < theme.size; z++) for (let x = 0; x < theme.size; x++) {
-        if (!theme.bridge(x, z) || theme.bridge(x - 1, z)) continue;
-        // The creek road opens onto the boardwalk rather than turning into one.
-        const start = !theme.water(x, z) && theme.path(x, z) && theme.water(x + 1, z) ? x + .62 : x + .05;
-        let end = x + 1;
-        while (end < theme.size && theme.bridge(end, z)) end++;
-        end -= .13;
-        // Fill the strip sometimes covered by the shoreline stroke, including the sand under the first boards.
-        for (const [lip, sign] of [[start, -1], [end, 1]] as const) {
-            const [bank, trail] = [lip + sign * .14, lip + sign * .55];
-            shape(ctx, [deck(lip - sign * .13, z + .11), deck(bank, z + .08), deck(trail, z + .24),
-                deck(trail, z + .76), deck(bank, z + .92), deck(lip - sign * .13, z + .83)], theme.track[1]);
-            shape(ctx, [deck(lip - sign * .10, z + .18), deck(bank, z + .16), deck(trail, z + .28),
-                deck(trail, z + .72), deck(bank, z + .84), deck(lip - sign * .10, z + .79)], theme.track[2]);
-            for (const i of [0, 1, 2, 3]) {
-                const [px, py] = deck(lip + sign * (.19 + i * .06), z + .27 + (i * .19) % .48);
-                ellipse(ctx, px, py, 1.1 + (i % 2) * .55, .66, theme.track[3], .22);
-            }
-        }
-        plank(start, z + .11, end - start, .79, -3, "#343f3b8c");
-        plank(start, z + .10, end - start, .72, 1, "#634c3d");
-        const count = Math.ceil((end - start) * 7);
-        const step = (end - start) / count;
-        for (let i = 0; i < count; i++) {
-            plank(start + i * step, z + .13, step - .023, .66, 2, ["#bc9467", "#a57e58", "#c6a174", "#b38a61"][i % 4]!);
-            if (i % 2 === 0) for (const border of [.18, .74]) {
-                const [px, py] = deck(start + (i + .44) * step, z + border, 2.2);
-                ellipse(ctx, px, py, .85, .66, "#684e3b");
-            }
-        }
-        plank(start, z + .09, end - start, .048, 3, "#d4ac77");
-        plank(start, z + .83, end - start, .052, 3, "#9f7651");
+    const { size, bridge } = theme;
+    for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) {
+        if (!bridge(x, z)) continue;
+        // A deck runs north-south only when it has deck neighbors on that axis and none across it.
+        const alongZ = (bridge(x, z - 1) || bridge(x, z + 1)) && !bridge(x - 1, z) && !bridge(x + 1, z);
+        if (alongZ ? bridge(x, z - 1) : bridge(x - 1, z)) continue;
+        paintDeckRun(ctx, state, theme, alongZ ? "z" : "x", alongZ ? x : z, alongZ ? z : x);
     }
 }
 
@@ -128,6 +145,7 @@ export function* paintDistrictGround(ctx: CanvasRenderingContext2D, state: Scene
     paintMeadowBase(ctx, state, theme.size, "#0000");
     ctx.clip();
     try {
+        paintSand(ctx, state, theme);
         paintTracks(ctx, state, theme);
         yield;
         yield* paintShoreline(ctx, state, theme);

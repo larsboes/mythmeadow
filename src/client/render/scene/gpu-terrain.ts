@@ -57,7 +57,8 @@ export function createGpuTerrain(canvas: HTMLCanvasElement) {
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.clearColor(156 / 255, 180 / 255, 152 / 255, 1);
+    // Matches the day cloud sea in backdrop.ts; the GPU path does not draw the backdrop.
+    gl.clearColor(223 / 255, 233 / 255, 226 / 255, 1);
     gl.useProgram(program);
     gl.uniform1i(gl.getUniformLocation(program, "u_terrain"), 0);
     const camera = gl.getUniformLocation(program, "u_camera");

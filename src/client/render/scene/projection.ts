@@ -4,7 +4,8 @@ import type { Wardrobe } from "../../../domain/characters";
 import type { Tile } from "../../../domain/map";
 import type { StoryState } from "../../../domain/story";
 import type { ValleyTime, ValleyWeather } from "../../../domain/valley-events";
-import { worldTile } from "../../../domain/valley-map";
+import { standingLevel } from "../../../domain/terrain/grid";
+import { districts, districtTile, worldTile } from "../../../domain/valley-map";
 import { confirmedStepAnimationMs } from "../../movement-timing";
 import { SX, SY, type Heading } from "./heading";
 
@@ -29,10 +30,12 @@ export type TownFlags = { bistro: number; atelier: number; greenhouse: number; p
 export const WIDTH = 1040;
 export const HEIGHT = 660;
 export const TERRAIN_PAD = 240;
-export const TERRAIN_HEIGHT = 860;
+export const TERRAIN_HEIGHT = 1000;
 export const TOOL_ANIMATION_MS = 520;
 export const LIGHT_TRANSITION_MS = 1400;
 export const RETRO_TILE = 32;
+/** Screen pixels per terrace level. Two levels are a little more than one tile's projected depth. */
+export const LEVEL_HEIGHT = 22;
 
 export const OX = WIDTH / 2;
 export const OY = 95;
@@ -87,19 +90,46 @@ export type SceneState = {
     invalidate: () => void;
     ownSlot?: number;
     canReachCrop: boolean;
+    /**
+     * Pixels added to every projected point. Set while painting something anchored to one tile, or
+     * while baking one terrace level; undefined means level ground.
+     */
+    groundLift?: number;
 };
 
 export function projectWorld(x: number, z: number, height = 0): Point {
     return [OX + (x - z) * SX, OY + (x + z) * SY - height];
 }
 
-export function projectTile(state: Pick<SceneState, "zone" | "localProjection">, x: number, z: number, height = 0): Point {
+type Projector = Pick<SceneState, "zone" | "localProjection" | "groundLift">;
+
+export function projectTile(state: Projector, x: number, z: number, height = 0): Point {
     const [wx, wz] = state.localProjection ? [x, z] : worldTile(state.zone, x, z);
-    return projectWorld(wx, wz, height);
+    return projectWorld(wx, wz, height + (state.groundLift ?? 0));
 }
 
-export function tileCenter(state: Pick<SceneState, "zone" | "localProjection">, tile: Tile, height = 0): Point {
+export function tileCenter(state: Projector, tile: Tile, height = 0): Point {
     return projectTile(state, tile[0] + .5, tile[1] + .5, height);
+}
+
+/** Standing height in pixels of a district tile; stairs count half a level. */
+export function groundHeight(zone: number, x: number, z: number) {
+    const tile = districts[zone]?.tile(Math.floor(x), Math.floor(z));
+    return standingLevel(tile) * LEVEL_HEIGHT;
+}
+
+/** Standing height in pixels at a world tile; 0 beyond the playable districts. */
+function worldGroundHeight(x: number, z: number) {
+    const local = districtTile(Math.floor(x), Math.floor(z));
+    return local ? groundHeight(local.zone, local.x, local.z) : 0;
+}
+
+/** Paint something anchored to one tile at that tile's ground height. */
+export function atGround(state: SceneState, zone: number, tile: Tile, paint: () => void) {
+    const lift = state.groundLift;
+    state.groundLift = groundHeight(zone, tile[0], tile[1]);
+    try { paint(); }
+    finally { state.groundLift = lift; }
 }
 
 export function displayAvatar(state: SceneState, slot: number, track: AvatarTrack) {
@@ -110,13 +140,23 @@ export function stepDuration(track: AvatarTrack) {
     return track.durationMs ?? confirmedStepAnimationMs(Boolean(track.running));
 }
 
+function stepProgress(track: AvatarTrack, now: number, reducedMotion: boolean) {
+    return reducedMotion ? 1 : Math.max(0, Math.min(1, (now - track.startedAt) / stepDuration(track)));
+}
+
 export function avatarPosition(track: AvatarTrack, now: number, reducedMotion: boolean): Point {
-    const progress = reducedMotion ? 1 :
-        Math.max(0, Math.min(1, (now - track.startedAt) / stepDuration(track)));
+    const progress = stepProgress(track, now, reducedMotion);
     return [
         track.fromX + (track.x - track.fromX) * progress,
         track.fromZ + (track.z - track.fromZ) * progress,
     ];
+}
+
+/** Ground height under a walking avatar, eased between the two tiles of the current step. */
+export function avatarLift(track: AvatarTrack, now: number, reducedMotion: boolean) {
+    const progress = stepProgress(track, now, reducedMotion);
+    const from = worldGroundHeight(track.fromX, track.fromZ), to = worldGroundHeight(track.x, track.z);
+    return from + (to - from) * progress;
 }
 
 export function shape(ctx: CanvasRenderingContext2D, points: Point[], color: string | CanvasGradient) {
@@ -140,7 +180,7 @@ export function ellipse(
 
 export function diamond(
     ctx: CanvasRenderingContext2D,
-    state: Pick<SceneState, "zone" | "localProjection">,
+    state: Projector,
     x: number, z: number, color: string, inset = 0,
 ) {
     shape(ctx, [

@@ -100,20 +100,6 @@ function paintStump(ctx: CanvasRenderingContext2D, x: number, y: number, variant
     ellipse(ctx, x + 5, y - 3, 2.6, 1.5, "#e6c889");
 }
 
-function paintStairs(ctx: CanvasRenderingContext2D, x: number, y: number) {
-    ellipse(ctx, x, y + 1, 13, 5.5, "#3d4f3d44");
-    for (let step = 0; step < 4; step++) {
-        const sy = y + 3 - step * 3.5;
-        const w = 11 - step * .8;
-        shape(ctx, [
-            [x - w, sy], [x + w, sy], [x + w - 1, sy - 2.8], [x - w + 1, sy - 2.8],
-        ], step % 2 ? "#9a9586" : "#aba492");
-        shape(ctx, [
-            [x - w, sy], [x + w, sy], [x + w, sy + 1.4], [x - w, sy + 1.4],
-        ], "#69655c");
-    }
-}
-
 function paintWaterfall(ctx: CanvasRenderingContext2D, x: number, y: number) {
     ellipse(ctx, x, y + 4, 24, 10, "#2c464855");
     // Rocky cliff behind the cascade
@@ -144,7 +130,7 @@ function paintWaterfall(ctx: CanvasRenderingContext2D, x: number, y: number) {
     ellipse(ctx, x + 6, y + 3.5, 4.5, 2.2, "#ffffffcc");
 }
 
-/** Paint procedural glade ponds, wildflowers, rocky hills, stairs, waterfalls, ferns, stumps, boulders, and logs. */
+/** Paint procedural glade ponds, wildflowers, rocky hills, waterfalls, ferns, stumps, boulders, and logs. */
 export function paintGladeFeatures(
     state: SceneState, ground: CanvasRenderingContext2D, layers: TerrainLayer[], features: readonly GladeFeature[],
 ) {
@@ -156,8 +142,6 @@ export function paintGladeFeatures(
             paintWildflowers(ground, x, y, variant);
         } else if (kind === "fern") {
             paintFern(ground, x, y, variant);
-        } else if (kind === "stairs") {
-            paintStairs(ground, x, y);
         } else if (kind === "waterfall") {
             addScenery(state, layers, [tile[0] + .5, tile[1] + .5], 26, 44, 26, 12,
                 (ctx, px, py) => paintWaterfall(ctx, px, py));

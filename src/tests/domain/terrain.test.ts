@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { regions } from "../../domain/map";
+import { FORAGE_SPOTS, regionLandmarks, regions, SPAWN_TILES, Zone } from "../../domain/map";
+import { species } from "../../domain/progression";
 import { Ground } from "../../domain/terrain/ground";
 import { canClimb, parseTerrain, standingLevel } from "../../domain/terrain/grid";
-import { neighborTile, valleyStep, worldTile } from "../../domain/valley-map";
+import { connectedDistricts, neighborTile, routeTo, valleyStep, worldTile } from "../../domain/valley-map";
 
 const open = { reed: true, ridge: true, ferryCreek: true, ferryRidge: true };
 const steps = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
@@ -59,5 +60,33 @@ describe("valley seams", () => {
                 }
             }
         });
+    });
+
+    test("every landmark, forage spot, and creature can be reached on foot from the farm", () => {
+        const none = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false };
+        const start = { zone: Zone.Farm, x: SPAWN_TILES[0][0], z: SPAWN_TILES[0][1] };
+        const pins = [...regionLandmarks, ...FORAGE_SPOTS, ...species];
+        for (const { zone, tile: [x, z] } of pins) {
+            const reached = steps.some(([dx, dz]) => routeTo(start, { zone, x: x + dx, z: z + dz }, none));
+            expect(reached || Boolean(routeTo(start, { zone, x, z }, none))).toBe(true);
+        }
+    });
+
+    test("borders open at more than one place between neighbors that share a long edge", () => {
+        const crossings = new Map<string, number>();
+        regions.forEach((region, zone) => {
+            for (let z = 0; z < region.size; z++) for (let x = 0; x < region.size; x++) {
+                for (const [dx, dz] of steps) {
+                    const to = neighborTile({ zone, x, z }, dx, dz);
+                    if (!to || to.zone <= zone || !valleyStep({ zone, x, z }, dx, dz, open)) continue;
+                    const key = `${zone}-${to.zone}`;
+                    crossings.set(key, (crossings.get(key) ?? 0) + 1);
+                }
+            }
+        });
+        expect(crossings.get(`${Zone.Farm}-${Zone.Willowbank}`)).toBeGreaterThan(3);
+        expect(crossings.get(`${Zone.Farm}-${Zone.HighlandPines}`)).toBeGreaterThan(3);
+        expect(crossings.get(`${Zone.CloverHollow}-${Zone.Coast}`)).toBeGreaterThan(3);
+        expect(connectedDistricts(Zone.Coast)).toContain(Zone.CloverHollow);
     });
 });
