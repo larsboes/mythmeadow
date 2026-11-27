@@ -1,4 +1,5 @@
 import { cloudApi } from "./cloud-api";
+import { acceptedEncoding, createCompressionCache } from "./compression";
 import { Database } from "bun:sqlite";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -46,7 +47,7 @@ if (!("output" in bundle)) throw new Error("Expected one browser build.");
 const files = new Map(
     bundle.output.map((file) => [`/${file.fileName}`, file]),
 );
-const gzipAssets = new Map<string, Uint8Array<ArrayBuffer>>();
+const compressed = createCompressionCache();
 const key = process.env.FABLEFURROW_GEMINI_API_KEY;
 const model = process.env.FABLEFURROW_GEMINI_MODEL;
 const storyGame = key && model ? withIonaDialogue(geminiIonaWriter(key, model)) : farm;
@@ -78,17 +79,10 @@ const server = serveRooms(game, {
         });
         if (!type.startsWith("image/")) {
             headers.set("Vary", "Accept-Encoding");
-            if (request.headers.get("Accept-Encoding")?.split(",").some((encoding) => {
-                const [name, weight] = encoding.trim().split(";");
-                return name === "gzip" && (weight === undefined || Number(weight.trim().slice(2)) > 0);
-            })) {
-                let compressed = gzipAssets.get(path);
-                if (!compressed) {
-                    compressed = Bun.gzipSync(typeof contents === "string" ? contents : new Uint8Array(contents));
-                    gzipAssets.set(path, compressed);
-                }
-                headers.set("Content-Encoding", "gzip");
-                return new Response(compressed, { headers });
+            const encoding = acceptedEncoding(request.headers.get("Accept-Encoding"));
+            if (encoding) {
+                headers.set("Content-Encoding", encoding);
+                return new Response(compressed(path, encoding, typeof contents === "string" ? contents : new Uint8Array(contents)), { headers });
             }
         }
         return new Response(typeof contents === "string" ? contents : new Uint8Array(contents), { headers });
