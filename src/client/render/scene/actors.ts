@@ -9,7 +9,7 @@ import { willowHouseAtNight } from "./willow-buildings";
 import { drawCreature, wildSprite } from "../creature-view";
 import { rillkinBank } from "./farm-details";
 import { villagerActor } from "./npc-actor";
-import { ellipse, shape, tileCenter, type DistrictDraw, type SceneState } from "./projection";
+import { ellipse, tileCenter, type DistrictDraw, type SceneState } from "./projection";
 import { paintCrop, paintDecorItem, paintForageSpot, paintGardenPlot } from "./props";
 import { paintTownBuilding } from "./terrain";
 

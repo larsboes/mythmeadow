@@ -2,10 +2,7 @@ import { districtArena } from "../../../domain/district-arenas";
 import { characters, wardrobe } from "../../../domain/characters";
 import { Ferry, ferryCrossings, ferrySites } from "../../../domain/ferry-quest";
 import {
-    COTTAGE, FARM_SIZE, FORAGE_SPOTS, GARDEN_PLOTS, isFarmBridge, isMistwoodPath,
-    isMistwoodWater, isPath, isReachBridge, isReachPath, isReachWater, isTrailBridge,
-    isTrailPath, isTrailWater, isWater, MISTWOOD_SIZE, MISTWOOD_TREES, REACH_SIZE,
-    REACH_TREES, SEEDS, TOWN_BUILDINGS, TRAIL_SIZE, TRAIL_TREES, TREES, Zone,
+    COTTAGE, FORAGE_SPOTS, GARDEN_PLOTS, regions, SEEDS, TOWN_BUILDINGS, Zone,
 } from "../../../domain/map";
 import { species } from "../../../domain/progression";
 import { districts } from "../../../domain/valley-map";
@@ -25,10 +22,8 @@ const AFFINITY_COLORS: Record<string, string> = {
 
 export function paintRetroWorld(state: SceneState, now: number) {
     const { context, zone } = state;
-    const size = zone === Zone.Farm ? FARM_SIZE
-        : zone === Zone.Willowbank ? TRAIL_SIZE
-        : zone === Zone.LanternReach ? REACH_SIZE
-        : MISTWOOD_SIZE;
+    const region = regions[zone]!;
+    const { size } = region;
     const tilePx = RETRO_TILE;
     const [worldX, worldZ] = districts[zone]!.origin;
     const ox = worldX * tilePx;
@@ -37,14 +32,8 @@ export function paintRetroWorld(state: SceneState, now: number) {
     for (let z = 0; z < size; z++) {
         for (let x = 0; x < size; x++) {
             const px = ox + x * tilePx, py = oy + z * tilePx;
-            const water = zone === Zone.Farm ? (isWater(x, z) && !isFarmBridge(x, z))
-                : zone === Zone.Willowbank ? (isTrailWater(x, z) && !(isTrailBridge(x, z) && x >= 7))
-                : zone === Zone.LanternReach ? (isReachWater(x, z) && !isReachBridge(x, z))
-                : isMistwoodWater(x, z);
-            const path = zone === Zone.Farm ? isPath(x, z)
-                : zone === Zone.Willowbank ? isTrailPath(x, z)
-                : zone === Zone.LanternReach ? isReachPath(x, z)
-                : isMistwoodPath(x, z);
+            const water = region.isWater(x, z);
+            const path = region.isPath(x, z);
             context.fillStyle = water ? ((x + z + Math.floor(now / 500)) % 2 ? "#468996" : "#5197a4")
                 : zone === Zone.Willowbank && isWillowCourt(x, z) ? ((x + z) % 2 ? "#baac8f" : "#baad92")
                 : path ? "#c9b382"
@@ -119,7 +108,7 @@ export function paintRetroWorld(state: SceneState, now: number) {
         context.fillRect(cx + 10, cy + 4, 2, 2);
     }
 
-    for (const [x, z] of zone === Zone.Farm ? TREES : zone === Zone.Willowbank ? TRAIL_TREES : zone === Zone.LanternReach ? REACH_TREES : MISTWOOD_TREES) {
+    for (const [x, z] of region.trees) {
         const tx = ox + Math.floor(x) * tilePx;
         const ty = oy + Math.floor(z) * tilePx;
         context.fillStyle = "#5c422c";

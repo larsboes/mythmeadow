@@ -4,7 +4,7 @@ import { Time } from "@dylanebert/shallot/ecs";
 import { local } from "@dylanebert/shallot/multiplayer";
 import { characters, defaultWardrobe, collectionClothes, collectionHair, styleCollections } from "../../domain/characters";
 import { farm, FarmSession } from "../../server/room/farm";
-import { FARM_GATE, styleShops, WILLOW_EXIT, Zone } from "../../domain/map";
+import { FARM_GATE, styleShops, Zone } from "../../domain/map";
 import { routeTo, type ValleyPosition } from "../../domain/valley-map";
 import { applyTraining, catchOdds, companionName, levelFor, Result, species, TrainingAction as A, trainingDefaults, typeMultiplier, xpFor } from "../../domain/progression";
 

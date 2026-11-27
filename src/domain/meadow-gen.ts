@@ -15,6 +15,10 @@ export type MeadowConfig = {
     isPath: (x: number, z: number) => boolean;
     isWater: (x: number, z: number) => boolean;
     isBlocked?: (x: number, z: number) => boolean;
+    /** Ground that may hold scenery. Defaults to every tile that is not path, water, or blocked. */
+    isOpen?: (x: number, z: number) => boolean;
+    /** Whether a walker may step between two adjacent passable tiles, e.g. the terrace climbing rule. */
+    canStep?: (fromX: number, fromZ: number, toX: number, toZ: number) => boolean;
     reserved: readonly Tile[];
     treeTarget: number;
     bushTarget?: number;
@@ -53,6 +57,7 @@ function allTargetsReachable(
     arrival: Tile,
     targets: readonly Tile[],
     passable: (x: number, z: number) => boolean,
+    canStep: (fromX: number, fromZ: number, toX: number, toZ: number) => boolean,
 ) {
     const visited = new Uint8Array(size * size);
     const queue: number[] = [arrival[0] + arrival[1] * size];
@@ -66,7 +71,7 @@ function allTargetsReachable(
             const nx = x + dx, nz = z + dz;
             if (nx < 0 || nz < 0 || nx >= size || nz >= size) continue;
             const next = nx + nz * size;
-            if (visited[next] || !passable(nx, nz)) continue;
+            if (visited[next] || !passable(nx, nz) || !canStep(x, z, nx, nz)) continue;
             visited[next] = 1;
             queue.push(next);
         }
@@ -86,7 +91,7 @@ export function generateMeadowFoliage(config: MeadowConfig): {
     solidFeatures: readonly Tile[];
 } {
     const {
-        seed, size, arrival, targets, isPath, isWater, isBlocked,
+        seed, size, arrival, targets, isPath, isWater, isBlocked, isOpen, canStep = () => true,
         reserved, treeTarget, bushTarget = 0, featureTarget = 10, hillTarget = 4, minTreeSpacing = 2.45,
     } = config;
     const rng = { value: seed >>> 0 };
@@ -100,6 +105,7 @@ export function generateMeadowFoliage(config: MeadowConfig): {
         for (let x = 0; x < size; x++) {
             const key = x + z * size;
             if (protectedTiles.has(key) || isPath(x, z) || isWater(x, z) || isBlocked?.(x, z)) continue;
+            if (isOpen && !isOpen(x, z)) continue;
             // Keep a 1-tile breathing room around paths and signs so canopies/hills don't clip labels.
             const nearPath = [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dz]) => isPath(x + dx, z + dz));
             if (nearPath) continue;
@@ -128,7 +134,7 @@ export function generateMeadowFoliage(config: MeadowConfig): {
             if (features.some(({ tile: [fx, fz] }) => Math.hypot(fx - x, fz - z) < 3.6)) continue;
             const key = x + z * size;
             occupied.add(key);
-            if (!allTargetsReachable(size, arrival, targets, passable)) {
+            if (!allTargetsReachable(size, arrival, targets, passable, canStep)) {
                 occupied.delete(key);
                 continue;
             }
@@ -155,7 +161,7 @@ export function generateMeadowFoliage(config: MeadowConfig): {
         if (trees.some(([tx, tz]) => Math.hypot(tx - px, tz - pz) < minTreeSpacing)) continue;
         if (solidFeatures.some(([hx, hz]) => Math.hypot(hx + .5 - px, hz + .5 - pz) < 1.8)) continue;
         occupied.add(key);
-        if (!allTargetsReachable(size, arrival, targets, passable)) {
+        if (!allTargetsReachable(size, arrival, targets, passable, canStep)) {
             occupied.delete(key);
             continue;
         }
@@ -174,7 +180,7 @@ export function generateMeadowFoliage(config: MeadowConfig): {
             if (trees.some(([tx, tz]) => Math.hypot(tx - px, tz - pz) < 1.6)) continue;
             if (bushes.some(([bx, bz]) => Math.hypot(bx - px, bz - pz) < 1.8)) continue;
             occupied.add(key);
-            if (!allTargetsReachable(size, arrival, targets, passable)) {
+            if (!allTargetsReachable(size, arrival, targets, passable, canStep)) {
                 occupied.delete(key);
                 continue;
             }
@@ -197,7 +203,7 @@ export function generateMeadowFoliage(config: MeadowConfig): {
             const solid = kind === "pond" || kind === "boulder" || kind === "log" || kind === "stump";
             if (solid) {
                 occupied.add(key);
-                if (!allTargetsReachable(size, arrival, targets, passable)) {
+                if (!allTargetsReachable(size, arrival, targets, passable, canStep)) {
                     occupied.delete(key);
                     continue;
                 }

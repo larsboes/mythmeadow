@@ -1,13 +1,10 @@
 import { describe, expect, it } from "bun:test";
 import {
-    BUSHES, COTTAGE, FARM_GATE, FARM_SIZE, isFarmBridge, isMistwoodPath, isMistwoodWalkable, isMistwoodWater,
-    isPath, isReachBridge, isReachPath, isReachWalkable, isReachWater, isTrailBridge, isTrailPath,
-    isTrailWalkable, isTrailWater, isWalkable, isWater, meadowFeatures, MISTWOOD_ENTRY, MISTWOOD_TREES,
-    natureNear, REACH_ENTRY, REACH_EXIT, REACH_TREES, SPAWN_TILES, suncrestRidge, TRAIL_GATE,
-    TRAIL_TREES, TREES, WILLOW_EXIT, Zone,
+    COTTAGE, FARM_GATE, FARM_SIZE, homeFarm, meadowFeatures, natureNear, REACH_ENTRY, REACH_EXIT,
+    regions, SPAWN_TILES, suncrestRidge, TRAIL_GATE, WILLOW_EXIT, Zone,
 } from "../../domain/map";
 import { generateMeadowFoliage } from "../../domain/meadow-gen";
-import { districts, routeTo } from "../../domain/valley-map";
+import { routeTo } from "../../domain/valley-map";
 
 const access = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false };
 
@@ -17,8 +14,8 @@ describe("procedural meadow and glade generator", () => {
             size: FARM_SIZE,
             arrival: SPAWN_TILES[0],
             targets: [FARM_GATE],
-            isPath: (x: number, z: number) => isPath(x, z) || isFarmBridge(x, z),
-            isWater: (x: number, z: number) => isWater(x, z) && !isFarmBridge(x, z),
+            isPath: homeFarm.isPath,
+            isWater: homeFarm.isWater,
             reserved: [SPAWN_TILES[0], FARM_GATE],
             treeTarget: 20,
             bushTarget: 8,
@@ -31,17 +28,17 @@ describe("procedural meadow and glade generator", () => {
     });
 
     it("keeps all generated trees and bushes off paths, water, and cottage clearance", () => {
-        for (const [x, z] of [...TREES, ...BUSHES]) {
+        for (const [x, z] of [...homeFarm.trees, ...homeFarm.bushes]) {
             const tx = Math.floor(x), tz = Math.floor(z);
-            expect(isPath(tx, tz)).toBe(false);
-            expect(isWater(tx, tz)).toBe(false);
+            expect(homeFarm.isPath(tx, tz)).toBe(false);
+            expect(homeFarm.terrain.is(tx, tz, "water")).toBe(false);
             const nearCottage = tx < COTTAGE.x + COTTAGE.width + 1 && tx + 1 > COTTAGE.x - 1 &&
                 tz < COTTAGE.z + COTTAGE.depth + 1 && tz + 1 > COTTAGE.z - 1;
             expect(nearCottage).toBe(false);
         }
-        expect(TREES.length).toBeGreaterThanOrEqual(20);
-        expect(BUSHES.length).toBeGreaterThanOrEqual(10);
-        expect(isWalkable(SPAWN_TILES[0][0], SPAWN_TILES[0][1])).toBe(true);
+        expect(homeFarm.trees.length).toBeGreaterThanOrEqual(20);
+        expect(homeFarm.bushes.length).toBeGreaterThanOrEqual(10);
+        expect(homeFarm.isWalkable(SPAWN_TILES[0][0], SPAWN_TILES[0][1])).toBe(true);
     });
 
     it("guarantees walkable routes across all generated valley districts", () => {
@@ -51,22 +48,12 @@ describe("procedural meadow and glade generator", () => {
             { zone: Zone.Willowbank, x: WILLOW_EXIT[0], z: WILLOW_EXIT[1] }, access)).toBeDefined();
         expect(routeTo({ zone: Zone.LanternReach, x: REACH_ENTRY[0], z: REACH_ENTRY[1] },
             { zone: Zone.LanternReach, x: REACH_EXIT[0], z: REACH_EXIT[1] }, access)).toBeDefined();
-        expect(isTrailWalkable(TRAIL_GATE[0], TRAIL_GATE[1])).toBe(true);
-        expect(isReachWalkable(REACH_ENTRY[0], REACH_ENTRY[1])).toBe(true);
-        expect(isMistwoodWalkable(MISTWOOD_ENTRY[0], MISTWOOD_ENTRY[1])).toBe(true);
-        for (const [x, z] of TRAIL_TREES) {
-            expect(isTrailPath(Math.floor(x), Math.floor(z)) || isTrailBridge(Math.floor(x), Math.floor(z))).toBe(false);
-            expect(isTrailWater(Math.floor(x), Math.floor(z))).toBe(false);
+        for (const region of regions) {
+            expect(region.isWalkable(...region.arrival)).toBe(true);
+            for (const [x, z] of region.trees) {
+                expect(region.terrain.is(Math.floor(x), Math.floor(z), "open")).toBe(true);
+            }
         }
-        for (const [x, z] of REACH_TREES) {
-            expect(isReachPath(Math.floor(x), Math.floor(z)) || isReachBridge(Math.floor(x), Math.floor(z))).toBe(false);
-            expect(isReachWater(Math.floor(x), Math.floor(z))).toBe(false);
-        }
-        for (const [x, z] of MISTWOOD_TREES) {
-            expect(isMistwoodPath(Math.floor(x), Math.floor(z))).toBe(false);
-            expect(isMistwoodWater(Math.floor(x), Math.floor(z))).toBe(false);
-        }
-        expect(districts.length).toBe(11);
         const start = { zone: Zone.Farm, x: SPAWN_TILES[0][0], z: SPAWN_TILES[0][1] };
         expect(routeTo(start, { zone: Zone.OrchardUplands, x: 19, z: 6 }, access)).toBeDefined();
         expect(routeTo(start, { zone: Zone.CloverHollow, x: 6, z: 18 }, access)).toBeDefined();
@@ -84,7 +71,7 @@ describe("procedural meadow and glade generator", () => {
         for (const hill of hills) expect(suncrestRidge.isWalkable(hill.tile[0], hill.tile[1])).toBe(false);
         // Verify waterfalls and nature interactions (trees, wood, seeds) are present.
         expect(meadowFeatures(Zone.LanternReach).some((f) => f.kind === "waterfall")).toBe(true);
-        const [tx, tz] = TREES[0]!;
+        const [tx, tz] = homeFarm.trees[0]!;
         expect(natureNear(Zone.Farm, Math.floor(tx) + 1, Math.floor(tz))).toBeDefined();
     });
 });

@@ -1,6 +1,9 @@
 import { expect, test } from "bun:test";
 import { farmFedBanks, scatterFarmEdges } from "../../client/render/scene/farm-scatter";
-import { COTTAGE, GARDEN_PLOTS, isPath, isWalkable, isWater } from "../../domain/map";
+import { COTTAGE, GARDEN_PLOTS, homeFarm } from "../../domain/map";
+
+const { isPath, isWalkable } = homeFarm;
+const isWater = (x: number, z: number) => homeFarm.terrain.is(x, z, "water");
 import { Channel, FARM_CHANNEL, REED_BANK, Stage } from "../../domain/story";
 
 test("farm scatter is seed-stable and follows the authored path, creek, and walls", () => {

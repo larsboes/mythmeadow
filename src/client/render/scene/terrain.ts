@@ -1,4 +1,4 @@
-import { BUSHES, CROP_TILE, meadowFeatures, TOWN_BUILDINGS, TREES, Zone } from "../../../domain/map";
+import { CROP_TILE, homeFarm, meadowFeatures, TOWN_BUILDINGS, Zone } from "../../../domain/map";
 import { type TerrainLayer } from "./scenery";
 import { addArenaArt } from "./arena-art";
 import { addLanternPosts } from "./district-buildings";
@@ -26,12 +26,12 @@ const outerFarmCrowns = ["willow", "oak", "birch", "oak", "copper"] as const;
 const farmVerge = "#779364";
 
 function* addFarmPlanting(state: SceneState, ground: CanvasRenderingContext2D, layers: TerrainLayer[]) {
-    for (const [i, [x, z, size]] of TREES.entries()) {
+    for (const [i, [x, z, size]] of homeFarm.trees.entries()) {
         const crowns = x < 10 && z < 9 ? nearFarmCrowns : outerFarmCrowns;
         addPlant(state, ground, layers, [x, z], size, crowns[i % crowns.length]!, i);
         if (i % 4 === 3) yield;
     }
-    for (const [i, tile] of BUSHES.entries()) {
+    for (const [i, tile] of homeFarm.bushes.entries()) {
         const nearCottage = tile[0] < 10 && tile[1] < 9;
         addPlant(state, ground, layers, tile, nearCottage ? 19 + i % 3 * 2 : 16,
             nearCottage && i % 3 !== 1 ? "flowering" : "bramble", i);

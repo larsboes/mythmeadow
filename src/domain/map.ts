@@ -1,103 +1,25 @@
 import type { StyleShop } from "./characters";
-import { generateMeadowFoliage, type GladeFeature, type TreeSpec } from "./meadow-gen";
-import {
-    briarwoodVale, cloverHollow, frostpeakPass, highlandPines, orchardUplands,
-    OUTER_SIZE, suncrestRidge, whisperingFen,
-} from "./outer-regions";
-import { isWillowCourt, isWillowParcel, willowParcels } from "./willowbank";
-
-export const FARM_SIZE = 24;
+import type { GladeFeature } from "./meadow-gen";
+import { regions } from "./regions";
+import { willowParcels } from "./willowbank";
+import { Zone } from "./zone";
+import { CROP_TILE } from "./regions/home-farm";
 
 export type Tile = readonly [x: number, z: number];
 
-export const CROP_TILE = [6, 5] as const;
-export const SPAWN_TILES = [[3, 4], [4, 4], [3, 5], [2, 4]] as const;
-export const COTTAGE = { x: 2, z: 1.35, width: 1.7, depth: 1.6 };
-export const FARM_GATE = [3, FARM_SIZE - 1] as const;
-
-export function isFarmBridge(x: number, z: number) {
-    return x === 8 && z === 2;
-}
-
-export function isWater(x: number, z: number) {
-    return (x === 8 && z !== 2) || (x === 7 && z >= 6 && z <= 10);
-}
-
-export function isPath(x: number, z: number) {
-    return (x === 3 && z >= 4) || (z === 4 && x < 7) || (x === 3 && z > 4 && z <= 8) ||
-        (z === 2 && x >= 7) || (x === 10 && z <= 2);
-}
-
-function insideCottage(x: number, z: number, pad = 0) {
-    return x < COTTAGE.x + COTTAGE.width + pad && x + 1 > COTTAGE.x - pad &&
-        z < COTTAGE.z + COTTAGE.depth + pad && z + 1 > COTTAGE.z - pad;
-}
-
-const farmMeadow = generateMeadowFoliage({
-    seed: 0xfab1e01,
-    size: FARM_SIZE,
-    arrival: SPAWN_TILES[0],
-    targets: [FARM_GATE, [6, 6], [12, 9], [10, 5], [1, 4], [5, 7], [10, 4], [11, 9], [15, 4], [14, 15]],
-    isPath: (x, z) => isPath(x, z) || isFarmBridge(x, z),
-    isWater: (x, z) => isWater(x, z) && !isFarmBridge(x, z),
-    isBlocked: (x, z) => (x === CROP_TILE[0] && z === CROP_TILE[1]) || insideCottage(x, z, 1),
-    reserved: [
-        ...SPAWN_TILES, FARM_GATE, [FARM_GATE[0] - 1, FARM_GATE[1]], [9, 2], [12, 9],
-        [0, 4], [FARM_SIZE - 1, 2], [10, 0], [10, 1],
-        CROP_TILE, [4, 5], [5, 5], [4, 6], [5, 6], [6, 6], [10, 5],
-        [3, 3], [7, 3], [5, 2], [4, 7], [7, 4], [7, 5], [8, 2],
-        [1, 4], [5, 7], [10, 4], [11, 9], [15, 4], [14, 15],
-    ],
-    treeTarget: 32,
-    bushTarget: 16,
-    featureTarget: 10,
-    hillTarget: 4,
-});
-
-export const TREES: readonly TreeSpec[] = farmMeadow.trees;
-export const BUSHES: readonly Tile[] = farmMeadow.bushes;
-
-const blocked = new Set([...TREES, ...BUSHES, ...farmMeadow.solidFeatures].map(([x, z]) =>
-    Math.floor(x) + Math.floor(z) * FARM_SIZE,
-));
-
-export function isWalkable(x: number, z: number) {
-    return (
-        Number.isInteger(x) && Number.isInteger(z) &&
-        x >= 0 && z >= 0 && x < FARM_SIZE && z < FARM_SIZE &&
-        (!isWater(x, z) || isFarmBridge(x, z)) && !blocked.has(x + z * FARM_SIZE) &&
-        !(x === CROP_TILE[0] && z === CROP_TILE[1]) &&
-        !insideCottage(x, z)
-    );
-}
+export { Zone };
+export { regions };
+export { COTTAGE, CROP_TILE, FARM_GATE, FARM_SIZE, homeFarm, SPAWN_TILES } from "./regions/home-farm";
+export { TRAIL_CROSSING, TRAIL_GATE, WILLOW_EXIT, willowbank } from "./regions/willowbank";
+export { lanternReach, REACH_ENTRY, REACH_EXIT } from "./regions/lantern-reach";
+export { MISTWOOD_ENTRY, mistwood } from "./regions/mistwood";
+export {
+    briarwoodVale, cloverHollow, frostpeakPass, highlandPines, orchardUplands, suncrestRidge, whisperingFen,
+} from "./regions";
 
 export function isNearCrop(x: number, z: number) {
     return Math.abs(x - CROP_TILE[0]) + Math.abs(z - CROP_TILE[1]) === 1;
 }
-
-export const Zone = {
-    Farm: 0, Willowbank: 1, LanternReach: 2, Mistwood: 3,
-    OrchardUplands: 4, CloverHollow: 5, HighlandPines: 6,
-    SuncrestRidge: 7, WhisperingFen: 8, BriarwoodVale: 9, FrostpeakPass: 10,
-} as const;
-export const TRAIL_SIZE = 24;
-export const TRAIL_GATE = [6, 0] as const;
-export const TRAIL_CROSSING = [12, 6] as const;
-
-export function isTrailBridge(x: number, z: number) {
-    return z === 6 && x >= 6 && x <= 12;
-}
-
-export function isTrailWater(x: number, z: number) {
-    return x === 7 || (z >= 8 && x >= 8 && x <= 9);
-}
-
-export function isTrailPath(x: number, z: number) {
-    return x === 6 || (z === 4 && x >= 3 && x <= 6) ||
-        (z === 6 && x >= 7) || (x === 10 && z >= 6 && z <= 8) || (z === 11 && x <= 6);
-}
-
-export const WILLOW_EXIT = [6, TRAIL_SIZE - 1] as const;
 
 export const TRAIL_LANDMARKS = [
     {
@@ -122,147 +44,15 @@ export const styleShops = [
 ] as const satisfies readonly { kind: StyleShop; tile: Tile; name: string; keeper: string; sign: string;
     welcome: string; roof: string; awning: string }[];
 
-const trailMeadow = generateMeadowFoliage({
-    seed: 0x74a1102,
-    size: TRAIL_SIZE,
-    arrival: TRAIL_GATE,
-    targets: [
-        WILLOW_EXIT, TRAIL_CROSSING, [0, 11], willowParcels.tailor.door, willowParcels.salon.door,
-        [5, 3], [10, 8], [6, 10], [5, 2], [10, 9], [11, 14], [18, 6],
-        [2, 6], [9, 3], [15, 14],
-    ],
-    isPath: (x, z) => isTrailPath(x, z) || isTrailBridge(x, z),
-    isWater: (x, z) => isTrailWater(x, z) && !isTrailBridge(x, z),
-    isBlocked: (x, z) => isWillowParcel(x, z) || isWillowCourt(x, z),
-    reserved: [
-        TRAIL_GATE, WILLOW_EXIT, TRAIL_CROSSING, [0, 11], [5, 3], [10, 8], [6, 10],
-        [5, 2], [10, 9], [11, 14], [18, 6], [2, 6], [9, 3], [15, 14],
-        willowParcels.tailor.door, willowParcels.salon.door, willowParcels.bistro.door, willowParcels.atelier.door,
-    ],
-    treeTarget: 28,
-    featureTarget: 8,
-    hillTarget: 4,
-});
-
-export const TRAIL_TREES: readonly TreeSpec[] = trailMeadow.trees;
-
-const trailBlocked = new Set([...TRAIL_TREES, ...trailMeadow.solidFeatures].map(([x, z]) =>
-    Math.floor(x) + Math.floor(z) * TRAIL_SIZE,
-));
-
-export function isTrailWalkable(x: number, z: number) {
-    return x >= 0 && z >= 0 && x < TRAIL_SIZE && z < TRAIL_SIZE &&
-        (!isTrailWater(x, z) || isTrailBridge(x, z)) &&
-        !trailBlocked.has(x + z * TRAIL_SIZE) &&
-        !isWillowParcel(x, z);
-}
-
-export const REACH_SIZE = 26;
-export const REACH_ENTRY = [8, 0] as const;
-
-export const REACH_EXIT = [8, REACH_SIZE - 1] as const;
-
 export const REACH_LANDMARKS = [
     { tile: [4, 5] as Tile, name: "The lantern cairn", detail: "Hollow lanterns mark a route used by the valley's old night ferries." },
     { tile: [13, 11] as Tile, name: "The shuttered shrine", detail: "A carved creek map continues beyond the shrine. One channel ends at the farm." },
 ] as const;
 
-export function isReachBridge(x: number, z: number) {
-    return z === 10 && x >= 10 && x <= 13;
-}
-
-export function isReachWater(x: number, z: number) {
-    return (x === 11 && z >= 6) || (x >= 4 && x <= 6 && z >= 8 && z <= 10);
-}
-
-export function isReachPath(x: number, z: number) {
-    return x === 8 || z === 17 && x >= 8 && x <= 17 || x === 17 && z >= 10 && z <= 17 || z === 5 && x >= 4 && x <= 8 || z === 10 && x >= 8 && x <= 14;
-}
-
-const reachMeadow = generateMeadowFoliage({
-    seed: 0x3ea6c03,
-    size: REACH_SIZE,
-    arrival: REACH_ENTRY,
-    targets: [
-        REACH_EXIT, [4, 5], [13, 11], [17, 17], [6, 3], [14, 11], [14, 15], [10, 14],
-        [3, 7], [14, 12], [17, 16], [9, 17],
-    ],
-    isPath: (x, z) => isReachPath(x, z) || isReachBridge(x, z),
-    isWater: (x, z) => isReachWater(x, z) && !isReachBridge(x, z),
-    reserved: [
-        REACH_ENTRY, REACH_EXIT, [4, 5], [13, 11], [17, 17], [6, 3], [14, 11],
-        [14, 15], [10, 14], [3, 7], [14, 12], [17, 16], [9, 17],
-    ],
-    treeTarget: 30,
-    featureTarget: 8,
-    hillTarget: 4,
-});
-
-export const REACH_TREES: readonly TreeSpec[] = reachMeadow.trees;
-
-const reachBlocked = new Set([...REACH_TREES, ...reachMeadow.solidFeatures].map(([x, z]) =>
-    Math.floor(x) + Math.floor(z) * REACH_SIZE,
-));
-
-export function isReachWalkable(x: number, z: number) {
-    return x >= 0 && z >= 0 && x < REACH_SIZE && z < REACH_SIZE &&
-        (!isReachWater(x, z) || isReachBridge(x, z)) && !reachBlocked.has(x + z * REACH_SIZE);
-}
-
-export const MISTWOOD_SIZE = 28;
-export const MISTWOOD_ENTRY = [7, 0] as const;
-
 export const MISTWOOD_LANDMARKS = [
     { tile: [4, 7] as Tile, name: "The mossy sundial", detail: "A brass dial marks the market hours for travelers from the southern ridge." },
     { tile: [10, 9] as Tile, name: "Mistwood market well", detail: "Coins and wishes glint in the spring below the lantern stalls." },
 ] as const;
-
-export function isMistwoodWater(x: number, z: number) {
-    return (x === 2 && z >= 4 && z <= 7) || (x === 12 && z >= 5 && z <= 8);
-}
-
-export function isMistwoodPath(x: number, z: number) {
-    return (x === 7 && z <= 16) || (z === 7 && x >= 4 && x <= 10) ||
-        (z === 16 && x >= 7 && x <= 17) || (x === 17 && z >= 12 && z <= 16);
-}
-
-const mistwoodMeadow = generateMeadowFoliage({
-    seed: 0x5157004,
-    size: MISTWOOD_SIZE,
-    arrival: MISTWOOD_ENTRY,
-    targets: [
-        [4, 7], [10, 9], [17, 13], [14, 12], [9, 4], [12, 12], [4, 4], [11, 10],
-        [2, 10], [2, 4], [5, 4], [10, 6], [17, 16],
-    ],
-    isPath: isMistwoodPath,
-    isWater: isMistwoodWater,
-    reserved: [
-        MISTWOOD_ENTRY, [4, 7], [10, 9], [17, 13], [14, 12], [9, 4], [12, 12],
-        [4, 4], [11, 10], [2, 10], [2, 4], [5, 4], [10, 6], [17, 16],
-    ],
-    treeTarget: 30,
-    featureTarget: 10,
-    hillTarget: 5,
-});
-
-export const MISTWOOD_TREES: readonly TreeSpec[] = mistwoodMeadow.trees;
-
-const mistwoodBlocked = new Set([...MISTWOOD_TREES, ...mistwoodMeadow.solidFeatures].map(([x, z]) =>
-    Math.floor(x) + Math.floor(z) * MISTWOOD_SIZE,
-));
-
-export function isMistwoodWalkable(x: number, z: number) {
-    return x >= 0 && z >= 0 && x < MISTWOOD_SIZE && z < MISTWOOD_SIZE &&
-        !isMistwoodWater(x, z) && !mistwoodBlocked.has(x + z * MISTWOOD_SIZE);
-}
-
-export const UPLAND_SIZE = OUTER_SIZE;
-export const UPLAND_ENTRY = orchardUplands.entry;
-export const CLOVER_SIZE = OUTER_SIZE;
-export const CLOVER_ENTRY = cloverHollow.entry;
-export const HIGHLAND_SIZE = OUTER_SIZE;
-export const HIGHLAND_ENTRY = highlandPines.entry;
-export { briarwoodVale, cloverHollow, frostpeakPass, highlandPines, orchardUplands, OUTER_SIZE, suncrestRidge, whisperingFen };
 
 const waterfalls: Partial<Record<number, Tile>> = {
     [Zone.LanternReach]: [11, 6],
@@ -272,24 +62,14 @@ const waterfalls: Partial<Record<number, Tile>> = {
     [Zone.FrostpeakPass]: [15, 11],
 };
 
-const districtFeatures: readonly (readonly GladeFeature[])[] = [
-    farmMeadow.features, trailMeadow.features, reachMeadow.features, mistwoodMeadow.features,
-    orchardUplands.features, cloverHollow.features, highlandPines.features,
-    suncrestRidge.features, whisperingFen.features, briarwoodVale.features, frostpeakPass.features,
-].map((list, zone) => {
+const districtFeatures: readonly (readonly GladeFeature[])[] = regions.map(({ features }, zone) => {
     const fall = waterfalls[zone];
-    return fall ? [...list, { kind: "waterfall", tile: fall, variant: 0 }] : list;
+    return fall ? [...features, { kind: "waterfall", tile: fall, variant: 0 }] : features;
 });
 
 export function meadowFeatures(zone: number): readonly GladeFeature[] {
     return districtFeatures[zone] ?? [];
 }
-
-const zoneTrees: readonly (readonly TreeSpec[])[] = [
-    TREES, TRAIL_TREES, REACH_TREES, MISTWOOD_TREES,
-    orchardUplands.trees, cloverHollow.trees, highlandPines.trees,
-    suncrestRidge.trees, whisperingFen.trees, briarwoodVale.trees, frostpeakPass.trees,
-];
 
 export type NatureKind = "tree" | "wood" | "seeds";
 
@@ -298,9 +78,9 @@ export function natureNear(zone: number, x: number, z: number): NatureKind | und
     const adjacent = (tx: number, tz: number) => Math.abs(x - Math.floor(tx)) + Math.abs(z - Math.floor(tz)) <= 1;
     const features = meadowFeatures(zone);
     if (features.some((f) => (f.kind === "log" || f.kind === "stump") && adjacent(...f.tile))) return "wood";
-    if ((zone === Zone.Farm && BUSHES.some(([bx, bz]) => adjacent(bx, bz))) ||
+    if ((regions[zone]!.bushes.some(([bx, bz]) => adjacent(bx, bz))) ||
         features.some((f) => (f.kind === "fern" || f.kind === "wildflowers") && adjacent(...f.tile))) return "seeds";
-    if ((zoneTrees[zone] ?? []).some(([tx, tz]) => adjacent(tx, tz))) return "tree";
+    if ((regions[zone]?.trees ?? []).some(([tx, tz]) => adjacent(tx, tz))) return "tree";
     return undefined;
 }
 
@@ -429,18 +209,10 @@ export function forageNear(zone: number, x: number, z: number, collected: number
 }
 
 export function isNearWater(zone: number, x: number, z: number) {
-    const check = zone === Zone.Farm ? isWater
-        : zone === Zone.Willowbank ? isTrailWater
-        : zone === Zone.LanternReach ? isReachWater
-        : zone === Zone.Mistwood ? isMistwoodWater
-        : zone === Zone.OrchardUplands ? orchardUplands.isWater
-        : zone === Zone.CloverHollow ? cloverHollow.isWater
-        : zone === Zone.HighlandPines ? highlandPines.isWater
-        : zone === Zone.SuncrestRidge ? suncrestRidge.isWater
-        : zone === Zone.WhisperingFen ? whisperingFen.isWater
-        : zone === Zone.BriarwoodVale ? briarwoodVale.isWater
-        : frostpeakPass.isWater;
+    const region = regions[zone];
+    if (!region) return false;
     const pondAt = (px: number, pz: number) =>
         meadowFeatures(zone).some((f) => f.kind === "pond" && f.tile[0] === px && f.tile[1] === pz);
-    return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => check(x + dx!, z + dz!) || pondAt(x + dx!, z + dz!));
+    return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) =>
+        region.terrain.is(x + dx!, z + dz!, "water") || pondAt(x + dx!, z + dz!));
 }

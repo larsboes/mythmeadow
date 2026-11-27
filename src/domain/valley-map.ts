@@ -1,11 +1,8 @@
 import { Ferry, ferryCrossings } from "./ferry-quest";
 import {
-    briarwoodVale, cloverHollow, CLOVER_ENTRY, CLOVER_SIZE, FARM_GATE, FARM_SIZE,
-    frostpeakPass, highlandPines, HIGHLAND_ENTRY, HIGHLAND_SIZE, isMistwoodWalkable,
-    isReachWalkable, isTrailWalkable, isWalkable, MISTWOOD_ENTRY, MISTWOOD_SIZE,
-    orchardUplands, OUTER_SIZE, REACH_ENTRY, REACH_EXIT, REACH_SIZE, regionLandmarks,
-    SPAWN_TILES, styleShops, suncrestRidge, TRAIL_CROSSING, TRAIL_GATE, TRAIL_SIZE,
-    UPLAND_ENTRY, UPLAND_SIZE, whisperingFen, WILLOW_EXIT, Zone, type Tile,
+    briarwoodVale, cloverHollow, FARM_GATE, FARM_SIZE, frostpeakPass, highlandPines, MISTWOOD_ENTRY,
+    orchardUplands, REACH_ENTRY, REACH_EXIT, regionLandmarks, regions, styleShops, suncrestRidge,
+    TRAIL_CROSSING, TRAIL_GATE, whisperingFen, WILLOW_EXIT, Zone, type Tile,
 } from "./map";
 import { Market } from "./valley-events";
 import { CROSSING, Form, IONA, OFFERING_STONE, SLUICE, Stage, type StoryState } from "./story";
@@ -19,30 +16,8 @@ export function valleyAccess(story: StoryState, market = 0, ferry = 0): ValleyAc
         ferryCreek: ferry === Ferry.Creek, ferryRidge: ferry === Ferry.Ridge };
 }
 
-export const districts = [
-    { name: "Home Farm", size: FARM_SIZE, origin: [0, 0], arrival: SPAWN_TILES[0] },
-    { name: "Willowbank", size: TRAIL_SIZE, origin: [FARM_GATE[0] - TRAIL_GATE[0], FARM_SIZE], arrival: TRAIL_GATE },
-    { name: "Lantern Reach", size: REACH_SIZE,
-        origin: [FARM_GATE[0] - TRAIL_GATE[0] + WILLOW_EXIT[0] - REACH_ENTRY[0], FARM_SIZE + TRAIL_SIZE],
-        arrival: REACH_ENTRY },
-    { name: "Mistwood", size: MISTWOOD_SIZE,
-        origin: [FARM_GATE[0] - TRAIL_GATE[0] + WILLOW_EXIT[0] - REACH_ENTRY[0] + REACH_EXIT[0] - MISTWOOD_ENTRY[0],
-            FARM_SIZE + TRAIL_SIZE + REACH_SIZE], arrival: MISTWOOD_ENTRY },
-    { name: "Orchard Uplands", size: UPLAND_SIZE,
-        origin: [FARM_SIZE, 2 - UPLAND_ENTRY[1]], arrival: UPLAND_ENTRY },
-    { name: "Clover Hollow", size: CLOVER_SIZE,
-        origin: [-CLOVER_SIZE, 4 - CLOVER_ENTRY[1]], arrival: CLOVER_ENTRY },
-    { name: "Highland Pines", size: HIGHLAND_SIZE,
-        origin: [0, -HIGHLAND_SIZE], arrival: HIGHLAND_ENTRY },
-    { name: "Suncrest Ridge", size: OUTER_SIZE,
-        origin: [FARM_SIZE, -10 - OUTER_SIZE], arrival: suncrestRidge.entry },
-    { name: "Whispering Fen", size: OUTER_SIZE,
-        origin: [FARM_SIZE + OUTER_SIZE, -10], arrival: whisperingFen.entry },
-    { name: "Briarwood Vale", size: OUTER_SIZE,
-        origin: [-OUTER_SIZE, 16], arrival: briarwoodVale.entry },
-    { name: "Frostpeak Pass", size: OUTER_SIZE,
-        origin: [0, -HIGHLAND_SIZE - OUTER_SIZE], arrival: frostpeakPass.entry },
-] as const;
+/** Districts in zone order. Name, size, origin, and arrival come from the region definitions. */
+export const districts = regions;
 
 function site(zone: number, [x, z]: Tile): ValleyPosition {
     return { zone, x, z };
@@ -60,16 +35,16 @@ const links = [
     [site(Zone.Farm, ridgeFarm), site(Zone.Mistwood, ridgeMistwood), [1, 0], [1, 0], "ridge"],
     [site(Zone.LanternReach, ferryCrossings.creek.from), site(Zone.Mistwood, ferryCrossings.creek.to), [0, 1], [-1, 0], "ferryCreek"],
     [site(Zone.Willowbank, ferryCrossings.ridge.from), site(Zone.Mistwood, ferryCrossings.ridge.to), [-1, 0], [1, 0], "ferryRidge"],
-    [site(Zone.Farm, [FARM_SIZE - 1, 2]), site(Zone.OrchardUplands, UPLAND_ENTRY), [1, 0], [-1, 0]],
-    [site(Zone.Farm, [0, 4]), site(Zone.CloverHollow, CLOVER_ENTRY), [-1, 0], [1, 0]],
-    [site(Zone.Farm, [10, 0]), site(Zone.HighlandPines, HIGHLAND_ENTRY), [0, -1], [0, 1]],
+    [site(Zone.Farm, [FARM_SIZE - 1, 2]), site(Zone.OrchardUplands, orchardUplands.arrival), [1, 0], [-1, 0]],
+    [site(Zone.Farm, [0, 4]), site(Zone.CloverHollow, cloverHollow.arrival), [-1, 0], [1, 0]],
+    [site(Zone.Farm, [10, 0]), site(Zone.HighlandPines, highlandPines.arrival), [0, -1], [0, 1]],
     // Outer loops & far-border expeditions:
-    [site(Zone.OrchardUplands, [14, 0]), site(Zone.SuncrestRidge, suncrestRidge.entry), [0, -1], [0, 1]],
-    [site(Zone.OrchardUplands, [OUTER_SIZE - 1, 12]), site(Zone.WhisperingFen, whisperingFen.entry), [1, 0], [-1, 0]],
-    [site(Zone.HighlandPines, [HIGHLAND_SIZE - 1, 10]), site(Zone.SuncrestRidge, [0, 20]), [1, 0], [-1, 0]],
-    [site(Zone.CloverHollow, [14, CLOVER_SIZE - 1]), site(Zone.BriarwoodVale, briarwoodVale.entry), [0, 1], [0, -1]],
-    [site(Zone.BriarwoodVale, [OUTER_SIZE - 1, 19]), site(Zone.Willowbank, [0, 11]), [1, 0], [-1, 0]],
-    [site(Zone.HighlandPines, [10, 0]), site(Zone.FrostpeakPass, frostpeakPass.entry), [0, -1], [0, 1]],
+    [site(Zone.OrchardUplands, [14, 0]), site(Zone.SuncrestRidge, suncrestRidge.arrival), [0, -1], [0, 1]],
+    [site(Zone.OrchardUplands, [orchardUplands.size - 1, 12]), site(Zone.WhisperingFen, whisperingFen.arrival), [1, 0], [-1, 0]],
+    [site(Zone.HighlandPines, [highlandPines.size - 1, 10]), site(Zone.SuncrestRidge, [0, 20]), [1, 0], [-1, 0]],
+    [site(Zone.CloverHollow, [14, cloverHollow.size - 1]), site(Zone.BriarwoodVale, briarwoodVale.arrival), [0, 1], [0, -1]],
+    [site(Zone.BriarwoodVale, [briarwoodVale.size - 1, 19]), site(Zone.Willowbank, [0, 11]), [1, 0], [-1, 0]],
+    [site(Zone.HighlandPines, [10, 0]), site(Zone.FrostpeakPass, frostpeakPass.arrival), [0, -1], [0, 1]],
 ] as const;
 
 export function connectedDistricts(zone: number): number[] {
@@ -98,16 +73,14 @@ export function nearbyCrossingDistricts(from: ValleyPosition, access: ValleyAcce
     return nearby.sort((a, b) => a.distance - b.distance).map(({ district }) => district);
 }
 
+const farmProps: readonly Tile[] = [IONA, OFFERING_STONE, SLUICE];
+
 function walkable({ zone, x, z }: ValleyPosition, access: ValleyAccess) {
     if (zone === Zone.Farm) {
         if (access.reed && x === CROSSING[0] && z === CROSSING[1]) return true;
-        return isWalkable(x, z) && ![IONA, OFFERING_STONE, SLUICE].some(([tx, tz]) => x === tx && z === tz);
+        if (farmProps.some(([tx, tz]) => x === tx && z === tz)) return false;
     }
-    return [
-        isWalkable, isTrailWalkable, isReachWalkable, isMistwoodWalkable,
-        orchardUplands.isWalkable, cloverHollow.isWalkable, highlandPines.isWalkable,
-        suncrestRidge.isWalkable, whisperingFen.isWalkable, briarwoodVale.isWalkable, frostpeakPass.isWalkable,
-    ][zone]?.(x, z) ?? false;
+    return regions[zone]?.isWalkable(x, z) ?? false;
 }
 
 export function valleyStep(from: ValleyPosition, dx: number, dz: number, access: ValleyAccess): ValleyPosition | undefined {

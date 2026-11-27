@@ -1,4 +1,8 @@
-import { COTTAGE, GARDEN_PLOTS, isPath, isWalkable, isWater, type Tile } from "../../../domain/map";
+import { COTTAGE, GARDEN_PLOTS, homeFarm, type Tile } from "../../../domain/map";
+
+const { isPath, isWalkable } = homeFarm;
+/** Farm water for art includes the creek under the bridge. */
+const isWater = (x: number, z: number) => homeFarm.terrain.is(x, z, "water");
 import { Channel, FARM_CHANNEL, IONA, OFFERING_STONE, REED_BANK, SLUICE, Stage, TRACKS, type StoryState } from "../../../domain/story";
 
 const farmSeed = 0xfab1e;

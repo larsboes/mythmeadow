@@ -1,13 +1,7 @@
 import { Ferry, ferryCrossings } from "../../../domain/ferry-quest";
-import {
-    briarwoodVale, CLOVER_ENTRY, CLOVER_SIZE, CROP_TILE, FARM_GATE, FARM_SIZE, FORAGE_SPOTS,
-    frostpeakPass, GARDEN_PLOTS, HIGHLAND_ENTRY, HIGHLAND_SIZE, MISTWOOD_ENTRY, OUTER_SIZE,
-    REACH_ENTRY, REACH_EXIT, SEEDS, suncrestRidge, TRAIL_CROSSING, TRAIL_GATE, type Tile,
-    UPLAND_ENTRY, whisperingFen, WILLOW_EXIT, Zone,
-} from "../../../domain/map";
+import { CROP_TILE, FORAGE_SPOTS, GARDEN_PLOTS, SEEDS, Zone, type Tile } from "../../../domain/map";
 import { Channel, CROSSING, DRY_BED, Form, OFFERING_STONE, REED_BANK, SLUICE, Stage, TRACKS } from "../../../domain/story";
 import { Market, type ValleyTime } from "../../../domain/valley-events";
-import { ridgeFarm, ridgeMistwood } from "../../../domain/valley-map";
 import { nightStalls } from "../../../domain/willowbank";
 import { paintFarmPathLight, paintFedBank, paintSluiceLantern, farmLight } from "./farm-details";
 import { diamond, ellipse, HEIGHT, LIGHT_TRANSITION_MS, projectTile, projectWorld, tileCenter, WIDTH, type DistrictDraw, type MarkSink, type SceneState } from "./projection";
@@ -304,14 +298,7 @@ function ferrySignal(state: SceneState, tile: Tile, label: string) {
 }
 
 export function paintDistrictSigns(state: SceneState, emit: MarkSink, actors?: DistrictDraw[]) {
-    const { zone, ferry, market, story } = state;
-    const sign = (tile: Tile, label: string) => {
-        if (actors) {
-            actors.push({ depth: tile[0] + tile[1] + .65, tile, rasterSize: 96, paint: () => paintSign(state, tile, label) });
-        } else {
-            emit(tile, () => paintSign(state, tile, label), `sign:${label}`);
-        }
-    };
+    const { zone, ferry } = state;
     const signal = (tile: Tile, label: string) => {
         if (actors) {
             actors.push({ depth: tile[0] + tile[1] + .65, tile, rasterSize: 96, paint: () => ferrySignal(state, tile, label) });

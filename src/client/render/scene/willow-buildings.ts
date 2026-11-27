@@ -1,4 +1,4 @@
-import { styleShops, TOWN_BUILDINGS, type Tile } from "../../../domain/map";
+import { styleShops, TOWN_BUILDINGS } from "../../../domain/map";
 import { willowParcels, type WillowParcel } from "../../../domain/willowbank";
 import { farmArtRandom } from "./farm-scatter";
 import { ellipse, shape, SX, SY, type Point, type SceneState } from "./projection";

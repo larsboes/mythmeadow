@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { districtArena, nearbyArena } from "../../domain/district-arenas";
-import { isMistwoodPath, isMistwoodWalkable, isMistwoodWater, isReachPath, isReachWalkable, isReachWater, isTrailPath, isTrailWalkable, isTrailWater, Zone } from "../../domain/map";
+import { regions, Zone } from "../../domain/map";
 import { applyTraining, Result, rivalWillCharge, species, TrainingAction as A, trainingDefaults } from "../../domain/progression";
 import { districts, routeTo } from "../../domain/valley-map";
 
@@ -41,18 +41,10 @@ test("venue rules change bracing, the lunge schedule and tactics without replaci
 test("wild creatures spawn on walkable nature tiles, never directly on roads or water", () => {
     for (const creature of species) {
         const [x, z] = creature.tile;
-        if (creature.zone === Zone.Willowbank) {
-            expect(isTrailWalkable(x, z)).toBe(true);
-            expect(isTrailPath(x, z)).toBe(false);
-            expect(isTrailWater(x, z)).toBe(false);
-        } else if (creature.zone === Zone.LanternReach) {
-            expect(isReachWalkable(x, z)).toBe(true);
-            expect(isReachPath(x, z)).toBe(false);
-            expect(isReachWater(x, z)).toBe(false);
-        } else if (creature.zone === Zone.Mistwood) {
-            expect(isMistwoodWalkable(x, z)).toBe(true);
-            expect(isMistwoodPath(x, z)).toBe(false);
-            expect(isMistwoodWater(x, z)).toBe(false);
-        }
+        const region = regions[creature.zone];
+        if (!region) continue;
+        expect(region.isWalkable(x, z)).toBe(true);
+        expect(region.isPath(x, z)).toBe(false);
+        expect(region.terrain.is(x, z, "water")).toBe(false);
     }
 });

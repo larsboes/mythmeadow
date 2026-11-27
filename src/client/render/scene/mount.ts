@@ -1,7 +1,7 @@
 import { type Tile, Zone } from "../../../domain/map";
 import { distance, type StoryState } from "../../../domain/story";
 import type { ValleyTime, ValleyWeather } from "../../../domain/valley-events";
-import { connectedDistricts, districts, nearbyCrossingDistricts, valleyAccess, type ValleyPosition, worldTile } from "../../../domain/valley-map";
+import { connectedDistricts, nearbyCrossingDistricts, valleyAccess, type ValleyPosition, worldTile } from "../../../domain/valley-map";
 import type { PlayerPosition } from "../../../server/room/farm";
 import { creatureSprites } from "../creature-view";
 import { warmAvatarFacings } from "../avatar/avatar-sprites";
