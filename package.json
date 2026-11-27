@@ -19,9 +19,9 @@
     },
     "dependencies": {
         "@dylanebert/shallot": "github:larsboes/shallot#24f52e6f21dceb9f8e67245c402d72f9cbdbc8d2",
-        "@typegpu/kit": "0.1.0",
-        "typegpu": "0.12.11",
-        "vite": "8.3.8"
+        "@typegpu/kit": "0.1.1",
+        "typegpu": "0.12.12",
+        "vite": "8.4.0"
     },
     "devDependencies": {
         "@playwright/test": "1.65.1",
