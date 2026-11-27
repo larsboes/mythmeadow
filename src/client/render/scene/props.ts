@@ -5,7 +5,7 @@ import { Channel, CROSSING, DRY_BED, Form, OFFERING_STONE, REED_BANK, SLUICE, St
 import { Market, type ValleyTime } from "../../../domain/valley-events";
 import { nightStalls } from "../../../domain/willowbank";
 import { paintFarmPathLight, paintFedBank, paintSluiceLantern, farmLight } from "./farm-details";
-import { diamond, ellipse, HEIGHT, LIGHT_TRANSITION_MS, projectTile, projectWorld, tileCenter, WIDTH, type DistrictDraw, type MarkSink, type SceneState } from "./projection";
+import { diamond, ellipse, HEIGHT, LEVEL_HEIGHT, LIGHT_TRANSITION_MS, projectTile, projectWorld, tileCenter, WIDTH, type DistrictDraw, type MarkSink, type SceneState } from "./projection";
 
 const [cropX, cropY] = projectWorld(CROP_TILE[0] + 0.5, CROP_TILE[1] + 0.5);
 
@@ -248,6 +248,31 @@ export function paintDecorItem(state: SceneState, encoded: number, now: number) 
     }
 }
 
+/** Bright streaks sliding down each visible waterfall; the sheet itself is baked with the terrain. */
+function paintFallShimmer(state: SceneState, now: number, emit: MarkSink) {
+    for (const [index, { tile, toward: [dx, dz], drop }] of regions[state.zone]!.falls.entries()) {
+        if (dx <= 0 && dz <= 0) continue;
+        emit(tile, () => {
+            const [x, z] = tile;
+            const edge = dz ? [[x, z + 1], [x + 1, z + 1]] as const : [[x + 1, z], [x + 1, z + 1]] as const;
+            const height = drop * LEVEL_HEIGHT;
+            const { context } = state;
+            context.lineCap = "round";
+            for (let i = 0; i < 4; i++) {
+                const u = .2 + ((i * .23 + index * .37) % .6);
+                const [ax, ay] = projectTile(state, edge[0][0] + (edge[1][0] - edge[0][0]) * u, edge[0][1] + (edge[1][1] - edge[0][1]) * u);
+                const travel = ((now / 9 + i * height / 4) % height);
+                context.beginPath();
+                context.moveTo(ax, ay + travel);
+                context.lineTo(ax, ay + Math.min(height, travel + 6));
+                context.strokeStyle = "#ffffffb8";
+                context.lineWidth = 1.4;
+                context.stroke();
+            }
+        }, undefined, undefined, 64);
+    }
+}
+
 const stillWaterCache = new Map<number, readonly Tile[]>();
 
 /** A few sheltered fresh-water tiles for lilies and glints, never on open sea beside sand. */
@@ -295,6 +320,7 @@ export function paintDistrictLighting(state: SceneState, now: number, emit: Mark
             context.stroke();
         }, undefined, undefined, 32);
     });
+    if (!state.motion.matches && !state.reducedEffects) paintFallShimmer(state, now, emit);
     if (zone === Zone.Farm) paintFarmPathLight(state, emit);
     else if (state.timeMode === "dusk" || state.timeMode === "starlight") {
         const lights: readonly Tile[] = zone === Zone.Willowbank

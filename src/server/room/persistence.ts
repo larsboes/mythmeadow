@@ -33,7 +33,7 @@ function restoreCheckpoint(world: World, plot: number, seat: number, save: unkno
     const target = { zone, x, z };
     const { market, ferry } = world.get(plot, Trail)!;
     // Validate against the restored world, not client data or the new room's default gates.
-    if (!routeTo(home, target, valleyAccess(world.get(plot, Story)!, market, ferry))) return;
+    if (!routeTo(home, target, valleyAccess(world.get(plot, Story)!, market, ferry, world.get(seat, CreatureTraining)?.owned))) return;
     const avatar = world.storage(Avatar);
     avatar.zone.set(seat, zone);
     avatar.x.set(seat, x);

@@ -4,7 +4,7 @@ import { Market } from "../../domain/valley-events";
 import { nearMarket, routeTo, shopTile, valleyShopNear, valleyStep } from "../../domain/valley-map";
 import { courtApproach, gardenWalls, marketSquare, nightKeepers, nightStalls, willowParcels } from "../../domain/willowbank";
 
-const access = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false };
+const access = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false };
 const willow = ([x, z]: Tile) => ({ zone: Zone.Willowbank, x, z });
 
 test("Willowbank's road and crossing stay open and branch into a court from either approach", () => {

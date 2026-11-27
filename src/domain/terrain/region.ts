@@ -1,5 +1,6 @@
 import type { Tile } from "../map";
 import { generateMeadowFoliage, type GladeFeature, type TreeSpec } from "../meadow-gen";
+import { findFalls, isRocky, type Fall } from "./analysis";
 import { Ground } from "./ground";
 import { canClimb, parseTerrain, type TerrainGrid, type TerrainSource, type TerrainTile } from "./grid";
 
@@ -39,6 +40,8 @@ export type Region = {
     readonly trees: readonly TreeSpec[];
     readonly bushes: readonly Tile[];
     readonly features: readonly GladeFeature[];
+    /** Water pouring over terrace drops. */
+    readonly falls: readonly Fall[];
     /** Worn routes: paths, bridges, boardwalks, and stairs. */
     isPath: TileRule;
     /** Open water. Bridges stand over water but are not water for movement. */
@@ -71,6 +74,7 @@ export function defineRegion(config: RegionConfig): Region {
         isBlocked: (x, z) => blocked(x, z) || Boolean(config.keepClear?.(x, z)) || !terrain.is(x, z, "walk"),
         isOpen: (x, z) => terrain.is(x, z, "open"),
         canStep: (fx, fz, tx, tz) => canClimb(tile(fx, fz)!, tile(tx, tz)!),
+        isRocky: (x, z) => isRocky(terrain, x, z),
         reserved: config.reserved ?? [config.arrival, ...config.targets],
         treeTarget: config.scenery.trees,
         bushTarget: config.scenery.bushes,
@@ -90,6 +94,7 @@ export function defineRegion(config: RegionConfig): Region {
         trees: meadow.trees,
         bushes: meadow.bushes,
         features: meadow.features,
+        falls: findFalls(terrain),
         isPath,
         isWater,
         isBridge,

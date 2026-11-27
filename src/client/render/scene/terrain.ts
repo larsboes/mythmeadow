@@ -16,6 +16,7 @@ import { paintGladeFeatures } from "./glade-props";
 import { paintMeadowSeams } from "./landscape-verge";
 import { paintWorldEdge } from "./world-edge";
 import { addTerrainCover, routeLanterns } from "./terrain-cover";
+import { paintGroundCover } from "./ground-cover";
 
 type OutlyingTownBuilding = Exclude<(typeof TOWN_BUILDINGS)[number], { zone: typeof Zone.Willowbank }>;
 export const TOWN_BUILDING_ROOFS: Record<OutlyingTownBuilding["id"], { roof: string; dark: string }> = {
@@ -80,6 +81,7 @@ export function* paintTrailTerrain(state: SceneState, background: CanvasRenderin
     const theme = districtTheme(zone);
     paintWorldEdge(background, state, theme.waterColors, layers);
     yield* paintDistrictGround(background, state, theme);
+    yield* paintGroundCover(state, background, theme);
     yield* addDistrictPlanting(state, background, layers, theme);
     yield* addTerrainCover(state, background, layers, theme.crowns, theme.seed, theme.snowline);
 

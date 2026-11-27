@@ -48,7 +48,7 @@ The codebase is organized by layer under `src/`. Keep new modules in their match
 ```text
 fablefurrow/
 ├── AGENTS.md
-├── TODO.md                       # Open work & remaining milestones
+├── TODO.md                       # Roadmap: Now / Next / Later and the tracking rules
 ├── index.html                    # Lean shell HTML; styles & templates in src/client/
 ├── package.json
 ├── tsconfig.json
@@ -106,6 +106,8 @@ fablefurrow/
 ---
 
 ## 4. Rules for Adding & Refactoring Code
+
+- **Track Work in `TODO.md`**: One line per item. Open a GitHub issue (Feature template) only for work that spans several sessions or waits on an owner decision, and keep five or fewer open. Remove the line when the work ships and record it in `docs/`.
 
 - **Incremental, Green-Build Changes**: Run `bun run check` after every slice.
 - **No Inline `style.cssText` in TS**: Use CSS classes in `src/client/styles/` and unified `src/client/ui/` builders.

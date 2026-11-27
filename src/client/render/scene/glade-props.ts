@@ -100,37 +100,7 @@ function paintStump(ctx: CanvasRenderingContext2D, x: number, y: number, variant
     ellipse(ctx, x + 5, y - 3, 2.6, 1.5, "#e6c889");
 }
 
-function paintWaterfall(ctx: CanvasRenderingContext2D, x: number, y: number) {
-    ellipse(ctx, x, y + 4, 24, 10, "#2c464855");
-    // Rocky cliff behind the cascade
-    shape(ctx, [
-        [x - 22, y + 2], [x - 19, y - 34], [x - 5, y - 40],
-        [x + 12, y - 37], [x + 21, y - 24], [x + 22, y + 3],
-    ], "#6b736e");
-    shape(ctx, [
-        [x - 19, y - 34], [x - 5, y - 40], [x - 2, y - 16], [x - 18, y - 2],
-    ], "#8e968f");
-    shape(ctx, [
-        [x - 20, y - 32], [x - 6, y - 41], [x + 12, y - 38], [x + 18, y - 26], [x - 3, y - 24],
-    ], "#5a854e");
-    // Cascading water sheet
-    const flow = ctx.createLinearGradient(x, y - 30, x, y + 4);
-    flow.addColorStop(0, "#6eb5b8");
-    flow.addColorStop(.5, "#4f989e");
-    flow.addColorStop(1, "#bfe8e2");
-    shape(ctx, [
-        [x - 7, y - 29], [x + 7, y - 29], [x + 10, y + 3], [x - 9, y + 3],
-    ], flow);
-    for (const [dx, h] of [[-4, 24], [0, 28], [4, 22]] as const) {
-        shape(ctx, [[x + dx - 1, y - h], [x + dx + 1, y - h], [x + dx + 1.5, y + 1], [x + dx - 1.5, y + 1]], "#e6f8f4aa");
-    }
-    // Foam splash at the base
-    ellipse(ctx, x, y + 4, 13, 4.5, "#d8f2ec");
-    ellipse(ctx, x - 5, y + 3, 5, 2.5, "#ffffffcc");
-    ellipse(ctx, x + 6, y + 3.5, 4.5, 2.2, "#ffffffcc");
-}
-
-/** Paint procedural glade ponds, wildflowers, rocky hills, waterfalls, ferns, stumps, boulders, and logs. */
+/** Paint procedural glade ponds, wildflowers, rocky hills, ferns, stumps, boulders, and logs. */
 export function paintGladeFeatures(
     state: SceneState, ground: CanvasRenderingContext2D, layers: TerrainLayer[], features: readonly GladeFeature[],
 ) {
@@ -142,9 +112,6 @@ export function paintGladeFeatures(
             paintWildflowers(ground, x, y, variant);
         } else if (kind === "fern") {
             paintFern(ground, x, y, variant);
-        } else if (kind === "waterfall") {
-            addScenery(state, layers, [tile[0] + .5, tile[1] + .5], 26, 44, 26, 12,
-                (ctx, px, py) => paintWaterfall(ctx, px, py));
         } else if (kind === "hill") {
             addScenery(state, layers, [tile[0] + .5, tile[1] + .5], 28, 36, 28, 12,
                 (ctx, px, py) => paintHill(ctx, px, py, variant));

@@ -1,4 +1,4 @@
-import { type Tile, Zone } from "../../../domain/map";
+import { regions, type Tile, Zone } from "../../../domain/map";
 import { distance, type StoryState } from "../../../domain/story";
 import type { ValleyTime, ValleyWeather } from "../../../domain/valley-events";
 import { nearbyCrossingDistricts, surroundingDistricts, valleyAccess, type ValleyPosition, worldTile } from "../../../domain/valley-map";
@@ -118,7 +118,16 @@ export function mountFarmScene(
 
     function hasAmbientAnimation() {
         return !motion.matches && (state.weatherMode !== "clear" || Boolean(fireflyStudy) && !state.retroMode ||
-            state.paintedAt < state.timeChangedAt + LIGHT_TRANSITION_MS || watchingRillkin());
+            state.paintedAt < state.timeChangedAt + LIGHT_TRANSITION_MS || watchingRillkin() || nearFall());
+    }
+
+    /** A visible waterfall within a screen of the player keeps the scene animating. */
+    function nearFall() {
+        if (state.retroMode || state.reducedEffects || state.ownSlot === undefined) return false;
+        const player = state.avatars.get(state.ownSlot);
+        if (!player) return false;
+        return regions[state.zone]!.falls.some(({ tile, toward: [dx, dz] }) =>
+            (dx > 0 || dz > 0) && distance(player.x, player.z, worldTile(state.zone, ...tile)) <= 10);
     }
 
     function watchingRillkin() {

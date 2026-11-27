@@ -3,7 +3,7 @@ import { Ground } from "../../../domain/terrain/ground";
 import { districts } from "../../../domain/valley-map";
 import { LEVEL_HEIGHT, TERRAIN_PAD, type SceneState } from "./projection";
 import { addRaster, type TerrainLayer } from "./scenery";
-import { paintBackRims, paintFaces, paintFootShadows, paintSnow, paintStairs, type Rock } from "./terrace-art";
+import { paintBackRims, paintFaces, paintFallFoam, paintFootShadows, paintSnow, paintStairs, type Rock } from "./terrace-art";
 import { hidesGround, outlineOf, tracePolygon } from "./terrace-geometry";
 
 /**
@@ -54,6 +54,7 @@ export function* paintTerraces(state: SceneState, ctx: CanvasRenderingContext2D,
             state.groundLift = lift;
             if (level >= (rock.snowline ?? Infinity)) paintSnow(ctx, state, columns, level - rock.snowline! + 1);
             paintFootShadows(ctx, state, level);
+            paintFallFoam(ctx, state, level);
             if (level > 0) paintBackRims(ctx, state, columns, level);
             state.groundLift = 0;
             for (const [x, z] of columns) paintFaces(ctx, state, x, z, rock);

@@ -55,21 +55,8 @@ export const MISTWOOD_LANDMARKS = [
     { tile: [10, 9] as Tile, name: "Mistwood market well", detail: "Coins and wishes glint in the spring below the lantern stalls." },
 ] as const;
 
-const waterfalls: Partial<Record<number, Tile>> = {
-    [Zone.LanternReach]: [11, 6],
-    [Zone.OrchardUplands]: [17, 13],
-    [Zone.HighlandPines]: [15, 5],
-    [Zone.SuncrestRidge]: [6, 10],
-    [Zone.FrostpeakPass]: [15, 11],
-};
-
-const districtFeatures: readonly (readonly GladeFeature[])[] = regions.map(({ features }, zone) => {
-    const fall = waterfalls[zone];
-    return fall ? [...features, { kind: "waterfall", tile: fall, variant: 0 }] : features;
-});
-
 export function meadowFeatures(zone: number): readonly GladeFeature[] {
-    return districtFeatures[zone] ?? [];
+    return regions[zone]?.features ?? [];
 }
 
 export type NatureKind = "tree" | "wood" | "seeds";
@@ -158,6 +145,9 @@ export const FORAGE_SPOTS = [
     { zone: Zone.BriarwoodVale, tile: [6, 19] as Tile, name: "Briar Blackberry", crowns: 26 },
     { zone: Zone.FrostpeakPass, tile: [17, 6] as Tile, name: "Alpine Gentian", crowns: 38 },
     { zone: Zone.Coast, tile: COAST_SAMPHIRE, name: "Rock Samphire", crowns: 34 },
+    // Behind ability gates: a Bramblefox opens the briar, the Reedwake form wades the ford.
+    { zone: Zone.BriarwoodVale, tile: [21, 4] as Tile, name: "Wild Rose Hips", crowns: 40, gate: "briar" },
+    { zone: Zone.WhisperingFen, tile: [14, 15] as Tile, name: "Water Mint", crowns: 38, gate: "reed" },
 ] as const;
 
 export const DECOR_ITEMS = [

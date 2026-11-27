@@ -3,6 +3,7 @@ import { districtArena } from "../../domain/district-arenas";
 import { Zone } from "../../domain/map";
 import { Result } from "../../domain/progression";
 import { Market } from "../../domain/valley-events";
+import { terrainThumbnail } from "../render/terrain-thumbnail";
 import { canTravel, connectedDistricts, districts, type ValleyPosition } from "../../domain/valley-map";
 import { btn, el, setPressed } from "../ui/dom";
 
@@ -133,6 +134,7 @@ export function renderValleyMap(
         node.style.setProperty("--my", `${((district.origin[1] - minZ) / spanZ) * 100}%`);
         node.style.setProperty("--mw", `${(district.size / spanX) * 100}%`);
         node.style.setProperty("--mh", `${(district.size / spanZ) * 100}%`);
+        node.style.setProperty("--terrain", `url(${terrainThumbnail(zone)})`);
         if (zone === snapshot.zone) node.dataset.current = "true";
         if (discovered) node.dataset.discovered = "true";
         setPressed(node, zone === selectedZone);

@@ -6,7 +6,7 @@ import type { Draw } from "../../client/render/scene/projection";
 import { mergeVisibleLayers } from "../../client/render/scene/visible-layers";
 
 test("terrain warming follows nearby unlocked crossings", () => {
-    const access = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false };
+    const access = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false };
     const reedBank = { zone: Zone.Farm, x: CROSSING[0], z: CROSSING[1] };
     expect(nearbyCrossingDistricts(reedBank, access, 3)).toEqual([]);
     expect(nearbyCrossingDistricts(reedBank, { ...access, reed: true }, 3)).toEqual([Zone.Willowbank]);

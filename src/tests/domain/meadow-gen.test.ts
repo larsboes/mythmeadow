@@ -6,7 +6,7 @@ import {
 import { generateMeadowFoliage } from "../../domain/meadow-gen";
 import { routeTo } from "../../domain/valley-map";
 
-const access = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false };
+const access = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false };
 
 describe("procedural meadow and glade generator", () => {
     it("is deterministic for a given seed and distinct across different seeds", () => {
@@ -70,7 +70,7 @@ describe("procedural meadow and glade generator", () => {
         expect(hills.length).toBeGreaterThan(0);
         for (const hill of hills) expect(suncrestRidge.isWalkable(hill.tile[0], hill.tile[1])).toBe(false);
         // Verify waterfalls and nature interactions (trees, wood, seeds) are present.
-        expect(meadowFeatures(Zone.LanternReach).some((f) => f.kind === "waterfall")).toBe(true);
+        expect(regions[Zone.LanternReach]!.falls.some(({ toward }) => toward[1] === 1)).toBe(true);
         const [tx, tz] = homeFarm.trees[0]!;
         expect(natureNear(Zone.Farm, Math.floor(tx) + 1, Math.floor(tz))).toBeDefined();
     });

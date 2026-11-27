@@ -3,9 +3,10 @@ import { FORAGE_SPOTS, regionLandmarks, regions, SPAWN_TILES, Zone } from "../..
 import { species } from "../../domain/progression";
 import { Ground } from "../../domain/terrain/ground";
 import { canClimb, parseTerrain, standingLevel } from "../../domain/terrain/grid";
-import { connectedDistricts, neighborTile, routeTo, valleyStep, worldTile } from "../../domain/valley-map";
+import { connectedDistricts, gateAhead, gateHints, neighborTile, routeTo, valleyStep, worldTile } from "../../domain/valley-map";
+import { clumps, findFalls } from "../../domain/terrain/analysis";
 
-const open = { reed: true, ridge: true, ferryCreek: true, ferryRidge: true };
+const open = { reed: true, ridge: true, ferryCreek: true, ferryRidge: true, briar: true };
 const steps = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 
 describe("terrain grid", () => {
@@ -63,12 +64,16 @@ describe("valley seams", () => {
     });
 
     test("every landmark, forage spot, and creature can be reached on foot from the farm", () => {
-        const none = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false };
+        const none = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false };
         const start = { zone: Zone.Farm, x: SPAWN_TILES[0][0], z: SPAWN_TILES[0][1] };
-        const pins = [...regionLandmarks, ...FORAGE_SPOTS, ...species];
-        for (const { zone, tile: [x, z] } of pins) {
-            const reached = steps.some(([dx, dz]) => routeTo(start, { zone, x: x + dx, z: z + dz }, none));
-            expect(reached || Boolean(routeTo(start, { zone, x, z }, none))).toBe(true);
+        const reach = (zone: number, x: number, z: number, access: typeof none) =>
+            [[0, 0], ...steps].some(([dx, dz]) => routeTo(start, { zone, x: x + dx, z: z + dz }, access));
+        for (const pin of [...regionLandmarks, ...FORAGE_SPOTS, ...species]) {
+            const { zone, tile: [x, z] } = pin;
+            const gate = "gate" in pin ? pin.gate : undefined;
+            // Gated spots stay closed without their ability and open with it alone.
+            expect(reach(zone, x, z, none)).toBe(!gate);
+            if (gate) expect(reach(zone, x, z, { ...none, [gate]: true })).toBe(true);
         }
     });
 
@@ -88,5 +93,30 @@ describe("valley seams", () => {
         expect(crossings.get(`${Zone.Farm}-${Zone.HighlandPines}`)).toBeGreaterThan(3);
         expect(crossings.get(`${Zone.CloverHollow}-${Zone.Coast}`)).toBeGreaterThan(3);
         expect(connectedDistricts(Zone.Coast)).toContain(Zone.CloverHollow);
+    });
+
+    test("a gate names what opens it, and stops naming it once the player can cross", () => {
+        const none = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false };
+        const road = { zone: Zone.BriarwoodVale, x: 18, z: 5 };
+        expect(gateAhead(road, 1, 0, none)).toBe("briar");
+        expect(gateHints.briar).toContain("Bramblefox");
+        expect(gateAhead(road, 1, 0, { ...none, briar: true })).toBeUndefined();
+        expect(valleyStep(road, 1, 0, { ...none, briar: true })).toEqual({ ...road, x: 19 });
+        expect(valleyStep(road, 1, 0, none)).toBeUndefined();
+    });
+});
+
+describe("terrain analysis", () => {
+    test("every waterfall lands in water, and cover clumps are stable", () => {
+        for (const region of regions) {
+            for (const { tile: [x, z], toward: [dx, dz] } of findFalls(region.terrain)) {
+                expect(region.terrain.is(x + dx, z + dz, "water")).toBe(true);
+            }
+        }
+        const a = clumps(24, 7), b = clumps(24, 7);
+        expect(a).toEqual(b);
+        const live = a.reduce((sum, cell) => sum + cell, 0);
+        expect(live).toBeGreaterThan(24 * 24 * .15);
+        expect(live).toBeLessThan(24 * 24 * .85);
     });
 });

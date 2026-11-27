@@ -1,4 +1,5 @@
 import type { Tile } from "../../../domain/map";
+import { Ground } from "../../../domain/terrain/ground";
 import { districts } from "../../../domain/valley-map";
 import { farmArtRandom } from "./farm-scatter";
 import { ellipse, LEVEL_HEIGHT, projectTile, shape, type Point, type SceneState } from "./projection";
@@ -113,19 +114,68 @@ export function paintFaces(ctx: CanvasRenderingContext2D, state: SceneState, x: 
     const top = terrain.level(x, z);
     const [dropS, dropE] = faceDrops(state.zone, x, z);
     const deck = terrain.is(x, z, "deck");
+    const water = terrain.kind(x, z) === Ground.Water;
     const at = (px: number, pz: number, level: number) => projectTile(state, px, pz, level * LEVEL_HEIGHT);
     const seed = 0x5eed + x * 131 + z * 977 + state.zone * 7919;
-    if (dropE > 0) {
-        const corners: [Point, Point, Point, Point] = [at(x + 1, z, top), at(x + 1, z + 1, top),
-            at(x + 1, z + 1, top - dropE), at(x + 1, z, top - dropE)];
+    const face = (corners: [Point, Point, Point, Point], drop: number, tone: string, salt: number) => {
         if (deck) paintDeckPosts(ctx, corners);
-        else paintFace(ctx, corners, dropE, rock, rock.shade, seed);
+        else if (water) paintFallSheet(ctx, corners, seed + salt);
+        else paintFace(ctx, corners, drop, rock, tone, seed + salt);
+    };
+    if (dropE > 0) face([at(x + 1, z, top), at(x + 1, z + 1, top), at(x + 1, z + 1, top - dropE), at(x + 1, z, top - dropE)],
+        dropE, rock.shade, 0);
+    if (dropS > 0) face([at(x, z + 1, top), at(x + 1, z + 1, top), at(x + 1, z + 1, top - dropS), at(x, z + 1, top - dropS)],
+        dropS, rock.lit, 1);
+}
+
+/** A sheet of falling water over a cliff face, with wet rock at its edges. */
+function paintFallSheet(ctx: CanvasRenderingContext2D, corners: [Point, Point, Point, Point], seed: number) {
+    const [topA, topB, baseB, baseA] = corners;
+    const random = farmArtRandom(seed);
+    shape(ctx, corners, "#4d5650");
+    const inner: [Point, Point, Point, Point] = [lerp(topA, topB, .1), lerp(topA, topB, .9), lerp(baseA, baseB, .94), lerp(baseA, baseB, .06)];
+    const gradient = ctx.createLinearGradient(0, Math.min(topA[1], topB[1]), 0, Math.max(baseA[1], baseB[1]));
+    gradient.addColorStop(0, "#8fc7c4");
+    gradient.addColorStop(.5, "#5f9fa6");
+    gradient.addColorStop(1, "#cfeae4");
+    shape(ctx, inner, gradient);
+    ctx.lineCap = "round";
+    for (let i = 0; i < 9; i++) {
+        const u = .14 + random() * .72;
+        const [ax, ay] = lerp(inner[0], inner[1], u);
+        const [bx, by] = lerp(inner[3], inner[2], u);
+        const from = random() * .5, to = from + .25 + random() * .45;
+        ctx.beginPath();
+        ctx.moveTo(ax + (bx - ax) * from, ay + (by - ay) * from);
+        ctx.lineTo(ax + (bx - ax) * Math.min(1, to), ay + (by - ay) * Math.min(1, to));
+        ctx.strokeStyle = i % 3 ? "#e9f7f290" : "#ffffffd0";
+        ctx.lineWidth = .8 + random() * 1.2;
+        ctx.stroke();
     }
-    if (dropS > 0) {
-        const corners: [Point, Point, Point, Point] = [at(x, z + 1, top), at(x + 1, z + 1, top),
-            at(x + 1, z + 1, top - dropS), at(x, z + 1, top - dropS)];
-        if (deck) paintDeckPosts(ctx, corners);
-        else paintFace(ctx, corners, dropS, rock, rock.lit, seed + 1);
+    // The lip where the stream tips over.
+    ctx.beginPath();
+    ctx.moveTo(...inner[0]);
+    ctx.lineTo(...inner[1]);
+    ctx.strokeStyle = "#f4fbf8";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+}
+
+/** Foam and spray where a fall lands on the tile in front of it. */
+export function paintFallFoam(ctx: CanvasRenderingContext2D, state: SceneState, level: number) {
+    const region = districts[state.zone]!;
+    const random = farmArtRandom(0xf0a + state.zone * 41 + level);
+    for (const { tile: [x, z], toward: [dx, dz] } of region.falls) {
+        if ((dx <= 0 && dz <= 0) || region.terrain.level(x + dx, z + dz) !== level) continue;
+        // The landing edge is the far side of the tile below, which faces the fall.
+        const edge = dz ? [projectTile(state, x, z + 1), projectTile(state, x + 1, z + 1)]
+            : [projectTile(state, x + 1, z), projectTile(state, x + 1, z + 1)];
+        const [ax, ay] = edge[0]!, [bx, by] = edge[1]!;
+        for (let i = 0; i < 7; i++) {
+            const t = .12 + random() * .76;
+            ellipse(ctx, ax + (bx - ax) * t + (dx ? 5 : -2), ay + (by - ay) * t + 4 + random() * 3,
+                4 + random() * 6, 1.6 + random() * 1.4, i % 2 ? "#ffffffc8" : "#dff2ecb0", (by - ay) / 40);
+        }
     }
 }
 

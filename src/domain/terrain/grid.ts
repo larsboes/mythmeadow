@@ -1,4 +1,4 @@
-import { Ground, groundLegend, groundTraits, type GroundKind, type GroundTraits } from "./ground";
+import { Ground, groundLegend, groundTraits, type GateKey, type GroundKind, type GroundTraits } from "./ground";
 
 /** Authored rows are indexed [z][x]: row 0 is the north edge, column 0 the west edge. */
 export type TerrainSource = {
@@ -16,7 +16,9 @@ export type TerrainGrid = {
     /** Terrace level; tiles outside the district report 0. */
     level(x: number, z: number): number;
     /** A ground trait such as `walk` or `water`; false outside the district. */
-    is(x: number, z: number, trait: keyof GroundTraits): boolean;
+    is(x: number, z: number, trait: Exclude<keyof GroundTraits, "gate">): boolean;
+    /** The ability that opens this tile, if it is gated. */
+    gate(x: number, z: number): GateKey | undefined;
 };
 
 /** Parse authored rows into a square grid. Throws on a shape or legend error, so a bad map fails at import. */
@@ -51,6 +53,10 @@ export function parseTerrain({ rows, levels }: TerrainSource): TerrainGrid {
         is: (x, z, trait) => {
             const k = kind(x, z);
             return k !== undefined && groundTraits[k][trait];
+        },
+        gate: (x, z) => {
+            const k = kind(x, z);
+            return k === undefined ? undefined : groundTraits[k].gate;
         },
     };
 }

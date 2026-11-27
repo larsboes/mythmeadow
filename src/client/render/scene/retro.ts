@@ -5,7 +5,8 @@ import {
     COTTAGE, FORAGE_SPOTS, GARDEN_PLOTS, regions, SEEDS, TOWN_BUILDINGS, Zone,
 } from "../../../domain/map";
 import { species } from "../../../domain/progression";
-import { Ground, type GroundKind } from "../../../domain/terrain/ground";
+import { Ground } from "../../../domain/terrain/ground";
+import { groundPalette } from "../ground-palette";
 import { districts } from "../../../domain/valley-map";
 import { isWillowCourt } from "../../../domain/willowbank";
 import { gaitPhase } from "../avatar/avatar-gait";
@@ -19,19 +20,6 @@ const AFFINITY_COLORS: Record<string, string> = {
     Water: "#5a9ab8",
     Dusk: "#846aa8",
     Ember: "#d97252",
-};
-
-/** Two checker tones per ground kind. */
-const retroGround: Readonly<Record<GroundKind, readonly [string, string]>> = {
-    [Ground.Grass]: ["#6f9c58", "#77a560"],
-    [Ground.Path]: ["#c9b382", "#c9b382"],
-    [Ground.Water]: ["#468996", "#5197a4"],
-    [Ground.Bridge]: ["#a07850", "#a87f56"],
-    [Ground.Deck]: ["#a07850", "#a87f56"],
-    [Ground.Sand]: ["#e2cf9c", "#dccb96"],
-    [Ground.Thicket]: ["#2f5a3a", "#356240"],
-    [Ground.Rock]: ["#808479", "#888c80"],
-    [Ground.Stairs]: ["#b9b39e", "#b9b39e"],
 };
 
 export function paintRetroWorld(state: SceneState, now: number) {
@@ -50,7 +38,7 @@ export function paintRetroWorld(state: SceneState, now: number) {
             const level = region.terrain.level(x, z);
             context.fillStyle = region.isWater(x, z) ? ((x + z + Math.floor(now / 500)) % 2 ? "#468996" : "#5197a4")
                 : zone === Zone.Willowbank && isWillowCourt(x, z) ? ((x + z) % 2 ? "#baac8f" : "#baad92")
-                : retroGround[kind][(x + z) % 2]!;
+                : groundPalette[kind][(x + z) % 2]!;
             context.fillRect(px, py, tilePx, tilePx);
             // Higher terraces read lighter; a dark lip marks every drop to a lower neighbor.
             if (level) {

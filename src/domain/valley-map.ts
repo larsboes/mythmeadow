@@ -1,16 +1,21 @@
 import { Ferry, ferryCrossings } from "./ferry-quest";
+import type { GateKey } from "./terrain/ground";
 import { canClimb } from "./terrain/grid";
 import { regionLandmarks, regions, styleShops, TRAIL_CROSSING, Zone, type Tile } from "./map";
+import { species } from "./progression";
 import { Market } from "./valley-events";
 import { CROSSING, Form, IONA, OFFERING_STONE, SLUICE, Stage, type StoryState } from "./story";
 import { marketSquare, nightKeepers } from "./willowbank";
 
 export type ValleyPosition = { zone: number; x: number; z: number };
-export type ValleyAccess = { reed: boolean; ridge: boolean; ferryCreek: boolean; ferryRidge: boolean };
+export type ValleyAccess = { reed: boolean; ridge: boolean; ferryCreek: boolean; ferryRidge: boolean; briar: boolean };
 
-export function valleyAccess(story: StoryState, market = 0, ferry = 0): ValleyAccess {
+const bramblefox = species.findIndex(({ key }) => key === "bramblefox");
+
+/** What a player may cross: story routes from the shared world, briar gaps from their own creatures. */
+export function valleyAccess(story: StoryState, market = 0, ferry = 0, owned = 0): ValleyAccess {
     return { reed: story.stage === Stage.Complete && story.form === Form.Reedwake, ridge: market === Market.Open,
-        ferryCreek: ferry === Ferry.Creek, ferryRidge: ferry === Ferry.Ridge };
+        ferryCreek: ferry === Ferry.Creek, ferryRidge: ferry === Ferry.Ridge, briar: Boolean(owned & (1 << bramblefox)) };
 }
 
 /** Districts in zone order. Name, size, origin, and arrival come from the region definitions. */
@@ -125,8 +130,25 @@ function walkable({ zone, x, z }: ValleyPosition, access: ValleyAccess) {
         if (access.reed && x === CROSSING[0] && z === CROSSING[1]) return true;
         if (farmProps.some(([tx, tz]) => x === tx && z === tz)) return false;
     }
-    return districts[zone]?.isWalkable(x, z) ?? false;
+    const region = districts[zone];
+    if (!region) return false;
+    if (region.isWalkable(x, z)) return true;
+    const gate = region.terrain.gate(x, z);
+    return gate !== undefined && access[gate];
 }
+
+/** The gate that blocks this step for a player without its ability, if any. */
+export function gateAhead(from: ValleyPosition, dx: number, dz: number, access: ValleyAccess): GateKey | undefined {
+    const next = neighborTile(from, dx, dz);
+    const gate = next && districts[next.zone]?.terrain.gate(next.x, next.z);
+    return gate && !access[gate] ? gate : undefined;
+}
+
+/** What each gate needs, in the words a player reads when they walk into it. */
+export const gateHints: Readonly<Record<GateKey, string>> = {
+    briar: "A briar tangle blocks the way. A Bramblefox companion can lead you through.",
+    reed: "The ford is too deep to wade. The Reedwake form can cross it.",
+};
 
 /** One grid step: a story route, or a neighbor that is walkable and within climbing reach. */
 export function valleyStep(from: ValleyPosition, dx: number, dz: number, access: ValleyAccess): ValleyPosition | undefined {

@@ -4,7 +4,7 @@ import { homesteadIntent } from "../../domain/homestead-save";
 import { isPersonalProgress } from "../../domain/personal-save";
 import type { Tile } from "../../domain/map";
 import { Result } from "../../domain/progression";
-import { routeTo, sameTile, valleyAccess, type ValleyPosition } from "../../domain/valley-map";
+import { gateAhead, gateHints, routeTo, sameTile, valleyAccess, type ValleyPosition } from "../../domain/valley-map";
 import type { FarmClient, FarmSnapshot } from "../../server/room/schema";
 import type { SavedProfile } from "../storage/profile";
 import { createProgressSaver, type FarmEntry } from "./progress";
@@ -108,6 +108,16 @@ export async function connectFarmSession(options: {
             return;
         }
         if (now < nextManualMoveAt) return;
+        const own = snapshot.players.find(({ slot }) => slot === snapshot.ownSlot);
+        const access = valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.owned);
+        const gate = own && gateAhead(own, step.dx, step.dz, access);
+        if (gate) {
+            // The room would refuse the step anyway; say what opens the way instead.
+            options.movementInput.discardTap();
+            nextManualMoveAt = now + manualStepInterval(step.running);
+            walkFeedback = gateHints[gate];
+            return;
+        }
         const connectionCurrent = session.move(step.dx, step.dz, step.running);
         if (!connectionCurrent) return;
         options.movementInput.discardTap();
@@ -115,10 +125,8 @@ export async function connectFarmSession(options: {
         nextManualMoveAt = now + manualStepInterval(step.running);
         walkFeedback = "";
         movementSent(step.dx, step.dz, step.pressedAt);
-        if (!predictionEnabled || pendingPreview) return;
-        const own = snapshot.players.find(({ slot }) => slot === snapshot.ownSlot);
-        if (!own) return;
-        const preview = predictStep(own, step.dx, step.dz, step.running, valleyAccess(snapshot.story, snapshot.market, snapshot.ferry));
+        if (!predictionEnabled || pendingPreview || !own) return;
+        const preview = predictStep(own, step.dx, step.dz, step.running, access);
         if (preview) {
             pendingPreview = { ...preview, expiresAt: now + 220, connectionCurrent };
             options.setMovePreview(preview);
@@ -178,7 +186,7 @@ export async function connectFarmSession(options: {
                 } else {
                     if (pathTarget !== walkTarget || !pathStart || !sameTile(own, pathStart) || now - lastMove > 500) {
                         pathTarget = walkTarget;
-                        path = routeTo(own, walkTarget, valleyAccess(snapshot.story, snapshot.market, snapshot.ferry));
+                        path = routeTo(own, walkTarget, valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.owned));
                         pathStart = own;
                         if (!path?.length) {
                             walkFeedback = "No walking route to that spot.";

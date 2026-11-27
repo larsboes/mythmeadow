@@ -277,7 +277,8 @@ export function applyValleyAction(world: World, seat: number, plot: number, tick
     }
     if (action === Action.Move || action === Action.Run) {
         if (tick < world.get(seat, MoveClock)!.nextTick) return;
-        const next = valleyStep({ zone, x, z }, dx!, dz!, valleyAccess(story, world.get(plot, Trail)!.market, world.get(plot, Trail)!.ferry));
+        const next = valleyStep({ zone, x, z }, dx!, dz!, valleyAccess(story, world.get(plot, Trail)!.market, world.get(plot, Trail)!.ferry,
+            world.get(seat, CreatureTraining)?.owned));
         if (!next) return;
         const positions = world.storage(Avatar);
         positions.x.set(seat, next.x);

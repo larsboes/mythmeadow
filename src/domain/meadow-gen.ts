@@ -2,7 +2,7 @@ import type { Tile } from "./map";
 
 export type TreeSpec = readonly [x: number, z: number, size: number];
 export type GladeFeature = {
-    kind: "pond" | "boulder" | "log" | "wildflowers" | "hill" | "fern" | "stump" | "waterfall";
+    kind: "pond" | "boulder" | "log" | "wildflowers" | "hill" | "fern" | "stump";
     tile: Tile;
     variant: number;
 };
@@ -19,6 +19,8 @@ export type MeadowConfig = {
     isOpen?: (x: number, z: number) => boolean;
     /** Whether a walker may step between two adjacent passable tiles, e.g. the terrace climbing rule. */
     canStep?: (fromX: number, fromZ: number, toX: number, toZ: number) => boolean;
+    /** Ground where stone belongs. When given, hills and boulders appear only there. */
+    isRocky?: (x: number, z: number) => boolean;
     reserved: readonly Tile[];
     treeTarget: number;
     bushTarget?: number;
@@ -91,7 +93,7 @@ export function generateMeadowFoliage(config: MeadowConfig): {
     solidFeatures: readonly Tile[];
 } {
     const {
-        seed, size, arrival, targets, isPath, isWater, isBlocked, isOpen, canStep = () => true,
+        seed, size, arrival, targets, isPath, isWater, isBlocked, isOpen, canStep = () => true, isRocky,
         reserved, treeTarget, bushTarget = 0, featureTarget = 10, hillTarget = 4, minTreeSpacing = 2.45,
     } = config;
     const rng = { value: seed >>> 0 };
@@ -131,6 +133,7 @@ export function generateMeadowFoliage(config: MeadowConfig): {
         for (const { x, z } of ridgeOrder) {
             if (solidFeatures.length >= hillTarget) break;
             if (x < 1 || z < 1 || x >= size - 1 || z >= size - 1) continue;
+            if (isRocky && !isRocky(x, z)) continue;
             if (features.some(({ tile: [fx, fz] }) => Math.hypot(fx - x, fz - z) < 3.6)) continue;
             const key = x + z * size;
             occupied.add(key);
@@ -187,13 +190,16 @@ export function generateMeadowFoliage(config: MeadowConfig): {
     if (featureTarget > 0) {
         const gladeOrder = [...candidates].sort((a, b) => b.glade - a.glade);
         const kinds: GladeFeature["kind"][] = ["pond", "boulder", "log", "wildflowers", "fern", "stump"];
+        const softKinds: GladeFeature["kind"][] = ["wildflowers", "log", "fern", "pond", "stump", "wildflowers"];
         let placed = 0;
         for (const { x, z } of gladeOrder) {
             if (placed >= featureTarget) break;
             const key = x + z * size;
             if (occupied.has(key)) continue;
             if (features.some(({ tile: [fx, fz] }) => Math.hypot(fx - x, fz - z) < 3.0)) continue;
-            const kind = kinds[placed % kinds.length]!;
+            // Stone goes where the terrain explains it; open ground gets the softer kinds.
+            const rocky = isRocky?.(x, z);
+            const kind = rocky ? "boulder" : isRocky ? softKinds[placed % softKinds.length]! : kinds[placed % kinds.length]!;
             const variant = Math.floor(nextRandom(rng) * 3);
             const solid = kind === "pond" || kind === "boulder" || kind === "log" || kind === "stump";
             if (solid) {

@@ -32,6 +32,48 @@ function paintCrag(ctx: CanvasRenderingContext2D, x: number, y: number, variant:
     for (let i = 0; i < 4; i++) ellipse(ctx, x - 20 + random() * 40, y + 5 + random() * 3, 2 + random() * 2, 1.2, "#7c7f76");
 }
 
+/** A tangle of thorns with a low, fox-sized gap at its heart: passable once a Bramblefox leads. */
+function paintBriarGap(state: SceneState, ground: CanvasRenderingContext2D, layers: TerrainLayer[],
+    x: number, z: number, random: () => number) {
+    const [cx, cy] = projectTile(state, x + .5, z + .5);
+    ellipse(ground, cx, cy, 26, 12, "#3b4a2fa0");
+    ellipse(ground, cx, cy + 1, 9, 4, "#8a7a52b0");
+    ground.lineCap = "round";
+    for (let i = 0; i < 9; i++) {
+        const a = random() * Math.PI * 2, r = 8 + random() * 14;
+        ground.beginPath();
+        ground.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r * .5);
+        ground.quadraticCurveTo(cx + (random() - .5) * 10, cy - 8 - random() * 8, cx + Math.cos(a + 1.4) * r, cy + Math.sin(a + 1.4) * r * .5);
+        ground.strokeStyle = i % 2 ? "#5b4632" : "#6e5a3b";
+        ground.lineWidth = 1.4;
+        ground.stroke();
+    }
+    for (const [dx, dz] of [[.18, .3], [.78, .6]] as const) {
+        addPlant(state, ground, layers, [x + dx, z + dz], 17 + random() * 3, "bramble", x * 7 + z * 5 + dx * 10);
+    }
+}
+
+/** Flat stepping stones across shallow water, with reeds at the ends. */
+function paintFord(state: SceneState, ground: CanvasRenderingContext2D, x: number, z: number, random: () => number) {
+    for (const t of [.2, .5, .8]) {
+        const [px, py] = projectTile(state, x + .5 + (random() - .5) * .2, z + t);
+        ellipse(ground, px + 1, py + 1.5, 6, 2.8, "#28423f70");
+        ellipse(ground, px, py, 6, 2.8, "#a6a596");
+        ellipse(ground, px - 1, py - .6, 3.6, 1.4, "#c8c6b6");
+    }
+    for (const side of [-1, 1]) {
+        const [px, py] = projectTile(state, x + .5 + side * .38, z + .5);
+        for (let i = 0; i < 3; i++) {
+            ground.beginPath();
+            ground.moveTo(px + i * 1.6, py);
+            ground.lineTo(px + i * 1.6 + (random() - .5) * 2, py - 9 - random() * 5);
+            ground.strokeStyle = "#7d9658";
+            ground.lineWidth = 1;
+            ground.stroke();
+        }
+    }
+}
+
 /**
  * Paint thickets as close-set trees over dark undergrowth, and crags as stone spires.
  * `snowline` caps crags at or above that level.
@@ -53,6 +95,10 @@ export function* addTerrainCover(state: SceneState, ground: CanvasRenderingConte
                 const bush: FoliageKind = random() < .5 ? "bramble" : crowns[(x + z) % crowns.length]!;
                 addPlant(state, ground, layers, [x + .1 + random() * .25, z + .65 + random() * .25],
                     bush === "bramble" ? 18 + random() * 4 : 30 + random() * 8, bush, x * 13 + z * 41);
+            } else if (kind === Ground.Briar) {
+                paintBriarGap(state, ground, layers, x, z, random);
+            } else if (kind === Ground.Ford) {
+                paintFord(state, ground, x, z, random);
             } else if (kind === Ground.Rock) {
                 const variant = (x * 5 + z * 11) % 6;
                 const snow = terrain.level(x, z) >= snowline;
