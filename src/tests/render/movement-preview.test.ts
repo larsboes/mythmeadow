@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { FARM_GATE, Zone } from "../../domain/map";
 import { predictStep, previewResolved } from "../../client/net/movement-preview";
 
-const access = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false };
+const access = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false, ember: false, light: false };
 const from = { zone: Zone.Farm, x: 3, z: 4 };
 
 test("only valid same-district steps get a local preview", () => {

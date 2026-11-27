@@ -13,4 +13,6 @@ export const groundPalette: Readonly<Record<GroundKind, readonly [string, string
     [Ground.Stairs]: ["#b9b39e", "#b9b39e"],
     [Ground.Briar]: ["#5b5236", "#625a3b"],
     [Ground.Ford]: ["#6aa3a8", "#74abaf"],
+    [Ground.Frost]: ["#b9d6e2", "#cbe3ec"],
+    [Ground.Mist]: ["#7c8fa3", "#899db0"],
 };

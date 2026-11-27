@@ -1,10 +1,12 @@
 import { characters } from "../../domain/characters";
 import { districtArena } from "../../domain/district-arenas";
 import { Zone } from "../../domain/map";
-import { Result } from "../../domain/progression";
+import { Result, type Training } from "../../domain/progression";
+import type { StoryState } from "../../domain/story";
+import { districtGateTiles, gateInfo } from "../../domain/valley-gates";
 import { Market } from "../../domain/valley-events";
 import { terrainThumbnail } from "../render/terrain-thumbnail";
-import { canTravel, connectedDistricts, districts, type ValleyPosition } from "../../domain/valley-map";
+import { canTravel, connectedDistricts, districts, valleyAccess, type ValleyPosition } from "../../domain/valley-map";
 import { btn, el, setPressed } from "../ui/dom";
 
 type MapSnapshot = {
@@ -14,7 +16,9 @@ type MapSnapshot = {
     market: number;
     players: { slot: number; zone: number; appearance: number }[];
     waypoints: { slot: number; zone: number }[];
-    training: { result: number };
+    ferry: number;
+    story: StoryState;
+    training: Pick<Training, "result" | "owned">;
 };
 
 const biomeClasses: readonly string[] = [
@@ -37,6 +41,7 @@ export function renderValleyMap(
 ) {
     const marketOpen = snapshot.market === Market.Open;
     const busy = snapshot.training.result === Result.Active;
+    const access = valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.owned);
     if (selectedZone === undefined || !districts[selectedZone]) selectedZone = snapshot.zone;
 
     const minX = Math.min(...districts.map((d) => d.origin[0]));
@@ -102,13 +107,18 @@ export function renderValleyMap(
             pings.length ? `Ping: ${pings.join(", ")}` : "",
             zone === Zone.Mistwood && marketOpen ? "Ridge trail open" : "",
         ].filter(Boolean).join(" · ");
-        detail.replaceChildren(
-            el("div", { className: "valley-map-detail-head" },
-                el("strong", { text: district.name }),
-                el("span", { text: status }),
-            ),
-            el("div", { className: "valley-map-detail-actions" }, go, ping, ...(ring ? [ring] : [])),
-        );
+        const head = el("div", { className: "valley-map-detail-head" },
+            el("strong", { text: district.name }), el("span", { text: status }));
+        const gates = new Set(districtGateTiles[zone]?.map(({ key }) => key));
+        if (gates.size) {
+            const list = el("ul", { className: "map-gate-list" }, ...Array.from(gates, (key) => {
+                const { name, ability } = gateInfo[key];
+                return el("li", { text: `${name} · ${access[key] ? "Passable" : "Locked"} · Requires ${ability}` });
+            }));
+            list.setAttribute("aria-label", "Ability gates");
+            head.append(list);
+        }
+        detail.replaceChildren(head, el("div", { className: "valley-map-detail-actions" }, go, ping, ...(ring ? [ring] : [])));
     };
 
     const nodes = districts.map((district, zone) => {
@@ -147,6 +157,25 @@ export function renderValleyMap(
     });
 
     board.append(...nodes);
+    // Pins and the district nodes use the same stretched world rect, including the center of each tile.
+    function pinAt(className: string, zone: number, x: number, z: number, title: string) {
+        const { origin: [ox, oz] } = districts[zone]!;
+        const pin = el("span", { className });
+        pin.title = title;
+        pin.style.setProperty("--px", `${((ox + x + 0.5 - minX) / spanX) * 100}%`);
+        pin.style.setProperty("--py", `${((oz + z + 0.5 - minZ) / spanZ) * 100}%`);
+        board.append(pin);
+        return pin;
+    }
+    districtGateTiles.forEach((gates, zone) => {
+        for (const { key, tile } of gates) {
+            const pin = pinAt("map-gate-pin", zone, ...tile, gateInfo[key].name);
+            pin.dataset.passable = String(access[key]);
+            pin.setAttribute("aria-hidden", "true");
+        }
+    });
+
     paintDetail(selectedZone);
-    container.replaceChildren(board, detail);
+    const legend = el("p", { className: "map-gate-legend", text: "◇ Locked gate · ◆ Passable gate" });
+    container.replaceChildren(board, legend, detail);
 }

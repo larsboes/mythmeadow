@@ -8,14 +8,26 @@ import { CROSSING, Form, IONA, OFFERING_STONE, SLUICE, Stage, type StoryState } 
 import { marketSquare, nightKeepers } from "./willowbank";
 
 export type ValleyPosition = { zone: number; x: number; z: number };
-export type ValleyAccess = { reed: boolean; ridge: boolean; ferryCreek: boolean; ferryRidge: boolean; briar: boolean };
+export type ValleyAccess = {
+    reed: boolean; ridge: boolean; ferryCreek: boolean; ferryRidge: boolean;
+    briar: boolean; ember: boolean; light: boolean;
+};
 
 const bramblefox = species.findIndex(({ key }) => key === "bramblefox");
+const cindernewt = species.findIndex(({ key }) => key === "cindernewt");
+const glowmoth = species.findIndex(({ key }) => key === "glowmoth");
 
-/** What a player may cross: story routes from the shared world, briar gaps from their own creatures. */
+/** What a player may cross: story routes from the shared world, biome gates from their own creatures. */
 export function valleyAccess(story: StoryState, market = 0, ferry = 0, owned = 0): ValleyAccess {
-    return { reed: story.stage === Stage.Complete && story.form === Form.Reedwake, ridge: market === Market.Open,
-        ferryCreek: ferry === Ferry.Creek, ferryRidge: ferry === Ferry.Ridge, briar: Boolean(owned & (1 << bramblefox)) };
+    return {
+        reed: story.stage === Stage.Complete && story.form === Form.Reedwake,
+        ridge: market === Market.Open,
+        ferryCreek: ferry === Ferry.Creek,
+        ferryRidge: ferry === Ferry.Ridge,
+        briar: Boolean(owned & (1 << bramblefox)),
+        ember: Boolean(owned & (1 << cindernewt)),
+        light: Boolean(owned & (1 << glowmoth)),
+    };
 }
 
 /** Districts in zone order. Name, size, origin, and arrival come from the region definitions. */
@@ -143,12 +155,6 @@ export function gateAhead(from: ValleyPosition, dx: number, dz: number, access: 
     const gate = next && districts[next.zone]?.terrain.gate(next.x, next.z);
     return gate && !access[gate] ? gate : undefined;
 }
-
-/** What each gate needs, in the words a player reads when they walk into it. */
-export const gateHints: Readonly<Record<GateKey, string>> = {
-    briar: "A briar tangle blocks the way. A Bramblefox companion can lead you through.",
-    reed: "The ford is too deep to wade. The Reedwake form can cross it.",
-};
 
 /** One grid step: a story route, or a neighbor that is walkable and within climbing reach. */
 export function valleyStep(from: ValleyPosition, dx: number, dz: number, access: ValleyAccess): ValleyPosition | undefined {

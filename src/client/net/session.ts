@@ -4,7 +4,8 @@ import { homesteadIntent } from "../../domain/homestead-save";
 import { isPersonalProgress } from "../../domain/personal-save";
 import type { Tile } from "../../domain/map";
 import { Result } from "../../domain/progression";
-import { gateAhead, gateHints, routeTo, sameTile, valleyAccess, type ValleyPosition } from "../../domain/valley-map";
+import { gateHint } from "../../domain/valley-gates";
+import { gateAhead, routeTo, sameTile, valleyAccess, type ValleyPosition } from "../../domain/valley-map";
 import type { FarmClient, FarmSnapshot } from "../../server/room/schema";
 import type { SavedProfile } from "../storage/profile";
 import { createProgressSaver, type FarmEntry } from "./progress";
@@ -115,7 +116,7 @@ export async function connectFarmSession(options: {
             // The room would refuse the step anyway; say what opens the way instead.
             options.movementInput.discardTap();
             nextManualMoveAt = now + manualStepInterval(step.running);
-            walkFeedback = gateHints[gate];
+            walkFeedback = gateHint(gate);
             return;
         }
         const connectionCurrent = session.move(step.dx, step.dz, step.running);

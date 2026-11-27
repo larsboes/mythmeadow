@@ -4,6 +4,7 @@
  */
 export const Ground = {
     Grass: 0, Path: 1, Water: 2, Bridge: 3, Deck: 4, Sand: 5, Thicket: 6, Rock: 7, Stairs: 8, Briar: 9, Ford: 10,
+    Frost: 11, Mist: 12,
 } as const;
 export type GroundKind = typeof Ground[keyof typeof Ground];
 
@@ -23,7 +24,7 @@ export type GroundTraits = {
 };
 
 /** Abilities that open gated ground. Each one is derived from existing progress, not a save field. */
-export type GateKey = "reed" | "briar";
+export type GateKey = "reed" | "briar" | "ember" | "light";
 
 const traits = (walk: boolean, water: boolean, route: boolean, deck: boolean, open: boolean, gate?: GateKey): GroundTraits =>
     ({ walk, water, route, deck, open, gate });
@@ -40,6 +41,8 @@ export const groundTraits: Readonly<Record<GroundKind, GroundTraits>> = {
     [Ground.Stairs]: traits(true, false, true, false, false),
     [Ground.Briar]: traits(false, false, false, false, false, "briar"),
     [Ground.Ford]: traits(false, true, false, false, false, "reed"),
+    [Ground.Frost]: traits(false, false, false, false, false, "ember"),
+    [Ground.Mist]: traits(false, false, false, false, false, "light"),
 };
 
 /** The legend for authored terrain rows. */
@@ -55,4 +58,6 @@ export const groundLegend: Readonly<Record<string, GroundKind>> = {
     "/": Ground.Stairs,
     "%": Ground.Briar,
     "r": Ground.Ford,
+    "*": Ground.Frost,
+    "m": Ground.Mist,
 };

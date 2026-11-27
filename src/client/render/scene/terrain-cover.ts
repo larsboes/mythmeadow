@@ -74,6 +74,31 @@ function paintFord(state: SceneState, ground: CanvasRenderingContext2D, x: numbe
     }
 }
 
+/** Crystalline alpine ice drift: melted by a Cindernewt companion. */
+function paintFrostDrift(state: SceneState, ground: CanvasRenderingContext2D, x: number, z: number, random: () => number) {
+    const [cx, cy] = projectTile(state, x + .5, z + .5);
+    ellipse(ground, cx, cy + 2, 26, 11, "#6b93a866");
+    ellipse(ground, cx, cy, 22, 9, "#cce4efcc");
+    for (let i = 0; i < 4; i++) {
+        const dx = (i - 1.5) * 9 + (random() - .5) * 3;
+        const h = 10 + random() * 12;
+        shape(ground, [[cx + dx - 5, cy + 2], [cx + dx, cy - h], [cx + dx + 5, cy + 2]], i % 2 ? "#e4f4fa" : "#9ec6db");
+        shape(ground, [[cx + dx, cy - h], [cx + dx + 5, cy + 2], [cx + dx + 1, cy + 2]], "#78a4bd");
+    }
+}
+
+/** Swirling twilight mist veil: parted by a Glowmoth companion. */
+function paintMistVeil(state: SceneState, ground: CanvasRenderingContext2D, x: number, z: number, random: () => number) {
+    const [cx, cy] = projectTile(state, x + .5, z + .5);
+    ellipse(ground, cx, cy + 1, 28, 13, "#49587058");
+    for (let i = 0; i < 5; i++) {
+        const dx = (random() - .5) * 26;
+        const dy = -4 - random() * 12;
+        ellipse(ground, cx + dx, cy + dy, 12 + random() * 8, 6 + random() * 4, i % 2 ? "#c7d4e855" : "#9eb3cc48");
+    }
+    ellipse(ground, cx, cy - 6, 4, 4, "#f4e6a8aa");
+}
+
 /**
  * Paint thickets as close-set trees over dark undergrowth, and crags as stone spires.
  * `snowline` caps crags at or above that level.
@@ -99,6 +124,10 @@ export function* addTerrainCover(state: SceneState, ground: CanvasRenderingConte
                 paintBriarGap(state, ground, layers, x, z, random);
             } else if (kind === Ground.Ford) {
                 paintFord(state, ground, x, z, random);
+            } else if (kind === Ground.Frost) {
+                paintFrostDrift(state, ground, x, z, random);
+            } else if (kind === Ground.Mist) {
+                paintMistVeil(state, ground, x, z, random);
             } else if (kind === Ground.Rock) {
                 const variant = (x * 5 + z * 11) % 6;
                 const snow = terrain.level(x, z) >= snowline;

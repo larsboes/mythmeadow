@@ -148,6 +148,8 @@ export const FORAGE_SPOTS = [
     // Behind ability gates: a Bramblefox opens the briar, the Reedwake form wades the ford.
     { zone: Zone.BriarwoodVale, tile: [21, 4] as Tile, name: "Wild Rose Hips", crowns: 40, gate: "briar" },
     { zone: Zone.WhisperingFen, tile: [14, 15] as Tile, name: "Water Mint", crowns: 38, gate: "reed" },
+    { zone: Zone.FrostpeakPass, tile: [20, 2] as Tile, name: "Glacier Crystal", crowns: 44, gate: "ember" },
+    { zone: Zone.Mistwood, tile: [23, 21] as Tile, name: "Moonveil Orchid", crowns: 42, gate: "light" },
 ] as const;
 
 export const DECOR_ITEMS = [

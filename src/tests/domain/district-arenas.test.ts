@@ -5,7 +5,7 @@ import { applyTraining, Result, rivalWillCharge, species, TrainingAction as A, t
 import { districts, routeTo } from "../../domain/valley-map";
 
 const team = { ...trainingDefaults, owned: 1, mossXp: 10 };
-const access = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false };
+const access = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false, ember: false, light: false };
 
 test("each venue is walkable and has a single shared location for map, art and entry", () => {
     expect(districtArena(Zone.Farm)).toBeUndefined();

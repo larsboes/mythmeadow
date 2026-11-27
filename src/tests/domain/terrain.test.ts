@@ -3,10 +3,11 @@ import { FORAGE_SPOTS, regionLandmarks, regions, SPAWN_TILES, Zone } from "../..
 import { species } from "../../domain/progression";
 import { Ground } from "../../domain/terrain/ground";
 import { canClimb, parseTerrain, standingLevel } from "../../domain/terrain/grid";
-import { connectedDistricts, gateAhead, gateHints, neighborTile, routeTo, valleyStep, worldTile } from "../../domain/valley-map";
+import { districtGateTiles, gateHint, gateInfo } from "../../domain/valley-gates";
+import { connectedDistricts, gateAhead, neighborTile, routeTo, valleyStep, worldTile } from "../../domain/valley-map";
 import { clumps, findFalls } from "../../domain/terrain/analysis";
 
-const open = { reed: true, ridge: true, ferryCreek: true, ferryRidge: true, briar: true };
+const open = { reed: true, ridge: true, ferryCreek: true, ferryRidge: true, briar: true, ember: true, light: true };
 const steps = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 
 describe("terrain grid", () => {
@@ -64,7 +65,7 @@ describe("valley seams", () => {
     });
 
     test("every landmark, forage spot, and creature can be reached on foot from the farm", () => {
-        const none = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false };
+        const none = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false, ember: false, light: false };
         const start = { zone: Zone.Farm, x: SPAWN_TILES[0][0], z: SPAWN_TILES[0][1] };
         const reach = (zone: number, x: number, z: number, access: typeof none) =>
             [[0, 0], ...steps].some(([dx, dz]) => routeTo(start, { zone, x: x + dx, z: z + dz }, access));
@@ -108,14 +109,24 @@ describe("valley seams", () => {
         });
     });
 
-    test("a gate names what opens it, and stops naming it once the player can cross", () => {
-        const none = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false };
-        const road = { zone: Zone.BriarwoodVale, x: 18, z: 5 };
-        expect(gateAhead(road, 1, 0, none)).toBe("briar");
-        expect(gateHints.briar).toContain("Bramblefox");
-        expect(gateAhead(road, 1, 0, { ...none, briar: true })).toBeUndefined();
-        expect(valleyStep(road, 1, 0, { ...none, briar: true })).toEqual({ ...road, x: 19 });
-        expect(valleyStep(road, 1, 0, none)).toBeUndefined();
+    test("every mapped gate names its ability and opens with that ability alone", () => {
+        const none = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false, ember: false, light: false };
+        expect(new Set<string>(districtGateTiles.flat().map(({ key }) => key))).toEqual(new Set(Object.keys(gateInfo)));
+        districtGateTiles.forEach((gates, zone) => {
+            for (const { key, tile: [x, z] } of gates) {
+                const access = { ...none, [key]: true };
+                const approach = steps.find(([dx, dz]) => regions[zone]!.isWalkable(x - dx, z - dz) &&
+                    valleyStep({ zone, x: x - dx, z: z - dz }, dx, dz, access));
+                expect(approach).toBeDefined();
+                const [dx, dz] = approach!;
+                const road = { zone, x: x - dx, z: z - dz };
+                expect(gateAhead(road, dx, dz, none)).toBe(key);
+                expect(gateHint(key)).toContain(gateInfo[key].ability);
+                expect(gateAhead(road, dx, dz, access)).toBeUndefined();
+                expect(valleyStep(road, dx, dz, access)).toEqual({ zone, x, z });
+                expect(valleyStep(road, dx, dz, none)).toBeUndefined();
+            }
+        });
     });
 });
 
