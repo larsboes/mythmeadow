@@ -27,6 +27,10 @@ Follow the south farm path to **Willowbank**, then continue through the lantern 
 
 In Willowbank, take the lane opposite the boardwalk into the cobbled market court to visit the tailor and salon. Bring two crops to the court, win a Willowbank practice match, and inspect the River-dye terraces in southern Lantern Reach to reopen the market. The room shares each contribution: produce and dyed cloth appear in the court as you go. Return at dusk to find lit stalls and both shopkeepers in the court, or take the unlocked ridge route between Mistwood and the farm orchard. On rainy days, look for Raincap near the southern Lantern Reach path.
 
+Use **Talk to Ellis** or **Talk to Vera** beside their shop or stall. Cook a Moonberry Tart in **Town & Bonds** to share a favorite, return after dusk as a Confidant, or visit under the stars as their chosen Partner with at least 90 bond. Keepsakes are remembered in your own profile under **Town & Bonds → Memories**.
+
+The **Valley map** can send you on foot to Reed Ring, Lantern Steps, and Moss Court. Each arena adds its own battle rule. Moss Court requires the Battle Pavilion; ordinary sparring is still available away from the venues.
+
 Approach **Mosskip**, **Glowmoth**, or **Cindernewt** to meet a wild creature. Befriend a first companion, then win practice matches to earn XP and earn the trust of other creatures. Use **Brace** before a lunge to absorb the hit and strengthen the next strike. At level 2 each companion learns a signature move. Levels cap at 5 in this slice. Each player has their own roster and every creature has its own XP for the life of that room.
 
 ## The Ferry Light
@@ -67,11 +71,10 @@ Shallot runs the game simulation and multiplayer room. Its optional WebGPU rende
 ## Verify
 
 ```sh
-bun run typecheck
-bun test
+bun run check
 ```
 
-The tests cover both chapters, wardrobe fitting and save migration, the four-player market and return route, cloud-save revision conflicts, and WebSocket reconnect and late join.
+The checks cover both chapters, wardrobe fitting, save compatibility and cloud revision conflicts, the four-player market and return route, Willowbank visits, district-arena rules, and WebSocket reconnect and late join.
 
 Start a disposable Chromium with remote debugging enabled and run `bun scripts/benchmark-valley.ts` to exercise four browser clients. Set `CHROME_DEBUG_URL` for Chromium’s local debug endpoint and `FABLEFURROW_URL` for the running game. The script opens a temporary room, walks all four seats to Willowbank, and measures frame intervals in Storybook and Retro. Set `FABLEFURROW_BENCH_GPU=1` to include both GPU terrain and GPU sprites, and `FABLEFURROW_BENCH_UPLOADS=1` to count texture uploads and submitted bytes by texture dimensions per sample. Set `FABLEFURROW_BENCH_SPRITES=main` to measure the main-thread fallback. Its narrow viewport and CPU slowdown approximate device constraints.
 

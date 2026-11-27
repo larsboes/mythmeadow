@@ -69,4 +69,3 @@ export function paintFaces(
         ctx.stroke();
     }
 }
-
