@@ -1,4 +1,5 @@
 import { Zone } from "../../../domain/zone";
+import { rasterBytes, terrainBudget, terrainEvictions } from "./terrain-residency";
 import { paintGroundPass } from "./ground-pass";
 import { worldRaster, type TerrainLayer } from "./scenery";
 import { districts } from "../../../domain/valley-map";
@@ -10,8 +11,6 @@ import { addTerraceOccluders, paintTerraces } from "./terraces";
 import { paintFarmScenery, paintTrailScenery } from "./terrain";
 
 export type SceneChunk = TerrainChunk & { layers: Draw[]; pad: number };
-// Keep traversed districts warm while the warming path is verified against the shipped build.
-const cacheLimit = districts.length;
 const warmBudgetMs = 4;
 const metrics = districts.map(({ origin: [x, z] }) => {
     const pad = TERRAIN_PAD, width = WIDTH + pad * 2, height = TERRAIN_HEIGHT;
@@ -47,49 +46,98 @@ export function createTerrainCache(state: SceneState) {
     const prebakedGround = new Map<number, ImageBitmap>();
     let pending: ReturnType<typeof prepare> | undefined;
     let priorities: number[] = [];
-    let urgent: number[] = [];
+    let visible: number[] = [];
     let scheduled = false;
     let worker: Worker | undefined;
     let workerUnavailable = typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined" ||
         new URLSearchParams(globalThis.location?.search).get("terrainWorker") === "0";
-    let workerBusy = false;
+    let workerJob: { district: number; started: number; timeout: number } | undefined;
     const workerFailed = new Set<number>();
 
+    function disableWorker() {
+        if (workerJob) window.clearTimeout(workerJob.timeout);
+        workerJob = undefined;
+        workerUnavailable = true;
+        worker?.terminate();
+        worker = undefined;
+        schedule();
+    }
+
     function pumpWorker() {
-        if (workerUnavailable || workerBusy) return;
-        const target = [...urgent, ...priorities].find((id) =>
-            !ready.has(id) && !prebakedGround.has(id) && !workerFailed.has(id));
+        if (workerUnavailable || workerJob || prebakedGround.size) return;
+        const target = [...visible, ...priorities].find((id) =>
+            id !== visible[0] && !ready.has(id) && pending?.district !== id && !workerFailed.has(id));
         if (target === undefined) return;
         try {
             if (!worker) {
                 worker = new Worker(new URL("./terrain-bake.worker.ts", import.meta.url), { type: "module" });
                 worker.addEventListener("message", ({ data }: MessageEvent<TerrainBakeReply>) => {
-                    workerBusy = false;
+                    const job = workerJob;
+                    if (job) window.clearTimeout(job.timeout);
+                    workerJob = undefined;
                     if (data.bitmap) {
-                        if (ready.has(data.district)) data.bitmap.close();
+                        if (ready.has(data.district) || pending?.district === data.district || !wanted(data.district)) data.bitmap.close();
                         else prebakedGround.set(data.district, data.bitmap);
                     } else {
                         workerFailed.add(data.district);
                     }
+                    if (traceScene && job) sceneMeasure("terrain-worker", job.started, {
+                        district: data.district, outcome: prebakedGround.has(data.district) ? "ready" : data.bitmap ? "discarded" : "failed",
+                    });
+                    recordResidency();
                     schedule();
                     pumpWorker();
                 });
-                worker.addEventListener("error", () => {
-                    workerUnavailable = true;
-                    workerBusy = false;
-                });
+                worker.addEventListener("error", disableWorker);
             }
-            workerBusy = true;
+            workerJob = { district: target, started: performance.now(), timeout: window.setTimeout(disableWorker, 300) };
             worker.postMessage(target);
         } catch {
-            workerUnavailable = true;
-            workerBusy = false;
+            disableWorker();
         }
     }
 
     function releaseGround(district: number) {
         prebakedGround.get(district)?.close();
         prebakedGround.delete(district);
+    }
+
+    function wanted(district: number) {
+        return visible.includes(district) || priorities.includes(district);
+    }
+
+    function recordResidency() {
+        if (!traceScene) return;
+        // Nominal storage by owner; excludes worker surfaces still in flight, sprites, and GPU textures.
+        const rgbaBytes = [...ready.values()].reduce((sum, { canvas }) => sum + rasterBytes(canvas), 0);
+        const bitmapBytes = [...prebakedGround.values()].reduce((sum, bitmap) => sum + rasterBytes(bitmap), 0);
+        sceneMeasure("terrain-residency", performance.now(), {
+            districts: ready.size, rgbaBytes, bitmapBytes, pendingBytes: pending ? rasterBytes(pending.canvas) : 0,
+        });
+    }
+
+    function trim(keep?: number) {
+        const protectedDistricts = new Set([...visible, ...priorities, ...(keep === undefined ? [] : [keep])]);
+        const entries = [...ready].map(([district, chunk]) => [district, rasterBytes(chunk.canvas)] as const);
+        for (const district of terrainEvictions(entries, protectedDistricts, terrainBudget)) {
+            ready.get(district)!.canvas.width = 0;
+            ready.delete(district);
+        }
+    }
+
+    function discardPending() {
+        if (!pending) return;
+        inDistrict(pending.district, () => pending?.paint.return());
+        pending.canvas.width = 0;
+        pending = undefined;
+    }
+
+    function updateTargets() {
+        if (pending && !wanted(pending.district)) discardPending();
+        for (const district of prebakedGround.keys()) if (!wanted(district)) releaseGround(district);
+        trim();
+        pumpWorker();
+        schedule();
     }
 
     function prepare(district: number) {
@@ -170,17 +218,14 @@ export function createTerrainCache(state: SceneState) {
         };
         const chunk: SceneChunk = { district, canvas, x, y, pad, layers: layers.map(worldLayer) };
         ready.set(district, chunk);
-        if (ready.size > cacheLimit) ready.delete(ready.keys().next().value!);
-        if (traceScene) {
-            // Nominal pixel storage only; Safari's actual process/GPU memory can differ.
-            const rgbaBytes = Array.from(ready.values()).reduce((bytes, { canvas }) => bytes + canvas.width * canvas.height * 4, 0);
-            sceneMeasure("terrain-residency", performance.now(), { districts: ready.size, rgbaBytes });
-        }
+        trim(district);
+        recordResidency();
+        pumpWorker();
         return chunk;
     }
 
     function nextTarget() {
-        return urgent.find((id) => !ready.has(id)) ?? priorities.find((id) => !ready.has(id));
+        return visible.find((id) => !ready.has(id)) ?? priorities.find((id) => !ready.has(id));
     }
 
     function warm(deadline?: IdleDeadline | number) {
@@ -193,19 +238,25 @@ export function createTerrainCache(state: SceneState) {
             return;
         }
         let district = nextTarget();
-        if (district === undefined || document.hidden) return;
+        if (district === undefined || document.hidden || district === workerJob?.district) return;
         let done = false;
         let finishedAny = false;
         while (district !== undefined) {
-            if (pending?.district !== district) pending = prepare(district);
+            if (pending?.district !== district) {
+                discardPending();
+                pending = prepare(district);
+                recordResidency();
+                pumpWorker();
+            }
             done = Boolean(advance(pending));
             if (done) {
-                finish(pending);
+                const job = pending;
                 pending = undefined;
+                finish(job);
                 finishedAny = true;
                 district = nextTarget();
             }
-            if (performance.now() - start >= budget) break;
+            if (district === workerJob?.district || performance.now() - start >= budget) break;
         }
         if (finishedAny) state.invalidate();
         if (traceScene) sceneMeasure("terrain-slice", start, { district, done });
@@ -213,8 +264,9 @@ export function createTerrainCache(state: SceneState) {
     }
 
     function schedule() {
-        const hasUrgent = urgent.some((id) => !ready.has(id));
-        if (scheduled || (!hasUrgent && !priorities.some((id) => !ready.has(id)))) return;
+        const next = nextTarget();
+        if (scheduled || next === undefined || next === workerJob?.district) return;
+        const hasUrgent = visible.includes(next);
         scheduled = true;
         // Urgent camera-overlapping chunks advance on RAF; background warming yields to idle time.
         if (hasUrgent) requestAnimationFrame(warm);
@@ -239,7 +291,8 @@ export function createTerrainCache(state: SceneState) {
             }
             const partial = pending?.district === district;
             const job = partial ? pending! : prepare(district);
-            if (partial) pending = undefined;
+            if (!partial) discardPending();
+            pending = undefined;
             const start = traceScene ? performance.now() : 0;
             while (!advance(job)) { /* This district is already visible. */ }
             const chunk = finish(job);
@@ -247,14 +300,13 @@ export function createTerrainCache(state: SceneState) {
             return chunk;
         },
         warmNext(districtsToWarm: number[]) {
-            priorities = [...new Set(districtsToWarm)].filter((id) => metrics[id] && !ready.has(id)).slice(0, cacheLimit);
-            pumpWorker();
-            schedule();
+            priorities = [...new Set(districtsToWarm)].filter((id) => metrics[id]);
+            updateTargets();
         },
-        warmUrgent(districtsToWarm: number[]) {
-            urgent = [...new Set(districtsToWarm)].filter((id) => metrics[id] && !ready.has(id));
-            pumpWorker();
-            schedule();
+        keepVisible(districtsInView: number[]) {
+            if (districtsInView.length === visible.length && districtsInView.every((id, i) => id === visible[i])) return;
+            visible = districtsInView;
+            updateTargets();
         },
     };
 }

@@ -68,7 +68,7 @@ export function createGpuTerrain(canvas: HTMLCanvasElement) {
         gl.deleteProgram(program);
         throw new Error("Could not initialize the GPU terrain pass.");
     }
-    const uploaded = new Map<number, HTMLCanvasElement>();
+    const uploaded = new WeakSet<HTMLCanvasElement>();
     let foreground: SpriteAtlas | undefined;
     const instances = new Float32Array(layerCount * 3);
 
@@ -81,11 +81,11 @@ export function createGpuTerrain(canvas: HTMLCanvasElement) {
             if (canvas.width !== width) canvas.width = width;
             if (canvas.height !== height) canvas.height = height;
             for (const [index, chunk] of chunks.entries()) {
-                if (uploaded.get(chunk.district) !== chunk.canvas) {
+                if (!uploaded.has(chunk.canvas)) {
                     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, chunk.district,
                         textureWidth, textureHeight, 1, gl.RGBA, gl.UNSIGNED_BYTE, chunk.canvas);
                     if (gl.getError() !== gl.NO_ERROR) throw new Error("Could not upload a district texture.");
-                    uploaded.set(chunk.district, chunk.canvas);
+                    uploaded.add(chunk.canvas);
                 }
                 instances[index * 3] = chunk.x;
                 instances[index * 3 + 1] = chunk.y;
