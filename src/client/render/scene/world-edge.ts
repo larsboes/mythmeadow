@@ -1,7 +1,7 @@
 import { districts } from "../../../domain/valley-map";
 import { farmArtRandom } from "./farm-scatter";
 import { districtEdges, pointOnEdge, type EdgeRun } from "./landscape-verge";
-import { projectTile, shape, SX, SY, TERRAIN_HEIGHT, TERRAIN_PAD, WIDTH, type Point, type SceneState } from "./projection";
+import { edgeGradient, projectTile, shape, SX, SY, TERRAIN_HEIGHT, TERRAIN_PAD, WIDTH, type Point, type SceneState } from "./projection";
 import { addScenery, type TerrainLayer } from "./scenery";
 
 /**
@@ -57,17 +57,28 @@ function stretches(state: SceneState, run: EdgeRun) {
     return parts;
 }
 
-/** Water that meets the edge keeps going as sea, fading into mist a few tiles out. */
+function edgeFade(ctx: CanvasRenderingContext2D, state: SceneState, run: EdgeRun, at: number, reach: number) {
+    return edgeGradient(ctx, edgePoint(state, run, at), edgePoint(state, run, at + 1), edgePoint(state, run, at, reach));
+}
+
+/** Water keeps going beyond the last playable tile, losing contrast as it meets the cloud sea. */
 function paintOpenSea(ctx: CanvasRenderingContext2D, state: SceneState, run: EdgeRun, water: readonly string[]) {
+    const reach = 3.6;
     for (const { from, to } of stretches(state, run).filter((part) => part.water)) {
-        const middle = (from + to) / 2;
-        const [ax, ay] = edgePoint(state, run, middle), [bx, by] = edgePoint(state, run, middle, 3.4);
-        const gradient = ctx.createLinearGradient(ax, ay, bx, by);
-        gradient.addColorStop(0, water[1]!);
-        gradient.addColorStop(.5, water[2] + "b0");
-        gradient.addColorStop(1, CLOUD + "00");
-        shape(ctx, [edgePoint(state, run, from), edgePoint(state, run, to),
-            edgePoint(state, run, to + 1.2, 3.4), edgePoint(state, run, from - 1.2, 3.4)], gradient);
+        const gradient = edgeFade(ctx, state, run, (from + to) / 2, reach);
+        gradient.addColorStop(0, water[0]!);
+        gradient.addColorStop(.22, water[0] + "d0");
+        gradient.addColorStop(.68, water[2] + "43");
+        gradient.addColorStop(1, water[2] + "00");
+        ctx.beginPath();
+        ctx.moveTo(...edgePoint(state, run, from, -.065));
+        ctx.lineTo(...edgePoint(state, run, to, -.065));
+        ctx.lineTo(...edgePoint(state, run, to));
+        ctx.quadraticCurveTo(...edgePoint(state, run, to + 1.3, .9), ...edgePoint(state, run, to + 2, reach));
+        ctx.lineTo(...edgePoint(state, run, from - 2, reach));
+        ctx.quadraticCurveTo(...edgePoint(state, run, from - 1.3, .9), ...edgePoint(state, run, from));
+        ctx.fillStyle = gradient;
+        ctx.fill();
     }
 }
 
@@ -105,35 +116,43 @@ function paintUnderside(ctx: CanvasRenderingContext2D, state: SceneState, run: E
  * edges nearest the camera.
  */
 export function paintWorldEdge(ctx: CanvasRenderingContext2D, state: SceneState, water: readonly string[], layers: TerrainLayer[]) {
+    // The fringe is at sea level. Do not repaint it through every lifted terrace clip.
+    if (state.groundLift) return;
     const random = farmArtRandom(5813 + state.zone * 211);
     const runs = districtEdges(state.zone).filter(({ shared }) => !shared);
     const { size, origin } = districts[state.zone]!;
     const [originX, originY] = projectTile(state, 0, 0);
+    const maskGround = (inset: number) => {
+        const transform = ctx.getTransform();
+        ctx.transform(SX, SY, -SX, SY, originX, originY);
+        ctx.beginPath();
+        ctx.rect(-12, -12, size + 24, size + 24);
+        for (const [zone, { origin: [x, z], size: width }] of districts.entries()) {
+            const lip = zone === state.zone ? inset : 0;
+            ctx.rect(x - origin[0] + lip, z - origin[1] + lip, width - 2 * lip, width - 2 * lip);
+        }
+        ctx.clip("evenodd");
+        ctx.setTransform(transform);
+    };
     ctx.save();
-    // Mask all playable ground, not only this district's, so this chunk never paints over a neighbor.
-    const transform = ctx.getTransform();
-    ctx.transform(SX, SY, -SX, SY, originX, originY);
-    ctx.beginPath();
-    ctx.rect(-12, -12, size + 24, size + 24);
-    for (const { origin: [x, z], size: width } of districts) ctx.rect(x - origin[0], z - origin[1], width, width);
-    ctx.clip("evenodd");
-    ctx.setTransform(transform);
+    maskGround(.065); // Overlap the shoreline's antialiased fill edge, not the adjacent district.
+    for (const run of runs) paintOpenSea(ctx, state, run, water);
+    ctx.restore();
+    ctx.save();
+    maskGround(0);
     // Puffs that would be cut by the baked canvas bounds would show a hard seam against the backdrop.
     const fits = (x: number, y: number, r: number) =>
         x - r > -TERRAIN_PAD && x + r < WIDTH + TERRAIN_PAD && y - r > 0 && y + r < TERRAIN_HEIGHT;
-    for (const run of runs) paintOpenSea(ctx, state, run, water);
     for (const run of runs) if (facesCamera(run)) paintUnderside(ctx, state, run, random);
     for (const run of runs) {
         // A bright haze right at the edge, then heaped banks further out.
-        const [ax, ay] = edgePoint(state, run, run.length / 2, .2);
-        const [bx, by] = edgePoint(state, run, run.length / 2, 3.4);
-        const haze = ctx.createLinearGradient(ax, ay, bx, by);
+        const haze = edgeFade(ctx, state, run, run.length / 2, 4.2);
         haze.addColorStop(0, CLOUD + "00");
-        haze.addColorStop(.3, CLOUD + "c8");
-        haze.addColorStop(.7, CLOUD + "70");
+        haze.addColorStop(.48, CLOUD + "8a");
+        haze.addColorStop(.76, CLOUD + "5a");
         haze.addColorStop(1, CLOUD + "00");
-        shape(ctx, [edgePoint(state, run, -1, .15), edgePoint(state, run, run.length + 1, .15),
-            edgePoint(state, run, run.length + 3, 6), edgePoint(state, run, -3, 6)], haze);
+        shape(ctx, [edgePoint(state, run, 0, .15), edgePoint(state, run, run.length, .15),
+            edgePoint(state, run, run.length + 1, 4.2), edgePoint(state, run, -1, 4.2)], haze);
         for (let i = -.5; i < run.length + .5; i += .9 + random() * .8) {
             const [x, y] = edgePoint(state, run, i, 1.1 + random() * 1.8);
             const r = 22 + random() * 20;

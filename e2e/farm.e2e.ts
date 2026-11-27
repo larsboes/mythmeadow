@@ -2,9 +2,11 @@ import { expect, test as base, type Page } from "@playwright/test";
 import { FARM_GATE } from "../src/domain/map";
 import { personalBaseLength } from "../src/domain/personal-save";
 import { species } from "../src/domain/progression";
+import { Channel, Form, Stage } from "../src/domain/story";
+import { districts } from "../src/domain/valley-map";
 import { Zone } from "../src/domain/zone";
 import { startFarmServer } from "./farm-server";
-import { reachDistrict, waitForTile } from "./map-route";
+import { reachDistrict, selectDistrict, waitForTile } from "./map-route";
 
 const test = base.extend<{ farm: Awaited<ReturnType<typeof startFarmServer>> }>({
     farm: async ({}, use) => {
@@ -98,6 +100,26 @@ test.describe("touch play", () => {
         const corrections = await page.evaluate(() => performance.getEntriesByName("fablefurrow:movement-preview-correction").length);
         expect(corrections).toBe(0);
     });
+});
+
+test("the four saved seed types display distinct mature silhouettes", async ({ page, farm }, info) => {
+    const garden = [13, 23, 33, 43, 0];
+    const homestead = {
+        version: 2, garden, decor: [0, 0, 0, 0], town: { bistro: 0, atelier: 0, greenhouse: 0, pavilion: 0 },
+        discovered: 0, collectedForage: 0, market: 0, harvested: true,
+        story: { stage: Stage.Waiting, channel: Channel.Dry, form: Form.Rillkin, experience: 0, proposal: 0 },
+    };
+    await page.addInitScript((value) => localStorage.setItem("fablefurrow:profile", JSON.stringify({ homestead: value })), homestead);
+    await page.goto(farm.url);
+    await page.getByRole("button", { name: /^Continue/ }).click();
+    await waitForTile(page, { zone: Zone.Farm, x: 3, z: 4 }, 8000);
+    await page.keyboard.press("ArrowDown");
+    await waitForTile(page, { zone: Zone.Farm, x: 3, z: 5 }, 2500);
+    const tools = page.getByText("Tools", { exact: true });
+    await tools.click();
+    await expect(page.getByRole("button", { name: "Harvest plot", exact: true })).toBeEnabled();
+    await tools.click();
+    await page.screenshot({ path: info.outputPath("mature-crops.png") });
 });
 
 test("sprint holds and reversals confirm across the coast border, stairs, and bridge", async ({ page, farm }, info) => {

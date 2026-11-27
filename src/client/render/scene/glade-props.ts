@@ -1,4 +1,5 @@
 import type { GladeFeature } from "../../../domain/meadow-gen";
+import { paintCrag } from "./crags";
 import { ellipse, projectTile, shape, type SceneState } from "./projection";
 import { addScenery, type TerrainLayer } from "./scenery";
 
@@ -34,20 +35,6 @@ function paintWildflowers(ctx: CanvasRenderingContext2D, x: number, y: number, v
     }
 }
 
-function paintBoulder(ctx: CanvasRenderingContext2D, x: number, y: number, variant: number) {
-    ellipse(ctx, x + 2, y + 2, 14, 6, "#2c423052");
-    shape(ctx, [
-        [x - 11, y + 1], [x - 9, y - 8 - variant], [x - 2, y - 12 - variant],
-        [x + 8, y - 9], [x + 11, y], [x + 3, y + 4], [x - 6, y + 3],
-    ], "#7a8078");
-    shape(ctx, [
-        [x - 9, y - 8 - variant], [x - 2, y - 12 - variant], [x + 6, y - 9],
-        [x + 1, y - 4], [x - 6, y - 5],
-    ], "#9da39a");
-    ellipse(ctx, x - 2, y - 8 - variant, 6.5, 3, "#5a824e", -.18);
-    ellipse(ctx, x - 3, y - 9 - variant, 3.8, 1.6, "#7ca661", -.18);
-}
-
 function paintLog(ctx: CanvasRenderingContext2D, x: number, y: number, variant: number) {
     ellipse(ctx, x + 1, y + 2, 15, 5.5, "#2c42304d");
     const tilt = variant === 1 ? -.24 : .24;
@@ -56,30 +43,6 @@ function paintLog(ctx: CanvasRenderingContext2D, x: number, y: number, variant: 
     ellipse(ctx, x + (variant === 1 ? -11 : 11), y - 1, 3.2, 4, "#b8956a");
     ellipse(ctx, x - 2, y - 5.5, 4.5, 2, "#59814c", tilt);
     ellipse(ctx, x + 3, y - 4.5, 2.4, 1.4, "#e6c687");
-}
-
-function paintHill(ctx: CanvasRenderingContext2D, x: number, y: number, variant: number) {
-    const h = 24 + variant * 5;
-    ellipse(ctx, x + 3, y + 3, 27, 11, "#2b423048");
-    // Rocky bluff base
-    shape(ctx, [
-        [x - 24, y + 1], [x - 20, y - h * .65], [x - 6, y - h],
-        [x + 9, y - h * .92], [x + 22, y - h * .55], [x + 24, y + 2],
-        [x + 6, y + 7], [x - 10, y + 6],
-    ], "#767c72");
-    // Sunlit stone facet
-    shape(ctx, [
-        [x - 20, y - h * .65], [x - 6, y - h], [x + 4, y - h * .5],
-        [x - 4, y + 3], [x - 18, y + 1],
-    ], "#999e94");
-    // Grass & moss crest cap
-    shape(ctx, [
-        [x - 21, y - h * .58], [x - 14, y - h * .92], [x - 3, y - h - 2],
-        [x + 11, y - h * .95], [x + 21, y - h * .52], [x + 8, y - h * .35],
-        [x - 6, y - h * .38],
-    ], "#5b854d");
-    ellipse(ctx, x - 4, y - h * .76, 11, 4.2, "#83ab5f", -.12);
-    ellipse(ctx, x + 9, y - h * .68, 5, 3, "#496d43");
 }
 
 function paintFern(ctx: CanvasRenderingContext2D, x: number, y: number, variant: number) {
@@ -104,6 +67,7 @@ function paintStump(ctx: CanvasRenderingContext2D, x: number, y: number, variant
 export function paintGladeFeatures(
     state: SceneState, ground: CanvasRenderingContext2D, layers: TerrainLayer[], features: readonly GladeFeature[],
 ) {
+    const zone = state.zone;
     for (const { kind, tile, variant } of features) {
         const [x, y] = projectTile(state, tile[0] + .5, tile[1] + .5);
         if (kind === "pond") {
@@ -112,15 +76,15 @@ export function paintGladeFeatures(
             paintWildflowers(ground, x, y, variant);
         } else if (kind === "fern") {
             paintFern(ground, x, y, variant);
-        } else if (kind === "hill") {
-            addScenery(state, layers, [tile[0] + .5, tile[1] + .5], 28, 36, 28, 12,
-                (ctx, px, py) => paintHill(ctx, px, py, variant));
+        } else if (kind === "hill" || kind === "boulder") {
+            const size = kind === "hill" ? .88 : .47;
+            const seed = zone * 947 + tile[0] * 211 + tile[1] * 677 + variant * 31;
+            addScenery(state, layers, [tile[0] + .5, tile[1] + .5], 40 * size, 55 * size, 40 * size, 16 * size,
+                (ctx, px, py) => paintCrag(ctx, px, py, zone, seed, false, false, size));
         } else if (kind === "stump") {
             addScenery(state, layers, [tile[0] + .5, tile[1] + .5], 12, 16, 12, 6,
                 (ctx, px, py) => paintStump(ctx, px, py, variant));
-        } else if (kind === "boulder") {
-            addScenery(state, layers, [tile[0] + .5, tile[1] + .5], 16, 18, 16, 8,
-                (ctx, px, py) => paintBoulder(ctx, px, py, variant));
+
         } else {
             addScenery(state, layers, [tile[0] + .5, tile[1] + .5], 18, 14, 18, 8,
                 (ctx, px, py) => paintLog(ctx, px, py, variant));

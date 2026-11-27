@@ -5,6 +5,7 @@ import { paintMeadowSeams } from "./landscape-verge";
 import { clipToTileSpace, paintMeadowBase, paintWash, strokeTrack } from "./ground-brush";
 import { ellipse, projectTile, shape, SY, type SceneState } from "./projection";
 import { paintShoreline } from "./shoreline";
+import { paintTrackSeams } from "./track-seams";
 import { paintSand } from "./beach";
 
 const adjacent = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
@@ -64,6 +65,7 @@ function paintTracks(ctx: CanvasRenderingContext2D, state: SceneState, theme: Di
         }
     }
     strokeTrack(ctx, [[.99, track[0]], [.83, track[1]], [.63, track[2]], [.36, track[3] + "4d"]]);
+    paintTrackSeams(ctx, state.zone);
     for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) {
         if (!hasTrack(x, z) || bridge(x, z)) continue;
         const alongZ = hasTrack(x, z - 1) || hasTrack(x, z + 1);
@@ -96,10 +98,11 @@ function paintDeckRun(ctx: CanvasRenderingContext2D, state: SceneState, theme: D
     const plank = (u: number, v: number, length: number, width: number, h: number, color: string) =>
         shape(ctx, [deck(u, v, h), deck(u + length, v, h), deck(u + length, v + width, h), deck(u, v + width, h)], color);
     // The road opens onto the boardwalk rather than turning into one.
-    const start = !water(from) && path(from) && water(from + 1) ? from + .62 : from + .05;
+    const singleWaterSpan = water(from) && !water(from - 1) && !water(from + 1);
+    const start = !water(from) && path(from) && water(from + 1) ? from + .62 : singleWaterSpan ? from - .08 : from + .05;
     let end = from + 1;
     while (end < theme.size && bridge(end)) end++;
-    end -= .13;
+    end += singleWaterSpan ? .08 : -.13;
     // Fill the strip sometimes covered by the shoreline stroke, including the sand under the first boards.
     for (const [lip, sign] of [[start, -1], [end, 1]] as const) {
         const [bank, trail] = [lip + sign * .14, lip + sign * .55];
@@ -112,27 +115,54 @@ function paintDeckRun(ctx: CanvasRenderingContext2D, state: SceneState, theme: D
             ellipse(ctx, px, py, 1.1 + (i % 2) * .55, .66, theme.track[3], .22);
         }
     }
-    plank(start, .11, end - start, .79, -3, "#343f3b8c");
-    plank(start, .10, end - start, .72, 1, "#634c3d");
+    plank(start, .11, end - start, .79, -3, "#26383a96");
+    plank(start, .10, end - start, .72, 1, "#5c4534");
+    // Stone bank abutments on short water-crossing bridges
+    if (singleWaterSpan) {
+        plank(start - .10, .10, .14, .78, 1.2, "#8a8577");
+        plank(end - .04, .10, .14, .78, 1.2, "#8a8577");
+    }
     const count = Math.ceil((end - start) * 7);
     const step = (end - start) / count;
     for (let i = 0; i < count; i++) {
-        plank(start + i * step, .13, step - .023, .66, 2, ["#bc9467", "#a57e58", "#c6a174", "#b38a61"][i % 4]!);
+        const arch = singleWaterSpan ? Math.sin(((i + .5) / count) * Math.PI) * 1.8 : 0;
+        plank(start + i * step, .13, step - .023, .66, 2 + arch, ["#bc9467", "#a57e58", "#c6a174", "#b38a61"][i % 4]!);
         if (i % 2 === 0) for (const border of [.18, .74]) {
-            const [px, py] = deck(start + (i + .44) * step, border, 2.2);
+            const [px, py] = deck(start + (i + .44) * step, border, 2.2 + arch);
             ellipse(ctx, px, py, .85, .66, "#684e3b");
         }
     }
     plank(start, .09, end - start, .048, 3, "#d4ac77");
     plank(start, .83, end - start, .052, 3, "#9f7651");
+    if (singleWaterSpan) {
+        for (const side of [.10, .84]) {
+            const mid = (start + end) / 2;
+            shape(ctx, [deck(start + .05, side, 10), deck(mid, side, 11.8), deck(end - .05, side, 10),
+                deck(end - .05, side, 8.2), deck(mid, side, 10), deck(start + .05, side, 8.2)], side < .5 ? "#cca372" : "#9c754d");
+            for (const u of [start + .05, mid, end - .05]) {
+                const lift = u === mid ? 1.8 : 0;
+                shape(ctx, [deck(u - .03, side, 1), deck(u + .03, side, 1),
+                    deck(u + .03, side, 11.5 + lift), deck(u - .03, side, 11.5 + lift)], "#684b36");
+            }
+        }
+    }
+}
+
+/** A single-tile bridge follows the banks' trails, not the channel underneath. */
+export function deckAxis({ bridge, path }: Pick<DistrictTheme, "bridge" | "path">, x: number, z: number): Axis {
+    const links = (rule: DistrictTheme["path"]) => [Number(rule(x - 1, z)) + Number(rule(x + 1, z)),
+        Number(rule(x, z - 1)) + Number(rule(x, z + 1))] as const;
+    const [decksX, decksZ] = links(bridge);
+    if (decksX !== decksZ) return decksZ > decksX ? "z" : "x";
+    const [roadsX, roadsZ] = links(path);
+    return roadsZ > roadsX ? "z" : "x";
 }
 
 function paintDecks(ctx: CanvasRenderingContext2D, state: SceneState, theme: DistrictTheme) {
     const { size, bridge } = theme;
     for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) {
         if (!bridge(x, z)) continue;
-        // A deck runs north-south only when it has deck neighbors on that axis and none across it.
-        const alongZ = (bridge(x, z - 1) || bridge(x, z + 1)) && !bridge(x - 1, z) && !bridge(x + 1, z);
+        const alongZ = deckAxis(theme, x, z) === "z";
         if (alongZ ? bridge(x, z - 1) : bridge(x - 1, z)) continue;
         paintDeckRun(ctx, state, theme, alongZ ? "z" : "x", alongZ ? x : z, alongZ ? z : x);
     }

@@ -153,6 +153,13 @@ export function avatarLift(track: AvatarTrack, now: number, reducedMotion: boole
     return track.fromLift + (track.toLift - track.fromLift) * progress;
 }
 
+/** Fade perpendicular to a projected edge even when the tile-space axes are skewed. */
+export function edgeGradient(ctx: CanvasRenderingContext2D, [x, y]: Point, [u, v]: Point, [ox, oy]: Point) {
+    const dx = u - x, dy = v - y;
+    const along = ((ox - x) * dx + (oy - y) * dy) / (dx * dx + dy * dy);
+    return ctx.createLinearGradient(x, y, ox - dx * along, oy - dy * along);
+}
+
 export function shape(ctx: CanvasRenderingContext2D, points: Point[], color: string | CanvasGradient) {
     ctx.beginPath();
     ctx.moveTo(...points[0]!);

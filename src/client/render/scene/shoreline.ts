@@ -1,7 +1,9 @@
 import type { Tile } from "../../../domain/map";
-import type { DistrictTheme } from "./district-themes";
+import { districts, neighborTile } from "../../../domain/valley-map";
+import { districtWaterDeep, type DistrictTheme } from "./district-themes";
 import { farmArtRandom } from "./farm-scatter";
-import { ellipse, projectTile, shape, type Point, type SceneState } from "./projection";
+import { mixHex } from "./landscape-verge";
+import { edgeGradient, ellipse, projectTile, shape, type Point, type SceneState } from "./projection";
 
 type Edge = { from: Tile; to: Tile; outer: boolean; direction: number };
 const sides = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
@@ -46,23 +48,75 @@ export function shoreline(size: number, isWater: (x: number, z: number) => boole
     return loops;
 }
 
-function softenedPath(ctx: CanvasRenderingContext2D, state: SceneState, loops: Edge[][]) {
+function wetTile(edge: Edge): Tile {
+    const [dx, dz] = sides[edge.direction]!;
+    const [x, z] = edge.from, [tx, tz] = edge.to;
+    return [Math.floor((x + tx - dx) / 2), Math.floor((z + tz - dz) / 2)];
+}
+
+/** The shared deep-water tone at an open mouth; absent where the fill edge is a real bank. */
+export function openWaterColor(zone: number, edge: Edge) {
+    if (!edge.outer) return;
+    const [x, z] = wetTile(edge);
+    const [dx, dz] = sides[edge.direction]!;
+    const pos = neighborTile({ zone, x, z }, dx, dz);
+    const local = districtWaterDeep(zone);
+    if (!pos) return local;
+    if (districts[pos.zone]!.terrain.is(pos.x, pos.z, "water")) return mixHex(local, districtWaterDeep(pos.zone));
+}
+
+function paintOpenMouths(ctx: CanvasRenderingContext2D, state: SceneState, loops: Edge[][], open: Map<Edge, string>) {
+    for (const loop of loops) for (let i = 0; i < loop.length; i++) {
+        const start = loop[i]!;
+        const color = open.get(start);
+        if (!color) continue;
+        let end = start;
+        let next = loop[i + 1];
+        while (next && next.direction === start.direction && open.get(next) === color) {
+            end = next;
+            next = loop[++i + 1];
+        }
+        const [dx, dz] = sides[start.direction]!;
+        const inner = ([x, z]: Tile) => projectTile(state, x - dx * 1.4, z - dz * 1.4);
+        const a = projectTile(state, ...start.from), b = projectTile(state, ...end.to);
+        const aInner = inner(start.from);
+        const gradient = edgeGradient(ctx, a, b, aInner);
+        gradient.addColorStop(0, color);
+        gradient.addColorStop(1, color + "00");
+        shape(ctx, [a, b, inner(end.to), aInner], gradient);
+    }
+}
+
+function softenedPath(ctx: CanvasRenderingContext2D, state: SceneState, loops: Edge[][], open: Map<Edge, string>, banksOnly = false) {
     const mix = (a: Point, b: Point, t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
     ctx.beginPath();
     for (const loop of loops) {
-        const vertices = loop.map(({ from }) => projectTile(state, ...from));
-        ctx.moveTo(...mix(vertices.at(-1)!, vertices[0]!, .8));
-        for (let i = 0; i < loop.length; i++) {
-            const a = vertices[i]!, b = vertices[(i + 1) % loop.length]!;
+        const firstOpen = loop.findIndex((edge) => open.has(edge));
+        const start = (firstOpen + 1) % loop.length;
+        for (let offset = 0; offset < loop.length; offset++) {
+            const i = (start + offset) % loop.length;
+            const edge = loop[i]!, prev = loop[(i + loop.length - 1) % loop.length]!;
+            const a = projectTile(state, ...edge.from), b = projectTile(state, ...edge.to);
+            const incoming = open.has(prev) ? a : mix(projectTile(state, ...prev.from), a, .8);
+            if (banksOnly && open.has(edge)) {
+                if (!open.has(prev)) ctx.lineTo(...a);
+                continue;
+            }
+            if (offset === 0 || (banksOnly && open.has(prev))) ctx.moveTo(...incoming);
+            if (open.has(edge)) {
+                ctx.lineTo(...a);
+                ctx.lineTo(...b);
+                continue;
+            }
             ctx.quadraticCurveTo(...a, ...mix(a, b, .22));
-            const { from: [x, z], direction, outer } = loop[i]!;
+            const { from: [x, z], direction, outer } = edge;
             const [dx, dz] = sides[direction]!;
             const jitter = outer ? 0 : .018 + Math.sin(x * 9.62 + z * 8.1) * .082;
-            ctx.lineTo(...projectTile(state, x + (loop[i]!.to[0] - x) * .54 + dx * jitter,
-                z + (loop[i]!.to[1] - z) * .54 + dz * jitter));
+            ctx.lineTo(...projectTile(state, x + (edge.to[0] - x) * .54 + dx * jitter,
+                z + (edge.to[1] - z) * .54 + dz * jitter));
             ctx.lineTo(...mix(a, b, .8));
         }
-        ctx.closePath();
+        if (!banksOnly || firstOpen === -1) ctx.closePath();
     }
 }
 
@@ -70,6 +124,15 @@ function softenedPath(ctx: CanvasRenderingContext2D, state: SceneState, loops: E
 export function* paintShoreline(ctx: CanvasRenderingContext2D, state: SceneState, theme: DistrictTheme) {
     const { size, bank, waterColors, water } = theme;
     const loops = shoreline(size, water);
+    const open = new Map<Edge, string>();
+    const mouthTiles = new Set<number>();
+    for (const loop of loops) for (const edge of loop) {
+        const color = openWaterColor(state.zone, edge);
+        if (!color) continue;
+        open.set(edge, color);
+        const [x, z] = wetTile(edge);
+        mouthTiles.add(z * size + x);
+    }
     const [gx, gy] = projectTile(state, size * .3, size * .26);
     const [hx, hy] = projectTile(state, size * .67, size * .65);
     const gradient = ctx.createLinearGradient(gx + 82, gy, hx - 142, hy + 80);
@@ -77,16 +140,20 @@ export function* paintShoreline(ctx: CanvasRenderingContext2D, state: SceneState
     gradient.addColorStop(.46, waterColors[1]);
     gradient.addColorStop(1, waterColors[0]);
     ctx.save();
-    softenedPath(ctx, state, loops);
+    softenedPath(ctx, state, loops, open, true);
     ctx.lineJoin = "round";
+    ctx.lineCap = "round";
     for (const [width, color] of [[13, bank[0]], [8, bank[1]], [3.2, bank[2]]] as const) {
         ctx.strokeStyle = color;
         ctx.lineWidth = width;
         ctx.stroke();
     }
+    softenedPath(ctx, state, loops, open);
     ctx.fillStyle = gradient;
     ctx.fill("evenodd");
     ctx.clip("evenodd");
+    paintOpenMouths(ctx, state, loops, open);
+    softenedPath(ctx, state, loops, open, true);
     ctx.strokeStyle = bank[3] + "93";
     ctx.lineWidth = 6;
     ctx.stroke();
@@ -113,6 +180,7 @@ export function* paintShoreline(ctx: CanvasRenderingContext2D, state: SceneState
     const random = farmArtRandom(theme.seed ^ 42);
     for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) {
         if (!water(x, z) || theme.bridge(x, z)) continue;
+        ctx.globalAlpha = mouthTiles.has(z * size + x) ? .42 : 1;
         for (let i = 0; i < 11; i++) {
             const [px, py] = projectTile(state, x + random(), z + random());
             const rx = 2 + random() * 7;

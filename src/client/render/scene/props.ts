@@ -4,7 +4,8 @@ import { Ground } from "../../../domain/terrain/ground";
 import { Channel, CROSSING, DRY_BED, Form, OFFERING_STONE, REED_BANK, SLUICE, Stage, TRACKS } from "../../../domain/story";
 import { Market, type ValleyTime } from "../../../domain/valley-events";
 import { nightStalls } from "../../../domain/willowbank";
-import { paintFarmPathLight, paintFedBank, paintSluiceLantern, farmLight } from "./farm-details";
+import { farmLight, paintFarmPathLight, paintFarmSluice, paintFedBank, paintOfferingStone } from "./farm-details";
+import { paintMatureCrop } from "./garden-crops";
 import { diamond, ellipse, HEIGHT, LEVEL_HEIGHT, LIGHT_TRANSITION_MS, projectTile, projectWorld, tileCenter, WIDTH, type DistrictDraw, type MarkSink, type SceneState } from "./projection";
 
 const [cropX, cropY] = projectWorld(CROP_TILE[0] + 0.5, CROP_TILE[1] + 0.5);
@@ -108,26 +109,8 @@ function paintStoryScenery(state: SceneState, emit: MarkSink) {
         const [px, py] = tileCenter(state, DRY_BED);
         for (const offset of [-11, 0, 11]) ellipse(context, px + offset, py, 4, 7, "#abd17d", .3);
     });
-    mark(OFFERING_STONE, "offering", (context) => {
-        const [sx, sy] = projectTile(state, OFFERING_STONE[0] + .17, OFFERING_STONE[1] + .43);
-        ellipse(context, sx, sy, 18, 10, "#627c71");
-        ellipse(context, sx - 2, sy - 4, 15, 7, "#a3b6a1");
-        if (story.stage === Stage.Waiting) ellipse(context, sx - 1, sy - 10, 6, 6, "#efb660");
-    });
-    mark(SLUICE, "sluice", (context) => {
-        const [gx, gy] = tileCenter(state, SLUICE);
-        ellipse(context, gx, gy, 19, 8, "#5e7561");
-        context.fillStyle = "#584e40";
-        context.fillRect(gx - 14, gy - 24, 5, 24);
-        context.fillRect(gx + 9, gy - 24, 5, 24);
-        context.fillStyle = "#6e6950";
-        context.fillRect(gx - 9, gy - 12, 18, 11);
-        context.fillStyle = "#a2845e";
-        context.fillRect(gx - 9, gy - 12, 18, 2);
-        context.fillStyle = "#987653";
-        context.fillRect(gx - 15, gy - 23, 30, 5);
-        paintSluiceLantern(state, gx + 11, gy - 23);
-    }, Number(farmLight(state) === "lantern"));
+    mark(OFFERING_STONE, "offering", () => paintOfferingStone(state));
+    mark(SLUICE, "sluice", () => paintFarmSluice(state), Number(farmLight(state) === "lantern"));
     if (story.stage === Stage.Tracks || (morning && clearing)) {
         const tile = story.stage === Stage.Tracks ? TRACKS : REED_BANK;
         mark(tile, "tracks", (context) => {
@@ -162,27 +145,7 @@ export function paintGardenPlot(state: SceneState, idx: number, value: number, n
         ellipse(context, x + 3.2, y - 5.4 - lift, 2.4, 1.2, "#a3c972", -.38);
         return;
     }
-    // Tapered stem
-    context.beginPath();
-    context.moveTo(x - 1.2, y);
-    context.quadraticCurveTo(x - 1 + sway * .4, y - 14, x + sway, y - 25);
-    context.lineTo(x + 1.4 + sway, y - 25);
-    context.quadraticCurveTo(x + 1.4 + sway * .4, y - 14, x + 1.4, y);
-    context.closePath();
-    context.fillStyle = "#527e46";
-    context.fill();
-    // Layered foliage blades
-    ellipse(context, x - 6.5 + sway * .3, y - 11, 7.2, 3.2, "#59894a", .45);
-    ellipse(context, x - 6.2 + sway * .3, y - 12, 4.5, 1.6, "#83b05d", .45);
-    ellipse(context, x + 6.5 + sway * .3, y - 14.5, 7, 3.1, "#6f9d52", -.45);
-    ellipse(context, x + 6.2 + sway * .3, y - 15.5, 4.2, 1.5, "#9ec46e", -.45);
-    // Multi-lobe fruit / blossom head
-    const fx = x + sway, fy = y - 25.5;
-    ellipse(context, fx - 2.6, fy + .8, 5.5, 6.2, seed.color, -.18);
-    ellipse(context, fx + 2.6, fy + .8, 5.5, 6.2, seed.color, .18);
-    ellipse(context, fx, fy - .8, 6.4, 6.8, seed.color);
-    ellipse(context, fx - 1.8, fy - 2.8, 3.2, 3.4, seed.tip);
-    ellipse(context, fx, fy + 4.8, 3.8, 1.6, "#4d7643");
+    paintMatureCrop(context, x, y, sway, seed);
 }
 
 export function paintForageSpot(state: SceneState, spot: (typeof FORAGE_SPOTS)[number], index: number, now: number) {

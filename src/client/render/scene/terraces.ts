@@ -3,7 +3,8 @@ import { Ground } from "../../../domain/terrain/ground";
 import { districts } from "../../../domain/valley-map";
 import { LEVEL_HEIGHT, TERRAIN_PAD, type SceneState } from "./projection";
 import { addRaster, type TerrainLayer } from "./scenery";
-import { paintBackRims, paintFaces, paintFallFoam, paintFootShadows, paintSnow, paintStairs, type Rock } from "./terrace-art";
+import { paintStairs } from "./stairs-art";
+import { paintBackRims, paintFaces, paintFallFoam, paintFootShadows, paintSnow, type Rock } from "./terrace-art";
 import { hidesGround, outlineOf, tracePolygon } from "./terrace-geometry";
 
 /**
@@ -29,6 +30,7 @@ export function* paintTerraces(state: SceneState, ctx: CanvasRenderingContext2D,
         yield* painter(state, ctx, layers);
         return;
     }
+    const stairs: Tile[] = [];
     for (let level = 0; level <= terrain.maxLevel; level++) {
         const columns: Tile[] = [];
         for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) {
@@ -57,12 +59,9 @@ export function* paintTerraces(state: SceneState, ctx: CanvasRenderingContext2D,
             paintFallFoam(ctx, state, level);
             if (level > 0) paintBackRims(ctx, state, columns, level);
             state.groundLift = 0;
-            for (const [x, z] of columns) paintFaces(ctx, state, x, z, rock);
-            // Steps rise above their own column, so they paint after the clip is released.
-            ctx.restore();
-            ctx.save();
             for (const [x, z] of columns) {
-                if (terrain.kind(x, z) === Ground.Stairs) paintStairs(ctx, state, x, z, rock);
+                paintFaces(ctx, state, x, z, rock);
+                if (terrain.kind(x, z) === Ground.Stairs) stairs.push([x, z]);
             }
         } finally {
             ctx.restore();
@@ -77,6 +76,9 @@ export function* paintTerraces(state: SceneState, ctx: CanvasRenderingContext2D,
         }
         yield;
     }
+    // Both landings must already exist so the stair apron joins the higher trail.
+    stairs.sort(([ax, az], [bx, bz]) => ax + az - bx - bz);
+    for (const [x, z] of stairs) paintStairs(ctx, state, x, z, rock);
 }
 
 /**

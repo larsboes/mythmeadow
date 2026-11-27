@@ -1,8 +1,8 @@
 import { COTTAGE, type Tile } from "../../../domain/map";
 import { addScenery, type TerrainLayer } from "./scenery";
-import { Channel, FARM_CHANNEL, Form, REED_BANK, SLUICE, Stage, type StoryState } from "../../../domain/story";
+import { Channel, FARM_CHANNEL, Form, OFFERING_STONE, REED_BANK, SLUICE, Stage, type StoryState } from "../../../domain/story";
 import { farmFedBanks, scatterFarmEdges, type FarmDetail } from "./farm-scatter";
-import { ellipse, projectTile, shape, tileCenter, type MarkSink, type SceneState } from "./projection";
+import { ellipse, projectTile, shape, tileCenter, type MarkSink, type Point, type SceneState } from "./projection";
 
 const creekGlints = [[8, 3], [8, 4], [8, 5]] as const;
 
@@ -137,8 +137,61 @@ export function paintFarmPathLight(state: SceneState, emit: MarkSink) {
     }
 }
 
+/** A low, flat-topped offering stone, tied into the sod with smaller stones and moss. */
+export function paintOfferingStone(state: SceneState) {
+    const { context } = state;
+    const [x, y] = tileCenter(state, OFFERING_STONE);
+    ellipse(context, x + 2, y + 1, 21, 8, "#38584262");
+    const rim: Point[] = [[x - 16, y - 4], [x - 9, y - 12], [x + 8, y - 13], [x + 16, y - 7], [x + 11, y - 1], [x - 5, y + 1]];
+    shape(context, [rim[0]!, ...rim.slice(3).toReversed(), [x + 16, y - 1], [x + 10, y + 5], [x - 6, y + 6], [x - 17, y + 1]], "#687363");
+    shape(context, rim, "#abae92");
+    shape(context, [[x - 14, y - 5], [x - 9, y - 10], [x + 3, y - 11], [x - 4, y - 7]], "#c6c5a7");
+    ellipse(context, x + 8, y + 2, 5, 1.4, "#6e8f53", -.18);
+    stone(context, x + 15, y + 5, false, .7);
+    stone(context, x - 15, y + 2, false, .5);
+    if (state.story?.stage === Stage.Waiting) {
+        ellipse(context, x, y - 8, 6, 2.2, "#68645183");
+        ellipse(context, x, y - 12, 4.6, 4.8, "#e5ad46");
+        ellipse(context, x - 1.4, y - 13.2, 1.9, 2, "#ffe6a0");
+    }
+}
+
+/** The old sluice is a gate across a stone-lined inlet, not a freestanding fence. */
+export function paintFarmSluice(state: SceneState) {
+    const { context } = state;
+    const at = (x: number, z: number, h = 0) => projectTile(state, SLUICE[0] + x, SLUICE[1] + z, h);
+    const slab = (a: number, b: number, c: number, d: number, h: number, color: string) =>
+        shape(context, [at(a, c, h), at(b, c, h), at(b, d, h), at(a, d, h)], color);
+    const left = .12, creek = 1.31;
+    ellipse(context, ...at(.50, .55), 25, 11, "#324c3b55", .32);
+    slab(left, creek, .34, .72, -3, "#4e6860");
+    slab(.63, creek, .36, .69, -3, "#327577");
+    slab(.81, creek - .05, .48, .51, -3, "#89baaa");
+    for (const bank of [.26, .69]) {
+        shape(context, [at(left, bank, 3), at(1.18, bank, 3), at(1.18, bank, -3), at(left, bank, -3)], "#70674f");
+        for (let block = 0; block < 4; block++) {
+            const x = left + block * .27;
+            slab(x, x + .25, bank, bank + .12, 3, block % 2 ? "#a39777" : "#bcac89");
+        }
+    }
+    const timber = (x: number, a: number, b: number, low: number, high: number, color: string) =>
+        shape(context, [at(x, a, low), at(x, b, low), at(x, b, high), at(x, a, high)], color);
+    const gate = .49;
+    for (let i = 0; i < 5; i++) timber(gate, .35 + i * .07, .41 + i * .07, -1, 12, i % 2 ? "#776044" : "#856d4d");
+    timber(gate, .24, .84, 13, 17, "#614d37");
+    slab(gate - .09, gate + .08, .24, .84, 17, "#a8875b");
+    for (const bank of [.25, .73]) {
+        timber(gate - .08, bank, bank + .10, 3, 21, "#614e3b");
+        slab(gate - .08, gate + .04, bank, bank + .10, 21, "#ad8a60");
+    }
+    const [wx, wy] = at(gate - .10, .53, 16);
+    ellipse(context, wx, wy, 4.5, 5.5, "#453d32", -.3);
+    ellipse(context, wx, wy, 2.6, 3.4, "#ad9368", -.3);
+    paintSluiceLantern(state, ...at(gate - .03, .78, 22));
+}
+
 /** Draws the sluice lantern as part of the gate so it shares its depth order. */
-export function paintSluiceLantern(state: SceneState, x: number, y: number) {
+function paintSluiceLantern(state: SceneState, x: number, y: number) {
     const { context } = state;
     const lit = farmLight(state) === "lantern";
     if (lit) lightPool(context, x, y, 16, 16);

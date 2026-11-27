@@ -4,6 +4,8 @@
 
 Walk with **WASD** or the **arrow keys**, hold **Shift** to run, or click a tile to route there. Press **Enter** to advance dialogue, **E** to interact nearby, **Q**/**T**/**C** for Quest/Tools/Companions, **M**/**H** for Map/Town & Bonds, **V** to switch between Storybook and Retro, and **?** for the full shortcut list. The gold marker at your feet identifies your avatar.
 
+On a phone or tablet, tap a tile to walk there, tap an arrow to step once, or hold an arrow to keep walking. **Run** toggles sprinting; **Interact** advances available dialogue or performs a nearby action. **Valley map**, **Quest**, and **Tools** are still available on screen. In short landscape viewports, the movement pad sits beside the scene.
+
 In the dressing room, apply a preset or mix garments, hairstyles, and accessories. Drag the preview to turn it, use the view controls to zoom, and save a named look to reuse it later. **Menu** opens the wardrobe or a nearby shop, plus invite and display settings.
 
 ## The Waking Valley
@@ -21,7 +23,7 @@ Follow the south farm path to **Willowbank**, then walk through **Lantern Reach*
 
 **Heights and shores.** Climb terraces only by stone stairs. Frostpeak Pass rises to a snowfield, and Suncrest Ridge has a high shelf toward it. West of Clover Hollow, take the cliff stairs down to the beach and jetty of **Saltmarrow Coast**. Whispering Fen is a lake with two boardwalks.
 
-**Gates.** A briar gap opens once you own a Bramblefox, and a reed ford once your companion takes the Reedwake form. Walk into one to see what it needs. Each player crosses with their own creatures.
+**Gates.** Bramblefox opens briar gaps, Cindernewt melts frost, and Glowmoth lights misty passages. You only need to own the creature; it need not be following you. The shared Reedwake story ending opens reed fords. Diamond markers in **Valley map** show gate locations. Select the district to see the required ability and whether you can pass. Walking into a locked gate also shows what it needs.
 
 **Willowbank market.** Take the lane opposite the boardwalk to the market court. Donate two crops, win a Willowbank practice match, and inspect the River-dye terraces in southern Lantern Reach to reopen the market. Return at dusk for the lit stalls, or try the unlocked ridge route between Mistwood and the farm orchard.
 

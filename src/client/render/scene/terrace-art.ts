@@ -14,7 +14,6 @@ export type Rock = {
     readonly snowline?: number;
 };
 
-const STEPS = 4;
 
 function lerp([ax, ay]: Point, [bx, by]: Point, t: number): Point {
     return [ax + (bx - ax) * t, ay + (by - ay) * t];
@@ -179,35 +178,6 @@ export function paintFallFoam(ctx: CanvasRenderingContext2D, state: SceneState, 
     }
 }
 
-/** Stone steps as stacked blocks, painted far to near so nearer risers cover farther treads. */
-export function paintStairs(ctx: CanvasRenderingContext2D, state: SceneState, x: number, z: number, rock: Rock) {
-    const ascent = stairsAscent(state.zone, x, z);
-    if (!ascent) return;
-    const base = districts[state.zone]!.terrain.level(x, z) * LEVEL_HEIGHT;
-    const [ax, az] = ascent;
-    const blocks = Array.from({ length: STEPS }, (_, step) => {
-        // Step 0 sits on the low edge; the last step meets the upper landing.
-        const from = ax || az ? (ax + az > 0 ? step / STEPS : 1 - (step + 1) / STEPS) : 0;
-        const span = 1 / STEPS;
-        const [x0, x1] = ax ? [x + from, x + from + span] : [x, x + 1];
-        const [z0, z1] = az ? [z + from, z + from + span] : [z, z + 1];
-        return { x0, x1, z0, z1, height: base + (step + 1) / STEPS * LEVEL_HEIGHT };
-    }).sort((a, b) => a.x0 + a.z0 - (b.x0 + b.z0));
-    for (const { x0, x1, z0, z1, height } of blocks) {
-        const at = (px: number, pz: number, h: number) => projectTile(state, px, pz, h);
-        shape(ctx, [at(x1, z0, height), at(x1, z1, height), at(x1, z1, base), at(x1, z0, base)], rock.shade);
-        shape(ctx, [at(x0, z1, height), at(x1, z1, height), at(x1, z1, base), at(x0, z1, base)], rock.lit);
-        shape(ctx, [at(x0, z0, height), at(x1, z0, height), at(x1, z1, height), at(x0, z1, height)], "#cfc6ab");
-        ctx.beginPath();
-        ctx.moveTo(...at(x0, z1, height));
-        ctx.lineTo(...at(x1, z1, height));
-        ctx.lineTo(...at(x1, z0, height));
-        ctx.strokeStyle = "#f2ead2aa";
-        ctx.lineWidth = .8;
-        ctx.stroke();
-    }
-}
-
 /** An even blanket of snow over a terrace's tops; routes stay as trodden slush. */
 export function paintSnow(ctx: CanvasRenderingContext2D, state: SceneState, columns: readonly Tile[], depth: number) {
     const { terrain, isPath } = districts[state.zone]!;
@@ -233,27 +203,30 @@ export function paintSnow(ctx: CanvasRenderingContext2D, state: SceneState, colu
     }
 }
 
-/** A crisp rim where a terrace drops away on a side the camera cannot see. */
+/** A subtle rim where a terrace drops away on a side the camera cannot see. */
 export function paintBackRims(ctx: CanvasRenderingContext2D, state: SceneState, columns: readonly Tile[], level: number) {
+    const { terrain } = districts[state.zone]!;
     ctx.lineCap = "round";
     for (const [x, z] of columns) {
+        if (terrain.kind(x, z) === Ground.Stairs) continue;
         for (const [dx, dz] of [[0, -1], [-1, 0]] as const) {
             if (levelAt(state.zone, x + dx, z + dz) >= level) continue;
+            if (terrain.kind(x + dx, z + dz) === Ground.Stairs) continue;
             const a = projectTile(state, x, z);
             const b = dz ? projectTile(state, x + 1, z) : projectTile(state, x, z + 1);
             ctx.beginPath();
             ctx.moveTo(...a);
             ctx.lineTo(...b);
-            ctx.strokeStyle = "#26332aa0";
-            ctx.lineWidth = 1.8;
+            ctx.strokeStyle = "#3c4e3e54";
+            ctx.lineWidth = 1.2;
             ctx.stroke();
             const ia = dz ? projectTile(state, x, z + .07) : projectTile(state, x + .07, z);
             const ib = dz ? projectTile(state, x + 1, z + .07) : projectTile(state, x + .07, z + 1);
             ctx.beginPath();
             ctx.moveTo(...ia);
             ctx.lineTo(...ib);
-            ctx.strokeStyle = "#f4efd650";
-            ctx.lineWidth = 1.2;
+            ctx.strokeStyle = "#f4efd638";
+            ctx.lineWidth = 1.0;
             ctx.stroke();
         }
     }

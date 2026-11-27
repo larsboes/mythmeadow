@@ -1,7 +1,11 @@
-import { FARM_SIZE } from "../../../domain/map";
+import { FARM_SIZE, Zone } from "../../../domain/map";
+import { districts, neighborTile } from "../../../domain/valley-map";
+import { districtWaterDeep } from "./district-themes";
 import { farmArtRandom } from "./farm-scatter";
 import { clipToTileSpace, paintMeadowBase, paintWash, strokeTrack } from "./ground-brush";
-import { ellipse, projectTile, shape, type Point, type SceneState } from "./projection";
+import { mixHex } from "./landscape-verge";
+import { edgeGradient, ellipse, projectTile, shape, type Point, type SceneState } from "./projection";
+import { paintTrackSeams } from "./track-seams";
 
 const creekSteps = FARM_SIZE * 5;
 
@@ -65,6 +69,7 @@ export function paintFarmTracks(state: SceneState, context: CanvasRenderingConte
     pathNetwork(context);
     strokeTrack(context, [[.99, "#98a36a80"], [.88, "#aba670"], [.74, "#b7a372"],
         [.62, "#c0ad7d"], [.44, "#c6b584b8"]]);
+    paintTrackSeams(context, Zone.Farm);
     // Speckle the worn surface along its length while leaving the track edges legible.
     const random = farmArtRandom(409);
     for (let i = 0; i < 200; i++) {
@@ -86,11 +91,32 @@ function creekBanks(z: number): readonly [number, number] {
     return [8.06 - branch * .96 + bend, 8.95 + Math.sin(z * 1.75 + .9) * .09 - bend * .33];
 }
 
+const creekColumn = 8; // The creek's authored north and south outlet tile.
+
 function creekEdge(state: SceneState, bank: 0 | 1, offset: number, height: number): Point[] {
     return Array.from({ length: creekSteps + 1 }, (_, index) => {
         const z = index / 5;
-        return projectTile(state, creekBanks(z)[bank] + offset, z, height);
+        const t = Math.min(1, z / 1.4, (FARM_SIZE - z) / 1.4);
+        const along = t * t * (3 - 2 * t);
+        const mouth = creekColumn + bank;
+        return projectTile(state, mouth + (creekBanks(z)[bank] + offset - mouth) * along, z, height * along);
     });
+}
+
+function paintCreekMouths(state: SceneState, ctx: CanvasRenderingContext2D) {
+    for (const dz of [-1, 1]) {
+        const z = dz < 0 ? 0 : FARM_SIZE;
+        const next = neighborTile({ zone: Zone.Farm, x: creekColumn, z: dz < 0 ? z : z - 1 }, 0, dz);
+        if (!next || !districts[next.zone]!.terrain.is(next.x, next.z, "water")) continue;
+        const a = projectTile(state, creekColumn, z), b = projectTile(state, creekColumn + 1, z);
+        const inner = z - dz * 1.4;
+        const c = projectTile(state, creekColumn + 1, inner), d = projectTile(state, creekColumn, inner);
+        const color = mixHex(districtWaterDeep(Zone.Farm), districtWaterDeep(next.zone));
+        const gradient = edgeGradient(ctx, a, b, d);
+        gradient.addColorStop(0, color);
+        gradient.addColorStop(1, color + "00");
+        shape(ctx, [a, b, c, d], gradient);
+    }
 }
 
 function strip(context: CanvasRenderingContext2D, a: Point[], b: Point[], color: string | CanvasGradient) {
@@ -139,6 +165,7 @@ export function paintFarmCreek(state: SceneState, context: CanvasRenderingContex
         ellipse(context, x, y, 1.8 + random() * 7.2, .32 + random() * .62,
             i % 4 ? "#a7d0af60" : "#245f6e66", -.42);
     }
+    paintCreekMouths(state, context);
     context.restore();
     for (let i = 0; i < 66; i++) {
         const z = .12 + random() * (FARM_SIZE - .24);
@@ -155,15 +182,32 @@ export function paintFarmCreek(state: SceneState, context: CanvasRenderingContex
         shape(context, [[x - size, y], [x - size * .61, y - size * .77], [x + size * .21, y - size],
             [x + size * .87, y - size * .56], [x + size * .04, y - size * .27]], "#b3a280");
     }
-    // The ends of the deck still meet the adjacent walkable trail tiles.
+    // Arched timber footbridge with stone bank abutments, deeper creek shadow, and low rail posts.
     const deck = (x: number, z: number, h = 0) => projectTile(state, x, z, h);
-    shape(context, [deck(7.86, 2.16), deck(9.14, 2.16), deck(9.14, 2.86), deck(7.86, 2.86)], "#635243");
-    for (let step = 0; step < 9; step++) {
-        const x = 7.87 + step * .14;
-        shape(context, [deck(x, 2.17, 2), deck(x + .129, 2.17, 2),
-            deck(x + .129, 2.84, 2), deck(x, 2.84, 2)], step % 3 === 1 ? "#bf9868" : "#ad8059");
+    // Water cast shadow underneath the bridge span
+    shape(context, [deck(7.92, 2.22, -4), deck(9.08, 2.22, -4), deck(9.08, 2.98, -4), deck(7.92, 2.98, -4)], "#1c3a3e88");
+    // Stone abutments anchoring each bank end
+    for (const [ax0, ax1] of [[7.76, 7.94], [9.06, 9.24]] as const) {
+        shape(context, [deck(ax0, 2.10, 1), deck(ax1, 2.10, 1), deck(ax1, 2.92, 1), deck(ax0, 2.92, 1)], "#8e8878");
+        shape(context, [deck(ax0, 2.92, 1), deck(ax1, 2.92, 1), deck(ax1, 2.92, -3), deck(ax0, 2.92, -3)], "#5f5b50");
     }
-    for (const z of [2.17, 2.83]) {
-        shape(context, [deck(7.87, z, 4), deck(9.13, z, 4), deck(9.13, z, 1), deck(7.87, z, 1)], "#d1aa77");
+    // Side beam & subtle arched planks
+    shape(context, [deck(7.84, 2.16, 1), deck(9.16, 2.16, 1), deck(9.16, 2.86, 1), deck(7.84, 2.86, 1)], "#5c4534");
+    for (let step = 0; step < 9; step++) {
+        const x = 7.86 + step * .142;
+        const arch = Math.sin(((step + .5) / 9) * Math.PI) * 2.2;
+        const tone = ["#bc9467", "#a97e57", "#c49d70", "#9e7550"][step % 4]!;
+        shape(context, [deck(x, 2.17, 2 + arch), deck(x + .126, 2.17, 2 + arch),
+            deck(x + .126, 2.84, 2 + arch), deck(x, 2.84, 2 + arch)], tone);
+    }
+    // Low timber corner posts & handrails
+    for (const z of [2.16, 2.84]) {
+        shape(context, [deck(7.88, z, 10), deck(8.50, z, 12), deck(9.12, z, 10),
+            deck(9.12, z, 8), deck(8.50, z, 10), deck(7.88, z, 8)], z < 2.5 ? "#c99f6d" : "#9c754d");
+        for (const px of [7.88, 8.50, 9.12]) {
+            const arch = px === 8.50 ? 2 : 0;
+            shape(context, [deck(px - .035, z, 1), deck(px + .035, z, 1),
+                deck(px + .035, z, 12 + arch), deck(px - .035, z, 12 + arch)], "#6b4d37");
+        }
     }
 }

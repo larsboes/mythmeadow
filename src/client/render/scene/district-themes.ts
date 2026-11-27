@@ -28,6 +28,16 @@ type ThemeArt = {
     cover?: readonly [CoverKind, CoverKind];
 };
 
+/** Mid-grass hex color for any district (including Home Farm) so shared seams blend seamlessly. */
+export function districtGrassMid(zone: number): string {
+    return themes[zone]?.grass[1] ?? "#7f9962";
+}
+
+/** Mid-track hex color for any district (including Home Farm) so cross-border roads blend smoothly. */
+export function districtTrackMid(zone: number): string {
+    return themes[zone]?.track[2] ?? "#c0ad7d";
+}
+
 const themes: Partial<Record<number, ThemeArt>> = {
     [Zone.Willowbank]: {
         crowns: ["willow", "oak", "willow", "birch", "oak"],
@@ -158,6 +168,9 @@ export type DistrictTheme = ThemeArt & {
     bridge: TileRule;
     trees: Region["trees"];
 };
+
+/** Shared water mouths use the dark-water tone on both sides of a district edge. */
+export const districtWaterDeep = (zone: number) => themes[zone]?.waterColors[0] ?? "#2f6a6b";
 
 const resolved = new Map<number, DistrictTheme>();
 
