@@ -1,6 +1,7 @@
-import { downsampleBox, paintSilhouetteOutline } from "./avatar/avatar-projection";
+import { downsampleBox, paintSilhouetteOutline } from "./sprite-pixels";
 import { creatures, faceNormal, type Vec3 } from "./creature-models";
 import { Form } from "../../domain/story";
+import { drawingCanvas } from "./canvas";
 
 let sprites: HTMLCanvasElement[] | undefined;
 
@@ -12,10 +13,7 @@ export function creatureAtlasSprite(source: HTMLCanvasElement) {
 export function creatureSprites() {
     return sprites ??= Object.values(creatures).map((meshes) => {
         const width = 176, height = 192, ss = 2;
-        const ssCanvas = document.createElement("canvas");
-        ssCanvas.width = width * ss;
-        ssCanvas.height = height * ss;
-        const ssCtx = ssCanvas.getContext("2d")!;
+        const { canvas: ssCanvas, context: ssCtx } = drawingCanvas(width * ss, height * ss);
         const faces = meshes.flatMap(({ vertices, faces, color }) => {
             const rgb = [1, 3, 5].map((start) => parseInt(color.slice(start, start + 2), 16));
             return faces.flatMap(([i, j, k]) => {
@@ -47,10 +45,7 @@ export function creatureSprites() {
         }
         paintSilhouetteOutline(ssCtx, [38, 29, 25], 225);
         const ssData = ssCtx.getImageData(0, 0, ssCanvas.width, ssCanvas.height).data;
-        const sprite = document.createElement("canvas");
-        sprite.width = width;
-        sprite.height = height;
-        const outCtx = sprite.getContext("2d")!;
+        const { canvas: sprite, context: outCtx } = drawingCanvas(width, height);
         const outImage = outCtx.createImageData(width, height);
         downsampleBox(ssData, width, height, ss, outImage.data);
         outCtx.putImageData(outImage, 0, 0);

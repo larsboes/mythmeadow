@@ -2,6 +2,7 @@ import type { Tile } from "../../../domain/map";
 import { farmArtRandom } from "./farm-scatter";
 import { ellipse, projectTile, shape, type SceneState } from "./projection";
 import { placeSceneSprite, type TerrainLayer } from "./scenery";
+import { drawingCanvas } from "../canvas";
 
 const palettes = {
     oak: ["#2b5946", "#477653", "#72974f", "#a4b961", "#d0c77c"],
@@ -56,14 +57,14 @@ function paintLobe(context: CanvasRenderingContext2D, x: number, y: number, rx: 
     context.lineWidth = 1.2;
     context.stroke();
     context.clip();
-    for (let i = 0; i < (flowering ? 26 : 32); i++) {
+    for (let i = 0; i < (flowering ? 16 : 19); i++) {
         const dx = (random() - .5) * 1.9;
         const dy = (random() - .5) * 1.9;
         const px = x + dx * rx;
         const py = y + dy * ry;
-        const size = .75 + random() * Math.min(5.5, rx * .30);
+        const size = 1.0 + random() * Math.min(6.2, rx * .34);
         const highlight = dx * .5 + dy;
-        const fill = (flowering && i % 5 === 0 && highlight < .35) || (final && i % 4 === 0 && highlight < -.45)
+        const fill = (flowering && i % 4 === 0 && highlight < .35) || (final && i % 3 === 0 && highlight < -.45)
             ? colors[4] : highlight < -.58 ? colors[3] : highlight < .1 ? colors[2] : colors[0];
         shape(context, [[px - size, py + size * .33], [px, py - size * .7],
             [px + size * .8, py - size * .34], [px + size * .31, py + size * .53]], fill + "ad");
@@ -77,10 +78,7 @@ function makePlant(size: number, kind: FoliageKind, index: number) {
     const top = Math.ceil(size * (bush ? 1.26 : 2.03) + 3);
     const width = left * 2;
     const height = top + Math.ceil(size * .2 + 3);
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext("2d")!;
+    const { canvas, context } = drawingCanvas(width, height);
     if (!bush) paintBranch(context, left, top, size, kind === "willow" ? -.17 : .07);
     if (kind === "birch") {
         const p = (x: number, y: number): [number, number] => [left + x * size, top + y * size];
@@ -105,7 +103,7 @@ const variantsPerKind = 3;
 
 /** Use stable raster identities for each species and variant, independent of world placement and scale. */
 export function addPlant(state: SceneState, ground: CanvasRenderingContext2D, layers: TerrainLayer[],
-    tile: Tile, size: number, kind: FoliageKind, index: number) {
+    tile: Tile, size: number, kind: FoliageKind, index: number, treeId?: number) {
     const [x, y] = projectTile(state, ...tile);
     const shrub = kind === "bramble" || kind === "flowering";
     ellipse(ground, x + size * .41, y + size * .12, size * (shrub ? .70 : .84), size * .20, "#3f59604d", .23);
@@ -118,5 +116,5 @@ export function addPlant(state: SceneState, ground: CanvasRenderingContext2D, la
         sprite = makePlant(nativeSize, kind, variant);
         specimens.set(key, sprite);
     }
-    placeSceneSprite(state, layers, tile, sprite, size / nativeSize);
+    placeSceneSprite(state, layers, tile, sprite, size / nativeSize, treeId);
 }

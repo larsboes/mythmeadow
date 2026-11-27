@@ -1,8 +1,9 @@
-import { FARM_SIZE, Zone } from "../../../domain/map";
+import { FARM_SIZE, homeFarm, Zone } from "../../../domain/map";
+import { buildRoadNetwork } from "../../../domain/terrain/road-spline";
 import { districts, neighborTile } from "../../../domain/valley-map";
 import { districtWaterDeep } from "./district-themes";
 import { farmArtRandom } from "./farm-scatter";
-import { clipToTileSpace, paintMeadowBase, paintWash, strokeTrack } from "./ground-brush";
+import { clipToTileSpace, paintGrassGrain, paintMeadowBase, paintWash, strokeTrack } from "./ground-brush";
 import { mixHex } from "./landscape-verge";
 import { edgeGradient, ellipse, projectTile, shape, type Point, type SceneState } from "./projection";
 import { paintTrackSeams } from "./track-seams";
@@ -29,44 +30,38 @@ export function* paintFarmMeadow(state: SceneState, context: CanvasRenderingCont
         const [px, py] = projectTile(state, x, z);
         paintWash(context, px, py, radius, color, "78");
     }
-    context.restore();
-
-    const random = farmArtRandom(7813);
     const tints = ["#d2ca856e", "#b9b7728a", "#64834e6a", "#405d43a3", "#a5ba776e"];
-    for (let band = 0; band < FARM_SIZE; band++) {
-        for (let i = 0; i < (band < 8 ? 104 : 72); i++) {
-            const [x, y] = projectTile(state, random() * FARM_SIZE, band + random());
-            const size = .45 + random() * 2.4;
-            const tint = tints[Math.floor(random() * tints.length)]!;
-            ellipse(context, x, y, size, .42 + random() * .68, tint, -.48 + random() * .95);
-        }
-        if (band % 2 === 1) yield;
-    }
+    paintGrassGrain(context, tints, 7813, backX - FARM_SIZE * 36, backY - 40, FARM_SIZE * 72, endY - backY + 80);
+    context.restore();
+    yield;
 }
 
-function pathNetwork(context: CanvasRenderingContext2D) {
-    context.beginPath();
-    context.moveTo(0, 4.54);
-    context.bezierCurveTo(1.62, 4.65, 2.48, 4.29, 3.43, 4.5);
-    context.bezierCurveTo(4.87, 4.75, 5.62, 4.54, 6.42, 4.43);
-    context.bezierCurveTo(7.61, 4.34, 7.43, 3.32, 7.53, 2.64);
-    context.bezierCurveTo(7.68, 2.38, 8.18, 2.52, 8.55, 2.51);
-    context.moveTo(3.43, 4.5);
-    context.bezierCurveTo(3.1, 5.2, 3.5, 6.03, 3.51, 7.66);
-    context.bezierCurveTo(3.42, 10.52, 3.53, FARM_SIZE - 3.7, 3.5, FARM_SIZE + .25);
-    context.moveTo(2.81, 3.02);
-    context.bezierCurveTo(2.65, 3.56, 2.52, 4.05, 2.92, 4.43);
-    context.moveTo(8.45, 2.51);
-    context.bezierCurveTo(9.04, 2.52, 9.82, 2.61, 10.65, 2.47);
-}
-
-/** Draws worn tracks over the farm's existing tile routes. */
+/** Draws worn tracks over the farm's authored tile routes, connected seamlessly to every bordering region. */
 export function paintFarmTracks(state: SceneState, context: CanvasRenderingContext2D) {
+    const hasTrack = (x: number, z: number) => homeFarm.isPath(x, z) && (!homeFarm.isWater(x, z) || homeFarm.isBridge(x, z));
+    const hasNeighborTrack = (x: number, z: number, dx: number, dz: number) => {
+        const nx = x + dx, nz = z + dz;
+        if (nx >= 0 && nz >= 0 && nx < FARM_SIZE && nz < FARM_SIZE) return hasTrack(nx, nz);
+        const pos = neighborTile({ zone: Zone.Farm, x, z }, dx, dz);
+        return pos ? Boolean(districts[pos.zone]?.isPath(pos.x, pos.z)) : false;
+    };
+    const net = buildRoadNetwork(FARM_SIZE, 0, 0, hasTrack, hasNeighborTrack);
     context.save();
     clipToTileSpace(context, state, FARM_SIZE);
     context.lineCap = "round";
     context.lineJoin = "round";
-    pathNetwork(context);
+    context.beginPath();
+    for (const polyline of net.polylines) {
+        context.moveTo(polyline[0]![0], polyline[0]![1]);
+        for (let i = 1; i < polyline.length; i++) context.lineTo(polyline[i]![0], polyline[i]![1]);
+    }
+    for (const [dx, dz] of net.dots) {
+        context.moveTo(dx - .02, dz);
+        context.lineTo(dx + .02, dz);
+    }
+    // Cottage doorstep spur
+    context.moveTo(2.81, 3.02);
+    context.bezierCurveTo(2.65, 3.56, 2.52, 4.05, 2.92, 4.43);
     strokeTrack(context, [[.99, "#98a36a80"], [.88, "#aba670"], [.74, "#b7a372"],
         [.62, "#c0ad7d"], [.44, "#c6b584b8"]]);
     paintTrackSeams(context, Zone.Farm);

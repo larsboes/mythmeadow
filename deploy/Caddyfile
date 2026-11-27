@@ -1,0 +1,9 @@
+# Caddy terminates HTTPS and gets the certificate itself. Replace the domain with yours.
+# HTTPS is required: persistent homesteads need a secure context in the browser.
+# The Bun server compresses its own responses, so Caddy does not re-encode them.
+fablefurrow.example.com {
+	# reverse_proxy forwards the /game WebSocket upgrade without extra config.
+	reverse_proxy 127.0.0.1:3010 {
+		health_uri /healthz
+	}
+}

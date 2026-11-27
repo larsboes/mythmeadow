@@ -6,38 +6,29 @@ import type { Tile } from "../../domain/map";
 import { Result } from "../../domain/progression";
 import { gateHint } from "../../domain/valley-gates";
 import { gateAhead, routeTo, sameTile, valleyAccess, type ValleyPosition } from "../../domain/valley-map";
-import type { FarmClient, FarmSnapshot } from "../../server/room/schema";
+import type { FarmClient, FarmSnapshot } from "../../game/schema";
+import type { SceneFrame } from "../render/scene/scene-frame";
 import type { SavedProfile } from "../storage/profile";
 import { createProgressSaver, type FarmEntry } from "./progress";
 import { accountKey } from "../views/cloud-view";
+import type { LocalRoom } from "./local-room";
 import { loadRoomRuntime, mountMovementInput } from "./room";
 import { movementSent, sceneMeasure, traceScene } from "../scene-performance";
 import { confirmedStepAnimationMs, manualStepInterval, routeStepIntervalMs } from "../movement-timing";
 import { predictStep, previewContinuousStep, previewResolved, type MovePreview, type PendingMovePreview } from "./movement-preview";
 import { createWalkRoute } from "./walk-route";
 
-export type SceneUpdater = (
-    view: "preview" | "ready" | "harvested",
-    players: FarmSnapshot["players"],
-    localSlot: number | undefined,
-    inReach: boolean,
-    story: FarmSnapshot["story"],
-    marker: Tile | undefined,
-    zone: number,
-    discovered: number,
-    garden: number[],
-    decor: number[],
-    forage: number,
-    town: FarmSnapshot["town"],
-    time: FarmSnapshot["atmosphere"]["time"],
-    weather: FarmSnapshot["atmosphere"]["weather"],
-    retro: boolean,
-    market: number,
-    ferry: number,
-) => void;
+export type SceneUpdater = (frame: SceneFrame) => void;
+
+/** The owner key that binds a homestead room to this browser's durable save; other entries play as guests. */
+export function roomCredential(entry: FarmEntry) {
+    return entry === "homestead" ? accountKey(true) : undefined;
+}
 
 export async function connectFarmSession(options: {
     code: string;
+    /** A room hosted in this tab for solo play; omit to join `code` on the room server. */
+    localRoom?: LocalRoom;
     appearance: number;
     clothing: Wardrobe;
     creator?: string;
@@ -46,7 +37,7 @@ export async function connectFarmSession(options: {
     retroMode: () => boolean;
     setScene: SceneUpdater;
     setMovePreview: (step?: MovePreview) => void;
-    onEnterRoom: (code: string) => void;
+    onEnterRoom: (code: string, shared: boolean) => void;
     onBindClient: (getClient: () => FarmClient | undefined) => void;
     hudContext: () => number;
     onUpdateHud: (snapshot: FarmSnapshot, client: FarmClient, walkFeedback: string) => Tile | undefined;
@@ -67,16 +58,11 @@ export async function connectFarmSession(options: {
     endpoint.searchParams.set("code", options.code);
     if (options.creator) endpoint.searchParams.set("creator", options.creator);
 
-    const ownerKey = options.entry === "homestead" ? accountKey(true) : undefined;
+    const ownerKey = roomCredential(options.entry);
     const saveProgress = createProgressSaver(options.entry, options.savedProfile, options.onSaveProfile, options.onQueueCloud);
     const joined: App = await createApp({
         defaults: false,
-        plugins: [
-            client(farm, {
-                url: endpoint.href,
-                credential: ownerKey,
-            }),
-        ],
+        plugins: [options.localRoom?.plugin ?? client(farm, { url: endpoint.href, credential: ownerKey })],
     });
     let chosen = false;
     let entered = false;
@@ -208,7 +194,7 @@ export async function connectFarmSession(options: {
                 performance.mark("fablefurrow:joined");
                 performance.measure("fablefurrow:room-join", "fablefurrow:join-start", "fablefurrow:joined");
                 options.onRoomActive(true);
-                options.onEnterRoom(options.code);
+                options.onEnterRoom(options.code, !options.localRoom);
                 lastMove = -Infinity;
                 nextManualMoveAt = -Infinity;
             }
@@ -229,12 +215,15 @@ export async function connectFarmSession(options: {
             const retro = options.retroMode();
             if (snapshot !== lastSceneSnapshot || retro !== lastSceneRetro || activeMarker !== lastSceneMarker) {
                 const atmo = snapshot.atmosphere;
-                options.setScene(
-                    snapshot.harvested ? "harvested" : "ready",
-                    snapshot.players, snapshot.ownSlot, snapshot.canReachCrop, snapshot.story, activeMarker,
-                    snapshot.zone, snapshot.discovered, snapshot.garden, snapshot.decor, snapshot.collectedForage,
-                    snapshot.town, atmo.time, atmo.weather, retro, snapshot.market, snapshot.ferry,
-                );
+                options.setScene({
+                    view: snapshot.harvested ? "harvested" : "ready",
+                    players: snapshot.players, localSlot: snapshot.ownSlot, inReach: snapshot.canReachCrop,
+                    story: snapshot.story, marker: activeMarker, zone: snapshot.zone,
+                    discovered: snapshot.discovered, garden: snapshot.garden, decor: snapshot.decor,
+                    forage: snapshot.collectedForage, town: snapshot.town, time: atmo.time, weather: atmo.weather,
+                    retro, market: snapshot.market, ferry: snapshot.ferry,
+                    pickups: snapshot.pickups, felled: snapshot.felled,
+                });
                 lastSceneSnapshot = snapshot;
                 lastSceneRetro = retro;
                 lastSceneMarker = activeMarker;

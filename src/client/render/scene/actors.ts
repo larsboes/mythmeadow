@@ -1,8 +1,10 @@
 import { Ferry, ferrySites } from "../../../domain/ferry-quest";
+import { felledIn } from "../../../domain/grove";
 import {
-    CROP_TILE, FORAGE_SPOTS, GARDEN_PLOTS, TOWN_BUILDINGS, type Tile, Zone,
+    CROP_TILE, FORAGE_SPOTS, GARDEN_PLOTS, regions, TOWN_BUILDINGS, type Tile, Zone,
 } from "../../../domain/map";
-import { species } from "../../../domain/progression";
+import { PICKUPS } from "../../../domain/pickups";
+import { activeWildSpawns } from "../../../domain/progression";
 import { distance, DRY_BED, FARM_CHANNEL, Form, IONA, OFFERING_STONE, REED_BANK, SLUICE, Stage } from "../../../domain/story";
 import { shopTile } from "../../../domain/valley-map";
 import { willowHouseAtNight } from "./willow-buildings";
@@ -12,16 +14,16 @@ import { villagerActor } from "./npc-actor";
 import { ellipse, tileCenter, type DistrictDraw, type SceneState } from "./projection";
 import { paintCrop, paintDecorItem, paintForageSpot, paintGardenPlot } from "./props";
 import { paintTownBuilding } from "./terrain";
+import { drawingCanvas } from "../canvas";
 
 const decorKeys = [{}, {}, {}, {}] as const;
 let wildShadow: HTMLCanvasElement | undefined;
 
 function wildShadowSprite() {
     if (!wildShadow) {
-        wildShadow = document.createElement("canvas");
-        wildShadow.width = 38;
-        wildShadow.height = 16;
-        ellipse(wildShadow.getContext("2d")!, 19, 8, 18, 7, "#405d485e");
+        const { canvas, context } = drawingCanvas(38, 16);
+        ellipse(context, 19, 8, 18, 7, "#405d485e");
+        wildShadow = canvas;
     }
     return wildShadow;
 }
@@ -64,6 +66,9 @@ export function paintDistrictActors(state: SceneState, now: number, drawables: D
         for (const [i, role] of (["ellis", "vera"] as const).entries()) {
             drawables.push(villagerActor(state, shopTile(i, state.market, phase)!, role, now));
         }
+        if (state.town.cottage) {
+            drawables.push(villagerActor(state, [26, 12], "nessa", now));
+        }
     }
     if (zone === Zone.LanternReach || zone === Zone.Mistwood) {
         const atLanding = zone === Zone.LanternReach;
@@ -86,9 +91,92 @@ export function paintDistrictActors(state: SceneState, now: number, drawables: D
         if (spot.zone !== zone || (state.collectedForage & (1 << index)) || ("rainOnly" in spot && state.weatherMode !== "rain")) return;
         drawables.push({ depth: spot.tile[0] + spot.tile[1] + .7, tile: spot.tile, rasterSize: 40, paint: () => paintForageSpot(state, spot, index, now) });
     });
-    for (const [index, creature] of species.entries()) {
-        if (creature.zone !== zone) continue;
-        const t = now / 1700 + index * 1.9;
+    // Overworld finds tucked in tall grass: glowing dew-lanterns (charms) & woven explorer satchels (seeds/wood/crowns).
+    PICKUPS.forEach((pickup, index) => {
+        if (pickup.zone !== zone || (state.pickups & (1 << index))) return;
+        drawables.push({
+            depth: pickup.tile[0] + pickup.tile[1] + .72,
+            tile: pickup.tile,
+            rasterSize: 48,
+            paint: () => {
+                const { context } = state;
+                const [px, py] = tileCenter(state, pickup.tile);
+                const bob = state.motion.matches ? 0 : Math.sin(now / 520 + index) * 1.4;
+                const pulse = state.motion.matches ? 0.6 : 0.4 + 0.4 * Math.sin(now / 360 + index);
+                // Tall-grass nest tucking the find into the wild meadow
+                ellipse(context, px, py + 2.5, 13, 5, "#25402b68");
+                for (const [dx, h, color] of [[-9, 10, "#436e45"], [-5, 13, "#58894e"], [5, 12, "#4b7847"], [9, 9, "#699857"]] as const) {
+                    context.beginPath();
+                    context.moveTo(px + dx - 1.5, py + 2);
+                    context.lineTo(px + dx + (dx < 0 ? -2.2 : 2.2), py - h);
+                    context.lineTo(px + dx + 1.5, py + 2);
+                    context.fillStyle = color;
+                    context.fill();
+                }
+                if (pickup.reward.kind === "charm") {
+                    // Glowing glass dew-lantern jar
+                    ellipse(context, px, py - 6 - bob, 12, 9, `rgba(186, 240, 214, ${pulse * 0.48})`);
+                    context.fillStyle = "#5c4a35";
+                    context.beginPath();
+                    context.roundRect(px - 5, py - 12 - bob, 10, 10, 3);
+                    context.fill();
+                    context.fillStyle = "#bfead9";
+                    context.beginPath();
+                    context.roundRect(px - 4, py - 10.5 - bob, 8, 7.5, 2.2);
+                    context.fill();
+                    ellipse(context, px, py - 7 - bob, 2.8, 2.8, "#fff6c4");
+                    ellipse(context, px, py - 12.2 - bob, 5.2, 2, "#b58b4c");
+                } else {
+                    // Woven leather & canvas explorer satchel
+                    const strap = pickup.reward.kind === "seed" ? "#6c9653"
+                        : pickup.reward.kind === "crowns" ? "#d6a444" : "#8c5f3c";
+                    context.fillStyle = "#8a6845";
+                    context.beginPath();
+                    context.roundRect(px - 7, py - 9 - bob, 14, 9.5, 3);
+                    context.fill();
+                    context.fillStyle = "#b58e5e";
+                    context.beginPath();
+                    context.roundRect(px - 6.5, py - 9.5 - bob, 13, 4.8, 2.5);
+                    context.fill();
+                    context.fillStyle = strap;
+                    context.fillRect(px - 1.6, py - 6.8 - bob, 3.2, 4.5);
+                    ellipse(context, px, py - 5 - bob, 1.4, 1.2, "#f3d88b");
+                }
+                // Front grass blades partially concealing the base + subtle discovery sparkle
+                for (const [dx, h, color] of [[-6, 7, "#5e8f53"], [0, 6, "#74a35c"], [6, 7.5, "#507e4a"]] as const) {
+                    context.beginPath();
+                    context.moveTo(px + dx - 1.3, py + 3.5);
+                    context.lineTo(px + dx + (dx < 0 ? -1.4 : 1.4), py + 3.5 - h);
+                    context.lineTo(px + dx + 1.3, py + 3.5);
+                    context.fillStyle = color;
+                    context.fill();
+                }
+                ellipse(context, px + 4.5, py - 13 - bob, 2.1 * (0.7 + pulse * 0.5), 2.1 * (0.7 + pulse * 0.5), `rgba(255, 246, 198, ${0.45 + pulse * 0.5})`);
+            },
+        });
+    });
+    // Freshly felled tree stumps (regrow after REGROW_SECONDS)
+    for (const index of felledIn(state.felled, zone)) {
+        const tree = regions[zone]?.trees[index];
+        if (!tree) continue;
+        const tile: Tile = [tree[0], tree[1]];
+        drawables.push({
+            depth: tree[0] + tree[1] + .68,
+            tile,
+            rasterSize: 40,
+            paint: () => {
+                const { context } = state;
+                const [sx, sy] = tileCenter(state, tile);
+                ellipse(context, sx, sy + 2, 11, 4.5, "#2b423255");
+                ellipse(context, sx, sy - 2, 8.5, 5, "#6b4a33");
+                ellipse(context, sx, sy - 4.5, 7.6, 3.8, "#d4b483");
+                ellipse(context, sx, sy - 4.5, 4.4, 2.1, "#b89362");
+            },
+        });
+    }
+    for (const [spawnIdx, creature] of activeWildSpawns(zone, state.weatherMode, state.timeMode).entries()) {
+        const index = creature.speciesIndex;
+        const t = now / 1700 + index * 1.9 + spawnIdx * 0.7;
         const wanderX = state.motion.matches ? 0 : Math.sin(t) * .22;
         const wanderZ = state.motion.matches ? 0 : Math.sin(t * 2) * .14;
         const tile: Tile = [creature.tile[0] + wanderX, creature.tile[1] + wanderZ];
@@ -100,7 +188,17 @@ export function paintDistrictActors(state: SceneState, now: number, drawables: D
             depth: tile[0] + tile[1] + 1, tile,
             paint: () => {
                 const { context } = state;
-                ellipse(context, cx, cy + 2, 13, 5, "#405d485e");
+                // Tall-grass habitat tuft rustling gently around the wild creature's feet
+                const sway = state.motion.matches ? 0 : Math.sin(now / 260 + index * 1.7) * 2.4;
+                ellipse(context, cx, cy + 2.5, 16, 6, "#2c4c3468");
+                for (const [dx, h, color] of [[-12, 11, "#416c44"], [-6, 14, "#56874d"], [6, 13, "#4c7b48"], [12, 10, "#699857"]] as const) {
+                    context.beginPath();
+                    context.moveTo(cx + dx - 1.6, cy + 3);
+                    context.lineTo(cx + dx + sway * (dx < 0 ? -0.6 : 0.6), cy + 3 - h);
+                    context.lineTo(cx + dx + 1.6, cy + 3);
+                    context.fillStyle = color;
+                    context.fill();
+                }
                 drawCreature(context, state.sprites, form, cx, cy, bob);
             },
             atlasPaint: (atlas) => {

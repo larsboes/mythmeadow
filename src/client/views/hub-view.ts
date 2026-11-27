@@ -1,29 +1,36 @@
 import { RECIPES, TOWN_BUILDINGS, VALLEY_NPCS } from "../../domain/map";
+import { activeWorldEvents, dominantPathName, valleyRank, WORLD_EVENT_THRESHOLD } from "../../domain/valley-events";
+import { xpFields } from "../../domain/progression";
+import type { FarmClient, FarmSnapshot } from "../../game/schema";
 import { eventsFor, willowVisits } from "../../domain/willowbank-visits";
 import { playChime } from "../audio";
 import { btn, el } from "../ui/dom";
+import { bindModal } from "../ui/modal";
 import { listRow } from "../ui/list-row";
+import { renderFieldGuide, type FieldGuideSnapshot } from "./field-guide-view";
 
-type HubSnapshot = {
-    crops: number;
+type HubSnapshot = FieldGuideSnapshot & {
     dishes: number;
-    town: { bistro: number; atelier: number; greenhouse: number; pavilion: number };
+    town: { bistro: number; atelier: number; greenhouse: number; pavilion: number; cottage?: number };
     stats: { rankXp: number; steward: number; tactician: number; explorer: number; patron: number };
     bonds: { iona: number; ellis: number; vera: number; coop: number; partner: number; notes: number };
 };
 
-export function renderValleyHub(
+function renderValleyHub(
     snapshot: HubSnapshot,
     crowns: number,
     atmoIdx: number,
     elements: {
         summary: HTMLElement;
+        workshop: HTMLElement;
+        dex: HTMLElement;
         bonds: HTMLElement;
         town: HTMLElement;
         kitchen: HTMLElement;
         secret: HTMLElement;
     },
     actions: {
+        craftCharm: (tier: number) => void;
         giftNpc: (idx: number) => void;
         choosePartner: (idx: number) => void;
         buildTown: (idx: number, price: number) => void;
@@ -31,18 +38,18 @@ export function renderValleyHub(
         serveDish: () => void;
     },
 ) {
-    const rankLevel = 1 + Math.floor(snapshot.stats.rankXp / 40);
-    const pathPairs = [
-        ["Steward", snapshot.stats.steward],
-        ["Tactician", snapshot.stats.tactician],
-        ["Explorer", snapshot.stats.explorer],
-        ["Patron", snapshot.stats.patron],
-    ] as const;
-    const topPath = pathPairs.reduce((best, cur) => cur[1] > best[1] ? cur : best, ["Balanced", 0] as readonly [string, number])[0];
+    const rankLevel = valleyRank(snapshot.stats.rankXp);
+    const topPath = dominantPathName(snapshot.stats);
 
+    const worldEvents = activeWorldEvents(snapshot.stats);
+    const eventNote = worldEvents.length
+        ? ` · Active Events: ${worldEvents.map(({ title, bonus, perk }) => `${title} (+${bonus} ${perk})`).join(", ")}`
+        : ` · Reach ${WORLD_EVENT_THRESHOLD} in a path to start its Valley World Event`;
     elements.summary.textContent =
         `Valley Rank ${rankLevel} (${snapshot.stats.rankXp} XP) · Dominant Path: ${topPath} · ` +
-        `Steward ${snapshot.stats.steward} · Tactician ${snapshot.stats.tactician} · Explorer ${snapshot.stats.explorer} · Patron ${snapshot.stats.patron} · Dishes: ${snapshot.dishes}`;
+        `Steward ${snapshot.stats.steward} · Tactician ${snapshot.stats.tactician} · Explorer ${snapshot.stats.explorer} · Patron ${snapshot.stats.patron} · Dishes: ${snapshot.dishes}${eventNote}`;
+
+    renderFieldGuide(snapshot, { workshop: elements.workshop, dex: elements.dex }, { craftCharm: actions.craftCharm });
 
     const bondVals = [snapshot.bonds.iona, snapshot.bonds.ellis, snapshot.bonds.vera, snapshot.bonds.coop];
     elements.bonds.replaceChildren(...VALLEY_NPCS.map((npc, idx) => {
@@ -82,13 +89,15 @@ export function renderValleyHub(
 
     elements.town.replaceChildren(...TOWN_BUILDINGS.map((b, idx) => {
         const built = Boolean(snapshot.town[b.id]);
+        const costText = b.wood > 0 ? `${b.price}c + ${b.wood}w` : `${b.price}c`;
+        const canAfford = crowns >= b.price && snapshot.wood >= b.wood;
         return listRow(
             `${b.name} — ${b.perk}`,
-            [btn(built ? "Built ✓" : `Build (${b.price}c)`, () => {
-                if (crowns < b.price) return;
+            [btn(built ? "Built ✓" : `Build (${costText})`, () => {
+                if (!canAfford) return;
                 void playChime("buy");
                 actions.buildTown(idx, b.price);
-            }, { disabled: built || crowns < b.price })],
+            }, { disabled: built || !canAfford })],
             "muted",
         );
     }));
@@ -108,4 +117,52 @@ export function renderValleyHub(
         }
         return listRow(`${recipe.name} — ${recipe.effect}`, rowActions, "warm");
     }));
+}
+
+type CrownWallet = {
+    getCrowns: () => number;
+    spendCrowns: (amount: number) => boolean;
+    awardCrowns: (amount: number, reason: string) => void;
+};
+
+/** Bind the Valley Hub dialog under `root`. It re-renders only while open and only when its inputs change. */
+export function mountValleyHub(root: HTMLElement, wallet: CrownWallet) {
+    const dialog = root.querySelector<HTMLDialogElement>("#valley-hub")!;
+    const part = (id: string) => root.querySelector<HTMLElement>(`#hub-${id}`)!;
+    const elements = {
+        summary: part("path-summary"), workshop: part("workshop"), dex: part("dex"),
+        bonds: part("bonds"), town: part("town"), kitchen: part("kitchen"), secret: part("secret"),
+    };
+    bindModal(dialog, {
+        openButton: root.querySelector<HTMLButtonElement>("#open-valley-hub")!,
+        closeButton: root.querySelector<HTMLButtonElement>("#close-valley-hub")!,
+    });
+    let key = "";
+    return {
+        dialog,
+        update(snapshot: FarmSnapshot, client: FarmClient) {
+            if (!dialog.open) return;
+            const crowns = wallet.getCrowns();
+            const next = JSON.stringify([snapshot.crops, snapshot.dishes, snapshot.wood, snapshot.seedBag, snapshot.charmBag,
+                snapshot.pickups, snapshot.training.owned, snapshot.training.partner,
+                xpFields.map((field) => snapshot.training[field]), snapshot.stats, snapshot.bonds, snapshot.town, crowns,
+                snapshot.atmosphere.phase]);
+            if (next === key) return;
+            key = next;
+            renderValleyHub(snapshot, crowns, snapshot.atmosphere.phase, elements, {
+                craftCharm: (tier) => client.craftCharm(tier),
+                giftNpc: (idx) => client.giftNpc(idx),
+                choosePartner: (idx) => client.choosePartner(idx),
+                buildTown: (idx, price) => {
+                    wallet.spendCrowns(price);
+                    client.buildTown(idx);
+                },
+                cook: (recipeIdx) => client.cook(recipeIdx),
+                serveDish: () => {
+                    wallet.awardCrowns(snapshot.town.bistro ? 45 : 35, "bistro dish");
+                    client.serveDish();
+                },
+            });
+        },
+    };
 }

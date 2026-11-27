@@ -1,0 +1,35 @@
+# World & Terrain Architecture
+
+How the valley's terrain is stored, baked, and drawn. Keep new terrain, road, and chunk work inside these rules.
+
+## Terrain and depth
+
+Each file in [`src/domain/regions/`](../src/domain/regions/) defines one district's terrain rows, optional level rows, world origin, and arrival tile. The client and server share `valleyStep`: ordinary steps preserve level, stairs join the next level up, and stepping off a district checks the neighboring world tile. Only story crossings and ferry routes warp between non-neighboring tiles. Keep levels matched across open borders and grow scenery after the registry is complete so trees do not obstruct crossings.
+
+The camera looks from the southeast. Higher ground north or west exposes a cliff face; a north- or west-facing drop gets a rim instead. [`terraces.ts`](../src/client/render/scene/terraces.ts) clips baked ground by level and sorts raised columns with actors so a cliff occludes walkers behind it in both renderer modes. Context determines scenery: waterfalls land in water, reeds line banks, scree follows cliffs, and sand gets dune cover. The cloud fringe is visual only.
+
+Willowbank's [shared court layout](../src/domain/willowbank.ts) drives building footprints, shop thresholds, and server interaction range. Upgrades replace buildings on their existing parcels; market variants keep the same footprints so a time-of-day change cannot strand a player.
+
+## Tile bitmasks
+
+[`bitmask.ts`](../src/domain/terrain/bitmask.ts) packs per-tile flags into flat `Uint32Array` words and gives 4-bit `N/E/S/W` neighbor masks. Neighbor lookups cross district borders through `neighborTile`. The valley map uses these masks today. Route search in [`valley-map.ts`](../src/domain/valley-map.ts) marks visited tiles in a packed bitset (64×64 tiles per district) and does not use string keys.
+
+## Roads
+
+[`road-spline.ts`](../src/domain/terrain/road-spline.ts) turns road tiles into smoothed polylines plus junction centers. [`district-ground.ts`](../src/client/render/scene/district-ground.ts) and [`farm-ground.ts`](../src/client/render/scene/farm-ground.ts) stroke those polylines. Never stroke separate 1×1 road stubs: they make staircase corners on diagonal routes.
+
+## Baking
+
+[`terrain-cache.ts`](../src/client/render/scene/terrain-cache.ts) bakes one canvas per district.
+
+- **Never block a live frame.** [`terrain-bake.worker.ts`](../src/client/render/scene/terrain-bake.worker.ts) paints a district's ground on an `OffscreenCanvas` and returns it as an `ImageBitmap`. The main thread finishes each bake in time-boxed slices. A district that overlaps the camera gets about 3 ms per animation frame. The other districts get up to 12 ms per idle callback. Without worker support, the main thread does the full bake in the same slices.
+- **Warm in order.** Districts that overlap the camera come first (`warmUrgent`). The other districts warm in idle time (`warmNext`).
+- The cache holds every district (`cacheLimit = districts.length`, about 80 MB of RGBA for 12 districts), so a walk never re-bakes one. The LRU eviction stays as a guard for a larger valley.
+
+## World chunks
+
+[`world-chunks.ts`](../src/domain/terrain/world-chunks.ts) divides world space into 16×16-tile chunks. [`world-chunk-grid.ts`](../src/client/render/scene/world-chunk-grid.ts) uses them to pick the districts to draw (`districtsForCamera`) and to warm (`districtsForWorldRing`). Baking is still per district, not per chunk.
+
+## Valley map
+
+`worldMapCanvas` in [`world-map.ts`](../src/client/render/world-map.ts) draws the whole valley once at 8 px per tile and caches it. [`map-view.ts`](../src/client/views/map-view.ts) overlays player, landmark, and gate markers at their world tiles. Gates are read from the authored terrain and marked passable or locked using the same `valleyAccess` as movement. The map does not reuse the Storybook bakes.

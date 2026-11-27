@@ -1,23 +1,22 @@
-import { regions, type Tile, Zone } from "../../../domain/map";
-import { distance, type StoryState } from "../../../domain/story";
-import type { ValleyTime, ValleyWeather } from "../../../domain/valley-events";
+import { Zone } from "../../../domain/map";
 import { nearbyCrossingDistricts, surroundingDistricts, valleyAccess, type ValleyPosition, worldTile } from "../../../domain/valley-map";
-import type { PlayerPosition } from "../../../server/room/farm";
 import { creatureSprites } from "../creature-view";
 import { warmAvatarFacings } from "../avatar/avatar-sprites";
 import type { MovePreview } from "../../net/movement-preview";
 import { movementPainted, sceneMeasure, traceScene } from "../../scene-performance";
+import { hasAmbientAnimation } from "./ambient";
 import { setMovePreview, syncAvatarTracks } from "./avatar-tracking";
 import { createSceneCamera } from "./camera";
-import { rillkinBank } from "./farm-details";
-import { paintAtmosphere } from "./props";
+import { addLootPopup, type PopupTone } from "./popups";
+import { createFrameResolution } from "./frame-resolution";
+import { paintAtmosphere } from "./lighting";
 import { paintRetroWorld } from "./retro";
-import {
-    avatarLift, avatarPosition, displayAvatar, type FarmView, HEIGHT, LIGHT_TRANSITION_MS, type SceneState, type TownFlags, WIDTH,
-} from "./projection";
+import { avatarLift, avatarPosition, displayAvatar, HEIGHT, type SceneState, WIDTH } from "./projection";
 import type { TerrainMode } from "./gpu-terrain";
 import { createFireflyStudy } from "./firefly-study";
+import { applySceneFrame, type SceneFrame } from "./scene-frame";
 import { createStorybookRenderer } from "./storybook";
+import { districtsForWorldRing } from "./world-chunk-grid";
 
 const idlePaintInterval = 1000 / 30 - 1;
 
@@ -42,7 +41,10 @@ export function mountFarmScene(
         garden: [0, 0, 0, 0, 0],
         decor: [0, 0, 0, 0],
         collectedForage: 0,
-        town: { bistro: 0, atelier: 0, greenhouse: 0, pavilion: 0 },
+        pickups: 0,
+        felled: [],
+        popups: [],
+        town: { bistro: 0, atelier: 0, greenhouse: 0, pavilion: 0, cottage: 0 },
         timeMode: "day",
         previousTime: "day",
         timeChangedAt: -Infinity,
@@ -59,16 +61,15 @@ export function mountFarmScene(
         canReachCrop: false,
     };
 
+    let lastWarmKey = "";
     const storybook = createStorybookRenderer(state, gpuCanvas, reportTerrain, reportSprites);
+    // Pre-bake Home Farm's ground off-thread immediately while the player is on the intro/picker screen.
+    storybook.warmNext([Zone.Farm]);
 
     let districtCrossingAt: number | undefined;
     let previousFrame: number | undefined;
     let drawFrame: number | undefined;
     let ambientTimer: number | undefined;
-    let slowFrames = 0;
-    let fastFrames = 0;
-    let renderScale = 1;
-    let viewportScale = 1;
     let continuingMotion = false;
     const camera = createSceneCamera(canvas);
 
@@ -77,19 +78,10 @@ export function mountFarmScene(
         invalidate();
         if (motion.matches) fireflyStudy?.hide();
     });
-    new ResizeObserver(([entry]) => {
-        const width = entry?.contentRect.width ?? 0;
-        if (!width) return;
-        // Scale up to 2x on HiDPI displays for sharp characters and text, while keeping fillrate bounded.
-        const dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
-        const scale = Math.min(dpr, Math.max(.6, Math.ceil(width * dpr / (WIDTH / 10)) / 10));
-        if (viewportScale !== scale) {
-            viewportScale = scale;
-            invalidate();
-        }
-    }).observe(canvas);
+    const updateResolution = createFrameResolution(canvas, state);
+
     function visibleDistricts() {
-        return surroundingDistricts(state.zone);
+        return surroundingDistricts(state.zone, 10);
     }
 
     function finishDistrictPaint() {
@@ -116,34 +108,14 @@ export function mountFarmScene(
         requestDraw();
     }
 
-    function hasAmbientAnimation() {
-        return !motion.matches && (state.weatherMode !== "clear" || Boolean(fireflyStudy) && !state.retroMode ||
-            state.paintedAt < state.timeChangedAt + LIGHT_TRANSITION_MS || watchingRillkin() || nearFall());
-    }
-
-    /** A visible waterfall within a screen of the player keeps the scene animating. */
-    function nearFall() {
-        if (state.retroMode || state.reducedEffects || state.ownSlot === undefined) return false;
-        const player = state.avatars.get(state.ownSlot);
-        if (!player) return false;
-        return regions[state.zone]!.falls.some(({ tile, toward: [dx, dz] }) =>
-            (dx > 0 || dz > 0) && distance(player.x, player.z, worldTile(state.zone, ...tile)) <= 10);
-    }
-
-    function watchingRillkin() {
-        if (state.retroMode || state.zone !== Zone.Farm || state.ownSlot === undefined) return false;
-        const bank = rillkinBank(state.story);
-        const player = state.avatars.get(state.ownSlot);
-        return bank !== undefined && player !== undefined &&
-            distance(player.x, player.z, worldTile(Zone.Farm, ...bank)) <= 3;
-    }
+    const ambient = () => hasAmbientAnimation(state, motion.matches, Boolean(fireflyStudy));
 
     function scheduleNext() {
         if (state.dirty || continuingMotion) {
             requestDraw();
         } else {
             previousFrame = undefined;
-            if (drawFrame === undefined && hasAmbientAnimation()) {
+            if (drawFrame === undefined && ambient()) {
                 const delay = idlePaintInterval - (performance.now() - state.paintedAt);
                 ambientTimer = window.setTimeout(requestDraw, Math.max(0, delay - 8));
             }
@@ -154,30 +126,9 @@ export function mountFarmScene(
         drawFrame = undefined;
         const elapsed = previousFrame === undefined ? Infinity : now - previousFrame;
         previousFrame = now;
-        if (!state.retroMode && state.ownSlot !== undefined && elapsed < 250) {
-            if (elapsed > 25) {
-                slowFrames++;
-                fastFrames = 0;
-            } else {
-                slowFrames = Math.max(0, slowFrames - 1);
-                fastFrames++;
-            }
-            if (slowFrames >= 12) state.reducedEffects = true;
-            else if (fastFrames >= 180) state.reducedEffects = false;
-        }
-        const scale = state.retroMode ? 1 : Math.min(viewportScale, state.reducedEffects ? Math.min(1, viewportScale * .75) : viewportScale);
-        if (renderScale !== scale) {
-            canvas.width = WIDTH * scale;
-            canvas.height = HEIGHT * scale;
-            context.setTransform(scale, 0, 0, scale, 0, 0);
-            context.imageSmoothingEnabled = true;
-            context.imageSmoothingQuality = "high";
-            renderScale = scale;
-            state.dirty = true;
-        }
+        updateResolution(elapsed);
         const sincePaint = now - state.paintedAt;
-        const ambientDue = hasAmbientAnimation() && sincePaint >= idlePaintInterval;
-        // Lower effects and backing resolution under load, not the rate of gameplay motion.
+        const ambientDue = ambient() && sincePaint >= idlePaintInterval;
         if (state.dirty || ambientDue || continuingMotion) {
             const frameStarted = traceScene ? performance.now() : 0;
             state.dirty = false;
@@ -247,74 +198,47 @@ export function mountFarmScene(
     });
     requestDraw();
 
-    const setScene = (
-        next: FarmView, players: PlayerPosition[] = [], localSlot?: number,
-        inReach = false, nextStory?: StoryState, nextMarker?: Tile,
-        nextZone: number = Zone.Farm, nextDiscoveries = 0,
-        nextGarden: number[] = [0, 0, 0, 0, 0], nextDecor: number[] = [0, 0, 0, 0], nextForage = 0,
-        nextTown: TownFlags = { bistro: 0, atelier: 0, greenhouse: 0, pavilion: 0 },
-        nextTime: ValleyTime = "day",
-        nextWeather: ValleyWeather = "clear",
-        nextRetro = false, nextMarket = 0, nextFerry = 0,
-    ) => {
-        if (state.timeMode !== nextTime || state.weatherMode !== nextWeather || state.retroMode !== nextRetro || state.market !== nextMarket || state.ferry !== nextFerry ||
-            state.town.bistro !== nextTown.bistro || state.town.atelier !== nextTown.atelier ||
-            state.town.greenhouse !== nextTown.greenhouse || state.town.pavilion !== nextTown.pavilion) {
-            if (state.timeMode !== nextTime) {
-                state.previousTime = state.timeMode;
-                state.timeMode = nextTime;
-                state.timeChangedAt = performance.now();
-            }
-            state.weatherMode = nextWeather;
-            state.retroMode = nextRetro;
-            state.market = nextMarket;
-            state.ferry = nextFerry;
-            state.town = { ...nextTown };
-            invalidate();
-        }
-        if (state.zone !== nextZone) {
-            if (localSlot !== undefined && state.ownSlot !== undefined) {
-                districtCrossingAt = performance.mark("fablefurrow:district-crossing").startTime;
-            }
-            state.zone = nextZone;
-            setHover(false);
-            invalidate();
-        }
-        if (state.discovered !== nextDiscoveries || state.collectedForage !== nextForage ||
-            nextGarden.some((v, i) => v !== state.garden[i]) || nextDecor.some((v, i) => v !== state.decor[i])) {
-            state.discovered = nextDiscoveries;
-            state.collectedForage = nextForage;
-            state.garden = nextGarden.slice();
-            state.decor = nextDecor.slice();
-            invalidate();
-        }
-        if (
-            state.view !== next || state.ownSlot !== localSlot || state.canReachCrop !== inReach || state.marker !== nextMarker ||
-            state.story?.stage !== nextStory?.stage || state.story?.channel !== nextStory?.channel ||
-            state.story?.form !== nextStory?.form || state.story?.experience !== nextStory?.experience
-        ) {
-            state.story = nextStory;
-            state.marker = nextMarker;
-            state.view = next;
-            state.ownSlot = localSlot;
-            state.canReachCrop = inReach;
-            invalidate();
-            if (state.view !== "ready" || !state.canReachCrop) setHover(false);
-        }
+    /** Apply one room snapshot, then keep nearby districts and the local avatar's facings warm. */
+    const setScene = (frame: SceneFrame) => {
+        const { players, localSlot, story, retro, market, ferry } = frame;
+        // A crossing is timed only between two frames that both had a local seat.
+        const timedCrossing = localSlot !== undefined && state.ownSlot !== undefined;
+        const applied = applySceneFrame(state, frame, performance.now());
+        if (applied.crossed && timedCrossing) districtCrossingAt = performance.mark("fablefurrow:district-crossing").startTime;
+        if (applied.changed) invalidate();
+        if (applied.clearHover) setHover(false);
 
         syncAvatarTracks(state, players);
         const local = players.find(({ slot }) => slot === localSlot);
-        if (local && !nextRetro) {
+        if (local && !retro) {
             const avatar = state.avatars.get(local.slot)!;
             warmAvatarFacings(avatar.appearance, avatar.style, avatar.direction);
         }
-        if (local && nextStory && !nextRetro) {
-            const approaching = nearbyCrossingDistricts(local, valleyAccess(nextStory, nextMarket, nextFerry), 7);
-            storybook.warmNext(approaching);
-        } else storybook.warmNext([]);
+        if (local && story && !retro) {
+            const [wx, wz] = worldTile(local.zone, local.x, local.z);
+            const warmKey = `${Math.floor(wx / 8)},${Math.floor(wz / 8)}:${story.stage}:${market}:${ferry}`;
+            if (warmKey !== lastWarmKey) {
+                lastWarmKey = warmKey;
+                const ring = districtsForWorldRing(wx, wz, 2);
+                const approaching = nearbyCrossingDistricts(local, valleyAccess(story, market, ferry), 7);
+                storybook.warmNext([...ring, ...approaching]);
+            }
+        } else if (lastWarmKey !== "idle") {
+            lastWarmKey = "idle";
+            storybook.warmNext([]);
+        }
     };
+    function pushPopup(text: string, tone: PopupTone) {
+        const track = state.movePreview ?? (state.ownSlot !== undefined ? state.avatars.get(state.ownSlot) : undefined);
+        const now = performance.now();
+        const [wx, wz] = track ? avatarPosition(track, now, motion.matches) : worldTile(state.zone, 6, 6);
+        const origin = worldTile(state.zone, 0, 0);
+        addLootPopup(state.popups, text, tone, wx, wz, state.zone, Math.round(wx - origin[0]), Math.round(wz - origin[1]), now);
+        invalidate();
+    }
+
     return {
         setScene, setMovePreview: (step?: MovePreview) => setMovePreview(state, step),
-        toggleGpuTerrain: storybook.toggleGpuTerrain, toggleGpuSprites: storybook.toggleGpuSprites,
+        pushPopup, toggleGpuTerrain: storybook.toggleGpuTerrain, toggleGpuSprites: storybook.toggleGpuSprites,
     };
 }

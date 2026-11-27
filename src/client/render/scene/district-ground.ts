@@ -1,14 +1,14 @@
-import { districtTile, worldTile } from "../../../domain/valley-map";
+import { buildRoadNetwork } from "../../../domain/terrain/road-spline";
+import { districts, neighborTile } from "../../../domain/valley-map";
 import type { DistrictTheme } from "./district-themes";
 import { farmArtRandom } from "./farm-scatter";
 import { paintMeadowSeams } from "./landscape-verge";
-import { clipToTileSpace, paintMeadowBase, paintWash, strokeTrack } from "./ground-brush";
+import { clipToTileSpace, paintGrassGrain, paintMeadowBase, paintWash, strokeTrack } from "./ground-brush";
 import { ellipse, projectTile, shape, SY, type SceneState } from "./projection";
 import { paintShoreline } from "./shoreline";
 import { paintTrackSeams } from "./track-seams";
 import { paintSand } from "./beach";
 
-const adjacent = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
 const inBounds = (size: number, x: number, z: number) => x >= 0 && z >= 0 && x < size && z < size;
 
 function* paintMeadow(ctx: CanvasRenderingContext2D, state: SceneState, theme: DistrictTheme) {
@@ -25,46 +25,42 @@ function* paintMeadow(ctx: CanvasRenderingContext2D, state: SceneState, theme: D
         const [px, py] = projectTile(state, tx, tz);
         paintWash(ctx, px, py, radius, color, "a6");
     }
+    const grains = [grass[0] + "72", "#ddd39b49", grass[2] + "a2", "#3e64534a", "#b5b67a78"];
+    paintGrassGrain(ctx, grains, theme.seed, x - size * 36, y - 40, size * 72, size * SY * 2 + 80);
     ctx.restore();
     paintMeadowSeams(ctx, state, grass[1]);
     yield;
-
-    const random = farmArtRandom(theme.seed);
-    const grains = [grass[0] + "72", "#ddd39b49", grass[2] + "a2", "#3e64534a", "#b5b67a78"];
-    for (let z = 0; z < size; z++) {
-        for (let x = 0; x < size; x++) {
-            if (theme.water(x, z)) continue;
-            for (let i = 0; i < 4; i++) {
-                const [px, py] = projectTile(state, x + .06 + random() * .88, z + .06 + random() * .88);
-                ellipse(ctx, px, py, .58 + random() * 2.4, .36 + random() * .73, grains[i]!, random() - .50);
-            }
-        }
-        if (z % 3 === 2) yield;
-    }
 }
 
 function paintTracks(ctx: CanvasRenderingContext2D, state: SceneState, theme: DistrictTheme) {
     const { size, track, path, water, bridge } = theme;
-    const hasTrack = (x: number, z: number) => path(x, z) && (!water(x, z) || bridge(x, z));
+    const [originX, originZ] = districts[state.zone]!.origin;
+    // Stop dirt tracks at bridge banks so dirt never bleeds wider than wooden planks over water.
+    const hasTrack = (x: number, z: number) => path(x, z) && !water(x, z);
+    const hasNeighborTrack = (x: number, z: number, dx: number, dz: number) => {
+        const nx = x + dx, nz = z + dz;
+        if (inBounds(size, nx, nz)) return path(nx, nz) && (!water(nx, nz) || bridge(nx, nz));
+        const pos = neighborTile({ zone: state.zone, x, z }, dx, dz);
+        return pos ? Boolean(districts[pos.zone]?.isPath(pos.x, pos.z)) : false;
+    };
+    const net = buildRoadNetwork(size, originX, originZ, hasTrack, hasNeighborTrack);
     const random = farmArtRandom(theme.seed ^ 409);
     ctx.save();
     clipToTileSpace(ctx, state, size);
     ctx.beginPath();
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) {
-        if (!hasTrack(x, z)) continue;
-        const shiftX = Math.sin(z * 1.6) * .085, shiftZ = Math.sin(x * 1.8) * .070;
-        for (const [dx, dz] of adjacent) {
-            const nx = x + dx, nz = z + dz;
-            // Round off dead ends; only carry paint to the edge where the world continues.
-            if (inBounds(size, nx, nz) ? !hasTrack(nx, nz) : !districtTile(...worldTile(state.zone, nx, nz))) continue;
-            ctx.moveTo(x + .5 + shiftX, z + .5 + shiftZ);
-            ctx.quadraticCurveTo(x + .5 + dx * .25 + shiftX, z + .5 + dz * .25 + shiftZ,
-                x + .5 + dx * .50, z + .5 + dz * .50);
+    for (const polyline of net.polylines) {
+        ctx.moveTo(polyline[0]![0], polyline[0]![1]);
+        for (let i = 1; i < polyline.length; i++) {
+            ctx.lineTo(polyline[i]![0], polyline[i]![1]);
         }
     }
-    strokeTrack(ctx, [[.99, track[0]], [.83, track[1]], [.63, track[2]], [.36, track[3] + "4d"]]);
+    for (const [dx, dz] of net.dots) {
+        ctx.moveTo(dx - .02, dz);
+        ctx.lineTo(dx + .02, dz);
+    }
+    strokeTrack(ctx, [[1.02, track[0]], [.84, track[1]], [.64, track[2]], [.36, track[3] + "52"]]);
     paintTrackSeams(ctx, state.zone);
     for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) {
         if (!hasTrack(x, z) || bridge(x, z)) continue;

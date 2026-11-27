@@ -3,7 +3,7 @@ import { createMovementIntent, isMovementKey, type CardinalKey } from "./movemen
 const importRoomRuntime = () => Promise.all([
     import("@dylanebert/shallot/app"),
     import("@dylanebert/shallot/multiplayer"),
-    import("../../server/room/farm"),
+    import("../../game/farm"),
 ]);
 
 let roomRuntime: ReturnType<typeof importRoomRuntime> | undefined;

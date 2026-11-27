@@ -147,24 +147,41 @@ export function generateMeadowFoliage(config: MeadowConfig): {
         }
     }
 
-    // 2. Place spaced wooded groves leaving open glades between them.
+    // 2. Place spaced wooded groves balanced across all 4 quadrants first so no side of a region looks barren.
     candidates.sort((a, b) => b.score - a.score);
     const trees: TreeSpec[] = [];
-    for (const { x, z } of candidates) {
-        if (trees.length >= treeTarget) break;
+    const half = size / 2;
+    const tryPlaceTree = (x: number, z: number) => {
         const key = x + z * size;
-        if (occupied.has(key)) continue;
+        if (occupied.has(key)) return false;
         const px = x + .22 + nextRandom(rng) * .56;
         const pz = z + .22 + nextRandom(rng) * .56;
-        if (trees.some(([tx, tz]) => Math.hypot(tx - px, tz - pz) < minTreeSpacing)) continue;
-        if (solidFeatures.some(([hx, hz]) => Math.hypot(hx + .5 - px, hz + .5 - pz) < 1.8)) continue;
+        if (trees.some(([tx, tz]) => Math.hypot(tx - px, tz - pz) < minTreeSpacing)) return false;
+        if (solidFeatures.some(([hx, hz]) => Math.hypot(hx + .5 - px, hz + .5 - pz) < 1.8)) return false;
         occupied.add(key);
         if (!allTargetsReachable(size, arrival, targets, passable, canStep)) {
             occupied.delete(key);
-            continue;
+            return false;
         }
         const height = Math.round(42 + nextRandom(rng) * 14);
         trees.push([Number(px.toFixed(2)), Number(pz.toFixed(2)), height]);
+        return true;
+    };
+
+    const quadrantQuota = Math.max(2, Math.floor(treeTarget * 0.18));
+    for (let q = 0; q < 4; q++) {
+        let placed = 0;
+        const wantRight = (q & 1) === 1;
+        const wantBottom = (q & 2) === 2;
+        for (const { x, z } of candidates) {
+            if (placed >= quadrantQuota || trees.length >= treeTarget) break;
+            if ((x >= half) !== wantRight || (z >= half) !== wantBottom) continue;
+            if (tryPlaceTree(x, z)) placed++;
+        }
+    }
+    for (const { x, z } of candidates) {
+        if (trees.length >= treeTarget) break;
+        tryPlaceTree(x, z);
     }
 
     const bushes: Tile[] = [];

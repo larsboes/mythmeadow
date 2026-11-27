@@ -1,5 +1,5 @@
 import { bondOptions, eventsFor, willowbankGreeting, willowVisits, type VisitFacts } from "../../domain/willowbank-visits";
-import type { FarmClient, FarmSnapshot } from "../../server/room/schema";
+import type { FarmClient, FarmSnapshot } from "../../game/schema";
 import { playChime } from "../audio";
 import { btn, setText } from "../ui/dom";
 import { bindModal } from "../ui/modal";

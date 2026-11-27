@@ -5,6 +5,7 @@ import { gaitFrames, gaitPose, type Gait } from "./avatar-gait";
 import type { RigPose } from "./avatar-rig";
 import { paintAvatarStandIn } from "./avatar-stand-in";
 import { headings, type Heading } from "../scene/heading";
+import { drawingCanvas } from "../canvas";
 
 const chooserSheet = new URL("../../../../art/characters/ui/chooser-portraits.webp", import.meta.url).href;
 let portraits: Promise<HTMLImageElement> | undefined;
@@ -136,10 +137,7 @@ function runNext() {
         return;
     }
     const bake = () => {
-        const sprite = document.createElement("canvas");
-        sprite.width = spriteWidth;
-        sprite.height = spriteHeight;
-        const context = sprite.getContext("2d")!;
+        const { canvas: sprite, context } = drawingCanvas(spriteWidth, spriteHeight);
         void bakeAvatarSprite(context, request.job, async (name) => {
             const image = await loadAvatarProjection(name);
             return image ? readProjectionPixels(image) : undefined;

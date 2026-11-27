@@ -3,8 +3,8 @@ import { appendAvatarAccessories } from "./avatar-accessories";
 import { appendAvatarClothing } from "./avatar-clothing";
 import { appendAvatarHairAndHats } from "./avatar-hair";
 import { fitUnderlyingHair } from "./avatar-hair-fit";
-import { overlaysFor, signatureDyes, signatureFor, signatureMesh, surfaceWardrobe } from "./avatar-signatures";
-import { ellipsoid, rgb, rings, smooth, thread, tint, type Mesh, type Ring, type Vec3 } from "../mesh";
+import { overlaysFor, signatureFor, signatureMesh, surfaceWardrobe } from "./avatar-signatures";
+import { ellipsoid, rgb, smooth, thread, tint, type Mesh, type Vec3 } from "../mesh";
 
 const fittings = {
     rowan: { eyes: [[-.057, 2.898], [.065, 2.898]], boot: .40, scalp: 2.99, neck: 2.70, cut: 2.73, complexion: [211, 153, 109] },
@@ -159,7 +159,6 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
         textureVertices: original.vertices, textureWeights: weights }];
     const soft = (color: string, center: Vec3, radii: Vec3) =>
         parts.push(ellipsoid([color, center, radii], { rings: 9, sides: 16 }));
-    const fitRing = (color: string, profile: Ring[]) => parts.push(rings(color, profile, 24));
     const line = (color: string, points: Vec3[], width = .006) => parts.push(thread(color, points, width));
     const surfaceDepth = (x: number, y: number, surface: Mesh) => {
         let nearest = -.15;

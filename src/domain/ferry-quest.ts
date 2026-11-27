@@ -21,7 +21,7 @@ export function ferryObjective(stage: number) {
 
 type Site = { zone: number; tile: Tile };
 
-export function ferryNearby(position: { zone: number; x: number; z: number }, site: Site) {
+function ferryNearby(position: { zone: number; x: number; z: number }, site: Site) {
     return position.zone === site.zone && Math.abs(position.x - site.tile[0]) + Math.abs(position.z - site.tile[1]) <= 1;
 }
 

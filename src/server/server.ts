@@ -4,11 +4,14 @@ import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { serveRooms } from "@dylanebert/shallot/multiplayer/bun";
 import { build } from "vite";
-import { farm, withIonaDialogue } from "./room/farm";
-import { withHomesteadPersistence } from "./room/persistence";
+import { farm, withIonaDialogue } from "../game/farm";
+import { withHomesteadPersistence } from "../game/persistence";
 import { geminiIonaWriter } from "./gemini";
 
-const db = new Database("fablefurrow.sqlite");
+// A deployed server sets an absolute path; the default keeps local runs in the working directory.
+const db = new Database(process.env.FABLEFURROW_DB ?? "fablefurrow.sqlite");
+// WAL keeps saves durable across a restart without blocking reads. Back up with `sqlite3 .backup`, not cp.
+db.run("PRAGMA journal_mode = WAL");
 db.run("CREATE TABLE IF NOT EXISTS homesteads (owner TEXT PRIMARY KEY, data TEXT, revision INTEGER NOT NULL)");
 const handleCloud = cloudApi(db);
 const claimHomestead = db.transaction((owner: string) => {
@@ -59,6 +62,8 @@ const server = serveRooms(game, {
             return handleCloud(request) as unknown as Response;
         }
         if (request.method !== "GET") return;
+        // For the reverse proxy and uptime checks; it does not touch rooms or the database.
+        if (path === "/healthz") return new Response("ok", { headers: { "Cache-Control": "no-store" } });
         const file = files.get(path === "/" ? "/index.html" : path);
         if (!file) return new Response(null, { status: 404 });
         const contents = file.type === "asset" ? file.source : file.code;

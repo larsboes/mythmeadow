@@ -3,6 +3,7 @@ import {
     catchOdds, companionName, levelFor, nextLevelXp, partnerCapacity, Result, rivalCapacity,
     rivalWillCharge, species, TrainingAction, typeMultiplier, xpFor, type Training,
 } from "../../domain/progression";
+import { CATCH_CHARMS, getPacked } from "../../domain/valley-items";
 import { creatureSprites, wildSprite } from "../render/creature-view";
 import { badge, btn, el } from "../ui/dom";
 import { spriteThumbnail } from "../ui/portrait";
@@ -31,14 +32,14 @@ export function mountTraining(panel: HTMLElement) {
 
     return (
         state?: Training, rival = -1, send?: (action: number, target?: number) => void,
-        crops = 0, onSnack?: () => void, venue?: DistrictArena, pavilion = false,
+        crops = 0, onSnack?: () => void, venue?: DistrictArena, pavilion = false, charmBag = 0,
     ) => {
         panel.hidden = !state || (!state.owned && rival < 0 && !venue);
         if (panel.hidden || !state || !send) {
             previous = "";
             return;
         }
-        const key = JSON.stringify([state, rival, crops, venue?.mode, pavilion]);
+        const key = JSON.stringify([state, rival, crops, venue?.mode, pavilion, charmBag]);
         if (key === previous) return;
         previous = key;
         const roster = el("div", { className: "training-roster" });
@@ -98,8 +99,19 @@ export function mountTraining(panel: HTMLElement) {
             add(partner.move, TrainingAction.Signature, level < 2 || Boolean(state.signatureUsed),
                 level < 2 ? "Unlocked at level 2." : partner.technique);
             if (!state.arenaMode) {
-                add(`Throw Charm (${catchOdds(state)}%)`, TrainingAction.Catch, false,
+                const baseOdds = catchOdds(state);
+                add(`Throw Charm (${baseOdds}%)`, TrainingAction.Catch, false,
                     "Weakening HP, status effects, and counter-swaps raise catch odds.");
+                CATCH_CHARMS.forEach((charm, tier) => {
+                    const count = getPacked(charmBag, tier);
+                    if (count <= 0) return;
+                    const odds = Math.min(100, baseOdds + charm.bonus);
+                    actions.append(btn(
+                        `${charm.name} ×${count} (${odds}%)`,
+                        () => send(TrainingAction.CatchCharm, tier),
+                        { title: charm.note },
+                    ));
+                });
             }
             if (onSnack) {
                 actions.append(btn("Crop snack (+6 HP)", onSnack, { disabled: crops <= 0 }));

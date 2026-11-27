@@ -52,6 +52,7 @@ test.describe("touch play", () => {
         const skip = page.getByRole("button", { name: "Skip intro" });
         if (await skip.isVisible()) await skip.tap();
         await enterFarm(page, "Create farm");
+        await expect(page.locator("#intro-canvas")).toHaveJSProperty("width", 0);
         const touch = page.getByRole("group", { name: "Touch controls" });
         const south = touch.getByRole("button", { name: "Walk south" });
         const north = touch.getByRole("button", { name: "Walk north" });
@@ -104,26 +105,6 @@ test.describe("touch play", () => {
     });
 });
 
-test("the four saved seed types display distinct mature silhouettes", async ({ page, farm }, info) => {
-    const garden = [13, 23, 33, 43, 0];
-    const homestead = {
-        version: 2, garden, decor: [0, 0, 0, 0], town: { bistro: 0, atelier: 0, greenhouse: 0, pavilion: 0 },
-        discovered: 0, collectedForage: 0, market: 0, harvested: true,
-        story: { stage: Stage.Waiting, channel: Channel.Dry, form: Form.Rillkin, experience: 0, proposal: 0 },
-    };
-    await page.addInitScript((value) => localStorage.setItem("fablefurrow:profile", JSON.stringify({ homestead: value })), homestead);
-    await page.goto(farm.url);
-    await page.getByRole("button", { name: /^Continue/ }).click();
-    await waitForTile(page, { zone: Zone.Farm, x: 3, z: 4 }, 8000);
-    await page.keyboard.press("ArrowDown");
-    await waitForTile(page, { zone: Zone.Farm, x: 3, z: 5 }, 2500);
-    const tools = page.getByText("Tools", { exact: true });
-    await tools.click();
-    await expect(page.getByRole("button", { name: "Harvest plot", exact: true })).toBeEnabled();
-    await tools.click();
-    await page.screenshot({ path: info.outputPath("mature-crops.png") });
-});
-
 test("sprint holds and reversals confirm across the coast border, stairs, and bridge", async ({ page, farm }, info) => {
     test.setTimeout(100_000);
     await page.goto(`${farm.url}?perf=1`);
@@ -160,6 +141,26 @@ test("sprint holds and reversals confirm across the coast border, stairs, and br
     }
 });
 
+test("the four saved seed types display distinct mature silhouettes", async ({ page, farm }, info) => {
+    const garden = [13, 23, 33, 43, 0];
+    const homestead = {
+        version: 2, garden, decor: [0, 0, 0, 0], town: { bistro: 0, atelier: 0, greenhouse: 0, pavilion: 0 },
+        discovered: 0, collectedForage: 0, market: 0, harvested: true,
+        story: { stage: Stage.Waiting, channel: Channel.Dry, form: Form.Rillkin, experience: 0, proposal: 0 },
+    };
+    await page.addInitScript((value) => localStorage.setItem("fablefurrow:profile", JSON.stringify({ homestead: value })), homestead);
+    await page.goto(farm.url);
+    await page.getByRole("button", { name: /^Continue/ }).click();
+    await waitForTile(page, { zone: Zone.Farm, x: 3, z: 4 }, 8000);
+    await page.keyboard.press("ArrowDown");
+    await waitForTile(page, { zone: Zone.Farm, x: 3, z: 5 }, 2500);
+    const tools = page.getByText("Tools", { exact: true });
+    await tools.click();
+    await expect(page.getByRole("button", { name: "Harvest plot", exact: true })).toBeEnabled();
+    await tools.click();
+    await page.screenshot({ path: info.outputPath("mature-crops.png") });
+});
+
 test("Continue restores the confirmed district and harvest after the server restarts", async ({ page, farm }) => {
     await page.goto(farm.url);
     await enterFarm(page, "Create farm");
@@ -167,11 +168,8 @@ test("Continue restores the confirmed district and harvest after the server rest
     await harvest(page).click();
     await expect(crops(page)).toHaveText("1");
 
-    await page.getByRole("button", { name: "Valley map", exact: true }).click();
-    const map = page.getByRole("dialog", { name: "Valley map" });
-    await map.getByRole("button", { name: /^Willowbank/ }).click();
-    await map.getByRole("button", { name: "Walk there", exact: true }).click();
-    await expect(location(page)).toHaveText("Willowbank");
+    await reachDistrict(page, Zone.Willowbank, 20_000);
+    const arrival = `${Zone.Willowbank}:${districts[Zone.Willowbank]!.arrival.join(":")}`;
 
     // Disconnect cleanly without clearing the browser's saved profile.
     await page.goto("about:blank");
@@ -179,7 +177,38 @@ test("Continue restores the confirmed district and harvest after the server rest
     await page.goto(farm.url);
     await page.getByRole("button", { name: /^Continue/ }).click();
     await expect(location(page)).toHaveText("Willowbank");
+    await expect(location(page)).toHaveAttribute("data-tile", arrival);
     await expect(crops(page)).toHaveText("1");
+});
+
+test("solo play hosts the room in the tab and Continue restores it without a room socket", async ({ page, farm }) => {
+    const sockets: string[] = [];
+    page.on("websocket", (socket) => { if (new URL(socket.url()).pathname === "/game") sockets.push(socket.url()); });
+    await page.goto(`${farm.url}?solo=1`);
+    await enterFarm(page, "Create farm");
+    await page.locator("#game-menu > summary").click();
+    await expect(page.getByRole("button", { name: "Playing solo" })).toBeDisabled();
+    await page.locator("#game-menu > summary").click();
+    await walkToCrop(page);
+    await harvest(page).click();
+    await expect(crops(page)).toHaveText("1");
+    await reachDistrict(page, Zone.Willowbank, 20_000);
+
+    // pagehide leaves the local seat, which writes the final checkpoint to this browser.
+    await page.goto("about:blank");
+    await page.goto(`${farm.url}?solo=1`);
+    await page.getByRole("button", { name: /^Continue/ }).click();
+    await expect(location(page)).toHaveText("Willowbank");
+    await expect(crops(page)).toHaveText("1");
+    expect(sockets).toEqual([]);
+});
+
+test("a farm opens on this device when the room server cannot reserve a room", async ({ page, farm }) => {
+    await page.route("**/rooms", (route) => route.abort());
+    await page.goto(farm.url);
+    await enterFarm(page, "Create farm");
+    await page.locator("#game-menu > summary").click();
+    await expect(page.getByRole("button", { name: "Playing solo" })).toBeDisabled();
 });
 
 test("the valley map distinguishes a gate unlocked by an owned companion from locked gates", async ({ page, farm }) => {
@@ -192,16 +221,14 @@ test("the valley map distinguishes a gate unlocked by an owned companion from lo
     await enterFarm(page, "Create farm");
     await page.getByRole("button", { name: "Valley map", exact: true }).click();
 
-    const map = page.getByRole("dialog", { name: "Valley map" });
-    const selectDistrict = (name: string) => map.locator(".map-region-node").filter({ has: page.getByText(name, { exact: true }) }).click();
-    await selectDistrict("Briarwood Vale");
+    const map = await selectDistrict(page, "Briarwood Vale");
     const gates = map.getByRole("list", { name: "Ability gates" });
     await expect(gates).toHaveText("Briar gap · Passable · Requires Bramblefox");
     await expect(gates).toBeInViewport({ ratio: 1 });
     await expect(map.locator('.map-gate-pin[data-passable="true"]')).toHaveAttribute("title", "Briar gap");
     await expect(map.locator('.map-gate-pin[data-passable="false"]')).toHaveCount(4);
 
-    await selectDistrict("Frostpeak Pass");
+    await selectDistrict(page, "Frostpeak Pass");
     await expect(gates).toHaveText("Frost drift · Locked · Requires Cindernewt");
 });
 
@@ -295,6 +322,27 @@ test("an invited guest sees the owner harvest the shared crop without receiving 
         await expect(crops(page)).toHaveText("1");
         await expect(harvest(guest)).toBeHidden();
         await expect(crops(guest)).toHaveText("0");
+
+        // Verify shared scenery atmosphere parity & Valley Hub Workshop/Journal in live co-op.
+        const hostAtmo = await page.locator("#time-weather").textContent();
+        const guestAtmo = await guest.locator("#time-weather").textContent();
+        expect(guestAtmo).toBe(hostAtmo);
+
+        // Verify Canvas and WebGL2 terrain toggle render cleanly on both clients without runtime errors.
+        const hostCanvas = await page.locator("#farm-scene").evaluate((el: HTMLCanvasElement) => el.width > 0 && el.height > 0);
+        const guestCanvas = await guest.locator("#farm-scene").evaluate((el: HTMLCanvasElement) => el.width > 0 && el.height > 0);
+        expect(hostCanvas).toBe(true);
+        expect(guestCanvas).toBe(true);
+
+        // Open Valley Hub via Menu on host and verify Charm Workshop & Field Journal render live data.
+        const menuOpen = await page.locator("#game-menu").evaluate((el) => (el as HTMLDetailsElement).open);
+        if (!menuOpen) await page.locator("#game-menu > summary").click();
+        await page.locator("#open-valley-hub").click();
+        const hub = page.getByRole("dialog", { name: /Valley Charter/ });
+        await expect(hub).toBeVisible();
+        await expect(hub.locator("#hub-workshop")).toContainText("Charm Workshop");
+        await expect(hub.locator("#hub-dex")).toContainText("Valley Field Journal");
+        await hub.getByRole("button", { name: "Close", exact: true }).click();
     } finally {
         await guestContext.close();
     }

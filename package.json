@@ -9,7 +9,7 @@
     },
     "scripts": {
         "dev": "bun src/server/watch.ts",
-        "dev:prod": "bun src/server/server.ts",
+        "start": "bun src/server/server.ts",
         "test": "bun test",
         "test:e2e": "bun x --bun --no-install playwright test",
         "typecheck": "tsc --project tsconfig.json",

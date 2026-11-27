@@ -11,7 +11,7 @@ import { ellipse, projectTile, shape, type SceneState } from "./projection";
  * gather at forest edges, scree sits at the foot of cliffs, and dune grass holds the sand.
  */
 export type CoverKind = "clover" | "tallgrass" | "fern" | "moss" | "mushrooms" | "heather" | "alpine" | "reeds"
-    | "dunegrass" | "shells" | "scree";
+    | "dunegrass" | "shells" | "scree" | "wildflowers" | "leaf_litter";
 
 type Painter = (ctx: CanvasRenderingContext2D, x: number, y: number, random: () => number) => void;
 
@@ -31,7 +31,11 @@ const painters: Readonly<Record<CoverKind, Painter>> = {
         }
     },
     tallgrass(ctx, x, y, random) {
-        blades(ctx, x, y, random, ["#7c9a5c", "#9fb46e", "#61814f"], 9);
+        // Lush, darker-emerald wild grass bed (clear visual contrast against short meadow lawn).
+        ellipse(ctx, x, y + 1.5, 13 + random() * 4, 5.2 + random() * 1.4, "#385a3a66");
+        blades(ctx, x - 4, y + 1, random, ["#3e6943", "#52824c", "#74a159"], 13);
+        blades(ctx, x + 4, y + 2, random, ["#477547", "#679654", "#8bb567"], 15);
+        blades(ctx, x, y - 1, random, ["#54844e", "#7aa65d", "#9ec173"], 12);
     },
     fern(ctx, x, y, random) {
         for (const [rot, color] of [[-.7, "#3f6b45"], [.7, "#4f7d4c"], [-.25, "#5f8f55"], [.25, "#6e9d5c"]] as const) {
@@ -90,11 +94,26 @@ const painters: Readonly<Record<CoverKind, Painter>> = {
             ellipse(ctx, px, py, r, r * .65, random() < .5 ? "#9a9b90" : "#7f8279");
         }
     },
+    wildflowers(ctx, x, y, random) {
+        blades(ctx, x, y, random, ["#6b8e53", "#88a764", "#5a7c48"], 7);
+        const petals = ["#f6e28e", "#f7f1de", "#e7b2c6", "#c6b5e2"];
+        for (let i = 0; i < 5; i++) {
+            const px = x + (random() - .5) * 13, py = y - 2 - random() * 5;
+            ellipse(ctx, px, py, 1.5, 1.3, petals[Math.floor(random() * petals.length)]!);
+        }
+    },
+    leaf_litter(ctx, x, y, random) {
+        const colors = ["#b87c4b99", "#cfa15c99", "#8c5f3f88", "#6d845288"];
+        for (let i = 0; i < 5; i++) {
+            const px = x + (random() - .5) * 14, py = y + (random() - .5) * 5;
+            ellipse(ctx, px, py, 1.8 + random(), .9 + random() * .5, colors[i % colors.length]!, random() * 2);
+        }
+    },
 };
 
 /** The cover a tile gets, or undefined for bare ground. Context comes before the biome clumps. */
 function coverFor(theme: DistrictTheme, x: number, z: number, primary: Uint8Array, secondary: Uint8Array): CoverKind | undefined {
-    const { terrain, size } = theme.region;
+    const { terrain, size, origin: [ox, oz] } = theme.region;
     const kind = terrain.kind(x, z);
     if (kind === Ground.Sand) {
         if (isNear(terrain, x, z, Ground.Water)) return (x * 3 + z) % 4 === 0 ? "shells" : undefined;
@@ -103,10 +122,15 @@ function coverFor(theme: DistrictTheme, x: number, z: number, primary: Uint8Arra
     if (kind !== Ground.Grass) return;
     if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => terrain.kind(x + dx!, z + dz!) === Ground.Water)) return "reeds";
     if (isRocky(terrain, x, z)) return "scree";
-    if (isNear(terrain, x, z, Ground.Thicket)) return (x + z) % 3 ? "fern" : "mushrooms";
+    if (isNear(terrain, x, z, Ground.Thicket)) return (x + z) % 3 === 0 ? "mushrooms" : (x + z) % 3 === 1 ? "fern" : "leaf_litter";
     const cover = theme.cover ?? ["tallgrass", "clover"];
     if (primary[x + z * size]) return cover[0];
     if (secondary[x + z * size]) return cover[1] ?? cover[0];
+    // World-seeded wildflower & clover drifts so open meadows never look bare and seams blend naturally.
+    const wx = ox + x, wz = oz + z;
+    const hash = Math.abs(Math.imul(wx * 73856093 ^ wz * 19349663, 2654435761)) % 100;
+    if (hash < 22) return "wildflowers";
+    if (hash < 38) return cover[0];
 }
 
 /** Paint the district's ground cover, a few rows per slice. */

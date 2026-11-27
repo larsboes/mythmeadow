@@ -1,9 +1,11 @@
 import { districtArena } from "../../../domain/district-arenas";
 import { characters, wardrobe } from "../../../domain/characters";
 import { Ferry, ferryCrossings, ferrySites } from "../../../domain/ferry-quest";
+import { felledIn } from "../../../domain/grove";
 import {
     COTTAGE, FORAGE_SPOTS, GARDEN_PLOTS, regions, SEEDS, TOWN_BUILDINGS, Zone,
 } from "../../../domain/map";
+import { PICKUPS } from "../../../domain/pickups";
 import { species } from "../../../domain/progression";
 import { Ground } from "../../../domain/terrain/ground";
 import { groundPalette } from "../ground-palette";
@@ -109,6 +111,15 @@ export function paintRetroWorld(state: SceneState, now: number) {
         context.fillStyle = "#f4cb68";
         context.fillRect(ox + spot.tile[0] * tilePx + 10, oy + spot.tile[1] * tilePx + 10, 12, 12);
     });
+    PICKUPS.forEach((pickup, i) => {
+        if (pickup.zone !== zone || (state.pickups & (1 << i))) return;
+        const px = ox + pickup.tile[0] * tilePx + 10;
+        const py = oy + pickup.tile[1] * tilePx + 10;
+        context.fillStyle = "#f4ebd0";
+        context.fillRect(px, py, 12, 12);
+        context.fillStyle = pickup.reward.kind === "charm" ? "#6eb0a2" : "#e5b84b";
+        context.fillRect(px, py, 12, 6);
+    });
 
     for (const [idx, creature] of species.entries()) {
         if (creature.zone !== zone) continue;
@@ -124,9 +135,15 @@ export function paintRetroWorld(state: SceneState, now: number) {
         context.fillRect(cx + 10, cy + 4, 2, 2);
     }
 
-    for (const [x, z] of region.trees) {
+    const felled = felledIn(state.felled, zone);
+    for (const [idx, [x, z]] of region.trees.entries()) {
         const tx = ox + Math.floor(x) * tilePx;
         const ty = oy + Math.floor(z) * tilePx;
+        if (felled.has(idx)) {
+            context.fillStyle = "#8f6948";
+            context.fillRect(tx + 10, ty + 18, 12, 8);
+            continue;
+        }
         context.fillStyle = "#5c422c";
         context.fillRect(tx + 12, ty + 18, 8, 12);
         context.fillStyle = "#315b3e";

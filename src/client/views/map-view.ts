@@ -1,13 +1,13 @@
 import { characters } from "../../domain/characters";
 import { districtArena } from "../../domain/district-arenas";
-import { Zone } from "../../domain/map";
+import { regionLandmarks, Zone } from "../../domain/map";
 import { SALTMARROW_JETTY } from "../../domain/regions/coast";
 import { Result, type Training } from "../../domain/progression";
 import type { StoryState } from "../../domain/story";
-import { districtGateTiles, gateInfo } from "../../domain/valley-gates";
 import { Market } from "../../domain/valley-events";
-import { terrainThumbnail } from "../render/terrain-thumbnail";
+import { districtGateTiles, gateInfo } from "../../domain/valley-gates";
 import { canTravel, connectedDistricts, districts, valleyAccess, type ValleyPosition } from "../../domain/valley-map";
+import { worldMapCanvas } from "../render/world-map";
 import { btn, el, setPressed } from "../ui/dom";
 
 type MapSnapshot = {
@@ -15,7 +15,7 @@ type MapSnapshot = {
     ownSlot: number;
     discovered: number;
     market: number;
-    players: { slot: number; zone: number; appearance: number }[];
+    players: { slot: number; zone: number; x?: number; z?: number; appearance: number }[];
     waypoints: { slot: number; zone: number }[];
     ferry: number;
     story: StoryState;
@@ -53,6 +53,22 @@ export function renderValleyMap(
     const spanZ = maxZ - minZ;
 
     const board = el("div", { className: "valley-map-board" });
+    const worldCanvas = worldMapCanvas();
+    worldCanvas.className = "valley-map-canvas";
+    worldCanvas.setAttribute("aria-hidden", "true");
+    board.append(worldCanvas);
+
+    // Pins and the canvas use the same stretched world rect, including the center of each tile.
+    function pinAt(className: string, zone: number, x: number, z: number, title: string) {
+        const { origin: [ox, oz] } = districts[zone]!;
+        const pin = el("span", { className });
+        pin.title = title;
+        pin.style.setProperty("--px", `${((ox + x + 0.5 - minX) / spanX) * 100}%`);
+        pin.style.setProperty("--py", `${((oz + z + 0.5 - minZ) / spanZ) * 100}%`);
+        board.append(pin);
+        return pin;
+    }
+
     const linksSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     linksSvg.setAttribute("class", "valley-map-links");
     linksSvg.setAttribute("viewBox", `0 0 ${spanX} ${spanZ}`);
@@ -151,7 +167,6 @@ export function renderValleyMap(
         node.style.setProperty("--my", `${((district.origin[1] - minZ) / spanZ) * 100}%`);
         node.style.setProperty("--mw", `${(district.size / spanX) * 100}%`);
         node.style.setProperty("--mh", `${(district.size / spanZ) * 100}%`);
-        node.style.setProperty("--terrain", `url(${terrainThumbnail(zone)})`);
         if (zone === snapshot.zone) node.dataset.current = "true";
         if (discovered) node.dataset.discovered = "true";
         setPressed(node, zone === selectedZone);
@@ -164,16 +179,8 @@ export function renderValleyMap(
     });
 
     board.append(...nodes);
-    // Pins and the district nodes use the same stretched world rect, including the center of each tile.
-    function pinAt(className: string, zone: number, x: number, z: number, title: string) {
-        const { origin: [ox, oz] } = districts[zone]!;
-        const pin = el("span", { className });
-        pin.title = title;
-        pin.style.setProperty("--px", `${((ox + x + 0.5 - minX) / spanX) * 100}%`);
-        pin.style.setProperty("--py", `${((oz + z + 0.5 - minZ) / spanZ) * 100}%`);
-        board.append(pin);
-        return pin;
-    }
+
+    for (const { zone, tile: [x, z], name } of regionLandmarks) pinAt("map-landmark-pin", zone, x!, z!, name);
     districtGateTiles.forEach((gates, zone) => {
         for (const { key, tile } of gates) {
             if (key === "wake" && zone === Zone.Shellbank) continue; // Mark boarding once, on the mainland.
@@ -182,6 +189,13 @@ export function renderValleyMap(
             pin.setAttribute("aria-hidden", "true");
         }
     });
+    for (const player of snapshot.players) {
+        const d = districts[player.zone];
+        if (!d) continue;
+        const self = player.slot === snapshot.ownSlot;
+        pinAt(self ? "map-player-pin is-self" : "map-player-pin", player.zone,
+            player.x ?? d.arrival[0], player.z ?? d.arrival[1], self ? "You" : characters[player.appearance]?.name ?? "Friend");
+    }
 
     paintDetail(selectedZone);
     const legend = el("p", { className: "map-gate-legend", text: "◇ Locked gate · ◆ Passable gate" });

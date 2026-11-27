@@ -16,14 +16,14 @@ export const TITLE_TAP_THRESHOLD = 5;
 
 export type SecretChime = "soft" | "reward" | "fanfare";
 
-export const SECRET_WHISPERS = [
+const SECRET_WHISPERS = [
     "Valley Whisper: The orchard scarecrow hums along when no one is looking.",
     "Valley Whisper: Even the turnips know the ferryman's favorite tea.",
     "Valley Whisper: Switch to Retro 2D and listen closely—the chimes go 8-bit.",
     "Valley Whisper: Legend says 77 golden fireflies sleep beneath the Willowbank stones.",
 ] as const;
 
-export const SECRET_PHRASES: Readonly<Record<string, { message: string; chime: SecretChime }>> = {
+const SECRET_PHRASES: Readonly<Record<string, { message: string; chime: SecretChime }>> = {
     iona: {
         message: "Iona: \"You called? Keep your lantern lit—the valley remembers every kindness.\"",
         chime: "soft",

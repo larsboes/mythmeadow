@@ -9,7 +9,6 @@ import { addScenery, type TerrainLayer } from "./scenery";
 
 /** Art for impassable ground: thicket walls and crags. Both block movement in the domain grid. */
 
-/** One faceted boulder: shaded body, a sunlit west facet, and an optional snow or moss cap. */
 /** A tangle of thorns with a low, fox-sized gap at its heart: passable once a Bramblefox leads. */
 function paintBriarGap(state: SceneState, ground: CanvasRenderingContext2D, layers: TerrainLayer[],
     x: number, z: number, random: () => number) {
@@ -120,13 +119,14 @@ export function* addTerrainCover(state: SceneState, ground: CanvasRenderingConte
     }
 }
 
-/** Lantern posts at route junctions and stair landings, set off the walking line. */
+/** Lantern posts at route junctions and stair landings, set off the walking line and never on bridges. */
 export function routeLanterns(zone: number): Tile[] {
     const region = districts[zone]!;
     const { terrain, size } = region;
     const lanterns: Tile[] = [];
     for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) {
         if (!region.isPath(x, z) || terrain.is(x, z, "deck")) continue;
+        if (terrain.is(x + 1, z, "deck") || terrain.is(x, z - 1, "deck")) continue;
         const links = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).filter(([dx, dz]) => region.isPath(x + dx, z + dz));
         const nearStairs = links.some(([dx, dz]) => terrain.kind(x + dx, z + dz) === Ground.Stairs);
         const junction = links.length >= 3;

@@ -91,7 +91,7 @@ const themes: Partial<Record<number, ThemeArt>> = {
         bank: ["#718d5d", "#747356", "#a79d7b", "#a9c79b"],
         waterColors: ["#2d6b6e", "#468c88", "#89bba4"],
         flowers: ["#f3e3b4", "#d6b8e0", "#f0b4b8"], seed: 6107,
-        cover: ["clover", "clover"],
+        cover: ["clover", "tallgrass"],
     },
     [Zone.HighlandPines]: {
         crowns: ["pine", "pine", "birch", "pine", "copper"],

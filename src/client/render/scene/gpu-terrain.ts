@@ -1,25 +1,31 @@
+import type { ValleyTime } from "../../../domain/valley-events";
+import { valleyBackdrop } from "./backdrop";
 import { createProgram } from "./gpu-program";
 import { createSpriteAtlas, type SpriteAtlas } from "./gpu-atlas";
 import { districts } from "../../../domain/valley-map";
-import { HEIGHT, TERRAIN_HEIGHT, TERRAIN_PAD, WIDTH } from "./projection";
+import { districtCanvasSize, HEIGHT, WIDTH } from "./projection";
 
-const textureWidth = WIDTH + TERRAIN_PAD * 2;
-const textureHeight = TERRAIN_HEIGHT;
-const layerCount = districts.length;
+const maxDistrictSize = Math.max(...districts.map((d) => d.size));
+const { width: textureWidth, height: textureHeight } = districtCanvasSize(maxDistrictSize);
+/** Fixed-size LRU VRAM slot pool: only active + adjacent chunks live on the GPU at once. */
+const poolSlots = 8;
 
 export type TerrainMode = "canvas" | "gpu" | "unavailable";
 export type TerrainChunk = { district: number; canvas: HTMLCanvasElement; x: number; y: number };
 
 const vertex = `#version 300 es
-uniform vec3 u_instances[${layerCount}];
+uniform vec4 u_instances[${poolSlots}];
+uniform vec2 u_sizes[${poolSlots}];
 uniform vec3 u_camera;
 out vec2 v_uv;
 flat out float v_layer;
 
 void main() {
-    v_uv = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
-    vec3 instance = u_instances[gl_InstanceID];
-    vec2 world = instance.xy + v_uv * vec2(${textureWidth}.0, ${textureHeight}.0);
+    vec2 corner = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
+    vec4 instance = u_instances[gl_InstanceID];
+    vec2 size = u_sizes[gl_InstanceID];
+    v_uv = corner * (size / vec2(${textureWidth}.0, ${textureHeight}.0));
+    vec2 world = instance.xy + corner * size;
     vec2 view = (world - u_camera.xy) * u_camera.z;
     gl_Position = vec4(view * vec2(2.0 / ${WIDTH}.0, -2.0 / ${HEIGHT}.0), 0.0, 1.0);
     v_layer = instance.z;
@@ -36,20 +42,42 @@ void main() {
     out_color = texture(u_terrain, vec3(v_uv, v_layer));
 }`;
 
+const backdropVertex = `#version 300 es
+uniform vec4 u_rect;
+out vec2 v_uv;
+
+void main() {
+    v_uv = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
+    vec2 screen = u_rect.xy + v_uv * u_rect.zw;
+    gl_Position = vec4(screen * vec2(2.0 / ${WIDTH}.0, -2.0 / ${HEIGHT}.0) + vec2(-1.0, 1.0), 0.0, 1.0);
+}`;
+
+const backdropFragment = `#version 300 es
+precision mediump float;
+uniform sampler2D u_backdrop;
+in vec2 v_uv;
+out vec4 out_color;
+
+void main() {
+    out_color = texture(u_backdrop, v_uv);
+}`;
+
 /** Upload static district canvases once and composite visible districts in one draw. */
 export function createGpuTerrain(canvas: HTMLCanvasElement) {
     const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false });
     if (!gl || gl.isContextLost()) throw new Error("WebGL 2 is unavailable.");
 
     const program = createProgram(gl, vertex, fragment);
+    const backdropProgram = createProgram(gl, backdropVertex, backdropFragment);
     const texture = gl.createTexture();
     if (!texture) {
         gl.deleteProgram(program);
+        gl.deleteProgram(backdropProgram);
         throw new Error("Could not allocate the terrain textures.");
     }
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
-    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, textureWidth, textureHeight, layerCount);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, textureWidth, textureHeight, poolSlots);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -57,45 +85,113 @@ export function createGpuTerrain(canvas: HTMLCanvasElement) {
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    // Matches the day cloud sea in backdrop.ts; the GPU path does not draw the backdrop.
     gl.clearColor(223 / 255, 233 / 255, 226 / 255, 1);
     gl.useProgram(program);
     gl.uniform1i(gl.getUniformLocation(program, "u_terrain"), 0);
     const camera = gl.getUniformLocation(program, "u_camera");
     const visibleLayers = gl.getUniformLocation(program, "u_instances[0]");
+    const visibleSizes = gl.getUniformLocation(program, "u_sizes[0]");
+    gl.useProgram(backdropProgram);
+    gl.uniform1i(gl.getUniformLocation(backdropProgram, "u_backdrop"), 0);
+    const backdropRect = gl.getUniformLocation(backdropProgram, "u_rect");
     if (gl.getError() !== gl.NO_ERROR) {
         gl.deleteTexture(texture);
         gl.deleteProgram(program);
+        gl.deleteProgram(backdropProgram);
         throw new Error("Could not initialize the GPU terrain pass.");
     }
-    const uploaded = new Map<number, HTMLCanvasElement>();
+    /** LRU map of district -> { slot, canvas } so VRAM never grows past poolSlots. */
+    const slots = new Map<number, { slot: number; canvas: HTMLCanvasElement }>();
+    let nextFreeSlot = 0;
+    const backdrops = new Map<ValleyTime, WebGLTexture>();
     let foreground: SpriteAtlas | undefined;
-    const instances = new Float32Array(layerCount * 3);
+    const instances = new Float32Array(poolSlots * 4);
+    const sizes = new Float32Array(poolSlots * 2);
+
+    function ensureBackdrop(time: ValleyTime) {
+        let tex = backdrops.get(time);
+        if (tex) return tex;
+        const { canvas: source } = valleyBackdrop(time);
+        tex = gl!.createTexture() ?? undefined;
+        if (!tex) throw new Error("Could not allocate backdrop texture.");
+        gl!.activeTexture(gl!.TEXTURE0);
+        gl!.bindTexture(gl!.TEXTURE_2D, tex);
+        gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MIN_FILTER, gl!.LINEAR);
+        gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MAG_FILTER, gl!.LINEAR);
+        gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_S, gl!.CLAMP_TO_EDGE);
+        gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_T, gl!.CLAMP_TO_EDGE);
+        gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA, gl!.RGBA, gl!.UNSIGNED_BYTE, source);
+        backdrops.set(time, tex);
+        return tex;
+    }
+
+    function ensureUploaded(chunk: TerrainChunk): { slot: number; uploaded: boolean } {
+        const existing = slots.get(chunk.district);
+        if (existing && existing.canvas === chunk.canvas) {
+            slots.delete(chunk.district);
+            slots.set(chunk.district, existing);
+            return { slot: existing.slot, uploaded: false };
+        }
+        let slot: number;
+        if (existing) {
+            slot = existing.slot;
+            slots.delete(chunk.district);
+        } else if (nextFreeSlot < poolSlots) {
+            slot = nextFreeSlot++;
+        } else {
+            const oldestKey = slots.keys().next().value!;
+            slot = slots.get(oldestKey)!.slot;
+            slots.delete(oldestKey);
+        }
+        gl!.activeTexture(gl!.TEXTURE0);
+        gl!.bindTexture(gl!.TEXTURE_2D_ARRAY, texture);
+        gl!.texSubImage3D(gl!.TEXTURE_2D_ARRAY, 0, 0, 0, slot,
+            chunk.canvas.width, chunk.canvas.height, 1, gl!.RGBA, gl!.UNSIGNED_BYTE, chunk.canvas);
+        if (gl!.getError() !== gl!.NO_ERROR) throw new Error("Could not upload a district texture.");
+        slots.set(chunk.district, { slot, canvas: chunk.canvas });
+        return { slot, uploaded: true };
+    }
 
     return {
-        draw(chunks: readonly TerrainChunk[], x: number, y: number, zoom: number, width: number, height: number) {
+        preupload(chunk: TerrainChunk) {
+            if (gl.isContextLost()) return false;
+            return ensureUploaded(chunk).uploaded;
+        },
+        draw(chunks: readonly TerrainChunk[], x: number, y: number, zoom: number, width: number, height: number, time: ValleyTime = "day") {
             if (gl.isContextLost()) throw new Error("GPU terrain context was lost.");
+            if (canvas.width !== width) canvas.width = width;
+            if (canvas.height !== height) canvas.height = height;
+            gl.viewport(0, 0, width, height);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+
+            // Draw the parallax cloud-sea backdrop first so GPU mode matches Canvas mode.
+            const { canvas: bgCanvas, padX, padY } = valleyBackdrop(time);
+            const ox = Math.max(-padX, Math.min(padX, (WIDTH / 2 - x) * .08));
+            const oy = Math.max(-padY, Math.min(padY, (HEIGHT / 2 - y) * .06));
+            gl.useProgram(backdropProgram);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, ensureBackdrop(time));
+            gl.uniform4f(backdropRect, -padX + ox, -padY + oy, bgCanvas.width, bgCanvas.height);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
             gl.useProgram(program);
             gl.activeTexture(gl.TEXTURE0);
             gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
-            if (canvas.width !== width) canvas.width = width;
-            if (canvas.height !== height) canvas.height = height;
-            for (const [index, chunk] of chunks.entries()) {
-                if (uploaded.get(chunk.district) !== chunk.canvas) {
-                    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, chunk.district,
-                        textureWidth, textureHeight, 1, gl.RGBA, gl.UNSIGNED_BYTE, chunk.canvas);
-                    if (gl.getError() !== gl.NO_ERROR) throw new Error("Could not upload a district texture.");
-                    uploaded.set(chunk.district, chunk.canvas);
-                }
-                instances[index * 3] = chunk.x;
-                instances[index * 3 + 1] = chunk.y;
-                instances[index * 3 + 2] = chunk.district;
+            const count = Math.min(chunks.length, poolSlots);
+            for (let index = 0; index < count; index++) {
+                const chunk = chunks[index]!;
+                const { slot } = ensureUploaded(chunk);
+                instances[index * 4] = chunk.x;
+                instances[index * 4 + 1] = chunk.y;
+                instances[index * 4 + 2] = slot;
+                instances[index * 4 + 3] = 0;
+                sizes[index * 2] = chunk.canvas.width;
+                sizes[index * 2 + 1] = chunk.canvas.height;
             }
-            gl.viewport(0, 0, width, height);
             gl.uniform3f(camera, x, y, zoom);
-            gl.uniform3fv(visibleLayers, instances);
-            gl.clear(gl.COLOR_BUFFER_BIT);
-            if (chunks.length) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, chunks.length);
+            gl.uniform4fv(visibleLayers, instances);
+            gl.uniform2fv(visibleSizes, sizes);
+            if (count) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
         },
         drawForeground(x: number, y: number, zoom: number, collect: (atlas: SpriteAtlas) => void) {
             foreground ??= createSpriteAtlas(gl);
@@ -109,8 +205,10 @@ export function createGpuTerrain(canvas: HTMLCanvasElement) {
         },
         dispose() {
             foreground?.dispose();
+            for (const tex of backdrops.values()) gl.deleteTexture(tex);
             gl.deleteTexture(texture);
             gl.deleteProgram(program);
+            gl.deleteProgram(backdropProgram);
         },
     };
 }

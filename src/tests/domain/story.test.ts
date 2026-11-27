@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { createApp, type App } from "@dylanebert/shallot/app";
 import { Time } from "@dylanebert/shallot/ecs";
 import { local } from "@dylanebert/shallot/multiplayer";
-import { farm, FarmSession, withIonaDialogue } from "../../server/room/farm";
+import { farm, FarmSession, withIonaDialogue } from "../../game/farm";
 import { Zone } from "../../domain/map";
 import type { IonaMemory } from "../../domain/iona";
 import { Channel, Form, journalEntries, Stage, StoryAction } from "../../domain/story";

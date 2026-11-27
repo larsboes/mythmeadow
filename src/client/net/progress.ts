@@ -1,6 +1,7 @@
 import { encodeWardrobe } from "../../domain/characters";
 import { saveHomestead } from "../../domain/homestead-save";
-import type { FarmSnapshot } from "../../server/room/schema";
+import { encodePersonal } from "../../domain/personal-save";
+import type { FarmSnapshot } from "../../game/schema";
 import { saveLookData, saveSavedProfile, type SavedProfile } from "../storage/profile";
 
 /** Only an owned homestead can replace the browser's shared-world fallback. */
@@ -21,15 +22,15 @@ export function createProgressSaver(mode: FarmEntry, profile: SavedProfile, repo
             saveLookData(own.appearance, own);
             queueSync();
         }
-        const personal = [
-            snapshot.crops, snapshot.dishes, snapshot.stats.rankXp,
-            snapshot.stats.steward, snapshot.stats.tactician, snapshot.stats.explorer, snapshot.stats.patron,
-            snapshot.bonds.iona, snapshot.bonds.ellis, snapshot.bonds.vera, snapshot.bonds.coop, snapshot.bonds.partner,
-            snapshot.training.owned, snapshot.training.partner,
-            snapshot.training.mossXp, snapshot.training.glowXp, snapshot.training.cinderXp, snapshot.training.dewXp,
-            snapshot.training.foxXp, snapshot.training.owlXp, snapshot.training.caughtTotal,
-        ];
-        if (snapshot.bonds.notes) personal.push(snapshot.bonds.notes);
+        const { training, stats, bonds } = snapshot;
+        const personal = encodePersonal({
+            crops: snapshot.crops, dishes: snapshot.dishes, ...stats,
+            iona: bonds.iona, ellis: bonds.ellis, vera: bonds.vera, coop: bonds.coop, partnerBond: bonds.partner,
+            owned: training.owned, partner: training.partner,
+            mossXp: training.mossXp, glowXp: training.glowXp, cinderXp: training.cinderXp,
+            dewXp: training.dewXp, foxXp: training.foxXp, owlXp: training.owlXp, caughtTotal: training.caughtTotal,
+            notes: bonds.notes, wood: snapshot.wood, seedBag: snapshot.seedBag, charmBag: snapshot.charmBag,
+        });
         const homestead = mode === "homestead" ? saveHomestead(snapshot) : profile.homestead;
         const personalKey = JSON.stringify(personal);
         const worldKey = JSON.stringify(homestead);

@@ -1,7 +1,12 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["numpy", "pillow", "scipy", "scikit-image"]
+# ///
+
 """Bake the illustrated avatar meshes and textures.
 
-Requires NumPy, Pillow, SciPy and scikit-image. Run from the repo root with
-python scripts/reconstruct-avatars.py [character, character-autumn or character-personal ...].
+From the repo root, run uv run scripts/reconstruct-avatars.py [character ...].
+Use a character name or a name with the -autumn or -personal suffix.
 """
 
 from pathlib import Path

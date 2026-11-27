@@ -1,6 +1,6 @@
 import { readWardrobe, wardrobeFields } from "../../../domain/characters";
 import { worldTile } from "../../../domain/valley-map";
-import type { PlayerPosition } from "../../../server/room/farm";
+import type { PlayerPosition } from "../../../game/farm";
 import { keyboardStepAnimationMs } from "../../movement-timing";
 import type { MovePreview } from "../../net/movement-preview";
 import { movementConfirmed, movementPreviewCancelled, movementPreviewed, sceneMeasure, traceScene } from "../../scene-performance";

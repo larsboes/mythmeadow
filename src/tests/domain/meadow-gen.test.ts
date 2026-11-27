@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import {
-    COTTAGE, FARM_GATE, FARM_SIZE, homeFarm, meadowFeatures, natureNear, REACH_ENTRY, REACH_EXIT,
+    COTTAGE, FARM_GATE, FARM_SIZE, homeFarm, meadowFeatures, REACH_ENTRY, REACH_EXIT, treeNear,
     regions, SPAWN_TILES, suncrestRidge, TRAIL_GATE, WILLOW_EXIT, Zone,
 } from "../../domain/map";
 import { generateMeadowFoliage } from "../../domain/meadow-gen";
@@ -72,6 +72,6 @@ describe("procedural meadow and glade generator", () => {
         // Verify waterfalls and nature interactions (trees, wood, seeds) are present.
         expect(regions[Zone.LanternReach]!.falls.some(({ toward }) => toward[1] === 1)).toBe(true);
         const [tx, tz] = homeFarm.trees[0]!;
-        expect(natureNear(Zone.Farm, Math.floor(tx) + 1, Math.floor(tz))).toBeDefined();
+        expect(treeNear(Zone.Farm, Math.floor(tx) + 1, Math.floor(tz))).toBeGreaterThanOrEqual(0);
     });
 });

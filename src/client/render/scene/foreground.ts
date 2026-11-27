@@ -1,14 +1,13 @@
 import { atlasCell, type SpriteAtlas } from "./gpu-atlas";
 import { HEIGHT, WIDTH, type Draw, type SceneState } from "./projection";
+import { drawingCanvas } from "../canvas";
 
 export function createForegroundStaging() {
     const staging = new Map<number, CanvasRenderingContext2D>();
     const retained = new WeakMap<object, { version: number; canvas: HTMLCanvasElement }>();
 
     function surface(size: number) {
-        const canvas = document.createElement("canvas");
-        canvas.width = canvas.height = size;
-        return canvas.getContext("2d")!;
+        return drawingCanvas(size, size).context;
     }
 
     return (atlas: SpriteAtlas, state: SceneState, drawables: readonly Draw[],

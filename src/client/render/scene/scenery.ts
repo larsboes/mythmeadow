@@ -1,14 +1,15 @@
 import type { Tile } from "../../../domain/map";
 import { projectTile, type DistrictDraw, type Draw, type SceneState } from "./projection";
+import { drawingCanvas } from "../canvas";
 
 type Source = HTMLCanvasElement | (() => HTMLCanvasElement);
 type Sprite = { canvas: Source; left: number; top: number; width: number; height: number };
-type Prop = { tile: Tile; depth: number; sprite: Sprite };
+type Prop = { tile: Tile; depth: number; sprite: Sprite; treeId?: number };
 export type TerrainLayer = Prop | DistrictDraw;
 
 /** Register a raster in district pixel coordinates; its depth remains in tile space. */
-export function addRaster(layers: TerrainLayer[], tile: Tile, sprite: Sprite) {
-    layers.push({ tile, depth: tile[0] + tile[1], sprite });
+export function addRaster(layers: TerrainLayer[], tile: Tile, sprite: Sprite, treeId?: number) {
+    layers.push({ tile, depth: tile[0] + tile[1], sprite, treeId });
 }
 
 /** Turn district-local pixel bounds into world bounds once, not with a Canvas transform per prop per frame. */
@@ -25,19 +26,17 @@ export function worldRaster(state: SceneState, layer: Prop, offsetX: number, off
 /** Place a reusable raster at a tile with a sprite-local anchor and optional scale. */
 export function placeSceneSprite(
     state: SceneState, layers: TerrainLayer[], tile: Tile,
-    { canvas, left, top }: { canvas: HTMLCanvasElement; left: number; top: number }, scale = 1,
+    { canvas, left, top }: { canvas: HTMLCanvasElement; left: number; top: number }, scale = 1, treeId?: number,
 ) {
     const [x, y] = projectTile(state, ...tile);
     addRaster(layers, tile, { canvas, left: x - left * scale, top: y - top * scale,
-        width: canvas.width * scale, height: canvas.height * scale });
+        width: canvas.width * scale, height: canvas.height * scale }, treeId);
 }
 
 /** Paint one immutable Canvas sprite for use by either renderer. */
 export function bakeSceneSprite(width: number, height: number, paint: (ctx: CanvasRenderingContext2D) => void) {
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    paint(canvas.getContext("2d")!);
+    const { canvas, context } = drawingCanvas(width, height);
+    paint(context);
     return canvas;
 }
 

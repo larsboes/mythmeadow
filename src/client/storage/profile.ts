@@ -2,10 +2,20 @@ import { decodeWardrobe, defaultWardrobe, encodeWardrobe, isCharacter, type Ward
 import { homesteadIntent } from "../../domain/homestead-save";
 import { readStorage, writeStorage } from "./local";
 
-export const lookStorageKey = "fablefurrow:wardrobe";
-export const profileStorageKey = "fablefurrow:profile";
-export const boutiqueStorageKey = "fablefurrow:boutique";
-export const savedLooksKey = "fablefurrow:saved-looks";
+const lookStorageKey = "fablefurrow:wardrobe";
+const profileStorageKey = "fablefurrow:profile";
+const boutiqueStorageKey = "fablefurrow:boutique";
+const savedLooksKey = "fablefurrow:saved-looks";
+const introSeenKey = "fablefurrow:intro-seen";
+
+/** The intro film plays once per browser: never again after it starts, or for a player with a save or look. */
+export function hasSeenIntro() {
+    return readStorage(introSeenKey) === "1" || readStorage(profileStorageKey) !== null || readStorage(lookStorageKey) !== null;
+}
+
+export function markIntroSeen() {
+    writeStorage(introSeenKey, "1");
+}
 
 /** Browser profile; a restored server-only world can exist before a local snapshot does. */
 export type SavedProfile = { personal?: number[]; homestead?: unknown; hasHomestead?: true };

@@ -11,7 +11,7 @@ export function setRetroAudio(enabled: boolean) {
     retroAudio = enabled;
 }
 
-export function updateAmbience() {
+function updateAmbience() {
     if (!audioCtx || !ambienceGain) return;
     ambienceGain.gain.setTargetAtTime(soundEnabled ? 0.018 : 0, audioCtx.currentTime, 0.2);
 }

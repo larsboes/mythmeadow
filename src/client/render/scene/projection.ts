@@ -1,6 +1,8 @@
 import type { AvatarSpriteSink } from "../avatar/avatar-sprites";
 import type { SpriteAtlas } from "./gpu-atlas";
+import type { FloatingPopup } from "./popups";
 import type { Wardrobe } from "../../../domain/characters";
+import type { FelledTree } from "../../../domain/grove";
 import type { Tile } from "../../../domain/map";
 import type { StoryState } from "../../../domain/story";
 import type { ValleyTime, ValleyWeather } from "../../../domain/valley-events";
@@ -22,10 +24,10 @@ type Drawable = {
     atlasPaint?: (atlas: SpriteAtlas) => void;
 };
 export type DistrictDraw = Drawable & { tile: Tile; elevation?: number };
-export type Draw = Drawable & { anchor: Point; order?: number };
+export type Draw = Drawable & { anchor: Point; order?: number; treeKey?: number };
 export type MarkSink = (tile: Tile, paint: () => void, key?: string, revision?: number, rasterSize?: number) => void;
 export type FarmView = "preview" | "ready" | "harvested";
-export type TownFlags = { bistro: number; atelier: number; greenhouse: number; pavilion: number };
+export type TownFlags = { bistro: number; atelier: number; greenhouse: number; pavilion: number; cottage?: number };
 
 export const WIDTH = 1040;
 export const HEIGHT = 660;
@@ -39,6 +41,14 @@ export const LEVEL_HEIGHT = 22;
 
 export const OX = WIDTH / 2;
 export const OY = 95;
+
+/** Exact canvas padding and dimensions for a district of the given tile size (supports 24x24, 32x32, etc.). */
+export function districtCanvasSize(size: number) {
+    const pad = Math.max(TERRAIN_PAD, size * SX - OX + 80);
+    const width = WIDTH + pad * 2;
+    const height = Math.max(TERRAIN_HEIGHT, OY + size * 2 * SY + 180);
+    return { pad, width, height };
+}
 
 export type AvatarTrack = {
     zone: number;
@@ -76,6 +86,9 @@ export type SceneState = {
     garden: number[];
     decor: number[];
     collectedForage: number;
+    pickups: number;
+    felled: FelledTree[];
+    popups: FloatingPopup[];
     town: TownFlags;
     timeMode: ValleyTime;
     previousTime: ValleyTime;
@@ -120,6 +133,7 @@ export function groundHeight(zone: number, x: number, z: number) {
     return standingLevel(tile) * LEVEL_HEIGHT;
 }
 
+/** Paint something anchored to one tile at that tile's ground height. */
 export function atGround(state: SceneState, zone: number, tile: Tile, paint: () => void) {
     const lift = state.groundLift;
     state.groundLift = groundHeight(zone, tile[0], tile[1]);

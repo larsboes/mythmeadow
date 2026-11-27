@@ -33,7 +33,7 @@ const farmWater = ["#2f6a6b", "#4a8f87", "#8fbea3"] as const;
 function* addFarmPlanting(state: SceneState, ground: CanvasRenderingContext2D, layers: TerrainLayer[]) {
     for (const [i, [x, z, size]] of homeFarm.trees.entries()) {
         const crowns = x < 10 && z < 9 ? nearFarmCrowns : outerFarmCrowns;
-        addPlant(state, ground, layers, [x, z], size, crowns[i % crowns.length]!, i);
+        addPlant(state, ground, layers, [x, z], size, crowns[i % crowns.length]!, i, i);
         if (i % 4 === 3) yield;
     }
     for (const [i, tile] of homeFarm.bushes.entries()) {
@@ -43,13 +43,15 @@ function* addFarmPlanting(state: SceneState, ground: CanvasRenderingContext2D, l
     }
 }
 
-export function* paintFarmTerrain(state: SceneState, background: CanvasRenderingContext2D, layers: TerrainLayer[]) {
+export function* paintFarmTerrain(state: SceneState, background: CanvasRenderingContext2D, layers: TerrainLayer[], skipGround = false) {
     paintWorldEdge(background, state, farmWater, layers);
-    yield* paintFarmMeadow(state, background);
-    paintMeadowSeams(background, state, farmVerge);
-    paintFarmTracks(state, background);
-    paintFarmCreek(state, background);
-    yield;
+    if (!skipGround) {
+        yield* paintFarmMeadow(state, background);
+        paintMeadowSeams(background, state, farmVerge);
+        paintFarmTracks(state, background);
+        paintFarmCreek(state, background);
+        yield;
+    }
     yield* addFarmPlanting(state, background, layers);
     yield* addTerrainCover(state, background, layers, outerFarmCrowns, 0xfab1e);
     paintGladeFeatures(state, background, layers, meadowFeatures(Zone.Farm));
@@ -77,12 +79,14 @@ export function* paintFarmTerrain(state: SceneState, background: CanvasRendering
     }
 }
 
-export function* paintTrailTerrain(state: SceneState, background: CanvasRenderingContext2D, layers: TerrainLayer[]) {
+export function* paintTrailTerrain(state: SceneState, background: CanvasRenderingContext2D, layers: TerrainLayer[], skipGround = false) {
     const zone = state.zone;
     const theme = districtTheme(zone);
     paintWorldEdge(background, state, theme.waterColors, layers);
-    yield* paintDistrictGround(background, state, theme);
-    yield* paintGroundCover(state, background, theme);
+    if (!skipGround) {
+        yield* paintDistrictGround(background, state, theme);
+        yield* paintGroundCover(state, background, theme);
+    }
     yield* addDistrictPlanting(state, background, layers, theme);
     yield* addTerrainCover(state, background, layers, theme.crowns, theme.seed, theme.snowline);
 

@@ -1,4 +1,5 @@
-import { paintIllustratedAvatar, type AvatarProjection, type RasterContext } from "./avatar-projection";
+import type { RasterContext } from "../sprite-pixels";
+import { paintIllustratedAvatar, type AvatarProjection } from "./avatar-projection";
 import { faceNormal, type Mesh, type Vec3 } from "../mesh";
 
 export type AvatarFace = { vertices: [Vec3, Vec3, Vec3]; normal: Vec3; normals: [Vec3, Vec3, Vec3]; color: Vec3; vertexColors?: [Vec3, Vec3, Vec3]; paintMasks?: [Vec3, Vec3, Vec3];

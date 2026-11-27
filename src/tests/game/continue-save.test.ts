@@ -1,0 +1,119 @@
+import { expect, test } from "bun:test";
+import { createApp } from "@dylanebert/shallot/app";
+import { Time } from "@dylanebert/shallot/ecs";
+import { local, type Game } from "@dylanebert/shallot/multiplayer";
+import { knowsHomestead } from "../../client/storage/profile";
+import { saveHomestead } from "../../domain/homestead-save";
+import { SPAWN_TILES, TRAIL_GATE, Zone } from "../../domain/map";
+import { CROSSING, Stage } from "../../domain/story";
+import { Market } from "../../domain/valley-events";
+import { farm, FarmSession } from "../../game/farm";
+import { withHomesteadPersistence } from "../../game/persistence";
+
+const worldSave = saveHomestead({ garden: [0, 0, 0, 0, 0], decor: [0, 0, 0, 0],
+    town: { bistro: 0, atelier: 0, greenhouse: 0, pavilion: 0 }, discovered: 1, collectedForage: 0,
+    market: 0, ferry: 0, story: { stage: Stage.Waiting, channel: 0, form: 0, experience: 0, proposal: 0 }, harvested: true });
+const home = { zone: Zone.Farm, x: SPAWN_TILES[0][0], z: SPAWN_TILES[0][1] };
+const willow = { zone: Zone.Willowbank, x: TRAIL_GATE[0], z: TRAIL_GATE[1] };
+
+async function openRoom(saved: unknown, owner: boolean) {
+    const writes: string[] = [];
+    let claims = 0;
+    const wrapper = withHomesteadPersistence(farm, () => {
+        claims++;
+        return { saved, write: (data) => writes.push(data) };
+    });
+    const game: Game = { ...wrapper, onAuth: undefined,
+        // Exercise real room replication and persistence with a disposable identity, not credentials.
+        onJoin: (world, seat, connection, clientId) => wrapper.onJoin?.(world, seat, connection, clientId, owner ? "owner:fixture" : undefined) };
+    const host = await local(game, { rooms: true, seed: 31, faults: { minDelay: 0, maxDelay: 0, loss: 0, duplication: 0 } });
+    const room = host.create()!;
+    const apps: Awaited<ReturnType<typeof createApp>>[] = [];
+    async function join(creator?: typeof room.creator) {
+        const seat = await host.join(room.code, creator);
+        const app = await createApp({ defaults: false, plugins: [seat.plugin] });
+        apps.push(app);
+        return () => app.world.resource(FarmSession).client!;
+    }
+    const player = await join(room.creator);
+    function tick() {
+        for (let i = 0; i < 20; i++) {
+            host.pump(Time.FIXED_DT);
+            for (const app of apps) {
+                app.world.step(Time.FIXED_DT);
+                app.world.resource(FarmSession).client?.update();
+            }
+        }
+    }
+    const position = () => {
+        const snapshot = player().snapshot()!;
+        return snapshot.players.find(({ slot }) => slot === snapshot.ownSlot)!;
+    };
+    return { player, position, join, tick, writes, claims: () => claims,
+        close() { for (const app of apps) app.dispose(); host.dispose(); } };
+}
+
+test("Continue recognizes imported and legacy homesteads, not personal-only progress", () => {
+    expect(knowsHomestead({ hasHomestead: true })).toBe(true);
+    expect(knowsHomestead({ homestead: worldSave })).toBe(true);
+    expect(knowsHomestead({ homestead: Array(15).fill(0) })).toBe(true);
+    expect(knowsHomestead({ personal: Array(21).fill(0), homestead: { version: 2 } })).toBe(false);
+});
+
+test("an owned room restores the exact safe tile and saves the owner's confirmed next step", async () => {
+    const room = await openRoom({ ...worldSave, resume: willow }, true);
+    try {
+        room.tick();
+        expect(room.position()).toMatchObject(willow);
+        expect(room.player().snapshot()).toMatchObject({ harvested: true, discovered: 1 });
+        room.player().chooseAppearance(0);
+        room.tick();
+        room.player().move(0, 1);
+        room.tick();
+        const next = { ...willow, z: willow.z + 1 };
+        expect(room.position()).toMatchObject(next);
+        expect(JSON.parse(room.writes.at(-1)!)).toMatchObject({ resume: next });
+        const guest = await room.join();
+        room.tick();
+        guest().chooseAppearance(1);
+        room.tick();
+        guest().move(0, 1);
+        room.tick();
+        expect(JSON.parse(room.writes.at(-1)!)).toMatchObject({ resume: next });
+    } finally { room.close(); }
+});
+
+test("legacy, malformed and locked checkpoints fall back without losing the homestead", async () => {
+    for (const resume of [undefined, { zone: Zone.Farm, x: -1, z: 0 }, { ...willow, z: .5 },
+        { zone: Zone.Farm, x: CROSSING[0], z: CROSSING[1] }]) {
+        const room = await openRoom({ ...worldSave, resume }, true);
+        try {
+            room.tick();
+            expect(room.position()).toMatchObject(home);
+            expect(room.player().snapshot()).toMatchObject({ harvested: true, discovered: 1 });
+        } finally { room.close(); }
+    }
+});
+
+test("a legacy Willowbank checkpoint now inside the hamlet falls back without losing town progress", async () => {
+    const room = await openRoom({ ...worldSave, town: { ...worldSave.town, atelier: 1 }, market: Market.Open,
+        resume: { zone: Zone.Willowbank, x: 3, z: 2 } }, true);
+    try {
+        room.tick();
+        expect(room.position()).toMatchObject(home);
+        expect(room.player().snapshot()).toMatchObject({ town: { atelier: 1 }, market: Market.Open, harvested: true });
+    } finally { room.close(); }
+});
+
+test("a temporary room never claims or writes the durable owner record", async () => {
+    const room = await openRoom({ ...worldSave, resume: willow }, false);
+    try {
+        room.tick();
+        room.player().chooseAppearance(0);
+        room.tick();
+        expect(room.position()).toMatchObject(home);
+        expect(room.player().snapshot()?.harvested).toBe(false);
+        expect(room.claims()).toBe(0);
+        expect(room.writes).toEqual([]);
+    } finally { room.close(); }
+});

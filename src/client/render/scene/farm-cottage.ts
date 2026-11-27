@@ -3,6 +3,7 @@ import { addRaster, type TerrainLayer } from "./scenery";
 import { farmLight } from "./farm-details";
 import { farmArtRandom } from "./farm-scatter";
 import { ellipse, projectTile, shape, type Point, type SceneState } from "./projection";
+import { drawingCanvas } from "../canvas";
 
 type Surface = (across: number, height: number) => Point;
 
@@ -125,10 +126,7 @@ export function addFarmCottage(state: SceneState, layers: TerrainLayer[]) {
         const light = farmLight(state);
         const previous = images.get(light);
         if (previous) return previous;
-        const canvas = document.createElement("canvas");
-        canvas.width = raster.width;
-        canvas.height = raster.height;
-        const context = canvas.getContext("2d")!;
+        const { canvas, context } = drawingCanvas(raster.width, raster.height);
         context.translate(-raster.left, -raster.top);
         paint(context, light);
         images.set(light, canvas);

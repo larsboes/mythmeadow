@@ -6,6 +6,7 @@ import { addRaster, type TerrainLayer } from "./scenery";
 import { paintStairs } from "./stairs-art";
 import { paintBackRims, paintFaces, paintFallFoam, paintFootShadows, paintSnow, type Rock } from "./terrace-art";
 import { hidesGround, outlineOf, tracePolygon } from "./terrace-geometry";
+import { drawingCanvas } from "../canvas";
 
 /**
  * Terraced terrain for the baked district canvas. Ground is painted once per level, lifted by
@@ -23,7 +24,7 @@ export type { Rock };
  * Layers are kept only from the pass that matches their tile's level.
  */
 export function* paintTerraces(state: SceneState, ctx: CanvasRenderingContext2D, layers: TerrainLayer[],
-    painter: Painter, rock: Rock) {
+    painter: Painter, rock: Rock, skipGroundArt = false) {
     const zone = state.zone;
     const { terrain, size } = districts[zone]!;
     if (terrain.maxLevel === 0) {
@@ -39,7 +40,7 @@ export function* paintTerraces(state: SceneState, ctx: CanvasRenderingContext2D,
         if (!columns.length) continue;
         const lift = level * LEVEL_HEIGHT;
         ctx.save();
-        if (level > 0) {
+        if (level > 0 && !skipGroundArt) {
             state.groundLift = 0;
             ctx.beginPath();
             for (const [x, z] of columns) tracePolygon(ctx, outlineOf(state, x, z));
@@ -53,15 +54,17 @@ export function* paintTerraces(state: SceneState, ctx: CanvasRenderingContext2D,
                 if (job.next().done) break;
                 yield;
             }
-            state.groundLift = lift;
-            if (level >= (rock.snowline ?? Infinity)) paintSnow(ctx, state, columns, level - rock.snowline! + 1);
-            paintFootShadows(ctx, state, level);
-            paintFallFoam(ctx, state, level);
-            if (level > 0) paintBackRims(ctx, state, columns, level);
-            state.groundLift = 0;
-            for (const [x, z] of columns) {
-                paintFaces(ctx, state, x, z, rock);
-                if (terrain.kind(x, z) === Ground.Stairs) stairs.push([x, z]);
+            if (!skipGroundArt) {
+                state.groundLift = lift;
+                if (level >= (rock.snowline ?? Infinity)) paintSnow(ctx, state, columns, level - rock.snowline! + 1);
+                paintFootShadows(ctx, state, level);
+                paintFallFoam(ctx, state, level);
+                if (level > 0) paintBackRims(ctx, state, columns, level);
+                state.groundLift = 0;
+                for (const [x, z] of columns) {
+                    paintFaces(ctx, state, x, z, rock);
+                    if (terrain.kind(x, z) === Ground.Stairs) stairs.push([x, z]);
+                }
             }
         } finally {
             ctx.restore();
@@ -85,7 +88,7 @@ export function* paintTerraces(state: SceneState, ctx: CanvasRenderingContext2D,
  * Cut raised columns back out of the baked canvas as sorted sprites, so a cliff covers a walker or
  * tree behind it. Columns on one diagonal share a sprite in short runs to keep culling tight.
  */
-export function addTerraceOccluders(state: SceneState, canvas: HTMLCanvasElement, layers: TerrainLayer[]) {
+export function addTerraceOccluders(state: SceneState, canvas: HTMLCanvasElement, layers: TerrainLayer[], pad = TERRAIN_PAD) {
     const { terrain, size } = districts[state.zone]!;
     if (terrain.maxLevel === 0) return;
     const groups = new Map<string, Tile[]>();
@@ -105,15 +108,13 @@ export function addTerraceOccluders(state: SceneState, canvas: HTMLCanvasElement
         let sprite: HTMLCanvasElement | undefined;
         const cut = () => {
             if (sprite) return sprite;
-            sprite = document.createElement("canvas");
-            sprite.width = width;
-            sprite.height = height;
-            const ctx = sprite.getContext("2d")!;
+            const { canvas: cutSprite, context: ctx } = drawingCanvas(width, height);
+            sprite = cutSprite;
             ctx.translate(-left, -top);
             ctx.beginPath();
             for (const outline of outlines) tracePolygon(ctx, outline);
             ctx.clip();
-            ctx.drawImage(canvas, -TERRAIN_PAD, 0);
+            ctx.drawImage(canvas, -pad, 0);
             return sprite;
         };
         const [x, z] = tiles[0]!;

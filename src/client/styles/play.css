@@ -71,13 +71,18 @@
     transition: box-shadow .35s ease;
 }
 
-/* Valley map nodes show their district's terrain under a darkening wash, so labels stay readable. */
-.valley-map-board .map-region-node { background-image: linear-gradient(#1a2a2066, #1a2a2099), var(--terrain);
-    background-size: cover; image-rendering: pixelated; }
-
-.map-gate-pin { position: absolute; left: var(--px); top: var(--py); pointer-events: none; z-index: 3; }
+/* Unified world map canvas sits beneath interactive region buttons. */
+.valley-map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; border-radius: 12px; pointer-events: none; }
+.valley-map-board .map-region-node { background: #14241c38; border: 1px solid #f0e6c540; transition: background .15s ease, border-color .15s ease; }
+.valley-map-board .map-region-node:hover,
+.valley-map-board .map-region-node[aria-pressed="true"] { background: #14241c66; border-color: #f6d992cc; }
+.map-landmark-pin, .map-player-pin, .map-gate-pin { position: absolute; left: var(--px); top: var(--py); pointer-events: none; z-index: 3; }
+.map-landmark-pin, .map-player-pin { transform: translate(-50%, -50%); border-radius: 999px; }
 .map-gate-pin { width: 10px; height: 10px; transform: translate(-50%, -50%) rotate(45deg);
     background: #2a2d21; border: 2px solid #ffe494; box-shadow: 0 0 0 1px #202c22; }
 .map-gate-pin[data-passable="true"] { background: #a8e6cf; border-color: #d7f6e5; }
 .map-gate-list, .map-gate-legend { margin: 0; font-size: .85rem; color: #e7edda; }
 .map-gate-list { margin-block-start: .35rem; padding-inline-start: 1.2rem; }
+.map-landmark-pin { width: 6px; height: 6px; background: #fff3d1cc; border: 1px solid #26362a; }
+.map-player-pin { width: 9px; height: 9px; background: #a8e6cf; border: 1.5px solid #162b23; box-shadow: 0 0 6px #00000088; }
+.map-player-pin.is-self { width: 11px; height: 11px; background: #f6d992; border: 2px solid #1b3126; box-shadow: 0 0 0 3px #f6d99244, 0 0 8px #000000aa; }

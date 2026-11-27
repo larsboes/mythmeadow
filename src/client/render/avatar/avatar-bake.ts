@@ -1,6 +1,6 @@
 import { wardrobeFields, type Wardrobe } from "../../../domain/characters";
 import { avatarModel } from "./avatar-models";
-import type { RasterContext } from "./avatar-projection";
+import type { RasterContext } from "../sprite-pixels";
 import { avatarFaces, paintFaces } from "./avatar-raster";
 import { poseAvatar, type RigPose } from "./avatar-rig";
 import { loadSignatureMesh, signatureDyes, signatureFor, surfaceWardrobe, type SignatureName } from "./avatar-signatures";

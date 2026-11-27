@@ -35,8 +35,10 @@ Follow the south farm path to **Willowbank**, then walk through **Lantern Reach*
 
 **The Ferry Light.** Meet Nessa at the southern landing in Lantern Reach and recover the ferry lens. Bring it to Alder at the Mistwood ridge workshop, then return to Nessa. The room shares the resulting route: either the creek ferry or the ridge bypass.
 
+**World events.** Reach 20 points on a path to unlock its perk: Steward adds a garden crop, Tactician adds companion XP after a win, Explorer adds a wild seed, and Patron adds bond when gifting villagers. Paths unlock independently for each player.
+
 ## Co-op and saves
 
-- **Invite:** Use **Menu → Copy invite** and send it to up to three friends who can reach the same server. The default loopback URL works only on your machine; use it to try a guest in another browser profile. The server shares farm crops and awards each harvest to one player.
+- **Invite:** Use **Menu → Copy invite** and send it to up to three friends who can reach the same server. The default loopback URL works only on your machine; use it to try a guest in another browser profile. Farm crops and lost purses disappear for everyone when collected, but only the player who takes one receives the harvest or Crowns.
 - **Continue:** The server saves the owner's homestead and last safe tile in SQLite. Missing or invalid checkpoints fall back to Home Farm. Personal progress, outfits, and looks are also kept in the browser. Check **Menu** for the local save status.
-- **Switch devices:** Use **Cloud save → Save online** and keep the private save key to yourself. Open the same game server on the other device, enter the key in **Cloud save → Restore save**, and choose **Continue**. See [Continue and safe resumption](continue-save.md) for save behavior.
+- **Switch devices:** Use **Cloud save → Save online** and keep the private save key to yourself. Open the same game server on the other device, enter the key in **Cloud save → Restore save**, and choose **Continue**. See [Save boundaries](development.md#save-boundaries) for how the game keeps guest and replay progress separate.

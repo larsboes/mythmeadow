@@ -1,21 +1,43 @@
+import { isPickupMask } from "./pickups";
 import type { StoryState } from "./story";
 
 type Homestead = {
     version: 2;
     garden: number[];
     decor: number[];
-    town: { bistro: number; atelier: number; greenhouse: number; pavilion: number };
+    town: { bistro: number; atelier: number; greenhouse: number; pavilion: number; cottage?: number };
     discovered: number;
     collectedForage: number;
     market: number;
     ferry?: number;
+    /** Opened overworld pickups, one bit per `PICKUPS` entry. */
+    pickups?: number;
     story: StoryState;
     harvested: boolean;
 };
 
+/**
+ * The order `homesteadIntent` emits. Saves store these values by position, so append new fields
+ * at the end and never reorder or remove one. Legacy saves stop after `collectedForage`.
+ */
+export const homesteadFields = [
+    "p0", "p1", "p2", "p3", "p4", "d0", "d1", "d2", "d3",
+    "bistro", "atelier", "greenhouse", "pavilion", "discovered", "collectedForage",
+    "market", "stage", "channel", "form", "experience", "proposal", "harvested",
+    "ferry", "pickups", "cottage",
+] as const;
+
+export type HomesteadField = (typeof homesteadFields)[number];
+
+/** Read a `homesteadIntent` array by name. Fields an older save lacks are absent. */
+export function decodeHomestead(values: readonly number[]): Partial<Record<HomesteadField, number>> {
+    return Object.fromEntries(homesteadFields.flatMap((field, index) =>
+        values[index] === undefined ? [] : [[field, values[index]]])) as Partial<Record<HomesteadField, number>>;
+}
+
 export function saveHomestead(state: Omit<Homestead, "version">): Homestead {
-    const { garden, decor, town, discovered, collectedForage, market, ferry, story, harvested } = state;
-    return { version: 2, garden, decor, town, discovered, collectedForage, market, ferry, story, harvested };
+    const { garden, decor, town, discovered, collectedForage, market, ferry, pickups, story, harvested } = state;
+    return { version: 2, garden, decor, town, discovered, collectedForage, market, ferry, pickups, story, harvested };
 }
 
 export function homesteadIntent(value: unknown): number[] | undefined {
@@ -27,10 +49,15 @@ export function homesteadIntent(value: unknown): number[] | undefined {
     const save = value as Partial<Homestead>;
     if (save.version !== 2 || !numberArray(save.garden, 5) || !numberArray(save.decor, 4) ||
         !save.town || !save.story || typeof save.harvested !== "boolean") return;
-    const { bistro, atelier, greenhouse, pavilion } = save.town;
+    const { bistro, atelier, greenhouse, pavilion, cottage } = save.town;
     const { stage, channel, form, experience, proposal } = save.story;
-    const entries = [...save.garden, ...save.decor, bistro, atelier, greenhouse, pavilion, save.discovered,
+    const base = [...save.garden, ...save.decor, bistro, atelier, greenhouse, pavilion, save.discovered,
         save.collectedForage, save.market, stage, channel, form, experience, proposal, Number(save.harvested)];
-    if (save.ferry !== undefined) entries.push(save.ferry);
-    if (numberArray(entries, save.ferry === undefined ? 22 : 23)) return entries;
+    // Ferry, pickups, and meadow cottage are optional tails so old saves still read cleanly.
+    const tail = cottage ? [save.ferry ?? 0, save.pickups ?? 0, cottage]
+        : save.pickups ? [save.ferry ?? 0, save.pickups]
+        : save.ferry !== undefined ? [save.ferry] : [];
+    const entries = [...base, ...tail];
+    if (!numberArray(entries, base.length + tail.length)) return;
+    return tail.length < 2 || isPickupMask(save.pickups ?? 0) ? entries : undefined;
 }

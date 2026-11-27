@@ -8,13 +8,16 @@ import type { StorybookView } from "./camera";
 import { createForegroundStaging } from "./foreground";
 import { createGpuTerrain, type TerrainMode } from "./gpu-terrain";
 import { ionaStageOffsetX } from "./npc-actor";
+import { paintFloatingPopups } from "./popups";
 import {
     atGround, avatarLift, avatarPosition, displayAvatar, ellipse, groundHeight, HEIGHT, projectWorld, tileCenter, TOOL_ANIMATION_MS, WIDTH,
     type DistrictDraw, type Draw, type Point, type SceneState,
 } from "./projection";
-import { paintDistrictLighting, paintDistrictSigns } from "./props";
+import { paintDistrictLighting } from "./lighting";
+import { paintDistrictSigns } from "./props";
 import { createTerrainCache, paintVisibleTerrain, terrainOverlaps, type SceneChunk } from "./terrain-cache";
 import { createVisibleLayers, layerPadX, layerPadY, mergeVisibleLayers } from "./visible-layers";
+import { districtsForCamera } from "./world-chunk-grid";
 
 /** Paint the storybook world; Canvas and optional WebGL use the same ordering and camera. */
 export function createStorybookRenderer(
@@ -81,13 +84,27 @@ export function createStorybookRenderer(
         const visible = ([x, y]: Point, horizontal: number, vertical: number) =>
             Math.abs(x - camX) <= halfWidth + horizontal && Math.abs(y - camY) <= halfHeight + vertical;
         const chunks: SceneChunk[] = [];
-        for (const district of nearby) {
-            if (terrainOverlaps(district, camX, camY)) chunks.push(terrain.get(district));
+        const missing: number[] = [];
+        const cameraDistricts = new Set([state.zone, ...districtsForCamera(camX, camY, halfWidth, halfHeight), ...nearby]);
+        for (const district of cameraDistricts) {
+            if (!terrainOverlaps(district, camX, camY, halfWidth, halfHeight)) continue;
+            if (district === state.zone) chunks.push(terrain.get(district));
+            else {
+                const cached = terrain.getIfReady(district);
+                if (cached) chunks.push(cached);
+                else missing.push(district);
+            }
         }
+        if (missing.length) terrain.warmUrgent(missing);
         if (gpu) {
             try {
-                gpu.draw(chunks, camX, camY, zoom, context.canvas.width, context.canvas.height);
+                gpu.draw(chunks, camX, camY, zoom, context.canvas.width, context.canvas.height, state.timeMode);
                 gpuCanvas.hidden = false;
+                // Pre-upload at most one cached neighbor chunk per frame to avoid border upload hitches.
+                for (const district of nearby) {
+                    const cached = terrain.cachedChunk(district);
+                    if (cached && gpu.preupload(cached)) break;
+                }
             } catch {
                 gpuFallback();
             }
@@ -128,7 +145,7 @@ export function createStorybookRenderer(
                 const anchor = tileCenter(state, actor.tile, (actor.elevation ?? 0) + groundHeight(district, ...actor.tile));
                 if (!visible(anchor, 70, 105)) continue;
                 actors.push({
-                    depth: actor.depth + baseX + baseZ, order: district * 2,
+                    depth: actor.depth + baseX + baseZ, order: 0,
                     anchor,
                     atlasCache: actor.atlasCache,
                     atlasPaint: actor.atlasPaint,
@@ -146,14 +163,16 @@ export function createStorybookRenderer(
             const anchor = projectWorld(x + .5, z + .5, lift);
             if (!visible(anchor, 100, 100)) continue;
             actors.push({
-                depth: x + z + 1, order: districts.length * 2, anchor, sprites: true,
+                depth: x + z + 1, order: 2, anchor, sprites: true,
                 paint: () => paintAvatar(state, slot, track, x, z, now, lift),
             });
             moving ||= x !== track.x || z !== track.z ||
                 !motion.matches && track.toolUse > 0 && now - track.toolStartedAt < TOOL_ANIMATION_MS;
         }
         const layers = selectLayers(chunks, camX, camY, halfWidth, halfHeight);
-        const drawables = mergeVisibleLayers(layers, actors, (anchor) => visible(anchor, layerPadX, layerPadY));
+        const felledKeys = state.felled.length ? new Set(state.felled.map((t) => (t.zone << 12) | t.index)) : undefined;
+        const drawables = mergeVisibleLayers(layers, actors, (layer) =>
+            visible(layer.anchor, layerPadX, layerPadY) && (!felledKeys || layer.treeKey === undefined || !felledKeys.has(layer.treeKey)));
         if (gpu && spritesOnGpu) {
             try {
                 gpu.drawForeground(camX, camY, zoom, (atlas) =>
@@ -207,8 +226,9 @@ export function createStorybookRenderer(
             ellipse(context, x, my - 65, 7, 7, "#fff2b9");
             ellipse(context, x, my - 65, 3, 3, "#a97140");
         }
+        const popupsActive = paintFloatingPopups(context, state.popups, now, motion.matches);
         context.restore();
-        return moving;
+        return moving || popupsActive;
     }
 
     return { draw, warmNext: terrain.warmNext, toggleGpuTerrain, toggleGpuSprites };

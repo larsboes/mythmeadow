@@ -1,0 +1,173 @@
+import { type Game, IntentSender, Replicate, ReplicationReceiver, type ReplicatedRows } from "@dylanebert/shallot/multiplayer";
+import { readWardrobe, wardrobeFields } from "../domain/characters";
+import { cleanIonaLine, ionaMemory, type IonaWriter } from "../domain/iona";
+import { SPAWN_TILES } from "../domain/map";
+import { trainingDefaults } from "../domain/progression";
+import { Stage } from "../domain/story";
+import { applyFarmIntent, buildFarmSnapshot, validateFarmIntent } from "./handlers";
+import {
+    Action, Avatar, Bonds, CreatureTraining, DecorState, FarmSession, ForageState,
+    GardenPlots, Grove, Inventory, IonaAside, MoveClock, PlayerStats, Plot, Restore,
+    schema, slots, Story, TownState, Trail, Waypoint, type FarmSnapshot, type PlayerPosition,
+} from "./schema";
+
+export { FarmSession, type PlayerPosition };
+
+function sameReplicatedRows(previous: ReplicatedRows | undefined, next: ReplicatedRows) {
+    if (previous === next) return true;
+    if (previous?.size !== next.size) return false;
+    // Shallot shares rows that were untouched by a delta.
+    for (const [id, row] of next) if (previous.get(id) !== row) return false;
+    return true;
+}
+
+export const farm: Game = {
+    plugins: [{ name: "Farm", components: [...schema, MoveClock, Restore] }],
+    schema,
+    maxClients: slots.length,
+    reconnectMs: 10_000,
+    onCreate(world) {
+        const plot = world.create();
+        world.add(plot, Plot);
+        world.add(plot, Story);
+        world.add(plot, Trail);
+        world.add(plot, GardenPlots);
+        world.add(plot, ForageState);
+        world.add(plot, DecorState);
+        world.add(plot, TownState);
+        world.add(plot, Grove);
+        world.add(plot, Replicate);
+    },
+    onSend(world) {
+        const [plot] = world.query([Trail]);
+        if (plot === undefined) return;
+        const tick = Math.floor(world.time.fixedTick / 60) * 60;
+        if (world.get(plot, Trail)!.clock !== tick) world.storage(Trail).clock.set(plot, tick);
+    },
+    onJoin(world, seat) {
+        const occupied = new Set(Array.from(world.query([Avatar]), (eid) => world.get(eid, Avatar)!.slot));
+        const slot = slots.find((candidate) => !occupied.has(candidate));
+        if (slot === undefined) throw new Error("No farm seat is available.");
+        const [x, z] = SPAWN_TILES[slot]!;
+        world.add(seat, Avatar, { slot, x, z, appearance: slot });
+        world.add(seat, MoveClock);
+        world.add(seat, Restore);
+        world.add(seat, Waypoint);
+        world.add(seat, Inventory);
+        world.add(seat, PlayerStats);
+        world.add(seat, Bonds);
+        world.add(seat, CreatureTraining, trainingDefaults);
+        world.add(seat, Replicate, { rule: slot + 1 });
+    },
+    rules(world, seat) {
+        const slot = world.get(seat, Avatar)!.slot;
+        return [
+            new Map([[seat, [Plot, Story, IonaAside, Trail, GardenPlots, ForageState, DecorState, TownState, Grove]]]),
+            ...slots.map((owner) => new Map([[seat, owner === slot ? [Avatar, Waypoint, Inventory, CreatureTraining, PlayerStats, Bonds] : [Avatar, Waypoint]]])),
+        ];
+    },
+    validateIntent(_world, _seat, record) {
+        return validateFarmIntent(record);
+    },
+    onLeave(world, seat) {
+        const [plot] = world.query([Plot, Story]);
+        if (plot !== undefined && world.get(plot, Story)!.stage < Stage.Waiting && world.get(seat, Inventory)?.crops) {
+            world.storage(Plot).harvested.set(plot, 0);
+        }
+    },
+    applyIntent(world, seat, tick, operations) {
+        applyFarmIntent(world, seat, tick, operations);
+    },
+    onClient(world, connection) {
+        let appliedRows: ReplicatedRows | undefined;
+        let appliedGeneration: number | undefined;
+        let snapshotRows: ReplicatedRows | undefined;
+        let snapshot: FarmSnapshot | undefined;
+        const receiver = new ReplicationReceiver(world, schema, connection, (_tick, rows) => {
+            appliedRows = rows;
+            appliedGeneration = connection.generation;
+        });
+        const sender = new IntentSender(connection);
+        const send = (values: number[]) => {
+            if (receiver.confirmed < 0 || connection.closed || appliedGeneration !== connection.generation) return false;
+            sender.record(receiver.confirmed + 2, "operation", values);
+            sender.flush();
+            return true;
+        };
+        world.resource(FarmSession).client = {
+            update() { sender.flush(receiver.flush()); },
+            move(dx, dz, running = false) {
+                if (!send([running ? Action.Run : Action.Move, dx, dz])) return;
+                const generation = connection.generation;
+                return () => !connection.closed && connection.generation === generation && receiver.confirmed >= 0;
+            },
+            harvest() { send([Action.Harvest]); },
+            chooseAppearance(appearance, selection = {}) {
+                const style = readWardrobe(selection);
+                send([Action.Appearance, appearance, ...wardrobeFields.map((field) => style[field])]);
+            },
+            restyle(shop, style) { send([Action.Restyle, shop, ...wardrobeFields.map((field) => style[field])]); },
+            train(action, target) { send(target === undefined ? [action] : [action, target]); },
+            explore() { send([Action.Explore]); },
+            storyAction(id) { send([id]); },
+            plant(plotIdx, seedType) { send([Action.Plant, plotIdx, seedType]); },
+            water(plotIdx) { send([Action.Water, plotIdx]); },
+            harvestPlot(plotIdx) { send([Action.HarvestPlot, plotIdx]); },
+            forage() { send([Action.Forage]); },
+            fish() { send([Action.Fish]); },
+            chopTree() { send([Action.ChopTree]); },
+            openPickup() { send([Action.OpenPickup]); },
+            craftCharm(tier) { send([Action.CraftCharm, tier]); },
+            placeDecor(decorType) { send([Action.PlaceDecor, decorType]); },
+            feedCompanion() { send([Action.FeedCompanion]); },
+            sellCrop() { send([Action.SellCrop]); },
+            fulfillRequest() { send([Action.FulfillRequest]); },
+            buildTown(idx) { send([Action.BuildTown, idx]); },
+            giftNpc(npcIdx) { send([Action.GiftNpc, npcIdx]); },
+            choosePartner(npcIdx) { send([Action.ChoosePartner, npcIdx]); },
+            bondMoment(id) { send([Action.BondMoment, id]); },
+            ferryAction(action) { send([Action.Ferry, action]); },
+            donate() { send([Action.Donate]); },
+            travel(zone) { send([Action.Travel, zone]); },
+            ping(zone) { send([Action.Ping, zone]); },
+            battleSnack() { send([Action.BattleSnack]); },
+            cook(recipeIdx) { send([Action.Cook, recipeIdx]); },
+            serveDish() { send([Action.ServeDish]); },
+            loadProfile(values) { send([Action.LoadProfile, ...values]); },
+            loadHomestead(values) { send([Action.LoadHomestead, ...values]); },
+            snapshot() {
+                if (!appliedRows) return;
+                if (!sameReplicatedRows(snapshotRows, appliedRows)) snapshot = buildFarmSnapshot(world);
+                snapshotRows = appliedRows;
+                return snapshot;
+            },
+        };
+    },
+};
+
+const DialogueAttempt = { create: () => ({ stage: -1 }) };
+
+export function withIonaDialogue(write: IonaWriter): Game {
+    return {
+        ...farm,
+        onSend(world, ...args) {
+            farm.onSend?.(world, ...args);
+            const [plot] = world.query([Plot, Story]);
+            if (plot === undefined) return;
+            const story = world.get(plot, Story)!;
+            const attempted = world.resource(DialogueAttempt);
+            if (attempted.stage === story.stage) return;
+            attempted.stage = story.stage;
+            const memory = ionaMemory(story);
+            if (!memory) return;
+
+            const expectedStage = story.stage;
+            const signal = AbortSignal.any([world.signal, AbortSignal.timeout(4500)]);
+            void Promise.resolve().then(() => write(memory, signal)).then((value) => {
+                if (signal.aborted || world.get(plot, Story)?.stage !== expectedStage) return;
+                const line = cleanIonaLine(value);
+                if (line) world.add(plot, IonaAside, { stage: expectedStage, line });
+            }).catch(() => {});
+        },
+    };
+}

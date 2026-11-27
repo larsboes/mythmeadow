@@ -14,13 +14,14 @@ test("terrain warming follows nearby unlocked crossings", () => {
         .toEqual([Zone.Willowbank]);
 });
 
-test("visible layer merge preserves equal-depth district and avatar order", () => {
-    const draw = (order: number, visible = true): Draw => ({ anchor: [visible ? 0 : 9, 0], depth: 10, order, paint() {} });
-    const actorHere = draw(0), sceneryHere = draw(1), hiddenScenery = draw(1, false);
+test("visible layer merge preserves equal-depth district and avatar order and filters felled trees", () => {
+    const draw = (order: number, visible = true, treeKey?: number): Draw =>
+        ({ anchor: [visible ? 0 : 9, 0], depth: 10, order, treeKey, paint() {} });
+    const actorHere = draw(0), sceneryHere = draw(1), hiddenScenery = draw(1, false), felledTree = draw(1, true, 42);
     const actorNext = draw(2), sceneryNext = draw(3), avatar = draw(8);
     expect(mergeVisibleLayers(
-        [sceneryHere, hiddenScenery, sceneryNext],
+        [sceneryHere, hiddenScenery, felledTree, sceneryNext],
         [avatar, actorHere, actorNext],
-        ([x]) => x === 0,
+        ({ anchor: [x], treeKey }) => x === 0 && treeKey !== 42,
     )).toEqual([actorHere, sceneryHere, actorNext, sceneryNext, avatar]);
 });

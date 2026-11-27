@@ -5,7 +5,7 @@ export const REACH_EXIT = [8, 25] as const;
 
 export const lanternReach = defineRegion({
     name: "Lantern Reach",
-    origin: [-5, 48],
+    origin: [-5, 56],
     arrival: REACH_ENTRY,
     seed: 0x3ea6c03,
     terrain: {

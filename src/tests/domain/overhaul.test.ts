@@ -4,7 +4,7 @@ import { Time } from "@dylanebert/shallot/ecs";
 import { local } from "@dylanebert/shallot/multiplayer";
 import { decodeWardrobe, defaultWardrobe, encodeWardrobe, HOME_WARDROBE } from "../../domain/characters";
 import { districtArena } from "../../domain/district-arenas";
-import { farm, FarmSession } from "../../server/room/farm";
+import { farm, FarmSession } from "../../game/farm";
 import { homesteadIntent, saveHomestead } from "../../domain/homestead-save";
 import { FARM_GATE, forageNear, regionLandmarks, TRAIL_GATE, Zone } from "../../domain/map";
 import { Result, TrainingAction } from "../../domain/progression";

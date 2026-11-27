@@ -2,7 +2,8 @@ import type { ValleyPosition } from "../domain/valley-map";
 import { isSoundEnabled, playChime, setSoundEnabled, startAmbience } from "./audio";
 import type { FarmEntry } from "./net/progress";
 import { loadRoomRuntime, mountMovementInput } from "./net/room";
-import { connectFarmSession } from "./net/session";
+import { openLocalRoom, type LocalRoom } from "./net/local-room";
+import { connectFarmSession, roomCredential } from "./net/session";
 import { warmAvatarFacings } from "./render/avatar/avatar-sprites";
 import { mountFarmScene } from "./render/scene/mount";
 import { knowsHomestead, loadLook, loadSavedProfile } from "./storage/profile";
@@ -33,6 +34,8 @@ const canvas = document.querySelector<HTMLCanvasElement>("#farm-scene")!;
 const gpuCanvas = document.querySelector<HTMLCanvasElement>("#farm-terrain")!;
 const pageParams = new URL(location.href).searchParams;
 const invitedRoom = pageParams.get("room");
+/** `?solo=1` hosts the room in this tab even when a room server is reachable. */
+const soloRequested = pageParams.get("solo") === "1";
 const playShell = mountPlayShell(document.querySelector<HTMLElement>("main")!);
 const viewControls = mountViewControls(farmSection);
 
@@ -65,14 +68,17 @@ const wardrobeView = mountWardrobeView({
     isRoomActive: () => roomActive,
 });
 
+let pushLootPopup: (text: string, tone: "wood" | "seed" | "charm" | "gold" | "forage") => void = () => {};
+
 const hud = mountHudView({
     root: document.body,
     statusEl: status,
     wardrobeView,
     onWalkTo: (tile) => { walkTarget = tile; },
+    onLootPopup: (text, tone) => pushLootPopup(text, tone),
 });
 
-const { setScene, setMovePreview, toggleGpuTerrain, toggleGpuSprites } = mountFarmScene(
+const { setScene, setMovePreview, pushPopup, toggleGpuTerrain, toggleGpuSprites } = mountFarmScene(
     canvas,
     () => hud.harvestEl.click(),
     (tile) => { walkTarget = tile; },
@@ -80,6 +86,7 @@ const { setScene, setMovePreview, toggleGpuTerrain, toggleGpuSprites } = mountFa
     viewControls.reportTerrain,
     viewControls.reportSprites,
 );
+pushLootPopup = pushPopup;
 viewControls.bindRenderers(toggleGpuTerrain, toggleGpuSprites);
 
 const cloud = mountCloudSave({
@@ -160,15 +167,23 @@ async function startRoom(mode: FarmEntry, withSavedLook = false) {
     try {
         let code = invitedRoom;
         let creator: string | undefined;
-        if (!code) {
-            const [response] = await Promise.all([fetch("/rooms", { method: "POST" }), loadRoomRuntime()]);
-            if (!response.ok) throw new Error("Could not reserve a room.");
-            const data = await response.json();
-            code = data.code;
-            creator = data.creator;
+        let localRoom: LocalRoom | undefined;
+        if (!code && soloRequested) localRoom = await openLocalRoom(roomCredential(mode));
+        else if (!code) {
+            try {
+                const [response] = await Promise.all([fetch("/rooms", { method: "POST" }), loadRoomRuntime()]);
+                if (!response.ok) throw new Error("Could not reserve a room.");
+                const data = await response.json();
+                code = data.code;
+                creator = data.creator;
+            } catch {
+                // Without a room server, keep playing on this device; only an invite needs the server.
+                localRoom = await openLocalRoom(roomCredential(mode));
+            }
         }
         await connectFarmSession({
-            code: code!,
+            code: localRoom?.code ?? code!,
+            localRoom,
             appearance,
             clothing,
             creator,
@@ -177,7 +192,7 @@ async function startRoom(mode: FarmEntry, withSavedLook = false) {
             retroMode: () => viewControls.retro,
             setScene,
             setMovePreview,
-            onEnterRoom: (roomCode) => {
+            onEnterRoom: (roomCode, shared) => {
                 stopIntro();
                 picker.hidden = true;
                 farmSection.hidden = false;
@@ -189,7 +204,7 @@ async function startRoom(mode: FarmEntry, withSavedLook = false) {
                 wardrobeView.closeShop();
                 movementInput.clear();
                 playShell.enter();
-                hud.enterRoom(roomCode);
+                hud.enterRoom(roomCode, shared);
                 setText(saveStatus, mode === "replay" ? "Temporary chapter · Progress won’t be saved" : "Autosave is on");
                 void startAmbience();
             },

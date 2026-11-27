@@ -4,7 +4,7 @@ import { regionLandmarks, Zone } from "../../domain/map";
 import { Result } from "../../domain/progression";
 import { Market } from "../../domain/valley-events";
 import { journalEntries, storyBeat, storyChoices, type StoryChoice } from "../../domain/story";
-import type { FarmClient, FarmSnapshot, PlayerPosition } from "../../server/room/schema";
+import type { FarmClient, FarmSnapshot, PlayerPosition } from "../../game/schema";
 import { btn, el, setText } from "../ui/dom";
 
 function renderStoryChoices(

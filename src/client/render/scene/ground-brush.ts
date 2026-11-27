@@ -1,6 +1,39 @@
-import { projectTile, shape, SX, SY, type SceneState } from "./projection";
+import { farmArtRandom } from "./farm-scatter";
+import { ellipse, projectTile, shape, SX, SY, type SceneState } from "./projection";
 
 type Palette = readonly (readonly [width: number, tint: string])[];
+const grainCache = new Map<string, CanvasPattern | null>();
+
+/** Paint a fast tileable painterly grass grain over the current clipped meadow polygon. */
+export function paintGrassGrain(ctx: CanvasRenderingContext2D, colors: readonly string[], seed: number, x: number, y: number, w: number, h: number) {
+    const key = `${seed}:${colors.join(",")}`;
+    let pattern = grainCache.get(key);
+    if (pattern === undefined) {
+        const tile = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(128, 128) : document.createElement("canvas");
+        tile.width = 128;
+        tile.height = 128;
+        const g = tile.getContext("2d") as CanvasRenderingContext2D | null;
+        if (g) {
+            const random = farmArtRandom(seed);
+            for (let i = 0; i < 64; i++) {
+                const gx = random() * 128, gy = random() * 128;
+                const rx = .65 + random() * 2.5, ry = .38 + random() * .74;
+                const color = colors[i % colors.length]!;
+                const rot = random() - .5;
+                ellipse(g, gx, gy, rx, ry, color, rot);
+                if (gx < 6) ellipse(g, gx + 128, gy, rx, ry, color, rot);
+                if (gx > 122) ellipse(g, gx - 128, gy, rx, ry, color, rot);
+            }
+            pattern = ctx.createPattern(tile as unknown as CanvasImageSource, "repeat");
+        } else {
+            pattern = null;
+        }
+        grainCache.set(key, pattern);
+    }
+    if (!pattern) return;
+    ctx.fillStyle = pattern;
+    ctx.fillRect(x, y, w, h);
+}
 
 /** Paint a translucent patch on top of the cached ground color. */
 export function paintWash(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, color: string, alpha: string) {

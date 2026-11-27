@@ -32,12 +32,12 @@ export function createVisibleLayers() {
     };
 }
 
-export function mergeVisibleLayers(staticLayers: readonly Draw[], actors: Draw[], visible: (anchor: Point) => boolean) {
+export function mergeVisibleLayers(staticLayers: readonly Draw[], actors: Draw[], visible: (layer: Draw) => boolean) {
     actors.sort(depthOrder);
     const sorted: Draw[] = [];
     let index = 0;
     for (const layer of staticLayers) {
-        if (!visible(layer.anchor)) continue;
+        if (!visible(layer)) continue;
         while (index < actors.length && depthOrder(actors[index]!, layer) < 0) sorted.push(actors[index++]!);
         sorted.push(layer);
     }

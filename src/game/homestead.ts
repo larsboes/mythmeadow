@@ -1,0 +1,96 @@
+import type { World } from "@dylanebert/shallot/ecs";
+import { wardrobeFields } from "../domain/characters";
+import { decodeHomestead, saveHomestead } from "../domain/homestead-save";
+import { decodePersonal } from "../domain/personal-save";
+import { xpFields } from "../domain/progression";
+import {
+    Avatar, Bonds, CreatureTraining, DecorState, ForageState, GardenPlots,
+    Grove, Inventory, PlayerStats, Plot, Restore, Story, TownState, Trail,
+} from "./schema";
+
+const PLOT_KEYS = ["p0", "p1", "p2", "p3", "p4"] as const;
+const DECOR_KEYS = ["d0", "d1", "d2", "d3"] as const;
+const TOWN_KEYS = ["bistro", "atelier", "greenhouse", "pavilion"] as const;
+const STORY_KEYS = ["stage", "channel", "form", "experience", "proposal"] as const;
+const STAT_KEYS = ["rankXp", "steward", "tactician", "explorer", "patron"] as const;
+const BOND_KEYS = ["iona", "ellis", "vera", "coop"] as const;
+
+export function readHomestead(world: World, plot: number) {
+    const { p0, p1, p2, p3, p4 } = world.get(plot, GardenPlots)!;
+    const { d0, d1, d2, d3 } = world.get(plot, DecorState)!;
+    const { discovered, market, ferry } = world.get(plot, Trail)!;
+    return saveHomestead({
+        garden: [p0, p1, p2, p3, p4],
+        decor: [d0, d1, d2, d3],
+        town: world.get(plot, TownState)!,
+        discovered,
+        collectedForage: world.get(plot, ForageState)!.collected,
+        market,
+        ferry,
+        pickups: world.get(plot, Grove)?.pickups ?? 0,
+        story: world.get(plot, Story)!,
+        harvested: Boolean(world.get(plot, Plot)!.harvested),
+    });
+}
+
+/** Restore a validated `homesteadIntent` array. Legacy saves carry only the garden, decor, town, and trail. */
+export function restoreHomestead(world: World, plot: number, values: number[]) {
+    const saved = decodeHomestead(values);
+    const gpStore = world.storage(GardenPlots);
+    for (const key of PLOT_KEYS) gpStore[key].set(plot, saved[key]!);
+    const dcStore = world.storage(DecorState);
+    for (const key of DECOR_KEYS) dcStore[key].set(plot, saved[key]!);
+    const townStore = world.storage(TownState);
+    for (const key of TOWN_KEYS) townStore[key].set(plot, saved[key]!);
+    if (saved.cottage !== undefined) townStore.cottage.set(plot, saved.cottage);
+    world.storage(Trail).discovered.set(plot, saved.discovered!);
+    world.storage(ForageState).collected.set(plot, saved.collectedForage!);
+    if (saved.market === undefined) return;
+    world.storage(Trail).market.set(plot, saved.market);
+    world.storage(Trail).ferry.set(plot, saved.ferry ?? 0);
+    if (saved.pickups !== undefined) world.storage(Grove).pickups.set(plot, saved.pickups);
+    const story = world.storage(Story);
+    for (const key of STORY_KEYS) story[key].set(plot, saved[key]!);
+    world.storage(Plot).harvested.set(plot, saved.harvested!);
+}
+
+/** Restore a validated personal profile onto a seat once per session. Old profiles lack the trailing fields. */
+export function applyLoadProfile(world: World, seat: number, values: number[]) {
+    if (world.get(seat, Restore)!.personal) return;
+    world.storage(Restore).personal.set(seat, 1);
+    const saved = decodePersonal(values.slice(1));
+    const invStore = world.storage(Inventory);
+    invStore.crops.set(seat, saved.crops!);
+    invStore.dishes.set(seat, saved.dishes!);
+    if (saved.wood !== undefined) invStore.wood.set(seat, saved.wood);
+    if (saved.seedBag !== undefined) invStore.seedBag.set(seat, saved.seedBag);
+    if (saved.charmBag !== undefined) invStore.charmBag.set(seat, saved.charmBag);
+    const pStats = world.storage(PlayerStats);
+    for (const path of STAT_KEYS) pStats[path].set(seat, saved[path]!);
+    const bondStore = world.storage(Bonds);
+    for (const npc of BOND_KEYS) bondStore[npc].set(seat, Math.min(100, saved[npc]!));
+    bondStore.partner.set(seat, saved.partnerBond!);
+    bondStore.notes.set(seat, saved.notes ?? 0);
+    const tStore = world.storage(CreatureTraining);
+    tStore.owned.set(seat, saved.owned!);
+    tStore.earned.set(seat, saved.owned!);
+    tStore.partner.set(seat, saved.partner!);
+    for (const field of xpFields) tStore[field].set(seat, saved[field]!);
+    tStore.caughtTotal.set(seat, saved.caughtTotal!);
+    if (saved.owned) world.storage(Avatar).activeCompanion.set(seat, saved.partner! + 1);
+}
+
+export function applyLoadHomestead(world: World, seat: number, plot: number, values: number[]) {
+    if (world.get(seat, Avatar)!.slot !== 0 || world.get(plot, Restore)?.homestead) return;
+    world.add(plot, Restore, { homestead: 1 });
+    restoreHomestead(world, plot, values.slice(1));
+}
+
+export function applyAppearance(world: World, seat: number, values: number[]) {
+    if (world.get(seat, Inventory)!.selected) return;
+    const [, appearance, ...style] = values;
+    const avatar = world.storage(Avatar);
+    avatar.appearance.set(seat, appearance!);
+    wardrobeFields.forEach((field, index) => avatar[field].set(seat, style[index]!));
+    world.storage(Inventory).selected.set(seat, 1);
+}

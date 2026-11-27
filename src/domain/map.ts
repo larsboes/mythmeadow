@@ -60,17 +60,22 @@ export function meadowFeatures(zone: number): readonly GladeFeature[] {
     return regions[zone]?.features ?? [];
 }
 
-export type NatureKind = "tree" | "wood" | "seeds";
+export type NatureKind = "wood" | "seeds";
 
-/** Detects adjacent interactive trees, fallen wood/stumps, or wild seed plants. */
+const beside = (x: number, z: number, tx: number, tz: number) => Math.abs(x - Math.floor(tx)) + Math.abs(z - Math.floor(tz)) <= 1;
+
+/** Detects adjacent fallen wood/stumps or wild seed plants. Trees are chopped, see `treeNear`. */
 export function natureNear(zone: number, x: number, z: number): NatureKind | undefined {
-    const adjacent = (tx: number, tz: number) => Math.abs(x - Math.floor(tx)) + Math.abs(z - Math.floor(tz)) <= 1;
     const features = meadowFeatures(zone);
-    if (features.some((f) => (f.kind === "log" || f.kind === "stump") && adjacent(...f.tile))) return "wood";
-    if ((regions[zone]!.bushes.some(([bx, bz]) => adjacent(bx, bz))) ||
-        features.some((f) => (f.kind === "fern" || f.kind === "wildflowers") && adjacent(...f.tile))) return "seeds";
-    if ((regions[zone]?.trees ?? []).some(([tx, tz]) => adjacent(tx, tz))) return "tree";
+    if (features.some((f) => (f.kind === "log" || f.kind === "stump") && beside(x, z, ...f.tile))) return "wood";
+    if (regions[zone]!.bushes.some(([bx, bz]) => beside(x, z, bx, bz)) ||
+        features.some((f) => (f.kind === "fern" || f.kind === "wildflowers") && beside(x, z, ...f.tile))) return "seeds";
     return undefined;
+}
+
+/** Index in `region.trees` of a standing tree beside this tile, or -1. `felled` lists indexes already down. */
+export function treeNear(zone: number, x: number, z: number, felled?: ReadonlySet<number>) {
+    return (regions[zone]?.trees ?? []).findIndex(([tx, tz], index) => !felled?.has(index) && beside(x, z, tx, tz));
 }
 
 export const RIVER_DYE_TERRACES = {
@@ -146,7 +151,7 @@ export const FORAGE_SPOTS = [
     { zone: Zone.BriarwoodVale, tile: [6, 19] as Tile, name: "Briar Blackberry", crowns: 26 },
     { zone: Zone.FrostpeakPass, tile: [17, 6] as Tile, name: "Alpine Gentian", crowns: 38 },
     { zone: Zone.Coast, tile: COAST_SAMPHIRE, name: "Rock Samphire", crowns: 34 },
-    // Behind ability gates: a Bramblefox opens the briar, the Reedwake form wades the ford.
+    // Behind ability gates: a Bramblefox opens the briar, Reedwake wades the ford, Cindernewt melts frost, Glowmoth lights mist.
     { zone: Zone.BriarwoodVale, tile: [21, 4] as Tile, name: "Wild Rose Hips", crowns: 40, gate: "briar" },
     { zone: Zone.WhisperingFen, tile: [14, 15] as Tile, name: "Water Mint", crowns: 38, gate: "reed" },
     { zone: Zone.FrostpeakPass, tile: [20, 2] as Tile, name: "Glacier Crystal", crowns: 44, gate: "ember" },
@@ -168,14 +173,16 @@ export const FISH_CATCHES = [
 ] as const;
 
 export const TOWN_BUILDINGS = [
-    { id: "bistro", name: "Bistro & Tea House", price: 80, zone: Zone.Willowbank, tile: willowParcels.bistro.tile,
+    { id: "bistro", name: "Bistro & Tea House", price: 80, wood: 0, zone: Zone.Willowbank, tile: willowParcels.bistro.tile,
         perk: "Unlocks tea hangouts & +10 bond on gifts." },
-    { id: "atelier", name: "Grand Atelier", price: 100, zone: Zone.Willowbank, tile: willowParcels.atelier.tile,
+    { id: "atelier", name: "Grand Atelier", price: 100, wood: 0, zone: Zone.Willowbank, tile: willowParcels.atelier.tile,
         perk: "Unlocks +25c bonus on village deliveries." },
-    { id: "greenhouse", name: "Botanical Greenhouse", price: 120, zone: Zone.Farm, tile: [10, 5] as Tile,
+    { id: "greenhouse", name: "Botanical Greenhouse", price: 120, wood: 0, zone: Zone.Farm, tile: [10, 5] as Tile,
         perk: "Double crop yields (+2) on all garden plots." },
-    { id: "pavilion", name: "Battle Pavilion", price: 140, zone: Zone.Mistwood, tile: [9, 4] as Tile,
+    { id: "pavilion", name: "Battle Pavilion", price: 140, wood: 0, zone: Zone.Mistwood, tile: [9, 4] as Tile,
         perk: "Unlocks Moss Court and increases arena win rewards." },
+    { id: "cottage", name: "Meadow Cottage", price: 90, wood: 6, zone: Zone.Willowbank, tile: willowParcels.cottage.tile,
+        perk: "Invites Nessa to Willowbank's east meadow & grants +1 bonus wood from trees." },
 ] as const;
 
 export const VALLEY_NPCS = [

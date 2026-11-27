@@ -22,6 +22,10 @@ const willowHouses = {
         rim: "#989476", door: "#604738", eaves: 46, ridge: 67 },
     atelier: { wall: "#d7bda5", shade: "#a58e84", timber: "#5d4557", roof: "#675474", dark: "#4d405d",
         rim: "#9383a1", door: "#6b536d", eaves: 51, ridge: 77, sign: TOWN_BUILDINGS[1].name, cloth: "#7a5878" },
+    meadowPlot: { wall: "#b39d7b", shade: "#8c7a60", timber: "#6a553f", roof: "#857a62", dark: "#635a47",
+        rim: "#a89d80", door: "#5c4a38", eaves: 36, ridge: 56 },
+    meadowCottage: { wall: "#e2cfb0", shade: "#b3a184", timber: "#5e4c3d", roof: "#4d7482", dark: "#375560",
+        rim: "#7ea8b6", door: "#8a5a44", eaves: 49, ridge: 76, sign: "Meadow Cottage", cloth: "#5a8e94" },
 } as const satisfies Record<string, House>;
 
 /** Building art and construction variants used in both views. */
@@ -30,6 +34,7 @@ export const willowBuildings = [
     [willowParcels.tailor, willowHouses.tailor, undefined, undefined],
     [willowParcels.salon, willowHouses.salon, undefined, undefined],
     [willowParcels.atelier, willowHouses.workshop, willowHouses.atelier, "atelier"],
+    [willowParcels.cottage, willowHouses.meadowPlot, willowHouses.meadowCottage, "cottage"],
 ] as const;
 
 export function willowHouseAtNight(state: Pick<SceneState, "timeMode">) {

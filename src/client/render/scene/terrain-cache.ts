@@ -3,23 +3,37 @@ import { worldRaster, type TerrainLayer } from "./scenery";
 import { districts } from "../../../domain/valley-map";
 import { sceneMeasure, traceScene } from "../../scene-performance";
 import type { TerrainChunk } from "./gpu-terrain";
-import { groundHeight, HEIGHT, OX, OY, projectWorld, TERRAIN_HEIGHT, TERRAIN_PAD, WIDTH, type Draw, type SceneState } from "./projection";
+import { districtCanvasSize, groundHeight, HEIGHT, OX, OY, projectWorld, WIDTH, type Draw, type SceneState } from "./projection";
 import { districtRock } from "./district-themes";
+import type { TerrainBakeReply } from "./terrain-bake.worker";
 import { addTerraceOccluders, paintTerraces } from "./terraces";
 import { paintFarmTerrain, paintTrailTerrain } from "./terrain";
+import { drawingCanvas } from "../canvas";
 
-export type SceneChunk = TerrainChunk & { layers: Draw[] };
-const width = WIDTH + TERRAIN_PAD * 2;
-const cacheLimit = 12;
-const origins = districts.map(({ origin: [x, z] }) => {
+export type SceneChunk = TerrainChunk & { layers: Draw[]; pad: number };
+/**
+ * Keep every district baked, so a long walk never re-bakes one mid-frame. The 12 districts
+ * take about 80 MB as RGBA canvases (1600×1000 to 2080×1235 px each; 8 would take about 55 MB).
+ * The LRU stays as a guard in case the valley grows. Re-measure on iPhone Safari (TODO.md).
+ */
+const cacheLimit = districts.length;
+const warmBudgetMs = 4;
+const metrics = districts.map(({ origin: [x, z], size }) => {
+    const { pad, width, height } = districtCanvasSize(size);
     const [px, py] = projectWorld(x, z);
-    return { x: px - OX - TERRAIN_PAD, y: py - OY };
+    return { x: px - OX - pad, y: py - OY, pad, width, height };
 });
 
-export function terrainOverlaps(district: number, cameraX: number, cameraY: number) {
-    const origin = origins[district];
-    return origin && origin.x <= cameraX + WIDTH / 2 && origin.x + width >= cameraX - WIDTH / 2 &&
-        origin.y <= cameraY + HEIGHT / 2 && origin.y + TERRAIN_HEIGHT >= cameraY - HEIGHT / 2;
+export function terrainOverlaps(
+    district: number,
+    cameraX: number,
+    cameraY: number,
+    halfWidth = WIDTH / 2,
+    halfHeight = HEIGHT / 2,
+) {
+    const m = metrics[district];
+    return m && m.x <= cameraX + halfWidth && m.x + m.width >= cameraX - halfWidth &&
+        m.y <= cameraY + halfHeight && m.y + m.height >= cameraY - halfHeight;
 }
 
 export function paintVisibleTerrain(ctx: CanvasRenderingContext2D, chunk: TerrainChunk,
@@ -35,20 +49,68 @@ export function paintVisibleTerrain(ctx: CanvasRenderingContext2D, chunk: Terrai
 
 export function createTerrainCache(state: SceneState) {
     const ready = new Map<number, SceneChunk>();
+    const prebakedGround = new Map<number, ImageBitmap>();
     let pending: ReturnType<typeof prepare> | undefined;
     let priorities: number[] = [];
+    let urgent: number[] = [];
     let scheduled = false;
+    let worker: Worker | undefined;
+    let workerUnavailable = typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined";
+    let workerBusy = false;
+    const workerFailed = new Set<number>();
+
+    function pumpWorker() {
+        if (workerUnavailable || workerBusy) return;
+        const target = [...urgent, ...priorities].find((id) =>
+            !ready.has(id) && !prebakedGround.has(id) && !workerFailed.has(id));
+        if (target === undefined) return;
+        try {
+            if (!worker) {
+                worker = new Worker(new URL("./terrain-bake.worker.ts", import.meta.url), { type: "module" });
+                worker.addEventListener("message", ({ data }: MessageEvent<TerrainBakeReply>) => {
+                    workerBusy = false;
+                    if (data.bitmap) {
+                        if (ready.has(data.district)) data.bitmap.close();
+                        else prebakedGround.set(data.district, data.bitmap);
+                    } else {
+                        workerFailed.add(data.district);
+                    }
+                    schedule();
+                    pumpWorker();
+                });
+                worker.addEventListener("error", () => {
+                    workerUnavailable = true;
+                    workerBusy = false;
+                });
+            }
+            workerBusy = true;
+            worker.postMessage({ district: target });
+        } catch {
+            workerUnavailable = true;
+            workerBusy = false;
+        }
+    }
+
+    function releaseGround(district: number) {
+        prebakedGround.get(district)?.close();
+        prebakedGround.delete(district);
+    }
 
     function prepare(district: number) {
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = TERRAIN_HEIGHT;
-        const background = canvas.getContext("2d")!;
-        background.translate(TERRAIN_PAD, 0);
+        const m = metrics[district]!;
+        const { canvas, context: background } = drawingCanvas(m.width, m.height);
+        const bitmap = prebakedGround.get(district);
+        const skipGround = Boolean(bitmap);
+        if (bitmap) {
+            background.drawImage(bitmap, 0, 0);
+            releaseGround(district);
+        }
+        background.translate(m.pad, 0);
         const layers: TerrainLayer[] = [];
-        const painter = district === Zone.Farm ? paintFarmTerrain : paintTrailTerrain;
-        const paint = paintTerraces(state, background, layers, painter, districtRock(district));
-        return { district, canvas, layers, paint };
+        const basePainter = district === Zone.Farm ? paintFarmTerrain : paintTrailTerrain;
+        const painter = (s: SceneState, ctx: CanvasRenderingContext2D, l: TerrainLayer[]) => basePainter(s, ctx, l, skipGround);
+        const paint = paintTerraces(state, background, layers, painter, districtRock(district), skipGround);
+        return { district, canvas, pad: m.pad, layers, paint, phase: "paint" as "paint" | "occlude" };
     }
 
     /** Paint one slice in district-local projection, then restore the live frame's projection. */
@@ -65,22 +127,31 @@ export function createTerrainCache(state: SceneState) {
     }
 
     function advance(job: ReturnType<typeof prepare>) {
-        const done = inDistrict(job.district, () => job.paint.next().done);
-        if (done) inDistrict(job.district, () => addTerraceOccluders(state, job.canvas, job.layers));
-        return done;
+        if (job.phase === "paint") {
+            const done = inDistrict(job.district, () => job.paint.next().done);
+            if (done) job.phase = "occlude";
+            return false;
+        }
+        inDistrict(job.district, () => addTerraceOccluders(state, job.canvas, job.layers, job.pad));
+        return true;
     }
 
     function finish(job: ReturnType<typeof prepare>) {
-        const { district, canvas, layers } = job;
+        const { district, canvas, pad, layers } = job;
+        // The worker can reply after prepare() has started painting the same district on the main thread.
+        releaseGround(district);
         const [baseX, baseZ] = districts[district]!.origin;
-        const { x, y } = origins[district]!;
+        const { x, y } = metrics[district]!;
         const worldLayer = (layer: TerrainLayer): Draw => {
             const position = {
                 depth: layer.depth + baseX + baseZ,
-                order: district * 2 + 1,
+                order: 1,
                 anchor: projectWorld(baseX + layer.tile[0], baseZ + layer.tile[1], groundHeight(district, ...layer.tile)),
             };
-            if ("sprite" in layer) return { ...position, ...worldRaster(state, layer, x + TERRAIN_PAD, y) };
+            if ("sprite" in layer) {
+                const treeKey = layer.treeId !== undefined ? (district << 12) | layer.treeId : undefined;
+                return { ...position, treeKey, ...worldRaster(state, layer, x + pad, y) };
+            }
             return {
                 ...position,
                 atlasCache: { key: layer, revision: layer.revision },
@@ -89,7 +160,7 @@ export function createTerrainCache(state: SceneState) {
                     state.localProjection = true;
                     state.groundLift = groundHeight(district, ...layer.tile);
                     state.context.save();
-                    state.context.translate(x + TERRAIN_PAD, y);
+                    state.context.translate(x + pad, y);
                     try { layer.paint(); }
                     finally {
                         state.context.restore();
@@ -99,36 +170,64 @@ export function createTerrainCache(state: SceneState) {
                 },
             };
         };
-        const chunk: SceneChunk = { district, canvas, x, y, layers: layers.map(worldLayer) };
+        const chunk: SceneChunk = { district, canvas, x, y, pad, layers: layers.map(worldLayer) };
         ready.set(district, chunk);
         if (ready.size > cacheLimit) ready.delete(ready.keys().next().value!);
+        if (traceScene) {
+            // Nominal pixel storage only; Safari's actual process/GPU memory can differ.
+            const rgbaBytes = Array.from(ready.values()).reduce((bytes, { canvas }) => bytes + canvas.width * canvas.height * 4, 0);
+            sceneMeasure("terrain-residency", performance.now(), { districts: ready.size, rgbaBytes });
+        }
         return chunk;
     }
 
-    function warm() {
+    function nextTarget() {
+        return urgent.find((id) => !ready.has(id)) ?? priorities.find((id) => !ready.has(id));
+    }
+
+    function warm(deadline?: IdleDeadline | number) {
         scheduled = false;
-        const district = priorities.find((id) => !ready.has(id));
+        const start = performance.now();
+        const isIdle = typeof deadline === "object" && typeof deadline.timeRemaining === "function";
+        const budget = isIdle ? Math.max(warmBudgetMs, Math.min(12, deadline.timeRemaining() - 1.5)) : 3;
+        let district = nextTarget();
         if (district === undefined || document.hidden) return;
-        if (pending?.district !== district) pending = prepare(district);
-        const start = traceScene ? performance.now() : 0;
-        const done = advance(pending);
-        if (done) {
-            finish(pending);
-            pending = undefined;
+        let done = false;
+        let finishedAny = false;
+        while (district !== undefined) {
+            if (pending?.district !== district) pending = prepare(district);
+            done = Boolean(advance(pending));
+            if (done) {
+                finish(pending);
+                pending = undefined;
+                finishedAny = true;
+                district = nextTarget();
+            }
+            if (performance.now() - start >= budget) break;
         }
+        if (finishedAny) state.invalidate();
         if (traceScene) sceneMeasure("terrain-slice", start, { district, done });
         schedule();
     }
 
     function schedule() {
-        if (scheduled || !priorities.some((id) => !ready.has(id))) return;
+        const hasUrgent = urgent.some((id) => !ready.has(id));
+        if (scheduled || (!hasUrgent && !priorities.some((id) => !ready.has(id)))) return;
         scheduled = true;
-        // One slice at a time. A required district can finish from the same partial canvas.
-        if ("requestIdleCallback" in window) requestIdleCallback(warm);
+        // Urgent camera-overlapping chunks advance on RAF; background warming yields to idle time.
+        if (hasUrgent) requestAnimationFrame(warm);
+        else if ("requestIdleCallback" in window) requestIdleCallback(warm);
         else setTimeout(warm, 16);
     }
 
     return {
+        getIfReady(district: number) {
+            const cached = ready.get(district);
+            if (!cached) return undefined;
+            ready.delete(district);
+            ready.set(district, cached);
+            return cached;
+        },
         get(district: number) {
             const cached = ready.get(district);
             if (cached) {
@@ -146,8 +245,17 @@ export function createTerrainCache(state: SceneState) {
             return chunk;
         },
         warmNext(districtsToWarm: number[]) {
-            priorities = [...new Set(districtsToWarm)].filter((id) => origins[id]).slice(0, cacheLimit);
+            priorities = [...new Set(districtsToWarm)].filter((id) => metrics[id] && !ready.has(id)).slice(0, cacheLimit);
+            pumpWorker();
             schedule();
+        },
+        warmUrgent(districtsToWarm: number[]) {
+            urgent = [...new Set(districtsToWarm)].filter((id) => metrics[id] && !ready.has(id));
+            pumpWorker();
+            schedule();
+        },
+        cachedChunk(district: number) {
+            return ready.get(district);
         },
     };
 }

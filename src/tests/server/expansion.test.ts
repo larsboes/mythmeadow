@@ -9,7 +9,7 @@ import { loadSignatureMesh, signatureFor } from "../../client/render/avatar/avat
 import { characters, defaultWardrobe, encodeWardrobe } from "../../domain/characters";
 import { cloudApi, hashAccountKey } from "../../server/cloud-api";
 import { Ferry, FerryAction, ferryCrossings, ferrySites } from "../../domain/ferry-quest";
-import { farm, FarmSession } from "../../server/room/farm";
+import { farm, FarmSession } from "../../game/farm";
 import { homesteadIntent, saveHomestead } from "../../domain/homestead-save";
 import { Zone } from "../../domain/map";
 import { routeTo, valleyAccess, valleyStep } from "../../domain/valley-map";

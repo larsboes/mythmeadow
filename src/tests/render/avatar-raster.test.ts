@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { readWardrobe } from "../../domain/characters";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
-import type { RasterContext } from "../../client/render/avatar/avatar-projection";
+import type { RasterContext } from "../../client/render/sprite-pixels";
 import { avatarFaces, paintFaces } from "../../client/render/avatar/avatar-raster";
 
 function createTestRasterContext(width: number, height: number) {

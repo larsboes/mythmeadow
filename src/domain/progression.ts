@@ -1,27 +1,31 @@
 import { venueForMode } from "./district-arenas";
 import { type Tile, Zone } from "./map";
+import type { ValleyTime, ValleyWeather } from "./valley-events";
 
 export const species = [
-    { name: "Mosskip", evolved: "Mossguard", key: "mosskip", move: "Moss Hop", tactic: "Spore Mist", rank: 1, affinity: "Meadow",
+    { name: "Mosskip", evolved: "Mossguard", key: "mosskip", signature: "restore", move: "Moss Hop", tactic: "Spore Mist", rank: 1, affinity: "Meadow",
         technique: "Strike and restore 3 stamina.", tacticNote: "Soak/daze rival (-2 attack).", zone: Zone.Willowbank, tile: [5, 2] as Tile },
-    { name: "Glowmoth", evolved: "Solmoth", key: "glowmoth", move: "Lantern Flash", tactic: "Dazzle Dust", rank: 2, affinity: "Light",
+    { name: "Glowmoth", evolved: "Solmoth", key: "glowmoth", signature: "guard", move: "Lantern Flash", tactic: "Dazzle Dust", rank: 2, affinity: "Light",
         technique: "Strike and blunt the rival’s reply.", tacticNote: "Daze rival (halves lunges).", zone: Zone.LanternReach, tile: [6, 3] as Tile },
-    { name: "Cindernewt", evolved: "Blazenewt", key: "cindernewt", move: "Cinder Skim", tactic: "Ember Coat", rank: 3, affinity: "Ember",
+    { name: "Cindernewt", evolved: "Blazenewt", key: "cindernewt", signature: "power", move: "Cinder Skim", tactic: "Ember Coat", rank: 3, affinity: "Ember",
         technique: "Strike for 3 extra damage.", tacticNote: "Inflict Burn (3 dmg/turn).", zone: Zone.LanternReach, tile: [14, 11] as Tile },
-    { name: "Dewfin", evolved: "Tidefin", key: "dewfin", move: "Creek Surge", tactic: "River Veil", rank: 1, affinity: "Water",
+    { name: "Dewfin", evolved: "Tidefin", key: "dewfin", signature: "restore", move: "Creek Surge", tactic: "River Veil", rank: 1, affinity: "Water",
         technique: "Strike and restore 3 stamina.", tacticNote: "Inflict Soak (-2 attack).", zone: Zone.Willowbank, tile: [10, 9] as Tile },
-    { name: "Bramblefox", evolved: "Thornfox", key: "bramblefox", move: "Briar Dash", tactic: "Thorn Snare", rank: 3, affinity: "Meadow",
+    { name: "Bramblefox", evolved: "Thornfox", key: "bramblefox", signature: "power", move: "Briar Dash", tactic: "Thorn Snare", rank: 3, affinity: "Meadow",
         technique: "Strike for 3 extra damage.", tacticNote: "Inflict Soak (-2 attack).", zone: Zone.Mistwood, tile: [4, 4] as Tile },
-    { name: "Starowl", evolved: "Astralowl", key: "starowl", move: "Moonbeam", tactic: "Night Shade", rank: 4, affinity: "Dusk",
+    { name: "Starowl", evolved: "Astralowl", key: "starowl", signature: "guard", move: "Moonbeam", tactic: "Night Shade", rank: 4, affinity: "Dusk",
         technique: "Strike and blunt the rival’s reply.", tacticNote: "Daze rival (halves lunges).", zone: Zone.Mistwood, tile: [11, 10] as Tile },
 ] as const;
 
 export const TrainingAction = {
     Befriend: 17, Challenge: 18, Strike: 19, Brace: 20, Signature: 21, Leave: 22, Switch: 23,
-    Tactic: 34, Snack: 35, Arena: 36, Catch: 41, DistrictArena: 52,
+    Tactic: 34, Snack: 35, Arena: 36, Catch: 41, DistrictArena: 52, CatchCharm: 54,
 } as const;
 export const Result = { Idle: 0, Active: 1, Won: 2, Lost: 3 } as const;
 const thresholds = [0, 10, 24, 42, 64, 92, 126, 166];
+
+/** The most XP a training reward can grant up to. */
+export const TRAINING_XP_CAP = thresholds.at(-1)!;
 
 export type Training = {
     owned: number; earned: number; partner: number;
@@ -46,17 +50,26 @@ export function companionName(index: number, level: number) {
     return level >= 4 ? entry.evolved : entry.name;
 }
 
-export function typeMultiplier(attacker: string, defender: string): number {
-    if ((attacker === "Meadow" && defender === "Water") ||
-        (attacker === "Water" && defender === "Ember") ||
-        (attacker === "Ember" && defender === "Meadow") ||
-        (attacker === "Light" && defender === "Dusk") ||
-        (attacker === "Dusk" && defender === "Light")) return 1.5;
-    if ((attacker === "Water" && defender === "Meadow") ||
-        (attacker === "Ember" && defender === "Water") ||
-        (attacker === "Meadow" && defender === "Ember")) return 0.75;
-    return 1;
+export type Affinity = (typeof species)[number]["affinity"];
+
+/**
+ * Damage multipliers by attacker, then defender. Meadow, Water, and Ember form a triangle with a
+ * penalty against the stronger side; Light and Dusk are strong against each other, with no penalty.
+ */
+const affinityChart: Readonly<Record<Affinity, Partial<Record<Affinity, number>>>> = {
+    Meadow: { Water: 1.5, Ember: 0.75 },
+    Water: { Ember: 1.5, Meadow: 0.75 },
+    Ember: { Meadow: 1.5, Water: 0.75 },
+    Light: { Dusk: 1.5 },
+    Dusk: { Light: 1.5 },
+};
+
+export function typeMultiplier(attacker: Affinity, defender: Affinity): number {
+    return affinityChart[attacker][defender] ?? 1;
 }
+
+/** The rival status a Tactic inflicts: 1 Burn, 2 Soak, 3 Daze. */
+const tacticStatus: Readonly<Record<Affinity, number>> = { Meadow: 2, Water: 2, Ember: 1, Light: 3, Dusk: 3 };
 
 export function xpFor(state: Training, partner = state.partner) {
     return state[xpFields[partner] ?? "mossXp"];
@@ -70,9 +83,51 @@ export function nextLevelXp(xp: number) {
     return thresholds[levelFor(xp)];
 }
 
-export function wildNear(zone: number, x: number, z: number) {
-    return species.findIndex((entry) => entry.zone === zone &&
+export type BonusWildSpawn = {
+    readonly speciesIndex: number;
+    readonly zone: number;
+    readonly tile: Tile;
+    readonly weather?: readonly ValleyWeather[];
+    readonly times?: readonly ValleyTime[];
+};
+
+/** Weather- and time-driven wild creature sightings in tall grass across outer districts. */
+export const EXTRA_WILD_SPAWNS: readonly BonusWildSpawn[] = [
+    { speciesIndex: 3, zone: Zone.CloverHollow, tile: [11, 13], weather: ["rain"] },
+    { speciesIndex: 1, zone: Zone.Willowbank, tile: [18, 12], times: ["dusk", "starlight"] },
+    { speciesIndex: 2, zone: Zone.SuncrestRidge, tile: [13, 10], times: ["day", "golden"] },
+    { speciesIndex: 5, zone: Zone.FrostpeakPass, tile: [13, 6], times: ["dusk", "starlight"] },
+    { speciesIndex: 4, zone: Zone.BriarwoodVale, tile: [10, 12] },
+    { speciesIndex: 0, zone: Zone.OrchardUplands, tile: [14, 10], weather: ["petals", "clear"] },
+];
+
+function spawnActive(spawn: BonusWildSpawn, zone: number, weather?: ValleyWeather, time?: ValleyTime) {
+    if (spawn.zone !== zone) return false;
+    if (spawn.weather && (!weather || !spawn.weather.includes(weather))) return false;
+    return !spawn.times || (time !== undefined && spawn.times.includes(time));
+}
+
+export function activeWildSpawns(zone: number, weather?: ValleyWeather, time?: ValleyTime) {
+    const active: { speciesIndex: number; tile: Tile }[] = [];
+    species.forEach((entry, index) => {
+        if (entry.zone === zone) active.push({ speciesIndex: index, tile: entry.tile });
+    });
+    for (const spawn of EXTRA_WILD_SPAWNS) {
+        if (!spawnActive(spawn, zone, weather, time)) continue;
+        active.push({ speciesIndex: spawn.speciesIndex, tile: spawn.tile });
+    }
+    return active;
+}
+
+export function wildNear(zone: number, x: number, z: number, weather?: ValleyWeather, time?: ValleyTime) {
+    const base = species.findIndex((entry) => entry.zone === zone &&
         Math.abs(x - entry.tile[0]) + Math.abs(z - entry.tile[1]) <= 1);
+    if (base >= 0) return base;
+    for (const spawn of EXTRA_WILD_SPAWNS) {
+        if (!spawnActive(spawn, zone, weather, time)) continue;
+        if (Math.abs(x - spawn.tile[0]) + Math.abs(z - spawn.tile[1]) <= 1) return spawn.speciesIndex;
+    }
+    return -1;
 }
 
 export function rivalWillCharge(state: Pick<Training, "turn" | "arenaMode">) {
@@ -100,7 +155,9 @@ export function catchOdds(state: Training): number {
     return Math.min(100, Math.round(base + hpFactor * 45 + statusBonus + typeBonus + tameProgress));
 }
 
-export function applyTraining(state: Training, action: number, rival: number, target?: number): Training | undefined {
+export function applyTraining(
+    state: Training, action: number, rival: number, target?: number, charmBonus = 0,
+): Training | undefined {
     if (action === TrainingAction.Switch) {
         if (target === undefined || !(state.owned & (1 << target)) || target === state.partner) return;
         const nextLevel = levelFor(xpFor(state, target));
@@ -145,12 +202,12 @@ export function applyTraining(state: Training, action: number, rival: number, ta
     if (state.result !== Result.Active) return;
     if (action === TrainingAction.Catch) {
         if (state.arenaMode) return;
-        const odds = catchOdds(state);
+        const odds = Math.min(100, catchOdds(state) + charmBonus);
         const roll = (state.turn * 37 + state.stamina * 13 + state.rivalStamina * 7 + state.catchTries * 29) % 100;
         if (roll < odds) {
             const xp = xpFor(state);
             const opponent = species[state.opponent]!;
-            const nextXp = Math.min(thresholds.at(-1)!, xp + 6 + opponent.rank * 4);
+            const nextXp = Math.min(TRAINING_XP_CAP, xp + 6 + opponent.rank * 4);
             return {
                 ...state,
                 owned: state.owned | (1 << state.opponent),
@@ -170,7 +227,7 @@ export function applyTraining(state: Training, action: number, rival: number, ta
         const stamina = Math.max(0, state.stamina - reply);
         if (stamina === 0) {
             const xp = xpFor(state);
-            const insightXp = Math.min(thresholds.at(-1)!, xp + 5);
+            const insightXp = Math.min(TRAINING_XP_CAP, xp + 5);
             return { ...state, catchTries: state.catchTries + 1, lastReply: reply, stamina: 0, result: Result.Lost, rewardXp: insightXp - xp, [xpFields[state.partner]!]: insightXp };
         }
         return { ...state, catchTries: state.catchTries + 1, turn: state.turn + 1, lastDamage: 0, lastReply: reply, stamina };
@@ -189,9 +246,9 @@ export function applyTraining(state: Training, action: number, rival: number, ta
     const snack = action === TrainingAction.Snack;
     if (signature && (level < 2 || state.signatureUsed)) return;
     const rule = venueForMode(state.arenaMode)?.rule;
-    const healing = snack ? 6 : (brace && rule === "breather") || (signature && (state.partner === 0 || state.partner === 3)) ? 3 : 0;
-    const strength = signature && (state.partner === 2 || state.partner === 4) ? 3 : 0;
-    const guard = signature && (state.partner === 1 || state.partner === 5);
+    const healing = snack ? 6 : (brace && rule === "breather") || (signature && activePartner.signature === "restore") ? 3 : 0;
+    const strength = signature && activePartner.signature === "power" ? 3 : 0;
+    const guard = signature && activePartner.signature === "guard";
     const evoBonus = level >= 4 ? 2 : 0;
     const rawDamage = brace || snack ? 0
         : tactic ? 3 + Math.floor(level / 2) + (rule === "bramble" ? 2 : 0)
@@ -199,9 +256,7 @@ export function applyTraining(state: Training, action: number, rival: number, ta
     const mult = typeMultiplier(activePartner.affinity, opponent.affinity);
     const burnTick = state.rivalStatus === 1 ? 3 : 0;
     const damage = (brace || snack ? 0 : Math.max(1, Math.round(rawDamage * mult))) + burnTick;
-    const nextStatus = tactic
-        ? (activePartner.affinity === "Ember" ? 1 : activePartner.affinity === "Light" || activePartner.affinity === "Dusk" ? 3 : 2)
-        : state.rivalStatus;
+    const nextStatus = tactic ? tacticStatus[activePartner.affinity] : state.rivalStatus;
     const rivalStamina = Math.max(0, state.rivalStamina - damage);
     const next = {
         ...state, rivalStamina, lastDamage: damage, turn: state.turn + 1, rivalStatus: nextStatus,
@@ -210,7 +265,7 @@ export function applyTraining(state: Training, action: number, rival: number, ta
     };
     if (rivalStamina === 0) {
         const xpGain = state.arenaMode ? 14 + level * 2 : 6 + opponent.rank * 4;
-        const nextXp = Math.min(thresholds.at(-1)!, xp + xpGain);
+        const nextXp = Math.min(TRAINING_XP_CAP, xp + xpGain);
         return {
             ...next, result: Result.Won, earned: state.earned | (1 << state.opponent), lastReply: 0,
             rewardXp: nextXp - xp,
@@ -225,7 +280,7 @@ export function applyTraining(state: Training, action: number, rival: number, ta
     const stamina = Math.max(0, next.stamina - lastReply);
     if (stamina === 0) {
         // Non-punishing defeat: keep +5 insight XP and never lose Crowns or items!
-        const insightXp = Math.min(thresholds.at(-1)!, xp + 5);
+        const insightXp = Math.min(TRAINING_XP_CAP, xp + 5);
         return { ...next, lastReply, stamina: 0, result: Result.Lost, rewardXp: insightXp - xp, [xpFields[state.partner]!]: insightXp };
     }
     return { ...next, lastReply, stamina, result: Result.Active };

@@ -13,6 +13,7 @@ export const willowParcels = {
     salon: { tile: [1, 7], size: [2, 2], face: "court-x", door: [3, 7] },
     bistro: { tile: [1, 3], size: [2, 2], face: "court-x", door: [3, 4] },
     atelier: { tile: [3, 9], size: [2, 2], face: "court-x", door: [5, 9] },
+    cottage: { tile: [24, 11], size: [2, 2], face: "court-x", door: [26, 12] },
 } as const satisfies Record<string, WillowParcel>;
 
 export const marketSquare = [4, 6] as const;

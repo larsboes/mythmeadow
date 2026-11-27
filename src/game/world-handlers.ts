@@ -1,0 +1,87 @@
+import type { World } from "@dylanebert/shallot/ecs";
+import { HOME_WARDROBE, shopFields, wardrobeFields } from "../domain/characters";
+import { advanceFerry, Ferry, ferryOptions } from "../domain/ferry-quest";
+import { landmarkNear, regionLandmarks, RIVER_DYE_TERRACES, styleShops, Zone } from "../domain/map";
+import { distance, OFFERING_STONE, Stage } from "../domain/story";
+import { Market, valleyAtmosphere } from "../domain/valley-events";
+import { canTravel, districts, valleyAccess, valleyShopNear, valleyStep } from "../domain/valley-map";
+import { applyStoryAction, farmHandlers } from "./farm-handlers";
+import { gatherHandlers } from "./gather-handlers";
+import { Action, Avatar, MOVE_INTERVAL, MoveClock, RUN_INTERVAL, Story, Trail, Waypoint } from "./schema";
+import { townHandlers } from "./town-handlers";
+import { grantPath, valleyContext, type ValleyHandler } from "./valley-context";
+
+const move: ValleyHandler = ({ world, seat, plot, tick, action, x, z, zone, dx, dz, story, training }) => {
+    if (tick < world.get(seat, MoveClock)!.nextTick) return;
+    const { market, ferry } = world.get(plot, Trail)!;
+    const next = valleyStep({ zone, x, z }, dx, dz, valleyAccess(story, market, ferry, training.owned));
+    if (!next) return;
+    const positions = world.storage(Avatar);
+    positions.x.set(seat, next.x);
+    positions.z.set(seat, next.z);
+    if (next.zone !== zone) positions.zone.set(seat, next.zone);
+    const running = action === Action.Run;
+    positions.running.set(seat, Number(running));
+    world.storage(MoveClock).nextTick.set(seat, tick + (running ? RUN_INTERVAL : MOVE_INTERVAL));
+    if (story.stage !== Stage.Waiting) return;
+    const tooClose = Array.from(world.query([Avatar])).some((peer) => {
+        const player = world.get(peer, Avatar)!;
+        return player.zone === Zone.Farm && distance(player.x, player.z, OFFERING_STONE) <= 1;
+    });
+    if (!tooClose) world.storage(Story).stage.set(plot, Stage.Sluice);
+};
+
+const worldHandlers: Partial<Record<number, ValleyHandler>> = {
+    [Action.Ferry]: ({ world, seat, plot, x, z, zone, dx, inventory }) => {
+        const stage = world.get(plot, Trail)!.ferry;
+        if (!inventory.selected || !ferryOptions(stage, { zone, x, z }).some((option) => option.action === dx)) return;
+        const next = advanceFerry(stage, dx);
+        world.storage(Trail).ferry.set(plot, next);
+        if (next >= Ferry.Creek) grantPath(world, seat, "patron", 8, 30);
+    },
+    [Action.Ping]: ({ world, seat, tick, dx, inventory }) => {
+        if (!inventory.selected) return;
+        const waypoint = world.storage(Waypoint);
+        waypoint.district.set(seat, dx);
+        waypoint.until.set(seat, tick + 900);
+    },
+    [Action.Travel]: ({ world, seat, plot, tick, zone, dx, inventory }) => {
+        if (!inventory.selected || dx === zone || !canTravel(dx, world.get(plot, Trail)!.discovered)) return;
+        const [arrivalX, arrivalZ] = districts[dx]!.arrival;
+        const avatar = world.storage(Avatar);
+        avatar.x.set(seat, arrivalX);
+        avatar.z.set(seat, arrivalZ);
+        avatar.zone.set(seat, dx);
+        avatar.running.set(seat, 0);
+        world.storage(MoveClock).nextTick.set(seat, tick + MOVE_INTERVAL);
+    },
+    [Action.Restyle]: ({ world, seat, plot, tick, x, z, zone, dx, inventory, values }) => {
+        if (!inventory.selected) return;
+        const shop = styleShops[dx];
+        const home = dx === HOME_WARDROBE && zone === Zone.Farm;
+        if (!home && (!shop || dx !== valleyShopNear({ zone, x, z }, world.get(plot, Trail)!.market, valleyAtmosphere(tick).phase))) return;
+        const avatar = world.storage(Avatar);
+        const selection = values.slice(2);
+        const fields = home ? wardrobeFields : shopFields[shop!.kind];
+        for (const field of fields) avatar[field].set(seat, selection[wardrobeFields.indexOf(field)]!);
+    },
+    [Action.Explore]: ({ world, seat, plot, x, z, zone }) => {
+        const { discovered, market } = world.get(plot, Trail)!;
+        const found = landmarkNear(zone, x, z, discovered);
+        if (found < 0) return;
+        world.storage(Trail).discovered.set(plot, discovered | (1 << found));
+        if (regionLandmarks[found] === RIVER_DYE_TERRACES) world.storage(Trail).market.set(plot, market | Market.Dye);
+        grantPath(world, seat, "explorer", 4, 15);
+    },
+    [Action.Move]: move,
+    [Action.Run]: move,
+};
+
+/** Dispatch a validated valley action outside active creature battles. */
+export function applyValleyAction(world: World, seat: number, plot: number, tick: number, values: readonly number[]) {
+    const ctx = valleyContext(world, seat, plot, tick, values);
+    const handler = worldHandlers[ctx.action] ?? gatherHandlers[ctx.action] ?? townHandlers[ctx.action];
+    if (handler) return handler(ctx);
+    if (ctx.zone !== Zone.Farm) return;
+    (farmHandlers[ctx.action] ?? applyStoryAction)(ctx);
+}

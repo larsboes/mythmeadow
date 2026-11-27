@@ -17,7 +17,7 @@ export function* addDistrictPlanting(state: SceneState, ctx: CanvasRenderingCont
     for (const [i, [x, z, height]] of theme.trees.entries()) {
         occupied.add(Math.floor(x) + Math.floor(z) * theme.size);
         const kind = theme.crowns[i % theme.crowns.length]!;
-        addPlant(state, ctx, layers, [x, z], height * (kind === "pine" ? 1.05 : .91), kind, theme.seed + i);
+        addPlant(state, ctx, layers, [x, z], height * (kind === "pine" ? 1.05 : .91), kind, theme.seed + i, i);
         if (i % 3 === 2) yield;
     }
     paintGladeFeatures(state, ctx, layers, meadowFeatures(state.zone));

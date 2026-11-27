@@ -1,5 +1,6 @@
 import type { ValleyTime } from "../../../domain/valley-events";
 import { HEIGHT, WIDTH } from "./projection";
+import { drawingCanvas } from "../canvas";
 
 const PAD_X = 96;
 const PAD_Y = 72;
@@ -41,10 +42,7 @@ function cloudBank(ctx: CanvasRenderingContext2D, y: number, height: number, col
 }
 
 function buildBackdrop(time: ValleyTime) {
-    const canvas = document.createElement("canvas");
-    canvas.width = BACKDROP_W;
-    canvas.height = BACKDROP_H;
-    const ctx = canvas.getContext("2d")!;
+    const { canvas, context: ctx } = drawingCanvas(BACKDROP_W, BACKDROP_H);
     const p = palettes[time];
     const sky = ctx.createLinearGradient(0, 0, 0, BACKDROP_H);
     sky.addColorStop(0, p.skyTop);
@@ -66,15 +64,21 @@ function buildBackdrop(time: ValleyTime) {
     return canvas;
 }
 
-/** Paint a cached cloud-sea backdrop with subtle camera parallax. */
-export function paintValleyBackdrop(
-    context: CanvasRenderingContext2D, time: ValleyTime, camX: number, camY: number,
-) {
+/** Return the cached cloud-sea backdrop canvas and its parallax padding for Canvas or WebGL compositing. */
+export function valleyBackdrop(time: ValleyTime) {
     let backdrop = cache.get(time);
     if (!backdrop) {
         backdrop = buildBackdrop(time);
         cache.set(time, backdrop);
     }
+    return { canvas: backdrop, padX: PAD_X, padY: PAD_Y };
+}
+
+/** Paint a cached cloud-sea backdrop with subtle camera parallax. */
+export function paintValleyBackdrop(
+    context: CanvasRenderingContext2D, time: ValleyTime, camX: number, camY: number,
+) {
+    const { canvas: backdrop } = valleyBackdrop(time);
     const ox = Math.max(-PAD_X, Math.min(PAD_X, (WIDTH / 2 - camX) * .08));
     const oy = Math.max(-PAD_Y, Math.min(PAD_Y, (HEIGHT / 2 - camY) * .06));
     context.drawImage(backdrop, -PAD_X + ox, -PAD_Y + oy);
