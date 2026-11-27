@@ -5,6 +5,7 @@ import { willowParcels } from "./willowbank";
 import { Zone } from "./zone";
 import { COAST_BEACON, COAST_SAMPHIRE } from "./regions/coast";
 import { CROP_TILE } from "./regions/home-farm";
+import { SHELLBANK_FORAGE } from "./regions/shellbank";
 
 export type Tile = readonly [x: number, z: number];
 
@@ -150,6 +151,7 @@ export const FORAGE_SPOTS = [
     { zone: Zone.WhisperingFen, tile: [14, 15] as Tile, name: "Water Mint", crowns: 38, gate: "reed" },
     { zone: Zone.FrostpeakPass, tile: [20, 2] as Tile, name: "Glacier Crystal", crowns: 44, gate: "ember" },
     { zone: Zone.Mistwood, tile: [23, 21] as Tile, name: "Moonveil Orchid", crowns: 42, gate: "light" },
+    { zone: Zone.Shellbank, tile: SHELLBANK_FORAGE, name: "Pearl Oyster", crowns: 45, gate: "wake" },
 ] as const;
 
 export const DECOR_ITEMS = [

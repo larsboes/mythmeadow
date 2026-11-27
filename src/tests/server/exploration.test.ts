@@ -45,7 +45,7 @@ test("an explorer reaches Lantern Reach, earns levels, and recruits a second com
         };
 
         const go = (target: ValleyPosition) => {
-            const route = routeTo(position(), target, { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false, ember: false, light: false })!;
+            const route = routeTo(position(), target, { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false, ember: false, light: false, wake: false })!;
             for (const [x, z] of route) move(x, z);
             expect(position()).toMatchObject(target);
         };

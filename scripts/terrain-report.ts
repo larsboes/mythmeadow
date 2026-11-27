@@ -51,13 +51,19 @@ function problems(zone: number) {
 
 function seams(zone: number) {
     const region = regions[zone]!;
-    const counts = new Map<number, number>();
+    const counts = new Map<string, number>();
     for (let z = 0; z < region.size; z++) for (let x = 0; x < region.size; x++) for (const [dx, dz] of sides) {
         const to = neighborTile({ zone, x, z }, dx, dz);
-        if (!to || to.zone === zone || !region.isWalkable(x, z) || !regions[to.zone]!.isWalkable(to.x, to.z)) continue;
-        if (canClimb(region.tile(x, z)!, regions[to.zone]!.tile(to.x, to.z)!)) counts.set(to.zone, (counts.get(to.zone) ?? 0) + 1);
+        if (!to || to.zone === zone) continue;
+        const other = regions[to.zone]!;
+        const fromGate = region.terrain.gate(x, z), toGate = other.terrain.gate(to.x, to.z);
+        if (!(fromGate || region.isWalkable(x, z)) || !(toGate || other.isWalkable(to.x, to.z))) continue;
+        if (!canClimb(region.tile(x, z)!, other.tile(to.x, to.z)!)) continue;
+        const gates = [...new Set([fromGate, toGate].filter(Boolean))];
+        const name = gates.length ? `${other.name} (${gates.join(" + ")})` : other.name;
+        counts.set(name, (counts.get(name) ?? 0) + 1);
     }
-    return [...counts].map(([to, n]) => `${regions[to]!.name} ${n}`).join(", ") || "none";
+    return [...counts].map(([to, n]) => `${to} ${n}`).join(", ") || "none";
 }
 
 const target = process.argv[2];

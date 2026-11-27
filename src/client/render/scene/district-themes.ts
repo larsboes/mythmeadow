@@ -26,6 +26,7 @@ type ThemeArt = {
     sand?: readonly [string, string, string];
     /** Biome ground cover for the two clump layers, most common first. */
     cover?: readonly [CoverKind, CoverKind];
+    ocean?: true;
 };
 
 /** Mid-grass hex color for any district (including Home Farm) so shared seams blend seamlessly. */
@@ -151,10 +152,21 @@ const themes: Partial<Record<number, ThemeArt>> = {
         washes: [[19, 8, 130, "#c3c08a"], [20, 16, 120, "#6f8f68"], [10, 12, 160, "#e8dcae"]],
         track: ["#a59c72", "#b6a97c", "#d9c79a", "#f0e5bf"],
         bank: ["#c9b585", "#b8a275", "#e3d3a6", "#d6ecdf"],
-        waterColors: ["#21607a", "#3b8aa0", "#8cc8c4"],
+        waterColors: ["#21607a", "#3b8aa0", "#8cc8c4"], ocean: true,
         flowers: ["#f2e2b8", "#c9b8dc", "#f4c2b0"], seed: 6203,
         cover: ["heather", "tallgrass"],
         stone: { lit: "#b3a487", shade: "#82745f", seam: "#57503f" },
+        sand: ["#efe2bb", "#e0cd9b", "#bda97c"],
+    },
+    [Zone.Shellbank]: {
+        crowns: ["pine"],
+        grass: ["#b9c08e", "#91a777", "#798f65"],
+        washes: [[5, 6, 76, "#e2d9a4"]],
+        track: ["#9c9f76", "#c0ad83", "#dcca9f", "#eee1bc"],
+        bank: ["#c9b585", "#b8a275", "#e3d3a6", "#d6ecdf"],
+        waterColors: ["#21607a", "#3b8aa0", "#8cc8c4"], ocean: true,
+        flowers: ["#fff0ce", "#dcc8dd", "#f2e2b8"], seed: 8709,
+        cover: ["heather", "tallgrass"],
         sand: ["#efe2bb", "#e0cd9b", "#bda97c"],
     },
 };

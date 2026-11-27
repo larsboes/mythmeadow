@@ -6,7 +6,7 @@ import {
 import { generateMeadowFoliage } from "../../domain/meadow-gen";
 import { routeTo } from "../../domain/valley-map";
 
-const access = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false, ember: false, light: false };
+const access = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false, ember: false, light: false, wake: false };
 
 describe("procedural meadow and glade generator", () => {
     it("is deterministic for a given seed and distinct across different seeds", () => {

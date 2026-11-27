@@ -1,4 +1,5 @@
 import { Ferry, ferryCrossings } from "./ferry-quest";
+import { dewfinIndex } from "./offshore";
 import type { GateKey } from "./terrain/ground";
 import { canClimb } from "./terrain/grid";
 import { regionLandmarks, regions, styleShops, TRAIL_CROSSING, Zone, type Tile } from "./map";
@@ -10,7 +11,7 @@ import { marketSquare, nightKeepers } from "./willowbank";
 export type ValleyPosition = { zone: number; x: number; z: number };
 export type ValleyAccess = {
     reed: boolean; ridge: boolean; ferryCreek: boolean; ferryRidge: boolean;
-    briar: boolean; ember: boolean; light: boolean;
+    briar: boolean; ember: boolean; light: boolean; wake: boolean;
 };
 
 const bramblefox = species.findIndex(({ key }) => key === "bramblefox");
@@ -27,6 +28,7 @@ export function valleyAccess(story: StoryState, market = 0, ferry = 0, owned = 0
         briar: Boolean(owned & (1 << bramblefox)),
         ember: Boolean(owned & (1 << cindernewt)),
         light: Boolean(owned & (1 << glowmoth)),
+        wake: Boolean(owned & (1 << dewfinIndex)),
     };
 }
 
@@ -76,7 +78,12 @@ export function neighborTile({ zone, x, z }: ValleyPosition, dx: number, dz: num
 
 const terrainAt = ({ zone, x, z }: ValleyPosition) => districts[zone]?.tile(x, z);
 
-/** Districts joined by at least one walkable seam tile, found once from the terrain. */
+const seamTile = (zone: number, x: number, z: number) => {
+    const region = districts[zone]!;
+    return region.isWalkable(x, z) || Boolean(region.terrain.gate(x, z));
+};
+
+/** Districts joined by a walkable or gated seam, found once from the terrain. */
 const seamNeighbors: readonly (readonly number[])[] = districts.map((region, zone) => {
     const found = new Set<number>();
     for (let i = 0; i < region.size; i++) {
@@ -84,7 +91,7 @@ const seamNeighbors: readonly (readonly number[])[] = districts.map((region, zon
             const from = { zone, x, z };
             const to = neighborTile(from, dx, dz);
             if (!to || to.zone === zone || found.has(to.zone)) continue;
-            if (!region.isWalkable(x, z) || !districts[to.zone]!.isWalkable(to.x, to.z)) continue;
+            if (!seamTile(zone, x, z) || !seamTile(to.zone, to.x, to.z)) continue;
             if (canClimb(terrainAt(from)!, terrainAt(to)!)) found.add(to.zone);
         }
     }

@@ -7,7 +7,7 @@ import { districtGateTiles, gateHint, gateInfo } from "../../domain/valley-gates
 import { connectedDistricts, gateAhead, neighborTile, routeTo, valleyStep, worldTile } from "../../domain/valley-map";
 import { clumps, findFalls } from "../../domain/terrain/analysis";
 
-const open = { reed: true, ridge: true, ferryCreek: true, ferryRidge: true, briar: true, ember: true, light: true };
+const open = { reed: true, ridge: true, ferryCreek: true, ferryRidge: true, briar: true, ember: true, light: true, wake: true };
 const steps = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 
 describe("terrain grid", () => {
@@ -64,8 +64,8 @@ describe("valley seams", () => {
         });
     });
 
-    test("every landmark, forage spot, and creature can be reached on foot from the farm", () => {
-        const none = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false, ember: false, light: false };
+    test("every landmark, forage spot, and creature can be reached from the farm", () => {
+        const none = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false, ember: false, light: false, wake: false };
         const start = { zone: Zone.Farm, x: SPAWN_TILES[0][0], z: SPAWN_TILES[0][1] };
         const reach = (zone: number, x: number, z: number, access: typeof none) =>
             [[0, 0], ...steps].some(([dx, dz]) => routeTo(start, { zone, x: x + dx, z: z + dz }, access));
@@ -110,7 +110,8 @@ describe("valley seams", () => {
     });
 
     test("every mapped gate names its ability and opens with that ability alone", () => {
-        const none = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false, ember: false, light: false };
+        const none = { ...open, reed: false, ridge: false, ferryCreek: false, ferryRidge: false,
+            briar: false, ember: false, light: false, wake: false };
         expect(new Set<string>(districtGateTiles.flat().map(({ key }) => key))).toEqual(new Set(Object.keys(gateInfo)));
         districtGateTiles.forEach((gates, zone) => {
             for (const { key, tile: [x, z] } of gates) {

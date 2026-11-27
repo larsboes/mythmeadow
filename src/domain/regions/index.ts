@@ -9,6 +9,7 @@ import { homeFarm } from "./home-farm";
 import { lanternReach } from "./lantern-reach";
 import { mistwood } from "./mistwood";
 import { orchardUplands } from "./orchard-uplands";
+import { shellbank } from "./shellbank";
 import { suncrestRidge } from "./suncrest-ridge";
 import { whisperingFen } from "./whispering-fen";
 import { willowbank } from "./willowbank";
@@ -26,6 +27,7 @@ const byZone: Record<(typeof Zone)[keyof typeof Zone], Region> = {
     [Zone.BriarwoodVale]: briarwoodVale,
     [Zone.FrostpeakPass]: frostpeakPass,
     [Zone.Coast]: coast,
+    [Zone.Shellbank]: shellbank,
 };
 
 /** Every district, indexed by its zone id. The single source for terrain, origin, and scenery. */

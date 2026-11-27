@@ -6,6 +6,7 @@ import { Market, type ValleyTime } from "../../../domain/valley-events";
 import { nightStalls } from "../../../domain/willowbank";
 import { farmLight, paintFarmPathLight, paintFarmSluice, paintFedBank, paintOfferingStone } from "./farm-details";
 import { paintMatureCrop } from "./garden-crops";
+import { paintPearlOyster } from "./offshore-art";
 import { diamond, ellipse, HEIGHT, LEVEL_HEIGHT, LIGHT_TRANSITION_MS, projectTile, projectWorld, tileCenter, WIDTH, type DistrictDraw, type MarkSink, type SceneState } from "./projection";
 
 const [cropX, cropY] = projectWorld(CROP_TILE[0] + 0.5, CROP_TILE[1] + 0.5);
@@ -149,6 +150,7 @@ export function paintGardenPlot(state: SceneState, idx: number, value: number, n
 }
 
 export function paintForageSpot(state: SceneState, spot: (typeof FORAGE_SPOTS)[number], index: number, now: number) {
+    if ("gate" in spot && spot.gate === "wake") return paintPearlOyster(state);
     const { context } = state;
     const [x, y] = tileCenter(state, spot.tile);
     const bob = state.motion.matches ? 0 : Math.sin(now / 580 + index) * 1.3;

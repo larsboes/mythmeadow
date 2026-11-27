@@ -3,7 +3,7 @@ import { createWalkRoute } from "../../client/net/walk-route";
 import { FARM_GATE, Zone } from "../../domain/map";
 import { routeTo, type ValleyAccess } from "../../domain/valley-map";
 
-const locked: ValleyAccess = { reed: false, ridge: false, briar: false, ember: false, light: false, ferryCreek: false, ferryRidge: false };
+const locked: ValleyAccess = { reed: false, ridge: false, briar: false, ember: false, light: false, wake: false, ferryCreek: false, ferryRidge: false };
 const farmGate = { zone: Zone.Farm, x: FARM_GATE[0], z: FARM_GATE[1] };
 const trailGate = { zone: Zone.Willowbank, x: 6, z: 0 };
 const target = { ...trailGate, z: 2 };

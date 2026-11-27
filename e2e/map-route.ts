@@ -38,6 +38,6 @@ export async function reachDistrict(page: Page, zone: number, timeout?: number) 
     }
     await page.getByRole("button", { name: "Valley map", exact: true }).click();
     const map = await selectDistrict(page, district.name);
-    await map.getByRole("button", { name: /^(Walk there|Fast travel)$/ }).click();
+    await map.getByRole("button", { name: /^(Walk there|Sail there|Fast travel)$/ }).click();
     await waitForTile(page, { zone, x, z }, timeout);
 }

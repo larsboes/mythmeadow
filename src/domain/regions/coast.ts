@@ -2,6 +2,7 @@ import { defineRegion } from "../terrain/region";
 
 export const COAST_BEACON = [9, 13] as const;
 export const COAST_SAMPHIRE = [18, 9] as const;
+export const SALTMARROW_JETTY = [6, 21] as const;
 
 /** Sea cliffs west of Clover Hollow: grassy downs, a stair down the south-facing cliff, the beach, and a jetty. */
 export const coast = defineRegion({
@@ -33,8 +34,8 @@ export const coast = defineRegion({
             "~~^^~~b~~~~~~~~~~~~~~~~~",
             "~~~~~~b~~~~~~~~~^~~~~~~~",
             "~~~~~~b~~~~~~~~~~~~~^~~~",
-            "~~~~~~~~~~~~~~~~~~~~~~~~",
-            "~~~~~~~~~~~~~~~~~~~~~~~~",
+            "~~~~~~o~~~~~~~~~~~~~~~~~",
+            "~~~~~~o~~~~~~~~~~~~~~~~~",
         ],
         levels: [
             "111111111111111111111111",
@@ -63,6 +64,6 @@ export const coast = defineRegion({
             "000000000000000000000000",
         ],
     },
-    targets: [COAST_BEACON, COAST_SAMPHIRE, [6, 21], [3, 12]],
+    targets: [COAST_BEACON, COAST_SAMPHIRE, SALTMARROW_JETTY, [3, 12]],
     scenery: { trees: 10, features: 6, hills: 1, treeSpacing: 2.8 },
 });

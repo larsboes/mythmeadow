@@ -4,7 +4,7 @@ import { CROSSING } from "../../domain/story";
 import { TRAIL_GATE } from "../../domain/regions/willowbank";
 import { predictStep, previewResolved } from "../../client/net/movement-preview";
 
-const access = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false, ember: false, light: false };
+const access = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false, ember: false, light: false, wake: false };
 const from = { zone: Zone.Farm, x: 3, z: 4 };
 
 test("valid adjacent steps get a local preview, including both directions across a seam", () => {

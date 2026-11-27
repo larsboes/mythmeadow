@@ -10,6 +10,7 @@
  *   --settle <ms>     Wait before each screenshot (default 2500).
  *   --map             Also capture the valley map dialog.
  *   --map-district    Select this district in the map capture without walking there.
+ *   --dewfin          Seed a water companion to capture Shellbank.
  *   --perf            Print terrain and frame timings from the ?perf=1 marks.
  *
  * Districts are reached on foot, or by fast travel once discovered, in the order given.
@@ -17,6 +18,8 @@
 import { chromium, type Page } from "@playwright/test";
 import { startFarmServer } from "../e2e/farm-server";
 import { reachDistrict, selectDistrict } from "../e2e/map-route";
+import { dewfinIndex } from "../src/domain/offshore";
+import { personalBaseLength } from "../src/domain/personal-save";
 import { districts } from "../src/domain/valley-map";
 
 const args = process.argv.slice(2);
@@ -36,6 +39,7 @@ const settle = Number(option("settle") ?? 2500);
 const captureMap = flag("map");
 const mapDistrict = option("map-district");
 const perf = flag("perf");
+const dewfin = flag("dewfin");
 const stops = args.map((name) => {
     const zone = districts.findIndex((district) => district.name === name);
     if (zone < 0) throw new Error(`Unknown district: ${name}`);
@@ -69,6 +73,12 @@ let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 try {
     browser = await chromium.launch();
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    if (dewfin) {
+        const personal = Array<number>(personalBaseLength).fill(0);
+        personal[12] = 1 << dewfinIndex;
+        personal[13] = dewfinIndex;
+        await page.addInitScript((personal) => localStorage.setItem("fablefurrow:profile", JSON.stringify({ personal })), personal);
+    }
     page.on("pageerror", (error) => console.error("page error:", error.message));
     await page.goto(farm.url + (perf ? "?perf=1" : ""));
     await page.getByRole("button", { name: /^Enter the Valley/ }).click();

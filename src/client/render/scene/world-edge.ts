@@ -57,14 +57,22 @@ function stretches(state: SceneState, run: EdgeRun) {
     return parts;
 }
 
+function fitsRaster(x: number, y: number, margin: number) {
+    return x - margin > -TERRAIN_PAD && x + margin < WIDTH + TERRAIN_PAD &&
+        y - margin > 0 && y + margin < TERRAIN_HEIGHT;
+}
+
 function edgeFade(ctx: CanvasRenderingContext2D, state: SceneState, run: EdgeRun, at: number, reach: number) {
     return edgeGradient(ctx, edgePoint(state, run, at), edgePoint(state, run, at + 1), edgePoint(state, run, at, reach));
 }
 
 /** Water keeps going beyond the last playable tile, losing contrast as it meets the cloud sea. */
 function paintOpenSea(ctx: CanvasRenderingContext2D, state: SceneState, run: EdgeRun, water: readonly string[]) {
-    const reach = 3.6;
     for (const { from, to } of stretches(state, run).filter((part) => part.water)) {
+        let reach = 3.6;
+        const at = (end: number, sign: number) => edgePoint(state, run, end + sign * reach * .55, reach);
+        // Finish the fade before a baked raster boundary can turn it into a straight, hard cutoff.
+        while (reach > .35 && ![at(from, -1), at(to, 1)].every(([x, y]) => fitsRaster(x, y, 0))) reach *= .75;
         const gradient = edgeFade(ctx, state, run, (from + to) / 2, reach);
         gradient.addColorStop(0, water[0]!);
         gradient.addColorStop(.22, water[0] + "d0");
@@ -74,9 +82,9 @@ function paintOpenSea(ctx: CanvasRenderingContext2D, state: SceneState, run: Edg
         ctx.moveTo(...edgePoint(state, run, from, -.065));
         ctx.lineTo(...edgePoint(state, run, to, -.065));
         ctx.lineTo(...edgePoint(state, run, to));
-        ctx.quadraticCurveTo(...edgePoint(state, run, to + 1.3, .9), ...edgePoint(state, run, to + 2, reach));
-        ctx.lineTo(...edgePoint(state, run, from - 2, reach));
-        ctx.quadraticCurveTo(...edgePoint(state, run, from - 1.3, .9), ...edgePoint(state, run, from));
+        ctx.quadraticCurveTo(...edgePoint(state, run, to + reach * .35, reach * .25), ...at(to, 1));
+        ctx.lineTo(...at(from, -1));
+        ctx.quadraticCurveTo(...edgePoint(state, run, from - reach * .35, reach * .25), ...edgePoint(state, run, from));
         ctx.fillStyle = gradient;
         ctx.fill();
     }
@@ -141,8 +149,6 @@ export function paintWorldEdge(ctx: CanvasRenderingContext2D, state: SceneState,
     ctx.save();
     maskGround(0);
     // Puffs that would be cut by the baked canvas bounds would show a hard seam against the backdrop.
-    const fits = (x: number, y: number, r: number) =>
-        x - r > -TERRAIN_PAD && x + r < WIDTH + TERRAIN_PAD && y - r > 0 && y + r < TERRAIN_HEIGHT;
     for (const run of runs) if (facesCamera(run)) paintUnderside(ctx, state, run, random);
     for (const run of runs) {
         // A bright haze right at the edge, then heaped banks further out.
@@ -151,12 +157,13 @@ export function paintWorldEdge(ctx: CanvasRenderingContext2D, state: SceneState,
         haze.addColorStop(.48, CLOUD + "8a");
         haze.addColorStop(.76, CLOUD + "5a");
         haze.addColorStop(1, CLOUD + "00");
-        shape(ctx, [edgePoint(state, run, 0, .15), edgePoint(state, run, run.length, .15),
-            edgePoint(state, run, run.length + 1, 4.2), edgePoint(state, run, -1, 4.2)], haze);
+        const hazeCorners = [edgePoint(state, run, 0, .15), edgePoint(state, run, run.length, .15),
+            edgePoint(state, run, run.length + 1, 4.2), edgePoint(state, run, -1, 4.2)];
+        if (hazeCorners.every(([x, y]) => fitsRaster(x, y, 0))) shape(ctx, hazeCorners, haze);
         for (let i = -.5; i < run.length + .5; i += .9 + random() * .8) {
             const [x, y] = edgePoint(state, run, i, 1.1 + random() * 1.8);
             const r = 22 + random() * 20;
-            if (fits(x, y, r * 1.3)) paintCloudPuff(ctx, x, y, r, random);
+            if (fitsRaster(x, y, r * 1.3)) paintCloudPuff(ctx, x, y, r, random);
         }
     }
     ctx.restore();

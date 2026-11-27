@@ -10,6 +10,7 @@ import { groundPalette } from "../ground-palette";
 import { districts } from "../../../domain/valley-map";
 import { isWillowCourt } from "../../../domain/willowbank";
 import { gaitPhase } from "../avatar/avatar-gait";
+import { onCompanionWater } from "../../../domain/offshore";
 import { avatarPosition, displayAvatar, RETRO_TILE, type SceneState } from "./projection";
 import { arenaGroundColor } from "./arena-art";
 import { TOWN_BUILDING_ROOFS } from "./terrain";
@@ -160,15 +161,21 @@ export function paintRetroWorld(state: SceneState, now: number) {
         const track = displayAvatar(state, slot, confirmed);
         if (track.zone !== zone) continue;
         const [ax, az] = avatarPosition(track, now, state.motion.matches);
-        const walking = !state.motion.matches && (ax !== track.x || az !== track.z);
+        const riding = onCompanionWater({ zone, x: Math.round(ax - worldX), z: Math.round(az - worldZ) });
+        const walking = !riding && !state.motion.matches && (ax !== track.x || az !== track.z);
         const stride = walking ? Math.round(Math.cos(gaitPhase(track, ax, az) * Math.PI * 2) * 2) : 0;
         const px = ax * tilePx + 6;
-        const py = az * tilePx + 3;
+        const py = az * tilePx + (riding ? -4 : 3);
         const baseChar = characters[track.appearance];
         const coatHex = wardrobe.coat[track.style.coat]?.color || baseChar?.coat || "#c87250";
         const hairHex = wardrobe.hair[track.style.hair]?.color || baseChar?.hair || "#342724";
         const skinHex = wardrobe.skin[track.style.skin]?.color || baseChar?.skin || "#e4b68c";
-        if (track.activeCompanion) {
+        if (riding) {
+            context.fillStyle = "#d6f4df";
+            context.fillRect(px - 4, py + 27, 30, 3);
+            context.fillStyle = "#62a69c";
+            context.fillRect(px, py + 23, 22, 6);
+        } else if (track.activeCompanion) {
             const bx = px - (track.direction === 1 ? 14 : track.direction === 3 ? -16 : 12);
             const by = py + 12 - (state.motion.matches ? 0 : Math.round(Math.abs(Math.sin(now / 340 + slot)) * 2));
             context.fillStyle = "#62a69c";

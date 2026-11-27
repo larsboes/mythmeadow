@@ -1,4 +1,7 @@
 import { characters } from "../../../domain/characters";
+import { dewfinIndex, onCompanionWater } from "../../../domain/offshore";
+import { districtTile } from "../../../domain/valley-map";
+import { Zone } from "../../../domain/zone";
 import { gaitFrame, gaitPhase } from "../avatar/avatar-gait";
 import { paintAvatarModelSprite } from "../avatar/avatar-sprites";
 import { creatureAtlasSprite, wildSprite } from "../creature-view";
@@ -13,14 +16,22 @@ export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack,
     const own = slot === state.ownSlot;
     const px = own ? tileX : tileX + (slot - 1.5) * 7;
     const size = own ? 74 : 66;
-    const walking = !state.motion.matches && (x !== track.x || z !== track.z);
+    const tile = (track.zone === Zone.Coast || track.zone === Zone.Shellbank) && districtTile(Math.round(x), Math.round(z));
+    const riding = Boolean(tile && onCompanionWater(tile));
+    const walking = !riding && !state.motion.matches && (x !== track.x || z !== track.z);
     const phase = walking ? gaitPhase(track, x, z) : 0;
     const toolTime = Math.max(0, (now - track.toolStartedAt) / TOOL_ANIMATION_MS);
     const showTool = !state.motion.matches && track.toolUse > 0 && toolTime < 1;
     const [dx, dy] = projectedHeading(track.direction);
 
     const { atlasImage } = state;
-    if (atlasImage) {
+    if (riding) {
+        ellipse(context, px - dx / SX * 9, py - dy / SY * 5 + 6, 23, 5, "#d6f4e39c");
+        state.atlasPrimitives?.();
+        const mount = state.sprites[wildSprite(dewfinIndex)]!;
+        if (atlasImage) atlasImage(creatureAtlasSprite(mount), px - 24, py - 35, 48, 48, 1);
+        else context.drawImage(mount, px - 24, py - 35, 48, 48);
+    } else if (atlasImage) {
         const footprint = actorFootprint(own ? "local" : "guest");
         atlasImage(footprint, px - footprint.width / 2, py + 2 - footprint.height / 2, footprint.width, footprint.height, 1);
     } else paintFootprint(context, px, py + 2, own ? "local" : "guest");
@@ -29,7 +40,7 @@ export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack,
         ellipse(context, px - dx / SX * 9, py - dy / SY * 4 + 2, 2 + contact * 6, 1.3, "#e8dec273");
         state.atlasPrimitives?.();
     }
-    if (track.activeCompanion) {
+    if (track.activeCompanion && !riding) {
         const follower = wildSprite(track.activeCompanion - 1);
         const trailX = -dx / SX * 26 - 12;
         const trailY = -dy / SY * 8;
@@ -48,7 +59,7 @@ export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack,
         }
     }
     context.save();
-    context.translate(px, py);
+    context.translate(px, py - (riding ? 13 : 0));
     if (showTool && !walking) context.rotate(Math.sin(toolTime * Math.PI) * .13);
     const spriteReady = paintAvatarModelSprite(context, track.appearance, track.style, 0, 0, size, track.direction, state.invalidate,
         walking ? { gait: track.running ? "run" : "walk", frame: gaitFrame(phase), prefetch: own && !state.reducedEffects } : undefined,

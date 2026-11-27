@@ -3,6 +3,7 @@ import { type TerrainLayer } from "./scenery";
 import { addArenaArt } from "./arena-art";
 import { addLanternPosts } from "./district-buildings";
 import { addWillowCourt } from "./willow-court";
+import { addChannelBuoys } from "./offshore-art";
 import { paintDistrictGround } from "./district-ground";
 import { addDistrictLandmarks } from "./district-landmarks";
 import { addDistrictPlanting } from "./district-planting";
@@ -97,6 +98,7 @@ export function* paintTrailTerrain(state: SceneState, background: CanvasRenderin
     }
     yield;
 
+    if (zone === Zone.Coast || zone === Zone.Shellbank) addChannelBuoys(state, layers);
     addArenaArt(state, background, layers);
     addDistrictLandmarks(state, layers);
 }

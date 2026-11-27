@@ -1,5 +1,7 @@
 import { expect, test as base, type Page } from "@playwright/test";
 import { FARM_GATE } from "../src/domain/map";
+import { dewfinIndex } from "../src/domain/offshore";
+import { SALTMARROW_JETTY } from "../src/domain/regions/coast";
 import { personalBaseLength } from "../src/domain/personal-save";
 import { species } from "../src/domain/progression";
 import { Channel, Form, Stage } from "../src/domain/story";
@@ -197,10 +199,75 @@ test("the valley map distinguishes a gate unlocked by an owned companion from lo
     await expect(gates).toHaveText("Briar gap · Passable · Requires Bramblefox");
     await expect(gates).toBeInViewport({ ratio: 1 });
     await expect(map.locator('.map-gate-pin[data-passable="true"]')).toHaveAttribute("title", "Briar gap");
-    await expect(map.locator('.map-gate-pin[data-passable="false"]')).toHaveCount(3);
+    await expect(map.locator('.map-gate-pin[data-passable="false"]')).toHaveCount(4);
 
     await selectDistrict("Frostpeak Pass");
     await expect(gates).toHaveText("Frost drift · Locked · Requires Cindernewt");
+});
+
+test("Shellbank requires a water companion and can be steered to and returned from", async ({ page, farm }, info) => {
+    test.setTimeout(65_000);
+    const jetty = { zone: Zone.Coast, x: SALTMARROW_JETTY[0], z: SALTMARROW_JETTY[1] };
+    const water = { ...jetty, z: jetty.z + 1 };
+    const mapButton = page.getByRole("button", { name: "Valley map", exact: true });
+    async function walkToJetty() {
+        await mapButton.click();
+        const map = await selectDistrict(page, "Saltmarrow Coast");
+        await map.getByRole("button", { name: "Walk to jetty" }).click();
+        await waitForTile(page, jetty, 30_000);
+    }
+    await page.goto(farm.url);
+    await enterFarm(page, "Create farm");
+    await mapButton.click();
+    const map = await selectDistrict(page, "Shellbank");
+    await expect(map.getByRole("button", { name: "Sail there" })).toBeDisabled();
+    await expect(map.getByRole("list", { name: "Ability gates" })).toContainText("Dewfin or Tidefin");
+    await map.getByRole("button", { name: "Close map" }).click();
+    await walkToJetty();
+    await page.keyboard.down("ArrowDown");
+    try {
+        await expect(page.locator("#walk-feedback")).toContainText("Requires Dewfin or Tidefin");
+    } finally { await page.keyboard.up("ArrowDown"); }
+    await expect(location(page)).toHaveAttribute("data-tile", `${jetty.zone}:${jetty.x}:${jetty.z}`);
+
+    // Keep Mosskip active: the crossing uses owned creatures, not the follower slot.
+    const personal = Array<number>(personalBaseLength).fill(0);
+    personal[12] = 1 | (1 << dewfinIndex);
+    await farm.restart();
+    await page.evaluate((personal) => {
+        const key = "fablefurrow:profile";
+        localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? "{}"), personal }));
+    }, personal);
+    await page.reload();
+    await page.getByRole("button", { name: /^Continue/ }).click();
+    await waitForTile(page, jetty, 8000);
+    await mapButton.click();
+    await selectDistrict(page, "Shellbank");
+    await expect(map.getByRole("button", { name: "Sail there" })).toBeEnabled();
+    await map.getByRole("button", { name: "Close map" }).click();
+    await page.keyboard.down("ArrowDown");
+    try { await waitForTile(page, water, 8000); }
+    finally { await page.keyboard.up("ArrowDown"); }
+    await page.keyboard.press("ArrowLeft");
+    await expect(location(page)).toHaveAttribute("data-tile", `${water.zone}:${water.x}:${water.z}`);
+    await page.screenshot({ path: info.outputPath("riding-to-shellbank.png") });
+    await reachDistrict(page, Zone.Shellbank, 15_000);
+    await page.screenshot({ path: info.outputPath("shellbank-pier.png") });
+    for (const [key, x, z] of [["ArrowDown", 4, 7], ["ArrowRight", 5, 7]] as const) {
+        await page.keyboard.down(key);
+        try { await waitForTile(page, { zone: Zone.Shellbank, x, z }, 8000); }
+        finally { await page.keyboard.up(key); }
+    }
+    await page.getByText("Tools", { exact: true }).click();
+    const oyster = page.getByRole("button", { name: "Forage Pearl Oyster" });
+    await oyster.click();
+    await expect(oyster).toBeHidden();
+    await walkToJetty();
+    await reachDistrict(page, Zone.Shellbank, 15_000);
+    await farm.restart();
+    await page.reload();
+    await page.getByRole("button", { name: /^Continue/ }).click();
+    await waitForTile(page, jetty, 8000);
 });
 
 test("an invited guest sees the owner harvest the shared crop without receiving it", async ({ page, farm, browser }) => {

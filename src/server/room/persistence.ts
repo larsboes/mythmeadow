@@ -3,6 +3,7 @@ import type { Game } from "@dylanebert/shallot/multiplayer";
 import { validAccountKey } from "../../domain/cloud-save";
 import { homesteadIntent } from "../../domain/homestead-save";
 import { SPAWN_TILES, Zone } from "../../domain/map";
+import { offshoreCheckpoint } from "../../domain/offshore";
 import { Result } from "../../domain/progression";
 import { routeTo, valleyAccess, type ValleyPosition } from "../../domain/valley-map";
 import { readHomestead, restoreHomestead } from "./homestead";
@@ -30,14 +31,14 @@ function restoreCheckpoint(world: World, plot: number, seat: number, save: unkno
     if (!resume || typeof resume !== "object") return;
     const { zone, x, z } = resume as Partial<ValleyPosition>;
     if (typeof zone !== "number" || typeof x !== "number" || typeof z !== "number" || ![zone, x, z].every(Number.isInteger)) return;
-    const target = { zone, x, z };
+    const target = offshoreCheckpoint({ zone, x, z });
     const { market, ferry } = world.get(plot, Trail)!;
     // Validate against the restored world, not client data or the new room's default gates.
     if (!routeTo(home, target, valleyAccess(world.get(plot, Story)!, market, ferry, world.get(seat, CreatureTraining)?.owned))) return;
     const avatar = world.storage(Avatar);
-    avatar.zone.set(seat, zone);
-    avatar.x.set(seat, x);
-    avatar.z.set(seat, z);
+    avatar.zone.set(seat, target.zone);
+    avatar.x.set(seat, target.x);
+    avatar.z.set(seat, target.z);
     return target;
 }
 
@@ -52,7 +53,7 @@ export function withHomesteadPersistence(game: Game, claim: (owner: string) => F
         const seat = state.ownerSeat;
         if (seat !== undefined && world.get(seat, Inventory)?.selected && world.get(seat, CreatureTraining)?.result !== Result.Active) {
             const { zone, x, z } = world.get(seat, Avatar)!;
-            state.resume = { zone, x, z };
+            state.resume = offshoreCheckpoint({ zone, x, z });
         }
         // Don't create a save for someone who disconnected before picking a character.
         if (!state.resume && !state.serialized) return;

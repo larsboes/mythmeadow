@@ -1,6 +1,7 @@
 import { characters } from "../../domain/characters";
 import { districtArena } from "../../domain/district-arenas";
 import { Zone } from "../../domain/map";
+import { SALTMARROW_JETTY } from "../../domain/regions/coast";
 import { Result, type Training } from "../../domain/progression";
 import type { StoryState } from "../../domain/story";
 import { districtGateTiles, gateInfo } from "../../domain/valley-gates";
@@ -24,7 +25,7 @@ type MapSnapshot = {
 const biomeClasses: readonly string[] = [
     "biome-farm", "biome-willow", "biome-reach", "biome-mist",
     "biome-orchard", "biome-clover", "biome-pine", "biome-ridge",
-    "biome-fen", "biome-briar", "biome-frost", "biome-coast",
+    "biome-fen", "biome-briar", "biome-frost", "biome-coast", "biome-coast",
 ];
 
 let selectedZone: number | undefined;
@@ -89,20 +90,26 @@ export function renderValleyMap(
                 return w.slot === snapshot.ownSlot ? "you" : characters[player?.appearance ?? -1]?.name ?? "friend";
             });
         const discovered = canTravel(zone, snapshot.discovered);
-        const go = btn(discovered ? "Fast travel" : "Walk there", () => {
+        const offshore = zone === Zone.Shellbank;
+        const go = btn(discovered ? "Fast travel" : offshore ? "Sail there" : "Walk there", () => {
             if (discovered) actions.onTravel(zone);
             else actions.onWalkTo({ zone, x: district.arrival[0], z: district.arrival[1] });
             actions.onClose();
-        }, { disabled: zone === snapshot.zone || busy });
+        }, { disabled: zone === snapshot.zone || busy || (offshore && !access.wake) });
         const venue = districtArena(zone);
         const ring = venue ? btn(`Walk to ${venue.name}`, () => {
             actions.onWalkTo({ zone, x: venue.tile[0], z: venue.tile[1] });
             actions.onClose();
         }, { disabled: busy }) : undefined;
+        const jetty = zone === Zone.Coast ? btn("Walk to jetty", () => {
+            const [x, z] = SALTMARROW_JETTY;
+            actions.onWalkTo({ zone, x, z });
+            actions.onClose();
+        }, { disabled: busy }) : undefined;
         const ping = btn("Ping", () => actions.onPing(zone), { disabled: busy });
         ping.setAttribute("aria-label", `Ping ${district.name}`);
         const status = [
-            zone === snapshot.zone ? "Current location" : discovered ? "Fast travel unlocked" : "Unexplored landmark",
+            zone === snapshot.zone ? "Current location" : offshore ? "Offshore from Saltmarrow’s jetty" : discovered ? "Fast travel unlocked" : "Unexplored landmark",
             visitors.length ? `Here: ${visitors.join(", ")}` : "",
             pings.length ? `Ping: ${pings.join(", ")}` : "",
             zone === Zone.Mistwood && marketOpen ? "Ridge trail open" : "",
@@ -118,7 +125,7 @@ export function renderValleyMap(
             list.setAttribute("aria-label", "Ability gates");
             head.append(list);
         }
-        detail.replaceChildren(head, el("div", { className: "valley-map-detail-actions" }, go, ping, ...(ring ? [ring] : [])));
+        detail.replaceChildren(head, el("div", { className: "valley-map-detail-actions" }, go, ping, ...(ring ? [ring] : []), ...(jetty ? [jetty] : [])));
     };
 
     const nodes = districts.map((district, zone) => {
@@ -169,6 +176,7 @@ export function renderValleyMap(
     }
     districtGateTiles.forEach((gates, zone) => {
         for (const { key, tile } of gates) {
+            if (key === "wake" && zone === Zone.Shellbank) continue; // Mark boarding once, on the mainland.
             const pin = pinAt("map-gate-pin", zone, ...tile, gateInfo[key].name);
             pin.dataset.passable = String(access[key]);
             pin.setAttribute("aria-hidden", "true");

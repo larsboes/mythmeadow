@@ -65,7 +65,7 @@ export function openWaterColor(zone: number, edge: Edge) {
     if (districts[pos.zone]!.terrain.is(pos.x, pos.z, "water")) return mixHex(local, districtWaterDeep(pos.zone));
 }
 
-function paintOpenMouths(ctx: CanvasRenderingContext2D, state: SceneState, loops: Edge[][], open: Map<Edge, string>) {
+function* openMouthRuns(loops: Edge[][], open: Map<Edge, string>) {
     for (const loop of loops) for (let i = 0; i < loop.length; i++) {
         const start = loop[i]!;
         const color = open.get(start);
@@ -76,14 +76,26 @@ function paintOpenMouths(ctx: CanvasRenderingContext2D, state: SceneState, loops
             end = next;
             next = loop[++i + 1];
         }
+        yield { start, end, color };
+    }
+}
+
+function paintOpenMouths(ctx: CanvasRenderingContext2D, state: SceneState, loops: Edge[][], open: Map<Edge, string>, ocean: boolean) {
+    for (const { start, end, color } of openMouthRuns(loops, open)) {
         const [dx, dz] = sides[start.direction]!;
-        const inner = ([x, z]: Tile) => projectTile(state, x - dx * 1.4, z - dz * 1.4);
-        const a = projectTile(state, ...start.from), b = projectTile(state, ...end.to);
-        const aInner = inner(start.from);
-        const gradient = edgeGradient(ctx, a, b, aInner);
-        gradient.addColorStop(0, color);
-        gradient.addColorStop(1, color + "00");
-        shape(ctx, [a, b, inner(end.to), aInner], gradient);
+        const at = ([x, z]: Tile, offset: number) => projectTile(state, x + dx * offset, z + dz * offset);
+        const a = at(start.from, ocean ? .12 : 0), b = at(end.to, ocean ? .12 : 0);
+        const inner = ocean ? -.12 : -1.4;
+        const c = at(end.to, inner), d = at(start.from, inner);
+        if (ocean) {
+            // Overlap the antialiased edge under the fill, so two chunks meet without a hairline.
+            shape(ctx, [a, b, c, d], color);
+        } else {
+            const gradient = edgeGradient(ctx, a, b, d);
+            gradient.addColorStop(0, color);
+            gradient.addColorStop(1, color + "00");
+            shape(ctx, [a, b, c, d], gradient);
+        }
     }
 }
 
@@ -148,11 +160,12 @@ export function* paintShoreline(ctx: CanvasRenderingContext2D, state: SceneState
         ctx.lineWidth = width;
         ctx.stroke();
     }
+    if (theme.ocean) paintOpenMouths(ctx, state, loops, open, true);
     softenedPath(ctx, state, loops, open);
-    ctx.fillStyle = gradient;
+    ctx.fillStyle = theme.ocean ? waterColors[0] : gradient;
     ctx.fill("evenodd");
     ctx.clip("evenodd");
-    paintOpenMouths(ctx, state, loops, open);
+    if (!theme.ocean) paintOpenMouths(ctx, state, loops, open, false);
     softenedPath(ctx, state, loops, open, true);
     ctx.strokeStyle = bank[3] + "93";
     ctx.lineWidth = 6;
