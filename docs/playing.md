@@ -1,0 +1,34 @@
+# Playing Fablefurrow
+
+## Controls and outfits
+
+Walk with **WASD** or the **arrow keys**, hold **Shift** to run, or click a tile to route there. Press **Enter** to advance dialogue, **E** to interact nearby, **Q**/**T**/**C** for Quest/Tools/Companions, **M**/**H** for Map/Town & Bonds, **V** to switch between Storybook and Retro, and **?** for the full shortcut list. The gold marker at your feet identifies your avatar.
+
+In the dressing room, apply a preset or mix garments, hairstyles, and accessories. Drag the preview to turn it, use the view controls to zoom, and save a named look to reuse it later. **Menu** opens the wardrobe or a nearby shop, plus invite and display settings.
+
+## The Waking Valley
+
+1. Talk to Iona near the cottage and follow the tracks.
+2. Harvest the golden crop, take it to the flat stone, and step away to earn the rillkin's trust.
+3. At the sluice, propose and confirm a channel. Return to the cottage to rest and see the changed farm the next morning.
+4. Practice with your companion at the reed bank or the farm channel. Choose an evolution and use its ability to open a crossing or water the dry bed.
+
+The farmhouse and companion belong to the whole room. The journal records your group's choices. Use **Fresh chapter** from the character picker to try a different branch without changing your save.
+
+## Explore the valley
+
+Follow the south farm path to **Willowbank**, then walk through **Lantern Reach** to **Mistwood Market**. Open **Valley map** to see friends, ping a district, or walk there. Inspect a landmark to unlock fast travel. The Reedwake ending opens a second farm crossing.
+
+**Willowbank market.** Take the lane opposite the boardwalk to the market court. Donate two crops, win a Willowbank practice match, and inspect the River-dye terraces in southern Lantern Reach to reopen the market. Return at dusk for the lit stalls, or try the unlocked ridge route between Mistwood and the farm orchard.
+
+**Visits.** Talk to Ellis or Vera at their shop or stall. Cook a Moonberry Tart in **Town & Bonds** to share a favorite. Visit after dusk as a Confidant, or at starlight as their chosen Partner with at least 90 bond. Keepsakes appear under **Town & Bonds → Memories**.
+
+**Creature training.** Befriend a wild creature such as Mosskip, Glowmoth, or Cindernewt. Win practice matches to earn XP. Each player has their own roster. Brace before a lunge, and try signature moves from level 2. The map can route you to Reed Ring, Lantern Steps, and Moss Court; each has a different rule. Moss Court requires the Battle Pavilion. On rainy days, look for Raincap near the southern Lantern Reach path.
+
+**The Ferry Light.** Meet Nessa at the southern landing in Lantern Reach and recover the ferry lens. Bring it to Alder at the Mistwood ridge workshop, then return to Nessa. The room shares the resulting route: either the creek ferry or the ridge bypass.
+
+## Co-op and saves
+
+- **Invite:** Use **Menu → Copy invite** and send it to up to three friends who can reach the same server. The default loopback URL works only on your machine; use it to try a guest in another browser profile. The server shares farm crops and awards each harvest to one player.
+- **Continue:** The server saves the owner's homestead and last safe tile in SQLite. Missing or invalid checkpoints fall back to Home Farm. Personal progress, outfits, and looks are also kept in the browser. Check **Menu** for the local save status.
+- **Switch devices:** Use **Cloud save → Save online** and keep the private save key to yourself. Open the same game server on the other device, enter the key in **Cloud save → Restore save**, and choose **Continue**. See [Continue and safe resumption](continue-save.md) for save behavior.

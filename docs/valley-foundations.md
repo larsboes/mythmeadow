@@ -23,4 +23,4 @@ Implementation and automated verification are complete. Hands-on checks on the F
 
 `bun run check` passed (43 tests); `git diff --check` was clean. Fresh Chrome contexts and temporary SQLite rooms covered four districts, both crossings in the benchmark, reconnect, click routes, Retro, reduced motion, GPU modes, and desktop/390 px quest, tools, map, and named outfit controls. A separate background Interceptor run joined the temporary room and reached Willowbank; its named browser group was closed afterward. Canvas remains default; walkability, input cadence, save formats, and the Shallot protocol are unchanged.
 
-To repeat the four-seat browser workload, use [the valley benchmark script](../scripts/benchmark-valley.ts) and the options under [Verify](../README.md#verify). Offscreen Chrome compositor events are not evidence of physical scanout or hands-on input feel.
+To repeat the four-seat browser workload, use [the valley benchmark script](../scripts/benchmark-valley.ts) and the [workload options](development.md#benchmark-the-valley). Offscreen Chrome compositor events are not evidence of physical scanout or hands-on input feel.

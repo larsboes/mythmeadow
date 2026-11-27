@@ -10,5 +10,5 @@
         "noEmit": true,
         "types": ["bun", "@webgpu/types"]
     },
-    "include": ["src/**/*.ts", "scripts/*.ts"]
+    "include": ["src/**/*.ts", "scripts/*.ts", "e2e/**/*.ts", "playwright.config.ts"]
 }

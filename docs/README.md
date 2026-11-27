@@ -1,6 +1,8 @@
 # Fablefurrow Documentation
 
-Active roadmap items are tracked in [../TODO.md](../TODO.md), and architecture/coding rules live in [../AGENTS.md](../AGENTS.md).
+- [Playing guide](playing.md) — Controls, chapters, co-op, and saves.
+- [Development](development.md) — Server commands, browser tests, rendering, and benchmarks.
+- [Project backlog](../TODO.md) and [engineering guide](../AGENTS.md).
 
 ## Completed milestones
 - [Willowbank market hamlet](willowbank-hamlet.md) — Market court layout, shared quest effects, and dusk stalls.

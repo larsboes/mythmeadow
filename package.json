@@ -10,8 +10,8 @@
     "scripts": {
         "dev": "bun src/server/watch.ts",
         "dev:prod": "bun src/server/server.ts",
-        "dev:watch": "bun src/server/watch.ts",
         "test": "bun test",
+        "test:e2e": "bun x --bun --no-install playwright test",
         "typecheck": "tsc --project tsconfig.json",
         "check": "bun run typecheck && bun test"
     },
@@ -22,6 +22,7 @@
         "vite": "8.3.8"
     },
     "devDependencies": {
+        "@playwright/test": "1.65.1",
         "@types/bun": "1.4.5",
         "@webgpu/types": "0.1.74",
         "typescript": "7.0.2"
