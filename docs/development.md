@@ -26,6 +26,10 @@ The dressing room uses WebGL 2 with a Canvas fallback. In-game characters use ca
 
 Try `?fireflies=webgpu` or `?fireflies=canvas` to compare the optional night-firefly renderers in Storybook. WebGPU requires hardware support and falls back to Canvas. The effect is hidden in Retro and with reduced motion.
 
+## Screenshots and terrain reports
+
+`bun run shot "Frostpeak Pass"` starts a disposable room in headless Chromium, walks to each named district, and writes PNGs under `test-results/`. Add `--keys`, `--zoom`, `--map`, or `--perf`; the options are listed at the top of [scene-shot.ts](../scripts/scene-shot.ts). `bun run terrain` summarizes every district's levels, waterfalls, and border crossings; `bun run terrain <district>` prints its grid with pins and lists authoring problems. Agents use the same tools through the `visual-check` and `terrain-authoring` skills in `.claude/skills/`.
+
 ## Benchmark the valley
 
 Start a disposable Chromium with remote debugging enabled. Set `CHROME_DEBUG_URL` to its local debugging endpoint and `FABLEFURROW_URL` to the game, then run `bun scripts/benchmark-valley.ts`. It walks four seats to Willowbank in a temporary room and measures frame intervals in Storybook and Retro.

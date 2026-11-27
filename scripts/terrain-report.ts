@@ -1,0 +1,86 @@
+/**
+ * Preview and check authored district terrain without starting the game.
+ *
+ *   bun scripts/terrain-report.ts              Summary of every district.
+ *   bun scripts/terrain-report.ts <district>   Grid, levels, pins, and problems for one district (name or zone id).
+ *
+ * The grid view marks pins with letters: L landmark, F forage, S creature, A arena, @ arrival.
+ * Problems are things the tests do not forbid but an author should look at.
+ */
+import { districtArena } from "../src/domain/district-arenas";
+import { FORAGE_SPOTS, regionLandmarks, regions, type Tile } from "../src/domain/map";
+import { species } from "../src/domain/progression";
+import { Ground, groundLegend } from "../src/domain/terrain/ground";
+import { canClimb } from "../src/domain/terrain/grid";
+import { connectedDistricts, neighborTile } from "../src/domain/valley-map";
+
+const glyph = Object.fromEntries(Object.entries(groundLegend).map(([char, kind]) => [kind, char]));
+const sides = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+
+function pins(zone: number) {
+    const marks = new Map<string, string>();
+    const put = ([x, z]: Tile, mark: string) => marks.set(`${x},${z}`, mark);
+    put(regions[zone]!.arrival, "@");
+    regionLandmarks.filter((pin) => pin.zone === zone).forEach(({ tile }) => put(tile, "L"));
+    FORAGE_SPOTS.filter((pin) => pin.zone === zone).forEach(({ tile }) => put(tile, "F"));
+    species.filter((pin) => pin.zone === zone).forEach(({ tile }) => put(tile, "S"));
+    const arena = districtArena(zone);
+    if (arena) put(arena.tile, "A");
+    return marks;
+}
+
+/** Things worth a look: stairs with no single landing, pins on blocked ground, falls onto dry land. */
+function problems(zone: number) {
+    const region = regions[zone]!;
+    const { terrain, size } = region;
+    const found: string[] = [];
+    for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) {
+        if (terrain.kind(x, z) !== Ground.Stairs) continue;
+        const ups = sides.filter(([dx, dz]) => terrain.level(x + dx, z + dz) === terrain.level(x, z) + 1 && terrain.is(x + dx, z + dz, "walk"));
+        if (ups.length !== 1) found.push(`stairs ${x},${z} have ${ups.length} landings`);
+    }
+    for (const [key, mark] of pins(zone)) {
+        const [x, z] = key.split(",").map(Number) as [number, number];
+        if (!region.isWalkable(x, z) && !terrain.gate(x, z)) found.push(`${mark} pin ${key} stands on blocked ground`);
+    }
+    for (const { tile: [x, z], toward: [dx, dz] } of region.falls) {
+        if (!terrain.is(x + dx, z + dz, "water")) found.push(`fall ${x},${z} lands on dry ground`);
+    }
+    return found;
+}
+
+function seams(zone: number) {
+    const region = regions[zone]!;
+    const counts = new Map<number, number>();
+    for (let z = 0; z < region.size; z++) for (let x = 0; x < region.size; x++) for (const [dx, dz] of sides) {
+        const to = neighborTile({ zone, x, z }, dx, dz);
+        if (!to || to.zone === zone || !region.isWalkable(x, z) || !regions[to.zone]!.isWalkable(to.x, to.z)) continue;
+        if (canClimb(region.tile(x, z)!, regions[to.zone]!.tile(to.x, to.z)!)) counts.set(to.zone, (counts.get(to.zone) ?? 0) + 1);
+    }
+    return [...counts].map(([to, n]) => `${regions[to]!.name} ${n}`).join(", ") || "none";
+}
+
+const target = process.argv[2];
+if (!target) {
+    for (const [zone, region] of regions.entries()) {
+        const issues = problems(zone);
+        console.log(`${String(zone).padStart(2)} ${region.name.padEnd(18)} levels 0-${region.terrain.maxLevel}  falls ${region.falls.length}  ` +
+            `links ${connectedDistricts(zone).length - 1}  crossings: ${seams(zone)}${issues.length ? `  PROBLEMS ${issues.length}` : ""}`);
+    }
+} else {
+    const zone = /^\d+$/.test(target) ? Number(target) : regions.findIndex(({ name }) => name.toLowerCase().includes(target.toLowerCase()));
+    const region = regions[zone];
+    if (!region) throw new Error(`No district matches "${target}".`);
+    const marks = pins(zone);
+    console.log(`${region.name} (zone ${zone}), origin ${region.origin.join(",")}, ${region.size}x${region.size}`);
+    for (let z = 0; z < region.size; z++) {
+        let ground = "", levels = "";
+        for (let x = 0; x < region.size; x++) {
+            ground += marks.get(`${x},${z}`) ?? glyph[region.terrain.kind(x, z)!];
+            levels += region.terrain.level(x, z);
+        }
+        console.log(`${String(z).padStart(2)} ${ground}   ${levels}`);
+    }
+    console.log(`crossings: ${seams(zone)}`);
+    for (const issue of problems(zone)) console.log(`problem: ${issue}`);
+}
