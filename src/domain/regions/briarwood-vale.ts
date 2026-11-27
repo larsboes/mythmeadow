@@ -33,6 +33,6 @@ export const briarwoodVale = defineRegion({
             "########################",
         ],
     },
-    targets: [[23, 19], [5, 10], [6, 19]],
+    targets: [[21, 4], [23, 19], [5, 10], [6, 19]],
     scenery: { trees: 12, features: 8, hills: 1, treeSpacing: 2.7 },
 });

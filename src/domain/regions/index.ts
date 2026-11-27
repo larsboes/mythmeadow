@@ -31,6 +31,10 @@ const byZone: Record<(typeof Zone)[keyof typeof Zone], Region> = {
 /** Every district, indexed by its zone id. The single source for terrain, origin, and scenery. */
 export const regions: readonly Region[] = Object.values(Zone).map((zone) => byZone[zone]);
 
+// Grow scenery now that every district is defined, so border gaps see both sides and no import
+// order can change where a tree stands.
+for (const region of regions) void region.trees;
+
 export {
     briarwoodVale, cloverHollow, coast, frostpeakPass, highlandPines, homeFarm, lanternReach, mistwood,
     orchardUplands, suncrestRidge, whisperingFen, willowbank,

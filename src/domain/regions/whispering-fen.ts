@@ -33,6 +33,6 @@ export const whisperingFen = defineRegion({
             "########################",
         ],
     },
-    targets: [[18, 6], [9, 5], [9, 18]],
+    targets: [[14, 15], [18, 6], [9, 5], [9, 18]],
     scenery: { trees: 14, features: 9, hills: 1, treeSpacing: 2.7 },
 });

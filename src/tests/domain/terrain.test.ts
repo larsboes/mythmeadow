@@ -95,6 +95,19 @@ describe("valley seams", () => {
         expect(connectedDistricts(Zone.Coast)).toContain(Zone.CloverHollow);
     });
 
+    test("scenery never plugs a border gap the terrain leaves open", () => {
+        regions.forEach((region, zone) => {
+            for (let z = 0; z < region.size; z++) for (let x = 0; x < region.size; x++) for (const [dx, dz] of steps) {
+                const to = neighborTile({ zone, x, z }, dx, dz);
+                if (!to || to.zone === zone || !region.terrain.is(x, z, "walk")) continue;
+                const other = regions[to.zone]!;
+                if (!other.terrain.is(to.x, to.z, "walk")) continue;
+                if (!canClimb(region.tile(x, z)!, other.tile(to.x, to.z)!)) continue;
+                expect([region.isWalkable(x, z), other.isWalkable(to.x, to.z)]).toEqual([true, true]);
+            }
+        });
+    });
+
     test("a gate names what opens it, and stops naming it once the player can cross", () => {
         const none = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false };
         const road = { zone: Zone.BriarwoodVale, x: 18, z: 5 };

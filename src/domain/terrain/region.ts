@@ -52,10 +52,46 @@ export type Region = {
     tile(x: number, z: number): TerrainTile | undefined;
 };
 
-/** Build one district: parse its terrain, then grow scenery that keeps every target reachable. */
+type Footprint = { readonly origin: Tile; readonly terrain: TerrainGrid };
+
+/** Every defined district's terrain, so scenery can see across borders. Filled as regions are defined. */
+const footprints: Footprint[] = [];
+
+function groundAt(wx: number, wz: number): TerrainTile | undefined {
+    for (const { origin: [ox, oz], terrain } of footprints) {
+        const x = wx - ox, z = wz - oz;
+        if (!terrain.inside(x, z)) continue;
+        return terrain.is(x, z, "walk") ? { kind: terrain.kind(x, z)!, level: terrain.level(x, z) } : undefined;
+    }
+}
+
+/**
+ * Border gaps: edge tiles a player can step across into another district, plus the tile behind each,
+ * so scenery never plugs a crossing that the terrain leaves open.
+ */
+function borderGaps({ origin: [ox, oz], terrain }: Footprint): Tile[] {
+    const gaps: Tile[] = [];
+    const { size } = terrain;
+    for (let i = 0; i < size; i++) {
+        for (const [x, z, dx, dz] of [[i, 0, 0, -1], [i, size - 1, 0, 1], [0, i, -1, 0], [size - 1, i, 1, 0]] as const) {
+            if (!terrain.is(x, z, "walk")) continue;
+            const across = groundAt(ox + x + dx, oz + z + dz);
+            if (!across || !canClimb({ kind: terrain.kind(x, z)!, level: terrain.level(x, z) }, across)) continue;
+            gaps.push([x, z], [x - dx, z - dz]);
+        }
+    }
+    return gaps;
+}
+
+/**
+ * Build one district: parse its terrain now, and grow scenery on first use. By then every district
+ * is defined, so the scenery can keep border gaps open on both sides.
+ */
 export function defineRegion(config: RegionConfig): Region {
     const terrain = parseTerrain(config.terrain);
     const { size } = terrain;
+    const footprint = { origin: config.origin, terrain };
+    footprints.push(footprint);
     const isPath: TileRule = (x, z) => terrain.is(x, z, "route");
     const isWater: TileRule = (x, z) => terrain.kind(x, z) === Ground.Water;
     const isBridge: TileRule = (x, z) => terrain.is(x, z, "deck");
@@ -64,41 +100,49 @@ export function defineRegion(config: RegionConfig): Region {
         return kind === undefined ? undefined : { kind, level: terrain.level(x, z) };
     };
     const blocked = config.isBlocked ?? (() => false);
-    const meadow = generateMeadowFoliage({
-        seed: config.seed,
-        size,
-        arrival: config.arrival,
-        targets: config.targets,
-        isPath,
-        isWater,
-        isBlocked: (x, z) => blocked(x, z) || Boolean(config.keepClear?.(x, z)) || !terrain.is(x, z, "walk"),
-        isOpen: (x, z) => terrain.is(x, z, "open"),
-        canStep: (fx, fz, tx, tz) => canClimb(tile(fx, fz)!, tile(tx, tz)!),
-        isRocky: (x, z) => isRocky(terrain, x, z),
-        reserved: config.reserved ?? [config.arrival, ...config.targets],
-        treeTarget: config.scenery.trees,
-        bushTarget: config.scenery.bushes,
-        featureTarget: config.scenery.features,
-        hillTarget: config.scenery.hills,
-        minTreeSpacing: config.scenery.treeSpacing,
-    });
-    const solids = new Set([...meadow.trees, ...meadow.bushes, ...meadow.solidFeatures].map(([x, z]) =>
-        Math.floor(x) + Math.floor(z) * size,
-    ));
+    let grown: { meadow: ReturnType<typeof generateMeadowFoliage>; solids: Set<number> } | undefined;
+    const scenery = () => {
+        if (grown) return grown;
+        const meadow = generateMeadowFoliage({
+            seed: config.seed,
+            size,
+            arrival: config.arrival,
+            targets: config.targets,
+            isPath,
+            isWater,
+            // Gated ground counts as passable, so scenery never seals off what a gate guards.
+            isBlocked: (x, z) => blocked(x, z) || Boolean(config.keepClear?.(x, z)) ||
+                (!terrain.is(x, z, "walk") && !terrain.gate(x, z)),
+            isOpen: (x, z) => terrain.is(x, z, "open"),
+            canStep: (fx, fz, tx, tz) => canClimb(tile(fx, fz)!, tile(tx, tz)!),
+            isRocky: (x, z) => isRocky(terrain, x, z),
+            reserved: [...config.reserved ?? [config.arrival, ...config.targets], ...borderGaps(footprint)],
+            treeTarget: config.scenery.trees,
+            bushTarget: config.scenery.bushes,
+            featureTarget: config.scenery.features,
+            hillTarget: config.scenery.hills,
+            minTreeSpacing: config.scenery.treeSpacing,
+        });
+        const solids = new Set([...meadow.trees, ...meadow.bushes, ...meadow.solidFeatures].map(([x, z]) =>
+            Math.floor(x) + Math.floor(z) * size,
+        ));
+        grown = { meadow, solids };
+        return grown;
+    };
     return {
         name: config.name,
         size,
         origin: config.origin,
         arrival: config.arrival,
         terrain,
-        trees: meadow.trees,
-        bushes: meadow.bushes,
-        features: meadow.features,
+        get trees() { return scenery().meadow.trees; },
+        get bushes() { return scenery().meadow.bushes; },
+        get features() { return scenery().meadow.features; },
         falls: findFalls(terrain),
         isPath,
         isWater,
         isBridge,
-        isWalkable: (x, z) => terrain.is(x, z, "walk") && !blocked(x, z) && !solids.has(x + z * size),
+        isWalkable: (x, z) => terrain.is(x, z, "walk") && !blocked(x, z) && !scenery().solids.has(x + z * size),
         tile,
     };
 }
