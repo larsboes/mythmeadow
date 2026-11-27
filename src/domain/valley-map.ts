@@ -1,9 +1,6 @@
 import { Ferry, ferryCrossings } from "./ferry-quest";
-import {
-    briarwoodVale, cloverHollow, FARM_GATE, FARM_SIZE, frostpeakPass, highlandPines, MISTWOOD_ENTRY,
-    orchardUplands, REACH_ENTRY, REACH_EXIT, regionLandmarks, regions, styleShops, suncrestRidge,
-    TRAIL_CROSSING, TRAIL_GATE, whisperingFen, WILLOW_EXIT, Zone, type Tile,
-} from "./map";
+import { canClimb } from "./terrain/grid";
+import { regionLandmarks, regions, styleShops, TRAIL_CROSSING, Zone, type Tile } from "./map";
 import { Market } from "./valley-events";
 import { CROSSING, Form, IONA, OFFERING_STONE, SLUICE, Stage, type StoryState } from "./story";
 import { marketSquare, nightKeepers } from "./willowbank";
@@ -27,71 +24,18 @@ export const ridgeFarm = [12, 9] as const;
 export const ridgeMistwood = [14, 12] as const;
 export { marketSquare };
 
-const links = [
-    [site(Zone.Farm, FARM_GATE), site(Zone.Willowbank, TRAIL_GATE), [0, 1], [0, -1]],
-    [site(Zone.Willowbank, WILLOW_EXIT), site(Zone.LanternReach, REACH_ENTRY), [0, 1], [0, -1]],
-    [site(Zone.LanternReach, REACH_EXIT), site(Zone.Mistwood, MISTWOOD_ENTRY), [0, 1], [0, -1]],
+type Warp = readonly [from: ValleyPosition, to: ValleyPosition, forward: Tile, reverse: Tile, gate: keyof ValleyAccess];
+
+/**
+ * Story routes between tiles that are not neighbors. Every other crossing is a seam: stepping off a
+ * district edge enters whichever district owns the next world tile.
+ */
+const warps: readonly Warp[] = [
     [site(Zone.Farm, CROSSING), site(Zone.Willowbank, TRAIL_CROSSING), [1, 0], [1, 0], "reed"],
     [site(Zone.Farm, ridgeFarm), site(Zone.Mistwood, ridgeMistwood), [1, 0], [1, 0], "ridge"],
     [site(Zone.LanternReach, ferryCrossings.creek.from), site(Zone.Mistwood, ferryCrossings.creek.to), [0, 1], [-1, 0], "ferryCreek"],
     [site(Zone.Willowbank, ferryCrossings.ridge.from), site(Zone.Mistwood, ferryCrossings.ridge.to), [-1, 0], [1, 0], "ferryRidge"],
-    [site(Zone.Farm, [FARM_SIZE - 1, 2]), site(Zone.OrchardUplands, orchardUplands.arrival), [1, 0], [-1, 0]],
-    [site(Zone.Farm, [0, 4]), site(Zone.CloverHollow, cloverHollow.arrival), [-1, 0], [1, 0]],
-    [site(Zone.Farm, [10, 0]), site(Zone.HighlandPines, highlandPines.arrival), [0, -1], [0, 1]],
-    // Outer loops & far-border expeditions:
-    [site(Zone.OrchardUplands, [14, 0]), site(Zone.SuncrestRidge, suncrestRidge.arrival), [0, -1], [0, 1]],
-    [site(Zone.OrchardUplands, [orchardUplands.size - 1, 12]), site(Zone.WhisperingFen, whisperingFen.arrival), [1, 0], [-1, 0]],
-    [site(Zone.HighlandPines, [highlandPines.size - 1, 10]), site(Zone.SuncrestRidge, [0, 20]), [1, 0], [-1, 0]],
-    [site(Zone.CloverHollow, [14, cloverHollow.size - 1]), site(Zone.BriarwoodVale, briarwoodVale.arrival), [0, 1], [0, -1]],
-    [site(Zone.BriarwoodVale, [briarwoodVale.size - 1, 19]), site(Zone.Willowbank, [0, 11]), [1, 0], [-1, 0]],
-    [site(Zone.HighlandPines, [10, 0]), site(Zone.FrostpeakPass, frostpeakPass.arrival), [0, -1], [0, 1]],
-] as const;
-
-export function connectedDistricts(zone: number): number[] {
-    const set = new Set<number>([zone]);
-    for (const [a, b] of links) {
-        if (a.zone === zone) set.add(b.zone);
-        else if (b.zone === zone) set.add(a.zone);
-    }
-    return [...set];
-}
-
-export function sameTile(a: ValleyPosition, b: ValleyPosition) {
-    return a.zone === b.zone && a.x === b.x && a.z === b.z;
-}
-
-/** Which unlocked crossings a player's current position is approaching, nearest first. */
-export function nearbyCrossingDistricts(from: ValleyPosition, access: ValleyAccess, reach: number) {
-    const nearby: { district: number; distance: number }[] = [];
-    for (const [a, b, , , gate] of links) {
-        if (gate && !access[gate]) continue;
-        const local = a.zone === from.zone ? a : b.zone === from.zone ? b : undefined;
-        if (!local) continue;
-        const distance = Math.abs(from.x - local.x) + Math.abs(from.z - local.z);
-        if (distance <= reach) nearby.push({ district: local === a ? b.zone : a.zone, distance });
-    }
-    return nearby.sort((a, b) => a.distance - b.distance).map(({ district }) => district);
-}
-
-const farmProps: readonly Tile[] = [IONA, OFFERING_STONE, SLUICE];
-
-function walkable({ zone, x, z }: ValleyPosition, access: ValleyAccess) {
-    if (zone === Zone.Farm) {
-        if (access.reed && x === CROSSING[0] && z === CROSSING[1]) return true;
-        if (farmProps.some(([tx, tz]) => x === tx && z === tz)) return false;
-    }
-    return regions[zone]?.isWalkable(x, z) ?? false;
-}
-
-export function valleyStep(from: ValleyPosition, dx: number, dz: number, access: ValleyAccess): ValleyPosition | undefined {
-    for (const [a, b, forward, reverse, gate] of links) {
-        if (gate && !access[gate]) continue;
-        if (sameTile(from, a) && dx === forward[0] && dz === forward[1]) return b;
-        if (sameTile(from, b) && dx === reverse[0] && dz === reverse[1]) return a;
-    }
-    const next = { zone: from.zone, x: from.x + dx, z: from.z + dz };
-    return walkable(next, access) ? next : undefined;
-}
+];
 
 export function worldTile(zone: number, x: number, z: number): Tile {
     const [ox, oz] = districts[zone]?.origin ?? [0, 0];
@@ -104,6 +48,97 @@ export function districtTile(x: number, z: number): ValleyPosition | undefined {
     if (zone < 0) return;
     const [ox, oz] = districts[zone]!.origin;
     return { zone, x: x - ox, z: z - oz };
+}
+
+/** The tile one step away, in this district or across a seam; undefined beyond the edge of the world. */
+export function neighborTile({ zone, x, z }: ValleyPosition, dx: number, dz: number): ValleyPosition | undefined {
+    const nx = x + dx, nz = z + dz;
+    if (districts[zone]?.terrain.inside(nx, nz)) return { zone, x: nx, z: nz };
+    return districtTile(...worldTile(zone, nx, nz));
+}
+
+const terrainAt = ({ zone, x, z }: ValleyPosition) => districts[zone]?.tile(x, z);
+
+/** Districts joined by at least one walkable seam tile, found once from the terrain. */
+const seamNeighbors: readonly (readonly number[])[] = districts.map((region, zone) => {
+    const found = new Set<number>();
+    for (let i = 0; i < region.size; i++) {
+        for (const [x, z, dx, dz] of [[i, 0, 0, -1], [i, region.size - 1, 0, 1], [0, i, -1, 0], [region.size - 1, i, 1, 0]] as const) {
+            const from = { zone, x, z };
+            const to = neighborTile(from, dx, dz);
+            if (!to || to.zone === zone || found.has(to.zone)) continue;
+            if (!region.isWalkable(x, z) || !districts[to.zone]!.isWalkable(to.x, to.z)) continue;
+            if (canClimb(terrainAt(from)!, terrainAt(to)!)) found.add(to.zone);
+        }
+    }
+    return [...found];
+});
+
+/** Districts reachable in one step from this one, through a seam or a story route, including itself. */
+export function connectedDistricts(zone: number): number[] {
+    const set = new Set<number>([zone, ...seamNeighbors[zone] ?? []]);
+    for (const [a, b] of warps) {
+        if (a.zone === zone) set.add(b.zone);
+        else if (b.zone === zone) set.add(a.zone);
+    }
+    return [...set];
+}
+
+/** Districts whose ground lies within `reach` world tiles of the rectangle, for drawing and warming terrain. */
+function districtsAround(x0: number, z0: number, x1: number, z1: number, reach: number) {
+    return districts.flatMap(({ origin: [ox, oz], size }, zone) => {
+        const gapX = Math.max(ox - x1, x0 - (ox + size), 0);
+        const gapZ = Math.max(oz - z1, z0 - (oz + size), 0);
+        return gapX <= reach && gapZ <= reach ? [{ zone, distance: Math.max(gapX, gapZ) }] : [];
+    });
+}
+
+/** This district and every district close enough to share the camera with it. */
+export function surroundingDistricts(zone: number, reach = 6): number[] {
+    const { origin: [ox, oz], size } = districts[zone]!;
+    return districtsAround(ox, oz, ox + size, oz + size, reach).map((near) => near.zone);
+}
+
+/** Other districts a player is approaching on foot or by an unlocked story route, nearest first. */
+export function nearbyCrossingDistricts(from: ValleyPosition, access: ValleyAccess, reach: number) {
+    const [wx, wz] = worldTile(from.zone, from.x, from.z);
+    const nearby = districtsAround(wx, wz, wx + 1, wz + 1, reach).filter(({ zone }) => zone !== from.zone);
+    for (const [a, b, , , gate] of warps) {
+        if (!access[gate]) continue;
+        const local = a.zone === from.zone ? a : b.zone === from.zone ? b : undefined;
+        if (!local) continue;
+        const distance = Math.abs(from.x - local.x) + Math.abs(from.z - local.z);
+        if (distance <= reach) nearby.push({ zone: local === a ? b.zone : a.zone, distance });
+    }
+    const order = nearby.sort((a, b) => a.distance - b.distance).map(({ zone }) => zone);
+    return [...new Set(order)];
+}
+
+export function sameTile(a: ValleyPosition, b: ValleyPosition) {
+    return a.zone === b.zone && a.x === b.x && a.z === b.z;
+}
+
+const farmProps: readonly Tile[] = [IONA, OFFERING_STONE, SLUICE];
+
+function walkable({ zone, x, z }: ValleyPosition, access: ValleyAccess) {
+    if (zone === Zone.Farm) {
+        if (access.reed && x === CROSSING[0] && z === CROSSING[1]) return true;
+        if (farmProps.some(([tx, tz]) => x === tx && z === tz)) return false;
+    }
+    return districts[zone]?.isWalkable(x, z) ?? false;
+}
+
+/** One grid step: a story route, or a neighbor that is walkable and within climbing reach. */
+export function valleyStep(from: ValleyPosition, dx: number, dz: number, access: ValleyAccess): ValleyPosition | undefined {
+    for (const [a, b, forward, reverse, gate] of warps) {
+        if (!access[gate]) continue;
+        if (sameTile(from, a) && dx === forward[0] && dz === forward[1]) return b;
+        if (sameTile(from, b) && dx === reverse[0] && dz === reverse[1]) return a;
+    }
+    const next = neighborTile(from, dx, dz);
+    if (!next || !walkable(next, access)) return;
+    const here = terrainAt(from), there = terrainAt(next)!;
+    return !here || canClimb(here, there) ? next : undefined;
 }
 
 export function routeTo(from: ValleyPosition, to: ValleyPosition, access: ValleyAccess): Tile[] | undefined {

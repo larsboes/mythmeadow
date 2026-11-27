@@ -1,7 +1,7 @@
 import { type Tile, Zone } from "../../../domain/map";
 import { distance, type StoryState } from "../../../domain/story";
 import type { ValleyTime, ValleyWeather } from "../../../domain/valley-events";
-import { connectedDistricts, nearbyCrossingDistricts, valleyAccess, type ValleyPosition, worldTile } from "../../../domain/valley-map";
+import { nearbyCrossingDistricts, surroundingDistricts, valleyAccess, type ValleyPosition, worldTile } from "../../../domain/valley-map";
 import type { PlayerPosition } from "../../../server/room/farm";
 import { creatureSprites } from "../creature-view";
 import { warmAvatarFacings } from "../avatar/avatar-sprites";
@@ -89,7 +89,7 @@ export function mountFarmScene(
         }
     }).observe(canvas);
     function visibleDistricts() {
-        return connectedDistricts(state.zone);
+        return surroundingDistricts(state.zone);
     }
 
     function finishDistrictPaint() {
@@ -300,8 +300,7 @@ export function mountFarmScene(
         }
         if (local && nextStory && !nextRetro) {
             const approaching = nearbyCrossingDistricts(local, valleyAccess(nextStory, nextMarket, nextFerry), 7);
-            const nextDistricts = approaching.flatMap((district) => [district, district + 1, district - 1]);
-            storybook.warmNext(nextDistricts.filter((district) => district !== nextZone));
+            storybook.warmNext(approaching);
         } else storybook.warmNext([]);
     };
     return {
