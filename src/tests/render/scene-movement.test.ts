@@ -39,3 +39,25 @@ test("a confirmed preview retains the exact visual origin, start, and step durat
     expect(state.movePreview).toBeUndefined();
     expect(state.avatars.get(player.slot)).toMatchObject({ fromX: to.x, fromZ: 7, durationMs: undefined });
 });
+
+test("scroll zoom clamps cleanly and preserves exact tile hit-testing", () => {
+    const bounds = { left: 0, top: 0, width: WIDTH, height: HEIGHT };
+    const camera = createSceneCamera({ getBoundingClientRect: () => bounds } as HTMLCanvasElement);
+    const initial = camera.follow([3, 4], false).zoom;
+    expect(initial).toBeGreaterThan(1.2);
+    expect(camera.adjustZoom(-300)).toBe(true);
+    const zoomedIn = camera.follow([3, 4], false);
+    expect(zoomedIn.zoom).toBeGreaterThan(initial);
+    const [cx, cy] = projectWorld(CROP_TILE[0] + .5, CROP_TILE[1] + .5);
+    const cropEvent = {
+        clientX: WIDTH / 2 + (cx - zoomedIn.x) * zoomedIn.zoom,
+        clientY: HEIGHT / 2 + (cy - zoomedIn.y) * zoomedIn.zoom,
+    } as MouseEvent;
+    expect(camera.tileAt(cropEvent)).toEqual({ x: CROP_TILE[0], z: CROP_TILE[1], zone: Zone.Farm });
+    for (let i = 0; i < 10; i++) camera.adjustZoom(-1000);
+    expect(camera.follow([3, 4], false).zoom).toBeLessThanOrEqual(2.25);
+    expect(camera.adjustZoom(-1000)).toBe(false);
+    for (let i = 0; i < 10; i++) camera.adjustZoom(1000);
+    expect(camera.follow([3, 4], false).zoom).toBeGreaterThanOrEqual(0.95);
+    expect(camera.adjustZoom(1000)).toBe(false);
+});

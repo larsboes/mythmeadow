@@ -114,8 +114,10 @@ button:disabled { cursor: default; opacity: .55; }
 .style-collections { display: flex; flex-wrap: wrap; gap: .45rem; }
 .style-collections button { background: #634f3d; color: #f6e8ca; }
 .style-collections button[aria-pressed="true"] { background: #ebc37d; color: #25382c; }
-#cloud-save, #valley-map, #valley-hub, #bond-visit { width: min(550px, calc(100% - 24px)); background: #22372d; color: #f0e6c5;
+#cloud-save, #valley-hub, #bond-visit { width: min(550px, calc(100% - 24px)); background: #22372d; color: #f0e6c5;
     border: 1px solid #9bb091; border-radius: 12px; padding: 20px; }
+#valley-map { width: min(760px, calc(100% - 24px)); background: #22372d; color: #f0e6c5;
+    border: 1px solid #9bb091; border-radius: 12px; padding: 18px; }
 #cloud-save::backdrop, #valley-map::backdrop, #valley-hub::backdrop, #bond-visit::backdrop { background: #10211caa; }
 #cloud-save input { display: block; width: 100%; font: inherit; padding: .55rem; margin: .4rem 0 .8rem; }
 #cloud-save .actions { margin-top: .7rem; }
@@ -123,10 +125,45 @@ button:disabled { cursor: default; opacity: .55; }
 #bond-visit p:empty, #hub-secret:empty { display: none; }
 #bond-visit footer { margin-top: .8rem; }
 .dialog-note { color: #c6d2b2; font-size: .9rem; }
-#map-districts { display: grid; gap: .65rem; padding-left: 1.6rem; }
-#map-districts li { padding: .5rem; background: #2f483b; border-radius: 6px; }
-#map-districts span { display: block; margin-top: .2rem; }
-#map-districts button { margin: .3rem .3rem 0 0; }
+#map-districts { display: grid; gap: .75rem; padding: 0; margin: .6rem 0 .8rem; list-style: none; }
+.valley-map-board { position: relative; width: 100%; aspect-ratio: 96 / 146; max-height: 54vh;
+    background: radial-gradient(circle at 35% 32%, #2c4b3c, #1a3026);
+    border: 1px solid #6c8872; border-radius: 10px; overflow: hidden; }
+.valley-map-links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.valley-map-links line { stroke: #d8c69488; stroke-width: 1.4; stroke-dasharray: 2.2 1.8; }
+.map-region-node { position: absolute; left: calc(var(--mx) + 3px); top: calc(var(--my) + 3px);
+    width: calc(var(--mw) - 6px); height: calc(var(--mh) - 6px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    padding: 3px; border-radius: 8px; border: 1px solid #9cb49880;
+    color: #f9f0d4; font-size: 11px; line-height: 1.15; text-align: center; cursor: pointer; }
+.map-region-node[aria-pressed="true"] { outline: 2px solid #ffe494; outline-offset: 1px; z-index: 2; }
+.map-region-node[data-current="true"] { border-color: #ffe292; box-shadow: 0 0 0 1px #ffe29266; }
+.map-node-name { font-weight: 700; text-shadow: 0 1px 2px #14221b; }
+.map-node-meta { font-size: 10px; color: #ffe59e; font-weight: 700; }
+.biome-farm { background: #4a6f4d; }
+.biome-willow { background: #5a7852; }
+.biome-reach { background: #4c6c5d; }
+.biome-mist { background: #3e5b54; }
+.biome-orchard { background: #6f7045; }
+.biome-clover { background: #4d7553; }
+.biome-pine { background: #3d5d51; }
+.biome-ridge { background: #6b6e49; }
+.biome-fen { background: #3c655c; }
+.biome-briar { background: #4f6948; }
+.biome-frost { background: #4c656c; }
+.valley-map-detail { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 12px; background: #2b4539; border: 1px solid #6c8872; border-radius: 8px; }
+.valley-map-detail-head strong { display: block; font-family: Georgia, serif; color: #fff4d2; }
+.valley-map-detail-head span { font-size: .85rem; color: #cad6b8; }
+.valley-map-detail-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.region-banner { position: absolute; left: 50%; top: 14px; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 8px 22px; border-radius: 999px; pointer-events: none; z-index: 6;
+    background: #1d3228dc; border: 1px solid #d9c28a88; color: #fff3cf;
+    box-shadow: 0 6px 20px #10201855; transition: opacity .4s ease, transform .4s ease; }
+.region-banner small { font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: #d5c598; }
+.region-banner strong { font-family: Georgia, serif; font-size: 1.05rem; letter-spacing: .02em; }
+.region-banner.is-fading { opacity: 0; transform: translate(-50%, -6px); }
 .hub-stack { display: grid; gap: 8px; margin: 12px 0; }
 .hub-secret { color: #f5dfb0; font-style: italic; min-height: 1.4em; }
 .list-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px; }

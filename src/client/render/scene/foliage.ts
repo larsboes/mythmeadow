@@ -36,6 +36,7 @@ function paintBranch(context: CanvasRenderingContext2D, x: number, y: number, si
         p(.26, -.74), p(.36, -.74), p(.11, -.4), p(.10, -.15), p(.18, .03), p(.02, .002)], "#554336");
     shape(context, [p(-.102, .005), p(-.041, -.2), p(-.014, -.55), p(.05, -.62), p(.028, -.17), p(.063, .004)], "#8f7252");
     shape(context, [p(.094, -.13), p(.22, .043), p(.085, .019)], "#6a543f");
+    shape(context, [p(-.02, -.08), p(-.005, -.38), p(.02, -.40), p(.01, -.08)], "#42332866");
 }
 
 function paintLobe(context: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number,
@@ -51,18 +52,21 @@ function paintLobe(context: CanvasRenderingContext2D, x: number, y: number, rx: 
     light.addColorStop(1, colors[0]);
     context.save();
     shape(context, outline, light);
+    context.strokeStyle = colors[0] + "8c";
+    context.lineWidth = 1.2;
+    context.stroke();
     context.clip();
-    for (let i = 0; i < (flowering ? 24 : 30); i++) {
+    for (let i = 0; i < (flowering ? 26 : 32); i++) {
         const dx = (random() - .5) * 1.9;
         const dy = (random() - .5) * 1.9;
         const px = x + dx * rx;
         const py = y + dy * ry;
-        const size = .7 + random() * Math.min(5.5, rx * .30);
+        const size = .75 + random() * Math.min(5.5, rx * .30);
         const highlight = dx * .5 + dy;
-        const fill = flowering && i % 5 === 0 && highlight < .35 ? colors[4] :
-            highlight < -.58 ? colors[3] : highlight < .1 ? colors[2] : colors[0];
+        const fill = (flowering && i % 5 === 0 && highlight < .35) || (final && i % 4 === 0 && highlight < -.45)
+            ? colors[4] : highlight < -.58 ? colors[3] : highlight < .1 ? colors[2] : colors[0];
         shape(context, [[px - size, py + size * .33], [px, py - size * .7],
-            [px + size * .8, py - size * .34], [px + size * .31, py + size * .53]], fill + "a6");
+            [px + size * .8, py - size * .34], [px + size * .31, py + size * .53]], fill + "ad");
     }
     context.restore();
 }

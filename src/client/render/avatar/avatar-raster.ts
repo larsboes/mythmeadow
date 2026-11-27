@@ -30,7 +30,7 @@ export function avatarFaces(parts: Mesh[]): AvatarFace[] {
 
 export function paintFaces(
     ctx: RasterContext, faces: AvatarFace[], view: View, art?: AvatarProjection,
-    options?: { outline?: boolean },
+    options?: { outline?: boolean; supersample?: number },
 ) {
     const w = ctx.canvas.width, h = ctx.canvas.height;
     const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw);

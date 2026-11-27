@@ -42,7 +42,8 @@ export function appendAvatarHairAndHats(
         const fitted = profile.map(([y, xRadius, zRadius, z = 0, x = 0]): Ring => {
             const collar = (1 - smooth(scalp - .47, scalp - .23, y)) * shoulderRoom;
             const side = x < 0 ? -1 : 1;
-            return [crownY(y), xRadius, zRadius, z < -.06 ? z - collar : z,
+            const crownTuck = tucked && y > scalp ? (hat === 3 ? .92 : .80) : 1;
+            return [crownY(y), xRadius * crownTuck, zRadius * crownTuck, z < -.06 ? z - collar : z,
                 Math.abs(x) > .085 ? x + side * collar : x];
         });
         const mesh = rings(hair, fitted, segments);
@@ -151,15 +152,16 @@ export function appendAvatarHairAndHats(
             hairLock([[scalp - .09, .15, .133, -.025], [scalp + .015, .16, .143],
                 [scalp + .06, .122, .11], [scalp + .084, .035, .040]]);
             if (hairstyle === 9) {
+                const puffTuck = tucked ? .82 : 1;
                 for (let i = 0; i < 13; i++) {
                     const angle = i / 13 * Math.PI * 2, wave = Math.sin(i * 2.68);
                     const edge = Math.abs(Math.sin(angle));
                     soft(i % 3 === 0 ? tint(hair, 1.18) : hair,
-                        [Math.sin(angle) * (.126 + wave * .006), crownY(scalp + .063 - edge * .025 + wave * .008), Math.cos(angle) * .112],
-                        [.048 - wave * .005, tucked ? .025 : .048 + wave * .008, .046]);
+                        [Math.sin(angle) * (.126 + wave * .006) * puffTuck, crownY(scalp + .063 - edge * .025 + wave * .008), Math.cos(angle) * .112 * puffTuck],
+                        [.048 - wave * .005, tucked ? .025 : .048 + wave * .008, .046 * puffTuck]);
                 }
                 for (const [x, z, y] of [[-.065, .035, .095], [.008, -.009, .107], [.060, .016, .092]] as const) {
-                    soft(tint(hair, 1.08), [x, crownY(scalp + y), z], [.055, tucked ? .024 : .044, .054]);
+                    soft(tint(hair, 1.08), [x * puffTuck, crownY(scalp + y), z * puffTuck], [.055 * puffTuck, tucked ? .024 : .044, .054 * puffTuck]);
                 }
             } else if (hairstyle === 10) {
                 soft(hair, [0, scalp - .055, -.185], [.096, .085, .085]);

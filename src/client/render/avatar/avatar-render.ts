@@ -67,15 +67,25 @@ function mountGraphics(canvas: HTMLCanvasElement) {
         uniform mat3 dyes;
         out vec4 pixel;
         vec3 painting(vec2 at) {
-            return texture(projection, (at + .5) / vec2(1536., 1024.)).rgb;
+            vec2 texSize = vec2(1536., 1024.);
+            vec2 uv = (at + .5) / texSize;
+            vec2 step = 1. / texSize;
+            vec3 center = texture(projection, uv).rgb;
+            vec3 blur = (
+                texture(projection, uv + vec2(step.x, 0.)).rgb +
+                texture(projection, uv - vec2(step.x, 0.)).rgb +
+                texture(projection, uv + vec2(0., step.y)).rgb +
+                texture(projection, uv - vec2(0., step.y)).rgb
+            ) * .25;
+            return clamp(center + (center - blur) * .32, 0., 1.);
         }
         vec3 shadeStorybook(vec3 base, vec3 n) {
             vec3 light = normalize(vec3(-.38, .72, .58));
-            float wrap = .89 + .14 * (dot(n, light) * .5 + .5);
+            float wrap = .84 + .21 * (dot(n, light) * .5 + .5);
             float fresnel = pow(1. - max(0., n.z), 2.5) * smoothstep(-.2, .75, n.y + .3);
             float bounce = max(0., -n.y) * .055;
             vec3 lit = clamp(base * wrap + vec3(1., .91, .72) * fresnel * .18 + vec3(.70, .83, .86) * bounce, 0., 1.);
-            float contour = smoothstep(.16, .02, max(0., n.z)) * .20;
+            float contour = smoothstep(.20, .02, max(0., n.z)) * .24;
             return mix(lit, vec3(.14, .105, .09), contour);
         }
         void main() {

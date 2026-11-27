@@ -88,19 +88,24 @@ export function paintDistrictActors(state: SceneState, now: number, drawables: D
     });
     for (const [index, creature] of species.entries()) {
         if (creature.zone !== zone) continue;
-        const [cx, cy] = tileCenter(state, creature.tile);
-        const bob = state.motion.matches ? 0 : Math.sin(now / 490 + index) * 2.5;
+        const t = now / 1700 + index * 1.9;
+        const wanderX = state.motion.matches ? 0 : Math.sin(t) * .22;
+        const wanderZ = state.motion.matches ? 0 : Math.sin(t * 2) * .14;
+        const tile: Tile = [creature.tile[0] + wanderX, creature.tile[1] + wanderZ];
+        const [cx, cy] = tileCenter(state, tile);
+        const step = state.motion.matches ? 0 : Math.abs(Math.sin(t * 3.5)) * 2.2;
+        const bob = (state.motion.matches ? 0 : Math.sin(now / 490 + index) * 1.6) + step;
         const form = wildSprite(index);
         drawables.push({
-            depth: creature.tile[0] + creature.tile[1] + 1, tile: creature.tile,
+            depth: tile[0] + tile[1] + 1, tile,
             paint: () => {
                 const { context } = state;
-                ellipse(context, cx, cy + 3, 18, 7, "#405d485e");
+                ellipse(context, cx, cy + 2, 13, 5, "#405d485e");
                 drawCreature(context, state.sprites, form, cx, cy, bob);
             },
             atlasPaint: (atlas) => {
                 const shadow = wildShadowSprite();
-                atlas.add(shadow, [cx - 19, cy - 5, shadow.width, 0, 0, shadow.height]);
+                atlas.add(shadow, [cx - 19, cy - 6, shadow.width, 0, 0, shadow.height]);
                 drawCreature(state.context, state.sprites, form, cx, cy, bob,
                     (sprite, left, top, size) => atlas.add(sprite, [left, top, size, 0, 0, size]));
             },

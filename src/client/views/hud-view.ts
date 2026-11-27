@@ -7,7 +7,7 @@ import {
 import { Result, species, wildNear } from "../../domain/progression";
 import { Stage } from "../../domain/story";
 import { Market } from "../../domain/valley-events";
-import { nearMarket, valleyShopNear, type ValleyPosition } from "../../domain/valley-map";
+import { districts, nearMarket, valleyShopNear, type ValleyPosition } from "../../domain/valley-map";
 import type { FarmClient, FarmSnapshot } from "../../server/room/schema";
 import { playChime } from "../audio";
 import { el, setSelectOptions, setText } from "../ui/dom";
@@ -55,6 +55,7 @@ export function mountHudView(options: {
     const donateMarket = root.querySelector<HTMLButtonElement>("#donate-market")!;
     const visitShop = root.querySelector<HTMLButtonElement>("#visit-style-shop")!;
     const placeName = root.querySelector<HTMLElement>("#place-name")!;
+    const regionBanner = root.querySelector<HTMLElement>("#region-banner")!;
     const explore = root.querySelector<HTMLButtonElement>("#explore")!;
     const cropCount = root.querySelector<HTMLElement>(".inventory")!;
     const seedSelect = root.querySelector<HTMLSelectElement>("#seed-select")!;
@@ -102,6 +103,8 @@ export function mountHudView(options: {
     let lastDiscovered: number | undefined;
     let lastMarket: number | undefined;
     let lastRouteZone: number | undefined;
+    let lastBannerZone = -1;
+    let bannerTimer = 0;
     let keepsakeKey = "";
     let lastTrainingResult: number | undefined;
     let soldCrops = 0;
@@ -171,8 +174,22 @@ export function mountHudView(options: {
             const onTrail = snapshot.zone !== Zone.Farm;
             const inReach = snapshot.zone === Zone.LanternReach;
             const inMistwood = snapshot.zone === Zone.Mistwood;
-            const area = inMistwood ? "Mistwood Market" : inReach ? "Lantern Reach" : onTrail ? "Willowbank" : "Home Farm";
+            const area = districts[snapshot.zone]?.name ?? "Home Farm";
             const own = snapshot.players.find((player) => player.slot === snapshot.ownSlot);
+            if (snapshot.zone !== lastBannerZone) {
+                lastBannerZone = snapshot.zone;
+                regionBanner.replaceChildren(
+                    el("small", { text: snapshot.zone === Zone.Farm ? "Homestead" : "Entering Region" }),
+                    el("strong", { text: area }),
+                );
+                regionBanner.hidden = false;
+                regionBanner.classList.remove("is-fading");
+                clearTimeout(bannerTimer);
+                bannerTimer = window.setTimeout(() => {
+                    regionBanner.classList.add("is-fading");
+                    bannerTimer = window.setTimeout(() => { regionBanner.hidden = true; }, 450);
+                }, 2400);
+            }
 
             setText(timeWeather, snapshot.atmosphere.label);
             marketStatus.hidden = snapshot.zone !== Zone.Willowbank;
@@ -282,8 +299,12 @@ export function mountHudView(options: {
                 gardenAction.textContent = "Stand by soil bed";
             }
 
-            forageAction.hidden = snapshot.nearForage < 0;
+            const natureLabel = snapshot.nearNature === "tree" ? "Trim branches & gather wood"
+                : snapshot.nearNature === "wood" ? "Chop fallen wood"
+                : snapshot.nearNature === "seeds" ? "Collect wild seeds" : undefined;
+            forageAction.hidden = snapshot.nearForage < 0 && !natureLabel;
             if (snapshot.nearForage >= 0) setText(forageAction, `Forage ${FORAGE_SPOTS[snapshot.nearForage]!.name}`);
+            else if (natureLabel) setText(forageAction, natureLabel);
             fishAction.hidden = !snapshot.nearWater;
             sellCrop.disabled = snapshot.crops <= 0;
             feedCompanion.hidden = !snapshot.training.owned || snapshot.crops <= 0;

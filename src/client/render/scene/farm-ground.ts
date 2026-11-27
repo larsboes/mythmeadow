@@ -49,7 +49,7 @@ function pathNetwork(context: CanvasRenderingContext2D) {
     context.bezierCurveTo(7.68, 2.38, 8.18, 2.52, 8.55, 2.51);
     context.moveTo(3.43, 4.5);
     context.bezierCurveTo(3.1, 5.2, 3.5, 6.03, 3.51, 7.66);
-    context.bezierCurveTo(3.42, 10.52, 3.53, 15.3, 3.5, 19.25);
+    context.bezierCurveTo(3.42, 10.52, 3.53, FARM_SIZE - 3.7, 3.5, FARM_SIZE + .25);
     context.moveTo(2.81, 3.02);
     context.bezierCurveTo(2.65, 3.56, 2.52, 4.05, 2.92, 4.43);
     context.moveTo(8.45, 2.51);
@@ -71,7 +71,7 @@ export function paintFarmTracks(state: SceneState, context: CanvasRenderingConte
         const alongTrack = i < 110;
         const t = random(), offset = (random() - .5) * .38;
         const px = alongTrack ? 3.48 + offset : .2 + t * 6.6;
-        const pz = alongTrack ? 4.83 + t * 14.05 : 4.52 + offset;
+        const pz = alongTrack ? 4.83 + t * (FARM_SIZE - 4.95) : 4.52 + offset;
         context.beginPath();
         context.ellipse(px, pz, .015 + random() * .038, .014 + random() * .036, t * 5, 0, Math.PI * 2);
         context.fillStyle = i % 3 ? "#8d78574e" : "#edda9e76";

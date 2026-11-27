@@ -3,6 +3,7 @@ import { IONA, Stage } from "../../../domain/story";
 import { districts } from "../../../domain/valley-map";
 import { paintDistrictActors } from "./actors";
 import { paintAvatar } from "./avatar-actor";
+import { paintValleyBackdrop } from "./backdrop";
 import type { StorybookView } from "./camera";
 import { createForegroundStaging } from "./foreground";
 import { createGpuTerrain, type TerrainMode } from "./gpu-terrain";
@@ -92,10 +93,7 @@ export function createStorybookRenderer(
             }
         }
         if (gpu) context.clearRect(0, 0, WIDTH, HEIGHT);
-        else {
-            context.fillStyle = "#9cb498";
-            context.fillRect(0, 0, WIDTH, HEIGHT);
-        }
+        else paintValleyBackdrop(context, state.timeMode, camX, camY);
         context.save();
         context.translate(WIDTH / 2, HEIGHT / 2);
         context.scale(zoom, zoom);
@@ -123,8 +121,8 @@ export function createStorybookRenderer(
                 });
             };
             paintDistrictLighting(state, now, emitMark);
-            paintDistrictSigns(state, emitMark);
             const localActors: DistrictDraw[] = [];
+            if (district === state.zone) paintDistrictSigns(state, emitMark, localActors);
             paintDistrictActors(state, now, localActors);
             for (const actor of localActors) {
                 const anchor = tileCenter(state, actor.tile, actor.elevation);

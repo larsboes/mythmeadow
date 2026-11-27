@@ -2,6 +2,7 @@ import { component, text, u32 } from "@dylanebert/shallot/ecs";
 import { wardrobeFields, type Wardrobe, type WardrobeField } from "../../domain/characters";
 import { IONA_LINE_BYTES } from "../../domain/iona";
 import { SPAWN_TILES } from "../../domain/map";
+import type { NatureKind } from "../../domain/map";
 import type { Training } from "../../domain/progression";
 import type { StoryState } from "../../domain/story";
 import type { valleyAtmosphere } from "../../domain/valley-events";
@@ -82,6 +83,7 @@ export type FarmSnapshot = {
     canReachCrop: boolean;
     nearPlot: number;
     nearForage: number;
+    nearNature?: NatureKind;
     nearWater: boolean;
     players: PlayerPosition[];
     story: StoryState;

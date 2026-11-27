@@ -96,6 +96,12 @@ export function scatterFarmEdges(seed = farmSeed): FarmDetail[] {
                     start[1] + tangent[1] * along + tangent[0] * .12] });
         }
     }
+    // Frame the bend from the cottage toward the sluice while keeping the gate sightline open.
+    details.push(
+        { kind: "reed", position: [7.82, 4.18], size: 17, variant: true },
+        { kind: "grass", position: [5.88, 3.86], size: 11, variant: true },
+        { kind: "grass", position: [5.84, 3.22], size: 9, variant: false },
+    );
     return details;
 }
 

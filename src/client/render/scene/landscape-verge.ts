@@ -106,14 +106,23 @@ export function paintLandscapeFringe(ctx: CanvasRenderingContext2D, state: Scene
 
 /** Draw the verge into the same meadow before tracks and water are painted over it. */
 export function paintMeadowSeams(ctx: CanvasRenderingContext2D, state: SceneState, grass: string) {
+    const random = farmArtRandom(9137 + state.zone * 97);
     for (const run of districtEdges(state.zone)) {
         ctx.save();
         edgeTransform(ctx, state, run);
-        const blend = ctx.createLinearGradient(0, 0, 0, run.shared ? -1.8 : -.9);
-        blend.addColorStop(0, run.shared ? "#879b70" : grass);
-        blend.addColorStop(1, run.shared ? "#879b7000" : grass + "00");
+        const reach = run.shared ? -2.8 : -1.1;
+        const blend = ctx.createLinearGradient(0, 0, 0, reach);
+        blend.addColorStop(0, run.shared ? "#7d9968e0" : grass);
+        blend.addColorStop(.55, run.shared ? "#7d996866" : grass + "66");
+        blend.addColorStop(1, run.shared ? "#7d996800" : grass + "00");
         ctx.fillStyle = blend;
-        ctx.fillRect(0, run.shared ? -1.8 : -.9, run.length, run.shared ? 1.8 : .9);
+        ctx.fillRect(0, reach, run.length, -reach);
         ctx.restore();
+        if (run.shared) {
+            for (let i = .4; i < run.length - .4; i += .65 + random() * .75) {
+                const [px, py] = projectTile(state, ...pointOnEdge(run, i, -.12 - random() * .55));
+                ellipse(ctx, px, py, 6 + random() * 5, 2.5 + random() * 1.6, "#7d996858", (random() - .5) * .6);
+            }
+        }
     }
 }

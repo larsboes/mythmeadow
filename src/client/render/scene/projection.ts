@@ -28,8 +28,8 @@ export type TownFlags = { bistro: number; atelier: number; greenhouse: number; p
 
 export const WIDTH = 1040;
 export const HEIGHT = 660;
-export const TERRAIN_PAD = 144;
-export const TERRAIN_HEIGHT = 795;
+export const TERRAIN_PAD = 240;
+export const TERRAIN_HEIGHT = 860;
 export const TOOL_ANIMATION_MS = 520;
 export const LIGHT_TRANSITION_MS = 1400;
 export const RETRO_TILE = 32;

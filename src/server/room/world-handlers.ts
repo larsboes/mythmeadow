@@ -3,7 +3,7 @@ import { HOME_WARDROBE, shopFields, wardrobeFields } from "../../domain/characte
 import { advanceFerry, Ferry, ferryOptions } from "../../domain/ferry-quest";
 import {
     forageNear, gardenPlotNear, isNearCrop, isNearWater,
-    landmarkNear, regionLandmarks, RIVER_DYE_TERRACES, styleShops,
+    landmarkNear, natureNear, regionLandmarks, RIVER_DYE_TERRACES, styleShops,
     TOWN_BUILDINGS, Zone,
 } from "../../domain/map";
 import { xpFields } from "../../domain/progression";
@@ -181,6 +181,15 @@ export function applyValleyAction(world: World, seat: number, plot: number, tick
             world.storage(ForageState).collected.set(plot, collected | (1 << found));
             world.storage(Inventory).foraged.set(seat, inventory.foraged + 1);
             grantPath(world, seat, "explorer", 2, 10);
+            return;
+        }
+        const nature = natureNear(zone, x, z);
+        if (nature === "seeds") {
+            world.storage(Inventory).crops.set(seat, inventory.crops + 1);
+            grantPath(world, seat, "steward", 2, 6);
+        } else if (nature) {
+            world.storage(Inventory).foraged.set(seat, inventory.foraged + 1);
+            grantPath(world, seat, "explorer", 2, 8);
         }
         return;
     }

@@ -1,4 +1,4 @@
-import { BUSHES, CROP_TILE, TOWN_BUILDINGS, TREES, Zone } from "../../../domain/map";
+import { BUSHES, CROP_TILE, meadowFeatures, TOWN_BUILDINGS, TREES, Zone } from "../../../domain/map";
 import { type TerrainLayer } from "./scenery";
 import { addArenaArt } from "./arena-art";
 import { addLanternPosts } from "./district-buildings";
@@ -12,6 +12,7 @@ import { addFarmCottage } from "./farm-cottage";
 import { addFarmEdgeDetails } from "./farm-details";
 import { paintFarmCreek, paintFarmMeadow, paintFarmTracks } from "./farm-ground";
 import { addPlant } from "./foliage";
+import { paintGladeFeatures } from "./glade-props";
 import { paintLandscapeFringe, paintMeadowSeams } from "./landscape-verge";
 
 type OutlyingTownBuilding = Exclude<(typeof TOWN_BUILDINGS)[number], { zone: typeof Zone.Willowbank }>;
@@ -45,18 +46,26 @@ export function* paintFarmTerrain(state: SceneState, background: CanvasRendering
     paintFarmCreek(state, background);
     yield;
     yield* addFarmPlanting(state, background, layers);
+    paintGladeFeatures(state, background, layers, meadowFeatures(Zone.Farm));
     addFarmCottage(state, layers);
     addFarmEdgeDetails(state, background, layers);
 
     for (const [x, z] of [[4, 5], [4, 6], [5, 5], [5, 6], CROP_TILE, [6, 6]]) {
-        diamond(background, state, x, z, "#715741", 0.04);
-        diamond(background, state, x, z, "#9f7553", 0.105);
-        for (const offset of [0.27, 0.52, 0.75]) {
+        diamond(background, state, x, z, "#5e4633", 0.03);
+        diamond(background, state, x, z, "#7a5b42", 0.06);
+        diamond(background, state, x, z, "#9b7250", 0.125);
+        for (const offset of [0.28, 0.52, 0.76]) {
             background.beginPath();
-            background.moveTo(...projectTile(state, x + offset, z + 0.15));
-            background.lineTo(...projectTile(state, x + offset, z + 0.85));
-            background.strokeStyle = "#785640";
-            background.lineWidth = 2;
+            background.moveTo(...projectTile(state, x + offset, z + 0.16));
+            background.lineTo(...projectTile(state, x + offset, z + 0.84));
+            background.strokeStyle = "#704f39";
+            background.lineWidth = 2.2;
+            background.stroke();
+            background.beginPath();
+            background.moveTo(...projectTile(state, x + offset + 0.03, z + 0.18));
+            background.lineTo(...projectTile(state, x + offset + 0.03, z + 0.82));
+            background.strokeStyle = "#b4886280";
+            background.lineWidth = 1;
             background.stroke();
         }
     }

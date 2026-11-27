@@ -1,48 +1,80 @@
 import { Ferry, ferryCrossings } from "../../../domain/ferry-quest";
 import {
-    CROP_TILE, FARM_GATE, FORAGE_SPOTS, GARDEN_PLOTS, MISTWOOD_ENTRY, REACH_ENTRY,
-    REACH_EXIT, SEEDS, TRAIL_CROSSING, TRAIL_GATE, type Tile, WILLOW_EXIT, Zone,
+    briarwoodVale, CLOVER_ENTRY, CLOVER_SIZE, CROP_TILE, FARM_GATE, FARM_SIZE, FORAGE_SPOTS,
+    frostpeakPass, GARDEN_PLOTS, HIGHLAND_ENTRY, HIGHLAND_SIZE, MISTWOOD_ENTRY, OUTER_SIZE,
+    REACH_ENTRY, REACH_EXIT, SEEDS, suncrestRidge, TRAIL_CROSSING, TRAIL_GATE, type Tile,
+    UPLAND_ENTRY, whisperingFen, WILLOW_EXIT, Zone,
 } from "../../../domain/map";
 import { Channel, CROSSING, DRY_BED, Form, OFFERING_STONE, REED_BANK, SLUICE, Stage, TRACKS } from "../../../domain/story";
 import { Market, type ValleyTime } from "../../../domain/valley-events";
 import { ridgeFarm, ridgeMistwood } from "../../../domain/valley-map";
 import { nightStalls } from "../../../domain/willowbank";
 import { paintFarmPathLight, paintFedBank, paintSluiceLantern, farmLight } from "./farm-details";
-import { diamond, ellipse, HEIGHT, LIGHT_TRANSITION_MS, projectTile, projectWorld, tileCenter, WIDTH, type MarkSink, type SceneState } from "./projection";
+import { diamond, ellipse, HEIGHT, LIGHT_TRANSITION_MS, projectTile, projectWorld, tileCenter, WIDTH, type DistrictDraw, type MarkSink, type SceneState } from "./projection";
 
 const [cropX, cropY] = projectWorld(CROP_TILE[0] + 0.5, CROP_TILE[1] + 0.5);
 
 export function paintSign(state: SceneState, tile: Tile, label: string) {
     const { context } = state;
     const [x, y] = tileCenter(state, tile);
-    context.fillStyle = "#614e36";
-    context.fillRect(x - 2, y - 21, 4, 23);
-    context.fillStyle = "#d9bf82";
+    ellipse(context, x + 1, y + 1, 7, 2.8, "#293d2d52");
+    context.fillStyle = "#5c4731";
+    context.fillRect(x - 2, y - 20, 4, 21);
+    context.fillStyle = "#7b6043";
+    context.fillRect(x - 2, y - 20, 1.5, 21);
+    context.font = "600 9.5px system-ui";
+    const width = Math.max(54, Math.ceil(context.measureText(label).width + 14));
+    const left = x - width / 2, top = y - 30;
+    context.fillStyle = "#4d3a27";
     context.beginPath();
-    context.roundRect(x - 37, y - 29, 74, 16, 4);
+    context.roundRect(left - 1, top - 1, width + 2, 16, 4);
     context.fill();
-    context.fillStyle = "#453727";
-    context.font = "bold 10px system-ui";
+    context.fillStyle = "#dfca96";
+    context.beginPath();
+    context.roundRect(left, top, width, 14, 3.5);
+    context.fill();
+    context.fillStyle = "#f2e3b8";
+    context.fillRect(left + 3, top + 1, width - 6, 1.5);
+    context.fillStyle = "#3f3021";
     context.textAlign = "center";
-    context.fillText(label, x, y - 18);
+    context.fillText(label, x, top + 10.5);
+    context.textAlign = "start";
 }
 
 export function paintCrop(state: SceneState, now: number) {
     const { context } = state;
-    const sway = state.motion.matches ? 0 : Math.sin(now / 540) * 3;
-    ellipse(context, cropX, cropY + 1, 12, 5, "#513f2d80");
+    const sway = state.motion.matches ? 0 : Math.sin(now / 540) * 2.6;
+    ellipse(context, cropX, cropY + 1, 13, 5, "#4a392980");
+    ellipse(context, cropX, cropY - 1, 8, 3.2, "#634934");
+    // Curved tapered stem
     context.beginPath();
-    context.moveTo(cropX, cropY);
-    context.quadraticCurveTo(cropX - 1, cropY - 13, cropX + sway, cropY - 32);
-    context.strokeStyle = "#486f46";
-    context.lineWidth = 4;
-    context.stroke();
-    ellipse(context, cropX - 7, cropY - 16, 9, 4, "#689a56", 0.48);
-    ellipse(context, cropX + 7, cropY - 20, 8, 4, "#87aa57", -0.52);
-    ellipse(context, cropX + sway, cropY - 33, 10, 11, "#dda34f");
-    ellipse(context, cropX + sway - 3, cropY - 36, 4, 5, "#f3cf76");
+    context.moveTo(cropX - 1.5, cropY);
+    context.quadraticCurveTo(cropX - 1.5 + sway * .35, cropY - 14, cropX + sway, cropY - 30);
+    context.lineTo(cropX + 1.5 + sway, cropY - 30);
+    context.quadraticCurveTo(cropX + 1.5 + sway * .35, cropY - 14, cropX + 1.8, cropY);
+    context.closePath();
+    context.fillStyle = "#4d7745";
+    context.fill();
+    // Layered storybook leaves
+    for (const [lx, ly, rx, ry, rot, fill, tip] of [
+        [-7.5, -13, 8.5, 3.6, .48, "#568349", "#7ea95b"],
+        [7.5, -17, 8, 3.4, -.52, "#6a9650", "#9cc168"],
+        [-5, -22, 6, 2.7, .35, "#74a154", "#a9cc70"],
+    ] as const) {
+        ellipse(context, cropX + lx + sway * .35, cropY + ly, rx, ry, fill, rot);
+        ellipse(context, cropX + lx + sway * .35, cropY + ly - 1, rx * .65, ry * .45, tip, rot);
+    }
+    // Multi-petal golden bloom
+    const bx = cropX + sway, by = cropY - 33;
+    ellipse(context, bx, by + 1.5, 9.5, 8.5, "#8f5f3244");
+    for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + sway * .02;
+        ellipse(context, bx + Math.cos(a) * 5.2, by + Math.sin(a) * 4.5, 4.6, 3.8, i % 2 ? "#e8b458" : "#dfa34a", a);
+    }
+    ellipse(context, bx, by, 5.2, 4.8, "#f3cf76");
+    ellipse(context, bx - 1.2, by - 1.2, 2.5, 2.2, "#fff2bd");
     if (state.view === "ready" && state.canReachCrop) {
-        const markerY = cropY - 57 + sway * 0.8;
+        const markerY = cropY - 56 + sway * 0.8;
         const radius = state.hovered ? 9 : 6;
         ellipse(context, cropX, markerY, radius, radius, "#fff5ca");
         ellipse(context, cropX, markerY, 3, 3, "#ac7141");
@@ -120,37 +152,62 @@ export function paintGardenPlot(state: SceneState, idx: number, value: number, n
     const stage = value % 10;
     const seed = SEEDS[Math.floor(value / 10) - 1];
     if (!value || !seed) {
-        ellipse(context, x, y + 1, 11, 4.5, "#6b503844");
+        ellipse(context, x, y + 1, 10, 4, "#6b503844");
+        ellipse(context, x - 3, y, 2.5, 1.4, "#84644766");
+        ellipse(context, x + 3.5, y + .5, 2, 1.2, "#84644755");
         return;
     }
-    const sway = state.motion.matches ? 0 : Math.sin(now / 520 + idx) * 2.2;
-    ellipse(context, x, y + 1, 12, 5, stage >= 3 ? "#49372588" : "#5a443066");
+    const sway = state.motion.matches ? 0 : Math.sin(now / 520 + idx) * 2.0;
+    ellipse(context, x, y + 1, 12, 4.8, stage >= 3 ? "#49372588" : "#5a443066");
+    ellipse(context, x, y - .5, 6.5, 2.6, "#654b35");
     if (stage < 3) {
-        ellipse(context, x - 3, y - 4, 4, 3, "#6d9c56", .3);
-        ellipse(context, x + 3, y - 5, 4, 3, "#83ad5b", -.3);
+        const lift = stage === 2 ? 3.5 : 0;
+        ellipse(context, x - 3.5, y - 4 - lift, 4.5, 2.4, "#5d8b4b", .38);
+        ellipse(context, x + 3.5, y - 4.8 - lift, 4.5, 2.4, "#7ca959", -.38);
+        ellipse(context, x + 3.2, y - 5.4 - lift, 2.4, 1.2, "#a3c972", -.38);
         return;
     }
+    // Tapered stem
     context.beginPath();
-    context.moveTo(x, y);
-    context.quadraticCurveTo(x + sway * .5, y - 16, x + sway, y - 28);
-    context.strokeStyle = "#5c8c4d";
-    context.lineWidth = 2.6;
-    context.stroke();
-    ellipse(context, x - 6, y - 13, 7, 3.5, "#689a56", .45);
-    ellipse(context, x + 6, y - 16, 7, 3.5, "#87aa57", -.45);
-    ellipse(context, x + sway, y - 27, 8.5, 9, seed.color);
-    ellipse(context, x + sway - 2.5, y - 29.5, 3.5, 4, seed.tip);
+    context.moveTo(x - 1.2, y);
+    context.quadraticCurveTo(x - 1 + sway * .4, y - 14, x + sway, y - 25);
+    context.lineTo(x + 1.4 + sway, y - 25);
+    context.quadraticCurveTo(x + 1.4 + sway * .4, y - 14, x + 1.4, y);
+    context.closePath();
+    context.fillStyle = "#527e46";
+    context.fill();
+    // Layered foliage blades
+    ellipse(context, x - 6.5 + sway * .3, y - 11, 7.2, 3.2, "#59894a", .45);
+    ellipse(context, x - 6.2 + sway * .3, y - 12, 4.5, 1.6, "#83b05d", .45);
+    ellipse(context, x + 6.5 + sway * .3, y - 14.5, 7, 3.1, "#6f9d52", -.45);
+    ellipse(context, x + 6.2 + sway * .3, y - 15.5, 4.2, 1.5, "#9ec46e", -.45);
+    // Multi-lobe fruit / blossom head
+    const fx = x + sway, fy = y - 25.5;
+    ellipse(context, fx - 2.6, fy + .8, 5.5, 6.2, seed.color, -.18);
+    ellipse(context, fx + 2.6, fy + .8, 5.5, 6.2, seed.color, .18);
+    ellipse(context, fx, fy - .8, 6.4, 6.8, seed.color);
+    ellipse(context, fx - 1.8, fy - 2.8, 3.2, 3.4, seed.tip);
+    ellipse(context, fx, fy + 4.8, 3.8, 1.6, "#4d7643");
 }
 
 export function paintForageSpot(state: SceneState, spot: (typeof FORAGE_SPOTS)[number], index: number, now: number) {
     const { context } = state;
     const [x, y] = tileCenter(state, spot.tile);
-    const bob = state.motion.matches ? 0 : Math.sin(now / 580 + index) * 1.5;
+    const bob = state.motion.matches ? 0 : Math.sin(now / 580 + index) * 1.3;
     ellipse(context, x, y + 1, 11, 4.5, "#2d493560");
-    ellipse(context, x, y - 6 - bob, 10, 7, "#fff2c226");
-    ellipse(context, x, y - 6 - bob, 7.5, 5.5, index % 2 ? "#6aa175" : "#d69458");
-    ellipse(context, x - 2, y - 8.5 - bob, 3.2, 2.1, "#fff2c2");
-    ellipse(context, x + 3, y - 5.5 - bob, 2, 1.5, "#f0d494");
+    // Leaf cluster base
+    ellipse(context, x - 5.5, y - 1, 5.2, 2.3, "#4d774b", .35);
+    ellipse(context, x + 5.5, y - 1, 5.2, 2.3, "#689259", -.35);
+    // Botanical mushroom / herb cluster
+    const cap = index % 2 ? "#6aa175" : "#d69458";
+    const highlight = index % 2 ? "#a8d4a2" : "#f3c78a";
+    context.fillStyle = "#efe5cc";
+    context.fillRect(x - 2, y - 7 - bob, 4, 7);
+    context.fillRect(x + 4, y - 5 - bob, 2.8, 5);
+    ellipse(context, x, y - 8.5 - bob, 7.6, 4.6, cap);
+    ellipse(context, x - 2, y - 10 - bob, 3.2, 1.8, highlight);
+    ellipse(context, x + 5.4, y - 6 - bob, 4.5, 2.9, cap);
+    ellipse(context, x + 4.6, y - 6.8 - bob, 1.8, 1.1, highlight);
 }
 
 export function paintDecorItem(state: SceneState, encoded: number, now: number) {
@@ -228,12 +285,13 @@ export function paintDistrictLighting(state: SceneState, now: number, emit: Mark
     });
     if (zone === Zone.Farm) paintFarmPathLight(state, emit);
     else if (state.timeMode === "dusk" || state.timeMode === "starlight") {
-        const lights: readonly Tile[] = zone === Zone.Willowbank ? (state.market === Market.Open ? nightStalls : [])
+        const lights: readonly Tile[] = zone === Zone.Willowbank
+            ? [[6, 6], ...(state.market === Market.Open ? nightStalls : [])]
             : zone === Zone.LanternReach ? [[6, 5], [8, 7], [10, 10], [12, 10]] : [[7, 7]];
         for (const tile of lights) emit(tile, () => {
             const [x, y] = tileCenter(state, tile);
-            ellipse(state.context, x, y, 22, 9, "#ffe49c34");
-            ellipse(state.context, x, y, 12, 5, "#ffda8755");
+            ellipse(state.context, x, y, 24, 10, "#ffe49c38");
+            ellipse(state.context, x, y, 13, 5.5, "#ffda875c");
         }, `light:${tile.join(",")}`);
     }
 }
@@ -245,32 +303,31 @@ function ferrySignal(state: SceneState, tile: Tile, label: string) {
     ellipse(state.context, x, y - 32, 3, 5, "#ffed9c");
 }
 
-export function paintDistrictSigns(state: SceneState, emit: MarkSink) {
+export function paintDistrictSigns(state: SceneState, emit: MarkSink, actors?: DistrictDraw[]) {
     const { zone, ferry, market, story } = state;
-    const sign = (tile: Tile, label: string) =>
-        emit(tile, () => paintSign(state, tile, label), `sign:${label}`);
-    const signal = (tile: Tile, label: string) =>
-        emit(tile, () => ferrySignal(state, tile, label), `signal:${label}`);
+    const sign = (tile: Tile, label: string) => {
+        if (actors) {
+            actors.push({ depth: tile[0] + tile[1] + .65, tile, rasterSize: 96, paint: () => paintSign(state, tile, label) });
+        } else {
+            emit(tile, () => paintSign(state, tile, label), `sign:${label}`);
+        }
+    };
+    const signal = (tile: Tile, label: string) => {
+        if (actors) {
+            actors.push({ depth: tile[0] + tile[1] + .65, tile, rasterSize: 96, paint: () => ferrySignal(state, tile, label) });
+        } else {
+            emit(tile, () => ferrySignal(state, tile, label), `signal:${label}`);
+        }
+    };
     if (zone === Zone.Farm) {
         paintStoryScenery(state, emit);
-        sign([FARM_GATE[0] - 1, FARM_GATE[1]], "Willowbank ↓");
-        sign([9, 2], "Orchard →");
-        if (market === Market.Open) sign(ridgeFarm, "Mistwood ridge →");
     } else if (zone === Zone.Willowbank) {
-        sign(TRAIL_GATE, "↑ Farm");
-        sign(WILLOW_EXIT, "Lantern Reach ↓");
-        if (ferry === Ferry.Ridge) signal(ferryCrossings.ridge.from, "← Mistwood ridge");
-        if (story?.stage === Stage.Complete && story.form === Form.Reedwake)
-            sign(TRAIL_CROSSING, "Reed path →");
+        if (ferry === Ferry.Ridge) signal(ferryCrossings.ridge.from, "ridge-from");
     } else if (zone === Zone.LanternReach) {
-        sign(REACH_ENTRY, "↑ Willowbank");
-        sign(REACH_EXIT, "Mistwood ↓");
-        if (ferry === Ferry.Creek) signal(ferryCrossings.creek.from, "Ferry ↓");
-    } else {
-        sign(MISTWOOD_ENTRY, "↑ Lantern Reach");
-        if (ferry === Ferry.Creek) signal(ferryCrossings.creek.to, "← Ferry");
-        if (ferry === Ferry.Ridge) signal(ferryCrossings.ridge.to, "Willowbank →");
-        if (market === Market.Open) sign(ridgeMistwood, "Home Farm →");
+        if (ferry === Ferry.Creek) signal(ferryCrossings.creek.from, "creek-from");
+    } else if (zone === Zone.Mistwood) {
+        if (ferry === Ferry.Creek) signal(ferryCrossings.creek.to, "creek-to");
+        if (ferry === Ferry.Ridge) signal(ferryCrossings.ridge.to, "ridge-to");
     }
 }
 

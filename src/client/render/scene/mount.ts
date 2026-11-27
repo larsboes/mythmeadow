@@ -1,7 +1,7 @@
 import { type Tile, Zone } from "../../../domain/map";
 import { distance, type StoryState } from "../../../domain/story";
 import type { ValleyTime, ValleyWeather } from "../../../domain/valley-events";
-import { districts, nearbyCrossingDistricts, valleyAccess, type ValleyPosition, worldTile } from "../../../domain/valley-map";
+import { connectedDistricts, districts, nearbyCrossingDistricts, valleyAccess, type ValleyPosition, worldTile } from "../../../domain/valley-map";
 import type { PlayerPosition } from "../../../server/room/farm";
 import { creatureSprites } from "../creature-view";
 import { warmAvatarFacings } from "../avatar/avatar-sprites";
@@ -80,15 +80,16 @@ export function mountFarmScene(
     new ResizeObserver(([entry]) => {
         const width = entry?.contentRect.width ?? 0;
         if (!width) return;
-        // A narrow window needs fewer backing pixels. Keep some headroom for high-DPI text.
-        const scale = Math.min(1, Math.max(.6, Math.ceil(width / (WIDTH / 10)) / 10));
+        // Scale up to 2x on HiDPI displays for sharp characters and text, while keeping fillrate bounded.
+        const dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+        const scale = Math.min(dpr, Math.max(.6, Math.ceil(width * dpr / (WIDTH / 10)) / 10));
         if (viewportScale !== scale) {
             viewportScale = scale;
             invalidate();
         }
     }).observe(canvas);
     function visibleDistricts() {
-        return districts.map((_, index) => index).filter((index) => Math.abs(index - state.zone) <= 1);
+        return connectedDistricts(state.zone);
     }
 
     function finishDistrictPaint() {
@@ -155,11 +156,13 @@ export function mountFarmScene(
             if (slowFrames >= 12) state.reducedEffects = true;
             else if (fastFrames >= 180) state.reducedEffects = false;
         }
-        const scale = state.retroMode ? 1 : Math.min(viewportScale, state.reducedEffects ? .75 : 1);
+        const scale = state.retroMode ? 1 : Math.min(viewportScale, state.reducedEffects ? Math.min(1, viewportScale * .75) : viewportScale);
         if (renderScale !== scale) {
             canvas.width = WIDTH * scale;
             canvas.height = HEIGHT * scale;
             context.setTransform(scale, 0, 0, scale, 0, 0);
+            context.imageSmoothingEnabled = true;
+            context.imageSmoothingQuality = "high";
             renderScale = scale;
             state.dirty = true;
         }
@@ -219,6 +222,11 @@ export function mountFarmScene(
         state.view === "ready" && state.canReachCrop && camera.cropAt(event);
     canvas.addEventListener("pointermove", (event) => setHover(hitsCrop(event)));
     canvas.addEventListener("pointerleave", () => setHover(false));
+    canvas.addEventListener("wheel", (event) => {
+        if (state.retroMode) return;
+        event.preventDefault();
+        if (camera.adjustZoom(event.deltaY)) invalidate();
+    }, { passive: false });
     canvas.addEventListener("click", (event) => {
         if (hitsCrop(event)) {
             harvest();

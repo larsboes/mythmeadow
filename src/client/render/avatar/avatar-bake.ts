@@ -36,5 +36,5 @@ export async function bakeAvatarSprite(
     const tilt = .33;
     paintFaces(ctx, avatarFaces(poseAvatar(model, job.pose)), {
         yaw: headingYaw(job.direction, tilt), tilt, center: 1.43, zoom: .61,
-    }, art, { outline: true });
+    }, art, { outline: true, supersample: 2 });
 }

@@ -3,8 +3,8 @@ import { districtArena } from "../../domain/district-arenas";
 import { Zone } from "../../domain/map";
 import { Result } from "../../domain/progression";
 import { Market } from "../../domain/valley-events";
-import { canTravel, districts, type ValleyPosition } from "../../domain/valley-map";
-import { btn, el } from "../ui/dom";
+import { canTravel, connectedDistricts, districts, type ValleyPosition } from "../../domain/valley-map";
+import { btn, el, setPressed } from "../ui/dom";
 
 type MapSnapshot = {
     zone: number;
@@ -15,6 +15,14 @@ type MapSnapshot = {
     waypoints: { slot: number; zone: number }[];
     training: { result: number };
 };
+
+const biomeClasses: readonly string[] = [
+    "biome-farm", "biome-willow", "biome-reach", "biome-mist",
+    "biome-orchard", "biome-clover", "biome-pine", "biome-ridge",
+    "biome-fen", "biome-briar", "biome-frost",
+];
+
+let selectedZone: number | undefined;
 
 export function renderValleyMap(
     container: HTMLElement,
@@ -28,15 +36,51 @@ export function renderValleyMap(
 ) {
     const marketOpen = snapshot.market === Market.Open;
     const busy = snapshot.training.result === Result.Active;
-    container.replaceChildren(...districts.map((district, zone) => {
+    if (selectedZone === undefined || !districts[selectedZone]) selectedZone = snapshot.zone;
+
+    const minX = Math.min(...districts.map((d) => d.origin[0]));
+    const minZ = Math.min(...districts.map((d) => d.origin[1]));
+    const maxX = Math.max(...districts.map((d) => d.origin[0] + d.size));
+    const maxZ = Math.max(...districts.map((d) => d.origin[1] + d.size));
+    const spanX = maxX - minX;
+    const spanZ = maxZ - minZ;
+
+    const board = el("div", { className: "valley-map-board" });
+    const linksSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    linksSvg.setAttribute("class", "valley-map-links");
+    linksSvg.setAttribute("viewBox", `0 0 ${spanX} ${spanZ}`);
+    linksSvg.setAttribute("preserveAspectRatio", "none");
+
+    const drawnEdges = new Set<string>();
+    for (let z = 0; z < districts.length; z++) {
+        const a = districts[z]!;
+        for (const neighbor of connectedDistricts(z)) {
+            if (neighbor === z) continue;
+            const edgeKey = z < neighbor ? `${z}-${neighbor}` : `${neighbor}-${z}`;
+            if (drawnEdges.has(edgeKey)) continue;
+            drawnEdges.add(edgeKey);
+            const b = districts[neighbor]!;
+            const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            line.setAttribute("x1", String(a.origin[0] + a.size / 2 - minX));
+            line.setAttribute("y1", String(a.origin[1] + a.size / 2 - minZ));
+            line.setAttribute("x2", String(b.origin[0] + b.size / 2 - minX));
+            line.setAttribute("y2", String(b.origin[1] + b.size / 2 - minZ));
+            linksSvg.append(line);
+        }
+    }
+    board.append(linksSvg);
+
+    const detail = el("div", { className: "valley-map-detail" });
+    const paintDetail = (zone: number) => {
+        const district = districts[zone]!;
         const visitors = snapshot.players
-            .filter((player) => player.zone === zone)
-            .map((player) => player.slot === snapshot.ownSlot ? "You" : characters[player.appearance]?.name ?? "Friend");
+            .filter((p) => p.zone === zone)
+            .map((p) => p.slot === snapshot.ownSlot ? "You" : characters[p.appearance]?.name ?? "Friend");
         const pings = snapshot.waypoints
-            .filter((waypoint) => waypoint.zone === zone)
-            .map((waypoint) => {
-                const player = snapshot.players.find(({ slot }) => slot === waypoint.slot);
-                return waypoint.slot === snapshot.ownSlot ? "you" : characters[player?.appearance ?? -1]?.name ?? "friend";
+            .filter((w) => w.zone === zone)
+            .map((w) => {
+                const player = snapshot.players.find(({ slot }) => slot === w.slot);
+                return w.slot === snapshot.ownSlot ? "you" : characters[player?.appearance ?? -1]?.name ?? "friend";
             });
         const discovered = canTravel(zone, snapshot.discovered);
         const go = btn(discovered ? "Fast travel" : "Walk there", () => {
@@ -44,7 +88,6 @@ export function renderValleyMap(
             else actions.onWalkTo({ zone, x: district.arrival[0], z: district.arrival[1] });
             actions.onClose();
         }, { disabled: zone === snapshot.zone || busy });
-
         const venue = districtArena(zone);
         const ring = venue ? btn(`Walk to ${venue.name}`, () => {
             actions.onWalkTo({ zone, x: venue.tile[0], z: venue.tile[1] });
@@ -52,19 +95,56 @@ export function renderValleyMap(
         }, { disabled: busy }) : undefined;
         const ping = btn("Ping", () => actions.onPing(zone), { disabled: busy });
         ping.setAttribute("aria-label", `Ping ${district.name}`);
-
-        const info = [
-            visitors.join(", "),
-            pings.length ? `Ping from ${pings.join(", ")}` : "",
-            zone === Zone.Mistwood && marketOpen ? "Ridge trail to Home Farm" : "",
+        const status = [
+            zone === snapshot.zone ? "Current location" : discovered ? "Fast travel unlocked" : "Unexplored landmark",
+            visitors.length ? `Here: ${visitors.join(", ")}` : "",
+            pings.length ? `Ping: ${pings.join(", ")}` : "",
+            zone === Zone.Mistwood && marketOpen ? "Ridge trail open" : "",
         ].filter(Boolean).join(" · ");
-
-        return el("li", undefined,
-            el("strong", { text: district.name }),
-            el("span", { text: info }),
-            go,
-            ping,
-            ...(ring ? [ring] : []),
+        detail.replaceChildren(
+            el("div", { className: "valley-map-detail-head" },
+                el("strong", { text: district.name }),
+                el("span", { text: status }),
+            ),
+            el("div", { className: "valley-map-detail-actions" }, go, ping, ...(ring ? [ring] : [])),
         );
-    }));
+    };
+
+    const nodes = districts.map((district, zone) => {
+        const visitors = snapshot.players.filter((p) => p.zone === zone);
+        const hasPing = snapshot.waypoints.some((w) => w.zone === zone);
+        const discovered = canTravel(zone, snapshot.discovered);
+        const node = el("button", {
+            className: `map-region-node ${biomeClasses[zone] ?? "biome-farm"}`,
+        },
+            el("span", { className: "map-node-name", text: district.name }),
+            el("span", {
+                className: "map-node-meta",
+                text: [
+                    zone === snapshot.zone ? "You" : "",
+                    visitors.some((v) => v.slot !== snapshot.ownSlot) ? `${visitors.filter((v) => v.slot !== snapshot.ownSlot).length}★` : "",
+                    discovered && zone !== snapshot.zone ? "✦" : "",
+                    hasPing ? "!" : "",
+                ].filter(Boolean).join(" "),
+            }),
+        ) as HTMLButtonElement;
+        node.type = "button";
+        node.style.setProperty("--mx", `${((district.origin[0] - minX) / spanX) * 100}%`);
+        node.style.setProperty("--my", `${((district.origin[1] - minZ) / spanZ) * 100}%`);
+        node.style.setProperty("--mw", `${(district.size / spanX) * 100}%`);
+        node.style.setProperty("--mh", `${(district.size / spanZ) * 100}%`);
+        if (zone === snapshot.zone) node.dataset.current = "true";
+        if (discovered) node.dataset.discovered = "true";
+        setPressed(node, zone === selectedZone);
+        node.onclick = () => {
+            selectedZone = zone;
+            nodes.forEach((b, i) => setPressed(b, i === zone));
+            paintDetail(zone);
+        };
+        return node;
+    });
+
+    board.append(...nodes);
+    paintDetail(selectedZone);
+    container.replaceChildren(board, detail);
 }

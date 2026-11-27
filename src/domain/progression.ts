@@ -3,13 +3,13 @@ import { type Tile, Zone } from "./map";
 
 export const species = [
     { name: "Mosskip", evolved: "Mossguard", key: "mosskip", move: "Moss Hop", tactic: "Spore Mist", rank: 1, affinity: "Meadow",
-        technique: "Strike and restore 3 stamina.", tacticNote: "Soak/daze rival (-2 attack).", zone: Zone.Willowbank, tile: [6, 2] as Tile },
+        technique: "Strike and restore 3 stamina.", tacticNote: "Soak/daze rival (-2 attack).", zone: Zone.Willowbank, tile: [5, 2] as Tile },
     { name: "Glowmoth", evolved: "Solmoth", key: "glowmoth", move: "Lantern Flash", tactic: "Dazzle Dust", rank: 2, affinity: "Light",
-        technique: "Strike and blunt the rival’s reply.", tacticNote: "Daze rival (halves lunges).", zone: Zone.LanternReach, tile: [8, 3] as Tile },
+        technique: "Strike and blunt the rival’s reply.", tacticNote: "Daze rival (halves lunges).", zone: Zone.LanternReach, tile: [6, 3] as Tile },
     { name: "Cindernewt", evolved: "Blazenewt", key: "cindernewt", move: "Cinder Skim", tactic: "Ember Coat", rank: 3, affinity: "Ember",
-        technique: "Strike for 3 extra damage.", tacticNote: "Inflict Burn (3 dmg/turn).", zone: Zone.LanternReach, tile: [13, 10] as Tile },
+        technique: "Strike for 3 extra damage.", tacticNote: "Inflict Burn (3 dmg/turn).", zone: Zone.LanternReach, tile: [14, 11] as Tile },
     { name: "Dewfin", evolved: "Tidefin", key: "dewfin", move: "Creek Surge", tactic: "River Veil", rank: 1, affinity: "Water",
-        technique: "Strike and restore 3 stamina.", tacticNote: "Inflict Soak (-2 attack).", zone: Zone.Willowbank, tile: [8, 9] as Tile },
+        technique: "Strike and restore 3 stamina.", tacticNote: "Inflict Soak (-2 attack).", zone: Zone.Willowbank, tile: [10, 9] as Tile },
     { name: "Bramblefox", evolved: "Thornfox", key: "bramblefox", move: "Briar Dash", tactic: "Thorn Snare", rank: 3, affinity: "Meadow",
         technique: "Strike for 3 extra damage.", tacticNote: "Inflict Soak (-2 attack).", zone: Zone.Mistwood, tile: [4, 4] as Tile },
     { name: "Starowl", evolved: "Astralowl", key: "starowl", move: "Moonbeam", tactic: "Night Shade", rank: 4, affinity: "Dusk",

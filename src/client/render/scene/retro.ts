@@ -177,9 +177,36 @@ export function paintRetroWorld(state: SceneState, now: number) {
         context.fillRect(px - 1, py - 1, 22, 27);
         context.fillStyle = coatHex;
         context.fillRect(px + 2, py + 12, 16, 10);
+        // Subtle belt & collar trim so outfits read crisply at retro scale.
+        context.fillStyle = "#3b2b22";
+        context.fillRect(px + 2, py + 18, 16, 1);
+        if (track.direction === 0) {
+            context.fillStyle = "#dfd6c5";
+            context.fillRect(px + 8, py + 12, 4, 2);
+        }
+        if (track.style.neckwear === 1 || track.style.accessory === 5) {
+            context.fillStyle = "#6d3741";
+            context.fillRect(px + 3, py + 12, 14, 2);
+            context.fillRect(px + 12, py + 14, 2, 3);
+        } else if (track.style.neckwear > 0 || track.style.accessory === 2 || track.style.accessory === 9) {
+            context.fillStyle = track.style.neckwear === 3 || track.style.accessory === 9 ? "#f4efe6" : "#e3bc68";
+            context.fillRect(px + 6, py + 12, 8, 1);
+        }
+        if (track.style.bag > 0 || track.style.accessory === 3) {
+            context.fillStyle = "#c8a35c";
+            context.fillRect(px + 5, py + 13, 2, 2);
+            context.fillRect(px + 9, py + 15, 2, 2);
+            context.fillStyle = track.style.bag === 2 ? "#5c5940" : "#8b3b42";
+            context.fillRect(px + 14, py + 16, 4, 4);
+        }
         context.fillStyle = "#2b2a32";
         context.fillRect(px + 4, py + 22 + Math.max(0, stride), 5, 4);
         context.fillRect(px + 11, py + 22 + Math.max(0, -stride), 5, 4);
+        if (track.style.footwear > 0 || track.style.shoeDye > 0) {
+            context.fillStyle = wardrobe.shoeDye[track.style.shoeDye]?.color || "#55382d";
+            context.fillRect(px + 4, py + 24 + Math.max(0, stride), 5, 2);
+            context.fillRect(px + 11, py + 24 + Math.max(0, -stride), 5, 2);
+        }
         const eyes = track.direction === 0 ? [6, 12] : track.direction === 1 ? [13] : track.direction === 3 ? [5] : [];
         context.fillStyle = eyes.length ? skinHex : hairHex;
         context.fillRect(px + 4, py + 4, 12, 9);
@@ -189,11 +216,18 @@ export function paintRetroWorld(state: SceneState, now: number) {
             context.fillRect(px + (track.direction === 1 ? 4 : 13), py + 5, 3, 7);
         }
         if (track.style.headwear >= 2) {
-            context.fillStyle = coatHex;
+            context.fillStyle = wardrobe.hatDye[track.style.hatDye]?.color || coatHex;
             context.fillRect(px + 1, py - 2, 18, 4);
+            context.fillStyle = "#2b2420";
+            context.fillRect(px + 3, py + 1, 14, 1);
         }
         context.fillStyle = "#1d1a19";
         for (const x of eyes) context.fillRect(px + x, py + 8, 2, 2);
+        if (eyes.length && (track.style.eyewear > 0 || track.style.accessory === 4 || track.style.accessory === 6)) {
+            context.fillStyle = track.style.eyewear === 2 || track.style.accessory === 4 ? "#492c21" : "#6c5448";
+            for (const x of eyes) context.fillRect(px + x - 1, py + 7, 4, 1);
+            if (eyes.length === 2) context.fillRect(px + 8, py + 8, 4, 1);
+        }
         if (slot === state.ownSlot) {
             context.fillStyle = "#1b241e";
             context.fillRect(px + 3, py + 28, 14, 4);

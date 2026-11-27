@@ -8,7 +8,7 @@ import { paintFarmTerrain, paintTrailTerrain } from "./terrain";
 
 export type SceneChunk = TerrainChunk & { layers: Draw[] };
 const width = WIDTH + TERRAIN_PAD * 2;
-const cacheLimit = 4;
+const cacheLimit = 12;
 const origins = districts.map(({ origin: [x, z] }) => {
     const [px, py] = projectWorld(x, z);
     return { x: px - OX - TERRAIN_PAD, y: py - OY };

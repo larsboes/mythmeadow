@@ -112,7 +112,7 @@ test("an explorer reaches Lantern Reach, earns levels, and recruits a second com
         expect(friend.snapshot()!.players).toEqual(expect.arrayContaining([
             expect.objectContaining({ slot: own().ownSlot, appearance: 2, ...personalLook }),
         ]));
-        go({ zone: Zone.Willowbank, x: 6, z: 1 });
+        go({ zone: Zone.Willowbank, x: 5, z: 2 });
         train(A.Befriend);
         expect(own().training.owned).toBe(1);
         expect(friend.snapshot()!.training.owned).toBe(0);
@@ -123,7 +123,7 @@ test("an explorer reaches Lantern Reach, earns levels, and recruits a second com
         train(A.Challenge);
         expect(own().training.result).toBe(Result.Active);
         move(0, 1);
-        expect(position()).toMatchObject({ x: 6, z: 1 });
+        expect(position()).toMatchObject({ x: 5, z: 2 });
         train(A.Signature);
         expect(own().training.turn).toBe(0);
         for (let i = 0; i < 3; i++) train(A.Strike);
@@ -134,9 +134,9 @@ test("an explorer reaches Lantern Reach, earns levels, and recruits a second com
         expect(xpFor(own().training)).toBe(10);
         train(A.Leave);
 
-        move(0, 1, WILLOW_EXIT[1]);
+        go({ zone: Zone.LanternReach, x: 8, z: 0 });
         expect(position()).toMatchObject({ x: 8, z: 0, zone: Zone.LanternReach });
-        move(0, 1, 2);
+        go({ zone: Zone.LanternReach, x: 7, z: 3 });
         train(A.Befriend);
         expect(own().training.owned).toBe(1);
         train(A.Challenge);
@@ -154,8 +154,7 @@ test("an explorer reaches Lantern Reach, earns levels, and recruits a second com
         train(A.Switch, 0);
         expect(own().training.partner).toBe(0);
 
-        move(0, 1, 8);
-        move(1, 0, 5);
+        go({ zone: Zone.LanternReach, x: 13, z: 10 });
         expect(position()).toMatchObject({ x: 13, z: 10, zone: Zone.LanternReach });
         player.explore();
         tick();

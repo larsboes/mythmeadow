@@ -1,5 +1,5 @@
 import type { World } from "@dylanebert/shallot/ecs";
-import { forageNear, gardenPlotNear, isNearCrop, isNearWater, Zone } from "../../domain/map";
+import { forageNear, gardenPlotNear, isNearCrop, isNearWater, natureNear, Zone } from "../../domain/map";
 import { valleyAtmosphere } from "../../domain/valley-events";
 import {
     Avatar, Bonds, CreatureTraining, DecorState, ForageState, GardenPlots,
@@ -52,6 +52,7 @@ export function buildFarmSnapshot(world: World): FarmSnapshot | undefined {
         canReachCrop: own.zone === Zone.Farm && isNearCrop(own.x, own.z),
         nearPlot: own.zone === Zone.Farm ? gardenPlotNear(own.x, own.z) : -1,
         nearForage: forageNear(own.zone, own.x, own.z, collectedForage, atmosphere.weather === "rain"),
+        nearNature: natureNear(own.zone, own.x, own.z),
         nearWater: isNearWater(own.zone, own.x, own.z),
         story,
         training: world.get(seat, CreatureTraining)!,

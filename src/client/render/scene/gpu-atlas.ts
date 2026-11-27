@@ -60,9 +60,10 @@ export function createSpriteAtlas(gl: WebGL2RenderingContext) {
     const unit = gl.TEXTURE1;
     gl.activeTexture(unit);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
-    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, atlasCell, atlasCell, retainedLayers + transientLayers);
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 4, gl.RGBA8, atlasCell, atlasCell, retainedLayers + transientLayers);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAX_LEVEL, 3);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.bindVertexArray(vao);
@@ -90,6 +91,7 @@ export function createSpriteAtlas(gl: WebGL2RenderingContext) {
     let frame = 0;
     let index = 0;
     let transient = 0;
+    let dirtyMips = false;
     let cameraX = 0, cameraY = 0, zoom = 1;
 
     function upload(source: AtlasSource, layer: number) {
@@ -104,6 +106,7 @@ export function createSpriteAtlas(gl: WebGL2RenderingContext) {
         }
         gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, source.width, source.height, 1,
             gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+        dirtyMips = true;
     }
 
     function retained(source: AtlasSource) {
@@ -160,6 +163,12 @@ export function createSpriteAtlas(gl: WebGL2RenderingContext) {
         },
         draw() {
             if (!index) return;
+            if (dirtyMips) {
+                gl.activeTexture(unit);
+                gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
+                gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+                dirtyMips = false;
+            }
             if (gl.getError() !== gl.NO_ERROR) throw new Error("Could not upload foreground sprites.");
             gl.useProgram(program);
             gl.uniform3f(camera, cameraX, cameraY, zoom);

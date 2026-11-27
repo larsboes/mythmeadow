@@ -94,7 +94,7 @@ test("four players share crossing, market contributions, a waypoint and the retu
         expect(snapshot(farmer).crops).toBe(0);
         expect(snapshot(witness).market).toBe(Market.Produce);
 
-        go(trainer, { zone: Zone.Willowbank, x: 6, z: 1 });
+        go(trainer, { zone: Zone.Willowbank, x: 5, z: 2 });
         for (const action of [TrainingAction.Befriend, TrainingAction.Challenge,
             TrainingAction.Strike, TrainingAction.Strike, TrainingAction.Strike]) {
             trainer.train(action);

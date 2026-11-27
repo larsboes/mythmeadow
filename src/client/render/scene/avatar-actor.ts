@@ -12,7 +12,7 @@ export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack,
     const [tileX, py] = projectWorld(x + 0.5, z + 0.5);
     const own = slot === state.ownSlot;
     const px = own ? tileX : tileX + (slot - 1.5) * 7;
-    const size = own ? 68 : 60;
+    const size = own ? 74 : 66;
     const walking = !state.motion.matches && (x !== track.x || z !== track.z);
     const phase = walking ? gaitPhase(track, x, z) : 0;
     const toolTime = Math.max(0, (now - track.toolStartedAt) / TOOL_ANIMATION_MS);
@@ -41,10 +41,10 @@ export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack,
         if (atlasImage) {
             const shadow = actorFootprint("companion");
             atlasImage(shadow, shadowX - shadow.width / 2, shadowY - shadow.height / 2, shadow.width, shadow.height, 1);
-            atlasImage(creatureAtlasSprite(sprite), left, top, 36, 36, 1);
+            atlasImage(creatureAtlasSprite(sprite), left, top + 5, 30, 30, 1);
         } else {
             paintFootprint(context, shadowX, shadowY, "companion");
-            context.drawImage(sprite, left, top, 36, 36);
+            context.drawImage(sprite, left, top + 5, 30, 30);
         }
     }
     context.save();
@@ -73,7 +73,7 @@ export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack,
 
 type Footing = "local" | "guest" | "companion";
 const footprintColors = { local: "#23392c6e", guest: "#23392c6e", companion: "#23392c50" } as const;
-const footprintRadii = { local: [68 * .24, 68 * .09], guest: [60 * .24, 60 * .09], companion: [10, 4] } as const;
+const footprintRadii = { local: [74 * .24, 74 * .09], guest: [66 * .24, 66 * .09], companion: [10, 4] } as const;
 
 function paintFootprint(ctx: CanvasRenderingContext2D, x: number, y: number, kind: Footing) {
     if (kind === "local") paintLocalFooting(ctx, x, y);

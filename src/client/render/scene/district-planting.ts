@@ -1,9 +1,10 @@
-import { FORAGE_SPOTS, regionLandmarks, Zone } from "../../../domain/map";
+import { FORAGE_SPOTS, meadowFeatures, regionLandmarks, Zone } from "../../../domain/map";
 import { isWillowCourt, isWillowParcel } from "../../../domain/willowbank";
 import { type TerrainLayer } from "./scenery";
 import type { DistrictTheme } from "./district-themes";
 import { addPlant } from "./foliage";
 import { farmArtRandom } from "./farm-scatter";
+import { paintGladeFeatures } from "./glade-props";
 import { ellipse, projectTile, shape, type SceneState } from "./projection";
 
 /** Keep the readable low foliage along banks and routes, never in their center or on interactions. */
@@ -19,6 +20,7 @@ export function* addDistrictPlanting(state: SceneState, ctx: CanvasRenderingCont
         addPlant(state, ctx, layers, [x, z], height * (kind === "pine" ? 1.05 : .91), kind, theme.seed + i);
         if (i % 3 === 2) yield;
     }
+    paintGladeFeatures(state, ctx, layers, meadowFeatures(state.zone));
     for (let z = 0; z < theme.size; z++) {
         for (let x = 0; x < theme.size; x++) {
             if (theme.water(x, z) || theme.path(x, z) || theme.bridge(x, z) || occupied.has(x + z * theme.size)) continue;
@@ -38,7 +40,7 @@ export function* addDistrictPlanting(state: SceneState, ctx: CanvasRenderingCont
                 dx < 0 ? "#506e4c" : dx > 1 ? "#adc080" : "#77935d");
                 if (bank && dx === 0 && patch > .6) ellipse(ctx, px + lean, py - dy * .88, 1.65, 3.05, "#8a694f", .12);
             }
-            if (chance < .17 && (!bank || patch < .42)) {
+            if (chance < (patch > .52 && !bank ? .28 : .17) && (!bank || patch < .42)) {
                 for (let i = 0; i < 5; i++) {
                     const dx = i * 2.3 - 4.6, dy = random() * 5;
                     const color = theme.flowers[i % theme.flowers.length]!;

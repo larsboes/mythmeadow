@@ -82,23 +82,80 @@ function sample(source: Uint8ClampedArray, row: number, nextRow: number,
         (source[next]! * (1 - u) + source[next + 4]! * u) * v;
 }
 
-function outlinePixels(image: ImageData, ink: readonly [number, number, number], alpha: number) {
-    const { width, height, data } = image;
-    const copy = new Uint8ClampedArray(data);
+function sampleSharpened(source: Uint8ClampedArray, row: number, nextRow: number,
+    column: number, u: number, v: number, channel: number,
+) {
+    const c = sample(source, row, nextRow, column, u, v, channel);
+    const leftCol = Math.max(0, column - 1);
+    const rightCol = Math.min(1534, column + 1);
+    const prevRow = Math.max(0, row - 1536);
+    const afterRow = Math.min(1023 * 1536, nextRow + 1536);
+    const blur = (
+        sample(source, row, nextRow, leftCol, u, v, channel) +
+        sample(source, row, nextRow, rightCol, u, v, channel) +
+        sample(source, prevRow, row, column, u, v, channel) +
+        sample(source, nextRow, afterRow, column, u, v, channel)
+    ) * .25;
+    return Math.max(0, Math.min(255, c + (c - blur) * .32));
+}
+
+let outlineScratch = new Uint8ClampedArray(0);
+let depthScratch = new Float32Array(0);
+let rasterScratch = new Uint8ClampedArray(0);
+
+function outlinePixels(data: Uint8ClampedArray, width: number, height: number,
+    ink: readonly [number, number, number], alpha: number,
+) {
+    if (outlineScratch.length < data.length) outlineScratch = new Uint8ClampedArray(data.length);
+    outlineScratch.set(data);
     for (let y = 1; y < height - 1; y++) {
         for (let x = 1; x < width - 1; x++) {
             const idx = (y * width + x) * 4;
-            if (copy[idx + 3]! > 24) continue;
+            if (outlineScratch[idx + 3]! > 24) continue;
             const neighbor =
-                copy[idx - 4 + 3]! > 140 ||
-                copy[idx + 4 + 3]! > 140 ||
-                copy[idx - width * 4 + 3]! > 140 ||
-                copy[idx + width * 4 + 3]! > 140;
+                outlineScratch[idx - 4 + 3]! > 140 ||
+                outlineScratch[idx + 4 + 3]! > 140 ||
+                outlineScratch[idx - width * 4 + 3]! > 140 ||
+                outlineScratch[idx + width * 4 + 3]! > 140;
             if (!neighbor) continue;
             data[idx] = ink[0];
             data[idx + 1] = ink[1];
             data[idx + 2] = ink[2];
             data[idx + 3] = alpha;
+        }
+    }
+}
+
+export function downsampleBox(source: Uint8ClampedArray, width: number, height: number, ss: number, target: Uint8ClampedArray) {
+    const rw = width * ss;
+    const invSamples = 1 / (ss * ss);
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            let r = 0, g = 0, b = 0, a = 0;
+            for (let sy = 0; sy < ss; sy++) {
+                const row = ((y * ss + sy) * rw + x * ss) * 4;
+                for (let sx = 0; sx < ss; sx++) {
+                    const idx = row + sx * 4;
+                    const alpha = source[idx + 3]!;
+                    if (!alpha) continue;
+                    const weight = alpha / 255;
+                    r += source[idx]! * weight;
+                    g += source[idx + 1]! * weight;
+                    b += source[idx + 2]! * weight;
+                    a += alpha;
+                }
+            }
+            const out = (y * width + x) * 4;
+            if (!a) {
+                target[out + 3] = 0;
+                continue;
+            }
+            const avgAlpha = a * invSamples;
+            const unpremultiply = 255 / a;
+            target[out] = Math.round(r * unpremultiply);
+            target[out + 1] = Math.round(g * unpremultiply);
+            target[out + 2] = Math.round(b * unpremultiply);
+            target[out + 3] = Math.round(avgAlpha);
         }
     }
 }
@@ -109,17 +166,32 @@ export function paintSilhouetteOutline(
     alpha = 210,
 ) {
     const image = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
-    outlinePixels(image, ink, alpha);
+    outlinePixels(image.data, image.width, image.height, ink, alpha);
     ctx.putImageData(image, 0, 0);
 }
 
 export function paintIllustratedAvatar(ctx: RasterContext, faces: AvatarFace[],
     transform: (vertex: Vec3, center?: number) => Vec3, center: number, unit: number, art?: AvatarProjection,
-    options?: { outline?: boolean },
+    options?: { outline?: boolean; supersample?: number },
 ) {
-    const { width, height } = ctx.canvas;
-    const pixels = ctx.createImageData(width, height);
-    const depth = new Float32Array(width * height).fill(-Infinity);
+    const { width: outWidth, height: outHeight } = ctx.canvas;
+    const ss = Math.max(1, Math.min(2, Math.floor(options?.supersample ?? 1)));
+    const width = outWidth * ss;
+    const height = outHeight * ss;
+    const scaledUnit = unit * ss;
+    const pixels = ctx.createImageData(outWidth, outHeight);
+    const totalPixels = width * height;
+    if (depthScratch.length < totalPixels) depthScratch = new Float32Array(totalPixels);
+    const depth = depthScratch.subarray(0, totalPixels).fill(-Infinity);
+    let data: Uint8ClampedArray;
+    if (ss === 1) {
+        data = pixels.data;
+    } else {
+        const byteCount = totalPixels * 4;
+        if (rasterScratch.length < byteCount) rasterScratch = new Uint8ClampedArray(byteCount);
+        data = rasterScratch.subarray(0, byteCount);
+        data.fill(0);
+    }
     const source = art?.texture.data;
     const longAutumnHair = art && usesLongHairProjection(art.signature);
     const scale = 1004 / 3.16;
@@ -130,7 +202,7 @@ export function paintIllustratedAvatar(ctx: RasterContext, faces: AvatarFace[],
     };
     const project = (vertex: Vec3): Vec3 => {
         const [x, y, z] = transform(vertex, center);
-        return [width / 2 + x * unit, height / 2 - y * unit, z];
+        return [width / 2 + x * scaledUnit, height / 2 - y * scaledUnit, z];
     };
 
     for (const { vertices, normals, normal, color, vertexColors, paintMasks, textureVertices, textureWeights } of faces) {
@@ -167,7 +239,7 @@ export function paintIllustratedAvatar(ctx: RasterContext, faces: AvatarFace[],
             const vnz = Math.max(0, viewA[2] * u + viewB[2] * v + viewC[2] * w);
             const directional = la * u + lb * v + lc * w;
             const rim = Math.pow(1 - vnz, 2.5) * smoothstep(-.2, .75, vny + .3) * .18;
-            const contour = smoothstep(.16, .02, vnz) * .20;
+            const contour = smoothstep(.20, .02, vnz) * .24;
 
             const target = index * 4;
             if (source && art && paintMasks) {
@@ -213,32 +285,33 @@ export function paintIllustratedAvatar(ctx: RasterContext, faces: AvatarFace[],
                 const coat = ma[0] * u + mb[0] * v + mc[0] * w;
                 const hair = ma[1] * u + mb[1] * v + mc[1] * w;
                 const skin = ma[2] * u + mb[2] * v + mc[2] * w;
-                const wrap = .90 + .14 * (directional * .5 + .5);
+                const wrap = .84 + .21 * (directional * .5 + .5);
                 const rimTint = [1.0, .91, .72] as const;
                 const inkColor = [36, 27, 23] as const;
                 for (const channel of [0, 1, 2] as const) {
-                    const base = (sample(source, rowStart, nextStart, xf, uf - xf, av, channel) * front +
-                        sample(source, rowStart, nextStart, xr, ur - xr, av, channel) * (1 - front)) * (1 - side) +
-                        sample(source, rowStart, nextStart, xs, us - xs, av, channel) * side;
+                    const base = (sampleSharpened(source, rowStart, nextStart, xf, uf - xf, av, channel) * front +
+                        sampleSharpened(source, rowStart, nextStart, xr, ur - xr, av, channel) * (1 - front)) * (1 - side) +
+                        sampleSharpened(source, rowStart, nextStart, xs, us - xs, av, channel) * side;
                     const dyed = dyeChannel(base / 255, coat, hair, skin, art.dyes, channel);
                     const tint = ca[channel] * u + cb[channel] * v + cc[channel] * w;
                     const mixed = tint * (1 - weight) + dyed * weight;
                     const lit = Math.min(1, mixed * wrap + rim * rimTint[channel]) * 255;
-                    pixels.data[target + channel] = lit * (1 - contour) + inkColor[channel] * contour;
+                    data[target + channel] = lit * (1 - contour) + inkColor[channel] * contour;
                 }
             } else {
-                const light = vertexColors ? .92 + .12 * (directional * .5 + .5) : .64 + .36 * Math.max(0, directional);
+                const light = vertexColors ? .88 + .17 * (directional * .5 + .5) : .64 + .36 * Math.max(0, directional);
                 const rimTint = [1.0, .91, .72] as const;
                 const inkColor = [36, 27, 23] as const;
                 for (const channel of [0, 1, 2] as const) {
                     const base = ca[channel] * u + cb[channel] * v + cc[channel] * w;
                     const lit = Math.min(1, base * light + rim * rimTint[channel]) * 255;
-                    pixels.data[target + channel] = lit * (1 - contour) + inkColor[channel] * contour;
+                    data[target + channel] = lit * (1 - contour) + inkColor[channel] * contour;
                 }
             }
-            pixels.data[target + 3] = 255;
+            data[target + 3] = 255;
         }
     }
-    if (options?.outline) outlinePixels(pixels, [36, 27, 23], 210);
+    if (options?.outline) outlinePixels(data, width, height, [36, 27, 23], ss > 1 ? 235 : 210);
+    if (ss > 1) downsampleBox(data, outWidth, outHeight, ss, pixels.data);
     ctx.putImageData(pixels, 0, 0);
 }
