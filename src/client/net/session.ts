@@ -1,0 +1,231 @@
+import type { App } from "@dylanebert/shallot/app";
+import type { Wardrobe } from "../../domain/characters";
+import { homesteadIntent } from "../../domain/homestead-save";
+import type { Tile } from "../../domain/map";
+import { Result } from "../../domain/progression";
+import { routeTo, sameTile, valleyAccess, type ValleyPosition } from "../../domain/valley-map";
+import type { FarmClient, FarmSnapshot } from "../../server/room/schema";
+import type { SavedProfile } from "../storage/profile";
+import { createProgressSaver, type FarmEntry } from "./progress";
+import { accountKey } from "../views/cloud-view";
+import { loadRoomRuntime, mountMovementInput } from "./room";
+import { movementSent } from "../scene-performance";
+import { manualStepInterval, routeStepIntervalMs } from "../movement-timing";
+import { predictStep, previewResolved, type MovePreview, type PendingMovePreview } from "./movement-preview";
+
+export type SceneUpdater = (
+    view: "preview" | "ready" | "harvested",
+    players: FarmSnapshot["players"],
+    localSlot: number | undefined,
+    inReach: boolean,
+    story: FarmSnapshot["story"],
+    marker: Tile | undefined,
+    zone: number,
+    discovered: number,
+    garden: number[],
+    decor: number[],
+    forage: number,
+    town: FarmSnapshot["town"],
+    time: FarmSnapshot["atmosphere"]["time"],
+    weather: FarmSnapshot["atmosphere"]["weather"],
+    retro: boolean,
+    market: number,
+    ferry: number,
+) => void;
+
+export async function connectFarmSession(options: {
+    code: string;
+    appearance: number;
+    clothing: Wardrobe;
+    creator?: string;
+    entry: FarmEntry;
+    savedProfile: SavedProfile;
+    retroMode: () => boolean;
+    setScene: SceneUpdater;
+    setMovePreview: (step?: MovePreview) => void;
+    onEnterRoom: (code: string) => void;
+    onBindClient: (getClient: () => FarmClient | undefined) => void;
+    hudContext: () => number;
+    onUpdateHud: (snapshot: FarmSnapshot, client: FarmClient, walkFeedback: string) => Tile | undefined;
+    onSaveProfile: (saved: boolean) => void;
+    onQueueCloud: () => void;
+    onRoomActive: (active: boolean) => void;
+    onStatus: (text: string) => void;
+    canMove: () => boolean;
+    movementInput: ReturnType<typeof mountMovementInput>;
+    getWalkTarget: () => ValleyPosition | undefined;
+    clearWalkTarget: () => void;
+}) {
+    options.onStatus("Joining the farm…");
+    const [{ createApp }, { client }, { farm, FarmSession }] = await loadRoomRuntime();
+    const endpoint = new URL("/game", location.origin);
+    endpoint.protocol = location.protocol === "https:" ? "wss:" : "ws:";
+    endpoint.searchParams.set("intent", "join");
+    endpoint.searchParams.set("code", options.code);
+    if (options.creator) endpoint.searchParams.set("creator", options.creator);
+
+    const ownerKey = options.entry === "homestead" ? accountKey(true) : undefined;
+    const saveProgress = createProgressSaver(options.entry, options.savedProfile, options.onSaveProfile, options.onQueueCloud);
+    const joined: App = await createApp({
+        defaults: false,
+        plugins: [
+            client(farm, {
+                url: endpoint.href,
+                credential: ownerKey,
+            }),
+        ],
+    });
+    let chosen = false;
+    let entered = false;
+    let lastMove = -Infinity;
+    let nextManualMoveAt = -Infinity;
+    let previousFrame: number | undefined;
+    let lastUiAt = -Infinity;
+    let lastHudSnapshot: FarmSnapshot | undefined;
+    let lastHudContext = -1;
+    let lastHudFeedback = "";
+    let lastSceneSnapshot: FarmSnapshot | undefined;
+    let lastSceneRetro = false;
+    let lastSceneMarker: Tile | undefined;
+    let activeMarker: Tile | undefined;
+    let walkFeedback = "";
+    let path: Tile[] | undefined;
+    let pathStart: ValleyPosition | undefined;
+    let pathTarget: ValleyPosition | undefined;
+    let pendingPreview: PendingMovePreview | undefined;
+    let latestSnapshot: FarmSnapshot | undefined;
+    const predictionEnabled = new URLSearchParams(location.search).get("prediction") !== "0";
+
+    const getClient = () => joined.world.resource(FarmSession).client;
+    options.onBindClient(getClient);
+
+    function sendManualStep(snapshot: FarmSnapshot, session: FarmClient, now: number) {
+        const step = options.movementInput.currentStep(now);
+        if (!step) return;
+        if (!options.canMove() || snapshot.training.result === Result.Active) {
+            options.movementInput.discardTap();
+            return;
+        }
+        if (now < nextManualMoveAt) return;
+        const connectionCurrent = session.move(step.dx, step.dz, step.running);
+        if (!connectionCurrent) return;
+        options.movementInput.discardTap();
+        lastMove = now;
+        nextManualMoveAt = now + manualStepInterval(step.running);
+        walkFeedback = "";
+        movementSent(step.dx, step.dz, step.pressedAt);
+        if (!predictionEnabled || pendingPreview) return;
+        const own = snapshot.players.find(({ slot }) => slot === snapshot.ownSlot);
+        if (!own) return;
+        const preview = predictStep(own, step.dx, step.dz, step.running, valleyAccess(snapshot.story, snapshot.market, snapshot.ferry));
+        if (preview) {
+            pendingPreview = { ...preview, expiresAt: now + 220, connectionCurrent };
+            options.setMovePreview(preview);
+        }
+    }
+
+    options.movementInput.onPress(() => {
+        const session = getClient();
+        if (entered && latestSnapshot?.selected && session) sendManualStep(latestSnapshot, session, performance.now());
+    });
+
+    const update = (now: number) => {
+        joined.world.step(previousFrame === undefined ? 0 : (now - previousFrame) / 1000);
+        previousFrame = now;
+        const session = getClient();
+        session?.update();
+        const snapshot = session?.snapshot();
+        latestSnapshot = snapshot;
+        if (!snapshot?.selected) {
+            options.movementInput.discardTap();
+            if (pendingPreview) {
+                pendingPreview = undefined;
+                options.setMovePreview();
+            }
+        }
+        if (snapshot) {
+            if (!chosen) {
+                chosen = true;
+                session!.chooseAppearance(options.appearance, options.clothing);
+                if (options.entry !== "replay" && options.savedProfile.personal?.length === 21) session!.loadProfile(options.savedProfile.personal);
+                const homestead = options.entry === "homestead" ? homesteadIntent(options.savedProfile.homestead) : undefined;
+                if (homestead) session!.loadHomestead(homestead);
+            }
+            if (!snapshot.selected) {
+                requestAnimationFrame(update);
+                return;
+            }
+            if (!entered) {
+                entered = true;
+                performance.mark("fablefurrow:joined");
+                performance.measure("fablefurrow:room-join", "fablefurrow:join-start", "fablefurrow:joined");
+                options.onRoomActive(true);
+                options.onEnterRoom(options.code);
+                lastMove = -Infinity;
+                nextManualMoveAt = -Infinity;
+            }
+
+            const walkTarget = options.getWalkTarget();
+            if (walkTarget) options.movementInput.discardTap();
+            const own = snapshot.players.find((player) => player.slot === snapshot.ownSlot);
+            if (own && walkTarget && !options.movementInput.currentStep(now) && options.canMove()) {
+                walkFeedback = "";
+                if (sameTile(own, walkTarget) || snapshot.training.result === Result.Active) {
+                    options.clearWalkTarget();
+                    path = undefined;
+                    pathStart = undefined;
+                } else {
+                    if (pathTarget !== walkTarget || !pathStart || !sameTile(own, pathStart) || now - lastMove > 500) {
+                        pathTarget = walkTarget;
+                        path = routeTo(own, walkTarget, valleyAccess(snapshot.story, snapshot.market, snapshot.ferry));
+                        pathStart = own;
+                        if (!path?.length) {
+                            walkFeedback = "No walking route to that spot.";
+                            options.clearWalkTarget();
+                            path = undefined;
+                            pathStart = undefined;
+                        }
+                    }
+                    if (path?.length && now - lastMove >= routeStepIntervalMs) {
+                        const [dx, dz] = path[0]!;
+                        lastMove = now;
+                        nextManualMoveAt = now + manualStepInterval(false);
+                        session!.move(dx, dz);
+                    }
+                }
+            }
+
+            const hudContext = options.hudContext();
+            if (now - lastUiAt >= 45 && (snapshot !== lastHudSnapshot || hudContext !== lastHudContext || walkFeedback !== lastHudFeedback)) {
+                lastUiAt = now;
+                if (own && snapshot !== lastHudSnapshot) saveProgress(snapshot, own);
+                activeMarker = options.onUpdateHud(snapshot, session!, walkFeedback);
+                lastHudSnapshot = snapshot;
+                lastHudContext = hudContext;
+                lastHudFeedback = walkFeedback;
+                if (walkFeedback && (options.getWalkTarget() || now - lastMove < 220)) walkFeedback = "";
+            }
+            const retro = options.retroMode();
+            if (snapshot !== lastSceneSnapshot || retro !== lastSceneRetro || activeMarker !== lastSceneMarker) {
+                const atmo = snapshot.atmosphere;
+                options.setScene(
+                    snapshot.harvested ? "harvested" : "ready",
+                    snapshot.players, snapshot.ownSlot, snapshot.canReachCrop, snapshot.story, activeMarker,
+                    snapshot.zone, snapshot.discovered, snapshot.garden, snapshot.decor, snapshot.collectedForage,
+                    snapshot.town, atmo.time, atmo.weather, retro, snapshot.market, snapshot.ferry,
+                );
+                lastSceneSnapshot = snapshot;
+                lastSceneRetro = retro;
+                lastSceneMarker = activeMarker;
+            }
+            if (pendingPreview && previewResolved(pendingPreview, own, now)) {
+                pendingPreview = undefined;
+                options.setMovePreview();
+            }
+            sendManualStep(snapshot, session!, now);
+        }
+        requestAnimationFrame(update);
+    };
+
+    requestAnimationFrame(update);
+}

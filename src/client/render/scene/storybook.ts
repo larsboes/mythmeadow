@@ -1,0 +1,216 @@
+import { CROP_TILE, type Tile, Zone } from "../../../domain/map";
+import { IONA, Stage } from "../../../domain/story";
+import { districts } from "../../../domain/valley-map";
+import { paintDistrictActors } from "./actors";
+import { paintAvatar } from "./avatar-actor";
+import type { StorybookView } from "./camera";
+import { createForegroundStaging } from "./foreground";
+import { createGpuTerrain, type TerrainMode } from "./gpu-terrain";
+import { ionaStageOffsetX } from "./npc-actor";
+import {
+    avatarPosition, displayAvatar, ellipse, HEIGHT, projectWorld, tileCenter, TOOL_ANIMATION_MS, WIDTH,
+    type DistrictDraw, type Draw, type Point, type SceneState,
+} from "./projection";
+import { paintDistrictLighting, paintDistrictSigns } from "./props";
+import { createTerrainCache, paintVisibleTerrain, terrainOverlaps, type SceneChunk } from "./terrain-cache";
+import { createVisibleLayers, layerPadX, layerPadY, mergeVisibleLayers } from "./visible-layers";
+
+/** Paint the storybook world; Canvas and optional WebGL use the same ordering and camera. */
+export function createStorybookRenderer(
+    state: SceneState,
+    gpuCanvas: HTMLCanvasElement,
+    reportTerrain: (mode: TerrainMode) => void,
+    reportSprites: (active: boolean) => void,
+) {
+    const { context, motion, invalidate } = state;
+    const terrain = createTerrainCache(state);
+    const selectLayers = createVisibleLayers();
+    const stageForeground = createForegroundStaging();
+    let spritesOnGpu = false;
+    const markKeys = new Map<string, object>();
+    let gpu: ReturnType<typeof createGpuTerrain> | undefined;
+
+    function gpuFallback() {
+        spritesOnGpu = false;
+        reportSprites(false);
+        gpu?.dispose();
+        gpu = undefined;
+        gpuCanvas.hidden = true;
+        invalidate();
+        state.paintedAt = -Infinity;
+        reportTerrain("unavailable");
+    }
+
+    function toggleGpuTerrain() {
+        if (gpu) {
+            spritesOnGpu = false;
+            reportSprites(false);
+            gpu.dispose();
+            gpu = undefined;
+            gpuCanvas.hidden = true;
+            reportTerrain("canvas");
+        } else {
+            try {
+                gpu = createGpuTerrain(gpuCanvas);
+                reportTerrain("gpu");
+            } catch {
+                gpuFallback();
+            }
+        }
+        invalidate();
+    }
+
+    function toggleGpuSprites() {
+        if (!gpu) return;
+        spritesOnGpu = !spritesOnGpu;
+        if (!spritesOnGpu) gpu.clearForeground();
+        reportSprites(spritesOnGpu);
+        state.paintedAt = -Infinity;
+        invalidate();
+    }
+
+    gpuCanvas.addEventListener("webglcontextlost", (event) => {
+        event.preventDefault();
+        gpuFallback();
+    });
+    gpuCanvas.addEventListener("webglcontextrestored", () => reportTerrain("canvas"));
+
+    function draw(now: number, view: StorybookView, nearby: readonly number[], paintParticles: boolean) {
+        const { x: camX, y: camY, zoom, halfWidth, halfHeight } = view;
+        const visible = ([x, y]: Point, horizontal: number, vertical: number) =>
+            Math.abs(x - camX) <= halfWidth + horizontal && Math.abs(y - camY) <= halfHeight + vertical;
+        const chunks: SceneChunk[] = [];
+        for (const district of nearby) {
+            if (terrainOverlaps(district, camX, camY)) chunks.push(terrain.get(district));
+        }
+        if (gpu) {
+            try {
+                gpu.draw(chunks, camX, camY, zoom, context.canvas.width, context.canvas.height);
+                gpuCanvas.hidden = false;
+            } catch {
+                gpuFallback();
+            }
+        }
+        if (gpu) context.clearRect(0, 0, WIDTH, HEIGHT);
+        else {
+            context.fillStyle = "#9cb498";
+            context.fillRect(0, 0, WIDTH, HEIGHT);
+        }
+        context.save();
+        context.translate(WIDTH / 2, HEIGHT / 2);
+        context.scale(zoom, zoom);
+        context.translate(-camX, -camY);
+        if (!gpu) {
+            for (const chunk of chunks) paintVisibleTerrain(context, chunk, camX, camY, halfWidth, halfHeight);
+        }
+        const actors: Draw[] = [];
+        const marks: Draw[] = [];
+        const previous = state.zone;
+        for (const { district } of chunks) {
+            const [baseX, baseZ] = districts[district]!.origin;
+            state.zone = district;
+            const emitMark = (tile: Tile, paint: () => void, key?: string, revision = 0, rasterSize?: number) => {
+                const markKey = key && `${district}:${key}`;
+                const anchor = tileCenter(state, tile);
+                if (!visible(anchor, 55, 55)) return;
+                if (markKey && !markKeys.has(markKey)) markKeys.set(markKey, {});
+                marks.push({
+                    depth: 0,
+                    anchor,
+                    rasterSize,
+                    atlasCache: markKey ? { key: markKeys.get(markKey)!, revision: () => revision } : undefined,
+                    paint: () => { state.zone = district; paint(); },
+                });
+            };
+            paintDistrictLighting(state, now, emitMark);
+            paintDistrictSigns(state, emitMark);
+            const localActors: DistrictDraw[] = [];
+            paintDistrictActors(state, now, localActors);
+            for (const actor of localActors) {
+                const anchor = tileCenter(state, actor.tile, actor.elevation);
+                if (!visible(anchor, 70, 105)) continue;
+                actors.push({
+                    depth: actor.depth + baseX + baseZ, order: district * 2,
+                    anchor,
+                    atlasCache: actor.atlasCache,
+                    atlasPaint: actor.atlasPaint,
+                    rasterSize: actor.rasterSize,
+                    paint: () => { state.zone = district; actor.paint(); },
+                });
+            }
+        }
+        state.zone = previous;
+        let moving = false;
+        for (const [slot, confirmed] of state.avatars) {
+            const track = displayAvatar(state, slot, confirmed);
+            const [x, z] = avatarPosition(track, now, motion.matches);
+            const anchor = projectWorld(x + .5, z + .5);
+            if (!visible(anchor, 100, 100)) continue;
+            actors.push({
+                depth: x + z + 1, order: districts.length * 2, anchor, sprites: true,
+                paint: () => paintAvatar(state, slot, track, x, z, now),
+            });
+            moving ||= x !== track.x || z !== track.z ||
+                !motion.matches && track.toolUse > 0 && now - track.toolStartedAt < TOOL_ANIMATION_MS;
+        }
+        const layers = selectLayers(chunks, camX, camY, halfWidth, halfHeight);
+        const drawables = mergeVisibleLayers(layers, actors, (anchor) => visible(anchor, layerPadX, layerPadY));
+        if (gpu && spritesOnGpu) {
+            try {
+                gpu.drawForeground(camX, camY, zoom, (atlas) =>
+                    stageForeground(atlas, state, [...marks, ...drawables], camX, camY, zoom));
+            } catch {
+                spritesOnGpu = false;
+                gpu.clearForeground();
+                reportSprites(false);
+            }
+        }
+        if (!spritesOnGpu) {
+            for (const mark of marks) mark.paint();
+            for (const drawable of drawables) drawable.paint();
+        }
+        state.zone = previous;
+        if (state.avatars.size > 1 && !motion.matches && !state.reducedEffects) {
+            const list = Array.from(state.avatars, ([slot, track]) => displayAvatar(state, slot, track));
+            for (let i = 0; i < list.length; i++) {
+                for (let j = i + 1; j < list.length; j++) {
+                    const a = avatarPosition(list[i]!, now, motion.matches);
+                    const b = avatarPosition(list[j]!, now, motion.matches);
+                    if (Math.hypot(a[0] - b[0], a[1] - b[1]) <= 2.2) {
+                        const [ax, ay] = projectWorld(a[0] + .5, a[1] + .5, 28);
+                        const [bx, by] = projectWorld(b[0] + .5, b[1] + .5, 28);
+                        const mx = (ax + bx) / 2, my = (ay + by) / 2 - Math.abs(Math.sin(now / 520)) * 5;
+                        ellipse(context, mx, my, 9, 9, "#f5be7a44");
+                        ellipse(context, mx, my, 4, 4, "#f39da8dd");
+                    }
+                }
+            }
+        }
+        if (!motion.matches && paintParticles) {
+            const nightGlow = state.timeMode === "dusk" || state.timeMode === "starlight" || (state.zone === Zone.Farm && state.story?.stage === Stage.Dusk);
+            for (let b = 0; b < (state.reducedEffects ? 2 : nightGlow ? 9 : 5); b++) {
+                const bx = 220 + b * 82 + Math.sin(now / 1200 + b * 1.9) * 28;
+                const by = 210 + (b % 3) * 85 + Math.cos(now / 900 + b * 2.3) * 18;
+                if (nightGlow) {
+                    const pulse = .55 + .45 * Math.sin(now / 320 + b * 1.7);
+                    ellipse(context, bx, by, 7 * pulse, 7 * pulse, "#ffe88a38");
+                    ellipse(context, bx, by, 2.4, 2.4, "#fff6beee");
+                } else {
+                    const wing = Math.abs(Math.sin(now / 140 + b)) * 3.5;
+                    ellipse(context, bx - wing * .5, by, 2.2, 2.8, b % 2 ? "#f6dc90dd" : "#b8e0d8dd", -.4);
+                    ellipse(context, bx + wing * .5, by, 2.2, 2.8, b % 2 ? "#fff2c2dd" : "#dff5f0dd", .4);
+                }
+            }
+        }
+        if (state.marker && (state.zone !== Zone.Farm || state.marker[0] !== CROP_TILE[0] || state.marker[1] !== CROP_TILE[1])) {
+            const [mx, my] = tileCenter(state, state.marker);
+            const x = state.zone === Zone.Farm && state.marker[0] === IONA[0] && state.marker[1] === IONA[1] ? mx + ionaStageOffsetX : mx;
+            ellipse(context, x, my - 65, 7, 7, "#fff2b9");
+            ellipse(context, x, my - 65, 3, 3, "#a97140");
+        }
+        context.restore();
+        return moving;
+    }
+
+    return { draw, warmNext: terrain.warmNext, toggleGpuTerrain, toggleGpuSprites };
+}

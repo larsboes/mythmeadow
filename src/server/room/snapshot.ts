@@ -1,0 +1,61 @@
+import type { World } from "@dylanebert/shallot/ecs";
+import { forageNear, gardenPlotNear, isNearCrop, isNearWater, Zone } from "../../domain/map";
+import { valleyAtmosphere } from "../../domain/valley-events";
+import {
+    Avatar, Bonds, CreatureTraining, DecorState, ForageState, GardenPlots,
+    Inventory, IonaAside, PlayerStats, Plot, Story, TownState, Trail, Waypoint,
+    type FarmSnapshot,
+} from "./schema";
+
+/** Build the client-facing snapshot for the current room world and local seat. */
+export function buildFarmSnapshot(world: World): FarmSnapshot | undefined {
+    const [plot] = world.query([Plot, Story]);
+    const [seat] = world.query([Inventory, Avatar]);
+    if (plot === undefined || seat === undefined) return;
+    const own = world.get(seat, Avatar)!;
+    const story = world.get(plot, Story)!;
+    const aside = world.get(plot, IonaAside);
+    const inv = world.get(seat, Inventory)!;
+    const gp = world.get(plot, GardenPlots)!;
+    const dc = world.get(plot, DecorState)!;
+    const town = world.get(plot, TownState)!;
+    const stats = world.get(seat, PlayerStats)!;
+    const bonds = world.get(seat, Bonds)!;
+    const collectedForage = world.get(plot, ForageState)!.collected;
+    const trail = world.get(plot, Trail)!;
+    const atmosphere = valleyAtmosphere(trail.clock);
+    return {
+        market: trail.market,
+        ferry: trail.ferry,
+        atmosphere,
+        waypoints: Array.from(world.query([Avatar, Waypoint])).flatMap((eid) => {
+            const waypoint = world.get(eid, Waypoint)!;
+            return waypoint.until > trail.clock ? [{ slot: world.get(eid, Avatar)!.slot, zone: waypoint.district }] : [];
+        }),
+        harvested: world.get(plot, Plot)!.harvested !== 0,
+        crops: inv.crops,
+        foraged: inv.foraged,
+        fished: inv.fished,
+        fed: inv.fed,
+        requests: inv.requests,
+        dishes: inv.dishes,
+        ownSlot: own.slot,
+        selected: inv.selected !== 0,
+        zone: own.zone,
+        discovered: trail.discovered,
+        collectedForage,
+        garden: [gp.p0, gp.p1, gp.p2, gp.p3, gp.p4],
+        decor: [dc.d0, dc.d1, dc.d2, dc.d3],
+        town: { bistro: town.bistro, atelier: town.atelier, greenhouse: town.greenhouse, pavilion: town.pavilion },
+        stats: { rankXp: stats.rankXp, steward: stats.steward, tactician: stats.tactician, explorer: stats.explorer, patron: stats.patron },
+        bonds: { iona: bonds.iona, ellis: bonds.ellis, vera: bonds.vera, coop: bonds.coop, partner: bonds.partner },
+        canReachCrop: own.zone === Zone.Farm && isNearCrop(own.x, own.z),
+        nearPlot: own.zone === Zone.Farm ? gardenPlotNear(own.x, own.z) : -1,
+        nearForage: forageNear(own.zone, own.x, own.z, collectedForage, atmosphere.weather === "rain"),
+        nearWater: isNearWater(own.zone, own.x, own.z),
+        story,
+        training: world.get(seat, CreatureTraining)!,
+        ionaAside: aside?.stage === story.stage ? aside.line : undefined,
+        players: Array.from(world.query([Avatar]), (eid) => world.get(eid, Avatar)!),
+    };
+}

@@ -1,0 +1,133 @@
+import { characters } from "../../../domain/characters";
+import { gaitFrame, gaitPhase } from "../avatar/avatar-gait";
+import { paintAvatarModelSprite } from "../avatar/avatar-sprites";
+import { creatureAtlasSprite, wildSprite } from "../creature-view";
+import { projectedHeading, SX, SY } from "./heading";
+import { ellipse, projectWorld, TOOL_ANIMATION_MS, type AvatarTrack, type SceneState } from "./projection";
+import { bakeSceneSprite } from "./scenery";
+
+/** Paint one interpolated avatar and its local footing or guest nameplate. */
+export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack, x: number, z: number, now: number) {
+    const { context } = state;
+    const [tileX, py] = projectWorld(x + 0.5, z + 0.5);
+    const own = slot === state.ownSlot;
+    const px = own ? tileX : tileX + (slot - 1.5) * 7;
+    const size = own ? 68 : 60;
+    const walking = !state.motion.matches && (x !== track.x || z !== track.z);
+    const phase = walking ? gaitPhase(track, x, z) : 0;
+    const toolTime = Math.max(0, (now - track.toolStartedAt) / TOOL_ANIMATION_MS);
+    const showTool = !state.motion.matches && track.toolUse > 0 && toolTime < 1;
+    const [dx, dy] = projectedHeading(track.direction);
+
+    const { atlasImage } = state;
+    if (atlasImage) {
+        const footprint = actorFootprint(own ? "local" : "guest");
+        atlasImage(footprint, px - footprint.width / 2, py + 2 - footprint.height / 2, footprint.width, footprint.height, 1);
+    } else paintFootprint(context, px, py + 2, own ? "local" : "guest");
+    const contact = phase * 2 % 1;
+    if (walking && track.running && !state.reducedEffects && contact < .35) {
+        ellipse(context, px - dx / SX * 9, py - dy / SY * 4 + 2, 2 + contact * 6, 1.3, "#e8dec273");
+        state.atlasPrimitives?.();
+    }
+    if (track.activeCompanion) {
+        const follower = wildSprite(track.activeCompanion - 1);
+        const trailX = -dx / SX * 26 - 12;
+        const trailY = -dy / SY * 8;
+        const fBob = state.motion.matches ? 0 : Math.sin(now / 360 + slot) * 2.2;
+        const shadowX = px + trailX + 12, shadowY = py + trailY + 2;
+        const sprite = state.sprites[follower]!;
+        const left = px + trailX - 5;
+        const top = py + trailY - 32 - fBob;
+        if (atlasImage) {
+            const shadow = actorFootprint("companion");
+            atlasImage(shadow, shadowX - shadow.width / 2, shadowY - shadow.height / 2, shadow.width, shadow.height, 1);
+            atlasImage(creatureAtlasSprite(sprite), left, top, 36, 36, 1);
+        } else {
+            paintFootprint(context, shadowX, shadowY, "companion");
+            context.drawImage(sprite, left, top, 36, 36);
+        }
+    }
+    context.save();
+    context.translate(px, py);
+    if (showTool && !walking) context.rotate(Math.sin(toolTime * Math.PI) * .13);
+    const spriteReady = paintAvatarModelSprite(context, track.appearance, track.style, 0, 0, size, track.direction, state.invalidate,
+        walking ? { gait: track.running ? "run" : "walk", frame: gaitFrame(phase), prefetch: own && !state.reducedEffects } : undefined,
+        atlasImage);
+    if (showTool) {
+        const tool = track.toolUse % 4;
+        ellipse(context, 13, -26, 8, 5, tool === 2 ? "#6598a9" : tool === 1 ? "#a97546" : "#dca34d", -.25);
+        for (const dx of [-4, 0, 4]) ellipse(context, 17 + dx, -18 + toolTime * 16, 1.6, 2.5,
+            tool === 2 ? "#a0d1df" : "#ead29b", .2);
+    }
+    context.restore();
+
+    if (showTool || !spriteReady) state.atlasPrimitives?.();
+    if (own) return;
+    const label = characters[track.appearance]?.name ?? "Friend";
+    const badgeY = py - size * 1.04;
+    if (atlasImage) {
+        const image = avatarBadge(label);
+        atlasImage(image, px - image.width / 2, badgeY - 2, image.width, image.height, 1);
+    } else paintAvatarBadge(context, label, px, badgeY);
+}
+
+type Footing = "local" | "guest" | "companion";
+const footprintColors = { local: "#23392c6e", guest: "#23392c6e", companion: "#23392c50" } as const;
+const footprintRadii = { local: [68 * .24, 68 * .09], guest: [60 * .24, 60 * .09], companion: [10, 4] } as const;
+
+function paintFootprint(ctx: CanvasRenderingContext2D, x: number, y: number, kind: Footing) {
+    if (kind === "local") paintLocalFooting(ctx, x, y);
+    const [rx, ry] = footprintRadii[kind];
+    ellipse(ctx, x, y, rx, ry, footprintColors[kind]);
+}
+
+const footprints = new Map<Footing, HTMLCanvasElement>();
+function actorFootprint(kind: Footing) {
+    let image = footprints.get(kind);
+    if (!image) {
+        const [rx, ry] = kind === "local" ? [21, 9] : footprintRadii[kind];
+        const width = 2 * (Math.ceil(rx) + 1), height = 2 * (Math.ceil(ry) + 1);
+        image = bakeSceneSprite(width, height, (ctx) => paintFootprint(ctx, width / 2, height / 2, kind));
+        footprints.set(kind, image);
+    }
+    return image;
+}
+
+function paintLocalFooting(context: CanvasRenderingContext2D, x: number, y: number) {
+    context.save();
+    context.beginPath();
+    context.ellipse(x, y, 19, 7, 0, 0, Math.PI * 2);
+    context.strokeStyle = "#2a372c";
+    context.lineWidth = 3;
+    context.stroke();
+    context.strokeStyle = "#ffe292";
+    context.lineWidth = 1.4;
+    context.stroke();
+    context.restore();
+}
+
+function paintAvatarBadge(context: CanvasRenderingContext2D, label: string, x: number, y: number) {
+    const half = 12 + label.length * 2.7;
+    context.fillStyle = "#2f4340e6";
+    context.strokeStyle = "#d8dfc770";
+    context.lineWidth = 1;
+    context.beginPath();
+    context.roundRect(x - half, y, half * 2, 17, 7);
+    context.fill();
+    context.stroke();
+    context.fillStyle = "#fff5ca";
+    context.font = "bold 11px system-ui";
+    context.textAlign = "center";
+    context.fillText(label, x, y + 12);
+}
+
+const avatarBadges = new Map<string, HTMLCanvasElement>();
+
+function avatarBadge(label: string) {
+    const cached = avatarBadges.get(label);
+    if (cached) return cached;
+    const width = Math.ceil(2 * (12 + label.length * 2.7 + 2));
+    const canvas = bakeSceneSprite(width, 21, (ctx) => paintAvatarBadge(ctx, label, width / 2, 2));
+    avatarBadges.set(label, canvas);
+    return canvas;
+}

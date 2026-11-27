@@ -1,0 +1,246 @@
+const fabricDyes = [
+    { name: "Original", color: "" }, { name: "Forest", color: "#4a654d" },
+    { name: "River blue", color: "#477695" }, { name: "Mulberry", color: "#793f58" },
+    { name: "Ochre", color: "#b38948" }, { name: "Cream", color: "#ddd0ac" },
+    { name: "Charcoal", color: "#35323b" },
+] as const;
+
+export const characters = [
+    { name: "Rowan", role: "Orchard keeper", coat: "#ad684c", skin: "#d6a77c", hair: "#392d28", accent: "#e9c47e", headwear: "hat", outfit: 1, hairStyle: 4, build: 1.0, fieldBag: false },
+    { name: "Jun", role: "Trail scout", coat: "#3b718e", skin: "#be825e", hair: "#221e2b", accent: "#b4d9df", headwear: "band", outfit: 4, hairStyle: 1, build: .92, fieldBag: false },
+    { name: "Mira", role: "Creek guide", coat: "#617b53", skin: "#986145", hair: "#372924", accent: "#d8c15c", headwear: "braids", outfit: 2, hairStyle: 2, build: 1.02, fieldBag: false },
+    { name: "Kit", role: "Mapmaker", coat: "#805873", skin: "#ecc3a3", hair: "#9a512e", accent: "#e1abc3", headwear: "cap", outfit: 3, hairStyle: 3, build: .86, fieldBag: true },
+    { name: "Ren", role: "Orchard apprentice", coat: "#437373", skin: "#d3a37c", hair: "#302c31", accent: "#d1bc83", headwear: "none", outfit: 4, hairStyle: 11, build: .92, fieldBag: false },
+    { name: "Mei", role: "Seed archivist", coat: "#78536c", skin: "#deae8b", hair: "#302a30", accent: "#ca827c", headwear: "none", outfit: 3, hairStyle: 8, build: .86, fieldBag: false },
+] as const;
+
+export const wardrobe = {
+    coat: [
+        { name: "Preset", color: "" }, { name: "Burgundy velvet", color: "#78242c" },
+        { name: "Midnight navy", color: "#283750" }, { name: "Cream cashmere", color: "#dfd4be" },
+        { name: "Camel", color: "#a57553" }, { name: "Olive tweed", color: "#57563d" },
+        { name: "Oxblood", color: "#713938" }, { name: "Dusty rose", color: "#b6707c" },
+        { name: "Espresso", color: "#49352c" }, { name: "Slate", color: "#4e5b68" },
+        { name: "Forest", color: "#436049" },
+    ],
+    hair: [
+        { name: "Preset", color: "" }, { name: "Espresso", color: "#2f1f1b" },
+        { name: "Midnight", color: "#191b24" }, { name: "Chestnut", color: "#683f2c" },
+        { name: "Honey", color: "#cda66b" }, { name: "Champagne", color: "#dfbe87" },
+        { name: "Copper", color: "#a65a3b" }, { name: "Rose copper", color: "#b85c51" },
+        { name: "Silver", color: "#b7aea2" },
+    ],
+    skin: [
+        { name: "Preset", color: "" }, { name: "Porcelain", color: "#f5d9c3" },
+        { name: "Ivory", color: "#f0cda9" }, { name: "Rose", color: "#d8a28a" },
+        { name: "Golden honey", color: "#d9a374" }, { name: "Warm olive", color: "#c59670" },
+        { name: "Amber", color: "#c78d69" }, { name: "Umber", color: "#956148" },
+        { name: "Espresso", color: "#58362c" },
+    ],
+    headwear: ["Preset", "None", "Boater & shades", "Wool beret", "Tweed flat cap", "Wide-brim sun hat", "Sequined straw hat"],
+    hairStyle: [
+        "Signature", "Curtain bangs & waves", "Promenade bouncy waves", "Chic French bob",
+        "Textured side sweep", "High ponytail", "Slick back", "Long sleek", "Long half-up ribbon",
+        "Short curls", "Braided bun", "Close crop", "Twin braids",
+    ],
+    face: ["Oval", "Round", "Angular"],
+    eyes: [
+        { name: "Hazel", color: "#71523a" }, { name: "Brown", color: "#4d3328" },
+        { name: "Blue", color: "#476f88" }, { name: "Green", color: "#59774d" },
+        { name: "Gray", color: "#666672" },
+    ],
+    marks: ["None", "Freckles", "Designer stubble", "Trimmed beard", "Beauty mark"],
+    top: [
+        "Signature outfit", "Belted autumn coat", "Estate tweed jacket", "Velvet dinner jacket",
+        "Personal outfit", "Market blazer", "Promenade pleated set", "Cashmere turtleneck",
+        "Gentleman tweed & vest", "Fair Isle vest & shirt", "Denim chore & tartan",
+        "Floral asymmetric gown", "Ivory corset evening", "Polka-dot cocktail", "Field jacket & henley",
+        "Linen field shirt", "Quilted orchard vest",
+    ],
+    trousers: ["Signature", "Espresso", "Charcoal", "Cream wool", "Oxblood velvet", "Forest", "Indigo"],
+    footwear: ["Signature", "Ankle boots", "Leather brogues", "Thigh-high boots", "Suede loafers", "Creek wellies", "Trail clogs"],
+    accessory: [
+        "Signature", "No extra accessory", "Gold chain & rings", "Quilted crossbody",
+        "Tortoise sunglasses", "Neckerchief", "Round glasses", "Lantern pin",
+        "Gold drop earrings", "Pearl & gold choker", "Silver wristwatch",
+    ],
+    outerwear: ["None", "Creek rain cape", "Orchard shawl", "Ridge mantle"],
+    outerDye: fabricDyes,
+    bottom: ["Trousers", "Pleated skirt", "Trail shorts"],
+    onePiece: ["None", "Floral dress", "Cocktail dress", "Garden overalls"],
+    shoeDye: fabricDyes,
+    hatDye: fabricDyes,
+    eyewear: ["None", "Round glasses", "Tortoiseshell shades"],
+    earrings: ["None", "Gold drops", "Pearl studs"],
+    neckwear: ["None", "Neckerchief", "Gold pendant", "Pearl choker"],
+    bag: ["None", "Quilted crossbody", "Trail satchel"],
+    brows: ["Signature", "Soft arch", "Straight", "Bold"],
+} as const;
+
+export type WardrobeField = keyof typeof wardrobe;
+export type Wardrobe = Record<WardrobeField, number>;
+
+/** Also defines the order of the wardrobe values in the multiplayer intent. */
+export const wardrobeFields = Object.keys(wardrobe) as WardrobeField[];
+export const defaultWardrobe = Object.fromEntries(
+    wardrobeFields.map((field) => [field, 0]),
+) as Wardrobe;
+
+export function isCharacter(value: number | undefined): value is number {
+    return value !== undefined && Number.isInteger(value) && value >= 0 && value < characters.length;
+}
+
+export function isWardrobe(values: number[]) {
+    return values.length === wardrobeFields.length && wardrobeFields.every((field, index) => {
+        const value = values[index]!;
+        return Number.isInteger(value) && value >= 0 && value < wardrobe[field].length;
+    });
+}
+
+export function readWardrobe(partial: Partial<Wardrobe>): Wardrobe {
+    return Object.fromEntries(wardrobeFields.map((field) =>
+        [field, partial[field] ?? defaultWardrobe[field]],
+    )) as Wardrobe;
+}
+
+export const styleCollections = [
+    { id: "autumn", name: "Autumn edit", clothes: { top: 1, coat: 4, trousers: 6, footwear: 1, headwear: 1, accessory: 5 },
+        hair: { hairStyle: 7 } },
+    { id: "estate", name: "Estate tailoring", clothes: { top: 2, coat: 5, trousers: 2, footwear: 2, headwear: 4, accessory: 7 },
+        hair: { hairStyle: 4 } },
+    { id: "velvet", name: "Velvet evening", clothes: { top: 3, coat: 6, trousers: 2, footwear: 2, headwear: 1, accessory: 6 },
+        hair: { hairStyle: 6 } },
+    { id: "personal", name: "Personal outfit", clothes: { top: 4, coat: 0, trousers: 0, footwear: 1, headwear: 1, accessory: 1 },
+        hair: { hairStyle: 4 } },
+    { id: "tailored", name: "Power Suit", clothes: { top: 5, coat: 4, trousers: 3, footwear: 1, headwear: 1, accessory: 2 },
+        hair: { hairStyle: 1 } },
+    { id: "promenade-chic", name: "Promenade Chic", clothes: { top: 6, coat: 7, trousers: 2, footwear: 3, headwear: 2, accessory: 3 },
+        hair: { hairStyle: 2 } },
+    { id: "leger", name: "Parisian Léger", clothes: { top: 7, coat: 3, trousers: 3, footwear: 4, headwear: 3, accessory: 4 },
+        hair: { hairStyle: 3 } },
+    { id: "tailored-beret", name: "Beret & Denim", clothes: { top: 10, coat: 2, trousers: 6, footwear: 1, headwear: 3, accessory: 8 },
+        hair: { hairStyle: 1 } },
+    { id: "tailored-garden", name: "Garden Hat", clothes: { top: 11, coat: 1, trousers: 3, footwear: 1, headwear: 5, accessory: 8 },
+        hair: { hairStyle: 1 } },
+    { id: "tailored-corset", name: "Ivory Corset", clothes: { top: 12, coat: 3, trousers: 3, footwear: 1, headwear: 1, accessory: 9 },
+        hair: { hairStyle: 1 } },
+    { id: "tailored-cocktail", name: "Polka Cocktail", clothes: { top: 13, coat: 8, trousers: 2, footwear: 3, headwear: 6, accessory: 2 },
+        hair: { hairStyle: 1 } },
+    { id: "ridge-tweed", name: "Gentleman Tweed", clothes: { top: 8, coat: 5, trousers: 2, footwear: 2, headwear: 1, accessory: 10, marks: 2 },
+        hair: { hairStyle: 4 } },
+    { id: "ridge-fairisle", name: "Fair Isle Vest", clothes: { top: 9, coat: 5, trousers: 2, footwear: 2, headwear: 1, accessory: 10, marks: 2 },
+        hair: { hairStyle: 4 } },
+    { id: "country-man", name: "Countryman Casual", clothes: { top: 14, coat: 8, trousers: 6, footwear: 1, headwear: 1, accessory: 1, marks: 3 },
+        hair: { hairStyle: 4 } },
+    { id: "creek-walk", name: "Creek Walk", clothes: { top: 15, outerwear: 1, outerDye: 2,
+        coat: 3, trousers: 6, footwear: 5, headwear: 1, accessory: 1 },
+        hair: { hairStyle: 10 } },
+    { id: "orchard-work", name: "Orchard Work", clothes: { top: 16, coat: 5, trousers: 1,
+        footwear: 6, headwear: 4, accessory: 1, bag: 2 },
+        hair: { hairStyle: 9 } },
+    { id: "lantern-evening", name: "Lantern Evening", clothes: { top: 16, onePiece: 2, coat: 7, outerwear: 2, outerDye: 5,
+        footwear: 4, shoeDye: 3, headwear: 1, accessory: 1, earrings: 2, neckwear: 3 },
+        hair: { hairStyle: 12 } },
+] as const;
+
+export const boutiquePrices: Partial<Record<WardrobeField, Record<number, { price: number; tag: string }>>> = {
+    top: {
+        1: { price: 65, tag: "Tailored" },
+        2: { price: 80, tag: "Estate" },
+        3: { price: 95, tag: "Evening" },
+        5: { price: 120, tag: "Country" },
+        6: { price: 85, tag: "Promenade Chic" },
+        7: { price: 90, tag: "Léger" },
+        8: { price: 135, tag: "Country" },
+        9: { price: 95, tag: "Country" },
+        10: { price: 105, tag: "Country" },
+        11: { price: 145, tag: "Country" },
+        12: { price: 130, tag: "Country" },
+        13: { price: 125, tag: "Country" },
+        14: { price: 85, tag: "Country" },
+    },
+    trousers: {
+        3: { price: 40, tag: "Léger" },
+        4: { price: 45, tag: "Country" },
+    },
+    footwear: {
+        2: { price: 40, tag: "Estate" },
+        3: { price: 55, tag: "Promenade Chic" },
+        4: { price: 50, tag: "Léger" },
+    },
+    headwear: {
+        2: { price: 55, tag: "Promenade Chic" },
+        3: { price: 40, tag: "Léger" },
+        4: { price: 35, tag: "Estate" },
+        5: { price: 65, tag: "Country" },
+        6: { price: 60, tag: "Country" },
+    },
+    hairStyle: {
+        1: { price: 45, tag: "Country" },
+        2: { price: 45, tag: "Promenade Chic" },
+        3: { price: 40, tag: "Léger" },
+        5: { price: 35, tag: "Updo" },
+    },
+    accessory: {
+        2: { price: 60, tag: "Country" },
+        3: { price: 50, tag: "Promenade Chic" },
+        4: { price: 45, tag: "Léger" },
+        8: { price: 48, tag: "Country" },
+        9: { price: 55, tag: "Country" },
+        10: { price: 65, tag: "Country" },
+    },
+};
+
+export const shopFields = {
+    salon: ["hairStyle", "hair"] as const,
+    tailor: ["top", "coat", "trousers", "footwear", "headwear", "accessory",
+        "outerwear", "outerDye", "bottom", "onePiece", "shoeDye", "hatDye", "eyewear", "earrings", "neckwear", "bag"] as const,
+} satisfies Record<string, readonly WardrobeField[]>;
+
+export type StyleShop = keyof typeof shopFields;
+export const HOME_WARDROBE = 2;
+
+export function decodeWardrobe(value: unknown): Wardrobe | undefined {
+    if (Array.isArray(value) && value.length === 12) {
+        const expanded = [...value, ...wardrobeFields.slice(12).map(() => 0)];
+        return isWardrobe(expanded) ? readWardrobe(Object.fromEntries(wardrobeFields.map((field, i) => [field, expanded[i]]))) : undefined;
+    }
+    if (!value || typeof value !== "object") return;
+    const record = value as Record<string, unknown>;
+    if (record.version !== 2 || !record.slots || typeof record.slots !== "object") return;
+    const slots = record.slots as Partial<Wardrobe>;
+    const values = wardrobeFields.map((field) => slots[field] ?? 0);
+    return isWardrobe(values) ? readWardrobe(slots) : undefined;
+}
+
+/** Option indices are item IDs within a slot. Append new options to preserve saved looks. */
+export function encodeWardrobe(style: Wardrobe) {
+    return { version: 2, slots: readWardrobe(style) };
+}
+
+type StyleCollection = (typeof styleCollections)[number];
+const autumnHairstyles = [4, 2, 7, 7, 4, 7] as const;
+const personalLooks = [
+    { name: "Cider Market", hairStyle: 4, footwear: 1 },
+    { name: "Ridge Runner", hairStyle: 4, footwear: 1 },
+    { name: "River Festival", hairStyle: 5, footwear: 1 },
+    { name: "Archive Evening", hairStyle: 2, footwear: 2 },
+    { name: "Orchard Social", hairStyle: 6, footwear: 4 },
+    { name: "Seed Faire", hairStyle: 8, footwear: 1 },
+] as const;
+
+export function collectionName(collection: StyleCollection, appearance: number) {
+    return collection.id === "personal" ? personalLooks[appearance]?.name ?? collection.name : collection.name;
+}
+
+export function collectionClothes(collection: StyleCollection, appearance: number) {
+    return collection.id === "personal"
+        ? { ...collection.clothes, footwear: personalLooks[appearance]?.footwear ?? collection.clothes.footwear }
+        : collection.clothes;
+}
+
+export function collectionHair(collection: StyleCollection, appearance: number) {
+    if (collection.id === "autumn") return { hairStyle: autumnHairstyles[appearance] ?? collection.hair.hairStyle };
+    if (collection.id === "personal") return { hairStyle: personalLooks[appearance]?.hairStyle ?? collection.hair.hairStyle };
+    return collection.hair;
+}

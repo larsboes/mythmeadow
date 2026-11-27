@@ -1,0 +1,97 @@
+import { characters, styleCollections, type Wardrobe } from "../../domain/characters";
+import { playChime } from "../audio";
+import { mountAvatarPreview, paintAvatarPortrait } from "../render/avatar/avatar-render";
+import { signatureFor } from "../render/avatar/avatar-signatures";
+import { el, setPressed, setText } from "../ui/dom";
+
+const POSES = [
+    { id: "calm", label: "Pose: Calm" },
+    { id: "poised", label: "Pose: Poised" },
+    { id: "heroic", label: "Pose: Heroic" },
+] as const;
+
+/** Manage the 3D avatar turntable, pose/zoom controls, and character portrait picker. */
+export function mountTurntableView(options: {
+    root: HTMLElement;
+    initialLook: number;
+    onSelectCharacter: (id: number) => void;
+}) {
+    const { root, onSelectCharacter } = options;
+    const looks = root.querySelector<HTMLElement>("#looks")!;
+    const turntable = root.querySelector<HTMLElement>("#turntable")!;
+    const closeUp = root.querySelector<HTMLButtonElement>("#face-zoom")!;
+    const poseToggle = root.querySelector<HTMLButtonElement>("#pose-toggle")!;
+    const lookArtwork = root.querySelector<HTMLAnchorElement>("#look-artwork")!;
+
+    lookArtwork.href = new URL("../../../art/characters/concepts/mira-autumn-illustration.webp", import.meta.url).href;
+
+    let preview: ReturnType<typeof mountAvatarPreview> | undefined;
+    let lookingAtFace = false;
+    let poseIndex = 0;
+
+    function dressingPreview() {
+        return preview ??= mountAvatarPreview(
+            turntable,
+            root.querySelector<HTMLCanvasElement>("#look-preview")!,
+            root.querySelector<HTMLCanvasElement>("#look-fallback")!,
+        );
+    }
+
+    root.querySelector<HTMLButtonElement>("#turn-left")!.onclick = () => dressingPreview().turn(-Math.PI / 4);
+    root.querySelector<HTMLButtonElement>("#turn-right")!.onclick = () => dressingPreview().turn(Math.PI / 4);
+    root.querySelector<HTMLButtonElement>("#show-front")!.onclick = () => dressingPreview().showFront();
+    closeUp.onclick = () => {
+        lookingAtFace = !lookingAtFace;
+        setPressed(closeUp, lookingAtFace);
+        dressingPreview().zoomFace(lookingAtFace);
+    };
+    poseToggle.onclick = () => {
+        poseIndex = (poseIndex + 1) % POSES.length;
+        const next = POSES[poseIndex]!;
+        setText(poseToggle, next.label);
+        dressingPreview().setPose(next.id);
+    };
+
+    const lookButtons = characters.map((character, id) => {
+        const portrait = document.createElement("canvas");
+        portrait.width = 160;
+        portrait.height = 144;
+        portrait.setAttribute("aria-hidden", "true");
+        portrait.dataset.appearance = String(id);
+        const button = el("button", { className: "look" },
+            portrait,
+            el("strong", { text: character.name }),
+            el("small", { text: character.role }),
+        );
+        button.type = "button";
+        setPressed(button, id === options.initialLook);
+        button.onclick = () => {
+            void playChime("soft");
+            onSelectCharacter(id);
+            lookButtons.forEach((option, index) => setPressed(option, index === id));
+        };
+        return button;
+    });
+    looks.replaceChildren(...lookButtons);
+
+    return {
+        isLookingAtFace: () => lookingAtFace,
+        toggleCloseUp: () => closeUp.click(),
+        syncSelected: (selectedLook: number) => {
+            lookButtons.forEach((button, index) => setPressed(button, index === selectedLook));
+        },
+        updatePreview(selectedLook: number, style: Wardrobe, active: boolean) {
+            if (active) dressingPreview().setLook(selectedLook, style);
+            const character = characters[selectedLook]!;
+            lookArtwork.hidden = signatureFor(selectedLook, style) !== "mira-autumn";
+            turntable.setAttribute("aria-label", `${character.name} in your chosen wardrobe`);
+        },
+        paintPortraits() {
+            for (const portrait of looks.querySelectorAll<HTMLCanvasElement>("canvas[data-appearance]")) {
+                paintAvatarPortrait(portrait.getContext("2d")!, Number(portrait.dataset.appearance));
+                delete portrait.dataset.appearance;
+            }
+        },
+        personalOutfitIndex: styleCollections[3].clothes.top,
+    };
+}

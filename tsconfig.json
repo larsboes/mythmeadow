@@ -8,7 +8,7 @@
         "verbatimModuleSyntax": true,
         "skipLibCheck": true,
         "noEmit": true,
-        "types": ["bun"]
+        "types": ["bun", "@webgpu/types"]
     },
-    "include": ["*.ts"]
+    "include": ["src/**/*.ts", "scripts/*.ts"]
 }

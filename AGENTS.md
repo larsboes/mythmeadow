@@ -1,0 +1,110 @@
+# AGENTS.md — Fablefurrow Engineering & Clean Code Guide
+
+This file defines the architecture, clean-code standards, and verification workflow for **Fablefurrow**. All contributors and coding agents must follow these rules.
+
+---
+
+## 1. Tech Stack & Verification
+
+- **Runtime / Package Manager**: Bun (`>= 1.4.5`), TypeScript (`strict: true`, `verbatimModuleSyntax: true`), Vite, Shallot ECS (`@dylanebert/shallot`), SQLite (`bun:sqlite`).
+- **Always verify** before finishing any code change:
+  ```sh
+  bun run check   # runs `bun run typecheck` (tsc --noEmit) + `bun test`
+  ```
+- Keep `tsconfig.json` and `package.json` scripts passing with zero skipped tests or relaxed types.
+
+---
+
+## 2. Clean Code Principles
+
+1. **Single Responsibility & Bounded File Size**
+   - Keep modules focused on one domain or layer. Avoid adding new unrelated logic to large legacy files (`browser.ts`, `scene.ts`, `farm.ts`, `avatar-models.ts`).
+   - Target **< 300 lines** per module. When a file grows past ~350 lines or mixes concerns (e.g., DOM binding + networking + game math), split it by responsibility.
+   - Keep functions small, single-purpose, and shallowly nested; prefer early returns over deep `if/else` chains.
+
+2. **Extract Unified Components — Never Duplicate**
+   - **UI Primitives**: Do not hand-roll inline `style.cssText` or duplicate modal, row, button, or badge markup across views. Use shared UI helpers and CSS classes in `styles/`.
+   - **Canvas / 3D Primitives**: Share `Mesh`, `Vec3`, math, projection, and sprite-caching utilities between avatars, creatures, and world rendering instead of duplicating projection or canvas boilerplate.
+   - **Storage & API**: Use shared typed wrappers for `localStorage` and `fetch` JSON error handling rather than repeating `try/catch` storage blocks.
+   - **Data-Driven Variants**: Handle variants (districts, crops, species, wardrobe slots, NPCs, recipes) via tables/mappings and shared loops rather than `if/elif` chains or copy-pasted handlers.
+
+3. **Strict Layer Boundaries**
+   - **`domain/` (or pure game logic)**: Pure TypeScript rules, types, constants, and state transitions (`story`, `progression`, `characters`, `map`, `valley-map`, `valley-events`, `ferry-quest`). **No DOM, no `window`/`document`, no `bun:sqlite`, no WebGL/Canvas.** Must be 100% unit-testable in Bun.
+   - **`server/` (ECS room & persistence)**: Shallot ECS schema/actions, SQLite storage, cloud-save API, optional Gemini adapter. **No DOM or browser globals.**
+   - **`client/` (Browser app, UI, rendering, audio)**: DOM views, unified UI components, Canvas/WebGL2 renderers, WebSocket client, `localStorage`. Imports pure types/constants from `domain/`, never server/SQLite code.
+   - **`scripts/`**: CLI asset exporters (`export-avatars.ts`, `export-creatures.ts`) and benchmarks.
+
+4. **Types, Naming & Documentation**
+   - Prefer explicit, narrow types and `readonly` / `as const` data tables. Never use `any` or suppress type errors without a documented reason.
+   - Preserve existing comments and docstrings unrelated to your change. Add concise docstrings to new public functions/types and comment the *why* for non-obvious invariants (e.g., coordinate spaces, ECS bitmasks, revision checks).
+   - Never leave dead code, unused exports, or `console.log` debug statements behind.
+
+---
+
+## 3. Project Structure
+
+The codebase is organized by layer under `src/`. Keep new modules in their matching layer:
+
+```text
+fablefurrow/
+├── AGENTS.md
+├── TODO.md                       # Open work & remaining milestones
+├── index.html                    # Lean shell HTML; styles & templates in src/client/
+├── package.json
+├── tsconfig.json
+├── art/                          # Binary assets (GLBs, concept art, portraits, textures)
+├── docs/                         # Design, overhaul & benchmark reference notes
+├── scripts/                      # Asset export & benchmark CLIs
+└── src/
+    ├── domain/                   # Pure, runtime-agnostic game rules & data
+    │   ├── characters.ts         # Wardrobe schema, encoding, presets, shops
+    │   ├── cloud-save.ts         # Profile save schema & validation
+    │   ├── easter-eggs.ts        # Konami sequence, secret phrases, title whispers
+    │   ├── ferry-quest.ts        # Ferry quest rules & dialogue
+    │   ├── homestead-save.ts     # Homestead save schema & validation
+    │   ├── iona.ts               # Iona memory & line sanitization
+    │   ├── map.ts                # Districts, tiles, walkability, items, NPCs
+    │   ├── progression.ts        # Creature species, combat, XP, catch odds
+    │   ├── story.ts              # Chapter stages, choices, journal
+    │   ├── valley-events.ts      # Time, weather, market state
+    │   └── valley-map.ts         # Cross-district routing & world coordinates
+    ├── server/                   # Bun server, Shallot ECS room & persistence
+    │   ├── server.ts             # HTTP/WS server & asset serving
+    │   ├── watch.ts              # Dev Vite + Bun watch runner
+    │   ├── cloud-api.ts          # /api/cloud-save SQLite endpoint
+    │   ├── gemini.ts             # Gemini Iona dialogue adapter
+    │   └── room/                 # ECS room modules
+    │       ├── schema.ts         # ECS components & action IDs
+    │       ├── validation.ts     # Client operation intent validation
+    │       ├── world-handlers.ts # Movement, farming, town & bond handlers
+    │       ├── handlers.ts       # Operation dispatch & training loop
+    │       ├── snapshot.ts       # Client snapshot builder
+    │       ├── homestead.ts      # Homestead checkpoint persistence & restore
+    │       └── farm.ts           # Room assembly & lifecycle
+    ├── client/                   # Browser runtime
+    │   ├── main.ts               # App bootstrap
+    │   ├── audio.ts              # Web Audio ambience & chimes
+    │   ├── shortcuts.ts          # Global keyboard shortcuts & easter egg bindings
+    │   ├── movement-timing.ts    # Step cadence & interpolation timing
+    │   ├── scene-performance.ts  # Adaptive resolution & ?perf=1 marks
+    │   ├── net/                  # Shallot client, movement intent & preview
+    │   ├── storage/              # Typed localStorage & profile/cloud helpers
+    │   ├── render/               # Shared 3D/2D projection & scene renderers
+    │   │   ├── mesh.ts           # Shared Vec3, Mesh, normals, procedural primitives
+    │   │   ├── avatar/           # Avatar models, rig, gait, sprites, WebGL2 preview
+    │   │   ├── creature-*.ts     # Creature models & sprite views
+    │   │   └── scene/            # Storybook 2.5D, Retro 2D, GPU terrain/atlas, terrain cache
+    │   ├── ui/                   # Unified reusable UI components (`dom`, `modal`, `portrait`, `list-row`)
+    │   ├── views/                # Feature panels (`intro`, `wardrobe`, `turntable`, `boutique`, `hud`, `story`, `map`, `hub`, `training`, `cloud`, `play-shell`, `view-mode`)
+    │   └── styles/               # Extracted CSS (`main.css`, `play.css`)
+    └── tests/                    # Bun unit & integration tests (`domain/`, `server/`, `render/`)
+```
+
+---
+
+## 4. Rules for Adding & Refactoring Code
+
+- **Incremental, Green-Build Changes**: Run `bun run check` after every slice.
+- **No Inline `style.cssText` in TS**: Use CSS classes in `src/client/styles/` and unified `src/client/ui/` builders.
+- **No Top-Level DOM Queries**: Views and components must accept a root container `HTMLElement` (or mount into one) rather than querying global `#ids` at module import time.
+- **Keep Domain Pure & Tested**: New mechanics (quests, shortcuts/easter-egg state machines, progression) belong in `src/domain/` with unit tests in `src/tests/` before wiring DOM/server bindings.

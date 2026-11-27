@@ -1,0 +1,195 @@
+import { characters, wardrobe } from "../../../domain/characters";
+import { Ferry, ferryCrossings, ferrySites } from "../../../domain/ferry-quest";
+import {
+    COTTAGE, FARM_SIZE, FORAGE_SPOTS, GARDEN_PLOTS, isFarmBridge, isMistwoodPath,
+    isMistwoodWater, isPath, isReachBridge, isReachPath, isReachWater, isTrailBridge,
+    isTrailPath, isTrailWater, isWater, MISTWOOD_SIZE, MISTWOOD_TREES, REACH_SIZE,
+    REACH_TREES, SEEDS, TOWN_BUILDINGS, TRAIL_SIZE, TRAIL_TREES, TREES, Zone,
+} from "../../../domain/map";
+import { species } from "../../../domain/progression";
+import { districts } from "../../../domain/valley-map";
+import { isWillowCourt } from "../../../domain/willowbank";
+import { gaitPhase } from "../avatar/avatar-gait";
+import { avatarPosition, displayAvatar, RETRO_TILE, type SceneState } from "./projection";
+import { TOWN_BUILDING_ROOFS } from "./terrain";
+import { paintRetroCourt } from "./willow-retro";
+
+const AFFINITY_COLORS: Record<string, string> = {
+    Meadow: "#63a35c",
+    Water: "#5a9ab8",
+    Dusk: "#846aa8",
+    Ember: "#d97252",
+};
+
+export function paintRetroWorld(state: SceneState, now: number) {
+    const { context, zone } = state;
+    const size = zone === Zone.Farm ? FARM_SIZE
+        : zone === Zone.Willowbank ? TRAIL_SIZE
+        : zone === Zone.LanternReach ? REACH_SIZE
+        : MISTWOOD_SIZE;
+    const tilePx = RETRO_TILE;
+    const [worldX, worldZ] = districts[zone]!.origin;
+    const ox = worldX * tilePx;
+    const oy = worldZ * tilePx;
+
+    for (let z = 0; z < size; z++) {
+        for (let x = 0; x < size; x++) {
+            const px = ox + x * tilePx, py = oy + z * tilePx;
+            const water = zone === Zone.Farm ? (isWater(x, z) && !isFarmBridge(x, z))
+                : zone === Zone.Willowbank ? (isTrailWater(x, z) && !(isTrailBridge(x, z) && x >= 7))
+                : zone === Zone.LanternReach ? (isReachWater(x, z) && !isReachBridge(x, z))
+                : isMistwoodWater(x, z);
+            const path = zone === Zone.Farm ? isPath(x, z)
+                : zone === Zone.Willowbank ? isTrailPath(x, z)
+                : zone === Zone.LanternReach ? isReachPath(x, z)
+                : isMistwoodPath(x, z);
+            context.fillStyle = water ? ((x + z + Math.floor(now / 500)) % 2 ? "#468996" : "#5197a4")
+                : zone === Zone.Willowbank && isWillowCourt(x, z) ? ((x + z) % 2 ? "#baac8f" : "#baad92")
+                : path ? "#c9b382"
+                : (x + z) % 2 ? "#6f9c58" : "#77a560";
+            context.fillRect(px, py, tilePx, tilePx);
+            context.strokeStyle = "#00000014";
+            context.strokeRect(px, py, tilePx, tilePx);
+        }
+    }
+
+    if (zone === Zone.Willowbank) paintRetroCourt(state, ox, oy);
+
+    if (zone === Zone.Farm) {
+        state.garden.forEach((val, idx) => {
+            const [gx, gz] = GARDEN_PLOTS[idx]!;
+            context.fillStyle = "#7a5337";
+            context.fillRect(ox + gx * tilePx + 4, oy + gz * tilePx + 4, tilePx - 8, tilePx - 8);
+            if (val > 0) {
+                const seed = SEEDS[Math.floor(val / 10) - 1];
+                context.fillStyle = val % 10 >= 3 ? (seed?.color ?? "#f2c652") : "#7dc25c";
+                context.fillRect(ox + gx * tilePx + 9, oy + gz * tilePx + 9, tilePx - 18, tilePx - 18);
+            }
+        });
+        context.fillStyle = "#b55d45";
+        context.fillRect(ox + COTTAGE.x * tilePx, oy + COTTAGE.z * tilePx, tilePx * 1.7, tilePx * 1.6);
+    }
+
+    for (const b of TOWN_BUILDINGS) {
+        if (b.zone !== Zone.Willowbank && b.zone === zone && state.town[b.id]) {
+            const bx = ox + b.tile[0] * tilePx, by = oy + b.tile[1] * tilePx;
+            context.fillStyle = "#ead7b4";
+            context.fillRect(bx + 3, by + 10, tilePx - 6, tilePx - 12);
+            context.fillStyle = TOWN_BUILDING_ROOFS[b.id].roof;
+            context.fillRect(bx + 1, by + 2, tilePx - 2, 10);
+            context.fillStyle = "#63412d";
+            context.fillRect(bx + 12, by + 20, 8, 10);
+            context.fillStyle = "#ffe699";
+            context.fillRect(bx + 6, by + 14, 5, 5);
+            context.fillRect(bx + 21, by + 14, 5, 5);
+        }
+    }
+
+    FORAGE_SPOTS.forEach((spot, i) => {
+        if (spot.zone !== zone || (state.collectedForage & (1 << i)) || ("rainOnly" in spot && state.weatherMode !== "rain")) return;
+        context.fillStyle = "#f4cb68";
+        context.fillRect(ox + spot.tile[0] * tilePx + 10, oy + spot.tile[1] * tilePx + 10, 12, 12);
+    });
+
+    for (const [idx, creature] of species.entries()) {
+        if (creature.zone !== zone) continue;
+        const hop = state.motion.matches ? 0 : Math.round(Math.abs(Math.sin(now / 380 + idx)) * 3);
+        const cx = ox + creature.tile[0] * tilePx + 8;
+        const cy = oy + creature.tile[1] * tilePx + 9 - hop;
+        context.fillStyle = AFFINITY_COLORS[creature.affinity] ?? "#e3ba60";
+        context.fillRect(cx, cy, 16, 14);
+        context.fillRect(cx + 2, cy - 4, 4, 4);
+        context.fillRect(cx + 10, cy - 4, 4, 4);
+        context.fillStyle = "#1d1a19";
+        context.fillRect(cx + 4, cy + 4, 2, 2);
+        context.fillRect(cx + 10, cy + 4, 2, 2);
+    }
+
+    for (const [x, z] of zone === Zone.Farm ? TREES : zone === Zone.Willowbank ? TRAIL_TREES : zone === Zone.LanternReach ? REACH_TREES : MISTWOOD_TREES) {
+        const tx = ox + Math.floor(x) * tilePx;
+        const ty = oy + Math.floor(z) * tilePx;
+        context.fillStyle = "#5c422c";
+        context.fillRect(tx + 12, ty + 18, 8, 12);
+        context.fillStyle = "#315b3e";
+        context.fillRect(tx + 4, ty + 4, 24, 18);
+        context.fillStyle = "#4d7d52";
+        context.fillRect(tx + 6, ty + 2, 18, 12);
+    }
+
+    const resident = zone === Zone.LanternReach ? ferrySites.nessa : zone === Zone.Mistwood ? ferrySites.alder : undefined;
+    if (resident) {
+        const [x, z] = resident.tile;
+        context.fillStyle = zone === Zone.LanternReach ? "#446b69" : "#677247";
+        context.fillRect(ox + x * tilePx + 7, oy + z * tilePx + 12, 18, 15);
+        context.fillStyle = zone === Zone.LanternReach ? "#926444" : "#d7a072";
+        context.fillRect(ox + x * tilePx + 10, oy + z * tilePx + 4, 12, 10);
+    }
+
+    const signal = state.ferry === Ferry.Creek
+        ? zone === Zone.LanternReach ? ferryCrossings.creek.from : zone === Zone.Mistwood ? ferryCrossings.creek.to : undefined
+        : state.ferry === Ferry.Ridge
+          ? zone === Zone.Willowbank ? ferryCrossings.ridge.from : zone === Zone.Mistwood ? ferryCrossings.ridge.to : undefined
+          : undefined;
+    if (signal) {
+        const [x, z] = signal;
+        context.fillStyle = "#7b563b";
+        context.fillRect(ox + x * tilePx + 13, oy + z * tilePx + 7, 6, 21);
+        context.fillStyle = "#ffe2a0";
+        context.fillRect(ox + x * tilePx + 9, oy + z * tilePx + 3, 14, 10);
+    }
+
+    for (const [slot, confirmed] of state.avatars) {
+        const track = displayAvatar(state, slot, confirmed);
+        if (track.zone !== zone) continue;
+        const [ax, az] = avatarPosition(track, now, state.motion.matches);
+        const walking = !state.motion.matches && (ax !== track.x || az !== track.z);
+        const stride = walking ? Math.round(Math.cos(gaitPhase(track, ax, az) * Math.PI * 2) * 2) : 0;
+        const px = ax * tilePx + 6;
+        const py = az * tilePx + 3;
+        const baseChar = characters[track.appearance];
+        const coatHex = wardrobe.coat[track.style.coat]?.color || baseChar?.coat || "#c87250";
+        const hairHex = wardrobe.hair[track.style.hair]?.color || baseChar?.hair || "#342724";
+        const skinHex = wardrobe.skin[track.style.skin]?.color || baseChar?.skin || "#e4b68c";
+        if (track.activeCompanion) {
+            const bx = px - (track.direction === 1 ? 14 : track.direction === 3 ? -16 : 12);
+            const by = py + 12 - (state.motion.matches ? 0 : Math.round(Math.abs(Math.sin(now / 340 + slot)) * 2));
+            context.fillStyle = "#62a69c";
+            context.fillRect(bx, by, 10, 10);
+            context.fillStyle = "#1d1a19";
+            context.fillRect(bx + 2, by + 3, 2, 2);
+            context.fillRect(bx + 6, by + 3, 2, 2);
+        }
+        context.fillStyle = "#1b241e";
+        context.fillRect(px - 1, py - 1, 22, 27);
+        context.fillStyle = coatHex;
+        context.fillRect(px + 2, py + 12, 16, 10);
+        context.fillStyle = "#2b2a32";
+        context.fillRect(px + 4, py + 22 + Math.max(0, stride), 5, 4);
+        context.fillRect(px + 11, py + 22 + Math.max(0, -stride), 5, 4);
+        const eyes = track.direction === 0 ? [6, 12] : track.direction === 1 ? [13] : track.direction === 3 ? [5] : [];
+        context.fillStyle = eyes.length ? skinHex : hairHex;
+        context.fillRect(px + 4, py + 4, 12, 9);
+        context.fillStyle = hairHex;
+        context.fillRect(px + 3, py + 1, 14, 5);
+        if (track.direction === 1 || track.direction === 3) {
+            context.fillRect(px + (track.direction === 1 ? 4 : 13), py + 5, 3, 7);
+        }
+        if (track.style.headwear >= 2) {
+            context.fillStyle = coatHex;
+            context.fillRect(px + 1, py - 2, 18, 4);
+        }
+        context.fillStyle = "#1d1a19";
+        for (const x of eyes) context.fillRect(px + x, py + 8, 2, 2);
+        if (slot === state.ownSlot) {
+            context.fillStyle = "#1b241e";
+            context.fillRect(px + 3, py + 28, 14, 4);
+            context.fillStyle = "#ffe292";
+            context.fillRect(px + 4, py + 29, 12, 2);
+        } else {
+            context.fillStyle = "#fff5ca";
+            context.font = "bold 9px monospace";
+            context.textAlign = "center";
+            context.fillText(baseChar?.name ?? "P", px + 10, py - 5);
+        }
+    }
+}

@@ -1,0 +1,106 @@
+import { readWardrobe, wardrobeFields } from "../../../domain/characters";
+import { worldTile } from "../../../domain/valley-map";
+import type { PlayerPosition } from "../../../server/room/farm";
+import { keyboardStepAnimationMs } from "../../movement-timing";
+import type { MovePreview } from "../../net/movement-preview";
+import { movementConfirmed, movementPreviewCancelled, movementPreviewed, sceneMeasure, traceScene } from "../../scene-performance";
+import { stepHeading } from "./heading";
+import { avatarPosition, type SceneState } from "./projection";
+
+type TrackingState = Pick<SceneState, "avatars" | "ownSlot" | "movePreview" | "invalidate"> & {
+    motion: Pick<MediaQueryList, "matches">;
+};
+
+function cancelPreview(preview: NonNullable<TrackingState["movePreview"]>) {
+    if (!traceScene) return;
+    movementPreviewCancelled();
+    sceneMeasure("movement-preview-correction", preview.startedAt);
+}
+
+/** Start or cancel the local visual prediction without moving the confirmed snapshot. */
+export function setMovePreview(state: TrackingState, step?: MovePreview) {
+    const track = state.ownSlot === undefined ? undefined : state.avatars.get(state.ownSlot);
+    const now = performance.now();
+    if (!step) {
+        const preview = state.movePreview;
+        if (!preview) return;
+        state.movePreview = undefined;
+        cancelPreview(preview);
+        if (track) {
+            [track.fromX, track.fromZ] = avatarPosition(preview, now, state.motion.matches);
+            track.startedAt = now;
+            track.durationMs = undefined;
+        }
+        state.invalidate();
+        return;
+    }
+    const [fromX, fromZ] = worldTile(step.from.zone, step.from.x, step.from.z);
+    if (!track || track.zone !== step.from.zone || track.x !== fromX || track.z !== fromZ) return;
+    const [x, z] = worldTile(step.to.zone, step.to.x, step.to.z);
+    const [visualX, visualZ] = avatarPosition(track, now, state.motion.matches);
+    state.movePreview = {
+        ...track, x, z, fromX: visualX, fromZ: visualZ, startedAt: now,
+        durationMs: keyboardStepAnimationMs(step.running), running: Number(step.running),
+        lead: !track.lead, direction: stepHeading(fromX, fromZ, x, z),
+    };
+    movementPreviewed(visualX, visualZ);
+    state.invalidate();
+}
+
+/** Reconcile visual avatar tracks with the latest authoritative room snapshot. */
+export function syncAvatarTracks(state: TrackingState, players: readonly PlayerPosition[]) {
+    for (const slot of state.avatars.keys()) {
+        if (!players.some((player) => player.slot === slot)) {
+            state.avatars.delete(slot);
+            state.invalidate();
+        }
+    }
+    for (const player of players) {
+        const { slot, appearance, activeCompanion, running, toolUse } = player;
+        const [x, z] = worldTile(player.zone, player.x, player.z);
+        const track = state.avatars.get(slot);
+        const preview = slot === state.ownSlot ? state.movePreview : undefined;
+        const style = readWardrobe(player);
+        if (track?.x === x && track.z === z && track.zone === player.zone) {
+            const previous = track.style;
+            if (track.toolUse !== toolUse) {
+                track.toolUse = toolUse;
+                track.toolStartedAt = performance.now();
+                if (preview) {
+                    preview.toolUse = toolUse;
+                    preview.toolStartedAt = track.toolStartedAt;
+                }
+                state.invalidate();
+            }
+            if (track.appearance !== appearance || track.activeCompanion !== activeCompanion ||
+                wardrobeFields.some((field) => previous[field] !== style[field])) {
+                track.appearance = appearance;
+                track.activeCompanion = activeCompanion;
+                track.style = style;
+                if (preview) Object.assign(preview, { appearance, activeCompanion, style });
+                state.invalidate();
+            }
+            continue;
+        }
+        const now = performance.now();
+        if (traceScene && track && slot === state.ownSlot) {
+            movementConfirmed(track.x, track.z, x, z, track.zone !== player.zone);
+        }
+        const matchesPreview = preview?.x === x && preview.z === z && preview.zone === player.zone;
+        if (preview) {
+            state.movePreview = undefined;
+            if (!matchesPreview) cancelPreview(preview);
+        }
+        const adjacent = track && Math.abs(track.x - x) + Math.abs(track.z - z) === 1;
+        const [fromX, fromZ] = matchesPreview ? [preview.fromX, preview.fromZ] :
+            adjacent ? avatarPosition(preview ?? track, now, state.motion.matches) : [x, z];
+        const direction = track ? stepHeading(track.x, track.z, x, z) : 0;
+        state.avatars.set(slot, {
+            zone: player.zone, fromX, fromZ, x, z, appearance, style, activeCompanion, direction, running, toolUse, lead: !track?.lead,
+            toolStartedAt: track?.toolUse === toolUse ? track.toolStartedAt : -Infinity,
+            startedAt: matchesPreview ? preview.startedAt : now,
+            durationMs: matchesPreview ? preview.durationMs : undefined,
+        });
+        state.invalidate();
+    }
+}

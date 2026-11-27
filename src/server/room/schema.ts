@@ -1,0 +1,125 @@
+import { component, text, u32 } from "@dylanebert/shallot/ecs";
+import { wardrobeFields, type Wardrobe, type WardrobeField } from "../../domain/characters";
+import { IONA_LINE_BYTES } from "../../domain/iona";
+import { SPAWN_TILES } from "../../domain/map";
+import type { Training } from "../../domain/progression";
+import type { StoryState } from "../../domain/story";
+import type { valleyAtmosphere } from "../../domain/valley-events";
+
+export const Plot = component("FarmPlot", { harvested: u32 });
+export const Story = component("ValleyStory", { stage: u32, channel: u32, form: u32, experience: u32, proposal: u32 });
+export const IonaAside = component("IonaAside", { stage: u32, line: text(IONA_LINE_BYTES) });
+
+const wardrobeComponents = Object.fromEntries(
+    wardrobeFields.map((field) => [field, u32]),
+) as Record<WardrobeField, typeof u32>;
+
+export const Avatar = component("FarmAvatar", {
+    slot: u32, x: u32, z: u32, zone: u32, appearance: u32, activeCompanion: u32, running: u32, toolUse: u32, ...wardrobeComponents,
+});
+export const Trail = component("WillowbankTrail", { discovered: u32, market: u32, clock: u32, ferry: u32 });
+export const Waypoint = component("ValleyWaypoint", { district: u32, until: u32 });
+export const Restore = component("ValleyRestore", { personal: u32, homestead: u32 });
+export const GardenPlots = component("GardenPlots", { p0: u32, p1: u32, p2: u32, p3: u32, p4: u32 });
+export const ForageState = component("ForageState", { collected: u32 });
+export const DecorState = component("DecorState", { d0: u32, d1: u32, d2: u32, d3: u32 });
+export const TownState = component("TownState", { bistro: u32, atelier: u32, greenhouse: u32, pavilion: u32 });
+export const PlayerStats = component("PlayerStats", { rankXp: u32, steward: u32, tactician: u32, explorer: u32, patron: u32 });
+export const Bonds = component("PlayerBonds", { iona: u32, ellis: u32, vera: u32, coop: u32, partner: u32 });
+export const Inventory = component("FarmInventory", { crops: u32, selected: u32, foraged: u32, fished: u32, fed: u32, requests: u32, dishes: u32 });
+export const CreatureTraining = component("CreatureTraining", {
+    owned: u32, earned: u32, partner: u32,
+    mossXp: u32, glowXp: u32, cinderXp: u32, dewXp: u32, foxXp: u32, owlXp: u32,
+    opponent: u32, result: u32, stamina: u32, rivalStamina: u32, turn: u32, focus: u32,
+    signatureUsed: u32, lastDamage: u32, lastReply: u32, rewardXp: u32,
+    rivalStatus: u32, arenaMode: u32, catchTries: u32, caughtTotal: u32,
+});
+export const MoveClock = component("FarmMoveClock", { nextTick: u32 });
+
+export const slots = SPAWN_TILES.map((_, slot) => slot);
+export const schema = [
+    Plot, Avatar, Inventory, Story, IonaAside, Trail, CreatureTraining,
+    GardenPlots, ForageState, DecorState, TownState, PlayerStats, Bonds, Waypoint,
+];
+
+export const Action = {
+    Harvest: 0, Move: 1, Explore: 15, Appearance: 16, Restyle: 24,
+    Plant: 25, Water: 26, HarvestPlot: 27, Forage: 28, Fish: 29, PlaceDecor: 30, FeedCompanion: 31, SellCrop: 32,
+    FulfillRequest: 33, BuildTown: 37, GiftNpc: 38, ChoosePartner: 39, BattleSnack: 40,
+    Cook: 42, ServeDish: 43, LoadProfile: 44, LoadHomestead: 45, Donate: 46, Travel: 47, Ping: 48, Run: 49, Ferry: 50,
+} as const;
+
+export const MOVE_INTERVAL = 7;
+export const RUN_INTERVAL = 5;
+
+export type PlayerPosition = {
+    slot: number; x: number; z: number; zone: number; appearance: number;
+    activeCompanion: number; running: number; toolUse: number;
+} & Wardrobe;
+
+export type FarmSnapshot = {
+    harvested: boolean;
+    crops: number;
+    foraged: number;
+    fished: number;
+    fed: number;
+    requests: number;
+    dishes: number;
+    ownSlot: number;
+    selected: boolean;
+    zone: number;
+    discovered: number;
+    market: number;
+    ferry: number;
+    atmosphere: ReturnType<typeof valleyAtmosphere>;
+    waypoints: { slot: number; zone: number }[];
+    collectedForage: number;
+    garden: number[];
+    decor: number[];
+    town: { bistro: number; atelier: number; greenhouse: number; pavilion: number };
+    stats: { rankXp: number; steward: number; tactician: number; explorer: number; patron: number };
+    bonds: { iona: number; ellis: number; vera: number; coop: number; partner: number };
+    canReachCrop: boolean;
+    nearPlot: number;
+    nearForage: number;
+    nearWater: boolean;
+    players: PlayerPosition[];
+    story: StoryState;
+    ionaAside?: string;
+    training: Training;
+};
+
+export type FarmClient = {
+    update(): void;
+    move(dx: number, dz: number, running?: boolean): (() => boolean) | undefined;
+    harvest(): void;
+    chooseAppearance(appearance: number, style?: Partial<Wardrobe>): void;
+    restyle(shop: number, style: Wardrobe): void;
+    train(action: number, target?: number): void;
+    explore(): void;
+    donate(): void;
+    ferryAction(action: number): void;
+    travel(zone: number): void;
+    ping(zone: number): void;
+    storyAction(id: number): void;
+    plant(plotIdx: number, seedType: number): void;
+    water(plotIdx: number): void;
+    harvestPlot(plotIdx: number): void;
+    forage(): void;
+    fish(): void;
+    placeDecor(decorType: number): void;
+    feedCompanion(): void;
+    sellCrop(): void;
+    fulfillRequest(): void;
+    buildTown(idx: number): void;
+    giftNpc(npcIdx: number): void;
+    choosePartner(npcIdx: number): void;
+    battleSnack(): void;
+    cook(recipeIdx: number): void;
+    serveDish(): void;
+    loadProfile(values: number[]): void;
+    loadHomestead(values: number[]): void;
+    snapshot(): FarmSnapshot | undefined;
+};
+
+export const FarmSession = { create: (): { client?: FarmClient } => ({}) };

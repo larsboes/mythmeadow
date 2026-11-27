@@ -4,89 +4,7 @@
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>Fablefurrow</title>
-        <style>
-            :root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #f0e7cb; background: #1c352c; }
-            * { box-sizing: border-box; }
-            [hidden] { display: none !important; }
-            body { margin: 0; }
-            main { width: min(1080px, calc(100% - 36px)); margin: clamp(24px, 4.6vw, 60px) auto; }
-            header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 22px; }
-            h1 { font: 700 clamp(2.7rem, 6.1vw, 5.3rem)/.93 Georgia, serif; letter-spacing: -.06em; margin: 0 0 .45rem; }
-            #status { color: #c1ccb4; margin: 0; }
-            canvas { display: block; width: 100%; height: auto; background: #b4cbb0; }
-            .farm { border: 1px solid #e3d9b73d; border-radius: 20px; overflow: hidden; background: #f1e9d0; color: #26362a; box-shadow: 0 18px 65px #091b1554; }
-            .controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; padding: 16px 22px; }
-            .controls strong { display: block; font-family: Georgia, serif; font-size: 1.125rem; }
-            .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }
-            .inventory { margin: 0; white-space: nowrap; }
-            button { cursor: pointer; border: 0; border-radius: 8px; background: #ebc37d; color: #25382c; font: 650 1rem/1.3 system-ui, sans-serif; padding: .65em 1em; }
-            button:disabled { cursor: default; opacity: .55; }
-            #copy { background: #d8dfc7; }
-            #picker { margin-bottom: 18px; }
-            #picker h2 { margin: 0 0 .55rem; font: 600 1.35rem/1.2 Georgia, serif; }
-            .looks { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 10px; }
-            .look { display: grid; justify-items: center; gap: 2px; padding: .55rem .25rem .75rem;
-                background: #28473a; color: #f3ebd1; border: 1px solid #64907a; }
-            .look[aria-pressed="true"] { background: #d2bf91; color: #23382d; border-color: #f3cd80; box-shadow: 0 0 0 2px #e0b372; }
-            .look canvas { width: 76px; max-width: 100%; border-radius: 7px; background: #a9bd9b; }
-            .look small { font-weight: 500; }
-            .dressing-room { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(0, 1.08fr);
-                gap: 22px; margin-top: 18px; padding: 18px; background: #233f33; border: 1px solid #52735f;
-                border-radius: 14px; }
-            .portrait { display: grid; gap: .5rem; margin: 0; }
-            .turntable { display: grid; align-items: center; width: 100%; max-width: 410px;
-                margin: auto; aspect-ratio: 1; border-radius: 12px; overflow: hidden;
-                background: radial-gradient(ellipse at 50% 78%, #4e70585e 0 13%, transparent 37%),
-                            linear-gradient(146deg, #d5d9ad, #8ea889);
-                cursor: grab; touch-action: none; }
-            .turntable:active { cursor: grabbing; }
-            .turntable canvas { display: block; grid-area: 1 / 1; width: 100%; background: transparent; }
-            .view-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; }
-            .view-actions button { padding: .42em .55em; font-size: .82rem; background: #315446; color: #f0e7cb; }
-            .view-actions button[aria-pressed="true"] { background: #ebc37d; color: #25382c; }
-            .portrait figcaption { text-align: center; color: #e6d9b9; }
-            #look-artwork { color: #f3d9a4; margin-inline-start: .6em; }
-            .wardrobe { display: grid; gap: .8rem; align-content: start; }
-            .wardrobe nav, .wardrobe-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
-            .wardrobe nav button, .wardrobe-actions button { background: #315446; color: #f0e7cb; }
-            .wardrobe nav button[aria-pressed="true"] { background: #ebc37d; color: #25382c; }
-            .style-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
-            .style-panel label { display: grid; gap: .18rem; color: #efe4c8; font-size: .9rem; }
-            .style-panel select { background: #28473a; color: #fcf2d5; font: inherit; padding: .45rem; border: 1px solid #6c8c73; border-radius: 6px; width: 100%; }
-            .style-collections { display: flex; flex-wrap: wrap; gap: .45rem; }
-            .style-collections button { background: #634f3d; color: #f6e8ca; }
-            .style-collections button[aria-pressed="true"] { background: #ebc37d; color: #25382c; }
-            #style-shop { width: min(900px, calc(100% - 24px)); max-height: calc(100% - 24px);
-                padding: 22px; border: 1px solid #8b7754; border-radius: 16px; background: #223d32; color: #f6e8ca; }
-            #style-shop::backdrop { background: #10211caa; }
-            #style-shop h2 { margin: 0; font-family: Georgia, serif; }
-            #style-shop-greeting { color: #e4d4ae; margin: .45rem 0 0; }
-            #style-shop footer { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 16px; }
-            @media (max-width: 680px) {
-                .looks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-                .dressing-room { grid-template-columns: 1fr; gap: 12px; }
-                .turntable { max-width: 235px; }
-            }
-            #companions { padding: 10px 22px 13px; border-top: 1px solid #c7c5a7; background: #dae3c9; }
-            #companions p { margin: .35rem 0; }
-            .training-roster, .training-party, .training-actions { display: flex; flex-wrap: wrap; gap: .45rem .75rem; align-items: center; }
-            .training-party { font-weight: 650; }
-            .training-profile { display: grid; gap: 2px; justify-items: center; background: #ece7cc;
-                border-radius: 8px; padding: .3rem .55rem .5rem; }
-            .training-profile canvas { width: 64px; background: transparent; }
-            .training-profile progress { max-width: 95px; accent-color: #5b8c68; }
-            #invite-home { color: #f0dc9b; display: inline-block; margin-top: .6rem; }
-            @media (max-width: 540px) { .looks { grid-template-columns: repeat(2,minmax(0,1fr)); } }
-            .story { background: #e7dec2; padding: 15px 22px; border-top: 1px solid #d4c9ac; }
-            .story p { margin: 0 0 .35rem; }
-            #objective { font-weight: 650; }
-            #iona-aside { color: #4a5541; border-left: 3px solid #9a8363; padding-left: .65rem; }
-            #story-actions { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .65rem; }
-            #journal { margin-top: .75rem; }
-            #journal summary { cursor: pointer; }
-            :focus-visible { outline: 3px solid #a96f32; outline-offset: 3px; }
-            @media (max-width: 540px) { .controls { padding: 14px; } }
-        </style>
+        <link rel="stylesheet" href="./src/client/styles/main.css" />
     </head>
     <body>
         <main>
@@ -95,9 +13,47 @@
                     <h1>Fablefurrow</h1>
                     <p id="status" role="status">Create a farm to play, or join from a friend's invite.</p>
                 </div>
-                <button id="create" type="button">Create farm</button>
+                <div class="actions">
+                    <button id="continue-farm" type="button" hidden>Continue →</button>
+                    <button id="open-cloud" type="button" data-play-setting>Cloud save</button>
+                    <button id="toggle-intro" type="button" hidden>Valley guide</button>
+                    <button id="sound-toggle" type="button" aria-pressed="true" data-play-setting>Sound: On</button>
+                    <button id="create" type="button" hidden>Create farm</button>
+                    <button id="fresh-room" type="button" hidden title="Replay the opening chapter without changing your saved progress">Fresh chapter (temporary)</button>
+                </div>
             </header>
-            <section id="picker" aria-labelledby="picker-title">
+            <section id="intro-guide" class="intro-card" aria-label="Welcome to Fablefurrow">
+                <canvas id="intro-canvas" class="intro-canvas" width="1040" height="360" aria-hidden="true"></canvas>
+                <div class="intro-content">
+                    <div class="intro-head">
+                        <h2>A Cozy Valley of Crops, Creatures &amp; Tailoring</h2>
+                    </div>
+                    <p class="intro-sub">Tend your shared homestead, explore Willowbank Trail, Lantern Reach, and Mistwood Market, tame wild creatures, build your town, and dress in custom tailored looks.</p>
+                    <div class="intro-grid" id="intro-body">
+                        <div class="intro-pill">
+                            <strong>Plant &amp; Cook</strong>
+                            <p>Till 5 garden plots, brew Bistro dishes, and sell harvests for Crowns.</p>
+                        </div>
+                        <div class="intro-pill">
+                            <strong>Forage &amp; Fish</strong>
+                            <p>Gather wild herbs along the trails or cast a line beside any creek.</p>
+                        </div>
+                        <div class="intro-pill">
+                            <strong>Tame &amp; Battle</strong>
+                            <p>Catch 6 species, counter-swap types, evolve, and challenge Valley Arenas.</p>
+                        </div>
+                        <div class="intro-pill">
+                            <strong>Bonds &amp; Town</strong>
+                            <p>Raise town buildings, unlock secret scenes, and toggle Retro 2D anytime.</p>
+                        </div>
+                    </div>
+                    <div class="intro-footer">
+                        <p class="intro-controls" id="intro-controls">Walk with <strong>WASD</strong> or click tiles · Hold <strong>Shift</strong> to run · Press <strong>Enter</strong> for dialog · <strong>?</strong> for shortcuts.</p>
+                        <button id="enter-valley" type="button">Enter the Valley →</button>
+                    </div>
+                </div>
+            </section>
+            <section id="picker" aria-labelledby="picker-title" hidden>
                 <h2 id="picker-title">Choose your character</h2>
                 <div class="looks" id="looks" role="group" aria-labelledby="picker-title"></div>
                 <div class="dressing-room">
@@ -111,51 +67,129 @@
                             <button type="button" id="show-front">Front</button>
                             <button type="button" id="turn-right">Turn right</button>
                             <button type="button" id="face-zoom" aria-pressed="false">Close-up</button>
+                            <button type="button" id="pose-toggle">Pose: Calm</button>
                         </div>
                         <figcaption>Drag to turn your character <a id="look-artwork" target="_blank" rel="noopener" hidden>View outfit illustration</a></figcaption>
                     </figure>
                     <div class="wardrobe">
-                        <div id="style-collections" class="style-collections" role="group" aria-label="Styled looks">
-                            <button id="reset-look" type="button">Signature look</button>
+                        <div class="boutique-bar">
+                            <span class="boutique-purse">Boutique purse: <strong id="crowns-balance">600</strong> Crowns</span>
+                            <button id="buy-selected" type="button" class="boutique-buy" hidden>Buy &amp; wear</button>
                         </div>
+                        <div class="wardrobe-actions">
+                            <select id="named-looks" aria-label="Saved looks"></select>
+                            <input id="look-name" aria-label="Look name" placeholder="Look name" maxlength="32">
+                            <button id="save-look" type="button">Save look</button>
+                            <button id="remove-look" type="button" disabled>Remove look</button>
+                        </div>
+                        <details class="preset-picker">
+                            <summary>Style presets</summary>
+                            <div id="style-collections" class="style-collections" role="group" aria-label="Styled looks">
+                                <button id="reset-look" type="button">Signature look</button>
+                            </div>
+                        </details>
                         <nav id="wardrobe-tabs" aria-label="Customize"></nav>
                         <div id="wardrobe-panels"></div>
-                        <div class="wardrobe-actions">
-                            <button id="surprise-look" type="button">Surprise me</button>
-                        </div>
+                        <div id="boutique-catalog" class="boutique-catalog" hidden></div>
+                        <div class="wardrobe-actions"><button id="surprise-look" type="button">Surprise me</button></div>
                     </div>
                 </div>
                 <a id="invite-home" href="/" hidden>Create a separate farm</a>
             </section>
-            <section class="farm" aria-label="Farm">
-                <div class="controls" id="field" hidden>
-                    <div>
-                        <strong id="place-name">Home Farm</strong>
-                        <span id="plot" role="status"></span>
-                    </div>
-                    <div class="actions">
-                        <p class="inventory">Your crops <output id="inventory">0</output></p>
-                        <button id="harvest" type="button" disabled>Harvest</button>
-                        <button id="explore" type="button" hidden>Inspect landmark</button>
-                        <button id="visit-style-shop" type="button" hidden>Visit shop</button>
-                        <button id="copy" type="button">Copy invite</button>
-                    </div>
+            <section class="farm" id="farm-section" aria-label="Farm" hidden>
+                <div class="farm-render">
+                    <canvas id="farm-terrain" width="1040" height="660" aria-hidden="true" hidden></canvas>
+                    <canvas id="farm-scene" width="1040" height="660" role="img"
+                        aria-label="Isometric farm with an orchard, cottage, creek, and crop beds">An isometric farm.</canvas>
                 </div>
-                <section id="chapter" class="story" aria-label="The Waking Valley" hidden>
-                    <p><strong id="speaker"></strong> <span id="dialogue"></span></p>
-                    <p id="iona-aside" aria-live="polite" hidden>
-                        <strong>Iona</strong> <span id="iona-line"></span>
-                    </p>
-                    <p id="objective" role="status"></p>
-                    <div id="story-actions"></div>
-                    <details id="journal" hidden>
-                        <summary>Valley journal</summary>
-                        <ul id="journal-entries"></ul>
+                <div class="hud-top">
+                    <div class="controls" id="field" hidden>
+                        <strong id="place-name">Home Farm</strong>
+                        <p class="inventory">Crops <output id="inventory">0</output> · Crowns <output id="field-crowns">600</output></p>
+                        <div class="actions">
+                            <button id="harvest" type="button" hidden disabled>Harvest</button>
+                            <button id="explore" type="button" hidden>Inspect landmark</button>
+                            <button id="open-map" type="button">Valley map</button>
+                        </div>
+                        <span id="walk-feedback" role="status"></span>
+                    </div>
+                    <details id="game-menu" class="hud-disclosure game-menu" name="farm-hud" hidden>
+                        <summary>Menu</summary>
+                        <div class="game-menu-content">
+                            <p id="time-weather">Day · Clear</p>
+                            <p id="plot"></p>
+                            <p id="save-status"></p>
+                            <div class="actions">
+                                <button id="visit-style-shop" type="button" hidden>Visit shop</button>
+                                <button id="open-valley-hub" type="button">Town &amp; Bonds</button>
+                                <button id="copy" type="button">Copy invite</button>
+                            </div>
+                            <details>
+                                <summary>Settings</summary>
+                                <div class="actions" id="game-settings">
+                                    <button id="view-mode" type="button">View: 2.5D</button>
+                                    <button id="gpu-terrain" type="button" aria-pressed="false">GPU terrain</button>
+                                    <button id="gpu-sprites" type="button" aria-pressed="false" hidden>GPU sprites</button>
+                                </div>
+                            </details>
+                            <details>
+                                <summary>Valley progress</summary>
+                                <div class="valley-strip" id="valley-strip">
+                                    <div class="valley-route" id="valley-route">
+                                        <span data-zone="0">Home Farm</span> →
+                                        <span data-zone="1">Willowbank</span> →
+                                        <span data-zone="2">Lantern Reach</span> →
+                                        <span data-zone="3">Mistwood</span>
+                                    </div>
+                                    <div id="valley-stats">Landmarks 0/7 · Forage 0/10 · Companions 0/6</div>
+                                    <span id="player-path">Rank 1 · Balanced</span>
+                                </div>
+                            </details>
+                        </div>
                     </details>
-                </section>
-                <section id="companions" aria-label="Creature companions" hidden></section>
-                <canvas id="farm-scene" width="1040" height="660" role="img"
-                    aria-label="Isometric farm with an orchard, cottage, creek, and crop beds">An isometric farm.</canvas>
+                </div>
+                <div class="hud-bottom">
+                    <details id="chapter" class="hud-disclosure" name="farm-hud" hidden>
+                        <summary>Quest</summary>
+                        <section class="story" aria-label="The Waking Valley">
+                            <div class="story-dialogue">
+                                <div id="dialogue-portrait" aria-hidden="true" hidden></div>
+                                <p><strong id="speaker"></strong> <span id="dialogue"></span></p>
+                            </div>
+                            <p id="iona-aside" aria-live="polite" hidden>
+                                <strong>Iona</strong> <span id="iona-line"></span>
+                            </p>
+                            <p id="objective" role="status"></p>
+                            <div id="story-actions"></div>
+                            <div id="ferry-actions"></div>
+                            <p id="market-status" hidden></p>
+                            <button id="donate-market" type="button" hidden>Donate 2 crops</button>
+                            <div id="valley-keepsake" class="keepsake" hidden></div>
+                            <details id="journal" hidden>
+                                <summary>Valley journal</summary>
+                                <ul id="journal-entries"></ul>
+                            </details>
+                        </section>
+                    </details>
+                    <details id="tools-panel" class="hud-disclosure" name="farm-hud" hidden>
+                        <summary>Tools</summary>
+                        <div class="world-bar" id="world-bar">
+                            <select id="seed-select" aria-label="Seed type"></select>
+                            <button id="garden-action" type="button" disabled>Plant plot</button>
+                            <button id="forage-action" type="button" hidden>Forage</button>
+                            <button id="fish-action" type="button" hidden>Cast line</button>
+                            <button id="sell-crop" type="button" disabled>Sell crop (+30c)</button>
+                            <button id="feed-companion" type="button" hidden>Feed companion (+20 XP)</button>
+                            <button id="shop-request" type="button" hidden>Deliver crop (+50c)</button>
+                            <select id="decor-select" aria-label="Farm decor"></select>
+                            <button id="place-decor" type="button">Place decor</button>
+                        </div>
+                    </details>
+                    <details id="companion-panel" class="hud-disclosure" name="farm-hud" hidden>
+                        <summary>Companions</summary>
+                        <section id="companions" aria-label="Creature companions" hidden></section>
+                    </details>
+                </div>
             </section>
         </main>
         <dialog id="style-shop" aria-labelledby="style-shop-title">
@@ -167,6 +201,36 @@
                 <button id="apply-style" type="button">Apply look</button>
             </footer>
         </dialog>
-        <script type="module" src="./browser.ts"></script>
+        <dialog id="cloud-save" aria-labelledby="cloud-title">
+            <h2 id="cloud-title">Cloud save</h2>
+            <p>Sync your character, outfits, and progress to this game server. Use the same save key on another device.</p>
+            <label for="cloud-key">Save key</label>
+            <input id="cloud-key" type="password" autocomplete="off" spellcheck="false" maxlength="41">
+            <div class="actions">
+                <button id="cloud-upload" type="button">Save online</button>
+                <button id="cloud-restore" type="button">Restore save</button>
+                <button id="cloud-reveal" type="button">Show my key</button>
+                <button id="cloud-close" type="button">Close</button>
+            </div>
+            <p id="cloud-status" role="status"></p>
+        </dialog>
+        <dialog id="valley-map" aria-labelledby="valley-map-title">
+            <h2 id="valley-map-title">Valley map</h2>
+            <p>Inspect a landmark in a district to unlock fast travel there.</p>
+            <ol id="map-districts"></ol>
+            <button id="close-map" type="button">Close map</button>
+        </dialog>
+        <dialog id="valley-hub" aria-labelledby="valley-hub-title">
+            <h2 id="valley-hub-title">Valley Charter, Path &amp; Bonds</h2>
+            <p id="hub-path-summary"></p>
+            <div id="hub-bonds" class="hub-stack"></div>
+            <div id="hub-town" class="hub-stack"></div>
+            <div id="hub-kitchen" class="hub-stack"></div>
+            <p id="hub-secret" class="hub-secret"></p>
+            <footer>
+                <button id="close-valley-hub" type="button">Close</button>
+            </footer>
+        </dialog>
+        <script type="module" src="./src/client/main.ts"></script>
     </body>
 </html>

@@ -1,5 +1,5 @@
 import { mkdir } from "node:fs/promises";
-import { creatures } from "../creature-models";
+import { creatures } from "../src/client/render/creature-models";
 import { makeGlb } from "./glb";
 
 const out = new URL("../art/creatures/", import.meta.url);

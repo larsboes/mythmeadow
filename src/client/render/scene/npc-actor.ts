@@ -1,0 +1,58 @@
+import { readWardrobe } from "../../../domain/characters";
+import type { Tile } from "../../../domain/map";
+import { paintAvatarModelSprite } from "../avatar/avatar-sprites";
+import type { Heading } from "./heading";
+import { ellipse, tileCenter, type DistrictDraw, type SceneState } from "./projection";
+
+/** Locals use the same illustrated mesh and material pipeline as players, with named silhouettes. */
+const villagers = {
+    iona: { name: "Iona", appearance: 5, heading: 0, size: 63,
+        style: readWardrobe({ top: 7, coat: 7, outerwear: 2, outerDye: 3, hair: 8, hairStyle: 10,
+            headwear: 5, hatDye: 4, eyewear: 1, earrings: 2, face: 1, footwear: 1 }) },
+    ellis: { name: "Ellis Vale", appearance: 0, heading: 1, size: 63,
+        style: readWardrobe({ top: 8, coat: 5, hairStyle: 4, headwear: 4, hatDye: 4, face: 2,
+            marks: 3, brows: 3, footwear: 2, trousers: 1 }) },
+    vera: { name: "Vera Ash", appearance: 3, heading: 1, size: 61,
+        style: readWardrobe({ top: 7, coat: 6, hair: 6, hairStyle: 3, headwear: 1, face: 2,
+            bottom: 1, earrings: 1, eyewear: 1, neckwear: 2, footwear: 1 }) },
+    nessa: { name: "Nessa", appearance: 2, heading: 0, size: 62,
+        style: readWardrobe({ top: 14, coat: 2, hair: 8, hairStyle: 12, headwear: 3, hatDye: 2,
+            marks: 1, outerwear: 1, outerDye: 2, footwear: 5, bag: 2 }) },
+    alder: { name: "Alder", appearance: 4, heading: 1, size: 63,
+        style: readWardrobe({ top: 16, coat: 4, hair: 7, hairStyle: 9, headwear: 1, face: 2,
+            marks: 3, brows: 3, neckwear: 1, footwear: 6, bag: 2 }) },
+} as const satisfies Record<string, { name: string; appearance: number; heading: Heading; size: number; style: ReturnType<typeof readWardrobe> }>;
+
+/** Stage Iona to the left of the cottage door, inside her interaction tile. */
+export const ionaStageOffsetX = -19;
+
+export function villagerActor(state: SceneState, tile: Tile, role: keyof typeof villagers, now: number): DistrictDraw {
+    const { name, appearance, heading, size, style } = villagers[role];
+    const iona = role === "iona";
+    // Villagers share the interaction tile but stand off its walking centerline.
+    const stage: Tile = role === "ellis" ? [tile[0] + .24, tile[1] + .22]
+        : role === "vera" ? [tile[0] + .35, tile[1] - .07] : tile;
+    const [center, base] = tileCenter(state, stage);
+    const x = center + (iona ? ionaStageOffsetX : 0), y = base + 1;
+    const breath = state.motion.matches || state.reducedEffects ? 0 : Math.sin(now / 880 + tile[0]) * .56;
+    const showBadge = !state.marker || state.marker[0] !== tile[0] || state.marker[1] !== tile[1];
+    return {
+        tile: stage, depth: stage[0] + stage[1] + 1.03, rasterSize: 100,
+        paint: () => {
+            const { context: ctx } = state;
+            ellipse(ctx, x, y + 2, size * .23, 5.5, "#243b2e60");
+            paintAvatarModelSprite(ctx, appearance, style, x, y - breath, size, heading, state.invalidate);
+            if (!showBadge) return;
+            const width = name.length * 5 + 12;
+            ctx.fillStyle = "#34443bdd";
+            ctx.beginPath();
+            ctx.roundRect(x - width / 2, y - .99 * size, width, 13, 5);
+            ctx.fill();
+            ctx.fillStyle = "#f7e7ba";
+            ctx.font = "bold 9px system-ui";
+            ctx.textAlign = "center";
+            ctx.fillText(name, x, y - .99 * size + 9);
+            ctx.textAlign = "start";
+        },
+    };
+}

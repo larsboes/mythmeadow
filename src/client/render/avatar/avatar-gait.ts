@@ -1,0 +1,35 @@
+export const gaitFrames = [0, 1, 2, 3, 4, 5, 6, 7] as const;
+type GaitFrame = typeof gaitFrames[number];
+export type Gait = "walk" | "run";
+export type GaitPose = `${Gait}-${GaitFrame}`;
+
+/** A full left–right cycle spans two tiles; progress comes from the rendered root, not a second clock. */
+export function gaitPhase(
+    track: { lead: boolean; fromX: number; fromZ: number; x: number; z: number }, x: number, z: number,
+) {
+    const length = Math.abs(track.x - track.fromX) + Math.abs(track.z - track.fromZ);
+    if (length === 0) return 0;
+    const progress = Math.max(0, Math.min(1, 1 - (Math.abs(track.x - x) + Math.abs(track.z - z)) / length));
+    return (Number(track.lead) + progress) / 2 % 1;
+}
+
+export function gaitFrame(phase: number) {
+    return gaitFrames[Math.round(phase * gaitFrames.length) % gaitFrames.length]!;
+}
+
+export function gaitPose(gait: Gait, frame: GaitFrame): GaitPose {
+    return `${gait}-${frame}`;
+}
+
+/** Contact at the start of each half-cycle; the swing leg flexes and clears the ground at passing. */
+export function strideAt(phase: number, side: number, running: boolean) {
+    const cycle = (phase + (side > 0 ? .5 : 0)) % 1;
+    const swing = cycle >= .5 ? Math.sin((cycle - .5) * Math.PI * 2) : 0;
+    const pitch = Math.cos(cycle * Math.PI * 2) * (running ? -.52 : -.38);
+    return {
+        pitch,
+        knee: -swing * (running ? .76 : .49),
+        // Keep the heel on the ground through contact rather than rotating it up around the hip.
+        lift: swing * (running ? .18 : .075) - 1.44 * (1 - Math.cos(pitch)),
+    };
+}

@@ -1,0 +1,64 @@
+import { HOME_WARDROBE, isCharacter, isWardrobe } from "../../domain/characters";
+import { Ferry } from "../../domain/ferry-quest";
+import {
+    DECOR_ITEMS, GARDEN_PLOTS, RECIPES, SEEDS, TOWN_BUILDINGS, VALLEY_NPCS,
+} from "../../domain/map";
+import { species, TrainingAction } from "../../domain/progression";
+import { Channel, Form, Stage, StoryAction } from "../../domain/story";
+import { Market } from "../../domain/valley-events";
+import { districts } from "../../domain/valley-map";
+import { Action } from "./schema";
+
+/** Validate an incoming Shallot client operation record before applying it to the room. */
+export function validateFarmIntent(record: { kind: string; text?: string; values: number[] }): boolean {
+    if (record.kind !== "operation" || record.text !== undefined) return false;
+    const [action, dx, dz] = record.values;
+    if (action === Action.Appearance) {
+        const [, appearance, ...style] = record.values;
+        return isCharacter(appearance) && isWardrobe(style);
+    }
+    if (action === Action.Restyle) {
+        return Number.isInteger(dx) && dx! >= 0 && dx! <= HOME_WARDROBE && isWardrobe(record.values.slice(2));
+    }
+    if (action === TrainingAction.Switch || action === TrainingAction.Arena) {
+        return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < species.length;
+    }
+    if (Object.values(TrainingAction).some((id) => id === action)) return record.values.length === 1;
+    if (action === Action.Ferry) return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! <= 4;
+    if (action === Action.Travel || action === Action.Ping) {
+        return record.values.length === 2 && Number.isInteger(dx) && districts[dx!] !== undefined;
+    }
+    if (action === Action.Donate || action === Action.Harvest || action === Action.Explore || action === Action.Forage ||
+        action === Action.Fish || action === Action.FeedCompanion || action === Action.SellCrop ||
+        action === Action.FulfillRequest || action === Action.BattleSnack || action === Action.ServeDish ||
+        Object.values(StoryAction).some((id) => id === action)) {
+        return record.values.length === 1;
+    }
+    if (action === Action.Cook) return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < RECIPES.length;
+    if (action === Action.LoadProfile) {
+        return record.values.length === 22 && record.values.every((v) => Number.isInteger(v) && v >= 0);
+    }
+    if (action === Action.LoadHomestead) {
+        const [, ...values] = record.values;
+        if (values.some((v) => !Number.isInteger(v) || v < 0)) return false;
+        if (values.length === 15) return true;
+        const [market, stage, channel, form, experience, proposal, harvested, ferry] = values.slice(15);
+        return (values.length === 22 || values.length === 23 && ferry! <= Ferry.Ridge) && market! <= Market.Open && stage! <= Stage.Complete &&
+            channel! <= Channel.Farm && form! <= Form.Rainmantle && experience! <= 3 &&
+            proposal! <= Channel.Farm && harvested! <= 1;
+    }
+    if (action === Action.BuildTown) return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < TOWN_BUILDINGS.length;
+    if (action === Action.GiftNpc || action === Action.ChoosePartner) {
+        return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < VALLEY_NPCS.length;
+    }
+    if (action === Action.Plant) {
+        return record.values.length === 3 && Number.isInteger(dx) && dx! >= 0 && dx! < GARDEN_PLOTS.length &&
+            Number.isInteger(dz) && dz! >= 0 && dz! < SEEDS.length;
+    }
+    if (action === Action.Water || action === Action.HarvestPlot) {
+        return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < GARDEN_PLOTS.length;
+    }
+    if (action === Action.PlaceDecor) return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < DECOR_ITEMS.length;
+    return (action === Action.Move || action === Action.Run) && record.values.length === 3 &&
+        Number.isInteger(dx) && Number.isInteger(dz) && Math.abs(dx!) + Math.abs(dz!) === 1;
+}

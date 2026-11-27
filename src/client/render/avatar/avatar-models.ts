@@ -1,0 +1,224 @@
+import { characters, defaultWardrobe, wardrobe, type Wardrobe } from "../../../domain/characters";
+import { appendAvatarAccessories } from "./avatar-accessories";
+import { appendAvatarClothing } from "./avatar-clothing";
+import { appendAvatarHairAndHats } from "./avatar-hair";
+import { fitUnderlyingHair } from "./avatar-hair-fit";
+import { overlaysFor, signatureDyes, signatureFor, signatureMesh, surfaceWardrobe } from "./avatar-signatures";
+import { ellipsoid, rgb, rings, smooth, thread, tint, type Mesh, type Ring, type Vec3 } from "../mesh";
+
+const fittings = {
+    rowan: { eyes: [[-.057, 2.898], [.065, 2.898]], boot: .40, scalp: 2.99, neck: 2.70, cut: 2.73, complexion: [211, 153, 109] },
+    jun: { eyes: [[-.051, 2.895], [.067, 2.895]], boot: .43, scalp: 3.005, neck: 2.72, cut: 2.746, complexion: [194, 136, 91] },
+    mira: { eyes: [[-.049, 2.903], [.075, 2.903]], boot: .66, scalp: 3.014, neck: 2.72, cut: 2.75, complexion: [187, 124, 88] },
+    ren: { eyes: [[-.059, 2.900], [.062, 2.900]], boot: .36, scalp: 3.002, neck: 2.70, cut: 2.736, complexion: [216, 163, 123] },
+    mei: { eyes: [[-.054, 2.889], [.064, 2.889]], boot: .36, scalp: 3.002, neck: 2.70, cut: 2.731, complexion: [227, 174, 139] },
+    kit: { eyes: [[-.056, 2.861], [.079, 2.867]], boot: .72, scalp: 2.987, neck: 2.63, cut: 2.691, complexion: [241, 183, 143] },
+} as const;
+
+export function avatarModel(appearance: number, selection: Wardrobe = defaultWardrobe): Mesh[] {
+    const base = characters[appearance] ?? characters[0];
+    const name = signatureFor(appearance) ?? "rowan";
+    const signature = signatureFor(appearance, selection) ?? name;
+    const original = signatureMesh(signature, surfaceWardrobe(appearance, selection, signature));
+    const style = overlaysFor(appearance, selection, signature);
+    if (style.onePiece) {
+        style.top = [0, 11, 13, 17][style.onePiece]!;
+        style.bottom = 0;
+        style.trousers = 0;
+    }
+    if (!(style.top || style.headwear || style.face || style.hairStyle || style.eyes || style.marks ||
+        style.trousers || style.footwear || style.accessory > 1 || style.bottom || style.outerwear ||
+        style.eyewear || style.earrings || style.neckwear || style.bag || style.shoeDye || style.brows)) return [original];
+
+    const fit = fittings[name];
+    const coat = wardrobe.coat[style.coat]?.color || base.coat;
+    const hair = wardrobe.hair[style.hair]?.color || base.hair;
+    const skin = wardrobe.skin[style.skin]?.color || base.skin;
+    const accent = base.accent;
+    const hat = style.headwear;
+    const hatColor = wardrobe.hatDye[style.hatDye]?.color || coat;
+    const hairstyle = style.hairStyle;
+    const customHair = Boolean(style.hairStyle);
+    const coatTone = rgb(coat);
+    const hairTone = rgb(hair);
+    const lower = style.onePiece === 3 ? rgb(wardrobe.coat[style.coat]?.color || "#4e6779") :
+        rgb(["#35353b", "#3d2e28", "#2b2c33", "#e5dac5", "#6d262c", "#4a5844", "#43486a"][style.trousers] || "#35353b");
+    const eye = rgb(wardrobe.eyes[style.eyes]?.color || "#71523a");
+    const shoeHex = wardrobe.shoeDye[style.shoeDye]?.color || (
+        style.footwear === 2 ? "#372524" :
+        style.footwear === 3 ? "#27242b" :
+        style.footwear === 4 ? "#5c3f2c" :
+        style.footwear === 5 ? "#466548" : style.footwear === 6 ? "#9b7050" : "#55382d"
+    );
+    const shoe = rgb(shoeHex);
+    const colors: Vec3[] = [];
+    const weights: number[] = [];
+    const vertices = original.vertices.map(([x, y, z], i): Vec3 => {
+        const normal = original.normals![i]!;
+        const source = original.vertexColors![i]!;
+        const light = .72 + .28 * Math.max(0, -.36 * normal[0] + .74 * normal[1] + .56 * normal[2]);
+        let color = source;
+        let weight = 1;
+        const paint = (target: Vec3, strength: number, shade = light) => {
+            if (strength < .001) return;
+            color = [
+                color[0] * (1 - strength) + target[0] * shade * strength,
+                color[1] * (1 - strength) + target[1] * shade * strength,
+                color[2] * (1 - strength) + target[2] * shade * strength,
+            ];
+            weight *= 1 - strength;
+        };
+        const [coatMask, hairMask, skinMask] = original.paintMasks![i]!;
+        const cheek = smooth(fit.neck + .035, fit.neck + .13, y) * (1 - smooth(fit.eyes[0][1] - .04, fit.eyes[0][1] + .036, y));
+        const jaw = smooth(fit.neck + .008, fit.neck + .06, y) * (1 - smooth(fit.neck + .07, fit.neck + .126, y));
+        const faceWeight = smooth(.18, .62, skinMask) * smooth(.001, .09, z);
+        const faceDelta = style.face === 1 ? .13 * cheek + .064 * jaw
+            : style.face === 2 ? -.10 * cheek + .085 * jaw : 0;
+        let [nextX, nextY, nextZ] = customHair ? fitUnderlyingHair([x, y, z], hairMask, fit, hairstyle) : [x, y, z];
+        nextX *= 1 + faceDelta * faceWeight;
+        if (style.face === 1) nextZ += (.012 * cheek - .008 * jaw) * faceWeight;
+        if (style.face === 2) {
+            nextZ += (.018 * jaw - .015 * cheek * smooth(.041, .09, Math.abs(x))) * faceWeight;
+            nextY -= .014 * jaw * faceWeight;
+        }
+        if (customHair) {
+            // Lower the illustration's original locks into the fitted silhouette without repainting skin.
+            const fringe = smooth(fit.neck - .18, fit.neck + .06, y);
+            paint(hairTone, hairMask * fringe * .88, light * (.80 + source[1] * .26));
+        }
+        if ((style.marks === 2 || style.marks === 3) && z > .03) {
+            const jawY = fit.neck + .065;
+            const beardMask = smooth(jawY - .03, jawY + .018, y) * (1 - smooth(jawY + .065, jawY + .105, y)) *
+                (1 - smooth(.072, .112, Math.abs(x))) * smooth(.03, .085, z);
+            const lipMask = (1 - smooth(.010, .026, Math.abs(y - (fit.eyes[0][1] - .095)))) *
+                (1 - smooth(.028, .052, Math.abs(x))) * smooth(.09, .14, z);
+            const facial = Math.max(beardMask, lipMask * .85);
+            const strength = style.marks === 3 ? .62 : .28;
+            paint(hairTone, facial * strength, light * .85);
+        }
+        if (style.eyes && z > .075 && Math.abs(x) < .10 && Math.abs(y - 2.89) < .07) {
+            const iris = Math.max(...fit.eyes.map(([cx, cy]) =>
+                1 - smooth(.34, 1, Math.hypot((x - cx) / .017, (y - cy) / .016))));
+            const brightness = (source[0] + source[1] + source[2]) / 3;
+            paint(eye, iris * smooth(.16, .28, brightness) * (1 - smooth(.49, .68, brightness)), light);
+        }
+        if (style.top) {
+            // Keep the fitted arms, hands and neck. Draw the tailored torso in
+            // its own layer and use matching cloth on the original sleeve shape.
+            const core = 1 - smooth(.26, .36, Math.abs(x));
+            const torso = (style.top === 1 || style.top === 6 || style.top >= 11 && style.top <= 13
+                ? smooth(1.34, 1.53, y) : smooth(1.54, 1.75, y)) *
+                (1 - smooth(2.48, 2.66, y));
+            nextX *= 1 - core * torso * .22;
+            nextZ *= 1 - core * torso * .56;
+            const shortTop = style.top >= 15 || style.top === 7;
+            if (shortTop) {
+                const oldHem = core * smooth(.52, .86, coatMask) * smooth(1.17, 1.35, y) * (1 - smooth(1.53, 1.76, y));
+                nextX *= 1 - oldHem * .32;
+                nextZ *= 1 - oldHem * .68;
+                paint(lower, oldHem * .91, light);
+            }
+            const sleeveless = style.top === 11 || style.top === 13;
+            const sleeveEnd = 1.97 + Math.max(0, Math.abs(x) - .42) * .18;
+            const sleeve = sleeveless ? 0 : smooth(sleeveEnd - .02, sleeveEnd + .045, y) * (1 - smooth(2.53, 2.68, y));
+            const clothLight = .82 + .17 * Math.max(0, -.38 * normal[0] + .61 * normal[1] + .65 * normal[2]);
+            const sleeveColor =
+                style.top === 6 ? rgb("#292a32") :
+                style.top === 9 ? rgb("#b7cee2") :
+                style.top === 10 ? rgb("#465d7a") :
+                style.top === 12 || style.top === 16 ? rgb("#dfd4bf") :
+                style.top === 17 ? rgb("#b5ab88") : coatTone;
+            paint(sleeveColor, sleeve * (style.top === 12 ? .42 : .995), clothLight);
+            paint(lower, core * smooth(1.31, 1.49, y) * (1 - smooth(1.72, 1.87, y)), light);
+        }
+        if (style.trousers || style.footwear || style.bottom || style.shoeDye || style.onePiece) {
+            const sole = style.footwear === 5 ? .62 : style.footwear === 2 || style.footwear === 4 || style.footwear === 6 ? .205
+                : style.footwear === 3 ? .92
+                : style.footwear === 1 ? .38 : fit.boot;
+            const leg = smooth(sole - .02, sole + .045, y) * (1 - smooth(1.34, 1.55, y));
+            if (style.trousers || style.onePiece === 3) paint(lower, leg * .90, light * (.72 + source[1] * .48));
+            else if (style.footwear) paint(lower, leg * (1 - smooth(fit.boot, fit.boot + .07, y)) * .89);
+            if ((style.bottom || style.onePiece === 1 || style.onePiece === 2) && y > sole) {
+                const bareLeg = smooth(sole - .02, sole + .05, y) * (1 - smooth(.88, .99, y));
+                paint(rgb(skin), bareLeg * .94, light);
+            }
+            if (style.footwear || style.shoeDye) {
+                const boot = (1 - smooth(sole, sole + .036, y));
+                paint(shoe, boot * .92, light * (.69 + source[0] * .58));
+                const side = x < 0 ? -1 : 1;
+                const inset = (style.footwear === 4 ? .20 : .10) * boot;
+                nextX += (side * .15 - x) * inset;
+                nextZ *= 1 - inset * .48;
+            }
+        }
+        colors.push(color);
+        weights.push(weight);
+        return [nextX, nextY, nextZ];
+    });
+    const parts: Mesh[] = [{ ...original, vertices, faces: original.faces, vertexColors: colors,
+        textureVertices: original.vertices, textureWeights: weights }];
+    const soft = (color: string, center: Vec3, radii: Vec3) =>
+        parts.push(ellipsoid([color, center, radii], { rings: 9, sides: 16 }));
+    const fitRing = (color: string, profile: Ring[]) => parts.push(rings(color, profile, 24));
+    const line = (color: string, points: Vec3[], width = .006) => parts.push(thread(color, points, width));
+    const surfaceDepth = (x: number, y: number, surface: Mesh) => {
+        let nearest = -.15;
+        for (const [vx, vy, vz] of surface.vertices) {
+            if (Math.abs(vx - x) <= .026 && Math.abs(vy - y) <= .024 && vz <= .31) nearest = Math.max(nearest, vz);
+        }
+        return nearest + .007;
+    };
+    const headDepth = (x: number, y: number) => surfaceDepth(x, y, parts[0]!);
+
+    const hairLock = appendAvatarHairAndHats(parts, style, fit, {
+        hair, hairTone, accent, hatColor, customHair, hairstyle, hat,
+    });
+
+    // Find the front surface of the fitted character to place small details
+    // against the artwork, including after a face or shoe adjustment.
+    const front = (x: number, y: number) => surfaceDepth(x, y, parts[0]!);
+
+    if (style.marks === 1) {
+        for (const sign of [-1, 1]) {
+            const y = fit.eyes[0][1] - .066;
+            const x = .108 * sign;
+            for (const dx of [-.017, 0, .017]) {
+                const xx = x + dx, yy = y + Math.abs(dx) * .24;
+                soft(tint(skin, .56), [xx, yy, headDepth(xx, yy)], [.0045, .0035, .004]);
+            }
+        }
+    } else if (style.marks === 3) {
+        // Sculpted trimmed gentleman's beard & mustache
+        const jaw = fit.neck + .055;
+        hairLock([
+            [jaw - .038, .048, .048, .092],
+            [jaw - .015, .076, .068, .078],
+            [jaw + .012, .088, .074, .062],
+        ], 18);
+        line(hair, [[-.044, fit.eyes[0][1] - .092, headDepth(-.044, fit.eyes[0][1] - .092)],
+            [0, fit.eyes[0][1] - .085, headDepth(0, fit.eyes[0][1] - .085) + .004],
+            [.044, fit.eyes[0][1] - .092, headDepth(.044, fit.eyes[0][1] - .092)]], .0095);
+    } else if (style.marks === 4) {
+        const mx = -.072, my = fit.eyes[0][1] - .082;
+        soft("#2d1f1c", [mx, my, headDepth(mx, my)], [.005, .005, .003]);
+    }
+    if (style.brows) {
+        for (const [ex, ey] of fit.eyes) {
+            const y = ey + .043;
+            const arch = style.brows === 2 ? .004 : .012;
+            const ends = [ex - .026, ex + .026] as const;
+            line(tint(hair, .78), [[ends[0], y, headDepth(ends[0], y)], [ex, y + arch, headDepth(ex, y + arch)],
+                [ends[1], y, headDepth(ends[1], y)]], style.brows === 3 ? .008 : .0045);
+        }
+    }
+    if (style.eyes) {
+        for (const [ex, ey] of fit.eyes) {
+            const ez = headDepth(ex, ey) + .004;
+            soft("#fff9ee", [ex - .007, ey + .007, ez], [.0045, .0045, .003]);
+        }
+    }
+
+    appendAvatarClothing(parts, style, { coat, coatTone, accent, lower, shoeHex, front });
+    appendAvatarAccessories(parts, style, fit, name, front, headDepth);
+    return parts;
+}

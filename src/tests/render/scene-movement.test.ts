@@ -1,0 +1,41 @@
+import { expect, test } from "bun:test";
+import { readWardrobe } from "../../domain/characters";
+import { CROP_TILE, Zone } from "../../domain/map";
+import { setMovePreview, syncAvatarTracks } from "../../client/render/scene/avatar-tracking";
+import { createSceneCamera } from "../../client/render/scene/camera";
+import { projectWorld, HEIGHT, WIDTH, type AvatarTrack } from "../../client/render/scene/projection";
+
+test("the camera inverts the painted Storybook and snapped Retro transforms", () => {
+    const bounds = { left: 10, top: 14, width: 520, height: 330 };
+    const camera = createSceneCamera({ getBoundingClientRect: () => bounds } as HTMLCanvasElement);
+    const at = (x: number, y: number) => ({ clientX: x / 2 + bounds.left, clientY: y / 2 + bounds.top } as MouseEvent);
+    const view = camera.follow([3.5, 4], false);
+    const [x, y] = projectWorld(CROP_TILE[0] + .5, CROP_TILE[1] + .5);
+    const crop = at(WIDTH / 2 + (x - view.x) * view.zoom, HEIGHT / 2 + (y - view.y) * view.zoom);
+    expect(camera.cropAt(crop)).toBe(true);
+    expect(camera.tileAt(crop)).toEqual({ x: CROP_TILE[0], z: CROP_TILE[1], zone: Zone.Farm });
+    const [left, top] = camera.followRetro([3.41, 4]);
+    expect(camera.tileAt(at(left + 4 * 32 - .25, top + 4.5 * 32))).toEqual({ x: 3, z: 4, zone: Zone.Farm });
+    expect(camera.tileAt(at(left + 4 * 32 + .25, top + 4.5 * 32))).toEqual({ x: 4, z: 4, zone: Zone.Farm });
+});
+
+test("a confirmed preview retains the exact visual origin, start, and step duration", () => {
+    const from = { x: 3, z: 4, zone: Zone.Farm }, to = { ...from, z: 5 };
+    const player = { ...from, ...readWardrobe({}), slot: 1, appearance: 0, activeCompanion: 0, running: 0, toolUse: 0 };
+    const state: Parameters<typeof syncAvatarTracks>[0] = { avatars: new Map<number, AvatarTrack>(), ownSlot: player.slot,
+        motion: { matches: false }, invalidate() {} };
+    syncAvatarTracks(state, [player]);
+    const initial = state.avatars.get(player.slot)!;
+    setMovePreview(state, { from, to, running: true });
+    const preview = state.movePreview!;
+    expect(initial.z).toBe(from.z);
+    expect(preview.z).toBe(to.z);
+    syncAvatarTracks(state, [{ ...player, ...to, running: 1 }]);
+    expect(state.movePreview).toBeUndefined();
+    expect(state.avatars.get(player.slot)).toEqual(preview);
+
+    setMovePreview(state, { from: to, to: { ...to, z: 6 }, running: false });
+    syncAvatarTracks(state, [{ ...player, ...to, z: 7 }]);
+    expect(state.movePreview).toBeUndefined();
+    expect(state.avatars.get(player.slot)).toMatchObject({ fromX: to.x, fromZ: 7, durationMs: undefined });
+});

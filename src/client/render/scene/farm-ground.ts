@@ -1,0 +1,156 @@
+import { FARM_SIZE } from "../../../domain/map";
+import { farmArtRandom } from "./farm-scatter";
+import { clipToTileSpace, paintMeadowBase, paintWash, strokeTrack } from "./ground-brush";
+import { ellipse, projectTile, shape, type Point, type SceneState } from "./projection";
+
+const creekSteps = FARM_SIZE * 5;
+
+/** Paints continuous grass and breaks up its color with meadow and shadow patches. */
+export function* paintFarmMeadow(state: SceneState, context: CanvasRenderingContext2D) {
+    const [backX, backY] = projectTile(state, 0, 0);
+    const [, endY] = projectTile(state, FARM_SIZE, FARM_SIZE);
+    const gradient = context.createLinearGradient(backX - 180, backY, backX + 180, endY);
+    gradient.addColorStop(0, "#98ac6d");
+    gradient.addColorStop(.38, "#849b63");
+    gradient.addColorStop(.72, "#77935e");
+    gradient.addColorStop(1, "#5e805a");
+    context.save();
+    paintMeadowBase(context, state, FARM_SIZE, gradient);
+    context.clip();
+    for (const [x, z, radius, color] of [
+        [3.4, 2.7, 112, "#c8bd7c"], [6.8, 4.5, 92, "#b0ac66"], [7.8, 8, 130, "#426c5b"],
+        [1.2, 7.2, 117, "#73934f"], [13.7, 8.3, 180, "#a0a569"], [4.2, 14.4, 180, "#4b765b"],
+        [13.6, 14.7, 180, "#64856a"],
+    ] as const) {
+        const [px, py] = projectTile(state, x, z);
+        paintWash(context, px, py, radius, color, "78");
+    }
+    context.restore();
+
+    const random = farmArtRandom(7813);
+    const tints = ["#d2ca856e", "#b9b7728a", "#64834e6a", "#405d43a3", "#a5ba776e"];
+    for (let band = 0; band < FARM_SIZE; band++) {
+        for (let i = 0; i < (band < 8 ? 104 : 72); i++) {
+            const [x, y] = projectTile(state, random() * FARM_SIZE, band + random());
+            const size = .45 + random() * 2.4;
+            const tint = tints[Math.floor(random() * tints.length)]!;
+            ellipse(context, x, y, size, .42 + random() * .68, tint, -.48 + random() * .95);
+        }
+        if (band % 2 === 1) yield;
+    }
+}
+
+function pathNetwork(context: CanvasRenderingContext2D) {
+    context.beginPath();
+    context.moveTo(0, 4.54);
+    context.bezierCurveTo(1.62, 4.65, 2.48, 4.29, 3.43, 4.5);
+    context.bezierCurveTo(4.87, 4.75, 5.62, 4.54, 6.42, 4.43);
+    context.bezierCurveTo(7.61, 4.34, 7.43, 3.32, 7.53, 2.64);
+    context.bezierCurveTo(7.68, 2.38, 8.18, 2.52, 8.55, 2.51);
+    context.moveTo(3.43, 4.5);
+    context.bezierCurveTo(3.1, 5.2, 3.5, 6.03, 3.51, 7.66);
+    context.bezierCurveTo(3.42, 10.52, 3.53, 15.3, 3.5, 19.25);
+    context.moveTo(2.81, 3.02);
+    context.bezierCurveTo(2.65, 3.56, 2.52, 4.05, 2.92, 4.43);
+    context.moveTo(8.45, 2.51);
+    context.bezierCurveTo(9.04, 2.52, 9.82, 2.61, 10.65, 2.47);
+}
+
+/** Draws worn tracks over the farm's existing tile routes. */
+export function paintFarmTracks(state: SceneState, context: CanvasRenderingContext2D) {
+    context.save();
+    clipToTileSpace(context, state, FARM_SIZE);
+    context.lineCap = "round";
+    context.lineJoin = "round";
+    pathNetwork(context);
+    strokeTrack(context, [[.99, "#98a36a80"], [.88, "#aba670"], [.74, "#b7a372"],
+        [.62, "#c0ad7d"], [.44, "#c6b584b8"]]);
+    // Speckle the worn surface along its length while leaving the track edges legible.
+    const random = farmArtRandom(409);
+    for (let i = 0; i < 200; i++) {
+        const alongTrack = i < 110;
+        const t = random(), offset = (random() - .5) * .38;
+        const px = alongTrack ? 3.48 + offset : .2 + t * 6.6;
+        const pz = alongTrack ? 4.83 + t * 14.05 : 4.52 + offset;
+        context.beginPath();
+        context.ellipse(px, pz, .015 + random() * .038, .014 + random() * .036, t * 5, 0, Math.PI * 2);
+        context.fillStyle = i % 3 ? "#8d78574e" : "#edda9e76";
+        context.fill();
+    }
+    context.restore();
+}
+
+function creekBanks(z: number): readonly [number, number] {
+    const branch = Math.max(0, Math.min(1, (z - 5.76) * 3.7, (11.2 - z) * 3.8));
+    const bend = Math.sin(z * 2.15) * .07 + Math.sin(z * 5.51) * .035;
+    return [8.06 - branch * .96 + bend, 8.95 + Math.sin(z * 1.75 + .9) * .09 - bend * .33];
+}
+
+function creekEdge(state: SceneState, bank: 0 | 1, offset: number, height: number): Point[] {
+    return Array.from({ length: creekSteps + 1 }, (_, index) => {
+        const z = index / 5;
+        return projectTile(state, creekBanks(z)[bank] + offset, z, height);
+    });
+}
+
+function strip(context: CanvasRenderingContext2D, a: Point[], b: Point[], color: string | CanvasGradient) {
+    shape(context, [...a, ...b.toReversed()], color);
+}
+
+/** Paints the creek as one channel with sloped, uneven banks and a lower water surface. */
+export function paintFarmCreek(state: SceneState, context: CanvasRenderingContext2D) {
+    const near = creekEdge(state, 0, -.06, 0);
+    const far = creekEdge(state, 1, .07, 0);
+    const nearWater = creekEdge(state, 0, .14, -4);
+    const farWater = creekEdge(state, 1, -.13, -4);
+    strip(context, creekEdge(state, 0, -.18, 0), creekEdge(state, 1, .17, 0), "#71884f");
+    strip(context, near, nearWater, "#8b7854");
+    strip(context, farWater, far, "#b29b6b");
+    strip(context, creekEdge(state, 0, -.035, -1), creekEdge(state, 0, .1, -4), "#655f4d");
+    strip(context, creekEdge(state, 1, -.065, -3), creekEdge(state, 1, .025, -1), "#8c795b");
+    const [wx, wy] = projectTile(state, 8.5, 4);
+    const water = context.createLinearGradient(wx - 88, wy + 45, wx + 102, wy - 80);
+    water.addColorStop(0, "#36918e");
+    water.addColorStop(.56, "#438e84");
+    water.addColorStop(1, "#71ae9a");
+    strip(context, nearWater, farWater, water);
+    context.save();
+    context.clip();
+    strip(context, nearWater, creekEdge(state, 0, .21, -4), "#1d555d70");
+    strip(context, creekEdge(state, 1, -.29, -4), farWater, "#a3c6a977");
+    const random = farmArtRandom(42);
+    for (let i = 0; i < 120; i++) {
+        const z = .1 + random() * (FARM_SIZE - .2);
+        const [left, right] = creekBanks(z);
+        const [x, y] = projectTile(state, left + .18 + (right - left - .36) * random(), z, -4);
+        ellipse(context, x, y, 1.8 + random() * 7.2, .32 + random() * .62,
+            i % 4 ? "#a7d0af70" : "#245f6e66", -.42);
+    }
+    context.restore();
+    for (let i = 0; i < 66; i++) {
+        const z = .12 + random() * (FARM_SIZE - .24);
+        const side = i % 2;
+        const x = creekBanks(z)[side] + (side ? -.02 : .045);
+        const [px, py] = projectTile(state, x, z, -1);
+        ellipse(context, px, py, 1.6 + random() * 2.3, 1 + random() * .8, side ? "#d3be8d" : "#ad9d79", -.4);
+    }
+    for (const [bank, z, size] of [[0, 3.6, 6], [0, 4.7, 5], [1, 4.2, 8], [1, 5.38, 5], [0, 5.67, 7], [0, 6.84, 7]] as const) {
+        const [x, y] = projectTile(state, creekBanks(z)[bank] + (bank ? .09 : -.12), z);
+        ellipse(context, x + size * .3, y + 1, size, size * .44, "#42574992", .24);
+        shape(context, [[x - size, y], [x - size * .61, y - size * .77], [x + size * .21, y - size],
+            [x + size * .87, y - size * .56], [x + size * .95, y + 1], [x + size * .09, y + size * .36]], "#786f5e");
+        shape(context, [[x - size, y], [x - size * .61, y - size * .77], [x + size * .21, y - size],
+            [x + size * .87, y - size * .56], [x + size * .04, y - size * .27]], "#b3a280");
+    }
+    // The ends of the deck still meet the adjacent walkable trail tiles.
+    const deck = (x: number, z: number, h = 0) => projectTile(state, x, z, h);
+    shape(context, [deck(7.86, 2.16), deck(9.14, 2.16), deck(9.14, 2.86), deck(7.86, 2.86)], "#635243");
+    for (let step = 0; step < 9; step++) {
+        const x = 7.87 + step * .14;
+        shape(context, [deck(x, 2.17, 2), deck(x + .129, 2.17, 2),
+            deck(x + .129, 2.84, 2), deck(x, 2.84, 2)], step % 3 === 1 ? "#bf9868" : "#ad8059");
+    }
+    for (const z of [2.17, 2.83]) {
+        shape(context, [deck(7.87, z, 4), deck(9.13, z, 4), deck(9.13, z, 1), deck(7.87, z, 1)], "#d1aa77");
+    }
+}
