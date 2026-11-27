@@ -5,7 +5,7 @@ import type { Tile } from "../../../domain/map";
 import type { StoryState } from "../../../domain/story";
 import type { ValleyTime, ValleyWeather } from "../../../domain/valley-events";
 import { standingLevel } from "../../../domain/terrain/grid";
-import { districts, districtTile, worldTile } from "../../../domain/valley-map";
+import { districts, worldTile } from "../../../domain/valley-map";
 import { confirmedStepAnimationMs } from "../../movement-timing";
 import { SX, SY, type Heading } from "./heading";
 
@@ -44,8 +44,10 @@ export type AvatarTrack = {
     zone: number;
     fromX: number;
     fromZ: number;
+    fromLift: number;
     x: number;
     z: number;
+    toLift: number;
     startedAt: number;
     durationMs?: number;
     appearance: number;
@@ -118,13 +120,6 @@ export function groundHeight(zone: number, x: number, z: number) {
     return standingLevel(tile) * LEVEL_HEIGHT;
 }
 
-/** Standing height in pixels at a world tile; 0 beyond the playable districts. */
-function worldGroundHeight(x: number, z: number) {
-    const local = districtTile(Math.floor(x), Math.floor(z));
-    return local ? groundHeight(local.zone, local.x, local.z) : 0;
-}
-
-/** Paint something anchored to one tile at that tile's ground height. */
 export function atGround(state: SceneState, zone: number, tile: Tile, paint: () => void) {
     const lift = state.groundLift;
     state.groundLift = groundHeight(zone, tile[0], tile[1]);
@@ -136,7 +131,7 @@ export function displayAvatar(state: SceneState, slot: number, track: AvatarTrac
     return slot === state.ownSlot ? state.movePreview ?? track : track;
 }
 
-export function stepDuration(track: AvatarTrack) {
+function stepDuration(track: AvatarTrack) {
     return track.durationMs ?? confirmedStepAnimationMs(Boolean(track.running));
 }
 
@@ -155,8 +150,7 @@ export function avatarPosition(track: AvatarTrack, now: number, reducedMotion: b
 /** Ground height under a walking avatar, eased between the two tiles of the current step. */
 export function avatarLift(track: AvatarTrack, now: number, reducedMotion: boolean) {
     const progress = stepProgress(track, now, reducedMotion);
-    const from = worldGroundHeight(track.fromX, track.fromZ), to = worldGroundHeight(track.x, track.z);
-    return from + (to - from) * progress;
+    return track.fromLift + (track.toLift - track.fromLift) * progress;
 }
 
 export function shape(ctx: CanvasRenderingContext2D, points: Point[], color: string | CanvasGradient) {

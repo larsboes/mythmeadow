@@ -122,7 +122,9 @@ export function mountHudView(options: {
             field.hidden = false;
             quest.enterRoom();
             setText(fieldCrowns, String(options.wardrobeView.getCrowns()));
-            options.statusEl.textContent = "WASD/arrows walk · Shift run · Enter dialog · E interact · ? shortcuts";
+            options.statusEl.textContent = matchMedia("(pointer: coarse)").matches
+                ? "Tap a tile or use the arrows · Run · Interact"
+                : "WASD/arrows walk · Shift run · Enter dialog · E interact · ? shortcuts";
             copy.textContent = "Copy invite";
             const invite = new URL(location.href);
             invite.searchParams.set("room", code);
@@ -246,6 +248,8 @@ export function mountHudView(options: {
                 onTrail ? "The lane opposite the boardwalk leads to the market court, tailor, and salon. Follow the creek south to Lantern Reach." :
                 "Cross the north-east bridge to the East Orchard, or follow the south path to Willowbank Trail.";
             setText(placeName, area);
+            const tile = own ? `${own.zone}:${own.x}:${own.z}` : "";
+            if (placeName.dataset.tile !== tile) placeName.dataset.tile = tile;
             setText(plot, nextPlot);
             setText(walkStatus, walkFeedback);
             explore.hidden = landmark === -1;

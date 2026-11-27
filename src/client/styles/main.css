@@ -1,4 +1,5 @@
 @import "./play.css";
+@import "./touch.css";
 
 :root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #f0e7cb; background: #1c352c; }
 * { box-sizing: border-box; }

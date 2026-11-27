@@ -1,4 +1,4 @@
-import { createMovementIntent, isMovementKey } from "./movement-intent";
+import { createMovementIntent, isMovementKey, type CardinalKey } from "./movement-intent";
 
 const importRoomRuntime = () => Promise.all([
     import("@dylanebert/shallot/app"),
@@ -16,42 +16,58 @@ export function loadRoomRuntime() {
     });
 }
 
-export type RoomRuntime = Awaited<ReturnType<typeof loadRoomRuntime>>;
 
-/** Manage WASD / arrow-key movement state while respecting open modals and inputs. */
+/** Feed keyboard and on-screen controls through the same movement and tap buffer. */
 export function mountMovementInput(
     canMove: () => boolean,
     onManualMove: () => void,
 ) {
     const intent = createMovementIntent();
-    let running = false;
+    let shift = false;
+    let touchRun = false;
     let notifyPressed: (() => void) | undefined;
+
+    function press(key: Parameters<typeof intent.press>[0], timestamp: number, source?: string) {
+        if (!canMove()) return false;
+        const now = performance.now();
+        intent.press(key, shift || touchRun, timestamp > 0 && timestamp <= now ? timestamp : now, source);
+        onManualMove();
+        notifyPressed?.();
+        return true;
+    }
+
+    function clear() {
+        shift = false;
+        intent.clear();
+    }
 
     window.addEventListener("keydown", (event) => {
         if (!canMove() || event.metaKey || event.ctrlKey || event.altKey ||
             event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return;
         const key = event.key.toLowerCase();
-        running = event.shiftKey;
+        shift = event.shiftKey;
         if (!isMovementKey(key)) return;
         event.preventDefault();
-        if (event.repeat) return;
-        const now = performance.now();
-        const pressedAt = event.timeStamp > 0 && event.timeStamp <= now ? event.timeStamp : now;
-        intent.press(key, running, pressedAt);
-        onManualMove();
-        notifyPressed?.();
+        if (!event.repeat) press(key, event.timeStamp);
     });
     window.addEventListener("keyup", (event) => {
         const key = event.key.toLowerCase();
         if (isMovementKey(key)) intent.release(key);
-        running = event.shiftKey;
+        shift = event.shiftKey;
     });
-    window.addEventListener("blur", intent.clear);
+    window.addEventListener("blur", clear);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) clear(); });
 
     return {
         onPress(callback: () => void) { notifyPressed = callback; },
-        currentStep: (now: number) => intent.step(now, running),
+        pressTouch: (key: CardinalKey, source: string, timestamp: number) => press(key, timestamp, source),
+        releaseTouch: intent.release,
+        setTouchRun: (enabled: boolean) => { touchRun = enabled; },
+        currentStep(now: number) {
+            if (canMove()) return intent.step(now, shift || touchRun);
+            clear();
+        },
         discardTap: intent.discardTap,
-        clear: intent.clear,
+        clear,
     };
 }

@@ -5,7 +5,7 @@ import { keyboardStepAnimationMs } from "../../movement-timing";
 import type { MovePreview } from "../../net/movement-preview";
 import { movementConfirmed, movementPreviewCancelled, movementPreviewed, sceneMeasure, traceScene } from "../../scene-performance";
 import { stepHeading } from "./heading";
-import { avatarPosition, type SceneState } from "./projection";
+import { avatarLift, avatarPosition, groundHeight, type SceneState } from "./projection";
 
 type TrackingState = Pick<SceneState, "avatars" | "ownSlot" | "movePreview" | "invalidate"> & {
     motion: Pick<MediaQueryList, "matches">;
@@ -28,6 +28,7 @@ export function setMovePreview(state: TrackingState, step?: MovePreview) {
         cancelPreview(preview);
         if (track) {
             [track.fromX, track.fromZ] = avatarPosition(preview, now, state.motion.matches);
+            track.fromLift = avatarLift(preview, now, state.motion.matches);
             track.startedAt = now;
             track.durationMs = undefined;
         }
@@ -39,8 +40,10 @@ export function setMovePreview(state: TrackingState, step?: MovePreview) {
     const [x, z] = worldTile(step.to.zone, step.to.x, step.to.z);
     const [visualX, visualZ] = avatarPosition(track, now, state.motion.matches);
     state.movePreview = {
-        ...track, x, z, fromX: visualX, fromZ: visualZ, startedAt: now,
-        durationMs: keyboardStepAnimationMs(step.running), running: Number(step.running),
+        ...track, zone: step.to.zone, x, z, fromX: visualX, fromZ: visualZ, startedAt: now,
+        // A reversal can start partway up a tread. Keep the last visual height, not the floor of the fractional tile.
+        fromLift: avatarLift(track, now, state.motion.matches), toLift: groundHeight(step.to.zone, step.to.x, step.to.z),
+        durationMs: step.durationMs ?? keyboardStepAnimationMs(step.running), running: Number(step.running),
         lead: !track.lead, direction: stepHeading(fromX, fromZ, x, z),
     };
     movementPreviewed(visualX, visualZ);
@@ -95,8 +98,10 @@ export function syncAvatarTracks(state: TrackingState, players: readonly PlayerP
         const [fromX, fromZ] = matchesPreview ? [preview.fromX, preview.fromZ] :
             adjacent ? avatarPosition(preview ?? track, now, state.motion.matches) : [x, z];
         const direction = track ? stepHeading(track.x, track.z, x, z) : 0;
+        const toLift = groundHeight(player.zone, player.x, player.z);
+        const fromLift = matchesPreview ? preview.fromLift : adjacent ? avatarLift(preview ?? track, now, state.motion.matches) : toLift;
         state.avatars.set(slot, {
-            zone: player.zone, fromX, fromZ, x, z, appearance, style, activeCompanion, direction, running, toolUse, lead: !track?.lead,
+            zone: player.zone, fromX, fromZ, fromLift, x, z, toLift, appearance, style, activeCompanion, direction, running, toolUse, lead: !track?.lead,
             toolStartedAt: track?.toolUse === toolUse ? track.toolStartedAt : -Infinity,
             startedAt: matchesPreview ? preview.startedAt : now,
             durationMs: matchesPreview ? preview.durationMs : undefined,

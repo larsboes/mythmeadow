@@ -169,25 +169,50 @@ export function valleyStep(from: ValleyPosition, dx: number, dz: number, access:
     return !here || canClimb(here, there) ? next : undefined;
 }
 
+const routeDirections = [[0, 1], [1, 0], [0, -1], [-1, 0]] as const;
+const routeKey = ({ zone, x, z }: ValleyPosition) => zone * 4096 + (z << 6) + x;
+
+type RouteNode = { position: ValleyPosition; length: number; via?: { parent: RouteNode; direction: Tile } };
+
+/** Find a shortest route with the same step rules the server uses. */
 export function routeTo(from: ValleyPosition, to: ValleyPosition, access: ValleyAccess): Tile[] | undefined {
     if (!walkable(to, access)) return;
-    const key = ({ zone, x, z }: ValleyPosition) => `${zone}:${x}:${z}`;
-    const queue = [{ position: from, previous: -1, step: [0, 0] as Tile }];
-    const visited = new Set([key(from)]);
-    for (let index = 0; index < queue.length; index++) {
-        const { position } = queue[index]!;
-        if (sameTile(position, to)) {
-            const steps: Tile[] = [];
-            for (let node = queue[index]!; node.previous >= 0; node = queue[node.previous]!) {
-                steps.push(node.step);
+    const useDistance = !warps.some((warp) => access[warp[4]]);
+    const [goalX, goalZ] = worldTile(to.zone, to.x, to.z);
+    // A story shortcut can span many world tiles in one step, so use uniform cost whenever one is open.
+    const remaining = ({ zone, x, z }: ValleyPosition) => {
+        if (!useDistance) return 0;
+        const [ox, oz] = districts[zone]!.origin;
+        return Math.abs(x + ox - goalX) + Math.abs(z + oz - goalZ);
+    };
+    const best = new Uint16Array(districts.length * 4096);
+    const buckets: RouteNode[][] = [];
+    let last = remaining(from);
+    best[routeKey(from)] = 1; // Store length + 1; zero means unseen.
+    buckets[last] = [{ position: from, length: 0 }];
+    // Both heuristics are consistent: expanding a node never adds a bucket below the current score.
+    for (let score = last; score <= last; score++) {
+        const bucket = buckets[score];
+        if (!bucket) continue;
+        for (const node of bucket) {
+            const { position, length } = node;
+            if (best[routeKey(position)] !== length + 1) continue;
+            if (sameTile(position, to)) {
+                const path: Tile[] = [];
+                for (let via = node.via; via; via = via.parent.via) path.push(via.direction);
+                return path.reverse();
             }
-            return steps.reverse();
-        }
-        for (const step of [[0, 1], [1, 0], [0, -1], [-1, 0]] as const) {
-            const next = valleyStep(position, step[0], step[1], access);
-            if (!next || visited.has(key(next))) continue;
-            visited.add(key(next));
-            queue.push({ position: next, previous: index, step });
+            for (const direction of routeDirections) {
+                const [dx, dz] = direction;
+                const next = valleyStep(position, dx, dz, access);
+                if (!next) continue;
+                const key = routeKey(next), cost = length + 1;
+                if (best[key] && best[key]! <= cost + 1) continue;
+                best[key] = cost + 1;
+                const priority = cost + remaining(next);
+                (buckets[priority] ??= []).push({ position: next, length: cost, via: { parent: node, direction } });
+                last = Math.max(last, priority);
+            }
         }
     }
 }

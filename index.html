@@ -48,7 +48,10 @@
                         </div>
                     </div>
                     <div class="intro-footer">
-                        <p class="intro-controls" id="intro-controls">Walk with <strong>WASD</strong> or click tiles · Hold <strong>Shift</strong> to run · Press <strong>Enter</strong> for dialog · <strong>?</strong> for shortcuts.</p>
+                        <p class="intro-controls" id="intro-controls">
+                            <span class="intro-keyboard-help">Walk with <strong>WASD</strong> or click tiles · Hold <strong>Shift</strong> to run · Press <strong>Enter</strong> for dialog · <strong>?</strong> for shortcuts.</span>
+                            <span class="intro-touch-help">Tap a tile to walk or hold a direction · Toggle <strong>Run</strong> to move faster · Tap <strong>Interact</strong> for nearby actions and dialogue.</span>
+                        </p>
                         <button id="enter-valley" type="button">Enter the Valley →</button>
                     </div>
                 </div>
@@ -101,9 +104,9 @@
                     <canvas id="farm-terrain" width="1040" height="660" aria-hidden="true" hidden></canvas>
                     <canvas id="farm-scene" width="1040" height="660" role="img"
                         aria-label="Isometric farm with an orchard, cottage, creek, and crop beds">An isometric farm.</canvas>
+                    <div id="region-banner" class="region-banner" aria-live="polite" hidden></div>
                 </div>
                 <div class="hud-top">
-                    <div id="region-banner" class="region-banner" aria-live="polite" hidden></div>
                     <div class="controls" id="field" hidden>
                         <strong id="place-name">Home Farm</strong>
                         <p class="inventory">Crops <output id="inventory">0</output> · Crowns <output id="field-crowns">600</output></p>

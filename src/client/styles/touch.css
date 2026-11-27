@@ -1,0 +1,72 @@
+.touch-controls, .intro-touch-help { display: none; }
+
+@media (pointer: coarse) {
+    .intro-keyboard-help { display: none; }
+    .intro-touch-help { display: inline; }
+    .playing { width: min(calc(100% - 12px), 60rem); }
+    .playing .farm {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "status" "scene" "touch" "panels";
+    }
+    .playing .hud-top, .playing .hud-bottom {
+        position: static; padding: 5px 8px; background: #e8dfc6;
+    }
+    .playing .hud-top { grid-area: status; align-items: center; }
+    .playing .hud-bottom { grid-area: panels; }
+    .playing .hud-disclosure[open] { flex: 1 0 100%; }
+    .playing .hud-disclosure > :not(summary) {
+        position: static; width: 100%; max-width: none; margin-top: 6px;
+    }
+    .playing .hud-disclosure > summary { display: list-item; align-content: center; }
+    .playing .farm :is(button, select, summary), dialog :is(button, select) { min-height: 44px; }
+    .playing .controls { flex: 1; min-width: 0; max-width: none; }
+    .playing .controls .inventory { margin: 0; }
+    .playing .region-banner { max-width: calc(100% - 20px); }
+    .playing .farm-render {
+        grid-area: scene;
+        container-type: inline-size;
+        --scene-height: clamp(177px, 42svh, 500px);
+        height: var(--scene-height);
+        overflow: hidden;
+    }
+    /* Keep the renderer and its hit-testing at the original aspect ratio; crop the sides in portrait. */
+    .playing .farm-render :is(#farm-scene, #farm-terrain, .firefly-study) {
+        position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%);
+        width: max(100%, calc(var(--scene-height) * 1040 / 660));
+        height: max(100%, calc(100cqw * 660 / 1040));
+    }
+    .playing #farm-scene { touch-action: manipulation; }
+    .playing .touch-controls {
+        grid-area: touch;
+        display: flex; justify-content: space-between; align-items: center;
+        gap: 8px; padding: 6px 12px; background: #d6ddc1;
+    }
+    .touch-pad {
+        display: grid; gap: 3px;
+        grid-template: repeat(2, 44px) / repeat(3, 44px);
+        grid-template-areas: ". north ." "west south east";
+        touch-action: none; user-select: none; -webkit-user-select: none;
+    }
+    .touch-north { grid-area: north; }
+    .touch-south { grid-area: south; }
+    .touch-west { grid-area: west; }
+    .touch-east { grid-area: east; }
+    .touch-pad button { padding: 0; font-size: 1.4rem; }
+    .touch-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 6px; }
+    .touch-actions button { padding: .45em .65em; font-size: .95rem; touch-action: manipulation; }
+    .touch-controls { -webkit-tap-highlight-color: transparent; }
+    .touch-pad button[data-held], .touch-actions button[aria-pressed="true"] {
+        background: #264331; color: #fff5ca;
+    }
+    #valley-map { max-height: calc(100dvh - 16px); }
+}
+
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 550px) {
+    .playing .farm {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "status status" "scene touch" "panels panels";
+    }
+    .playing .farm-render { --scene-height: max(156px, calc(100svh - 168px)); }
+    .playing .touch-controls { flex-direction: column; justify-content: center; padding: 6px 8px; }
+}

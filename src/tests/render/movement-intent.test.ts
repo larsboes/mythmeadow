@@ -37,6 +37,17 @@ test("a released tap remembers Shift and overwrites rather than queues earlier t
     expect(intent.step(150, false)).toBeUndefined();
 });
 
+test("canceling a touch removes its buffered step without releasing the same direction on keyboard", () => {
+    const intent = createMovementIntent();
+    intent.press("arrowdown", false, 0);
+    intent.discardTap();
+    intent.press("arrowdown", false, 20, "pointer:1");
+    intent.release("pointer:1", true);
+    expect(intent.step(25, false)).toEqual({ dx: 0, dz: 1, running: false });
+    intent.release("arrowdown");
+    expect(intent.step(25, false)).toBeUndefined();
+});
+
 test("the local interpolation is still moving at the next keyboard send boundary", () => {
     for (const running of [false, true]) {
         const cadence = manualStepInterval(running);

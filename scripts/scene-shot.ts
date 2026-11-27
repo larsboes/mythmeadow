@@ -9,12 +9,15 @@
  *   --zoom <n>        Mouse-wheel notches to zoom out (default 0).
  *   --settle <ms>     Wait before each screenshot (default 2500).
  *   --map             Also capture the valley map dialog.
+ *   --map-district    Select this district in the map capture without walking there.
  *   --perf            Print terrain and frame timings from the ?perf=1 marks.
  *
  * Districts are reached on foot, or by fast travel once discovered, in the order given.
  */
 import { chromium, type Page } from "@playwright/test";
 import { startFarmServer } from "../e2e/farm-server";
+import { reachDistrict, selectDistrict } from "../e2e/map-route";
+import { districts } from "../src/domain/valley-map";
 
 const args = process.argv.slice(2);
 const option = (name: string) => {
@@ -31,18 +34,15 @@ const keys = (option("keys") ?? "").split(",").filter(Boolean);
 const zoom = Number(option("zoom") ?? 0);
 const settle = Number(option("settle") ?? 2500);
 const captureMap = flag("map");
+const mapDistrict = option("map-district");
 const perf = flag("perf");
-const districts = args;
+const stops = args.map((name) => {
+    const zone = districts.findIndex((district) => district.name === name);
+    if (zone < 0) throw new Error(`Unknown district: ${name}`);
+    return zone;
+});
 
 const file = (name: string) => `${out}-${name.replace(/\W+/g, "_")}.png`;
-
-async function walkTo(page: Page, name: string) {
-    await page.getByRole("button", { name: "Valley map", exact: true }).click();
-    const map = page.getByRole("dialog", { name: "Valley map" });
-    await map.getByRole("button", { name: new RegExp(`^${name}`) }).click();
-    await map.getByRole("button", { name: /^(Walk there|Fast travel)$/ }).click();
-    await page.locator("#place-name").filter({ hasText: name }).waitFor({ timeout: 120_000 });
-}
 
 async function capture(page: Page, name: string) {
     for (const step of keys) {
@@ -65,8 +65,9 @@ async function capture(page: Page, name: string) {
 }
 
 const farm = await startFarmServer();
-const browser = await chromium.launch();
+let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 try {
+    browser = await chromium.launch();
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     page.on("pageerror", (error) => console.error("page error:", error.message));
     await page.goto(farm.url + (perf ? "?perf=1" : ""));
@@ -74,27 +75,42 @@ try {
     await page.getByRole("button", { name: "Create farm", exact: true }).click();
     await page.locator("#place-name").filter({ hasText: "Home Farm" }).waitFor();
     await capture(page, "farm");
-    for (const name of districts) {
-        await walkTo(page, name);
+    for (const zone of stops) {
+        await reachDistrict(page, zone);
+        const { name, arrival: [x, z] } = districts[zone]!;
+        console.log(`Confirmed arrival: ${name} (${x}, ${z})`);
         await capture(page, name);
     }
-    if (captureMap) {
+    if (captureMap || mapDistrict) {
         await page.getByRole("button", { name: "Valley map", exact: true }).click();
-        await page.waitForTimeout(600);
-        await page.getByRole("dialog", { name: "Valley map" }).screenshot({ path: file("map") });
+        const map = mapDistrict ? await selectDistrict(page, mapDistrict) : page.getByRole("dialog", { name: "Valley map" });
+        await map.locator(".valley-map-board").waitFor();
+        await map.screenshot({ path: file("map") });
         console.log(file("map"));
     }
     if (perf) {
-        const marks = await page.evaluate(() => performance.getEntriesByType("measure")
-            .filter(({ name }) => /terrain|frame/.test(name))
-            .map((mark) => ({ name: mark.name, ms: mark.duration, detail: JSON.stringify((mark as PerformanceMeasure).detail ?? "") })));
+        const { marks, residency } = await page.evaluate(() => {
+            const measures = performance.getEntriesByType("measure") as PerformanceMeasure[];
+            const cache = measures.filter(({ name }) => name === "fablefurrow:terrain-residency").at(-1);
+            const marks = measures
+                .filter(({ name }) => /terrain-(demand|slice)|scene-frame|district-paint/.test(name))
+                .map(({ name, duration, detail }) => ({ name, ms: duration, detail: JSON.stringify(detail ?? "") }));
+            return { marks, residency: cache?.detail as { districts: number; rgbaBytes: number } | undefined };
+        });
+        if (residency) {
+            const { districts, rgbaBytes } = residency;
+            console.log(`Terrain cache: ${districts} districts · ${(rgbaBytes / (1024 * 1024)).toFixed(1)} MiB nominal RGBA`);
+        }
         const groups = new Map<string, number[]>();
-        for (const { name, ms, detail } of marks) groups.set(`${name} ${detail}`, [...groups.get(`${name} ${detail}`) ?? [], ms]);
+        for (const { name, ms, detail } of marks) {
+            const key = `${name} ${detail}`;
+            groups.set(key, [...groups.get(key) ?? [], ms]);
+        }
         for (const [key, values] of [...groups].sort()) {
             console.log(`${key}  n=${values.length}  max=${Math.max(...values).toFixed(0)}ms  sum=${values.reduce((a, b) => a + b, 0).toFixed(0)}ms`);
         }
     }
 } finally {
-    await browser.close();
-    await farm.close();
+    try { await browser?.close(); }
+    finally { await farm.close(); }
 }

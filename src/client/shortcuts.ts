@@ -194,4 +194,10 @@ export function mountKeyboardShortcuts(options: {
                 break;
         }
     });
+
+    return {
+        interact() {
+            if (isRoomActive() && !isModalOpen()) advanceDialogOrInteract();
+        },
+    };
 }

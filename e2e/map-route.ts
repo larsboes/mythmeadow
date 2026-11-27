@@ -1,0 +1,43 @@
+import type { Page } from "@playwright/test";
+import { districts, type ValleyPosition } from "../src/domain/valley-map";
+
+/** Select a district button without matching its visit or ping metadata. */
+export async function selectDistrict(page: Page, name: string) {
+    const map = page.getByRole("dialog", { name: "Valley map" });
+    await map.locator(".map-region-node").filter({ has: page.getByText(name, { exact: true }) }).click();
+    return map;
+}
+
+/** Wait for the server-confirmed tile, not the district seam or the local movement preview. */
+export async function waitForTile(page: Page, { zone, x, z }: ValleyPosition, timeout = 120_000) {
+    const tile = `${zone}:${x}:${z}`;
+    try {
+        const arrival = await page.waitForFunction((tile) => {
+            const current = document.querySelector<HTMLElement>("#place-name")?.dataset.tile;
+            if (current === tile) return "arrived";
+            return document.querySelector("#walk-feedback")?.textContent?.trim() || false;
+        }, tile, { timeout });
+        const result = await arrival.jsonValue();
+        if (result !== "arrived") throw new Error(result || "Arrival was not confirmed.");
+    } catch (cause) {
+        const current = await page.locator("#place-name").getAttribute("data-tile");
+        const reason = cause instanceof Error && cause.name !== "TimeoutError" ? `: ${cause.message}` : "";
+        throw new Error(`Did not reach ${districts[zone]?.name ?? zone} (${x}, ${z}); last confirmed tile ${current ?? "unknown"}${reason}`, { cause });
+    }
+}
+
+/** Walk or fast-travel through the real map UI and wait until the destination is confirmed. */
+export async function reachDistrict(page: Page, zone: number, timeout?: number) {
+    const district = districts[zone];
+    if (!district) throw new Error(`Unknown district ${zone}`);
+    const [x, z] = district.arrival;
+    const current = await page.locator("#place-name").getAttribute("data-tile");
+    if (current?.startsWith(`${zone}:`)) {
+        if (current === `${zone}:${x}:${z}`) return;
+        throw new Error(`Already in ${district.name}; the map cannot route within the current district.`);
+    }
+    await page.getByRole("button", { name: "Valley map", exact: true }).click();
+    const map = await selectDistrict(page, district.name);
+    await map.getByRole("button", { name: /^(Walk there|Fast travel)$/ }).click();
+    await waitForTile(page, { zone, x, z }, timeout);
+}

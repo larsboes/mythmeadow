@@ -1,7 +1,10 @@
 import { expect, test as base, type Page } from "@playwright/test";
+import { FARM_GATE } from "../src/domain/map";
 import { personalBaseLength } from "../src/domain/personal-save";
 import { species } from "../src/domain/progression";
+import { Zone } from "../src/domain/zone";
 import { startFarmServer } from "./farm-server";
+import { reachDistrict, waitForTile } from "./map-route";
 
 const test = base.extend<{ farm: Awaited<ReturnType<typeof startFarmServer>> }>({
     farm: async ({}, use) => {
@@ -36,6 +39,102 @@ async function walkToCrop(page: Page) {
         await page.keyboard.up("ArrowRight");
     }
 }
+
+test.describe("touch play", () => {
+    test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 700 }, reducedMotion: "no-preference" });
+
+    test("tap and hold work in portrait and across a district seam", async ({ page, farm, context }, info) => {
+        await page.goto(`${farm.url}?perf=1`);
+        const skip = page.getByRole("button", { name: "Skip intro" });
+        if (await skip.isVisible()) await skip.tap();
+        await enterFarm(page, "Create farm");
+        const touch = page.getByRole("group", { name: "Touch controls" });
+        const south = touch.getByRole("button", { name: "Walk south" });
+        const north = touch.getByRole("button", { name: "Walk north" });
+        const run = touch.getByRole("button", { name: "Run" });
+        await expect(touch).toBeInViewport();
+        await south.tap();
+        await expect(location(page)).toHaveAttribute("data-tile", "0:3:5");
+        await run.tap();
+        await expect(run).toHaveAttribute("aria-pressed", "true");
+        const east = touch.getByRole("button", { name: "Walk east" });
+        for (const x of [4, 5]) {
+            await east.tap();
+            await expect(location(page)).toHaveAttribute("data-tile", `0:${x}:5`);
+        }
+        await expect(harvest(page)).toBeEnabled();
+        await touch.getByRole("button", { name: "Interact" }).tap();
+        await expect(crops(page)).toHaveText("1");
+        await page.screenshot({ path: info.outputPath("portrait.png") });
+
+        await page.evaluate(() => performance.clearMeasures("fablefurrow:send-to-movement"));
+        await reachDistrict(page, Zone.Willowbank, 20_000);
+        const routePreviews = await page.evaluate(() => performance.getEntriesByName("fablefurrow:send-to-movement")
+            .filter((entry) => (entry as PerformanceMeasure).detail.predicted).length);
+        expect(routePreviews).toBeGreaterThan(1);
+        await page.setViewportSize({ width: 780, height: 390 });
+        await expect(touch).toBeInViewport();
+        const [pad, scene] = await Promise.all([touch.boundingBox(), page.locator(".farm-render").boundingBox()]);
+        expect(pad!.x).toBeGreaterThanOrEqual(scene!.x + scene!.width - 1);
+        await page.screenshot({ path: info.outputPath("landscape.png") });
+
+        const cdp = await context.newCDPSession(page);
+        const box = (await north.boundingBox())!;
+        await cdp.send("Input.dispatchTouchEvent", {
+            type: "touchStart", touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+        });
+        try {
+            // The held direction must survive the seam and continue walking on the farm side.
+            await expect(location(page)).toHaveAttribute("data-tile", new RegExp(`^0:${FARM_GATE[0]}:(?:1\\d|2[0-2])$`));
+        } finally {
+            await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        }
+        await expect(north).not.toHaveAttribute("data-held");
+        // Let the last in-flight step confirm, then check for movement over multiple run intervals.
+        await page.waitForTimeout(200);
+        const stopped = await location(page).getAttribute("data-tile");
+        await page.waitForTimeout(350);
+        await expect(location(page)).toHaveAttribute("data-tile", stopped!);
+        const corrections = await page.evaluate(() => performance.getEntriesByName("fablefurrow:movement-preview-correction").length);
+        expect(corrections).toBe(0);
+    });
+});
+
+test("sprint holds and reversals confirm across the coast border, stairs, and bridge", async ({ page, farm }, info) => {
+    test.setTimeout(100_000);
+    await page.goto(`${farm.url}?perf=1`);
+    await enterFarm(page, "Create farm");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const routes = [
+        [Zone.Coast, "saltmarrow-stairs", [
+            ["Right", Zone.CloverHollow, 1, 10], ["Left", Zone.Coast, 12, 10],
+            ["Down", Zone.Coast, 12, 12], ["Up", Zone.Coast, 12, 10], ["Down", Zone.Coast, 12, 13],
+        ]],
+        [Zone.CloverHollow, "clover-bridge", [
+            ["Up", Zone.CloverHollow, 23, 10], ["Left", Zone.CloverHollow, 3, 10], ["Right", Zone.CloverHollow, 8, 10],
+            ["Up", Zone.CloverHollow, 8, 8], ["Down", Zone.CloverHollow, 8, 10],
+        ]],
+        [Zone.HighlandPines, "highland-stairs", [
+            ["Up", Zone.HighlandPines, 10, 14], ["Down", Zone.HighlandPines, 10, 16],
+        ]],
+    ] as const;
+    for (const [district, shot, steps] of routes) {
+        await reachDistrict(page, district);
+        const correction = "fablefurrow:movement-preview-correction";
+        await page.evaluate((measure) => performance.clearMeasures(measure), correction);
+        await page.keyboard.down("Shift");
+        try {
+            for (const [direction, zone, x, z] of steps) {
+                const key = `Arrow${direction}`;
+                await page.keyboard.down(key);
+                try { await waitForTile(page, { zone, x, z }, 4000); }
+                finally { await page.keyboard.up(key); }
+            }
+        } finally { await page.keyboard.up("Shift"); }
+        expect(await page.evaluate((measure) => performance.getEntriesByName(measure).length, correction), shot).toBe(0);
+        await page.screenshot({ path: info.outputPath(`${shot}.png`) });
+    }
+});
 
 test("Continue restores the confirmed district and harvest after the server restarts", async ({ page, farm }) => {
     await page.goto(farm.url);

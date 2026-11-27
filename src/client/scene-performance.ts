@@ -1,6 +1,6 @@
 export const traceScene = new URLSearchParams(globalThis.location?.search).get("perf") === "1";
 
-type MovementSample = { keyAt: number; sentAt: number; dx: number; dz: number; painted?: boolean };
+type MovementSample = { keyAt?: number; sentAt: number; dx: number; dz: number; painted?: boolean };
 let input: MovementSample | undefined;
 let awaitingPaint: { sample: MovementSample; confirmedAt?: number; fromX: number; fromZ: number } | undefined;
 const counts = new Map<string, number>();
@@ -15,9 +15,9 @@ export function sceneMeasure(name: string, start: number, detail?: object) {
 }
 
 export function movementSent(dx: number, dz: number, keyAt?: number) {
-    if (!traceScene || keyAt === undefined) return;
+    if (!traceScene) return;
     input = { keyAt, sentAt: performance.now(), dx, dz };
-    sceneMeasure("key-to-send", keyAt, { dx, dz });
+    if (keyAt !== undefined) sceneMeasure("key-to-send", keyAt, { dx, dz });
 }
 
 export function movementConfirmed(fromX: number, fromZ: number, x: number, z: number, crossed: boolean) {
@@ -51,5 +51,7 @@ export function movementPainted(x: number, z: number) {
     if (performance.now() - sample.sentAt > 1500) return;
     sample.painted = true;
     if (confirmedAt !== undefined) sceneMeasure("confirm-to-paint", confirmedAt);
-    sceneMeasure("key-to-movement", sample.keyAt, { predicted: confirmedAt === undefined });
+    const details = { predicted: confirmedAt === undefined };
+    sceneMeasure("send-to-movement", sample.sentAt, details);
+    if (sample.keyAt !== undefined) sceneMeasure("key-to-movement", sample.keyAt, details);
 }

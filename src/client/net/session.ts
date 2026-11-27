@@ -11,9 +11,10 @@ import type { SavedProfile } from "../storage/profile";
 import { createProgressSaver, type FarmEntry } from "./progress";
 import { accountKey } from "../views/cloud-view";
 import { loadRoomRuntime, mountMovementInput } from "./room";
-import { movementSent } from "../scene-performance";
-import { manualStepInterval, routeStepIntervalMs } from "../movement-timing";
-import { predictStep, previewResolved, type MovePreview, type PendingMovePreview } from "./movement-preview";
+import { movementSent, sceneMeasure, traceScene } from "../scene-performance";
+import { confirmedStepAnimationMs, manualStepInterval, routeStepIntervalMs } from "../movement-timing";
+import { predictStep, previewContinuousStep, previewResolved, type MovePreview, type PendingMovePreview } from "./movement-preview";
+import { createWalkRoute } from "./walk-route";
 
 export type SceneUpdater = (
     view: "preview" | "ready" | "harvested",
@@ -91,15 +92,23 @@ export async function connectFarmSession(options: {
     let lastSceneMarker: Tile | undefined;
     let activeMarker: Tile | undefined;
     let walkFeedback = "";
-    let path: Tile[] | undefined;
-    let pathStart: ValleyPosition | undefined;
-    let pathTarget: ValleyPosition | undefined;
+    const walkRoute = createWalkRoute((from, to, access) => {
+        const started = traceScene ? performance.now() : 0;
+        const path = routeTo(from, to, access);
+        if (traceScene) sceneMeasure("route-plan", started, { from: from.zone, to: to.zone });
+        return path;
+    });
     let pendingPreview: PendingMovePreview | undefined;
     let latestSnapshot: FarmSnapshot | undefined;
     const predictionEnabled = new URLSearchParams(location.search).get("prediction") !== "0";
 
     const getClient = () => joined.world.resource(FarmSession).client;
     options.onBindClient(getClient);
+
+    function startPreview(preview: MovePreview, now: number, connectionCurrent: () => boolean) {
+        pendingPreview = { ...preview, expiresAt: now + 220, connectionCurrent };
+        options.setMovePreview(preview);
+    }
 
     function sendManualStep(snapshot: FarmSnapshot, session: FarmClient, now: number) {
         const step = options.movementInput.currentStep(now);
@@ -128,10 +137,39 @@ export async function connectFarmSession(options: {
         movementSent(step.dx, step.dz, step.pressedAt);
         if (!predictionEnabled || pendingPreview || !own) return;
         const preview = predictStep(own, step.dx, step.dz, step.running, access);
-        if (preview) {
-            pendingPreview = { ...preview, expiresAt: now + 220, connectionCurrent };
-            options.setMovePreview(preview);
+        if (preview) startPreview(preview, now, connectionCurrent);
+    }
+
+    function sendRouteStep(snapshot: FarmSnapshot, own: FarmSnapshot["players"][number] | undefined, session: FarmClient, now: number) {
+        const target = options.getWalkTarget();
+        if (!target) { walkRoute.clear(); return; }
+        options.movementInput.discardTap();
+        if (!own || options.movementInput.currentStep(now) || !options.canMove()) return;
+        walkFeedback = "";
+        if (sameTile(own, target) || snapshot.training.result === Result.Active) {
+            options.clearWalkTarget();
+            walkRoute.clear();
+            return;
         }
+        if (now - lastMove < routeStepIntervalMs) return;
+        const step = walkRoute.next(own, target, valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.owned), now);
+        if (step === "unreachable") {
+            walkFeedback = "No walking route to that spot.";
+            options.clearWalkTarget();
+            walkRoute.clear();
+            return;
+        }
+        if (!step) return;
+        const [dx, dz] = step.direction;
+        const connectionCurrent = session.move(dx, dz);
+        if (!connectionCurrent) return;
+        lastMove = performance.now();
+        nextManualMoveAt = lastMove + manualStepInterval(false);
+        walkRoute.sent(step, lastMove);
+        movementSent(dx, dz);
+        if (!predictionEnabled || pendingPreview) return;
+        const preview = previewContinuousStep(own, step.to, dx, dz, false);
+        if (preview) startPreview({ ...preview, durationMs: confirmedStepAnimationMs(false) }, lastMove, connectionCurrent);
     }
 
     options.movementInput.onPress(() => {
@@ -175,41 +213,14 @@ export async function connectFarmSession(options: {
                 nextManualMoveAt = -Infinity;
             }
 
-            const walkTarget = options.getWalkTarget();
-            if (walkTarget) options.movementInput.discardTap();
             const own = snapshot.players.find((player) => player.slot === snapshot.ownSlot);
-            if (own && walkTarget && !options.movementInput.currentStep(now) && options.canMove()) {
-                walkFeedback = "";
-                if (sameTile(own, walkTarget) || snapshot.training.result === Result.Active) {
-                    options.clearWalkTarget();
-                    path = undefined;
-                    pathStart = undefined;
-                } else {
-                    if (pathTarget !== walkTarget || !pathStart || !sameTile(own, pathStart) || now - lastMove > 500) {
-                        pathTarget = walkTarget;
-                        path = routeTo(own, walkTarget, valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.owned));
-                        pathStart = own;
-                        if (!path?.length) {
-                            walkFeedback = "No walking route to that spot.";
-                            options.clearWalkTarget();
-                            path = undefined;
-                            pathStart = undefined;
-                        }
-                    }
-                    if (path?.length && now - lastMove >= routeStepIntervalMs) {
-                        const [dx, dz] = path[0]!;
-                        lastMove = now;
-                        nextManualMoveAt = now + manualStepInterval(false);
-                        session!.move(dx, dz);
-                    }
-                }
-            }
-
             const hudContext = options.hudContext();
             if (now - lastUiAt >= 45 && (snapshot !== lastHudSnapshot || hudContext !== lastHudContext || walkFeedback !== lastHudFeedback)) {
                 lastUiAt = now;
                 if (own && snapshot !== lastHudSnapshot) saveProgress(snapshot, own);
+                const hudStarted = traceScene ? performance.now() : 0;
                 activeMarker = options.onUpdateHud(snapshot, session!, walkFeedback);
+                if (traceScene) sceneMeasure("hud-update", hudStarted, { district: snapshot.zone });
                 lastHudSnapshot = snapshot;
                 lastHudContext = hudContext;
                 lastHudFeedback = walkFeedback;
@@ -232,6 +243,8 @@ export async function connectFarmSession(options: {
                 pendingPreview = undefined;
                 options.setMovePreview();
             }
+            // The visual origin must reflect the latest confirmation before either input path predicts another step.
+            sendRouteStep(snapshot, own, session!, now);
             sendManualStep(snapshot, session!, now);
         }
         requestAnimationFrame(update);

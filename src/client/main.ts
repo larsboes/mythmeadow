@@ -12,6 +12,7 @@ import { mountCloudSave } from "./views/cloud-view";
 import { mountHudView } from "./views/hud-view";
 import { mountIntroScene } from "./views/intro-view";
 import { mountPlayShell } from "./views/play-shell";
+import { mountTouchControls } from "./views/touch-controls";
 import { mountViewControls } from "./views/view-mode";
 import { mountWardrobeView } from "./views/wardrobe-view";
 
@@ -129,10 +130,9 @@ if (invitedRoom) {
     inviteHome.hidden = false;
 }
 
-const movementInput = mountMovementInput(
-    () => roomActive && !wardrobeView.isShopOpen() && !hud.isModalOpen() && !cloud.isOpen(),
-    () => { walkTarget = undefined; },
-);
+const isModalOpen = () => wardrobeView.isShopOpen() || hud.isModalOpen() || cloud.isOpen();
+const canMove = () => roomActive && !isModalOpen();
+const movementInput = mountMovementInput(canMove, () => { walkTarget = undefined; });
 
 function showError(message: string) {
     status.textContent = message;
@@ -203,7 +203,7 @@ async function startRoom(mode: FarmEntry, withSavedLook = false) {
             onQueueCloud: () => cloud.queue(),
             onRoomActive: (active) => { roomActive = active; },
             onStatus: (text) => { status.textContent = text; },
-            canMove: () => roomActive && !wardrobeView.isShopOpen() && !hud.isModalOpen() && !cloud.isOpen(),
+            canMove,
             movementInput,
             getWalkTarget: () => walkTarget,
             clearWalkTarget: () => { walkTarget = undefined; },
@@ -217,11 +217,12 @@ continueFarm.onclick = () => void startRoom("homestead", true);
 create.onclick = () => void startRoom(invitedRoom ? "invite" : "homestead");
 freshRoom.onclick = () => void startRoom("replay");
 
-mountKeyboardShortcuts({
+const shortcuts = mountKeyboardShortcuts({
     root: document.querySelector<HTMLElement>("main")!,
     statusEl: status,
     isRoomActive: () => roomActive,
-    isModalOpen: () => wardrobeView.isShopOpen() || hud.isModalOpen() || cloud.isOpen(),
+    isModalOpen,
     shouldSave: canSave,
     awardCrowns: (amount, reason) => wardrobeView.awardCrowns(amount, reason),
 });
+mountTouchControls(farmSection, movementInput, shortcuts.interact);
