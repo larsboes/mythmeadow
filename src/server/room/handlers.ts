@@ -1,10 +1,11 @@
 import type { World } from "@dylanebert/shallot/ecs";
+import { nearbyArena } from "../../domain/district-arenas";
 import { Zone } from "../../domain/map";
 import { applyTraining, Result, TrainingAction, wildNear } from "../../domain/progression";
 import { Market } from "../../domain/valley-events";
 import { applyBondMoment } from "./bond-handlers";
 import { applyAppearance, applyLoadHomestead, applyLoadProfile } from "./homestead";
-import { Action, Avatar, CreatureTraining, Inventory, Plot, Story, Trail } from "./schema";
+import { Action, Avatar, CreatureTraining, Inventory, Plot, Story, TownState, Trail } from "./schema";
 import { applyValleyAction, grantPath } from "./world-handlers";
 
 export { buildFarmSnapshot } from "./snapshot";
@@ -36,7 +37,13 @@ export function applyFarmIntent(world: World, seat: number, tick: number, operat
         }
         if (Object.values(TrainingAction).some((id) => id === action)) {
             const { x, z, zone } = world.get(seat, Avatar)!;
-            const next = applyTraining(training, action!, wildNear(zone, x, z), dx);
+            let target = dx;
+            if (action === TrainingAction.DistrictArena) {
+                const venue = nearbyArena({ zone, x, z });
+                if (!inventory.selected || !venue || (venue.pavilion && !world.get(plot, TownState)!.pavilion)) continue;
+                target = venue.mode;
+            }
+            const next = applyTraining(training, action!, wildNear(zone, x, z), target);
             if (next) {
                 world.add(seat, CreatureTraining, next);
                 if (next.owned && (!training.owned || next.partner !== training.partner))

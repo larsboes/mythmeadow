@@ -1,4 +1,5 @@
 import { characters } from "../../domain/characters";
+import { districtArena } from "../../domain/district-arenas";
 import { Zone } from "../../domain/map";
 import { Result } from "../../domain/progression";
 import { Market } from "../../domain/valley-events";
@@ -44,6 +45,11 @@ export function renderValleyMap(
             actions.onClose();
         }, { disabled: zone === snapshot.zone || busy });
 
+        const venue = districtArena(zone);
+        const ring = venue ? btn(`Walk to ${venue.name}`, () => {
+            actions.onWalkTo({ zone, x: venue.tile[0], z: venue.tile[1] });
+            actions.onClose();
+        }, { disabled: busy }) : undefined;
         const ping = btn("Ping", () => actions.onPing(zone), { disabled: busy });
         ping.setAttribute("aria-label", `Ping ${district.name}`);
 
@@ -58,6 +64,7 @@ export function renderValleyMap(
             el("span", { text: info }),
             go,
             ping,
+            ...(ring ? [ring] : []),
         );
     }));
 }

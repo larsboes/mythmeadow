@@ -156,7 +156,11 @@ button:disabled { cursor: default; opacity: .55; }
 .training-profile progress { max-width: 105px; accent-color: #4f9462; }
 .training-profile progress.hp-mid { accent-color: #d6963a; }
 .training-profile progress.hp-low { accent-color: #c24b45; }
-.training-arena { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; margin-top: .35rem; }
+.training-arena { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: stretch; gap: .45rem; margin-top: .35rem; }
+.training-arena .training-profile { min-width: 0; padding-inline: .45rem; text-align: center; }
+.training-arena progress { width: 100%; }
+.training-arena .training-vs { align-self: center; }
 .training-vs { font-weight: 700; font-size: .85rem; padding: .2em .55em; border-radius: 999px;
     background: #264331; color: #fff5ca; }
 .affinity-badge { font-size: .72rem; font-weight: 650; padding: .1em .45em; border-radius: 999px; color: #fffdf5; }

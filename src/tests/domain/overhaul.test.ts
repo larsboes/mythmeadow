@@ -3,6 +3,7 @@ import { createApp } from "@dylanebert/shallot/app";
 import { Time } from "@dylanebert/shallot/ecs";
 import { local } from "@dylanebert/shallot/multiplayer";
 import { decodeWardrobe, defaultWardrobe, encodeWardrobe, HOME_WARDROBE } from "../../domain/characters";
+import { districtArena } from "../../domain/district-arenas";
 import { farm, FarmSession } from "../../server/room/farm";
 import { homesteadIntent, saveHomestead } from "../../domain/homestead-save";
 import { FARM_GATE, forageNear, regionLandmarks, TRAIL_GATE, Zone } from "../../domain/map";
@@ -101,6 +102,19 @@ test("four players share crossing, market contributions, a waypoint and the retu
         }
         expect(snapshot(trainer).training.result).toBe(Result.Won);
         expect(snapshot(witness).market).toBe(Market.Produce | Market.Trial);
+        trainer.train(TrainingAction.Leave);
+        tick();
+        trainer.train(TrainingAction.DistrictArena);
+        tick();
+        expect(snapshot(trainer).training.result).toBe(Result.Idle);
+        const reedRing = districtArena(Zone.Willowbank)!;
+        go(trainer, { zone: reedRing.zone, x: reedRing.tile[0], z: reedRing.tile[1] });
+        trainer.train(TrainingAction.DistrictArena);
+        tick();
+        expect(snapshot(trainer).training).toMatchObject({ result: Result.Active, arenaMode: reedRing.mode });
+        expect(snapshot(witness).training.result).toBe(Result.Idle);
+        trainer.train(TrainingAction.Leave);
+        tick();
 
         const dye = regionLandmarks.find(({ name }) => name === "River-dye terraces")!;
         go(explorer, { zone: dye.zone, x: dye.tile[0], z: dye.tile[1] });
@@ -108,6 +122,19 @@ test("four players share crossing, market contributions, a waypoint and the retu
         tick();
         expect(snapshot(witness).market).toBe(Market.Open);
         expect(snapshot(witness).atmosphere).toEqual(snapshot(explorer).atmosphere);
+
+        const mossCourt = districtArena(Zone.Mistwood)!;
+        go(trainer, { zone: mossCourt.zone, x: mossCourt.tile[0], z: mossCourt.tile[1] });
+        trainer.train(TrainingAction.DistrictArena);
+        tick();
+        expect(snapshot(trainer).training.result).toBe(Result.Idle);
+        witness.buildTown(3); // Shared Battle Pavilion.
+        tick();
+        trainer.train(TrainingAction.DistrictArena);
+        tick();
+        expect(snapshot(trainer).training).toMatchObject({ result: Result.Active, arenaMode: mossCourt.mode });
+        trainer.train(TrainingAction.Leave);
+        tick();
 
         go(explorer, { zone: Zone.Mistwood, x: ridgeMistwood[0], z: ridgeMistwood[1] });
         explorer.move(1, 0);

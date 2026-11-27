@@ -1,5 +1,6 @@
 import { BUSHES, CROP_TILE, TOWN_BUILDINGS, TREES, Zone } from "../../../domain/map";
 import { type TerrainLayer } from "./scenery";
+import { addArenaArt } from "./arena-art";
 import { addLanternPosts } from "./district-buildings";
 import { addWillowCourt } from "./willow-court";
 import { paintDistrictGround } from "./district-ground";
@@ -78,6 +79,7 @@ export function* paintTrailTerrain(state: SceneState, background: CanvasRenderin
     }
     yield;
 
+    addArenaArt(state, background, layers);
     addDistrictLandmarks(state, layers);
 }
 

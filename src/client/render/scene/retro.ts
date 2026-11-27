@@ -1,3 +1,4 @@
+import { districtArena } from "../../../domain/district-arenas";
 import { characters, wardrobe } from "../../../domain/characters";
 import { Ferry, ferryCrossings, ferrySites } from "../../../domain/ferry-quest";
 import {
@@ -11,6 +12,7 @@ import { districts } from "../../../domain/valley-map";
 import { isWillowCourt } from "../../../domain/willowbank";
 import { gaitPhase } from "../avatar/avatar-gait";
 import { avatarPosition, displayAvatar, RETRO_TILE, type SceneState } from "./projection";
+import { arenaGroundColor } from "./arena-art";
 import { TOWN_BUILDING_ROOFS } from "./terrain";
 import { paintRetroCourt } from "./willow-retro";
 
@@ -54,6 +56,18 @@ export function paintRetroWorld(state: SceneState, now: number) {
     }
 
     if (zone === Zone.Willowbank) paintRetroCourt(state, ox, oy);
+    const venue = districtArena(zone);
+    if (venue) {
+        const [x, z] = venue.tile;
+        const px = ox + x * tilePx, py = oy + z * tilePx;
+        context.fillStyle = arenaGroundColor(venue.rule);
+        context.fillRect(px - 5, py - 5, tilePx + 10, tilePx + 10);
+        context.strokeStyle = "#566954";
+        context.strokeRect(px, py, tilePx, tilePx);
+        context.fillStyle = "#795838";
+        context.fillRect(px - 6, py - 6, 5, 8);
+        context.fillRect(px + tilePx + 1, py - 6, 5, 8);
+    }
 
     if (zone === Zone.Farm) {
         state.garden.forEach((val, idx) => {

@@ -1,3 +1,4 @@
+import { venueForMode } from "./district-arenas";
 import { type Tile, Zone } from "./map";
 
 export const species = [
@@ -17,7 +18,7 @@ export const species = [
 
 export const TrainingAction = {
     Befriend: 17, Challenge: 18, Strike: 19, Brace: 20, Signature: 21, Leave: 22, Switch: 23,
-    Tactic: 34, Snack: 35, Arena: 36, Catch: 41,
+    Tactic: 34, Snack: 35, Arena: 36, Catch: 41, DistrictArena: 52,
 } as const;
 export const Result = { Idle: 0, Active: 1, Won: 2, Lost: 3 } as const;
 const thresholds = [0, 10, 24, 42, 64, 92, 126, 166];
@@ -74,8 +75,8 @@ export function wildNear(zone: number, x: number, z: number) {
         Math.abs(x - entry.tile[0]) + Math.abs(z - entry.tile[1]) <= 1);
 }
 
-export function rivalWillCharge(state: Training) {
-    return state.turn % 3 === 2;
+export function rivalWillCharge(state: Pick<Training, "turn" | "arenaMode">) {
+    return venueForMode(state.arenaMode)?.rule === "signal" ? state.turn % 2 === 1 : state.turn % 3 === 2;
 }
 
 export function partnerCapacity(level: number) {
@@ -118,11 +119,13 @@ export function applyTraining(state: Training, action: number, rival: number, ta
         if (state.result === Result.Idle) return;
         return { ...state, result: Result.Idle, rivalStatus: 0, arenaMode: 0, catchTries: 0 };
     }
-    if (action === TrainingAction.Befriend || action === TrainingAction.Challenge || action === TrainingAction.Arena) {
+    const venue = action === TrainingAction.DistrictArena ? venueForMode(target ?? 0) : undefined;
+    if (action === TrainingAction.DistrictArena && !venue) return;
+    if (action === TrainingAction.Befriend || action === TrainingAction.Challenge || action === TrainingAction.Arena || venue) {
         if (state.result !== Result.Idle) return;
-        const isArena = action === TrainingAction.Arena;
+        const isArena = Boolean(venue) || action === TrainingAction.Arena;
         if (!isArena && rival < 0) return;
-        const opponentIdx = isArena ? (target ?? 5) % species.length : rival;
+        const opponentIdx = venue?.opponent ?? (isArena ? (target ?? 5) % species.length : rival);
         const match = species[opponentIdx]!;
         const bit = 1 << opponentIdx;
         if (action === TrainingAction.Befriend) {
@@ -134,7 +137,7 @@ export function applyTraining(state: Training, action: number, rival: number, ta
         return {
             ...state, opponent: opponentIdx, result: Result.Active, turn: 0, focus: 0,
             signatureUsed: 0, lastDamage: 0, lastReply: 0, rewardXp: 0,
-            rivalStatus: 0, arenaMode: isArena ? 1 : 0, catchTries: 0,
+            rivalStatus: 0, arenaMode: venue?.mode ?? Number(isArena), catchTries: 0,
             stamina: partnerCapacity(pLevel),
             rivalStamina: rivalCapacity(match.rank, isArena ? pLevel : 0),
         };
@@ -185,12 +188,13 @@ export function applyTraining(state: Training, action: number, rival: number, ta
     const tactic = action === TrainingAction.Tactic;
     const snack = action === TrainingAction.Snack;
     if (signature && (level < 2 || state.signatureUsed)) return;
-    const healing = snack ? 6 : signature && (state.partner === 0 || state.partner === 3) ? 3 : 0;
+    const rule = venueForMode(state.arenaMode)?.rule;
+    const healing = snack ? 6 : (brace && rule === "breather") || (signature && (state.partner === 0 || state.partner === 3)) ? 3 : 0;
     const strength = signature && (state.partner === 2 || state.partner === 4) ? 3 : 0;
     const guard = signature && (state.partner === 1 || state.partner === 5);
     const evoBonus = level >= 4 ? 2 : 0;
     const rawDamage = brace || snack ? 0
-        : tactic ? 3 + Math.floor(level / 2)
+        : tactic ? 3 + Math.floor(level / 2) + (rule === "bramble" ? 2 : 0)
         : (signature ? 8 : 5) + level + evoBonus + (state.focus ? 3 : 0) + strength;
     const mult = typeMultiplier(activePartner.affinity, opponent.affinity);
     const burnTick = state.rivalStatus === 1 ? 3 : 0;

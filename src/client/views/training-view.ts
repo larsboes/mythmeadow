@@ -1,3 +1,4 @@
+import { venueForMode, type DistrictArena } from "../../domain/district-arenas";
 import {
     catchOdds, companionName, levelFor, nextLevelXp, partnerCapacity, Result, rivalCapacity,
     rivalWillCharge, species, TrainingAction, typeMultiplier, xpFor, type Training,
@@ -30,14 +31,14 @@ export function mountTraining(panel: HTMLElement) {
 
     return (
         state?: Training, rival = -1, send?: (action: number, target?: number) => void,
-        crops = 0, onSnack?: () => void,
+        crops = 0, onSnack?: () => void, venue?: DistrictArena, pavilion = false,
     ) => {
-        panel.hidden = !state || (!state.owned && rival < 0);
+        panel.hidden = !state || (!state.owned && rival < 0 && !venue);
         if (panel.hidden || !state || !send) {
             previous = "";
             return;
         }
-        const key = JSON.stringify([state, rival, crops]);
+        const key = JSON.stringify([state, rival, crops, venue?.mode, pavilion]);
         if (key === previous) return;
         previous = key;
         const roster = el("div", { className: "training-roster" });
@@ -73,6 +74,7 @@ export function mountTraining(panel: HTMLElement) {
 
         if (state.result === Result.Active) {
             const wild = species[state.opponent]!;
+            const activeVenue = venueForMode(state.arenaMode);
             const mult = typeMultiplier(partner.affinity, wild.affinity);
             const vs = badge(
                 `${state.arenaMode ? "ARENA " : ""}${mult > 1 ? "1.5×" : mult < 1 ? "0.75×" : "VS"}`,
@@ -84,6 +86,7 @@ export function mountTraining(panel: HTMLElement) {
                 vs,
                 profile(state.opponent, `${state.arenaMode ? "Arena " : "Wild "}${wild.name}${statusText}`, wild.affinity, state.rivalStamina, rivalCapacity(wild.rank, state.arenaMode ? level : 0)),
             );
+            if (activeVenue) roster.append(el("small", { text: `${activeVenue.name} · ${activeVenue.description}` }));
             roster.append(arena);
             const effNote = mult > 1 ? " Super effective!" : mult < 1 ? " Resisted." : "";
             notice.textContent = state.turn > 0 ? `Last turn: dealt ${state.lastDamage}${effNote} Took ${state.lastReply}. ` : "";
@@ -125,6 +128,13 @@ export function mountTraining(panel: HTMLElement) {
             actions.append(btn("Arena Trial (Scaled)", () => send(TrainingAction.Arena, (state.partner + 2) % species.length)));
         }
 
+        if (venue && state.result === Result.Idle) {
+            roster.append(el("p", { text: `${venue.name} — ${venue.description}` }));
+            const locked = Boolean(venue.pavilion && !pavilion);
+            if (!state.owned) notice.textContent = "Befriend a companion before entering the ring.";
+            else if (locked) notice.textContent = "Build the Battle Pavilion in Town & Bonds to enter this trial.";
+            add(`Enter ${venue.name}`, TrainingAction.DistrictArena, !state.owned || locked);
+        }
         panel.replaceChildren(roster, notice, actions);
     };
 }

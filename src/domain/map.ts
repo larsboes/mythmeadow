@@ -262,7 +262,7 @@ export const TOWN_BUILDINGS = [
     { id: "greenhouse", name: "Botanical Greenhouse", price: 120, zone: Zone.Farm, tile: [10, 5] as Tile,
         perk: "Double crop yields (+2) on all garden plots." },
     { id: "pavilion", name: "Battle Pavilion", price: 140, zone: Zone.Mistwood, tile: [9, 4] as Tile,
-        perk: "Unlocks Mistwood Master Arena & +35c win bonus." },
+        perk: "Unlocks Moss Court and increases arena win rewards." },
 ] as const;
 
 export const VALLEY_NPCS = [

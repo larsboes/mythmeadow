@@ -1,4 +1,5 @@
 import { HOME_WARDROBE, readWardrobe, type Wardrobe } from "../../domain/characters";
+import { nearbyArena } from "../../domain/district-arenas";
 import {
     DECOR_ITEMS, FISH_CATCHES, FORAGE_SPOTS, landmarkNear, regionLandmarks,
     SEEDS, styleShops, type Tile, VALLEY_NPCS, Zone,
@@ -363,14 +364,15 @@ export function mountHudView(options: {
                 }
             }
 
+            const arena = own ? nearbyArena(own) : undefined;
             renderTraining(snapshot.training, wild,
                 (action, target) => client.train(action, target),
                 snapshot.crops, () => {
                     void playChime("soft");
                     client.battleSnack();
-                });
+                }, arena, Boolean(snapshot.town.pavilion));
             companionPanel.hidden = companions.hidden;
-            setText(companionTitle, snapshot.training.result === Result.Active ? "Practice" : wild >= 0 ? "Wild creature" : "Companions");
+            setText(companionTitle, snapshot.training.result === Result.Active ? "Practice" : arena?.name ?? (wild >= 0 ? "Wild creature" : "Companions"));
             if (companionPanel.hidden) companionPanel.open = false;
             else if (snapshot.training.result !== Result.Idle && snapshot.training.result !== lastTrainingResult) companionPanel.open = true;
             lastTrainingResult = snapshot.training.result;
