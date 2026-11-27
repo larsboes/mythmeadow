@@ -110,21 +110,34 @@ export function paintFarmCreek(state: SceneState, context: CanvasRenderingContex
     strip(context, creekEdge(state, 1, -.065, -3), creekEdge(state, 1, .025, -1), "#8c795b");
     const [wx, wy] = projectTile(state, 8.5, 4);
     const water = context.createLinearGradient(wx - 88, wy + 45, wx + 102, wy - 80);
-    water.addColorStop(0, "#36918e");
-    water.addColorStop(.56, "#438e84");
-    water.addColorStop(1, "#71ae9a");
+    water.addColorStop(0, "#2e7379");
+    water.addColorStop(.49, "#367f7b");
+    water.addColorStop(1, "#6eaa98");
     strip(context, nearWater, farWater, water);
     context.save();
     context.clip();
-    strip(context, nearWater, creekEdge(state, 0, .21, -4), "#1d555d70");
-    strip(context, creekEdge(state, 1, -.29, -4), farWater, "#a3c6a977");
+    // Recess the current in the middle. Broken shallows will still read against the shaded bank at dusk.
+    strip(context, nearWater, creekEdge(state, 0, .25, -4), "#244c526a");
+    strip(context, creekEdge(state, 1, -.33, -4), farWater, "#a5c5a379");
+    strip(context, creekEdge(state, 1, -.22, -4), farWater, "#c6d0a45e");
+    for (const [z, depth, radius] of [[3.06, .43, 46], [4.73, .28, 37], [6.57, .32, 70], [7.73, .69, 43]] as const) {
+        const [left, right] = creekBanks(z);
+        const [x, y] = projectTile(state, left + (right - left) * depth, z, -4);
+        paintWash(context, x, y, radius, z > 6 ? "#214c59" : "#2d5149", "ab");
+        for (let band = 0; band < 5; band++) {
+            const [px, py] = projectTile(state, left + (right - left) * (.70 + band * .036), z + band * .14, -4);
+            const spread = (1 - Math.abs(band - 2) * .20) * 10;
+            ellipse(context, px, py, spread, .65 + band * .19, band % 2 ? "#ced9b07c" : "#7cae9b9c", -.32);
+            if (band === 2) ellipse(context, px + 1, py - 1, spread * .77, .50, "#e8e6bdac", -.32);
+        }
+    }
     const random = farmArtRandom(42);
     for (let i = 0; i < 120; i++) {
         const z = .1 + random() * (FARM_SIZE - .2);
         const [left, right] = creekBanks(z);
         const [x, y] = projectTile(state, left + .18 + (right - left - .36) * random(), z, -4);
         ellipse(context, x, y, 1.8 + random() * 7.2, .32 + random() * .62,
-            i % 4 ? "#a7d0af70" : "#245f6e66", -.42);
+            i % 4 ? "#a7d0af60" : "#245f6e66", -.42);
     }
     context.restore();
     for (let i = 0; i < 66; i++) {

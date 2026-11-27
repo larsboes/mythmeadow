@@ -57,21 +57,23 @@ export function scatterFarmEdges(seed = farmSeed): FarmDetail[] {
             if (!isWalkable(x, z) || workingTile(x, z)) continue;
             const path = isPath(x, z);
             const stoneChance = pathTurns(x, z) ? .84 : .42;
+            // Let several neighboring tiles share a sheltered patch instead of rolling a uniform border.
+            const sheltered = Math.sin(x * .84 + z * .7) + Math.cos(z * .93 - x * .42) > .36;
             for (const [edge, direction] of directions.entries()) {
                 const [dx, dz] = direction;
                 const nx = x + dx, nz = z + dz;
                 const choice = sample(seed, x, z, edge);
                 const offset = sample(seed, x, z, 4 + edge) * .66 - .33;
                 const variety = sample(seed, x, z, 8 + edge);
-                if (!path && isWater(nx, nz) && choice < .78) {
+                if (!path && isWater(nx, nz) && choice < (sheltered ? .94 : .51)) {
                     details.push({ kind: "reed", position: edgePosition([x, z], direction, .12, offset),
-                        size: 14 + variety * 9, variant: variety > .45 });
+                        size: (sheltered ? 17 : 11) + variety * 9, variant: sheltered || variety > .73 });
                 } else if (path && !isPath(nx, nz) && isWalkable(nx, nz) && choice < stoneChance) {
                     details.push({ kind: "stone", position: edgePosition([x, z], direction, .15, offset),
                         size: .65 + variety * .42, variant: variety > .5 });
-                } else if (!path && isPath(nx, nz) && choice < .54) {
+                } else if (!path && isPath(nx, nz) && choice < (sheltered ? .72 : .29)) {
                     details.push({ kind: "grass", position: edgePosition([x, z], direction, .14, offset),
-                        size: 8 + variety * 5, variant: variety > .5 });
+                        size: (sheltered ? 10 : 7) + variety * 5, variant: sheltered || variety > .69 });
                 }
             }
         }

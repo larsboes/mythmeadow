@@ -59,6 +59,26 @@ export function addFarmEdgeDetails(state: SceneState, background: CanvasRenderin
     }
 }
 
+function paintFreshTracks(state: SceneState) {
+    const { context } = state;
+    for (const [dx, dz] of [[.18, .65], [.27, .46], [.37, .34]] as const) {
+        const [x, y] = projectTile(state, REED_BANK[0] + dx, REED_BANK[1] + dz);
+        ellipse(context, x, y, 2.5, 1.6, "#736344a6", -.48);
+        for (const [ox, oy] of [[-1, -1.8], [.5, -2.3], [1.9, -1.7]] as const)
+            ellipse(context, x + ox, y + oy, 1.0, .70, "#73634498");
+    }
+}
+
+function paintWateredHeadland(state: SceneState, x: number, z: number) {
+    const { context } = state;
+    const [px, py] = projectTile(state, x + .36, z + .04);
+    ellipse(context, px, py, 20, 5.4, "#664f3ba8", .44);
+    for (let i = 0; i < 3; i++) {
+        const [sx, sy] = projectTile(state, x + .15 + i * .19, z + .02 + i % 2 * .08);
+        tuft(context, sx, sy, 6 + i % 2 * 2, true);
+    }
+}
+
 /** Paints the newly fed channel and the growth along its banks. */
 export function paintFedBank(state: SceneState, emit: MarkSink) {
     for (const { tile, alongX, details } of farmFedBanks(state.story)) {
@@ -66,11 +86,13 @@ export function paintFedBank(state: SceneState, emit: MarkSink) {
             const { context } = state;
             const [x, y] = tileCenter(state, tile);
             const angle = alongX ? .46 : -.46;
-            ellipse(context, x, y, 23, 6.8, "#486c605e", angle);
+            if (alongX) paintWateredHeadland(state, ...tile);
+            ellipse(context, x, y, 23, 6.8, alongX ? "#68634b87" : "#486c605e", angle);
             ellipse(context, x, y, 21, 4.7, alongX ? "#66969c" : "#6baca1", angle);
             ellipse(context, x - 3, y + (alongX ? -1 : 1), 13, 1.25, "#c2dfcba8", angle);
             for (const detail of details) paintDetailAt(context, ...projectTile(state, ...detail.position), detail);
-        }, `fed-bank:${tile.join(",")}`, 0, 56);
+            if (tile === REED_BANK) paintFreshTracks(state);
+        }, `fed-bank:${tile.join(",")}`, 0, 72);
     }
 }
 

@@ -175,6 +175,11 @@ export function paintDecorItem(state: SceneState, encoded: number, now: number) 
         context.fillRect(x - 11, y - 16, 3, 14);
         context.fillRect(x + 8, y - 16, 3, 14);
     } else if (type === 2) {
+        // The blooms come from the confirmed planter placement; no separate growth state is needed.
+        for (const [dx, dy, color] of [[-15, 2, "#e2a2a7"], [13, 4, "#b9afd6"], [17, 0, "#e8c879"], [-19, 1, "#e0c58a"]] as const) {
+            ellipse(context, x + dx, y + dy, 3.7, 1.6, "#5f7d55", -.23);
+            ellipse(context, x + dx + .4, y + dy - 1.4, 1.6, 1.4, color);
+        }
         ellipse(context, x, y + 1, 13, 5, "#25392c55");
         context.fillStyle = "#8a5a3f";
         context.fillRect(x - 10, y - 9, 20, 9);

@@ -13,6 +13,7 @@ import { ellipse, shape, tileCenter, type DistrictDraw, type SceneState } from "
 import { paintCrop, paintDecorItem, paintForageSpot, paintGardenPlot } from "./props";
 import { paintTownBuilding } from "./terrain";
 
+const decorKeys = [{}, {}, {}, {}] as const;
 let wildShadow: HTMLCanvasElement | undefined;
 
 function wildShadowSprite() {
@@ -36,11 +37,16 @@ export function paintDistrictActors(state: SceneState, now: number, drawables: D
                 paint: () => paintGardenPlot(state, idx, value, now),
             });
         });
-        state.decor.forEach((encoded) => {
+        state.decor.forEach((encoded, index) => {
             if (!encoded) return;
             const tx = Math.floor((encoded % 100) / 10);
             const tz = encoded % 10;
-            drawables.push({ depth: tx + tz + .8, tile: [tx, tz], rasterSize: 72, paint: () => paintDecorItem(state, encoded, now) });
+            const key = decorKeys[index];
+            drawables.push({
+                depth: tx + tz + .8, tile: [tx, tz], rasterSize: 72,
+                atlasCache: key && encoded >= 200 ? { key, revision: () => encoded } : undefined,
+                paint: () => paintDecorItem(state, encoded, now),
+            });
         });
     }
     for (const b of TOWN_BUILDINGS) {
