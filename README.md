@@ -32,7 +32,7 @@ bun x --bun --no-install playwright install --only-shell chromium
 bun run test:e2e
 ```
 
-The browser checks start their own server and disposable save. They never touch your local homestead.
+The browser checks start their own server and disposable save. They never touch your local homestead. `bun run shot "<district>"` saves screenshots the same way, and `bun run terrain` checks the district maps; see [Development](docs/development.md).
 
 - [Playing guide](docs/playing.md): Chapters, co-op, outfits, and saves.
 - [Development](docs/development.md): Running the server, test setup, rendering, and benchmarks.

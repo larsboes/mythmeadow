@@ -17,7 +17,11 @@ The farmhouse and companion belong to the whole room. The journal records your g
 
 ## Explore the valley
 
-Follow the south farm path to **Willowbank**, then walk through **Lantern Reach** to **Mistwood Market**. Open **Valley map** to see friends, ping a district, or walk there. Inspect a landmark to unlock fast travel. The Reedwake ending opens a second farm crossing.
+Follow the south farm path to **Willowbank**, then walk through **Lantern Reach** to **Mistwood Market**. You can leave a district anywhere its ground continues into the next one; thicket walls and crags close the rest of each border. Open **Valley map** to see each district's terrain, friends, and pings, or to walk there. Inspect a landmark to unlock fast travel. The Reedwake ending opens a second farm crossing.
+
+**Heights and shores.** Climb terraces only by stone stairs. Frostpeak Pass rises to a snowfield, and Suncrest Ridge has a high shelf toward it. West of Clover Hollow, take the cliff stairs down to the beach and jetty of **Saltmarrow Coast**. Whispering Fen is a lake with two boardwalks.
+
+**Gates.** A briar gap opens once you own a Bramblefox, and a reed ford once your companion takes the Reedwake form. Walk into one to see what it needs. Each player crosses with their own creatures.
 
 **Willowbank market.** Take the lane opposite the boardwalk to the market court. Donate two crops, win a Willowbank practice match, and inspect the River-dye terraces in southern Lantern Reach to reopen the market. Return at dusk for the lit stalls, or try the unlocked ridge route between Mistwood and the farm orchard.
 
