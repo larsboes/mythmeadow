@@ -17,7 +17,7 @@ Read `AGENTS.md` and the relevant slice below. Inspect `git status` first; the w
 
 ## B. Willowbank art reference
 
-- [x] Use [Home Farm](inspiration/meadow/TODO.md) as the material and wayfinding reference. Replace Willowbank’s tile-grid ground with continuous meadow, worn paths, creek banks, a boardwalk, and a market clearing. Rebuild the shop silhouettes, signs, and vegetation clusters. Retain the authored collision and interaction tiles.
+- [x] Use Home Farm as the material and wayfinding reference. Replace Willowbank’s tile-grid ground with continuous meadow, worn paths, creek banks, a boardwalk, and a market clearing. Rebuild the shop silhouettes, signs, and vegetation clusters. Retain the authored collision and interaction tiles.
 - [x] Give Iona, Ellis, and Vera distinctive clothes and hair in the player mesh pipeline. Stage them against the buildings without changing their interaction logic. Capture Willowbank in both daylight and dusk.
 - [x] Use cached water gradients, ripples, and clipped tree reflections. Reject a live water shader for this pass: the reflection is static scenery and the cache already covers both renderer modes. The existing GPU renderer remains opt-in.
 

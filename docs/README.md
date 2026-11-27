@@ -4,7 +4,6 @@ Active roadmap items are tracked in [../TODO.md](../TODO.md), and architecture/c
 
 ## Active Design & Visual Plans
 - [Valley roadmap](valley-roadmap.md) — Shipped relationship visits and arenas, visual evidence, and remaining world expansion and device checks.
-- [Meadow visual inspiration](inspiration/meadow/TODO.md) — Visual benchmark screenshots and remaining Home Farm / meadow polish tasks.
 
 ## Completed Milestones & Reference Archives
 - [Willowbank market hamlet](willowbank-hamlet.md) — Market court layout, shared quest effects, and dusk-stall design.
