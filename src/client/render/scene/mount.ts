@@ -1,8 +1,7 @@
 import { regions, type Tile, Zone } from "../../../domain/map";
-import { distance, type StoryState } from "../../../domain/story";
-import type { ValleyTime, ValleyWeather } from "../../../domain/valley-events";
+import { distance } from "../../../domain/story";
 import { nearbyCrossingDistricts, surroundingDistricts, valleyAccess, type ValleyPosition, worldTile } from "../../../domain/valley-map";
-import type { PlayerPosition } from "../../../server/room/farm";
+import type { SceneSnapshot } from "./scene-snapshot";
 import { creatureSprites } from "../creature-view";
 import { warmAvatarFacings } from "../avatar/avatar-sprites";
 import type { MovePreview } from "../../net/movement-preview";
@@ -13,7 +12,7 @@ import { rillkinBank } from "./farm-details";
 import { paintAtmosphere } from "./props";
 import { paintRetroWorld } from "./retro";
 import {
-    avatarLift, avatarPosition, displayAvatar, type FarmView, HEIGHT, LIGHT_TRANSITION_MS, type SceneState, type TownFlags, WIDTH,
+    avatarLift, avatarPosition, displayAvatar, HEIGHT, LIGHT_TRANSITION_MS, type SceneState, WIDTH,
 } from "./projection";
 import type { TerrainMode } from "./gpu-terrain";
 import { createFireflyStudy } from "./firefly-study";
@@ -247,72 +246,61 @@ export function mountFarmScene(
     });
     requestDraw();
 
-    const setScene = (
-        next: FarmView, players: PlayerPosition[] = [], localSlot?: number,
-        inReach = false, nextStory?: StoryState, nextMarker?: Tile,
-        nextZone: number = Zone.Farm, nextDiscoveries = 0,
-        nextGarden: number[] = [0, 0, 0, 0, 0], nextDecor: number[] = [0, 0, 0, 0], nextForage = 0,
-        nextTown: TownFlags = { bistro: 0, atelier: 0, greenhouse: 0, pavilion: 0 },
-        nextTime: ValleyTime = "day",
-        nextWeather: ValleyWeather = "clear",
-        nextRetro = false, nextMarket = 0, nextFerry = 0,
-    ) => {
-        if (state.timeMode !== nextTime || state.weatherMode !== nextWeather || state.retroMode !== nextRetro || state.market !== nextMarket || state.ferry !== nextFerry ||
-            state.town.bistro !== nextTown.bistro || state.town.atelier !== nextTown.atelier ||
-            state.town.greenhouse !== nextTown.greenhouse || state.town.pavilion !== nextTown.pavilion) {
-            if (state.timeMode !== nextTime) {
+    function setScene(next: SceneSnapshot) {
+        if (state.timeMode !== next.time || state.weatherMode !== next.weather || state.retroMode !== next.retro || state.market !== next.market || state.ferry !== next.ferry ||
+            state.town.bistro !== next.town.bistro || state.town.atelier !== next.town.atelier ||
+            state.town.greenhouse !== next.town.greenhouse || state.town.pavilion !== next.town.pavilion) {
+            if (state.timeMode !== next.time) {
                 state.previousTime = state.timeMode;
-                state.timeMode = nextTime;
+                state.timeMode = next.time;
                 state.timeChangedAt = performance.now();
             }
-            state.weatherMode = nextWeather;
-            state.retroMode = nextRetro;
-            state.market = nextMarket;
-            state.ferry = nextFerry;
-            state.town = { ...nextTown };
+            state.weatherMode = next.weather;
+            state.retroMode = next.retro;
+            state.market = next.market;
+            state.ferry = next.ferry;
+            state.town = { ...next.town };
             invalidate();
         }
-        if (state.zone !== nextZone) {
-            if (localSlot !== undefined && state.ownSlot !== undefined) {
+        if (state.zone !== next.zone) {
+            if (state.ownSlot !== undefined) {
                 districtCrossingAt = performance.mark("fablefurrow:district-crossing").startTime;
             }
-            state.zone = nextZone;
+            state.zone = next.zone;
             setHover(false);
             invalidate();
         }
-        if (state.discovered !== nextDiscoveries || state.collectedForage !== nextForage ||
-            nextGarden.some((v, i) => v !== state.garden[i]) || nextDecor.some((v, i) => v !== state.decor[i])) {
-            state.discovered = nextDiscoveries;
-            state.collectedForage = nextForage;
-            state.garden = nextGarden.slice();
-            state.decor = nextDecor.slice();
+        if (state.discovered !== next.discovered || state.collectedForage !== next.forage ||
+            next.garden.some((v, i) => v !== state.garden[i]) || next.decor.some((v, i) => v !== state.decor[i])) {
+            state.discovered = next.discovered;
+            state.collectedForage = next.forage;
+            state.garden = next.garden.slice();
+            state.decor = next.decor.slice();
             invalidate();
         }
         if (
-            state.view !== next || state.ownSlot !== localSlot || state.canReachCrop !== inReach || state.marker !== nextMarker ||
-            state.story?.stage !== nextStory?.stage || state.story?.channel !== nextStory?.channel ||
-            state.story?.form !== nextStory?.form || state.story?.experience !== nextStory?.experience
+            state.view !== next.view || state.ownSlot !== next.localSlot || state.canReachCrop !== next.canReachCrop || state.marker !== next.marker ||
+            state.story?.stage !== next.story.stage || state.story?.channel !== next.story.channel ||
+            state.story?.form !== next.story.form || state.story?.experience !== next.story.experience
         ) {
-            state.story = nextStory;
-            state.marker = nextMarker;
-            state.view = next;
-            state.ownSlot = localSlot;
-            state.canReachCrop = inReach;
+            state.story = next.story;
+            state.marker = next.marker;
+            state.view = next.view;
+            state.ownSlot = next.localSlot;
+            state.canReachCrop = next.canReachCrop;
             invalidate();
             if (state.view !== "ready" || !state.canReachCrop) setHover(false);
         }
 
-        syncAvatarTracks(state, players);
-        const local = players.find(({ slot }) => slot === localSlot);
-        if (local && !nextRetro) {
+        syncAvatarTracks(state, next.players);
+        const local = next.players.find(({ slot }) => slot === next.localSlot);
+        if (local && !next.retro) {
             const avatar = state.avatars.get(local.slot)!;
             warmAvatarFacings(avatar.appearance, avatar.style, avatar.direction);
-        }
-        if (local && nextStory && !nextRetro) {
-            const approaching = nearbyCrossingDistricts(local, valleyAccess(nextStory, nextMarket, nextFerry), 7);
+            const approaching = nearbyCrossingDistricts(local, valleyAccess(next.story, next.market, next.ferry), 7);
             storybook.warmNext(approaching);
         } else storybook.warmNext([]);
-    };
+    }
     return {
         setScene, setMovePreview: (step?: MovePreview) => setMovePreview(state, step),
         toggleGpuTerrain: storybook.toggleGpuTerrain, toggleGpuSprites: storybook.toggleGpuSprites,

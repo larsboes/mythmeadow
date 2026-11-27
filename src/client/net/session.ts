@@ -14,27 +14,8 @@ import { loadRoomRuntime, mountMovementInput } from "./room";
 import { movementSent, sceneMeasure, traceScene } from "../scene-performance";
 import { confirmedStepAnimationMs, manualStepInterval, routeStepIntervalMs } from "../movement-timing";
 import { predictStep, previewContinuousStep, previewResolved, type MovePreview, type PendingMovePreview } from "./movement-preview";
+import type { SceneSnapshot } from "../render/scene/scene-snapshot";
 import { createWalkRoute } from "./walk-route";
-
-export type SceneUpdater = (
-    view: "preview" | "ready" | "harvested",
-    players: FarmSnapshot["players"],
-    localSlot: number | undefined,
-    inReach: boolean,
-    story: FarmSnapshot["story"],
-    marker: Tile | undefined,
-    zone: number,
-    discovered: number,
-    garden: number[],
-    decor: number[],
-    forage: number,
-    town: FarmSnapshot["town"],
-    time: FarmSnapshot["atmosphere"]["time"],
-    weather: FarmSnapshot["atmosphere"]["weather"],
-    retro: boolean,
-    market: number,
-    ferry: number,
-) => void;
 
 export async function connectFarmSession(options: {
     code: string;
@@ -44,7 +25,7 @@ export async function connectFarmSession(options: {
     entry: FarmEntry;
     savedProfile: SavedProfile;
     retroMode: () => boolean;
-    setScene: SceneUpdater;
+    setScene: (snapshot: SceneSnapshot) => void;
     setMovePreview: (step?: MovePreview) => void;
     onEnterRoom: (code: string) => void;
     onBindClient: (getClient: () => FarmClient | undefined) => void;
@@ -217,7 +198,11 @@ export async function connectFarmSession(options: {
             const hudContext = options.hudContext();
             if (now - lastUiAt >= 45 && (snapshot !== lastHudSnapshot || hudContext !== lastHudContext || walkFeedback !== lastHudFeedback)) {
                 lastUiAt = now;
-                if (own && snapshot !== lastHudSnapshot) saveProgress(snapshot, own);
+                if (own && snapshot !== lastHudSnapshot) {
+                    const saveStarted = traceScene ? performance.now() : 0;
+                    saveProgress(snapshot, own);
+                    if (traceScene) sceneMeasure("save-progress", saveStarted, { district: snapshot.zone });
+                }
                 const hudStarted = traceScene ? performance.now() : 0;
                 activeMarker = options.onUpdateHud(snapshot, session!, walkFeedback);
                 if (traceScene) sceneMeasure("hud-update", hudStarted, { district: snapshot.zone });
@@ -229,12 +214,25 @@ export async function connectFarmSession(options: {
             const retro = options.retroMode();
             if (snapshot !== lastSceneSnapshot || retro !== lastSceneRetro || activeMarker !== lastSceneMarker) {
                 const atmo = snapshot.atmosphere;
-                options.setScene(
-                    snapshot.harvested ? "harvested" : "ready",
-                    snapshot.players, snapshot.ownSlot, snapshot.canReachCrop, snapshot.story, activeMarker,
-                    snapshot.zone, snapshot.discovered, snapshot.garden, snapshot.decor, snapshot.collectedForage,
-                    snapshot.town, atmo.time, atmo.weather, retro, snapshot.market, snapshot.ferry,
-                );
+                options.setScene({
+                    view: snapshot.harvested ? "harvested" : "ready",
+                    players: snapshot.players,
+                    localSlot: snapshot.ownSlot,
+                    canReachCrop: snapshot.canReachCrop,
+                    story: snapshot.story,
+                    marker: activeMarker,
+                    zone: snapshot.zone,
+                    discovered: snapshot.discovered,
+                    garden: snapshot.garden,
+                    decor: snapshot.decor,
+                    forage: snapshot.collectedForage,
+                    town: snapshot.town,
+                    time: atmo.time,
+                    weather: atmo.weather,
+                    retro,
+                    market: snapshot.market,
+                    ferry: snapshot.ferry,
+                });
                 lastSceneSnapshot = snapshot;
                 lastSceneRetro = retro;
                 lastSceneMarker = activeMarker;

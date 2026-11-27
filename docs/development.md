@@ -28,7 +28,23 @@ Try `?fireflies=webgpu` or `?fireflies=canvas` to compare the optional night-fir
 
 ## Screenshots and terrain reports
 
-`bun run shot "Frostpeak Pass"` starts a disposable room in headless Chromium, walks to each named district, and writes PNGs under `test-results/`. Add `--keys`, `--zoom`, `--map`, or `--perf`; the options are listed at the top of [scene-shot.ts](../scripts/scene-shot.ts). `bun run terrain` summarizes every district's levels, waterfalls, and border crossings; `bun run terrain <district>` prints its grid with pins and lists authoring problems. Agents use the same tools through the `visual-check` and `terrain-authoring` skills in `.claude/skills/`.
+`bun run shot "Frostpeak Pass"` starts a disposable room in headless Chromium, walks to each named district, and writes PNGs under `test-results/`. Add `--keys`, `--zoom`, `--map`, `--main-terrain` to check the worker fallback, or `--perf` for timings; the options are listed at the top of [scene-shot.ts](../scripts/scene-shot.ts). `bun run terrain` summarizes every district's levels, waterfalls, and border crossings; `bun run terrain <district>` prints its grid with pins and lists authoring problems. Agents use the same tools through the `visual-check` and `terrain-authoring` skills in `.claude/skills/`.
+
+## Check terrain warming and memory
+
+Static ground uses the same painter in the worker and on the main thread. Only the active district can force a synchronous bake; visible neighbors and the approaching route warm ahead of movement. Completed Canvas terrain targets 48 MiB of nominal RGBA, protecting visible and upcoming districts from eviction. There is at most one queued transferred bitmap and one main-thread partial canvas. This budget does not cover sprites, in-flight worker surfaces, WebGL textures, or browser process memory.
+
+Reproduce the longer check, including two returns to the farm:
+
+```sh
+bun run shot --perf --settle 600 --out /tmp/fablefurrow-efficiency --dewfin \
+  Willowbank "Clover Hollow" "Saltmarrow Coast" Shellbank "Home Farm" \
+  "Highland Pines" "Frostpeak Pass" "Home Farm"
+```
+
+In headless Chromium, the shorter Home Farm → Willowbank → Clover Hollow → Saltmarrow → Shellbank route went from nine on-demand bakes to one at startup. On the longer route above, completed terrain retained 46.4 MiB instead of 63.8 MiB without adding a crossing bake. The measured peak of completed canvases plus transferred and partial rasters was 52.2 MiB. Verify Safari process memory and frame intervals separately before claiming a mobile improvement.
+
+The `save-progress` mark is separate from `hud-update`. On the Home Farm → Mistwood walk it was at or below 0.1 ms p95 in the walking districts. Keep the existing save deduplication unless a hardware trace shows it becoming a bottleneck.
 
 ## Benchmark the valley
 
