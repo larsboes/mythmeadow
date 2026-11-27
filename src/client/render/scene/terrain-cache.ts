@@ -12,6 +12,8 @@ import { paintFarmScenery, paintTrailScenery } from "./terrain";
 
 export type SceneChunk = TerrainChunk & { layers: Draw[]; pad: number };
 const warmBudgetMs = 4;
+// Include worker startup and module loading; a healthy first bake can exceed a frame budget.
+const workerTimeoutMs = 1200;
 const metrics = districts.map(({ origin: [x, z] }) => {
     const pad = TERRAIN_PAD, width = WIDTH + pad * 2, height = TERRAIN_HEIGHT;
     const [px, py] = projectWorld(x, z);
@@ -54,8 +56,11 @@ export function createTerrainCache(state: SceneState) {
     let workerJob: { district: number; started: number; timeout: number } | undefined;
     const workerFailed = new Set<number>();
 
-    function disableWorker() {
-        if (workerJob) window.clearTimeout(workerJob.timeout);
+    function disableWorker(outcome: "timeout" | "error" | "dispatch") {
+        if (workerJob) {
+            window.clearTimeout(workerJob.timeout);
+            if (traceScene) sceneMeasure("terrain-worker", workerJob.started, { district: workerJob.district, outcome });
+        }
         workerJob = undefined;
         workerUnavailable = true;
         worker?.terminate();
@@ -88,12 +93,13 @@ export function createTerrainCache(state: SceneState) {
                     schedule();
                     pumpWorker();
                 });
-                worker.addEventListener("error", disableWorker);
+                worker.addEventListener("error", () => disableWorker("error"));
             }
-            workerJob = { district: target, started: performance.now(), timeout: window.setTimeout(disableWorker, 300) };
+            const timeout = window.setTimeout(() => disableWorker("timeout"), workerTimeoutMs);
+            workerJob = { district: target, started: performance.now(), timeout };
             worker.postMessage(target);
         } catch {
-            disableWorker();
+            disableWorker("dispatch");
         }
     }
 

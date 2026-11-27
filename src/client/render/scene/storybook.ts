@@ -85,7 +85,7 @@ export function createStorybookRenderer(
             district === state.zone || terrainOverlaps(district, camX, camY, halfWidth, halfHeight));
         terrain.keepVisible(cameraDistricts);
         // Warm the active district first, but composite in a stable order across seams.
-        for (const district of cameraDistricts.sort((a, b) => a - b)) {
+        for (const district of [...cameraDistricts].sort((a, b) => a - b)) {
             const cached = district === state.zone ? terrain.get(district) : terrain.getIfReady(district);
             if (cached) chunks.push(cached);
         }
