@@ -15,7 +15,8 @@ import {
 } from "./projection";
 import { paintDistrictLighting } from "./lighting";
 import { paintDistrictSigns } from "./props";
-import { createTerrainCache, paintVisibleTerrain, terrainOverlaps, type SceneChunk } from "./terrain-cache";
+import { createTerrainCache, paintVisibleTerrain, terrainOverlaps } from "./terrain-cache";
+import type { SceneChunk } from "./terrain-chunk";
 import { createVisibleLayers, layerPadX, layerPadY, mergeVisibleLayers } from "./visible-layers";
 import { districtsForCamera } from "./world-chunk-grid";
 

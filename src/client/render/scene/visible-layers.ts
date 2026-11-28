@@ -1,5 +1,5 @@
 import type { Draw, Point } from "./projection";
-import type { SceneChunk } from "./terrain-cache";
+import type { SceneChunk } from "./terrain-chunk";
 
 const cellSize = 128;
 export const layerPadX = 100;

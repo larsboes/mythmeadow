@@ -1,17 +1,17 @@
 import { Zone } from "../../../domain/map";
-import { worldRaster, type TerrainLayer } from "./scenery";
+import type { TerrainLayer } from "./scenery";
 import { districts } from "../../../domain/valley-map";
-import { sceneMeasure, traceScene } from "../../scene-performance";
+import { sceneMeasure, terrainWorkerReadyMark, traceScene } from "../../scene-performance";
 import type { TerrainChunk } from "./gpu-terrain";
-import { districtCanvasSize, groundHeight, HEIGHT, OX, OY, projectWorld, WIDTH, type Draw, type SceneState } from "./projection";
+import { districtCanvasSize, HEIGHT, OX, OY, projectWorld, WIDTH, type SceneState } from "./projection";
 import { districtRock } from "./district-themes";
 import type { TerraceBitmaps, TerrainBakeJob, TerrainBakeReply } from "./terrain-bake.worker";
 import { addTerraceOccluders, paintTerraces } from "./terraces";
 import { paintFarmScenery, paintTrailScenery } from "./terrain";
 import { drawingCanvas } from "../canvas";
 import { rasterBytes, terrainEvictions } from "./terrain-residency";
+import { createSceneChunk, type SceneChunk } from "./terrain-chunk";
 
-export type SceneChunk = TerrainChunk & { layers: Draw[]; pad: number };
 const warmBudgetMs = 4;
 const metrics = districts.map(({ origin: [x, z], size }) => {
     const { pad, width, height } = districtCanvasSize(size);
@@ -157,8 +157,9 @@ export function createTerrainCache(state: SceneState) {
         background.translate(m.pad, 0);
         const layers: TerrainLayer[] = [];
         const scenery = district === Zone.Farm ? paintFarmScenery : paintTrailScenery;
-        const paint = paintTerraces(state, background, layers, scenery, districtRock(district), m.pad, prebakedGround.get(district));
-        return { district, canvas, pad: m.pad, layers, paint, phase: "paint" as "paint" | "occlude" };
+        const ground = prebakedGround.get(district);
+        const paint = paintTerraces(state, background, layers, scenery, districtRock(district), m.pad, ground);
+        return { district, canvas, pad: m.pad, layers, paint, fromWorker: Boolean(ground), phase: "paint" as "paint" | "occlude" };
     }
 
     /** Paint one slice in district-local projection, then restore the live frame's projection. */
@@ -197,40 +198,10 @@ export function createTerrainCache(state: SceneState) {
     }
 
     function finish(job: ReturnType<typeof prepare>) {
-        const { district, canvas, pad, layers } = job;
-        const [baseX, baseZ] = districts[district]!.origin;
-        const { x, y } = metrics[district]!;
-        const worldLayer = (layer: TerrainLayer): Draw => {
-            const position = {
-                depth: layer.depth + baseX + baseZ,
-                order: 1,
-                anchor: projectWorld(baseX + layer.tile[0], baseZ + layer.tile[1], groundHeight(district, ...layer.tile)),
-            };
-            if ("sprite" in layer) {
-                const treeKey = layer.treeId !== undefined ? (district << 12) | layer.treeId : undefined;
-                return { ...position, treeKey, ...worldRaster(state, layer, x + pad, y) };
-            }
-            return {
-                ...position,
-                atlasCache: { key: layer, revision: layer.revision },
-                paint: () => {
-                    state.zone = district;
-                    state.localProjection = true;
-                    state.groundLift = groundHeight(district, ...layer.tile);
-                    state.context.save();
-                    state.context.translate(x + pad, y);
-                    try { layer.paint(); }
-                    finally {
-                        state.context.restore();
-                        state.localProjection = false;
-                        state.groundLift = undefined;
-                    }
-                },
-            };
-        };
-        const chunk: SceneChunk = { district, canvas, x, y, pad, layers: layers.map(worldLayer) };
+        const { district, canvas, layers, fromWorker } = job;
+        const chunk = createSceneChunk(state, district, canvas, layers, metrics[district]!);
         ready.set(district, chunk);
-        if (waitForWorker) performance.mark("fablefurrow:terrain-worker-ready", { detail: district });
+        if (fromWorker && (waitForWorker || traceScene)) performance.mark(terrainWorkerReadyMark, { detail: district });
         trim(district);
         recordResidency();
         pumpWorker();

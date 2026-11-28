@@ -24,6 +24,7 @@ import { Zone } from "../src/domain/map";
 import { dewfinIndex } from "../src/domain/offshore";
 import { personalBaseLength } from "../src/domain/personal-save";
 import { districts } from "../src/domain/valley-map";
+import { terrainWorkerReadyMark } from "../src/client/scene-performance";
 
 const args = process.argv.slice(2);
 const option = (name: string) => {
@@ -55,8 +56,8 @@ const file = (name: string) => `${out}-${name.replace(/\W+/g, "_")}.png`;
 
 async function capture(page: Page, name: string, zone: number) {
     if (requireWorkerTerrain) {
-        await page.waitForFunction((district) => performance.getEntriesByName("fablefurrow:terrain-worker-ready", "mark")
-            .some((entry) => (entry as PerformanceMark).detail === district), zone)
+        await page.waitForFunction(({ district, mark }) => performance.getEntriesByName(mark, "mark")
+            .some((entry) => (entry as PerformanceMark).detail === district), { district: zone, mark: terrainWorkerReadyMark })
             .catch((error: unknown) => { throw new Error(`No worker terrain ready for ${name}`, { cause: error }); });
     }
     for (const step of keys) {
@@ -115,7 +116,9 @@ try {
         console.log(file("map"));
     }
     if (perf) {
-        const { marks, raster } = await page.evaluate(() => {
+        const { marks, raster, workerUsed } = await page.evaluate((workerMark) => {
+            const workerUsed = new Set(performance.getEntriesByName(workerMark, "mark")
+                .map((entry) => (entry as PerformanceMark).detail)).size;
             const measures = performance.getEntriesByType("measure") as PerformanceMeasure[];
             type Residency = { districts: number; rgbaBytes: number; bitmapBytes?: number; pendingBytes?: number };
             const cache = measures.filter(({ name }) => name === "fablefurrow:terrain-residency")
@@ -123,14 +126,15 @@ try {
             const marks = measures
                 .filter(({ name }) => /terrain-(demand|slice|worker)|scene-frame|district-paint|hud-update|save-progress/.test(name))
                 .map(({ name, duration, detail }) => ({ name, ms: duration, detail: JSON.stringify(detail ?? "") }));
-            return { marks, raster: cache.length ? {
+            return { marks, workerUsed, raster: cache.length ? {
                 completed: Math.max(...cache.map(({ rgbaBytes }) => rgbaBytes)),
                 bitmap: Math.max(...cache.map(({ bitmapBytes }) => bitmapBytes ?? 0)),
                 pending: Math.max(...cache.map(({ pendingBytes }) => pendingBytes ?? 0)),
                 total: Math.max(...cache.map(({ rgbaBytes, bitmapBytes = 0, pendingBytes = 0 }) =>
                     rgbaBytes + bitmapBytes + pendingBytes)),
             } : undefined };
-        });
+        }, terrainWorkerReadyMark);
+        console.log(`Worker-backed districts: ${workerUsed}`);
         if (raster) {
             const mib = (bytes: number) => (bytes / 1024 ** 2).toFixed(1);
             console.log(`Terrain peak nominal RGBA: ${mib(raster.completed)} MiB completed · ${mib(raster.bitmap)} MiB transferred · ${mib(raster.pending)} MiB pending · ${mib(raster.total)} MiB combined`);

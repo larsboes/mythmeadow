@@ -1,3 +1,6 @@
+/** One mark per completed district canvas that used worker bitmaps. */
+export const terrainWorkerReadyMark = "fablefurrow:terrain-worker-ready";
+
 export const traceScene = new URLSearchParams(globalThis.location?.search).get("perf") === "1";
 
 type MovementSample = { keyAt?: number; sentAt: number; dx: number; dz: number; painted?: boolean };
