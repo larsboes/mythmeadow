@@ -1,3 +1,4 @@
+import { nearBreedingSpot } from "../../domain/breeding";
 import { HOME_WARDROBE, readWardrobe, type Wardrobe } from "../../domain/characters";
 import { dishEffect } from "../../domain/dishes";
 import { nearbyArena } from "../../domain/district-arenas";
@@ -259,7 +260,11 @@ export function mountHudView(options: {
                 snapshot.crops, () => {
                     void playChime("soft");
                     client.battleSnack();
-                }, arena, Boolean(snapshot.town.pavilion), snapshot.charmBag, boost);
+                }, arena, Boolean(snapshot.town.pavilion), snapshot.charmBag, boost, {
+                    nearby: Boolean(own && nearBreedingSpot(own.zone, own.x, own.z)),
+                    egg: snapshot.egg,
+                    breed: (first, second) => client.breed(first, second),
+                });
             companionPanel.hidden = companions.hidden;
             setText(companionTitle, snapshot.training.result === Result.Active ? "Practice" : arena?.name ?? (wild >= 0 ? "Wild creature" : "Companions"));
             if (companionPanel.hidden) companionPanel.open = false;

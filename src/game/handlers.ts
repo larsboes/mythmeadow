@@ -1,4 +1,5 @@
 import type { World } from "@dylanebert/shallot/ecs";
+import { rollShiny } from "../domain/breeding";
 import { grantCreatureXp } from "../domain/creature-roster";
 import { activeBoost } from "../domain/dishes";
 import { nearbyArena } from "../domain/district-arenas";
@@ -7,6 +8,8 @@ import { applyTraining, Result, TrainingAction, wildNear, xpFor, type Training }
 import { addPacked, CATCH_CHARMS, getPacked } from "../domain/valley-items";
 import { Market, valleyAtmosphere, worldEventBonus } from "../domain/valley-events";
 import { applyBondMoment } from "./bond-handlers";
+import { applyBreed } from "./breeding";
+import { nextCreatureRoll } from "./creature-random";
 import { readTraining, writeTraining } from "./creature-state";
 import { applyAppearance, applyLoadHomestead, applyLoadProfile } from "./homestead";
 import { Action, Avatar, CreatureTraining, DishBoost, Inventory, PlayerStats, Plot, Story, TownState, Trail } from "./schema";
@@ -22,8 +25,8 @@ export function applyFarmIntent(world: World, seat: number, tick: number, operat
     if (plot === undefined) return;
     for (const operation of operations) {
         if (operation.tick !== tick) continue;
-        const [action, dx] = operation.values;
-        if (action === Action.LoadProfile) { applyLoadProfile(world, seat, operation.values); continue; }
+        const [action, dx, dz] = operation.values;
+        if (action === Action.LoadProfile) { applyLoadProfile(world, seat, tick, operation.values); continue; }
         if (action === Action.LoadHomestead) { applyLoadHomestead(world, seat, plot, operation.values); continue; }
         if (action === Action.Appearance) { applyAppearance(world, seat, operation.values); continue; }
 
@@ -74,6 +77,7 @@ export function applyFarmIntent(world: World, seat: number, tick: number, operat
             continue;
         }
         if (battle.result === Result.Active) continue;
+        if (action === Action.Breed) { applyBreed(world, seat, tick, dx!, dz!); continue; }
         if (action === Action.BondMoment) { applyBondMoment(world, seat, plot, tick, dx!); continue; }
         applyValleyAction(world, seat, plot, tick, operation.values);
     }
@@ -84,6 +88,12 @@ export function applyFarmIntent(world: World, seat: number, tick: number, operat
  * points and the Tactician world-event XP. Returns true when this step won the bout.
  */
 function commitTraining(world: World, seat: number, before: Training, next: Training) {
+    // Both invitations and successful charm throws append exactly one wild acquisition.
+    if (next.caughtTotal > before.caughtTotal && rollShiny("catch", nextCreatureRoll(world))) {
+        const entries = next.roster.entries.slice();
+        entries[entries.length - 1] = { ...entries.at(-1)!, shiny: true };
+        next = { ...next, roster: { ...next.roster, entries } };
+    }
     const won = next.result === Result.Won && before.result === Result.Active;
     if (won) {
         const bonus = worldEventBonus(world.get(seat, PlayerStats)!, "tactician");

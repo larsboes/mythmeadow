@@ -13,6 +13,8 @@ import { districts } from "../domain/valley-map";
 import { willowMomentCount } from "../domain/willowbank-visits";
 import { Action } from "./schema";
 
+const rosterSlot = (slot: number | undefined) => slot !== undefined && Number.isInteger(slot) && slot >= 0 && slot < ROSTER_CAP;
+
 /** Validate an incoming Shallot client operation record before applying it to the room. */
 export function validateFarmIntent(record: { kind: string; text?: string; values: number[] }): boolean {
     if (record.kind !== "operation" || record.text !== undefined) return false;
@@ -24,8 +26,10 @@ export function validateFarmIntent(record: { kind: string; text?: string; values
     if (action === Action.Restyle) {
         return Number.isInteger(dx) && dx! >= 0 && dx! <= HOME_WARDROBE && isWardrobe(record.values.slice(2));
     }
-    if (action === TrainingAction.Switch || action === TrainingAction.Arena) {
-        return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < (action === TrainingAction.Switch ? ROSTER_CAP : species.length);
+    if (action === Action.Breed) return record.values.length === 3 && rosterSlot(dx) && rosterSlot(dz) && dx !== dz;
+    if (action === TrainingAction.Switch) return record.values.length === 2 && rosterSlot(dx);
+    if (action === TrainingAction.Arena) {
+        return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < species.length;
     }
     if (action === TrainingAction.CatchCharm) {
         return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < CHARM_SLOTS;

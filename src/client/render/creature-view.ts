@@ -1,9 +1,12 @@
 import { downsampleBox, paintSilhouetteOutline } from "./sprite-pixels";
-import { creatures, faceNormal, type Vec3 } from "./creature-models";
+import { creatures, faceNormal, type Mesh, type Vec3 } from "./creature-models";
+import { species } from "../../domain/species";
 import { Form } from "../../domain/story";
 import { drawingCanvas } from "./canvas";
 
+const formKeys = ["rillkin", "reedwake", "rainmantle"] as const;
 let sprites: HTMLCanvasElement[] | undefined;
+const shinySprites = new Map<number, HTMLCanvasElement>();
 
 // World sprites occupy at most 94 pixels at 1× zoom. Bake 2× supersampled into 176×192 for crisp edges and atlas fit.
 export function creatureAtlasSprite(source: HTMLCanvasElement) {
@@ -11,46 +14,62 @@ export function creatureAtlasSprite(source: HTMLCanvasElement) {
 }
 
 export function creatureSprites() {
-    return sprites ??= Object.values(creatures).map((meshes) => {
-        const width = 176, height = 192, ss = 2;
-        const { canvas: ssCanvas, context: ssCtx } = drawingCanvas(width * ss, height * ss);
-        const faces = meshes.flatMap(({ vertices, faces, color }) => {
-            const rgb = [1, 3, 5].map((start) => parseInt(color.slice(start, start + 2), 16));
-            return faces.flatMap(([i, j, k]) => {
-                const points = [vertices[i]!, vertices[j]!, vertices[k]!] as const;
-                const [x, y, z] = faceNormal(...points);
-                const facing = x * .43 + y * .47 + z * .76;
-                if (facing <= 0) return [];
-                const light = .66 + .38 * Math.max(0, -x * .38 + y * .83 + z * .42);
-                const rim = Math.pow(1 - Math.max(0, facing), 2.2) * .14;
-                const depth = points.reduce((total, [px, py, pz]) =>
-                    total + px * .43 + py * .47 + pz * .76, 0);
-                const shade = (v: number, c: number) => Math.min(255, Math.round(v * light + rim * c));
-                return [{ points, color: `rgb(${shade(rgb[0]!, 255)} ${shade(rgb[1]!, 232)} ${shade(rgb[2]!, 184)})`, depth }];
-            });
-        }).sort((a, b) => a.depth - b.depth);
-        const project = ([x, y, z]: Vec3): [number, number] =>
-            [176 + (x * .87 - z * .49) * 160, 316 + (x * .23 + z * .40 - y * .88) * 160];
-        for (const face of faces) {
-            ssCtx.beginPath();
-            ssCtx.moveTo(...project(face.points[0]));
-            ssCtx.lineTo(...project(face.points[1]));
-            ssCtx.lineTo(...project(face.points[2]));
-            ssCtx.closePath();
-            ssCtx.fillStyle = face.color;
-            ssCtx.strokeStyle = face.color;
-            ssCtx.lineWidth = 1.2;
-            ssCtx.fill();
-            ssCtx.stroke();
-        }
-        paintSilhouetteOutline(ssCtx, [38, 29, 25], 225);
-        const ssData = ssCtx.getImageData(0, 0, ssCanvas.width, ssCanvas.height).data;
-        const { canvas: sprite, context: outCtx } = drawingCanvas(width, height);
-        const outImage = outCtx.createImageData(width, height);
-        downsampleBox(ssData, width, height, ss, outImage.data);
-        outCtx.putImageData(outImage, 0, 0);
-        return sprite;
-    });
+    return sprites ??= [...formKeys, ...species.map(({ key }) => key)].map((key) => bakeCreature(creatures[key]!));
+}
+
+/** Use the usual silhouette with a cached shiny palette for a roster individual. */
+export function companionSprite(index: number, shiny = false): HTMLCanvasElement {
+    if (!shiny) return creatureSprites()[wildSprite(index)]!;
+    let sprite = shinySprites.get(index);
+    if (!sprite) {
+        sprite = bakeCreature(creatures[species[index]!.key]!, true);
+        shinySprites.set(index, sprite);
+    }
+    return sprite;
+}
+
+function bakeCreature(meshes: readonly Mesh[], shiny = false) {
+    const width = 176, height = 192, ss = 2;
+    const { canvas: ssCanvas, context: ssCtx } = drawingCanvas(width * ss, height * ss);
+    const faces = meshes.flatMap(({ vertices, faces, color }) => {
+        const [r, g, b] = [1, 3, 5].map((start) => parseInt(color.slice(start, start + 2), 16));
+        const lightness = .21 * r! + .72 * g! + .07 * b!;
+        // One rose-toned ramp for every species, retaining contrast between its mesh parts.
+        const rgb = shiny ? [24 + .9 * lightness, 10 + .62 * lightness, 32 + .82 * lightness] : [r!, g!, b!];
+        return faces.flatMap(([i, j, k]) => {
+            const points = [vertices[i]!, vertices[j]!, vertices[k]!] as const;
+            const [x, y, z] = faceNormal(...points);
+            const facing = x * .43 + y * .47 + z * .76;
+            if (facing <= 0) return [];
+            const light = .66 + .38 * Math.max(0, -x * .38 + y * .83 + z * .42);
+            const rim = Math.pow(1 - Math.max(0, facing), 2.2) * .14;
+            const depth = points.reduce((total, [px, py, pz]) =>
+                total + px * .43 + py * .47 + pz * .76, 0);
+            const shade = (v: number, c: number) => Math.min(255, Math.round(v * light + rim * c));
+            return [{ points, color: `rgb(${shade(rgb[0]!, 255)} ${shade(rgb[1]!, 232)} ${shade(rgb[2]!, 184)})`, depth }];
+        });
+    }).sort((a, b) => a.depth - b.depth);
+    const project = ([x, y, z]: Vec3): [number, number] =>
+        [176 + (x * .87 - z * .49) * 160, 316 + (x * .23 + z * .40 - y * .88) * 160];
+    for (const face of faces) {
+        ssCtx.beginPath();
+        ssCtx.moveTo(...project(face.points[0]));
+        ssCtx.lineTo(...project(face.points[1]));
+        ssCtx.lineTo(...project(face.points[2]));
+        ssCtx.closePath();
+        ssCtx.fillStyle = face.color;
+        ssCtx.strokeStyle = face.color;
+        ssCtx.lineWidth = 1.2;
+        ssCtx.fill();
+        ssCtx.stroke();
+    }
+    paintSilhouetteOutline(ssCtx, [38, 29, 25], 225);
+    const ssData = ssCtx.getImageData(0, 0, ssCanvas.width, ssCanvas.height).data;
+    const { canvas: sprite, context: outCtx } = drawingCanvas(width, height);
+    const outImage = outCtx.createImageData(width, height);
+    downsampleBox(ssData, width, height, ss, outImage.data);
+    outCtx.putImageData(outImage, 0, 0);
+    return sprite;
 }
 
 export function drawCreature(
@@ -67,5 +86,5 @@ export function drawCreature(
 }
 
 export function wildSprite(index: number) {
-    return 3 + index;
+    return formKeys.length + index;
 }

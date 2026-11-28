@@ -5,10 +5,11 @@ import { SPAWN_TILES } from "../domain/map";
 import { battleDefaults } from "../domain/progression";
 import { Stage } from "../domain/story";
 import { TICKS_PER_SECOND } from "../domain/valley-events";
+import { hatchEggs } from "./breeding";
 import { applyFarmIntent, buildFarmSnapshot, validateFarmIntent } from "./handlers";
 import {
     Action, Avatar, Bonds, CreatureTraining, DecorState, DishBoost, EncounterWins, FarmSession, ForageState,
-    GardenPlots, Grove, Inventory, IonaAside, MoveClock, PlayerStats, Plot, Restore, Roster,
+    GardenPlots, Grove, Incubation, Inventory, IonaAside, MoveClock, PlayerStats, Plot, Restore, Roster,
     schema, slots, Story, TownState, Trail, Waypoint, type FarmSnapshot, type PlayerPosition,
 } from "./schema";
 
@@ -28,6 +29,7 @@ export const farm: Game = {
     maxClients: slots.length,
     reconnectMs: 10_000,
     onCreate(world) {
+        world.addSystem({ name: "HatchEggs", group: "fixed", update: hatchEggs });
         const plot = world.create();
         world.add(plot, Plot);
         world.add(plot, Story);
@@ -70,7 +72,7 @@ export const farm: Game = {
     rules(world, seat) {
         const slot = world.get(seat, Avatar)!.slot;
         const publicSeat = [Avatar, Waypoint];
-        const ownSeat = [...publicSeat, Inventory, CreatureTraining, Roster, EncounterWins, PlayerStats, Bonds, DishBoost];
+        const ownSeat = [...publicSeat, Inventory, CreatureTraining, Roster, EncounterWins, PlayerStats, Bonds, DishBoost, Incubation];
         return [
             new Map([[seat, [Plot, Story, IonaAside, Trail, GardenPlots, ForageState, DecorState, TownState, Grove]]]),
             ...slots.map((owner) => new Map([[seat, owner === slot ? ownSeat : publicSeat]])),
@@ -118,6 +120,7 @@ export const farm: Game = {
             },
             restyle(shop, style) { send([Action.Restyle, shop, ...wardrobeFields.map((field) => style[field])]); },
             train(action, target) { send(target === undefined ? [action] : [action, target]); },
+            breed(first, second) { send([Action.Breed, first, second]); },
             explore() { send([Action.Explore]); },
             storyAction(id) { send([id]); },
             plant(plotIdx, seedType) { send([Action.Plant, plotIdx, seedType]); },

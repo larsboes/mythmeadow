@@ -26,7 +26,7 @@ export function createProgressSaver(mode: FarmEntry, profile: SavedProfile, repo
         const personal = encodePersonal({
             crops: snapshot.crops, dishBag: snapshot.dishBag, ...stats,
             iona: bonds.iona, ellis: bonds.ellis, vera: bonds.vera, coop: bonds.coop, partnerBond: bonds.partner,
-            roster: training.roster, caughtTotal: training.caughtTotal,
+            roster: training.roster, caughtTotal: training.caughtTotal, egg: snapshot.egg,
             notes: bonds.notes, wood: snapshot.wood, seedBag: snapshot.seedBag, charmBag: snapshot.charmBag,
         });
         const homestead = mode === "homestead" ? saveHomestead(snapshot) : profile.homestead;

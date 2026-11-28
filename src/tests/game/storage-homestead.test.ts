@@ -39,7 +39,7 @@ describe("homestead & profile room helpers", () => {
 
             // applyLoadProfile restores crops, stats, and locks personal restore
             const profileValues = [0, 3, 2, 40, 5, 6, 7, 8, 120, 20, 30, 40, 1, 1, 0, 10, 0, 0, 0, 0, 0, 1];
-            applyLoadProfile(world, seat, profileValues);
+            applyLoadProfile(world, seat, world.time.fixedTick, profileValues);
             expect(world.get(seat, Inventory)!.crops).toBe(3);
             expect(world.get(seat, PlayerStats)!.rankXp).toBe(40);
 

@@ -64,12 +64,13 @@ describe("valley seams", () => {
         });
     });
 
-    test("every landmark, forage spot, and creature can be reached from the farm", () => {
+    test("every landmark, forage spot, and wild spawn can be reached from the farm", () => {
         const none = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false, ember: false, light: false, wake: false };
         const start = { zone: Zone.Farm, x: SPAWN_TILES[0][0], z: SPAWN_TILES[0][1] };
         const reach = (zone: number, x: number, z: number, access: typeof none) =>
             [[0, 0], ...steps].some(([dx, dz]) => routeTo(start, { zone, x: x + dx, z: z + dz }, access));
-        for (const pin of [...regionLandmarks, ...FORAGE_SPOTS, ...species]) {
+        for (const pin of [...regionLandmarks, ...FORAGE_SPOTS, ...species.filter(({ tile }) => tile !== undefined)]) {
+            if (!pin.tile) throw new Error("A mapped pin must have a tile");
             const { zone, tile: [x, z] } = pin;
             const gate = "gate" in pin ? pin.gate : undefined;
             // Gated spots stay closed without their ability and open with it alone.

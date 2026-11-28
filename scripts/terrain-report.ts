@@ -25,7 +25,7 @@ function pins(zone: number) {
     put(regions[zone]!.arrival, "@");
     regionLandmarks.filter((pin) => pin.zone === zone).forEach(({ tile }) => put(tile, "L"));
     FORAGE_SPOTS.filter((pin) => pin.zone === zone).forEach(({ tile }) => put(tile, "F"));
-    species.filter((pin) => pin.zone === zone).forEach(({ tile }) => put(tile, "S"));
+    for (const { tile, zone: spawnZone } of species) if (tile && spawnZone === zone) put(tile, "S");
     const arena = districtArena(zone);
     if (arena) put(arena.tile, "A");
     return marks;

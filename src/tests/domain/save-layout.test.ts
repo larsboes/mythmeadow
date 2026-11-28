@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { EGG_TICKS } from "../../domain/breeding";
 import { activeCreature, creatureSlots, emptyRoster, packCreature, ROSTER_CAP } from "../../domain/creature-roster";
 import { dishCount } from "../../domain/dishes";
 import { decodeHomestead, homesteadFields, homesteadIntent, saveHomestead } from "../../domain/homestead-save";
@@ -14,9 +15,9 @@ test("personal fields keep their saved positions", () => {
         "iona", "ellis", "vera", "coop", "partnerBond", "owned", "partner",
         "mossXp", "glowXp", "cinderXp", "dewXp", "foxXp", "owlXp", "caughtTotal",
         "notes", "wood", "seedBag", "charmBag", "dishBag",
-        "rosterActive", ...creatureSlots,
+        "rosterActive", ...creatureSlots, "eggTag", "eggFirst", "eggSecond", "eggTicksLeft",
     ]);
-    expect(personalFields).toHaveLength(legacyPersonal.length + 1 + ROSTER_CAP);
+    expect(personalFields).toHaveLength(legacyPersonal.length + 1 + ROSTER_CAP + 4);
     expect(personalBaseLength).toBe(21);
 });
 
@@ -55,6 +56,35 @@ test("a compact roster round-trips duplicates and overrides the legacy projectio
     expect(isPersonalProgress([...legacyPersonal, 1, packCreature(active)])).toBe(false);
     expect(isPersonalProgress([...legacyPersonal, 0, species.length])).toBe(false);
     expect(isPersonalProgress([...legacyPersonal, 0, ...Array<number>(ROSTER_CAP + 1).fill(0)])).toBe(false);
+});
+
+test("an egg appends to the compact roster and a pre-breeding roster profile still loads", () => {
+    const previous = [...legacyPersonal, 1, 201326592, 83886084];
+    expect(isPersonalProgress(previous)).toBe(true);
+    const restored = decodePersonal(previous);
+    expect(restored.egg).toBeUndefined();
+    expect(restored.roster).toEqual(decodePersonal(legacyPersonal).roster);
+    expect(personalFixture(restored)).toEqual(previous);
+
+    const egg = { parents: [0, 4] as const, ticksLeft: EGG_TICKS - 73 };
+    const current = personalFixture({ ...restored, egg });
+    expect(current.slice(0, previous.length)).toEqual(previous);
+    expect(current.slice(previous.length)).toEqual([0xffffffff, ...egg.parents, egg.ticksLeft]);
+    expect(isPersonalProgress(current)).toBe(true);
+    expect(decodePersonal(current)).toEqual({ ...restored, egg });
+    const badSuffix = (first: number, second: number, ticks: number) => [...previous, 0xffffffff, first, second, ticks];
+    expect(isPersonalProgress(badSuffix(species.length, egg.parents[1], egg.ticksLeft))).toBe(false);
+    expect(isPersonalProgress(badSuffix(egg.parents[0], species.length, egg.ticksLeft))).toBe(false);
+    expect(isPersonalProgress(badSuffix(...egg.parents, EGG_TICKS + 1))).toBe(false);
+    expect(isPersonalProgress(current.slice(0, -1))).toBe(false);
+    expect(isPersonalProgress([...current, 0])).toBe(false);
+
+    const full = { activeSlot: 0, entries: Array.from({ length: ROSTER_CAP }, () => restored.roster.entries[0]!) };
+    const waiting = { ...egg, ticksLeft: 0 };
+    const fullWithEgg = personalFixture({ roster: full, egg: waiting });
+    expect(fullWithEgg).toHaveLength(personalFields.length);
+    expect(isPersonalProgress(fullWithEgg)).toBe(true);
+    expect(decodePersonal(fullWithEgg)).toMatchObject({ roster: full, egg: waiting });
 });
 
 test("legacy tarts migrate to slot zero, and resaving zeroes the retired counter", () => {

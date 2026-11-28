@@ -1,4 +1,5 @@
 import { component, text, u32 } from "@dylanebert/shallot/ecs";
+import type { EggProgress } from "../domain/breeding";
 import { wardrobeFields, type Wardrobe, type WardrobeField } from "../domain/characters";
 import { creatureSlots } from "../domain/creature-roster";
 import type { ActiveDishBoost } from "../domain/dishes";
@@ -51,6 +52,7 @@ export const Roster = component<RosterFields>("CreatureRoster", {
     activeSlot: u32, count: u32,
     ...Object.fromEntries(creatureSlots.map((slot) => [slot, u32])),
 });
+export const Incubation = component("CreatureEgg", { first: u32, second: u32, hatchTick: u32 });
 export const encounterFields = species.map((_, id) => `win${id}` as const);
 export const EncounterWins = component("EncounterWins",
     Object.fromEntries(encounterFields.map((field) => [field, u32])) as Record<(typeof encounterFields)[number], typeof u32>,
@@ -61,7 +63,7 @@ export const MoveClock = component("FarmMoveClock", { nextTick: u32 });
 export const slots = SPAWN_TILES.map((_, slot) => slot);
 export const schema = [
     Plot, Avatar, Inventory, Story, IonaAside, Trail, CreatureTraining, Roster, EncounterWins,
-    GardenPlots, ForageState, DecorState, TownState, PlayerStats, Bonds, Waypoint, Grove, DishBoost,
+    GardenPlots, ForageState, DecorState, TownState, PlayerStats, Bonds, Waypoint, Grove, DishBoost, Incubation,
 ];
 
 export const Action = {
@@ -69,7 +71,7 @@ export const Action = {
     Plant: 25, Water: 26, HarvestPlot: 27, Forage: 28, Fish: 29, PlaceDecor: 30, FeedCompanion: 31, SellCrop: 32,
     FulfillRequest: 33, BuildTown: 37, GiftNpc: 38, ChoosePartner: 39, BattleSnack: 40,
     Cook: 42, ServeDish: 43, LoadProfile: 44, LoadHomestead: 45, Donate: 46, Travel: 47, Ping: 48, Run: 49, Ferry: 50, BondMoment: 51,
-    OpenPickup: 53, CraftCharm: 55, ChopTree: 56,
+    OpenPickup: 53, CraftCharm: 55, ChopTree: 56, Breed: 57,
 } as const;
 
 export const MOVE_INTERVAL = 7;
@@ -125,6 +127,7 @@ export type FarmSnapshot = {
     story: StoryState;
     ionaAside?: string;
     training: Training;
+    egg?: EggProgress;
 };
 
 export type FarmClient = {
@@ -134,6 +137,7 @@ export type FarmClient = {
     chooseAppearance(appearance: number, style?: Partial<Wardrobe>): void;
     restyle(shop: number, style: Wardrobe): void;
     train(action: number, target?: number): void;
+    breed(first: number, second: number): void;
     explore(): void;
     donate(): void;
     ferryAction(action: number): void;

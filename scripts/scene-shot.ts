@@ -12,6 +12,7 @@
  *   --map-district    Select this district in the map capture without walking there.
  *   --dewfin          Seed a water companion to capture Shellbank.
  *   --roster          Seed two Mosskip and capture the Companions panel.
+ *   --breeding        Breed at the cottage path; capture the egg and a hybrid portrait sheet.
  *   --dish-boost      Cook and serve a tart at the first requested district (or Home Farm if none).
  *   --perf            Print terrain and frame timings from the ?perf=1 marks.
  *   --worker-terrain  Opt in to worker terrain and wait for the arrival bake (except with --perf).
@@ -20,6 +21,7 @@
  */
 import { chromium, type Page } from "@playwright/test";
 import { startFarmServer } from "../e2e/farm-server";
+import { breedingShotEntries, captureBreeding } from "./breeding-shot";
 import { reachDistrict, selectDistrict } from "../e2e/map-route";
 import { DISHES } from "../src/domain/dishes";
 import { Zone } from "../src/domain/map";
@@ -48,6 +50,7 @@ const mapDistrict = option("map-district");
 const perf = flag("perf");
 const dewfin = flag("dewfin");
 const captureRoster = flag("roster");
+const breeding = flag("breeding");
 const dishBoost = flag("dish-boost");
 const workerTerrain = flag("worker-terrain");
 const requireWorkerTerrain = workerTerrain && !perf;
@@ -107,10 +110,12 @@ const farm = await startFarmServer();
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 try {
     browser = await chromium.launch();
-    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    if (dewfin || dishBoost || captureRoster) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const page = await context.newPage();
+    if (dewfin || dishBoost || captureRoster || breeding) {
         const mosskip = species.findIndex(({ key }) => key === "mosskip");
         const entries = [
+            ...(breeding ? breedingShotEntries() : []),
             ...(captureRoster ? [{ species: mosskip, xp: 24, shiny: true }, { species: mosskip, xp: 0, shiny: false }] : []),
             ...(dewfin ? [{ species: dewfinIndex, xp: 0, shiny: false }] : []),
         ];
@@ -128,6 +133,10 @@ try {
     await page.getByRole("button", { name: "Create farm", exact: true }).click();
     await page.locator("#place-name").filter({ hasText: "Home Farm" }).waitFor();
     await capture(page, "farm", Zone.Farm, dishBoost && !stops.length);
+    if (breeding) {
+        await captureBreeding(page, file);
+        await page.locator("#companion-panel > summary").click();
+    }
     for (const [index, zone] of stops.entries()) {
         await reachDistrict(page, zone);
         const { name, arrival: [x, z] } = districts[zone]!;

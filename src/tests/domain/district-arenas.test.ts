@@ -40,6 +40,7 @@ test("venue rules change bracing, the lunge schedule and tactics without replaci
 
 test("wild creatures spawn on walkable nature tiles, never directly on roads or water", () => {
     for (const creature of species) {
+        if (!creature.tile) continue;
         const [x, z] = creature.tile;
         const region = regions[creature.zone];
         if (!region) continue;

@@ -122,7 +122,7 @@ export function paintRetroWorld(state: SceneState, now: number) {
     });
 
     for (const [idx, creature] of species.entries()) {
-        if (creature.zone !== zone) continue;
+        if (!creature.tile || creature.zone !== zone) continue;
         const hop = state.motion.matches ? 0 : Math.round(Math.abs(Math.sin(now / 380 + idx)) * 3);
         const cx = ox + creature.tile[0] * tilePx + 8;
         const cy = oy + creature.tile[1] * tilePx + 9 - hop;

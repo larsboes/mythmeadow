@@ -6,20 +6,22 @@ import {
     rivalWillCharge, species, TrainingAction, typeMultiplier, type Training,
 } from "../../domain/progression";
 import { CATCH_CHARMS, getPacked } from "../../domain/valley-items";
-import { creatureSprites, wildSprite } from "../render/creature-view";
+import { companionSprite } from "../render/creature-view";
 import { badge, btn, el } from "../ui/dom";
 import { listRow } from "../ui/list-row";
 import { spriteThumbnail } from "../ui/portrait";
+import { mountBreeding, type BreedingControls } from "./breeding-view";
 import { companionLabel } from "./companion-label";
 
 export function mountTraining(panel: HTMLElement) {
-    const sprites = creatureSprites();
+    const breeding = mountBreeding();
     let previous = "";
 
-    function profile(index: number, label: string, affinity: string, hp?: number, max?: number) {
+    function profile(index: number, label: string, affinity: string, hp?: number, max?: number, shiny = false) {
+        const sprite = companionSprite(index, shiny);
         const unit = el("div", { className: "training-profile" },
-            spriteThumbnail(sprites[wildSprite(index)]!, 94, 84),
-            el("strong", { text: label }),
+            spriteThumbnail(sprite, sprite.width, sprite.height),
+            el("strong", { text: shiny ? `${label} · Shiny` : label }),
             badge(affinity, `affinity-badge affinity-${affinity.toLowerCase()}`),
         );
         if (hp !== undefined && max !== undefined) {
@@ -37,12 +39,14 @@ export function mountTraining(panel: HTMLElement) {
     return (
         state?: Training, rival = -1, send?: (action: number, target?: number) => void,
         crops = 0, onSnack?: () => void, venue?: DistrictArena, pavilion = false, charmBag = 0, boost?: ActiveDishBoost,
+        breedingControls?: BreedingControls,
     ) => {
-        panel.hidden = !state || (!state.roster.entries.length && rival < 0 && !venue);
+        panel.hidden = !state || (!state.roster.entries.length && rival < 0 && !venue && !breedingControls?.egg);
         if (panel.hidden || !state || !send) {
             previous = "";
             return;
         }
+        breeding.update(state.roster, state.result === Result.Active, breedingControls);
         const key = JSON.stringify([state, rival, crops, venue?.mode, pavilion, charmBag, boost?.dish.kind]);
         if (key === previous) return;
         previous = key;
@@ -89,7 +93,7 @@ export function mountTraining(panel: HTMLElement) {
             );
             const statusText = state.rivalStatus === 1 ? " · Burned" : state.rivalStatus === 2 ? " · Soaked" : state.rivalStatus === 3 ? " · Dazed" : "";
             const arena = el("div", { className: "training-arena" },
-                profile(partnerId, `${displayName} · Lv. ${level}`, partner.affinity, state.stamina, partnerCapacity(level)),
+                profile(partnerId, `${displayName} · Lv. ${level}`, partner.affinity, state.stamina, partnerCapacity(level), active.shiny),
                 vs,
                 profile(state.opponent, `${state.arenaMode ? "Arena " : "Wild "}${wild.name}${statusText}`, wild.affinity, state.rivalStamina, rivalCapacity(wild.rank, state.arenaMode ? level : 0)),
             );
@@ -152,6 +156,9 @@ export function mountTraining(panel: HTMLElement) {
             else if (locked) notice.textContent = "Build the Battle Pavilion in Town & Bonds to enter this trial.";
             add(`Enter ${venue.name}`, TrainingAction.DistrictArena, !active || locked);
         }
-        panel.replaceChildren(roster, notice, actions);
+        if (active && state.result !== Result.Active) {
+            roster.prepend(profile(partnerId, `${displayName} · Active`, partner.affinity, undefined, undefined, active.shiny));
+        }
+        panel.replaceChildren(roster, breeding.panel, notice, actions);
     };
 }

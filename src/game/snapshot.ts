@@ -4,6 +4,7 @@ import { activeFelled, felledIn } from "../domain/grove";
 import { forageNear, gardenPlotNear, isNearCrop, isNearWater, natureNear, treeNear, Zone } from "../domain/map";
 import { pickupNear } from "../domain/pickups";
 import { TICKS_PER_SECOND, valleyAtmosphere } from "../domain/valley-events";
+import { readEggProgress } from "./breeding";
 import {
     Avatar, Bonds, DecorState, DishBoost, ForageState, GardenPlots,
     Grove, Inventory, IonaAside, PlayerStats, Plot, Story, TownState, Trail, Waypoint,
@@ -74,6 +75,7 @@ export function buildFarmSnapshot(world: World, tick: number): FarmSnapshot | un
         nearWater: isNearWater(own.zone, own.x, own.z),
         story,
         training: readTraining(world, seat),
+        egg: readEggProgress(world, seat, tick),
         ionaAside: aside?.stage === story.stage ? aside.line : undefined,
         players: Array.from(world.query([Avatar]), (eid) => world.get(eid, Avatar)!),
     };

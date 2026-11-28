@@ -216,6 +216,11 @@ button:disabled { cursor: default; opacity: .55; }
 .training-roster, .training-actions { display: flex; flex-wrap: wrap; gap: .45rem .75rem; align-items: center; }
 .training-party { display: grid; width: 100%; gap: .3rem; max-height: min(30vh, 16rem); overflow-y: auto; }
 .training-party .list-row { color: #f6e8ca; }
+.breeding-panel { margin-block: .6rem; padding-block: .55rem; border-block: 1px solid #a4b393; }
+.breeding-parents { display: flex; flex-wrap: wrap; align-items: end; gap: .45rem; }
+.breeding-parents label { display: grid; gap: .2rem; min-width: 0; font-size: .8rem; }
+.breeding-parents select { max-width: 100%; }
+.breeding-egg { display: inline-block; background: #e8cf9b; color: #443728; border-radius: 999px; padding: .2rem .6rem; font-weight: 700; }
 .training-profile { display: grid; gap: 3px; justify-items: center; background: #ece7cc;
     border-radius: 10px; padding: .45rem .7rem .55rem; border: 1px solid #cfc6a6; }
 .training-profile canvas { width: 64px; background: transparent; }

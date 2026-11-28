@@ -2,6 +2,7 @@ import type { World } from "@dylanebert/shallot/ecs";
 import { wardrobeFields } from "../domain/characters";
 import { decodeHomestead, saveHomestead } from "../domain/homestead-save";
 import { decodePersonal, restoreDishBag } from "../domain/personal-save";
+import { restoreEgg } from "./breeding";
 import { writeRoster } from "./creature-state";
 import {
     Avatar, Bonds, CreatureTraining, DecorState, ForageState, GardenPlots,
@@ -55,7 +56,7 @@ export function restoreHomestead(world: World, plot: number, values: number[]) {
 }
 
 /** Restore a validated personal profile onto a seat once per session. Old profiles lack the trailing fields. */
-export function applyLoadProfile(world: World, seat: number, values: number[]) {
+export function applyLoadProfile(world: World, seat: number, tick: number, values: number[]) {
     if (world.get(seat, Restore)!.personal) return;
     world.storage(Restore).personal.set(seat, 1);
     const saved = decodePersonal(values.slice(1));
@@ -73,6 +74,7 @@ export function applyLoadProfile(world: World, seat: number, values: number[]) {
     bondStore.notes.set(seat, saved.notes ?? 0);
     world.storage(CreatureTraining).caughtTotal.set(seat, saved.caughtTotal!);
     writeRoster(world, seat, saved.roster);
+    if (saved.egg) restoreEgg(world, seat, tick, saved.egg);
 }
 
 export function applyLoadHomestead(world: World, seat: number, plot: number, values: number[]) {

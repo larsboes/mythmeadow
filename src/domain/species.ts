@@ -1,4 +1,5 @@
-import { type Tile, Zone } from "./map";
+import type { Tile } from "./map";
+import { Zone } from "./zone";
 
 export type CompanionPerk = {
     readonly name: string;
@@ -17,8 +18,24 @@ export type CompanionPerk = {
     readonly pickupXp?: number;
 };
 
+export type Affinity = "Meadow" | "Light" | "Ember" | "Water" | "Dusk";
+
+type Species = {
+    readonly name: string;
+    readonly evolved: string;
+    readonly key: string;
+    readonly signature: "restore" | "guard" | "power";
+    readonly move: string;
+    readonly tactic: string;
+    readonly rank: number;
+    readonly affinity: Affinity;
+    readonly technique: string;
+    readonly tacticNote: string;
+    readonly perk?: CompanionPerk;
+} & ({ readonly zone: (typeof Zone)[keyof typeof Zone]; readonly tile: Tile } | { readonly zone?: never; readonly tile?: never });
+
 /** Species IDs are saved by index. Append new species; never reorder or remove entries. */
-export const species = [
+export const species: readonly [Species, ...Species[]] = [
     { name: "Mosskip", evolved: "Mossguard", key: "mosskip", signature: "restore", move: "Moss Hop", tactic: "Spore Mist", rank: 1, affinity: "Meadow",
         technique: "Strike and restore 3 stamina.", tacticNote: "Soak/daze rival (-2 attack).", zone: Zone.Willowbank, tile: [5, 2] as Tile,
         perk: { name: "Sprout Sense", note: "+1 seed from wild plants", seeds: 1 } satisfies CompanionPerk },
@@ -37,4 +54,18 @@ export const species = [
     { name: "Starowl", evolved: "Astralowl", key: "starowl", signature: "guard", move: "Moonbeam", tactic: "Night Shade", rank: 4, affinity: "Dusk",
         technique: "Strike and blunt the rival’s reply.", tacticNote: "Daze rival (halves lunges).", zone: Zone.Mistwood, tile: [11, 10] as Tile,
         perk: { name: "Night Scout", note: "+10 rank XP from Dew Orbs", pickupXp: 10 } satisfies CompanionPerk },
-] as const;
+    // Hybrids have one of their parents' affinities and no wild spawn.
+    { name: "Siltwhorl", evolved: "Fenvolute", key: "siltwhorl", signature: "restore", move: "Ripple Siphon", tactic: "Silt Curtain", rank: 2, affinity: "Water",
+        technique: "Strike and restore 3 stamina.", tacticNote: "Inflict Soak (-2 attack)." },
+    { name: "Vesperloom", evolved: "Vespervault", key: "vesperloom", signature: "guard", move: "Halo Shuttle", tactic: "Parallax Shroud", rank: 4, affinity: "Dusk",
+        technique: "Strike and blunt the rival’s reply.", tacticNote: "Daze rival (halves lunges)." },
+    { name: "Kilntruffle", evolved: "Hearthbole", key: "kilntruffle", signature: "power", move: "Searroot Slam", tactic: "Banked Spore", rank: 3, affinity: "Ember",
+        technique: "Strike for 3 extra damage.", tacticNote: "Inflict Burn (3 dmg/turn)." },
+    { name: "Kettleskate", evolved: "Geyserfoil", key: "kettleskate", signature: "power", move: "Pumice Wake", tactic: "Condensate Coil", rank: 3, affinity: "Water",
+        technique: "Strike for 3 extra damage.", tacticNote: "Inflict Soak (-2 attack)." },
+];
+
+/** Only species with a valley spawn can join through a wild encounter. */
+export function isWildSpecies(id: number) {
+    return species[id]?.tile !== undefined;
+}

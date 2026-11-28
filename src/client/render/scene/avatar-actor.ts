@@ -4,7 +4,7 @@ import { districtTile } from "../../../domain/valley-map";
 import { Zone } from "../../../domain/zone";
 import { gaitFrame, gaitPhase } from "../avatar/avatar-gait";
 import { paintAvatarModelSprite } from "../avatar/avatar-sprites";
-import { creatureAtlasSprite, wildSprite } from "../creature-view";
+import { companionSprite, creatureAtlasSprite } from "../creature-view";
 import { projectedHeading, SX, SY } from "./heading";
 import { ellipse, projectWorld, TOOL_ANIMATION_MS, type AvatarTrack, type SceneState } from "./projection";
 import { bakeSceneSprite } from "./scenery";
@@ -28,7 +28,7 @@ export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack,
     if (riding) {
         ellipse(context, px - dx / SX * 9, py - dy / SY * 5 + 6, 23, 5, "#d6f4e39c");
         state.atlasPrimitives?.();
-        const mount = state.sprites[wildSprite(dewfinIndex)]!;
+        const mount = companionSprite(dewfinIndex, track.activeCompanion === dewfinIndex + 1 && Boolean(track.companionShiny));
         if (atlasImage) atlasImage(creatureAtlasSprite(mount), px - 24, py - 35, 48, 48, 1);
         else context.drawImage(mount, px - 24, py - 35, 48, 48);
     } else if (atlasImage) {
@@ -41,12 +41,11 @@ export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack,
         state.atlasPrimitives?.();
     }
     if (track.activeCompanion && !riding) {
-        const follower = wildSprite(track.activeCompanion - 1);
         const trailX = -dx / SX * 26 - 12;
         const trailY = -dy / SY * 8;
         const fBob = state.motion.matches ? 0 : Math.sin(now / 360 + slot) * 2.2;
         const shadowX = px + trailX + 12, shadowY = py + trailY + 2;
-        const sprite = state.sprites[follower]!;
+        const sprite = companionSprite(track.activeCompanion - 1, Boolean(track.companionShiny));
         const left = px + trailX - 5;
         const top = py + trailY - 32 - fBob;
         const footing = track.companionShiny ? "shiny" : "companion";

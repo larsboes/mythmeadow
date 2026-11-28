@@ -6,17 +6,21 @@ import { emptyRoster, ROSTER_CAP } from "../../domain/creature-roster";
 import { Result, TrainingAction as A } from "../../domain/progression";
 import { species } from "../../domain/species";
 import { addPacked, getPacked } from "../../domain/valley-items";
+import { CreatureRandom } from "../../game/creature-random";
 import { farm, FarmSession } from "../../game/farm";
 import { Avatar, CreatureTraining, EncounterWins, Roster, type FarmClient } from "../../game/schema";
 import { legacyPersonal, personalFixture } from "../fixtures/personal";
 
 const mosskip = species.findIndex(({ key }) => key === "mosskip");
-const [x, z] = species[mosskip]!.tile;
+const [x, z] = species[mosskip]!.tile!;
 const starter = { species: species.findIndex(({ key }) => key === "dewfin"), xp: 24, shiny: false };
 const orb = 2; // Lantern Orb makes the first throw succeed in both fixtures.
 
-async function withRoom(run: (owner: FarmClient, peer: FarmClient, peerWorld: World, tick: () => void) => void) {
-    const host = await local({ ...farm, onJoin(world, seat, ...args) {
+async function withRoom(run: (owner: FarmClient, peer: FarmClient, peerWorld: World, tick: () => void) => void, shinySeed = 17) {
+    const host = await local({ ...farm, onCreate(world) {
+        farm.onCreate?.(world);
+        world.resource(CreatureRandom).seed = shinySeed;
+    }, onJoin(world, seat, ...args) {
         farm.onJoin?.(world, seat, ...args);
         if (world.get(seat, Avatar)!.slot === 0) world.add(seat, Avatar, { x, z, zone: species[mosskip]!.zone });
     } }, { rooms: true, seed: 17, faults: { minDelay: 0, maxDelay: 0, loss: 0, duplication: 0 } });
@@ -67,6 +71,38 @@ test("two charm catches of Mosskip append two individuals and XP goes to the act
         train(A.Arena, mosskip);
         expect(state()).toMatchObject({ result: Result.Active, stamina: 18, arenaMode: 1 });
     });
+});
+
+test("a successful basic throw uses the room's shiny roll; the next catch need not be shiny", async () => {
+    await withRoom((owner, _peer, _peerWorld, tick) => {
+        owner.loadProfile(personalFixture({ roster: { entries: [{ ...starter, xp: 10 }], activeSlot: 0 }, charmBag: addPacked(0, orb, 1) }));
+        tick();
+        for (const [i, action] of [A.Catch, A.CatchCharm].entries()) {
+            owner.train(A.Challenge); tick();
+            expect(owner.snapshot()!.training.result).toBe(Result.Active);
+            owner.train(action, action === A.CatchCharm ? orb : undefined); tick();
+            const { roster, result, caughtTotal } = owner.snapshot()!.training;
+            expect(result).toBe(Result.Won);
+            expect(caughtTotal).toBe(i + 1);
+            expect(roster.entries.at(-1)).toEqual({ species: mosskip, xp: 0, shiny: i === 0 });
+            owner.train(A.Leave); tick();
+        }
+    }, 35);
+});
+
+test.each([A.Befriend, A.CatchCharm])("wild acquisition action %i can also roll shiny", async (action) => {
+    await withRoom((owner, _peer, _peerWorld, tick) => {
+        if (action === A.CatchCharm) {
+            owner.loadProfile(personalFixture({ roster: { entries: [starter], activeSlot: 0 }, charmBag: addPacked(0, orb, 1) }));
+            tick();
+            owner.train(A.Challenge); tick();
+            expect(owner.snapshot()!.training.result).toBe(Result.Active);
+        }
+        owner.train(action, action === A.CatchCharm ? orb : undefined); tick();
+        const { caughtTotal, roster } = owner.snapshot()!.training;
+        expect(caughtTotal).toBe(1);
+        expect(roster.entries.at(-1)).toEqual({ species: mosskip, xp: 0, shiny: true });
+    }, 35);
 });
 
 test("replication exposes an active species and shiny flag, never the roster or its XP", async () => {

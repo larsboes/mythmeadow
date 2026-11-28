@@ -5,7 +5,7 @@ import {
 import { boostedCatchOdds, boostedTrainingXp, type ActiveDishBoost } from "./dishes";
 import { venueForMode } from "./district-arenas";
 import { type Tile, Zone } from "./map";
-import { species } from "./species";
+import { isWildSpecies, species, type Affinity } from "./species";
 import type { ValleyTime, ValleyWeather } from "./valley-events";
 
 export { species };
@@ -35,8 +35,6 @@ export function companionName(index: number, level: number) {
     const entry = species[index] ?? species[0];
     return level >= 4 ? entry.evolved : entry.name;
 }
-
-export type Affinity = (typeof species)[number]["affinity"];
 
 /**
  * Damage multipliers by attacker, then defender. Meadow, Water, and Ember form a triangle with a
@@ -89,21 +87,21 @@ function spawnActive(spawn: BonusWildSpawn, zone: number, weather?: ValleyWeathe
 export function activeWildSpawns(zone: number, weather?: ValleyWeather, time?: ValleyTime) {
     const active: { speciesIndex: number; tile: Tile }[] = [];
     species.forEach((entry, index) => {
-        if (entry.zone === zone) active.push({ speciesIndex: index, tile: entry.tile });
+        if (entry.tile && entry.zone === zone) active.push({ speciesIndex: index, tile: entry.tile });
     });
     for (const spawn of EXTRA_WILD_SPAWNS) {
-        if (!spawnActive(spawn, zone, weather, time)) continue;
+        if (!isWildSpecies(spawn.speciesIndex) || !spawnActive(spawn, zone, weather, time)) continue;
         active.push({ speciesIndex: spawn.speciesIndex, tile: spawn.tile });
     }
     return active;
 }
 
 export function wildNear(zone: number, x: number, z: number, weather?: ValleyWeather, time?: ValleyTime) {
-    const base = species.findIndex((entry) => entry.zone === zone &&
+    const base = species.findIndex((entry) => entry.tile && entry.zone === zone &&
         Math.abs(x - entry.tile[0]) + Math.abs(z - entry.tile[1]) <= 1);
     if (base >= 0) return base;
     for (const spawn of EXTRA_WILD_SPAWNS) {
-        if (!spawnActive(spawn, zone, weather, time)) continue;
+        if (!isWildSpecies(spawn.speciesIndex) || !spawnActive(spawn, zone, weather, time)) continue;
         if (Math.abs(x - spawn.tile[0]) + Math.abs(z - spawn.tile[1]) <= 1) return spawn.speciesIndex;
     }
     return -1;
@@ -145,7 +143,7 @@ function earnEncounter(state: Training): Training {
 
 /** The starter joins freely; later invitations require a win. Charms can catch duplicates. */
 export function canBefriend(state: Training, id: number) {
-    return state.roster.entries.length < ROSTER_CAP && !hasSpecies(state.roster, id) &&
+    return isWildSpecies(id) && state.roster.entries.length < ROSTER_CAP && !hasSpecies(state.roster, id) &&
         (state.roster.entries.length === 0 || state.earned.includes(id));
 }
 
@@ -177,7 +175,7 @@ export function applyTraining(
     if (action === TrainingAction.Befriend || action === TrainingAction.Challenge || action === TrainingAction.Arena || venue) {
         if (state.result !== Result.Idle) return;
         const isArena = Boolean(venue) || action === TrainingAction.Arena;
-        if (!isArena && rival < 0) return;
+        if (!isArena && !isWildSpecies(rival)) return;
         const opponentIdx = venue?.opponent ?? (isArena ? (target ?? species.length - 1) : rival);
         const match = species[opponentIdx];
         if (!match) return;
@@ -199,7 +197,7 @@ export function applyTraining(
     const active = activeCreature(state.roster);
     if (state.result !== Result.Active || !active) return;
     if (action === TrainingAction.Catch) {
-        if (state.arenaMode || state.roster.entries.length >= ROSTER_CAP) return;
+        if (state.arenaMode || !isWildSpecies(state.opponent) || state.roster.entries.length >= ROSTER_CAP) return;
         const odds = boostedCatchOdds(catchOdds(state), boost, charmBonus);
         const roll = (state.turn * 37 + state.stamina * 13 + state.rivalStamina * 7 + state.catchTries * 29) % 100;
         if (roll < odds) {

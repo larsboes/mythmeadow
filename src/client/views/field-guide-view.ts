@@ -33,7 +33,8 @@ export function renderFieldGuide(
     const activeSpecies = active && species[active.species];
     const perkLabel = activeSpecies && perk
         ? `Active Field Perk: ${activeSpecies.name} (${perk.name}) — ${perk.note}`
-        : "Active Field Perk: Catch a companion to unlock passive gathering perks";
+        : activeSpecies ? `Active Field Perk: ${activeSpecies.name} has no gathering perk`
+            : "Active Field Perk: Catch a companion to unlock passive gathering perks";
 
     const workshopRows = CATCH_CHARMS.map((charm, tier) => {
         const stock = getPacked(snapshot.charmBag, tier);
@@ -77,7 +78,8 @@ export function renderFieldGuide(
                 `${companionLabel(creature, slot)} · ${entry.affinity}${slot === roster.activeSlot ? " · Active" : ""}${perkNote}`,
                 [], "warm",
             )] : []);
-        return owned.length ? owned : [listRow(`${entry.name} (${entry.affinity}) · Wild — not yet caught${perkNote}`, [], "muted")];
+        const source = entry.tile ? "Wild — not yet caught" : "Farm hybrid — not yet hatched";
+        return owned.length ? owned : [listRow(`${entry.name} (${entry.affinity}) · ${source}${perkNote}`, [], "muted")];
     });
 
     elements.dex.replaceChildren(
