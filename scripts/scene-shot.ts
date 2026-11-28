@@ -99,17 +99,25 @@ try {
         console.log(file("map"));
     }
     if (perf) {
-        const { marks, residency } = await page.evaluate(() => {
+        const { marks, raster } = await page.evaluate(() => {
             const measures = performance.getEntriesByType("measure") as PerformanceMeasure[];
-            const cache = measures.filter(({ name }) => name === "fablefurrow:terrain-residency").at(-1);
+            type Residency = { districts: number; rgbaBytes: number; bitmapBytes?: number; pendingBytes?: number };
+            const cache = measures.filter(({ name }) => name === "fablefurrow:terrain-residency")
+                .map(({ detail }) => detail as Residency);
             const marks = measures
-                .filter(({ name }) => /terrain-(demand|slice)|scene-frame|district-paint/.test(name))
+                .filter(({ name }) => /terrain-(demand|slice|worker)|scene-frame|district-paint|hud-update|save-progress/.test(name))
                 .map(({ name, duration, detail }) => ({ name, ms: duration, detail: JSON.stringify(detail ?? "") }));
-            return { marks, residency: cache?.detail as { districts: number; rgbaBytes: number } | undefined };
+            return { marks, raster: cache.length ? {
+                completed: Math.max(...cache.map(({ rgbaBytes }) => rgbaBytes)),
+                bitmap: Math.max(...cache.map(({ bitmapBytes }) => bitmapBytes ?? 0)),
+                pending: Math.max(...cache.map(({ pendingBytes }) => pendingBytes ?? 0)),
+                total: Math.max(...cache.map(({ rgbaBytes, bitmapBytes = 0, pendingBytes = 0 }) =>
+                    rgbaBytes + bitmapBytes + pendingBytes)),
+            } : undefined };
         });
-        if (residency) {
-            const { districts, rgbaBytes } = residency;
-            console.log(`Terrain cache: ${districts} districts · ${(rgbaBytes / (1024 * 1024)).toFixed(1)} MiB nominal RGBA`);
+        if (raster) {
+            const mib = (bytes: number) => (bytes / 1024 ** 2).toFixed(1);
+            console.log(`Terrain peak nominal RGBA: ${mib(raster.completed)} MiB completed · ${mib(raster.bitmap)} MiB transferred · ${mib(raster.pending)} MiB pending · ${mib(raster.total)} MiB combined`);
         }
         const groups = new Map<string, number[]>();
         for (const { name, ms, detail } of marks) {
@@ -117,7 +125,8 @@ try {
             groups.set(key, [...groups.get(key) ?? [], ms]);
         }
         for (const [key, values] of [...groups].sort()) {
-            console.log(`${key}  n=${values.length}  max=${Math.max(...values).toFixed(0)}ms  sum=${values.reduce((a, b) => a + b, 0).toFixed(0)}ms`);
+            const p95 = values.sort((a, b) => a - b)[Math.ceil(values.length * .95) - 1]!;
+            console.log(`${key}  n=${values.length}  p95=${p95.toFixed(2)}ms  max=${Math.max(...values).toFixed(0)}ms  sum=${values.reduce((a, b) => a + b, 0).toFixed(0)}ms`);
         }
     }
 } finally {

@@ -9,20 +9,22 @@ import type { TerrainBakeReply } from "./terrain-bake.worker";
 import { addTerraceOccluders, paintTerraces } from "./terraces";
 import { paintFarmTerrain, paintTrailTerrain } from "./terrain";
 import { drawingCanvas } from "../canvas";
+import { rasterBytes, terrainEvictions } from "./terrain-residency";
 
 export type SceneChunk = TerrainChunk & { layers: Draw[]; pad: number };
-/**
- * Keep every district baked, so a long walk never re-bakes one mid-frame. The 12 districts
- * take about 80 MB as RGBA canvases (1600×1000 to 2080×1235 px each; 8 would take about 55 MB).
- * The LRU stays as a guard in case the valley grows. Re-measure on iPhone Safari (TODO.md).
- */
-const cacheLimit = districts.length;
 const warmBudgetMs = 4;
 const metrics = districts.map(({ origin: [x, z], size }) => {
     const { pad, width, height } = districtCanvasSize(size);
     const [px, py] = projectWorld(x, z);
     return { x: px - OX - pad, y: py - OY, pad, width, height };
 });
+/**
+ * Byte budget for finished terrain. It fits every district (about 80 MB of RGBA canvases, 1600×1000
+ * to 2080×1235 px each), so a long walk never re-bakes one mid-frame: limiting the cache to 8
+ * districts caused frame stalls. Lower it only with an iPhone Safari measurement (TODO.md,
+ * "Low-memory play"). Visible and upcoming districts are never evicted.
+ */
+const terrainBudget = metrics.reduce((sum, m) => sum + rasterBytes(m), 0);
 
 export function terrainOverlaps(
     district: number,
@@ -61,8 +63,10 @@ export function createTerrainCache(state: SceneState) {
 
     function pumpWorker() {
         if (workerUnavailable || workerBusy) return;
+        // Hold at most one transferred bitmap, so worker output cannot pile up ahead of the main thread.
+        if (prebakedGround.size) return;
         const target = [...urgent, ...priorities].find((id) =>
-            !ready.has(id) && !prebakedGround.has(id) && !workerFailed.has(id));
+            !ready.has(id) && pending?.district !== id && !workerFailed.has(id));
         if (target === undefined) return;
         try {
             if (!worker) {
@@ -70,11 +74,12 @@ export function createTerrainCache(state: SceneState) {
                 worker.addEventListener("message", ({ data }: MessageEvent<TerrainBakeReply>) => {
                     workerBusy = false;
                     if (data.bitmap) {
-                        if (ready.has(data.district)) data.bitmap.close();
+                        if (ready.has(data.district) || pending?.district === data.district || !wanted(data.district)) data.bitmap.close();
                         else prebakedGround.set(data.district, data.bitmap);
                     } else {
                         workerFailed.add(data.district);
                     }
+                    recordResidency();
                     schedule();
                     pumpWorker();
                 });
@@ -94,6 +99,37 @@ export function createTerrainCache(state: SceneState) {
     function releaseGround(district: number) {
         prebakedGround.get(district)?.close();
         prebakedGround.delete(district);
+    }
+
+    function wanted(district: number) {
+        return urgent.includes(district) || priorities.includes(district);
+    }
+
+    /** Drop least recently used districts over budget. Zeroing the canvas frees its pixels at once. */
+    function trim(keep: number) {
+        const protectedDistricts = new Set([...urgent, ...priorities, state.zone, keep]);
+        const entries = [...ready].map(([district, chunk]) => [district, rasterBytes(chunk.canvas)] as const);
+        for (const district of terrainEvictions(entries, protectedDistricts, terrainBudget)) {
+            ready.get(district)!.canvas.width = 0;
+            ready.delete(district);
+        }
+    }
+
+    function recordResidency() {
+        if (!traceScene) return;
+        // Nominal storage by owner; excludes worker surfaces still in flight, sprites, and GPU textures.
+        const rgbaBytes = [...ready.values()].reduce((sum, { canvas }) => sum + rasterBytes(canvas), 0);
+        const bitmapBytes = [...prebakedGround.values()].reduce((sum, bitmap) => sum + rasterBytes(bitmap), 0);
+        sceneMeasure("terrain-residency", performance.now(), {
+            districts: ready.size, rgbaBytes, bitmapBytes, pendingBytes: pending ? rasterBytes(pending.canvas) : 0,
+        });
+    }
+
+    /** New warm targets: release worker bitmaps nobody wants any more, then keep baking. */
+    function updateTargets() {
+        for (const district of [...prebakedGround.keys()]) if (!wanted(district)) releaseGround(district);
+        pumpWorker();
+        schedule();
     }
 
     function prepare(district: number) {
@@ -172,12 +208,9 @@ export function createTerrainCache(state: SceneState) {
         };
         const chunk: SceneChunk = { district, canvas, x, y, pad, layers: layers.map(worldLayer) };
         ready.set(district, chunk);
-        if (ready.size > cacheLimit) ready.delete(ready.keys().next().value!);
-        if (traceScene) {
-            // Nominal pixel storage only; Safari's actual process/GPU memory can differ.
-            const rgbaBytes = Array.from(ready.values()).reduce((bytes, { canvas }) => bytes + canvas.width * canvas.height * 4, 0);
-            sceneMeasure("terrain-residency", performance.now(), { districts: ready.size, rgbaBytes });
-        }
+        trim(district);
+        recordResidency();
+        pumpWorker();
         return chunk;
     }
 
@@ -245,14 +278,12 @@ export function createTerrainCache(state: SceneState) {
             return chunk;
         },
         warmNext(districtsToWarm: number[]) {
-            priorities = [...new Set(districtsToWarm)].filter((id) => metrics[id] && !ready.has(id)).slice(0, cacheLimit);
-            pumpWorker();
-            schedule();
+            priorities = [...new Set(districtsToWarm)].filter((id) => metrics[id] && !ready.has(id));
+            updateTargets();
         },
         warmUrgent(districtsToWarm: number[]) {
             urgent = [...new Set(districtsToWarm)].filter((id) => metrics[id] && !ready.has(id));
-            pumpWorker();
-            schedule();
+            updateTargets();
         },
         cachedChunk(district: number) {
             return ready.get(district);
