@@ -1,4 +1,4 @@
-import { SHINY_BOOSTS, SHINY_ODDS } from "../src/domain/breeding";
+import { SHINY_BOOSTS } from "../src/domain/breeding";
 import { GardenStage, gardenValue } from "../src/domain/garden";
 import { SEEDS, STARBLOOM_SEED, Zone } from "../src/domain/map";
 import { VALLEY_WORLD_EVENTS } from "../src/domain/valley-events";
@@ -7,11 +7,11 @@ import { expect, test } from "./browser-test";
 import { startFarmServer } from "./farm-server";
 import { holdUntil, waitForTile } from "./map-route";
 
-const { path, garden } = SHINY_BOOSTS;
+const { path } = SHINY_BOOSTS;
 const starbloom = SEEDS[STARBLOOM_SEED]!.name;
 const farmTile = (x: number, z: number) => ({ zone: Zone.Farm, x, z });
-const percent = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 3 });
-const oddsLine = (bonus: number) => `Catch ${percent.format(SHINY_ODDS.catch + bonus)} · Hatch ${percent.format(SHINY_ODDS.hatch + bonus)}`;
+const explorerOnly = "Catch 1 in 43 · Hatch 1 in 32";
+const explorerAndPlant = "Catch 1 in 32 · Hatch 1 in 26";
 
 test("forage and grow Starbloom, then Continue and harvest the shiny boost", async ({ page }, info) => {
     const farm = await startFarmServer();
@@ -28,6 +28,12 @@ test("forage and grow Starbloom, then Continue and harvest the shiny boost", asy
         const tools = page.locator("#tools-panel > summary");
         const companions = page.locator("#companion-panel > summary");
         const odds = page.getByRole("region", { name: "Shiny odds" });
+        const expectOdds = (probabilities: string, ripe: number) => expect(odds.locator("p")).toHaveText([
+            probabilities,
+            `Garden: ${ripe} ripe ${starbloom}`,
+            `Explorer bonus: unlocked at ${path.points} points`,
+            "Boosts are capped",
+        ]);
         const gardenAction = page.locator("#garden-action");
         const seeds = page.getByLabel("Seed type");
         const starbloomOption = seeds.locator(`option[value="${STARBLOOM_SEED}"]`);
@@ -57,8 +63,7 @@ test("forage and grow Starbloom, then Continue and harvest the shiny boost", asy
         )).toBe(gardenValue(STARBLOOM_SEED, GardenStage.Planted));
         await expect(starbloomOption).toHaveText(`${starbloom} (${stock - 1})`);
         await companions.click();
-        await expect(odds).toContainText(`Garden: 0 ripe ${starbloom}`);
-        await expect(odds).toContainText(oddsLine(path.bonus));
+        await expectOdds(explorerOnly, 0);
 
         await tools.click();
         await gardenAction.click();
@@ -67,10 +72,7 @@ test("forage and grow Starbloom, then Continue and harvest the shiny boost", asy
         await page.screenshot({ path: info.outputPath("ripe-starbloom.png") });
 
         await companions.click();
-        const boosted = oddsLine(path.bonus + garden.perPlant);
-        await expect(odds).toContainText(`Garden: 1 ripe ${starbloom}`);
-        await expect(odds).toContainText("Explorer:");
-        await expect(odds).toContainText(boosted);
+        await expectOdds(explorerAndPlant, 1);
         await page.screenshot({ path: info.outputPath("shiny-odds.png") });
 
         await farm.restart();
@@ -78,15 +80,14 @@ test("forage and grow Starbloom, then Continue and harvest the shiny boost", asy
         await page.getByRole("button", { name: /^Continue/ }).click();
         await waitForTile(page, farmTile(3, 5), 8_000);
         await companions.click();
-        await expect(odds).toContainText(boosted);
+        await expectOdds(explorerAndPlant, 1);
         await tools.click();
         await expect(starbloomOption).toHaveText(`${starbloom} (${stock - 1})`);
         await expect(gardenAction).toHaveText("Harvest plot");
         await gardenAction.click();
         await expect(gardenAction).toHaveText("Plant plot");
         await companions.click();
-        await expect(odds).toContainText(`Garden: 0 ripe ${starbloom}`);
-        await expect(odds).toContainText(oddsLine(path.bonus));
+        await expectOdds(explorerOnly, 0);
     } finally {
         await farm.close();
     }

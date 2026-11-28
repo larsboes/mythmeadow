@@ -4,26 +4,31 @@ import { PATH_NAMES } from "../../domain/valley-events";
 import type { FarmSnapshot } from "../../game/schema";
 import { el, setText } from "../ui/dom";
 
-const percent = new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 3 });
-const points = (value: number) => `+${percent.format(value)}`;
-const { garden, path, cap } = SHINY_BOOSTS;
-const seedName = SEEDS[garden.seed]!.name;
-const pathName = PATH_NAMES[path.key];
+const { garden, path } = SHINY_BOOSTS;
+const sources = [["catch", "Catch"], ["hatch", "Hatch"]] as const;
+type OddsSnapshot = Pick<FarmSnapshot, "garden" | "stats">;
+
+function formatShinyOdds({ garden: plots, stats }: OddsSnapshot) {
+    const { mature, pathBonus, total } = shinyBoost(plots, stats);
+    const odds = sources.map(([source, label]) =>
+        `${label} 1 in ${Math.round(1 / shinyOdds(source, total))}`).join(" · ");
+    const progress = pathBonus ? `unlocked at ${path.points} points` : `${stats[path.key]}/${path.points} points to unlock`;
+    return [
+        odds,
+        `Garden: ${mature} ripe ${SEEDS[garden.seed]!.name}`,
+        `${PATH_NAMES[path.key]} bonus: ${progress}`,
+        "Boosts are capped",
+    ] as const;
+}
 
 /** Show the per-acquisition odds and both sources from the confirmed room snapshot. */
 export function mountShinyOdds(root: HTMLElement) {
-    const odds = el("p"), plants = el("p"), skill = el("p"), combined = el("p");
+    const lines = [el("p"), el("p"), el("p"), el("p")];
     const panel = el("section", { className: "shiny-odds" },
-        el("strong", { text: "Shiny odds per catch or hatch" }), odds, plants, skill, combined);
+        el("strong", { text: "Shiny odds per catch or hatch" }), ...lines);
     panel.setAttribute("aria-label", "Shiny odds");
     root.append(panel);
-    return ({ garden: plots, stats }: FarmSnapshot) => {
-        const boost = shinyBoost(plots, stats);
-        setText(odds, `Catch ${percent.format(shinyOdds("catch", boost.total))} · Hatch ${percent.format(shinyOdds("hatch", boost.total))}`);
-        setText(plants, `Garden: ${boost.mature} ripe ${seedName} (${points(boost.gardenBonus)}; ${points(garden.perPlant)} each). Gather seeds from wild plants at Home Farm.`);
-        const progress = boost.pathBonus ? `unlocked at ${path.points} points`
-            : `${stats[path.key]}/${path.points} points to unlock ${points(path.bonus)}`;
-        setText(skill, `${pathName}: ${points(boost.pathBonus)} (${progress}).`);
-        setText(combined, `Combined boost: ${points(boost.total)} (cap ${points(cap)}).`);
+    return (snapshot: OddsSnapshot) => {
+        formatShinyOdds(snapshot).forEach((text, index) => setText(lines[index]!, text));
     };
 }
