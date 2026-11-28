@@ -7,6 +7,7 @@ import { saveHomestead } from "../../domain/homestead-save";
 import { SPAWN_TILES, TRAIL_GATE, Zone } from "../../domain/map";
 import { CROSSING, Stage } from "../../domain/story";
 import { Market } from "../../domain/valley-events";
+import { checkpointPayload, readCheckpoint } from "../../game/checkpoint";
 import { farm, FarmSession } from "../../game/farm";
 import { withHomesteadPersistence } from "../../game/persistence";
 
@@ -22,7 +23,7 @@ async function openRoom(saved: unknown, owner: boolean) {
     const wrapper = withHomesteadPersistence(farm, () => {
         claims++;
         return { saved, write: (data) => writes.push(data) };
-    });
+    }, () => 12345);
     const game: Game = { ...wrapper, onAuth: undefined,
         // Exercise real room replication and persistence with a disposable identity, not credentials.
         onJoin: (world, seat, connection, clientId) => wrapper.onJoin?.(world, seat, connection, clientId, owner ? "owner:fixture" : undefined) };
@@ -72,7 +73,7 @@ test("an owned room restores the exact safe tile and saves the owner's confirmed
         room.tick();
         const next = { ...willow, z: willow.z + 1 };
         expect(room.position()).toMatchObject(next);
-        expect(JSON.parse(room.writes.at(-1)!)).toMatchObject({ resume: next });
+        expect(JSON.parse(room.writes.at(-1)!)).toMatchObject({ resume: next, writtenAt: 12345 });
         const guest = await room.join();
         room.tick();
         guest().chooseAppearance(1);
@@ -80,6 +81,66 @@ test("an owned room restores the exact safe tile and saves the owner's confirmed
         guest().move(0, 1);
         room.tick();
         expect(JSON.parse(room.writes.at(-1)!)).toMatchObject({ resume: next });
+    } finally { room.close(); }
+});
+
+test.each([
+    { name: "solo newer", solo: 2, server: 1, takesSolo: true },
+    { name: "server newer", solo: 1, server: 2, takesSolo: false },
+    { name: "tie", solo: 2, server: 2, takesSolo: false },
+    { name: "untimed solo", solo: undefined, server: 1, takesSolo: false },
+    { name: "untimed server", solo: 1, server: undefined, takesSolo: true },
+    { name: "both untimed", solo: undefined, server: undefined, takesSolo: false },
+] as const)("$name: the owner restores the winning checkpoint through LoadHomestead", async ({ solo, server, takesSolo }) => {
+    const room = await openRoom({ ...worldSave, resume: willow, writtenAt: server }, true);
+    try {
+        room.tick();
+        const player = room.player();
+        const local = readCheckpoint({ ...worldSave, harvested: false, town: { ...worldSave.town, cottage: 1 }, resume: home, writtenAt: solo })!;
+        player.loadHomestead(checkpointPayload(local)!);
+        player.chooseAppearance(0);
+        room.tick();
+        expect(room.position()).toMatchObject(takesSolo ? home : willow);
+        expect(player.snapshot()).toMatchObject({ harvested: !takesSolo, town: { cottage: Number(takesSolo) } });
+        if (takesSolo) expect(JSON.parse(room.writes.at(-1)!)).toMatchObject({ writtenAt: 12345, resume: home, harvested: false });
+        else expect(room.writes).toEqual([]); // Restore alone must not make the server checkpoint newer.
+        const writes = room.writes.length;
+        room.tick();
+        expect(room.writes).toHaveLength(writes);
+    } finally { room.close(); }
+});
+
+test("an untimed upload into an empty record restores only a reachable tile", async () => {
+    const room = await openRoom(undefined, true);
+    try {
+        room.tick();
+        const local = readCheckpoint({ ...worldSave, resume: { zone: Zone.Farm, x: CROSSING[0], z: CROSSING[1] } })!;
+        room.player().loadHomestead(checkpointPayload(local)!);
+        room.player().chooseAppearance(0);
+        room.tick();
+        expect(room.position()).toMatchObject(home);
+        expect(room.player().snapshot()?.harvested).toBe(true);
+        expect(JSON.parse(room.writes.at(-1)!)).toMatchObject({ writtenAt: 12345, resume: home });
+    } finally { room.close(); }
+});
+
+test("a guest, invalid upload, and already selected owner cannot replace a checkpoint", async () => {
+    const room = await openRoom({ ...worldSave, resume: willow, writtenAt: 1 }, true);
+    try {
+        const guest = await room.join();
+        room.tick();
+        const newer = checkpointPayload(readCheckpoint({ ...worldSave, harvested: false, resume: home, writtenAt: 2 })!)!;
+        guest().loadHomestead(newer);
+        const invalid = [...newer];
+        invalid[invalid.length - 1] = 999; // Invalid ferry value.
+        room.player().loadHomestead(invalid);
+        room.player().chooseAppearance(0);
+        room.tick();
+        room.player().loadHomestead(newer);
+        room.tick();
+        expect(room.position()).toMatchObject(willow);
+        expect(room.player().snapshot()?.harvested).toBe(true);
+        expect(room.writes).toEqual([]);
     } finally { room.close(); }
 });
 

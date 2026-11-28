@@ -27,14 +27,20 @@ The client shows a step before the room confirms it. The confirmed tile always w
 ## Hosts
 
 - **Server**: `serveRooms` in [server.ts](../src/server/server.ts) hosts rooms over WebSocket and stores checkpoints in SQLite.
-- **Solo**: `openLocalRoom` ([local-room.ts](../src/client/net/local-room.ts)) hosts the same `Game` in the tab through Shallot's `local()`, with the checkpoint in localStorage. The room advances once per animation frame, so a hidden tab pauses the world. Friends cannot join. `?solo=1` selects it, and the game also uses it when `/rooms` fails.
+- **Solo**: `openLocalRoom` ([local-room.ts](../src/client/net/local-room.ts)) hosts the same `Game` in the tab through Shallot's `local()`, with the checkpoint in localStorage. The room advances once per animation frame, so a hidden tab pauses the world. Friends cannot join a browser-hosted room. `?solo=1` selects it, and the game also uses it when `/rooms` fails.
+
+## Opening to friends
+
+**Go online** reserves a private code through Shallot's existing `POST /rooms` path. The tab flushes and pauses its solo room, then connects using the reservation's creator token and the same owner key. It hands over personal progress via `LoadProfile` and the solo checkpoint via `LoadHomestead`, before sending appearance selection. The server compares against the record claimed by this room. The newer write wins; an untimed checkpoint is oldest and a tie keeps the server's copy. This compares wall-clock times from the two hosts, so a misset device clock can affect the result.
+
+The transfer uses the existing homestead and personal validators, checks the resume route against the winning homestead and loaded roster, and is accepted only from the initial owner before appearance selection. After the new seat is confirmed and its entry terrain is ready, the tab switches sessions without a reload. A reservation or connection failure leaves the solo room playable. Online invites share only the room code, never the creator token or owner key. The welcome screen's **Join by code** and invite links use the same guest join path. A room with friends in it keeps running after its owner leaves; guests cannot reopen the saved world.
 
 ## Saves
 
-`withHomesteadPersistence` ([persistence.ts](../src/game/persistence.ts)) wraps the `Game` for both hosts. Each host gives it a `FarmStore` for an owner.
+`withHomesteadPersistence` ([persistence.ts](../src/game/persistence.ts)) wraps the `Game` for both hosts. Each host gives it a `FarmStore` for an owner and a clock.
 
-- **Owner**: the first seat (slot 0) whose credential is a valid account key. The room stores the SHA-256 of that key, not the key. **Fresh chapter** rooms and guests join without a credential and never write a checkpoint (`roomCredential` in [session.ts](../src/client/net/session.ts)).
-- **Checkpoint**: the homestead array ([homestead-save.ts](../src/domain/homestead-save.ts)) and the owner's resume tile. The room writes it at most once per `saveInterval` ticks, only when it changed, and again when a seat leaves.
+- **Owner**: the initial first seat (slot 0) with a valid account key. The room stores the SHA-256 of that key, not the key. **Fresh chapter** rooms and guests join without a credential and never claim a checkpoint.
+- **Checkpoint**: the homestead state ([homestead-save.ts](../src/domain/homestead-save.ts)), the owner's resume tile, and the optional `writtenAt` write time in Unix milliseconds. Older checkpoints without a time still restore. The room checks for changes every `saveInterval` ticks and when a seat leaves; unchanged state does not get a new timestamp.
 - **One writer**: each server claim increases the owner's SQLite revision, and a write applies only with the revision it claimed. When a second room claims the same owner, the first room's writes stop.
 - **Restore**: the room restores the homestead first. Then it accepts the resume tile only if a route from Home Farm reaches it with the restored gates. Otherwise the owner starts at Home Farm.
 - **Profile**: wardrobe, encounter notes, world-event perks, the creature roster, the incubating egg, and legendary wins and catches belong to the player, not the room. The client sends them once per seat per session (`Action.LoadProfile`, [personal-save.ts](../src/domain/personal-save.ts)). Cloud saves of the profile go through [cloud-api.ts](../src/server/cloud-api.ts).

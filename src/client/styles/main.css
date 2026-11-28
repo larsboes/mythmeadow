@@ -76,6 +76,10 @@ main:has(#continue-farm:not([hidden])) #enter-valley { background: #d8dfc7; box-
 button { cursor: pointer; border: 0; border-radius: 8px; background: #ebc37d; color: #25382c; font: 650 1rem/1.3 system-ui, sans-serif; padding: .65em 1em; }
 button:disabled { cursor: default; opacity: .55; }
 #copy { background: #d8dfc7; }
+#join-code input {
+    max-width: 100%; padding: .55em .65em; font: inherit; border: 1px solid #a89974;
+    border-radius: 8px; background: #fbf6e8; color: #26362a;
+}
 #picker { margin-bottom: 18px; }
 #picker h2 { margin: 0 0 .55rem; font: 600 1.35rem/1.2 Georgia, serif; }
 .looks { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 10px; }

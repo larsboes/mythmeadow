@@ -7,12 +7,14 @@ import { fileURLToPath } from "node:url";
 
 const entry = fileURLToPath(new URL("../src/server/server.ts", import.meta.url));
 
-function startProcess(cwd: string, port: string) {
+function startProcess(cwd: string, port: string, maxRooms?: number) {
     const child = spawn("bun", [entry, "--port", port], {
         cwd,
         stdio: ["ignore", "pipe", "pipe"],
         // Never send dialogue to an external provider from tests, even if enabled locally.
-        env: { ...process.env, FABLEFURROW_GEMINI_API_KEY: "", FABLEFURROW_GEMINI_MODEL: "" },
+        env: { ...process.env, FABLEFURROW_DB: join(cwd, "fablefurrow.sqlite"),
+            FABLEFURROW_GEMINI_API_KEY: "", FABLEFURROW_GEMINI_MODEL: "",
+            ...(maxRooms === undefined ? {} : { FABLEFURROW_MAX_ROOMS: String(maxRooms) }) },
     });
     const closed = new Promise<void>((resolve) => child.once("close", () => resolve()));
     const ready = new Promise<string>((resolve, reject) => {
@@ -39,9 +41,9 @@ function startProcess(cwd: string, port: string) {
 }
 
 /** Run the real production server with an ephemeral port and a disposable SQLite database. */
-export async function startFarmServer() {
+export async function startFarmServer({ maxRooms }: { maxRooms?: number } = {}) {
     const cwd = await mkdtemp(join(tmpdir(), "fablefurrow-e2e-"));
-    let server = startProcess(cwd, "0");
+    let server = startProcess(cwd, "0", maxRooms);
     const close = async () => {
         try {
             await server.stop();
@@ -56,7 +58,7 @@ export async function startFarmServer() {
             async restart() {
                 await server.stop();
                 // Keep the origin stable so Continue reads the same browser-local profile.
-                server = startProcess(cwd, new URL(url).port);
+                server = startProcess(cwd, new URL(url).port, maxRooms);
                 await server.ready;
             },
             close,

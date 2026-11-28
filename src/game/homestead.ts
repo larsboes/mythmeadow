@@ -3,6 +3,7 @@ import { wardrobeFields } from "../domain/characters";
 import { decodeHomestead, saveHomestead } from "../domain/homestead-save";
 import { decodePersonal, restoreDishBag } from "../domain/personal-save";
 import { restoreEgg } from "./breeding";
+import { CheckpointLoader, isCheckpointPayload, readCheckpointPayload } from "./checkpoint";
 import { writeRoster } from "./creature-state";
 import {
     Avatar, Bonds, CreatureTraining, DecorState, ForageState, GardenPlots,
@@ -43,16 +44,17 @@ export function restoreHomestead(world: World, plot: number, values: number[]) {
     for (const key of DECOR_KEYS) dcStore[key].set(plot, saved[key]!);
     const townStore = world.storage(TownState);
     for (const key of TOWN_KEYS) townStore[key].set(plot, saved[key]!);
-    if (saved.cottage !== undefined) townStore.cottage.set(plot, saved.cottage);
-    world.storage(Trail).discovered.set(plot, saved.discovered!);
+    // Legacy fields reset to the same defaults as a fresh room when replacing a checkpoint.
+    townStore.cottage.set(plot, saved.cottage ?? 0);
+    const trail = world.storage(Trail);
+    trail.discovered.set(plot, saved.discovered!);
+    trail.market.set(plot, saved.market ?? 0);
+    trail.ferry.set(plot, saved.ferry ?? 0);
     world.storage(ForageState).collected.set(plot, saved.collectedForage!);
-    if (saved.market === undefined) return;
-    world.storage(Trail).market.set(plot, saved.market);
-    world.storage(Trail).ferry.set(plot, saved.ferry ?? 0);
-    if (saved.pickups !== undefined) world.storage(Grove).pickups.set(plot, saved.pickups);
+    world.storage(Grove).pickups.set(plot, saved.pickups ?? 0);
     const story = world.storage(Story);
-    for (const key of STORY_KEYS) story[key].set(plot, saved[key]!);
-    world.storage(Plot).harvested.set(plot, saved.harvested!);
+    for (const key of STORY_KEYS) story[key].set(plot, saved[key] ?? 0);
+    world.storage(Plot).harvested.set(plot, saved.harvested ?? 0);
 }
 
 /** Restore a validated personal profile onto a seat once per session. Old profiles lack the trailing fields. */
@@ -79,9 +81,20 @@ export function applyLoadProfile(world: World, seat: number, tick: number, value
 }
 
 export function applyLoadHomestead(world: World, seat: number, plot: number, values: number[]) {
+    const payload = values.slice(1);
+    if (isCheckpointPayload(payload)) {
+        const checkpoint = readCheckpointPayload(payload);
+        if (checkpoint) world.resource(CheckpointLoader).load?.(seat, checkpoint);
+        return;
+    }
     if (world.get(seat, Avatar)!.slot !== 0 || world.get(plot, Restore)?.homestead) return;
+    loadHomestead(world, plot, payload);
+}
+
+/** Install a validated world and prevent a subsequent ordinary LoadHomestead from replacing it. */
+export function loadHomestead(world: World, plot: number, values: number[]) {
     world.add(plot, Restore, { homestead: 1 });
-    restoreHomestead(world, plot, values.slice(1));
+    restoreHomestead(world, plot, values);
 }
 
 export function applyAppearance(world: World, seat: number, values: number[]) {

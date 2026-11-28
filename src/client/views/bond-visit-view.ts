@@ -27,7 +27,7 @@ export function mountBondVisit(root: HTMLElement) {
     function render() {
         const resident = willowVisits[visiting];
         if (!resident || !latest) return;
-        const { snapshot, near, client } = latest;
+        const { snapshot, near } = latest;
         const { atmosphere: { phase }, dishBag, market, story, town, bonds } = snapshot;
         const facts: VisitFacts = { phase, dishBag, market, bonds };
         if (pending !== undefined && (bonds.notes & (1 << pending))) {
@@ -58,7 +58,7 @@ export function mountBondVisit(root: HTMLElement) {
             lastActions = key;
             actions.replaceChildren(...available.map(({ id, label }) => btn(label, () => {
                 pending = id;
-                client.bondMoment(id);
+                latest?.client.bondMoment(id);
             })));
         }
     }

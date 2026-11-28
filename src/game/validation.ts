@@ -1,17 +1,16 @@
 import { HOME_WARDROBE, isCharacter, isWardrobe } from "../domain/characters";
 import { ROSTER_CAP } from "../domain/creature-roster";
 import { DISHES } from "../domain/dishes";
-import { Ferry } from "../domain/ferry-quest";
+import { isHomesteadProgress } from "../domain/homestead-save";
 import { DECOR_ITEMS, GARDEN_PLOTS, SEEDS, TOWN_BUILDINGS, VALLEY_NPCS } from "../domain/map";
 import { isLegendarySpecies } from "../domain/legendary";
 import { isPersonalProgress } from "../domain/personal-save";
-import { isPickupMask } from "../domain/pickups";
 import { species, TrainingAction } from "../domain/progression";
-import { Channel, Form, Stage, StoryAction } from "../domain/story";
+import { StoryAction } from "../domain/story";
 import { CHARM_SLOTS } from "../domain/valley-items";
-import { Market } from "../domain/valley-events";
 import { districts } from "../domain/valley-map";
 import { willowMomentCount } from "../domain/willowbank-visits";
+import { isCheckpointPayload, readCheckpointPayload } from "./checkpoint";
 import { Action } from "./schema";
 
 const rosterSlot = (slot: number | undefined) => slot !== undefined && Number.isInteger(slot) && slot >= 0 && slot < ROSTER_CAP;
@@ -54,16 +53,8 @@ export function validateFarmIntent(record: { kind: string; text?: string; values
     if (action === Action.LoadProfile) return isPersonalProgress(record.values.slice(1));
     if (action === Action.BondMoment) return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < willowMomentCount;
     if (action === Action.LoadHomestead) {
-        const [, ...values] = record.values;
-        if (values.some((v) => !Number.isInteger(v) || v < 0)) return false;
-        if (values.length === 15) return true;
-        const [market, stage, channel, form, experience, proposal, harvested, ferry, pickups, cottage] = values.slice(15);
-        return (values.length === 22 || (values.length === 23 && ferry! <= Ferry.Ridge) ||
-            (values.length === 24 && ferry! <= Ferry.Ridge && isPickupMask(pickups!)) ||
-            (values.length === 25 && ferry! <= Ferry.Ridge && isPickupMask(pickups!) && cottage! <= 1)) &&
-            market! <= Market.Open && stage! <= Stage.Complete &&
-            channel! <= Channel.Farm && form! <= Form.Rainmantle && experience! <= 3 &&
-            proposal! <= Channel.Farm && harvested! <= 1;
+        const payload = record.values.slice(1);
+        return isCheckpointPayload(payload) ? !!readCheckpointPayload(payload) : isHomesteadProgress(payload);
     }
     if (action === Action.BuildTown) return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < TOWN_BUILDINGS.length;
     if (action === Action.GiftNpc || action === Action.ChoosePartner) {

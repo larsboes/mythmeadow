@@ -143,6 +143,7 @@ export function mountValleyHub(root: HTMLElement, wallet: CrownWallet) {
     let key = "";
     return {
         dialog,
+        enterRoom() { key = ""; },
         update(snapshot: FarmSnapshot, client: FarmClient) {
             if (!dialog.open) return;
             const crowns = wallet.getCrowns();
