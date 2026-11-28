@@ -1,4 +1,5 @@
 import { characters } from "../../../domain/characters";
+import { isLegendarySpecies } from "../../../domain/legendary";
 import { dewfinIndex, onCompanionWater } from "../../../domain/offshore";
 import { districtTile } from "../../../domain/valley-map";
 import { Zone } from "../../../domain/zone";
@@ -45,17 +46,19 @@ export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack,
         const trailY = -dy / SY * 8;
         const fBob = state.motion.matches ? 0 : Math.sin(now / 360 + slot) * 2.2;
         const shadowX = px + trailX + 12, shadowY = py + trailY + 2;
-        const sprite = companionSprite(track.activeCompanion - 1, Boolean(track.companionShiny));
-        const left = px + trailX - 5;
-        const top = py + trailY - 32 - fBob;
+        const id = track.activeCompanion - 1;
+        const sprite = companionSprite(id, Boolean(track.companionShiny));
+        const size = isLegendarySpecies(id) ? 45 : 30;
+        const left = px + trailX + 10 - size / 2;
+        const top = py + trailY + 3 - size - fBob;
         const footing = track.companionShiny ? "shiny" : "companion";
         if (atlasImage) {
             const shadow = actorFootprint(footing);
             atlasImage(shadow, shadowX - shadow.width / 2, shadowY - shadow.height / 2, shadow.width, shadow.height, 1);
-            atlasImage(creatureAtlasSprite(sprite), left, top + 5, 30, 30, 1);
+            atlasImage(creatureAtlasSprite(sprite), left, top, size, size, 1);
         } else {
             paintFootprint(context, shadowX, shadowY, footing);
-            context.drawImage(sprite, left, top + 5, 30, 30);
+            context.drawImage(sprite, left, top, size, size);
         }
     }
     context.save();

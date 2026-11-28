@@ -3,6 +3,7 @@ import { ROSTER_CAP } from "../domain/creature-roster";
 import { DISHES } from "../domain/dishes";
 import { Ferry } from "../domain/ferry-quest";
 import { DECOR_ITEMS, GARDEN_PLOTS, SEEDS, TOWN_BUILDINGS, VALLEY_NPCS } from "../domain/map";
+import { isLegendarySpecies } from "../domain/legendary";
 import { isPersonalProgress } from "../domain/personal-save";
 import { isPickupMask } from "../domain/pickups";
 import { species, TrainingAction } from "../domain/progression";
@@ -29,7 +30,7 @@ export function validateFarmIntent(record: { kind: string; text?: string; values
     if (action === Action.Breed) return record.values.length === 3 && rosterSlot(dx) && rosterSlot(dz) && dx !== dz;
     if (action === TrainingAction.Switch) return record.values.length === 2 && rosterSlot(dx);
     if (action === TrainingAction.Arena) {
-        return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < species.length;
+        return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < species.length && !isLegendarySpecies(dx!);
     }
     if (action === TrainingAction.CatchCharm) {
         return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < CHARM_SLOTS;

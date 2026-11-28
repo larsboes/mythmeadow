@@ -20,7 +20,7 @@ export function mountBreeding() {
     let breed: BreedingControls["breed"] | undefined;
     return {
         panel,
-        update(roster: CreatureRoster, inBattle: boolean, controls?: BreedingControls) {
+        update(roster: CreatureRoster, controls?: BreedingControls) {
             breed = controls?.breed;
             const egg = controls?.egg;
             panel.hidden = !controls || (!roster.entries.length && !egg);
@@ -40,10 +40,10 @@ export function mountBreeding() {
             }
             const parents = roster.entries.flatMap((creature, slot) => canBreedCreature(creature) ?
                 [{ label: companionLabel(creature, slot), value: String(slot) }] : []);
-            const hint = inBattle ? "Finish practice before breeding." : !controls?.nearby ? "Breed on the cottage path at Home Farm." :
+            const hint = !controls?.nearby ? "Breed on the cottage path at Home Farm." :
                 parents.length < 2 ? `Train two companions to level ${BREEDING_LEVEL} to breed.` :
                     full ? "Your roster is full. The egg will wait for space." : "Eggs hatch automatically while you play.";
-            const enabled = !inBattle && controls?.nearby && parents.length >= 2;
+            const enabled = controls?.nearby && parents.length >= 2;
             const next = JSON.stringify([hint, enabled && parents]);
             if (key === next) return;
             key = next;

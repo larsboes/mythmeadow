@@ -44,7 +44,7 @@ export const Grove = component("ValleyGrove", {
 export const CreatureTraining = component("CreatureTraining", {
     opponent: u32, result: u32, stamina: u32, rivalStamina: u32, turn: u32, focus: u32,
     signatureUsed: u32, lastDamage: u32, lastReply: u32, rewardXp: u32,
-    rivalStatus: u32, arenaMode: u32, catchTries: u32, caughtTotal: u32,
+    rivalStatus: u32, arenaMode: u32, catchTries: u32, caughtTotal: u32, phase: u32,
 });
 /** Private components on the seat, not on the public avatar. */
 type RosterFields = Record<"activeSlot" | "count" | (typeof creatureSlots)[number], typeof u32>;
@@ -52,6 +52,8 @@ export const Roster = component<RosterFields>("CreatureRoster", {
     activeSlot: u32, count: u32,
     ...Object.fromEntries(creatureSlots.map((slot) => [slot, u32])),
 });
+/** The seat's permanent boss wins and catches; never shared with guests. */
+export const LegendaryRecord = component("LegendaryRecord", { defeated: u32, caught: u32 });
 export const Incubation = component("CreatureEgg", { first: u32, second: u32, hatchTick: u32 });
 export const encounterFields = species.map((_, id) => `win${id}` as const);
 export const EncounterWins = component("EncounterWins",
@@ -63,7 +65,7 @@ export const MoveClock = component("FarmMoveClock", { nextTick: u32 });
 export const slots = SPAWN_TILES.map((_, slot) => slot);
 export const schema = [
     Plot, Avatar, Inventory, Story, IonaAside, Trail, CreatureTraining, Roster, EncounterWins,
-    GardenPlots, ForageState, DecorState, TownState, PlayerStats, Bonds, Waypoint, Grove, DishBoost, Incubation,
+    GardenPlots, ForageState, DecorState, TownState, PlayerStats, Bonds, Waypoint, Grove, DishBoost, Incubation, LegendaryRecord,
 ];
 
 export const Action = {

@@ -22,7 +22,7 @@ export type Affinity = "Meadow" | "Light" | "Ember" | "Water" | "Dusk";
 
 type Species = {
     readonly name: string;
-    readonly evolved: string;
+    readonly evolved?: string;
     readonly key: string;
     readonly signature: "restore" | "guard" | "power";
     readonly move: string;
@@ -63,6 +63,12 @@ export const species: readonly [Species, ...Species[]] = [
         technique: "Strike for 3 extra damage.", tacticNote: "Inflict Burn (3 dmg/turn)." },
     { name: "Kettleskate", evolved: "Geyserfoil", key: "kettleskate", signature: "power", move: "Pumice Wake", tactic: "Condensate Coil", rank: 3, affinity: "Water",
         technique: "Strike for 3 extra damage.", tacticNote: "Inflict Soak (-2 attack)." },
+    { name: "Graftcairn", key: "graftcairn", signature: "restore", move: "Sapstone Stitch", tactic: "Cambium Cinch", rank: 5, affinity: "Meadow",
+        technique: "Strike and restore 3 stamina.", tacticNote: "Inflict Soak (-2 attack)." },
+    { name: "Rimefulcrum", key: "rimefulcrum", signature: "power", move: "Faultline Temper", tactic: "Bearing Cinders", rank: 6, affinity: "Ember",
+        technique: "Strike for 3 extra damage.", tacticNote: "Inflict Burn (3 dmg/turn)." },
+    { name: "Tidequorum", key: "tidequorum", signature: "guard", move: "Sounding Accord", tactic: "Siphon Quorum", rank: 5, affinity: "Water",
+        technique: "Strike and blunt the rival’s reply.", tacticNote: "Inflict Soak (-2 attack)." },
 ];
 
 /** Only species with a valley spawn can join through a wild encounter. */

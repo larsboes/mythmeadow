@@ -1,7 +1,8 @@
+import { legendaryVenues } from "./legendary";
 import { Zone, type Tile } from "./map";
 
-/** Arena mode 0 is a wild encounter, 1 is generic sparring, and 2–4 are venue rules. */
-export type DistrictArena = {
+/** Arena modes 0 and 1 are wild encounters and sparring; authored venues have stable IDs. */
+type OrdinaryArena = {
     mode: number;
     zone: number;
     tile: Tile;
@@ -12,6 +13,8 @@ export type DistrictArena = {
     pavilion?: true;
 };
 
+export type DistrictArena = OrdinaryArena | ((typeof legendaryVenues)[number] & { pavilion?: never });
+
 const venues: readonly DistrictArena[] = [
     { mode: 2, zone: Zone.Willowbank, tile: [13, 7], name: "Reed Ring", opponent: 3, rule: "breather",
         description: "Let the creek set the pace. Bracing restores up to 3 stamina before the rival replies." },
@@ -19,6 +22,7 @@ const venues: readonly DistrictArena[] = [
         description: "Watch the signal. This rival lunges every other turn instead of every third." },
     { mode: 4, zone: Zone.Mistwood, tile: [9, 5], name: "Moss Court", opponent: 4, rule: "bramble", pavilion: true,
         description: "Bramble cover rewards clever moves. Tactics gain 2 power before affinity is applied." },
+    ...legendaryVenues,
 ];
 
 /** The authored venue in a district, for maps and rendering. */

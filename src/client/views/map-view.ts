@@ -116,7 +116,7 @@ export function renderValleyMap(
         const ring = venue ? btn(`Walk to ${venue.name}`, () => {
             actions.onWalkTo({ zone, x: venue.tile[0], z: venue.tile[1] });
             actions.onClose();
-        }, { disabled: busy }) : undefined;
+        }, { disabled: busy || (venue.rule === "legendary" && !access[venue.gate]) }) : undefined;
         const jetty = zone === Zone.Coast ? btn("Walk to jetty", () => {
             const [x, z] = SALTMARROW_JETTY;
             actions.onWalkTo({ zone, x, z });
@@ -181,6 +181,11 @@ export function renderValleyMap(
     board.append(...nodes);
 
     for (const { zone, tile: [x, z], name } of regionLandmarks) pinAt("map-landmark-pin", zone, x!, z!, name);
+    for (const [zone] of districts.entries()) {
+        const venue = districtArena(zone);
+        if (venue) pinAt(`map-landmark-pin map-arena-pin${venue.rule === "legendary" ? " is-legendary" : ""}`,
+            zone, ...venue.tile, venue.name);
+    }
     districtGateTiles.forEach((gates, zone) => {
         for (const { key, tile } of gates) {
             if (key === "wake" && zone === Zone.Shellbank) continue; // Mark boarding once, on the mainland.

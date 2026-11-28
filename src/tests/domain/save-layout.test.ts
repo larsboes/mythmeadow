@@ -16,8 +16,9 @@ test("personal fields keep their saved positions", () => {
         "mossXp", "glowXp", "cinderXp", "dewXp", "foxXp", "owlXp", "caughtTotal",
         "notes", "wood", "seedBag", "charmBag", "dishBag",
         "rosterActive", ...creatureSlots, "eggTag", "eggFirst", "eggSecond", "eggTicksLeft",
+        "legendaryTag", "legendaryDefeated", "legendaryCaught",
     ]);
-    expect(personalFields).toHaveLength(legacyPersonal.length + 1 + ROSTER_CAP + 4);
+    expect(personalFields).toHaveLength(legacyPersonal.length + 1 + ROSTER_CAP + 4 + 3);
     expect(personalBaseLength).toBe(21);
 });
 
@@ -82,7 +83,7 @@ test("an egg appends to the compact roster and a pre-breeding roster profile sti
     const full = { activeSlot: 0, entries: Array.from({ length: ROSTER_CAP }, () => restored.roster.entries[0]!) };
     const waiting = { ...egg, ticksLeft: 0 };
     const fullWithEgg = personalFixture({ roster: full, egg: waiting });
-    expect(fullWithEgg).toHaveLength(personalFields.length);
+    expect(fullWithEgg).toHaveLength(personalFields.indexOf("legendaryTag"));
     expect(isPersonalProgress(fullWithEgg)).toBe(true);
     expect(decodePersonal(fullWithEgg)).toMatchObject({ roster: full, egg: waiting });
 });

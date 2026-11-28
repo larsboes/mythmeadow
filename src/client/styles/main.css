@@ -224,6 +224,8 @@ button:disabled { cursor: default; opacity: .55; }
 .training-profile { display: grid; gap: 3px; justify-items: center; background: #ece7cc;
     border-radius: 10px; padding: .45rem .7rem .55rem; border: 1px solid #cfc6a6; }
 .training-profile canvas { width: 64px; background: transparent; }
+.legendary-profile canvas { width: 108px; max-width: 100%; }
+.legendary-phase { font-weight: 700; color: #674527; }
 .training-profile progress { max-width: 105px; accent-color: #4f9462; }
 .training-profile progress.hp-mid { accent-color: #d6963a; }
 .training-profile progress.hp-low { accent-color: #c24b45; }

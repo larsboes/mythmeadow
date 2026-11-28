@@ -1,4 +1,5 @@
 import { levelFor, type Creature } from "./creature-roster";
+import { isLegendarySpecies } from "./legendary";
 import { SPAWN_TILES } from "./regions/home-farm";
 import { species, type Affinity } from "./species";
 import { TICKS_PER_SECOND } from "./valley-events";
@@ -36,12 +37,16 @@ export function nearBreedingSpot(zone: number, x: number, z: number) {
     return zone === Zone.Farm && Math.abs(x - cottageX) + Math.abs(z - cottageZ) <= 1;
 }
 
+/** Saved eggs and live breeding use the same species restrictions. */
+export const canBreedSpecies = (id: number) => species[id] !== undefined && !isLegendarySpecies(id);
+
 export function canBreedCreature(creature: Creature | undefined) {
-    return creature !== undefined && levelFor(creature.xp) >= BREEDING_LEVEL;
+    return creature !== undefined && canBreedSpecies(creature.species) && levelFor(creature.xp) >= BREEDING_LEVEL;
 }
 
-/** Resolve two known species IDs to the offspring species ID. */
-export function breedResult(a: number, b: number): number {
+/** Resolve eligible parents to the offspring species ID. */
+export function breedResult(a: number, b: number): number | undefined {
+    if (!canBreedSpecies(a) || !canBreedSpecies(b)) return;
     const left = species[a]!.affinity, right = species[b]!.affinity;
     const pair = HYBRIDS.find(([x, y]) => (left === x && right === y) || (left === y && right === x));
     return pair ? species.findIndex(({ key }) => key === pair[2]) : a;
@@ -56,5 +61,6 @@ export function incubate(parents: Parents, tick: number, ticksLeft = EGG_TICKS):
 /** Return a newborn at or after the deadline. Roster capacity is checked by the caller. */
 export function hatch(egg: Egg, tick: number, roll: number): Creature | undefined {
     if (tick < egg.hatchTick) return;
-    return { species: breedResult(...egg.parents), xp: 0, shiny: rollShiny("hatch", roll) };
+    const species = breedResult(...egg.parents);
+    if (species !== undefined) return { species, xp: 0, shiny: rollShiny("hatch", roll) };
 }

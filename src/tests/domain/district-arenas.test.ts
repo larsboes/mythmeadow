@@ -30,8 +30,8 @@ test("venue rules change bracing, the lunge schedule and tactics without replaci
     const brace = applyTraining({ ...bank, stamina: tired }, A.Brace, -1)!;
     expect(brace.stamina).toBe(applyTraining({ ...spar, stamina: tired }, A.Brace, -1)!.stamina + 3);
     expect(applyTraining(bank, A.Catch, -1)).toBeUndefined();
-    expect(rivalWillCharge({ turn: 1, arenaMode: districtArena(Zone.LanternReach)!.mode })).toBe(true);
-    expect(rivalWillCharge({ turn: 1, arenaMode: 1 })).toBe(false);
+    expect(rivalWillCharge({ ...trainingDefaults, turn: 1, arenaMode: districtArena(Zone.LanternReach)!.mode })).toBe(true);
+    expect(rivalWillCharge({ ...trainingDefaults, turn: 1, arenaMode: 1 })).toBe(false);
     const wood = districtArena(Zone.Mistwood)!;
     const ordinary = applyTraining(team, A.Arena, -1, wood.opponent)!;
     const briar = applyTraining(team, A.DistrictArena, -1, wood.mode)!;

@@ -7,6 +7,7 @@ import { Zone } from "../domain/map";
 import { applyTraining, Result, TrainingAction, wildNear, xpFor, type Training } from "../domain/progression";
 import { addPacked, CATCH_CHARMS, getPacked } from "../domain/valley-items";
 import { Market, valleyAtmosphere, worldEventBonus } from "../domain/valley-events";
+import { valleyAccess } from "../domain/valley-map";
 import { applyBondMoment } from "./bond-handlers";
 import { applyBreed } from "./breeding";
 import { nextCreatureRoll } from "./creature-random";
@@ -52,9 +53,13 @@ export function applyFarmIntent(world: World, seat: number, tick: number, operat
             const atmo = valleyAtmosphere(world.get(plot, Trail)!.clock);
             const nearbyWild = wildNear(zone, x, z, atmo.weather, atmo.time);
             let target = dx;
-            if (action === TrainingAction.DistrictArena) {
+            if (action === TrainingAction.DistrictArena || action === TrainingAction.ClaimLegendary) {
                 const venue = nearbyArena({ zone, x, z });
                 if (!inventory.selected || !venue || (venue.pavilion && !world.get(plot, TownState)!.pavilion)) continue;
+                if (venue.rule === "legendary") {
+                    const { market, ferry } = world.get(plot, Trail)!;
+                    if (!valleyAccess(world.get(plot, Story)!, market, ferry, training.roster)[venue.gate]) continue;
+                }
                 target = venue.mode;
             }
             if (action === TrainingAction.CatchCharm) {
@@ -88,7 +93,7 @@ export function applyFarmIntent(world: World, seat: number, tick: number, operat
  * points and the Tactician world-event XP. Returns true when this step won the bout.
  */
 function commitTraining(world: World, seat: number, before: Training, next: Training) {
-    // Both invitations and successful charm throws append exactly one wild acquisition.
+    // Every accepted acquisition appends one entry and draws once from the normal catch stream.
     if (next.caughtTotal > before.caughtTotal && rollShiny("catch", nextCreatureRoll(world))) {
         const entries = next.roster.entries.slice();
         entries[entries.length - 1] = { ...entries.at(-1)!, shiny: true };
