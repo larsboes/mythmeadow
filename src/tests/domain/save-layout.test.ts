@@ -1,8 +1,11 @@
 import { expect, test } from "bun:test";
+import { activeCreature, creatureSlots, emptyRoster, packCreature, ROSTER_CAP } from "../../domain/creature-roster";
 import { dishCount } from "../../domain/dishes";
 import { decodeHomestead, homesteadFields, homesteadIntent, saveHomestead } from "../../domain/homestead-save";
-import { decodePersonal, encodePersonal, isPersonalProgress, personalBaseLength, personalFields, restoreDishBag } from "../../domain/personal-save";
+import { decodePersonal, isPersonalProgress, personalBaseLength, personalFields, restoreDishBag } from "../../domain/personal-save";
+import { species } from "../../domain/species";
 import { addPacked, POUCH_CAP } from "../../domain/valley-items";
+import { legacyPersonal, personalFixture } from "../fixtures/personal";
 
 test("personal fields keep their saved positions", () => {
     // Saves store these by index. A change here breaks every stored profile.
@@ -11,22 +14,47 @@ test("personal fields keep their saved positions", () => {
         "iona", "ellis", "vera", "coop", "partnerBond", "owned", "partner",
         "mossXp", "glowXp", "cinderXp", "dewXp", "foxXp", "owlXp", "caughtTotal",
         "notes", "wood", "seedBag", "charmBag", "dishBag",
+        "rosterActive", ...creatureSlots,
     ]);
+    expect(personalFields).toHaveLength(legacyPersonal.length + 1 + ROSTER_CAP);
     expect(personalBaseLength).toBe(21);
 });
 
-test("a profile round-trips by name, and old profiles decode without extras", () => {
-    const progress = Object.fromEntries(personalFields.map((field, index) => [field, index % 3])) as
-        Record<(typeof personalFields)[number], number>;
-    const values = encodePersonal(progress);
-    expect(isPersonalProgress(values)).toBe(true);
-    expect(decodePersonal(values)).toEqual({ ...progress, dishes: 0 });
-    const legacy = decodePersonal(values.slice(0, personalBaseLength));
+test("the pre-roster profile migrates the owned species, their XP, and the active partner", () => {
+    const mosskip = species.findIndex(({ key }) => key === "mosskip");
+    const bramblefox = species.findIndex(({ key }) => key === "bramblefox");
+    expect(isPersonalProgress(legacyPersonal)).toBe(true);
+    const progress = decodePersonal(legacyPersonal);
+    expect(progress.roster.entries).toEqual([
+        { species: mosskip, xp: 24, shiny: false },
+        { species: bramblefox, xp: 10, shiny: false },
+    ]);
+    expect(activeCreature(progress.roster)).toEqual({ species: bramblefox, xp: 10, shiny: false });
+    const current = personalFixture(progress);
+    expect(current.slice(0, legacyPersonal.length)).toEqual([...legacyPersonal]);
+    expect(isPersonalProgress(current)).toBe(true);
+    expect(decodePersonal(current)).toEqual(progress);
+    const legacy = decodePersonal(current.slice(0, personalBaseLength));
     expect(legacy.caughtTotal).toBe(progress.caughtTotal);
     expect(legacy.notes).toBeUndefined();
-    const withoutDishBag = values.slice(0, -1);
+    const withoutDishBag = current.slice(0, legacyPersonal.length - 1);
     expect(isPersonalProgress(withoutDishBag)).toBe(true);
     expect(decodePersonal(withoutDishBag).dishBag).toBeUndefined();
+});
+
+test("a compact roster round-trips duplicates and overrides the legacy projection", () => {
+    const { roster } = decodePersonal(legacyPersonal);
+    const active = { ...roster.entries[0]!, shiny: true, xp: 10 };
+    const current = personalFixture({ roster: { entries: [...roster.entries, active], activeSlot: 2 } });
+    expect(isPersonalProgress(current)).toBe(true);
+    expect(current).toHaveLength(legacyPersonal.length + 1 + 3);
+    expect(decodePersonal(current).roster).toEqual({ entries: [...roster.entries, active], activeSlot: 2 });
+    expect(decodePersonal(current.slice(0, legacyPersonal.length))).toMatchObject({ owned: 17, partner: 0, mossXp: 10 });
+    expect(decodePersonal([...legacyPersonal, 0]).roster).toEqual(emptyRoster);
+    expect(isPersonalProgress([...legacyPersonal, 1])).toBe(false);
+    expect(isPersonalProgress([...legacyPersonal, 1, packCreature(active)])).toBe(false);
+    expect(isPersonalProgress([...legacyPersonal, 0, species.length])).toBe(false);
+    expect(isPersonalProgress([...legacyPersonal, 0, ...Array<number>(ROSTER_CAP + 1).fill(0)])).toBe(false);
 });
 
 test("legacy tarts migrate to slot zero, and resaving zeroes the retired counter", () => {
@@ -39,10 +67,8 @@ test("legacy tarts migrate to slot zero, and resaving zeroes the retired counter
     expect(dishCount(dishBag, 1)).toBe(0);
     expect(restoreDishBag({ dishes: POUCH_CAP + 1 })).toBe(addPacked(0, 0, POUCH_CAP));
 
-    const current = Object.fromEntries(personalFields.map(field => [field, 0])) as Required<typeof saved>;
     const restocked = addPacked(dishBag, 2, 2);
-    const profile = { ...current, dishes: saved.dishes!, dishBag: restocked };
-    const resaved = encodePersonal(profile);
+    const resaved = personalFixture({ ...saved, dishBag: restocked });
     expect(isPersonalProgress(resaved)).toBe(true);
     expect(resaved[1]).toBe(0);
     expect(restoreDishBag(decodePersonal(resaved))).toBe(restocked);

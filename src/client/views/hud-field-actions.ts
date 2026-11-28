@@ -70,7 +70,7 @@ export function mountFieldActions(elements: FieldActionElements) {
         gardenAction.hidden = onTrail;
         updateGarden(snapshot, client);
 
-        const bellWood = charmWoodCost(1, activePerk(snapshot.training.owned, snapshot.training.partner));
+        const bellWood = charmWoodCost(1, activePerk(snapshot.training.roster));
         const bellCrops = CATCH_CHARMS[1].cost.crops;
         setText(craftCharm, `Wood ${snapshot.wood} · Craft Honey Bell (${bellWood}w+${bellCrops}c)`);
         craftCharm.disabled = snapshot.wood < bellWood || snapshot.crops < bellCrops;

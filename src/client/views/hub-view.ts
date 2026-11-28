@@ -1,7 +1,7 @@
 import { dishCookingEffect, dishCount, dishEffect, dishServingCrowns, DISHES } from "../../domain/dishes";
 import { TOWN_BUILDINGS, VALLEY_NPCS } from "../../domain/map";
 import { activeWorldEvents, dominantPathName, TICKS_PER_SECOND, valleyRank, WORLD_EVENT_THRESHOLD } from "../../domain/valley-events";
-import { Result, xpFields } from "../../domain/progression";
+import { Result } from "../../domain/progression";
 import type { FarmClient, FarmSnapshot } from "../../game/schema";
 import { POUCH_CAP } from "../../domain/valley-items";
 import { eventsFor, willowVisits } from "../../domain/willowbank-visits";
@@ -147,8 +147,8 @@ export function mountValleyHub(root: HTMLElement, wallet: CrownWallet) {
             if (!dialog.open) return;
             const crowns = wallet.getCrowns();
             const next = JSON.stringify([snapshot.crops, snapshot.dishBag, snapshot.wood, snapshot.seedBag,
-                snapshot.charmBag, snapshot.pickups, snapshot.training.owned, snapshot.training.partner, snapshot.training.result,
-                xpFields.map((field) => snapshot.training[field]), snapshot.stats, snapshot.bonds, snapshot.town, crowns,
+                snapshot.charmBag, snapshot.pickups, snapshot.training.roster, snapshot.training.result,
+                snapshot.stats, snapshot.bonds, snapshot.town, crowns,
                 snapshot.atmosphere.phase]);
             if (next === key) return;
             key = next;

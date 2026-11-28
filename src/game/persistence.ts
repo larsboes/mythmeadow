@@ -6,6 +6,7 @@ import { SPAWN_TILES, Zone } from "../domain/map";
 import { offshoreCheckpoint } from "../domain/offshore";
 import { Result } from "../domain/progression";
 import { routeTo, valleyAccess, type ValleyPosition } from "../domain/valley-map";
+import { readRoster } from "./creature-state";
 import { readHomestead, restoreHomestead } from "./homestead";
 import { Avatar, CreatureTraining, Inventory, Plot, Restore, Story, Trail } from "./schema";
 
@@ -35,7 +36,7 @@ function restoreCheckpoint(world: World, plot: number, seat: number, save: unkno
     const target = offshoreCheckpoint({ zone, x, z });
     const { market, ferry } = world.get(plot, Trail)!;
     // Validate against the restored world, not client data or the new room's default gates.
-    if (!routeTo(home, target, valleyAccess(world.get(plot, Story)!, market, ferry, world.get(seat, CreatureTraining)?.owned))) return;
+    if (!routeTo(home, target, valleyAccess(world.get(plot, Story)!, market, ferry, readRoster(world, seat)))) return;
     const avatar = world.storage(Avatar);
     avatar.zone.set(seat, target.zone);
     avatar.x.set(seat, target.x);

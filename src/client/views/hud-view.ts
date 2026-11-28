@@ -183,7 +183,7 @@ export function mountHudView(options: {
             if (mapDialog.open) {
                 const key = JSON.stringify([snapshot.zone, snapshot.discovered, snapshot.market,
                     snapshot.players.map(({ slot, zone, appearance }) => [slot, zone, appearance]),
-                    snapshot.waypoints, snapshot.training.result, snapshot.training.owned, snapshot.story.stage,
+                    snapshot.waypoints, snapshot.training.result, snapshot.training.roster.entries.map(({ species }) => species), snapshot.story.stage,
                     snapshot.story.form, snapshot.ferry]);
                 if (key !== mapKey) {
                     mapKey = key;
@@ -229,7 +229,7 @@ export function mountHudView(options: {
 
             fishAction.hidden = !snapshot.nearWater;
             sellCrop.disabled = snapshot.crops <= 0;
-            feedCompanion.hidden = !snapshot.training.owned || snapshot.crops <= 0;
+            feedCompanion.hidden = !snapshot.training.roster.entries.length || snapshot.crops <= 0;
             const shopPending = nearbyShop >= 0 && nearbyShop < styleShops.length && !(snapshot.requests & (1 << nearbyShop));
             shopRequest.hidden = !shopPending;
             if (shopPending) {

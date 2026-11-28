@@ -1,13 +1,16 @@
+import { activeCreature, levelFor, nextLevelXp, ROSTER_CAP } from "../../domain/creature-roster";
 import { boostedCatchOdds, type ActiveDishBoost } from "../../domain/dishes";
 import { venueForMode, type DistrictArena } from "../../domain/district-arenas";
 import {
-    catchOdds, companionName, levelFor, nextLevelXp, partnerCapacity, Result, rivalCapacity,
-    rivalWillCharge, species, TrainingAction, typeMultiplier, xpFor, type Training,
+    canBefriend, catchOdds, companionName, partnerCapacity, Result, rivalCapacity,
+    rivalWillCharge, species, TrainingAction, typeMultiplier, type Training,
 } from "../../domain/progression";
 import { CATCH_CHARMS, getPacked } from "../../domain/valley-items";
 import { creatureSprites, wildSprite } from "../render/creature-view";
 import { badge, btn, el } from "../ui/dom";
+import { listRow } from "../ui/list-row";
 import { spriteThumbnail } from "../ui/portrait";
+import { companionLabel } from "./companion-label";
 
 export function mountTraining(panel: HTMLElement) {
     const sprites = creatureSprites();
@@ -35,7 +38,7 @@ export function mountTraining(panel: HTMLElement) {
         state?: Training, rival = -1, send?: (action: number, target?: number) => void,
         crops = 0, onSnack?: () => void, venue?: DistrictArena, pavilion = false, charmBag = 0, boost?: ActiveDishBoost,
     ) => {
-        panel.hidden = !state || (!state.owned && rival < 0 && !venue);
+        panel.hidden = !state || (!state.roster.entries.length && rival < 0 && !venue);
         if (panel.hidden || !state || !send) {
             previous = "";
             return;
@@ -51,30 +54,32 @@ export function mountTraining(panel: HTMLElement) {
             actions.append(btn(label, () => send(action), { disabled, title: hint }));
         };
 
-        const partner = species[state.partner]!;
-        const xp = xpFor(state);
+        const { entries, activeSlot } = state.roster;
+        const active = activeCreature(state.roster);
+        const partnerId = active?.species ?? 0;
+        const xp = active?.xp ?? 0;
+        const partner = species[partnerId]!;
         const level = levelFor(xp);
-        const displayName = companionName(state.partner, level);
-        if (state.owned) {
+        const displayName = companionName(partnerId, level);
+        const full = entries.length >= ROSTER_CAP;
+        if (active) {
             const target = nextLevelXp(xp);
-            const owned = el("div", {
-                className: "training-party",
-                text: `${displayName} · Lv. ${level} (${partner.affinity}) · ${target === undefined ? "Max level" : `${xp} / ${target} XP`} · Caught: ${state.caughtTotal}`,
-            });
-            for (const [index, creature] of species.entries()) {
-                if (!(state.owned & (1 << index)) || index === state.partner) continue;
-                const cLevel = levelFor(xpFor(state, index));
-                const cName = companionName(index, cLevel);
-                const adv = state.result === Result.Active && typeMultiplier(creature.affinity, species[state.opponent]!.affinity) > 1;
-                owned.append(btn(
-                    adv ? `Counter: ${cName} (1.5× +Focus)` : `Switch to ${cName}`,
-                    () => send(TrainingAction.Switch, index),
-                ));
-            }
-            roster.append(owned);
+            roster.append(el("strong", { text: `Roster ${entries.length}/${ROSTER_CAP} · Caught: ${state.caughtTotal}` }),
+                el("div", { className: "training-party" }, ...entries.map((creature, slot) => {
+                    const affinity = species[creature.species]!.affinity;
+                    const label = `${companionLabel(creature, slot)} · ${affinity}`;
+                    if (slot === activeSlot) {
+                        return listRow(`${label} · Active · ${target === undefined ? "Max level" : `Next level at ${target} XP`}`, [], "warm");
+                    }
+                    const counter = state.result === Result.Active && typeMultiplier(affinity, species[state.opponent]!.affinity) > 1;
+                    return listRow(label, [btn(
+                        counter ? `Counter with #${slot + 1} (1.5× +Focus)` : `Switch to #${slot + 1}`,
+                        () => send(TrainingAction.Switch, slot),
+                    )]);
+                })));
         }
 
-        if (state.result === Result.Active) {
+        if (active && state.result === Result.Active) {
             const wild = species[state.opponent]!;
             const activeVenue = venueForMode(state.arenaMode);
             const mult = typeMultiplier(partner.affinity, wild.affinity);
@@ -84,7 +89,7 @@ export function mountTraining(panel: HTMLElement) {
             );
             const statusText = state.rivalStatus === 1 ? " · Burned" : state.rivalStatus === 2 ? " · Soaked" : state.rivalStatus === 3 ? " · Dazed" : "";
             const arena = el("div", { className: "training-arena" },
-                profile(state.partner, `${displayName} · Lv. ${level}`, partner.affinity, state.stamina, partnerCapacity(level)),
+                profile(partnerId, `${displayName} · Lv. ${level}`, partner.affinity, state.stamina, partnerCapacity(level)),
                 vs,
                 profile(state.opponent, `${state.arenaMode ? "Arena " : "Wild "}${wild.name}${statusText}`, wild.affinity, state.rivalStamina, rivalCapacity(wild.rank, state.arenaMode ? level : 0)),
             );
@@ -99,7 +104,8 @@ export function mountTraining(panel: HTMLElement) {
             add(partner.tactic, TrainingAction.Tactic, false, partner.tacticNote);
             add(partner.move, TrainingAction.Signature, level < 2 || Boolean(state.signatureUsed),
                 level < 2 ? "Unlocked at level 2." : partner.technique);
-            if (!state.arenaMode) {
+            if (!state.arenaMode && full) notice.textContent += " Your roster is full; you can still practice.";
+            if (!state.arenaMode && !full) {
                 const baseOdds = catchOdds(state);
                 add(`Throw Charm (${boostedCatchOdds(baseOdds, boost)}%)`, TrainingAction.Catch, false,
                     "Weakening HP, status effects, and counter-swaps raise catch odds.");
@@ -122,31 +128,29 @@ export function mountTraining(panel: HTMLElement) {
             const wild = species[state.opponent]!;
             notice.textContent = state.result === Result.Won ?
                 `${displayName} won${state.rewardXp ? ` and earned ${state.rewardXp} XP` : ""}.` +
-                    (state.owned & (1 << state.opponent) ? "" : ` ${wild.name} will now join you if invited.`) :
+                    (canBefriend(state, state.opponent) ? ` ${wild.name} will now join you if invited.` : "") :
                 `${displayName} gained +${state.rewardXp} insight XP. No Crowns lost—ready to rematch anytime!`;
             add("Continue", TrainingAction.Leave);
         } else if (rival >= 0) {
             const wild = species[rival]!;
             roster.append(profile(rival, `Wild ${wild.name} · Lv. ${wild.rank}`, wild.affinity));
             notice.textContent = `${wild.affinity} creature`;
-            const bit = 1 << rival;
-            if (state.owned) {
+            if (active) {
                 add("Practice match", TrainingAction.Challenge);
                 actions.append(btn("Arena Trial (Scaled)", () => send(TrainingAction.Arena, rival)));
             }
-            if (!(state.owned & bit) && (!state.owned || state.earned & bit))
-                add(`Befriend ${wild.name}`, TrainingAction.Befriend);
-        } else if (state.owned) {
+            if (canBefriend(state, rival)) add(`Befriend ${wild.name}`, TrainingAction.Befriend);
+        } else if (active) {
             notice.textContent = "Companion ready. Challenge a scaled Valley Arena anytime:";
-            actions.append(btn("Arena Trial (Scaled)", () => send(TrainingAction.Arena, (state.partner + 2) % species.length)));
+            actions.append(btn("Arena Trial (Scaled)", () => send(TrainingAction.Arena, (partnerId + 2) % species.length)));
         }
 
         if (venue && state.result === Result.Idle) {
             roster.append(el("p", { text: `${venue.name} — ${venue.description}` }));
             const locked = Boolean(venue.pavilion && !pavilion);
-            if (!state.owned) notice.textContent = "Befriend a companion before entering the ring.";
+            if (!active) notice.textContent = "Befriend a companion before entering the ring.";
             else if (locked) notice.textContent = "Build the Battle Pavilion in Town & Bonds to enter this trial.";
-            add(`Enter ${venue.name}`, TrainingAction.DistrictArena, !state.owned || locked);
+            add(`Enter ${venue.name}`, TrainingAction.DistrictArena, !active || locked);
         }
         panel.replaceChildren(roster, notice, actions);
     };

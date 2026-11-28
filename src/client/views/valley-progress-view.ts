@@ -23,16 +23,16 @@ export function mountValleyProgress(root: HTMLElement) {
         }
         const landmarks = countBits(snapshot.discovered);
         const forage = countBits(snapshot.collectedForage);
-        const companions = countBits(snapshot.training.owned);
-        setText(stats, `Landmarks ${landmarks}/${regionLandmarks.length} · Forage ${forage}/${FORAGE_SPOTS.length} · Companions ${companions}/${species.length}`);
+        const companions = new Set(snapshot.training.roster.entries.map(({ species }) => species)).size;
+        setText(stats, `Landmarks ${landmarks}/${regionLandmarks.length} · Forage ${forage}/${FORAGE_SPOTS.length} · Species ${companions}/${species.length}`);
         const chapterDone = snapshot.story.stage === Stage.Complete;
         keepsake.hidden = !chapterDone;
-        const nextKey = chapterDone ? `${snapshot.story.form}:${landmarks}:${forage}` : "";
+        const nextKey = chapterDone ? `${snapshot.story.form}:${landmarks}:${forage}:${companions}` : "";
         if (chapterDone && keepsakeKey !== nextKey) {
             const branch = snapshot.story.form === 1 ? "Reedwake" : "Rainmantle";
             keepsake.replaceChildren(
                 el("strong", { text: `The Waking Valley Complete · ${branch} Path` }),
-                el("span", { text: `Discovered ${landmarks}/${regionLandmarks.length} landmarks, ${forage}/${FORAGE_SPOTS.length} valley forageables, and ${companions}/${species.length} companions. Keep farming, fishing, and styling — or open a new room to explore the other branch.` }),
+                el("span", { text: `Discovered ${landmarks}/${regionLandmarks.length} landmarks, ${forage}/${FORAGE_SPOTS.length} valley forageables, and ${companions}/${species.length} companion species. Keep farming, fishing, and styling — or open a new room to explore the other branch.` }),
             );
         }
         keepsakeKey = nextKey;

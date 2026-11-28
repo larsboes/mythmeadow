@@ -1,7 +1,8 @@
 import type { World } from "@dylanebert/shallot/ecs";
-import type { Training } from "../domain/progression";
+import type { CreatureRoster } from "../domain/creature-roster";
 import type { PathKey } from "../domain/valley-events";
-import { Avatar, CreatureTraining, Inventory, PlayerStats, Story } from "./schema";
+import { readRoster } from "./creature-state";
+import { Avatar, Inventory, PlayerStats, Story } from "./schema";
 
 /** Everything a valley action handler reads, gathered once per operation. */
 export type ValleyContext = {
@@ -18,7 +19,7 @@ export type ValleyContext = {
     readonly z: number;
     readonly zone: number;
     readonly inventory: Readonly<ReturnType<typeof readInventory>>;
-    readonly training: Readonly<Training>;
+    readonly roster: CreatureRoster;
     readonly story: Readonly<ReturnType<typeof readStory>>;
 };
 
@@ -35,7 +36,7 @@ export function valleyContext(world: World, seat: number, plot: number, tick: nu
     return {
         world, seat, plot, tick, action, dx, dz, values, x, z, zone,
         inventory: readInventory(world, seat),
-        training: world.get(seat, CreatureTraining)!,
+        roster: readRoster(world, seat),
         story: readStory(world, plot),
     };
 }

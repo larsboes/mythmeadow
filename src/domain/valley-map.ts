@@ -1,9 +1,10 @@
+import { emptyRoster, hasSpecies, type CreatureRoster } from "./creature-roster";
 import { Ferry, ferryCrossings } from "./ferry-quest";
 import { dewfinIndex } from "./offshore";
 import type { GateKey } from "./terrain/ground";
 import { canClimb } from "./terrain/grid";
 import { regionLandmarks, regions, styleShops, TRAIL_CROSSING, Zone, type Tile } from "./map";
-import { species } from "./progression";
+import { species } from "./species";
 import { Market } from "./valley-events";
 import { CROSSING, Form, IONA, OFFERING_STONE, SLUICE, Stage, type StoryState } from "./story";
 import { marketSquare, nightKeepers } from "./willowbank";
@@ -19,16 +20,16 @@ const cindernewt = species.findIndex(({ key }) => key === "cindernewt");
 const glowmoth = species.findIndex(({ key }) => key === "glowmoth");
 
 /** What a player may cross: story routes from the shared world, biome gates from their own creatures. */
-export function valleyAccess(story: StoryState, market = 0, ferry = 0, owned = 0): ValleyAccess {
+export function valleyAccess(story: StoryState, market = 0, ferry = 0, roster: CreatureRoster = emptyRoster): ValleyAccess {
     return {
         reed: story.stage === Stage.Complete && story.form === Form.Reedwake,
         ridge: market === Market.Open,
         ferryCreek: ferry === Ferry.Creek,
         ferryRidge: ferry === Ferry.Ridge,
-        briar: Boolean(owned & (1 << bramblefox)),
-        ember: Boolean(owned & (1 << cindernewt)),
-        light: Boolean(owned & (1 << glowmoth)),
-        wake: Boolean(owned & (1 << dewfinIndex)),
+        briar: hasSpecies(roster, bramblefox),
+        ember: hasSpecies(roster, cindernewt),
+        light: hasSpecies(roster, glowmoth),
+        wake: hasSpecies(roster, dewfinIndex),
     };
 }
 

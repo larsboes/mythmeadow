@@ -4,7 +4,7 @@ import { regions, Zone } from "../../domain/map";
 import { applyTraining, Result, rivalWillCharge, species, TrainingAction as A, trainingDefaults } from "../../domain/progression";
 import { districts, routeTo } from "../../domain/valley-map";
 
-const team = { ...trainingDefaults, owned: 1, mossXp: 10 };
+const team = { ...trainingDefaults, roster: { activeSlot: 0, entries: [{ species: 0, xp: 10, shiny: false }] } };
 const access = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false, ember: false, light: false, wake: false };
 
 test("each venue is walkable and has a single shared location for map, art and entry", () => {

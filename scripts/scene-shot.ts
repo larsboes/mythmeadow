@@ -11,6 +11,7 @@
  *   --map             Also capture the valley map dialog.
  *   --map-district    Select this district in the map capture without walking there.
  *   --dewfin          Seed a water companion to capture Shellbank.
+ *   --roster          Seed two Mosskip and capture the Companions panel.
  *   --dish-boost      Cook and serve a tart at the first requested district (or Home Farm if none).
  *   --perf            Print terrain and frame timings from the ?perf=1 marks.
  *   --worker-terrain  Opt in to worker terrain and wait for the arrival bake (except with --perf).
@@ -23,7 +24,8 @@ import { reachDistrict, selectDistrict } from "../e2e/map-route";
 import { DISHES } from "../src/domain/dishes";
 import { Zone } from "../src/domain/map";
 import { dewfinIndex } from "../src/domain/offshore";
-import { personalBaseLength } from "../src/domain/personal-save";
+import { species } from "../src/domain/species";
+import { personalFixture } from "../src/tests/fixtures/personal";
 import { districts } from "../src/domain/valley-map";
 import { terrainWorkerReadyMark } from "../src/client/scene-performance";
 
@@ -45,6 +47,7 @@ const captureMap = flag("map");
 const mapDistrict = option("map-district");
 const perf = flag("perf");
 const dewfin = flag("dewfin");
+const captureRoster = flag("roster");
 const dishBoost = flag("dish-boost");
 const workerTerrain = flag("worker-terrain");
 const requireWorkerTerrain = workerTerrain && !perf;
@@ -105,13 +108,15 @@ let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 try {
     browser = await chromium.launch();
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    if (dewfin || dishBoost) {
-        const personal = Array<number>(personalBaseLength).fill(0);
-        if (dewfin) {
-            personal[12] = 1 << dewfinIndex;
-            personal[13] = dewfinIndex;
-        }
-        if (dishBoost) personal[0] = DISHES[0].crops;
+    if (dewfin || dishBoost || captureRoster) {
+        const mosskip = species.findIndex(({ key }) => key === "mosskip");
+        const entries = [
+            ...(captureRoster ? [{ species: mosskip, xp: 24, shiny: true }, { species: mosskip, xp: 0, shiny: false }] : []),
+            ...(dewfin ? [{ species: dewfinIndex, xp: 0, shiny: false }] : []),
+        ];
+        const personal = personalFixture({
+            crops: dishBoost ? DISHES[0].crops : 0, caughtTotal: entries.length, roster: { entries, activeSlot: 0 },
+        });
         await page.addInitScript((personal) => localStorage.setItem("fablefurrow:profile", JSON.stringify({ personal })), personal);
     }
     page.on("pageerror", (error) => console.error("page error:", error.message));
@@ -128,6 +133,17 @@ try {
         const { name, arrival: [x, z] } = districts[zone]!;
         console.log(`Confirmed arrival: ${name} (${x}, ${z})`);
         await capture(page, name, zone, dishBoost && index === 0);
+    }
+    if (captureRoster) {
+        const panel = page.locator("#companion-panel");
+        await panel.locator("summary").click();
+        const mosskipRows = panel.locator(".training-party .list-row").filter({ hasText: "Mosskip" });
+        await mosskipRows.nth(1).waitFor();
+        const count = await mosskipRows.count();
+        if (count !== 2) throw new Error(`Expected two Mosskip roster entries; found ${count}`);
+        console.log(`Confirmed Mosskip roster entries: ${count}`, await mosskipRows.allTextContents());
+        await page.screenshot({ path: file("roster") });
+        console.log(file("roster"));
     }
     if (captureMap || mapDistrict) {
         await page.getByRole("button", { name: "Valley map", exact: true }).click();

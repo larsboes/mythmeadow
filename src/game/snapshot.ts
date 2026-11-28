@@ -5,10 +5,11 @@ import { forageNear, gardenPlotNear, isNearCrop, isNearWater, natureNear, treeNe
 import { pickupNear } from "../domain/pickups";
 import { TICKS_PER_SECOND, valleyAtmosphere } from "../domain/valley-events";
 import {
-    Avatar, Bonds, CreatureTraining, DecorState, DishBoost, ForageState, GardenPlots,
+    Avatar, Bonds, DecorState, DishBoost, ForageState, GardenPlots,
     Grove, Inventory, IonaAside, PlayerStats, Plot, Story, TownState, Trail, Waypoint,
     type FarmSnapshot,
 } from "./schema";
+import { readTraining } from "./creature-state";
 
 const GROVE_KEYS = ["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7"] as const;
 
@@ -72,7 +73,7 @@ export function buildFarmSnapshot(world: World, tick: number): FarmSnapshot | un
         nearNature: natureNear(own.zone, own.x, own.z),
         nearWater: isNearWater(own.zone, own.x, own.z),
         story,
-        training: world.get(seat, CreatureTraining)!,
+        training: readTraining(world, seat),
         ionaAside: aside?.stage === story.stage ? aside.line : undefined,
         players: Array.from(world.query([Avatar]), (eid) => world.get(eid, Avatar)!),
     };

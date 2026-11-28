@@ -1,3 +1,5 @@
+import { activeCreature, type CreatureRoster } from "./creature-roster";
+import { species, type CompanionPerk } from "./species";
 import { Zone } from "./zone";
 
 /**
@@ -60,36 +62,10 @@ export function biomeSeed(zone: number) {
     return BIOME_SEEDS[zone] ?? 2;
 }
 
-export type CompanionPerk = {
-    readonly name: string;
-    readonly note: string;
-    /** Extra seeds from each wild plant. */
-    readonly seeds?: number;
-    /** Extra wood from each tree. */
-    readonly wood?: number;
-    /** Extra catch each time you fish. */
-    readonly fish?: number;
-    /** Extra items from each Dew Orb or satchel. */
-    readonly pickups?: number;
-    /** Wood saved when crafting a charm. */
-    readonly craftDiscount?: number;
-    /** Bonus rank XP from each Dew Orb or satchel. */
-    readonly pickupXp?: number;
-};
-
-/** One perk per species, in `species` order. The partner's perk applies while you explore. */
-export const COMPANION_PERKS: readonly CompanionPerk[] = [
-    { name: "Sprout Sense", note: "+1 seed from wild plants", seeds: 1 },
-    { name: "Lantern Eyes", note: "Charms cost 1 less wood", craftDiscount: 1 },
-    { name: "Ember Axe", note: "+1 wood from trees", wood: 1 },
-    { name: "Creek Luck", note: "Extra catch when fishing", fish: 1 },
-    { name: "Bramble Nose", note: "+1 item from Dew Orbs", pickups: 1 },
-    { name: "Night Scout", note: "+10 rank XP from Dew Orbs", pickupXp: 10 },
-];
-
-/** The partner's perk, if that creature has joined you. */
-export function activePerk(owned: number, partner: number): CompanionPerk | undefined {
-    return owned & (1 << partner) ? COMPANION_PERKS[partner] : undefined;
+/** The field perk belongs to the active individual’s species. */
+export function activePerk(roster: CreatureRoster): CompanionPerk | undefined {
+    const active = activeCreature(roster);
+    return active && species[active.species]?.perk;
 }
 
 export function charmWoodCost(tier: number, perk?: CompanionPerk) {

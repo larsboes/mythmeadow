@@ -73,7 +73,7 @@ export function syncAvatarTracks(state: TrackingState, players: readonly PlayerP
         }
     }
     for (const player of players) {
-        const { slot, appearance, activeCompanion, running, toolUse } = player;
+        const { slot, appearance, activeCompanion, companionShiny, running, toolUse } = player;
         const [x, z] = worldTile(player.zone, player.x, player.z);
         const track = state.avatars.get(slot);
         const preview = slot === state.ownSlot ? state.movePreview : undefined;
@@ -89,12 +89,13 @@ export function syncAvatarTracks(state: TrackingState, players: readonly PlayerP
                 }
                 state.invalidate();
             }
-            if (track.appearance !== appearance || track.activeCompanion !== activeCompanion ||
+            if (track.appearance !== appearance || track.activeCompanion !== activeCompanion || track.companionShiny !== companionShiny ||
                 wardrobeFields.some((field) => previous[field] !== style[field])) {
                 track.appearance = appearance;
                 track.activeCompanion = activeCompanion;
+                track.companionShiny = companionShiny;
                 track.style = style;
-                if (preview) Object.assign(preview, { appearance, activeCompanion, style });
+                if (preview) Object.assign(preview, { appearance, activeCompanion, companionShiny, style });
                 state.invalidate();
             }
             continue;
@@ -117,7 +118,7 @@ export function syncAvatarTracks(state: TrackingState, players: readonly PlayerP
         const toLift = groundHeight(player.zone, player.x, player.z);
         const fromLift = matchesPreview ? preview.fromLift : adjacent ? avatarLift(preview ?? track, now, state.motion.matches) : toLift;
         state.avatars.set(slot, {
-            zone: player.zone, fromX, fromZ, fromLift, x, z, toLift, appearance, style, activeCompanion, direction, running, toolUse, lead: !track?.lead,
+            zone: player.zone, fromX, fromZ, fromLift, x, z, toLift, appearance, style, activeCompanion, companionShiny, direction, running, toolUse, lead: !track?.lead,
             toolStartedAt: track?.toolUse === toolUse ? track.toolStartedAt : -Infinity,
             startedAt: matchesPreview ? preview.startedAt : now,
             durationMs: matchesPreview ? preview.durationMs : undefined,
