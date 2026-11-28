@@ -15,7 +15,7 @@ import type { LocalRoom } from "./local-room";
 import { loadRoomRuntime, mountMovementInput } from "./room";
 import { movementSent, sceneMeasure, traceScene } from "../scene-performance";
 import { confirmedStepAnimationMs, manualStepInterval, previewWindowMs, routeStepIntervalMs } from "../movement-timing";
-import { predictStep, previewContinuousStep, previewResolved, type MovePreview, type PendingMovePreview } from "./movement-preview";
+import { predictStep, previewContinuousStep, previewResolved, type MovePreview, type PendingMovePreview, type PreviewEnd } from "./movement-preview";
 import { createWalkRoute } from "./walk-route";
 
 export type SceneUpdater = (frame: SceneFrame) => void;
@@ -36,7 +36,7 @@ export async function connectFarmSession(options: {
     savedProfile: SavedProfile;
     retroMode: () => boolean;
     setScene: SceneUpdater;
-    setMovePreview: (step?: MovePreview) => void;
+    setMovePreview: (step?: MovePreview, end?: PreviewEnd) => void;
     onEnterRoom: (code: string, shared: boolean) => void;
     onBindClient: (getClient: () => FarmClient | undefined) => void;
     hudContext: () => number;
@@ -174,7 +174,7 @@ export async function connectFarmSession(options: {
             options.movementInput.discardTap();
             if (pendingPreview) {
                 pendingPreview = undefined;
-                options.setMovePreview();
+                options.setMovePreview(undefined, "reset");
             }
         }
         if (snapshot) {
@@ -228,9 +228,10 @@ export async function connectFarmSession(options: {
                 lastSceneRetro = retro;
                 lastSceneMarker = activeMarker;
             }
-            if (pendingPreview && previewResolved(pendingPreview, own, now)) {
+            const previewEnd = pendingPreview && previewResolved(pendingPreview, own, now);
+            if (previewEnd) {
                 pendingPreview = undefined;
-                options.setMovePreview();
+                options.setMovePreview(undefined, previewEnd);
             }
             // The visual origin must reflect the latest confirmation before either input path predicts another step.
             sendRouteStep(snapshot, own, session!, now);

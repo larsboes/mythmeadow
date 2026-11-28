@@ -100,8 +100,9 @@ test.describe("touch play", () => {
         const stopped = await location(page).getAttribute("data-tile");
         await page.waitForTimeout(350);
         await expect(location(page)).toHaveAttribute("data-tile", stopped!);
-        const corrections = await page.evaluate(() => performance.getEntriesByName("fablefurrow:movement-preview-correction").length);
-        expect(corrections).toBe(0);
+        const corrections = await page.evaluate(() => performance.getEntriesByName("fablefurrow:movement-preview-correction")
+            .map((entry) => ({ ...(entry as PerformanceMeasure).detail, ms: Math.round(entry.duration) })));
+        expect(corrections, JSON.stringify(corrections)).toEqual([]);
     });
 });
 
@@ -133,7 +134,9 @@ test("sprint holds and reversals confirm across the coast border, stairs, and br
                 await holdUntil(page, `Arrow${direction}`, { zone, x, z }, 4000);
             }
         } finally { await page.keyboard.up("Shift"); }
-        expect(await page.evaluate((measure) => performance.getEntriesByName(measure).length, correction), shot).toBe(0);
+        const corrections = await page.evaluate((measure) => performance.getEntriesByName(measure)
+            .map((entry) => ({ ...(entry as PerformanceMeasure).detail, ms: Math.round(entry.duration) })), correction);
+        expect(corrections, `${shot}: ${JSON.stringify(corrections)}`).toEqual([]);
         await page.screenshot({ path: info.outputPath(`${shot}.png`) });
     }
 });

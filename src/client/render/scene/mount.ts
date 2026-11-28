@@ -2,7 +2,7 @@ import { Zone } from "../../../domain/map";
 import { nearbyCrossingDistricts, surroundingDistricts, valleyAccess, type ValleyPosition, worldTile } from "../../../domain/valley-map";
 import { creatureSprites } from "../creature-view";
 import { warmAvatarFacings } from "../avatar/avatar-sprites";
-import type { MovePreview } from "../../net/movement-preview";
+import type { MovePreview, PreviewEnd } from "../../net/movement-preview";
 import { movementPainted, sceneMeasure, traceScene } from "../../scene-performance";
 import { hasAmbientAnimation } from "./ambient";
 import { setMovePreview, syncAvatarTracks } from "./avatar-tracking";
@@ -238,7 +238,7 @@ export function mountFarmScene(
     }
 
     return {
-        setScene, setMovePreview: (step?: MovePreview) => setMovePreview(state, step),
+        setScene, setMovePreview: (step?: MovePreview, end?: PreviewEnd) => setMovePreview(state, step, end),
         pushPopup, toggleGpuTerrain: storybook.toggleGpuTerrain, toggleGpuSprites: storybook.toggleGpuSprites,
     };
 }

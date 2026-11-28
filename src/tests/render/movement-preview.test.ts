@@ -27,10 +27,11 @@ test("a preview ends on confirmation, correction, timeout, or connection replace
     const step = predictStep(from, 0, 1, false, access)!;
     let connectionCurrent = true;
     const pending = { ...step, expiresAt: 220, connectionCurrent: () => connectionCurrent };
-    expect(previewResolved(pending, from, 100)).toBe(false);
-    expect(previewResolved(pending, step.to, 100)).toBe(true);
-    expect(previewResolved(pending, { ...from, x: 4 }, 100)).toBe(true);
-    expect(previewResolved(pending, from, 220)).toBe(true);
+    expect(previewResolved(pending, from, 100)).toBeUndefined();
+    expect(previewResolved(pending, step.to, 100)).toBe("confirmed");
+    expect(previewResolved(pending, { ...from, x: 4 }, 100)).toBe("confirmed");
+    expect(previewResolved(pending, from, 220)).toBe("expired");
+    expect(previewResolved(pending, undefined, 100)).toBe("reset");
     connectionCurrent = false;
-    expect(previewResolved(pending, from, 100)).toBe(true);
+    expect(previewResolved(pending, from, 100)).toBe("reset");
 });

@@ -2,7 +2,7 @@ import { readWardrobe, wardrobeFields } from "../../../domain/characters";
 import { worldTile } from "../../../domain/valley-map";
 import type { PlayerPosition } from "../../../game/farm";
 import { keyboardStepAnimationMs } from "../../movement-timing";
-import type { MovePreview } from "../../net/movement-preview";
+import type { MovePreview, PreviewEnd } from "../../net/movement-preview";
 import { movementConfirmed, movementPreviewCancelled, movementPreviewed, sceneMeasure, traceScene } from "../../scene-performance";
 import { stepHeading } from "./heading";
 import { avatarLift, avatarPosition, groundHeight, type SceneState } from "./projection";
@@ -11,21 +11,23 @@ type TrackingState = Pick<SceneState, "avatars" | "ownSlot" | "movePreview" | "i
     motion: Pick<MediaQueryList, "matches">;
 };
 
-function cancelPreview(preview: NonNullable<TrackingState["movePreview"]>) {
+/** A preview the room did not confirm: it moved the avatar elsewhere, the window expired, or the seat reset. */
+function cancelPreview(preview: NonNullable<TrackingState["movePreview"]>, end: PreviewEnd | "elsewhere", confirmed?: readonly number[]) {
     if (!traceScene) return;
     movementPreviewCancelled();
-    sceneMeasure("movement-preview-correction", preview.startedAt);
+    sceneMeasure("movement-preview-correction", preview.startedAt,
+        { end, predicted: [preview.zone, preview.x, preview.z], confirmed });
 }
 
 /** Start or cancel the local visual prediction without moving the confirmed snapshot. */
-export function setMovePreview(state: TrackingState, step?: MovePreview) {
+export function setMovePreview(state: TrackingState, step?: MovePreview, end: PreviewEnd = "reset") {
     const track = state.ownSlot === undefined ? undefined : state.avatars.get(state.ownSlot);
     const now = performance.now();
     if (!step) {
         const preview = state.movePreview;
         if (!preview) return;
         state.movePreview = undefined;
-        cancelPreview(preview);
+        cancelPreview(preview, end);
         if (track) {
             [track.fromX, track.fromZ] = avatarPosition(preview, now, state.motion.matches);
             track.fromLift = avatarLift(preview, now, state.motion.matches);
@@ -92,7 +94,7 @@ export function syncAvatarTracks(state: TrackingState, players: readonly PlayerP
         const matchesPreview = preview?.x === x && preview.z === z && preview.zone === player.zone;
         if (preview) {
             state.movePreview = undefined;
-            if (!matchesPreview) cancelPreview(preview);
+            if (!matchesPreview) cancelPreview(preview, "elsewhere", [player.zone, x, z]);
         }
         const adjacent = track && Math.abs(track.x - x) + Math.abs(track.z - z) === 1;
         const [fromX, fromZ] = matchesPreview ? [preview.fromX, preview.fromZ] :

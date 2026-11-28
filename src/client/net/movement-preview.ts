@@ -16,6 +16,12 @@ export function previewContinuousStep(from: ValleyPosition, to: ValleyPosition, 
     return { from: { zone: from.zone, x: from.x, z: from.z }, to, running };
 }
 
-export function previewResolved(preview: PendingMovePreview, confirmed: ValleyPosition | undefined, now: number) {
-    return !confirmed || !sameTile(confirmed, preview.from) || now >= preview.expiresAt || !preview.connectionCurrent();
+/** Why a pending preview ended: the room confirmed a move, the window ran out, or the seat or link changed. */
+export type PreviewEnd = "confirmed" | "expired" | "reset";
+
+/** The reason the preview has ended, or undefined while it is still waiting for the room. */
+export function previewResolved(preview: PendingMovePreview, confirmed: ValleyPosition | undefined, now: number): PreviewEnd | undefined {
+    if (!confirmed || !preview.connectionCurrent()) return "reset";
+    if (!sameTile(confirmed, preview.from)) return "confirmed";
+    return now >= preview.expiresAt ? "expired" : undefined;
 }
