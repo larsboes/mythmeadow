@@ -1,5 +1,5 @@
 import {
-    activeChunkRing, districtsInChunk, WORLD_CHUNK_SIZE, worldChunkOf, type WorldChunkCoord,
+    districtsInChunk, WORLD_CHUNK_SIZE, worldChunkOf, type WorldChunkCoord,
 } from "../../../domain/terrain/world-chunks";
 import { districts } from "../../../domain/valley-map";
 import { OX, OY, projectWorld, SX, SY } from "./projection";
@@ -73,23 +73,6 @@ export function visibleWorldChunks(
     }
     chunks.sort((a, b) => a.dist - b.dist);
     return chunks.map(({ cx, cz }) => ({ cx, cz }));
-}
-
-/**
- * Nearest-first district streaming list derived from the uniform 16x16 world-chunk ring
- * around a world tile `(wx, wz)`, independent of district dimensions.
- */
-export function districtsForWorldRing(wx: number, wz: number, radiusChunks = 2): number[] {
-    const seen = new Set<number>();
-    const ordered: number[] = [];
-    for (const { cx, cz } of activeChunkRing(wx, wz, radiusChunks)) {
-        for (const zone of districtsInChunk(districts, cx, cz, 1)) {
-            if (seen.has(zone)) continue;
-            seen.add(zone);
-            ordered.push(zone);
-        }
-    }
-    return ordered;
 }
 
 /** Nearest-first districts overlapping the live isometric camera viewport via 16x16 world chunks. */

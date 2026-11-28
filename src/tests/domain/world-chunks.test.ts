@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { activeChunkRing, districtsInChunk, sampleWorldTile, WORLD_CHUNK_SIZE, worldChunkKey, worldChunkOf } from "../../domain/terrain/world-chunks";
+import { districtsInChunk, sampleWorldTile, WORLD_CHUNK_SIZE, worldChunkKey, worldChunkOf } from "../../domain/terrain/world-chunks";
 import { districts } from "../../domain/valley-map";
 
 test("worldChunkOf maps positive and negative world coordinates to uniform 16x16 chunks", () => {
@@ -21,10 +21,7 @@ test("sampleWorldTile resolves tiles seamlessly across district boundaries", () 
     expect(sampleWorldTile(districts, -999, -999)).toBeUndefined();
 });
 
-test("activeChunkRing returns nearest-first chunks and districtsInChunk finds overlapping regions", () => {
-    const ring = activeChunkRing(8, 8, 1);
-    expect(ring.length).toBe(9);
-    expect(ring[0]).toEqual({ cx: 0, cz: 0 });
+test("districtsInChunk finds overlapping regions", () => {
     const overlap = districtsInChunk(districts, 0, 0);
     expect(overlap).toContain(0);
 });

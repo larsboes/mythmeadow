@@ -1,6 +1,7 @@
 import { CROP_TILE, type Tile, Zone } from "../../../domain/map";
 import { IONA, Stage } from "../../../domain/story";
 import { districts } from "../../../domain/valley-map";
+import { terrainPaintedMark } from "../../scene-performance";
 import { paintDistrictActors } from "./actors";
 import { paintAvatar } from "./avatar-actor";
 import { paintValleyBackdrop } from "./backdrop";
@@ -15,10 +16,13 @@ import {
 } from "./projection";
 import { paintDistrictLighting } from "./lighting";
 import { paintDistrictSigns } from "./props";
-import { createTerrainCache, paintVisibleTerrain, terrainOverlaps } from "./terrain-cache";
-import type { SceneChunk } from "./terrain-chunk";
+import { createTerrainCache, terrainOverlaps } from "./terrain-cache";
+import { paintVisibleTerrain, type SceneChunk } from "./terrain-chunk";
+import { fullTierDistricts, type TerrainApproach } from "./terrain-residency";
 import { createVisibleLayers, layerPadX, layerPadY, mergeVisibleLayers } from "./visible-layers";
 import { districtsForCamera } from "./world-chunk-grid";
+
+const shotDetail = new URLSearchParams(globalThis.location?.search).get("terrainDetail");
 
 /** Paint the storybook world; Canvas and optional WebGL use the same ordering and camera. */
 export function createStorybookRenderer(
@@ -34,6 +38,18 @@ export function createStorybookRenderer(
     let spritesOnGpu = false;
     const markKeys = new Map<string, object>();
     let gpu: ReturnType<typeof createGpuTerrain> | undefined;
+    let lastShotTier = "";
+
+    function recordPaintedTerrain(painted: readonly SceneChunk[]) {
+        terrain.recordFrame(painted);
+        if (shotDetail !== "inspect" && shotDetail !== "reduced") return;
+        const scale = painted.find(({ district }) => district === state.zone)?.scale;
+        const key = `${state.zone}:${scale}`;
+        if (key === lastShotTier) return;
+        lastShotTier = key;
+        performance.clearMarks(terrainPaintedMark);
+        if (scale !== undefined) performance.mark(terrainPaintedMark, { detail: { district: state.zone, reduced: scale < 1 } });
+    }
 
     function gpuFallback() {
         spritesOnGpu = false;
@@ -80,31 +96,27 @@ export function createStorybookRenderer(
     });
     gpuCanvas.addEventListener("webglcontextrestored", () => reportTerrain("canvas"));
 
-    function draw(now: number, view: StorybookView, nearby: readonly number[], paintParticles: boolean) {
+    function draw(now: number, view: StorybookView, nearby: readonly number[], paintParticles: boolean, approach?: TerrainApproach) {
         const { x: camX, y: camY, zoom, halfWidth, halfHeight } = view;
         const visible = ([x, y]: Point, horizontal: number, vertical: number) =>
             Math.abs(x - camX) <= halfWidth + horizontal && Math.abs(y - camY) <= halfHeight + vertical;
-        const chunks: SceneChunk[] = [];
-        const missing: number[] = [];
-        // Composite in district order, so a seam draws the same way whichever side is active.
-        const cameraDistricts = [...new Set([state.zone, ...districtsForCamera(camX, camY, halfWidth, halfHeight), ...nearby])]
-            .sort((a, b) => a - b);
-        for (const district of cameraDistricts) {
-            if (!terrainOverlaps(district, camX, camY, halfWidth, halfHeight)) continue;
-            const active = district === state.zone;
-            const chunk = active ? terrain.get(district) : terrain.getIfReady(district);
-            if (chunk) chunks.push(chunk);
-            else if (active) missing.unshift(district);
-            else missing.push(district);
-        }
-        if (missing.length) terrain.warmUrgent(missing);
+        // Warm the active district first, but composite in district order on either side of a seam.
+        const camera = [...new Set([state.zone, ...districtsForCamera(camX, camY, halfWidth, halfHeight), ...nearby])]
+            .filter((id) => terrainOverlaps(id, camX, camY, halfWidth, halfHeight));
+        const fullTargets = fullTierDistricts(camera, approach?.avatar, approach?.crossings);
+        if (shotDetail === "reduced") fullTargets.delete(state.zone);
+        terrain.updateTargets(camera, fullTargets);
+        const chunks = [...camera].sort((a, b) => a - b).flatMap((id) => terrain.get(id) ?? []);
+        let painted: SceneChunk[] = [];
         if (gpu) {
             try {
-                gpu.draw(chunks, camX, camY, zoom, context.canvas.width, context.canvas.height, state.timeMode);
+                const count = gpu.draw(chunks, camX, camY, zoom, context.canvas.width, context.canvas.height, state.timeMode);
+                painted = chunks.slice(0, count);
                 gpuCanvas.hidden = false;
-                // Pre-upload at most one cached neighbor chunk per frame to avoid border upload hitches.
-                for (const district of nearby) {
-                    const cached = terrain.cachedChunk(district);
+                // Pre-upload at most one full-tier exit beyond the camera, without displacing a drawn tier.
+                for (const district of fullTargets) {
+                    if (camera.includes(district)) continue;
+                    const cached = terrain.fullChunk(district);
                     if (cached && gpu.preupload(cached)) break;
                 }
             } catch {
@@ -118,8 +130,9 @@ export function createStorybookRenderer(
         context.scale(zoom, zoom);
         context.translate(-camX, -camY);
         if (!gpu) {
-            for (const chunk of chunks) paintVisibleTerrain(context, chunk, camX, camY, halfWidth, halfHeight);
+            painted = chunks.filter((chunk) => paintVisibleTerrain(context, chunk, camX, camY, halfWidth, halfHeight));
         }
+        recordPaintedTerrain(painted);
         const actors: Draw[] = [];
         const marks: Draw[] = [];
         const previous = state.zone;
@@ -233,5 +246,6 @@ export function createStorybookRenderer(
         return moving || popupsActive;
     }
 
-    return { draw, warmNext: terrain.warmNext, toggleGpuTerrain, toggleGpuSprites };
+    return { draw, reducedReady: terrain.reducedReady, clearCamera: () => terrain.updateTargets([], new Set()),
+        toggleGpuTerrain, toggleGpuSprites };
 }

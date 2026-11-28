@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { Zone } from "../../domain/zone";
 import { HEIGHT, projectWorld, WIDTH } from "../../client/render/scene/projection";
 import {
-    chunkScreenBounds, districtsForCamera, districtsForWorldRing, unprojectWorld, visibleWorldChunks,
+    chunkScreenBounds, districtsForCamera, unprojectWorld, visibleWorldChunks,
 } from "../../client/render/scene/world-chunk-grid";
 
 test("unprojectWorld inverts projectWorld accurately across positive and negative coordinates", () => {
@@ -27,8 +27,7 @@ test("visibleWorldChunks and districtsForCamera resolve uniform 16x16 chunks aro
     expect(visibleDistricts).toContain(Zone.Willowbank);
 });
 
-test("districtsForWorldRing prioritizes nearest districts from any world tile", () => {
-    const ring = districtsForWorldRing(6, 24, 2);
-    expect(ring).toContain(Zone.Farm);
-    expect(ring).toContain(Zone.Willowbank);
+test("districtsForCamera prioritizes districts around the viewport center", () => {
+    const [x, y] = projectWorld(6, 6);
+    expect(districtsForCamera(x, y, WIDTH / 2, HEIGHT / 2)[0]).toBe(Zone.Farm);
 });

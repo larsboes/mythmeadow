@@ -20,12 +20,13 @@ Willowbank's [shared court layout](../src/domain/willowbank.ts) drives building 
 
 ## Baking
 
-[`terrain-cache.ts`](../src/client/render/scene/terrain-cache.ts) bakes one canvas per district.
+[`terrain-cache.ts`](../src/client/render/scene/terrain-cache.ts) owns two runtime raster tiers per district.
 
-- **Never block a live frame.** The main thread bakes each district in time-boxed slices. Camera-overlapping districts use `urgentSliceBudgetMs` per animation frame. Background slices use `warmBudgetMs` and `idleSliceBudgetMs` to bound their idle budget.
+- **Keep a base tier resident.** The intro/picker starts baking every district at `reducedTerrainScale`; the first room entry waits for that one-time warmup. The reduced canvas uses the same ground and baked-prop painters and draws at the same world size. It retains the terrace depth cuts so cliffs still hide walkers, but not sorted scenery. No district entry starts a synchronous bake.
+- **Promote only the camera and the approach.** `fullTierDistricts` in [`terrain-residency.ts`](../src/client/render/scene/terrain-residency.ts) retains the camera districts plus nearby walkable crossings and unlocked warps in the avatar's forward cone. It tests the local exit, not the warp destination. Unwanted full canvases and work in progress are dropped. A visible district draws its reduced copy until the complete full bake and its sorted scenery can replace it together.
+- **Bound both tiers.** `terrainBudget` sums the raster bytes for the current full targets, not all districts. `reducedTerrainBudget` covers every reduced canvas (`bun run terrain` prints the nominal capacity). `sliceBudgetMs` bounds main-thread work between painter yields; visible work advances on animation frames, and background work uses idle callbacks with `backgroundTimeoutMs` to keep the startup warmup from starving.
 - **Worker opt-in** (`?terrainWorker=1` in play, `--worker-terrain` for shots). [`terrain-bake.worker.ts`](../src/client/render/scene/terrain-bake.worker.ts) paints separate ground and overlay bitmaps per terrace level into integer crops and returns their district-local offsets. [`terrace-raster.ts`](../src/client/render/scene/terrace-raster.ts) bounds the column outlines with room for overhanging art; the unclipped base ground includes the entire district and its sea/cloud fringe. Flat districts still transfer one full-size ground bitmap. The main thread draws each level as ground → clipped scenery → snow, shadows, foam, rims, and cliff faces, then paints stairs last. Live play never waits for a worker bake. For parity, compare opt-in and default shots with [`scripts/pixel-diff.ts`](../scripts/pixel-diff.ts); inspect thick regions rather than assuming they are all animation. It stays opt-in while its transferred bitmaps peak above the main thread's pending bake and two static terrace-edge regions remain ([#6](https://github.com/larsboes/fablefurrow/issues/6) has the measurements).
-- **Warm in order.** Districts that overlap the camera come first (`warmUrgent`). The other districts warm in idle time (`warmNext`). Main-thread warming skips the district the worker is baking, but visible demand can still bake it immediately.
-- The cache evicts by bytes, least recently used first (`terrain-residency.ts`). Its `terrainBudget` fits every district (`bun run terrain` prints the total), so a walk never re-bakes one. Visible and upcoming districts are never evicted. The cache holds at most one district's transferred bitmaps at a time and closes them when consumed or discarded.
+- **Warm in order.** Missing reduced camera districts come first, then full camera districts, the rest of the reduced tier, and finally full districts ahead. The main thread skips the full district the worker is baking. The cache holds at most one district's transferred bitmaps at a time and closes them when consumed or discarded.
 
 ## Not used
 
@@ -34,7 +35,7 @@ Willowbank's [shared court layout](../src/domain/willowbank.ts) drives building 
 
 ## World chunks
 
-[`world-chunks.ts`](../src/domain/terrain/world-chunks.ts) divides world space into 16×16-tile chunks. [`world-chunk-grid.ts`](../src/client/render/scene/world-chunk-grid.ts) uses them to pick the districts to draw (`districtsForCamera`) and to warm (`districtsForWorldRing`). Baking is still per district, not per chunk.
+[`world-chunks.ts`](../src/domain/terrain/world-chunks.ts) divides world space into 16×16-tile chunks. [`world-chunk-grid.ts`](../src/client/render/scene/world-chunk-grid.ts) uses them to pick the districts to draw and prioritize for full detail (`districtsForCamera`). Baking is still per district, not per chunk.
 
 ## Valley map
 

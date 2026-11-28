@@ -1,5 +1,30 @@
-import { districts } from "../../../domain/valley-map";
+import { districts, type DistrictCrossing, type ValleyPosition } from "../../../domain/valley-map";
+import { headingStep, type Heading } from "./heading";
 import { districtCanvasSize } from "./projection";
+
+export const reducedTerrainScale = 0.5;
+
+/** Local position and ordered exits used to retain full detail ahead of the camera. */
+export type TerrainApproach = {
+    avatar: Pick<ValleyPosition, "x" | "z"> & { direction: Heading };
+    crossings: readonly DistrictCrossing[];
+};
+
+/** Camera districts first, then distinct exits in the avatar's forward cone, nearest first. */
+export function fullTierDistricts(camera: readonly number[], avatar?: TerrainApproach["avatar"],
+    crossings: readonly DistrictCrossing[] = []): Set<number> {
+    const full = new Set(camera);
+    if (!avatar) return full;
+    const [dx, dz] = headingStep(avatar.direction);
+    for (const { tile: [x, z], step, district } of crossings) {
+        const ox = x - avatar.x, oz = z - avatar.z;
+        const ahead = ox * dx + oz * dz;
+        // At the exit itself, face the crossing step, not the (possibly remote) destination.
+        if (ox === 0 && oz === 0 ? step[0] === dx && step[1] === dz
+            : ahead > 0 && ahead >= Math.abs(ox * dz - oz * dx)) full.add(district);
+    }
+    return full;
+}
 
 /** Nominal RGBA storage of a raster; Safari's process and GPU memory can differ. */
 export function rasterBytes({ width, height }: { width: number; height: number }) {
@@ -24,23 +49,14 @@ export function nextMainTarget(
     return urgent.find(canBake) ?? priorities.find(canBake);
 }
 
-/**
- * Districts to drop, oldest first, until the rest fit `budget`. `entries` run from least to most
- * recently used. Districts in `keep` (visible, warming next, or just finished) are never dropped,
- * so the cache may exceed the budget while they are on screen.
- */
-export function terrainEvictions(
-    entries: readonly (readonly [district: number, bytes: number])[],
-    keep: ReadonlySet<number>,
-    budget: number,
-): number[] {
-    let bytes = entries.reduce((sum, [, size]) => sum + size, 0);
-    const evicted: number[] = [];
-    for (const [district, size] of entries) {
-        if (bytes <= budget) break;
-        if (keep.has(district)) continue;
-        bytes -= size;
-        evicted.push(district);
-    }
-    return evicted;
+/** Full-tier byte ceiling follows the camera and directional crossing set, not valley size. */
+export function terrainBudget(full: ReadonlySet<number>) {
+    let bytes = 0;
+    for (const district of full) bytes += districtRasters[district]!.bytes;
+    return bytes;
 }
+
+/** Reduced canvases are never evicted; account for rounding at each raster edge. */
+export const reducedTerrainBudget = districtRasters.reduce((sum, { width, height }) => sum + rasterBytes({
+    width: Math.ceil(width * reducedTerrainScale), height: Math.ceil(height * reducedTerrainScale),
+}), 0);

@@ -4,6 +4,7 @@ import { createProgram } from "./gpu-program";
 import { createSpriteAtlas, type SpriteAtlas } from "./gpu-atlas";
 import { districts } from "../../../domain/valley-map";
 import { districtCanvasSize, HEIGHT, WIDTH } from "./projection";
+import type { TerrainChunk } from "./terrain-chunk";
 
 const maxDistrictSize = Math.max(...districts.map((d) => d.size));
 const { width: textureWidth, height: textureHeight } = districtCanvasSize(maxDistrictSize);
@@ -11,21 +12,23 @@ const { width: textureWidth, height: textureHeight } = districtCanvasSize(maxDis
 const poolSlots = 8;
 
 export type TerrainMode = "canvas" | "gpu" | "unavailable";
-export type TerrainChunk = { district: number; canvas: HTMLCanvasElement; x: number; y: number };
 
 const vertex = `#version 300 es
 uniform vec4 u_instances[${poolSlots}];
 uniform vec2 u_sizes[${poolSlots}];
 uniform vec3 u_camera;
 out vec2 v_uv;
+flat out vec2 v_maxUV;
 flat out float v_layer;
 
 void main() {
     vec2 corner = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
     vec4 instance = u_instances[gl_InstanceID];
     vec2 size = u_sizes[gl_InstanceID];
-    v_uv = corner * (size / vec2(${textureWidth}.0, ${textureHeight}.0));
-    vec2 world = instance.xy + corner * size;
+    vec2 textureSize = vec2(${textureWidth}.0, ${textureHeight}.0);
+    v_uv = corner * size / textureSize;
+    v_maxUV = (size - 0.5) / textureSize;
+    vec2 world = instance.xy + corner * size * instance.w;
     vec2 view = (world - u_camera.xy) * u_camera.z;
     gl_Position = vec4(view * vec2(2.0 / ${WIDTH}.0, -2.0 / ${HEIGHT}.0), 0.0, 1.0);
     v_layer = instance.z;
@@ -35,11 +38,13 @@ const fragment = `#version 300 es
 precision mediump float;
 uniform mediump sampler2DArray u_terrain;
 in vec2 v_uv;
+flat in vec2 v_maxUV;
 flat in float v_layer;
 out vec4 out_color;
 
 void main() {
-    out_color = texture(u_terrain, vec3(v_uv, v_layer));
+    // A smaller upload can leave old texels outside its raster in the same array slot.
+    out_color = texture(u_terrain, vec3(min(v_uv, v_maxUV), v_layer));
 }`;
 
 const backdropVertex = `#version 300 es
@@ -184,7 +189,7 @@ export function createGpuTerrain(canvas: HTMLCanvasElement) {
                 instances[index * 4] = chunk.x;
                 instances[index * 4 + 1] = chunk.y;
                 instances[index * 4 + 2] = slot;
-                instances[index * 4 + 3] = 0;
+                instances[index * 4 + 3] = 1 / chunk.scale;
                 sizes[index * 2] = chunk.canvas.width;
                 sizes[index * 2 + 1] = chunk.canvas.height;
             }
@@ -192,6 +197,7 @@ export function createGpuTerrain(canvas: HTMLCanvasElement) {
             gl.uniform4fv(visibleLayers, instances);
             gl.uniform2fv(visibleSizes, sizes);
             if (count) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
+            return count;
         },
         drawForeground(x: number, y: number, zoom: number, collect: (atlas: SpriteAtlas) => void) {
             foreground ??= createSpriteAtlas(gl);

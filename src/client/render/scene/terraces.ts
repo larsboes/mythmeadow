@@ -77,7 +77,7 @@ export function* paintTerraces(state: SceneState, ctx: CanvasRenderingContext2D,
  * Cut raised columns back out of the baked canvas as sorted sprites, so a cliff covers a walker or
  * tree behind it. Columns on one diagonal share a sprite in short runs to keep culling tight.
  */
-export function addTerraceOccluders(state: SceneState, canvas: HTMLCanvasElement, layers: TerrainLayer[], pad = TERRAIN_PAD) {
+export function addTerraceOccluders(state: SceneState, canvas: HTMLCanvasElement, layers: TerrainLayer[], pad = TERRAIN_PAD, scale = 1) {
     const { terrain, size } = districts[state.zone]!;
     if (terrain.maxLevel === 0) return;
     const groups = new Map<string, Tile[]>();
@@ -90,20 +90,22 @@ export function addTerraceOccluders(state: SceneState, canvas: HTMLCanvasElement
     for (const tiles of groups.values()) {
         const outlines = tiles.map(([x, z]) => outlineOf(state, x, z, true));
         const points = outlines.flat();
-        const left = Math.floor(Math.min(...points.map(([px]) => px))) - 1;
-        const top = Math.floor(Math.min(...points.map(([, py]) => py))) - 1;
-        const width = Math.ceil(Math.max(...points.map(([px]) => px))) + 1 - left;
-        const height = Math.ceil(Math.max(...points.map(([, py]) => py))) + 1 - top;
+        // Align cuts to source texels so the reduced occluder samples the same ground as the base.
+        const left = (Math.floor(Math.min(...points.map(([px]) => px)) * scale) - 1) / scale;
+        const top = (Math.floor(Math.min(...points.map(([, py]) => py)) * scale) - 1) / scale;
+        const width = (Math.ceil(Math.max(...points.map(([px]) => px)) * scale) + 1) / scale - left;
+        const height = (Math.ceil(Math.max(...points.map(([, py]) => py)) * scale) + 1) / scale - top;
         let sprite: HTMLCanvasElement | undefined;
         const cut = () => {
             if (sprite) return sprite;
-            const { canvas: cutSprite, context: ctx } = drawingCanvas(width, height);
+            const { canvas: cutSprite, context: ctx } = drawingCanvas(width * scale, height * scale);
             sprite = cutSprite;
+            ctx.scale(scale, scale);
             ctx.translate(-left, -top);
             ctx.beginPath();
             for (const outline of outlines) tracePolygon(ctx, outline);
             ctx.clip();
-            ctx.drawImage(canvas, -pad, 0);
+            ctx.drawImage(canvas, -pad, 0, canvas.width / scale, canvas.height / scale);
             return sprite;
         };
         const [x, z] = tiles[0]!;

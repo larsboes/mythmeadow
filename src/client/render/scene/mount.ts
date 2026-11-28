@@ -1,5 +1,5 @@
 import { Zone } from "../../../domain/map";
-import { nearbyCrossingDistricts, surroundingDistricts, valleyAccess, type ValleyPosition, worldTile } from "../../../domain/valley-map";
+import { nearbyCrossingDistricts, surroundingDistricts, type ValleyPosition, worldTile } from "../../../domain/valley-map";
 import { creatureSprites } from "../creature-view";
 import { warmAvatarFacings } from "../avatar/avatar-sprites";
 import type { MovePreview, PreviewEnd } from "../../net/movement-preview";
@@ -16,8 +16,9 @@ import type { TerrainMode } from "./gpu-terrain";
 import { createFireflyStudy } from "./firefly-study";
 import { applySceneFrame, type SceneFrame } from "./scene-frame";
 import { createStorybookRenderer } from "./storybook";
-import { districtsForWorldRing } from "./world-chunk-grid";
+import type { TerrainApproach } from "./terrain-residency";
 
+const crossingWarmReach = 7;
 const idlePaintInterval = 1000 / 30 - 1;
 
 export function mountFarmScene(
@@ -61,10 +62,9 @@ export function mountFarmScene(
         canReachCrop: false,
     };
 
-    let lastWarmKey = "";
     const storybook = createStorybookRenderer(state, gpuCanvas, reportTerrain, reportSprites);
-    // Pre-bake Home Farm's ground off-thread immediately while the player is on the intro/picker screen.
-    storybook.warmNext([Zone.Farm]);
+    let crossingKey = "";
+    let approach: TerrainApproach | undefined;
 
     let districtCrossingAt: number | undefined;
     let previousFrame: number | undefined;
@@ -137,6 +137,7 @@ export function mountFarmScene(
             const focus = local && avatarPosition(local, now, motion.matches);
             const nearby = visibleDistricts();
             if (state.retroMode) {
+                storybook.clearCamera();
                 gpuCanvas.hidden = true;
                 context.fillStyle = "#22362a";
                 context.fillRect(0, 0, WIDTH, HEIGHT);
@@ -162,7 +163,7 @@ export function mountFarmScene(
                 return;
             }
             const lift = local ? avatarLift(local, now, motion.matches) : 0;
-            continuingMotion = storybook.draw(now, camera.follow(focus, motion.matches, lift), nearby, !fireflyStudy);
+            continuingMotion = storybook.draw(now, camera.follow(focus, motion.matches, lift), nearby, !fireflyStudy, approach);
             paintAtmosphere(state, now);
             if (motion.matches) fireflyStudy?.hide();
             else fireflyStudy?.draw(now);
@@ -200,7 +201,7 @@ export function mountFarmScene(
 
     /** Apply one room snapshot, then keep nearby districts and the local avatar's facings warm. */
     const setScene = (frame: SceneFrame) => {
-        const { players, localSlot, story, retro, market, ferry } = frame;
+        const { players, localSlot, retro, access } = frame;
         // A crossing is timed only between two frames that both had a local seat.
         const timedCrossing = localSlot !== undefined && state.ownSlot !== undefined;
         const applied = applySceneFrame(state, frame, performance.now());
@@ -210,23 +211,18 @@ export function mountFarmScene(
 
         syncAvatarTracks(state, players);
         const local = players.find(({ slot }) => slot === localSlot);
-        if (local && !retro) {
-            const avatar = state.avatars.get(local.slot)!;
-            warmAvatarFacings(avatar.appearance, avatar.style, avatar.direction);
+        if (!local || retro) {
+            approach = undefined;
+            crossingKey = "";
+            return;
         }
-        if (local && story && !retro) {
-            const [wx, wz] = worldTile(local.zone, local.x, local.z);
-            const warmKey = `${Math.floor(wx / 8)},${Math.floor(wz / 8)}:${story.stage}:${market}:${ferry}`;
-            if (warmKey !== lastWarmKey) {
-                lastWarmKey = warmKey;
-                const ring = districtsForWorldRing(wx, wz, 2);
-                const approaching = nearbyCrossingDistricts(local, valleyAccess(story, market, ferry), 7);
-                storybook.warmNext([...ring, ...approaching]);
-            }
-        } else if (lastWarmKey !== "idle") {
-            lastWarmKey = "idle";
-            storybook.warmNext([]);
-        }
+        const { appearance, style, direction } = state.avatars.get(local.slot)!;
+        warmAvatarFacings(appearance, style, direction);
+        const key = `${local.zone}:${local.x},${local.z}:${Object.values(access).map(Number).join("")}`;
+        const crossings = key === crossingKey && approach ? approach.crossings :
+            nearbyCrossingDistricts(local, access, crossingWarmReach);
+        crossingKey = key;
+        approach = { avatar: { x: local.x, z: local.z, direction }, crossings };
     };
     function pushPopup(text: string, tone: PopupTone) {
         const track = state.movePreview ?? (state.ownSlot !== undefined ? state.avatars.get(state.ownSlot) : undefined);
@@ -238,7 +234,7 @@ export function mountFarmScene(
     }
 
     return {
-        setScene, setMovePreview: (step?: MovePreview, end?: PreviewEnd) => setMovePreview(state, step, end),
+        setScene, reducedReady: storybook.reducedReady, setMovePreview: (step?: MovePreview, end?: PreviewEnd) => setMovePreview(state, step, end),
         pushPopup, toggleGpuTerrain: storybook.toggleGpuTerrain, toggleGpuSprites: storybook.toggleGpuSprites,
     };
 }

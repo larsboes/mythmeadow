@@ -1,5 +1,7 @@
 /** One mark per completed district canvas that used worker bitmaps. */
 export const terrainWorkerReadyMark = "fablefurrow:terrain-worker-ready";
+/** The last tier actually painted for the active district in an opt-in scene shot. */
+export const terrainPaintedMark = "fablefurrow:terrain-painted";
 
 export const traceScene = new URLSearchParams(globalThis.location?.search).get("perf") === "1";
 

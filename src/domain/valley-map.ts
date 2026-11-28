@@ -84,24 +84,27 @@ const seamTile = (zone: number, x: number, z: number) => {
     return region.isWalkable(x, z) || Boolean(region.terrain.gate(x, z));
 };
 
-/** Districts joined by a walkable or gated seam, found once from the terrain. */
-const seamNeighbors: readonly (readonly number[])[] = districts.map((region, zone) => {
-    const found = new Set<number>();
+/** A local exit and the step that takes it into another district. */
+export type DistrictCrossing = { tile: Tile; step: Tile; district: number };
+
+/** Walkable or gated exits, indexed once rather than scanning borders on each step. */
+const seamExits = districts.map((region, zone) => {
+    const found: DistrictCrossing[] = [];
     for (let i = 0; i < region.size; i++) {
         for (const [x, z, dx, dz] of [[i, 0, 0, -1], [i, region.size - 1, 0, 1], [0, i, -1, 0], [region.size - 1, i, 1, 0]] as const) {
             const from = { zone, x, z };
             const to = neighborTile(from, dx, dz);
-            if (!to || to.zone === zone || found.has(to.zone)) continue;
+            if (!to || to.zone === zone) continue;
             if (!seamTile(zone, x, z) || !seamTile(to.zone, to.x, to.z)) continue;
-            if (canClimb(terrainAt(from)!, terrainAt(to)!)) found.add(to.zone);
+            if (canClimb(terrainAt(from)!, terrainAt(to)!)) found.push({ tile: [x, z], step: [dx, dz], district: to.zone });
         }
     }
-    return [...found];
+    return found;
 });
 
 /** Districts reachable in one step from this one, through a seam or a story route, including itself. */
 export function connectedDistricts(zone: number): number[] {
-    const set = new Set<number>([zone, ...seamNeighbors[zone] ?? []]);
+    const set = new Set([zone, ...(seamExits[zone] ?? []).map(({ district }) => district)]);
     for (const [a, b] of warps) {
         if (a.zone === zone) set.add(b.zone);
         else if (b.zone === zone) set.add(a.zone);
@@ -124,19 +127,20 @@ export function surroundingDistricts(zone: number, reach = 6): number[] {
     return districtsAround(ox, oz, ox + size, oz + size, reach).map((near) => near.zone);
 }
 
-/** Other districts a player is approaching on foot or by an unlocked story route, nearest first. */
-export function nearbyCrossingDistricts(from: ValleyPosition, access: ValleyAccess, reach: number) {
-    const [wx, wz] = worldTile(from.zone, from.x, from.z);
-    const nearby = districtsAround(wx, wz, wx + 1, wz + 1, reach).filter(({ zone }) => zone !== from.zone);
-    for (const [a, b, , , gate] of warps) {
+/** Reachable seam and unlocked warp exits near the avatar, nearest first in local tile space. */
+export function nearbyCrossingDistricts(from: ValleyPosition, access: ValleyAccess, reach: number): DistrictCrossing[] {
+    const distance = ([x, z]: Tile) => Math.abs(from.x - x) + Math.abs(from.z - z);
+    const nearby = (seamExits[from.zone] ?? []).filter(({ tile, step, district }) => {
+        if (distance(tile) > reach) return false;
+        const exit = { zone: from.zone, x: tile[0], z: tile[1] };
+        return walkable(exit, access) && valleyStep(exit, ...step, access)?.zone === district;
+    });
+    for (const [a, b, forward, reverse, gate] of warps) {
         if (!access[gate]) continue;
-        const local = a.zone === from.zone ? a : b.zone === from.zone ? b : undefined;
-        if (!local) continue;
-        const distance = Math.abs(from.x - local.x) + Math.abs(from.z - local.z);
-        if (distance <= reach) nearby.push({ zone: local === a ? b.zone : a.zone, distance });
+        if (a.zone === from.zone) nearby.push({ tile: [a.x, a.z], step: forward, district: b.zone });
+        if (b.zone === from.zone) nearby.push({ tile: [b.x, b.z], step: reverse, district: a.zone });
     }
-    const order = nearby.sort((a, b) => a.distance - b.distance).map(({ zone }) => zone);
-    return [...new Set(order)];
+    return nearby.filter(({ tile }) => distance(tile) <= reach).sort((a, b) => distance(a.tile) - distance(b.tile));
 }
 
 export function sameTile(a: ValleyPosition, b: ValleyPosition) {
