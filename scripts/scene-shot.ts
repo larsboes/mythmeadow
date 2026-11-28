@@ -12,6 +12,7 @@
  *   --map-district    Select this district in the map capture without walking there.
  *   --dewfin          Seed a water companion to capture Shellbank.
  *   --perf            Print terrain and frame timings from the ?perf=1 marks.
+ *   --worker-terrain  Bake ground in the terrain worker (opt-in, see terrain-cache.ts).
  *
  * Districts are reached on foot, or by fast travel once discovered, in the order given.
  */
@@ -40,6 +41,7 @@ const captureMap = flag("map");
 const mapDistrict = option("map-district");
 const perf = flag("perf");
 const dewfin = flag("dewfin");
+const workerTerrain = flag("worker-terrain");
 const stops = args.map((name) => {
     const zone = districts.findIndex((district) => district.name === name);
     if (zone < 0) throw new Error(`Unknown district: ${name}`);
@@ -80,7 +82,10 @@ try {
         await page.addInitScript((personal) => localStorage.setItem("fablefurrow:profile", JSON.stringify({ personal })), personal);
     }
     page.on("pageerror", (error) => console.error("page error:", error.message));
-    await page.goto(farm.url + (perf ? "?perf=1" : ""));
+    const url = new URL(farm.url);
+    if (perf) url.searchParams.set("perf", "1");
+    if (workerTerrain) url.searchParams.set("terrainWorker", "1");
+    await page.goto(url.href);
     await page.getByRole("button", { name: /^Enter the Valley/ }).click();
     await page.getByRole("button", { name: "Create farm", exact: true }).click();
     await page.locator("#place-name").filter({ hasText: "Home Farm" }).waitFor();

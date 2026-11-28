@@ -57,7 +57,11 @@ export function createTerrainCache(state: SceneState) {
     let urgent: number[] = [];
     let scheduled = false;
     let worker: Worker | undefined;
-    let workerUnavailable = typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined";
+    // Opt-in until the worker returns one bitmap per terrace level. Its single bitmap already holds
+    // every cliff face, so the main thread then paints lower-level scenery over higher cliffs
+    // (TODO.md, "Worker terrain per terrace level"). `?terrainWorker=1` turns it on for that work.
+    let workerUnavailable = typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined" ||
+        new URLSearchParams(globalThis.location?.search).get("terrainWorker") !== "1";
     let workerBusy = false;
     const workerFailed = new Set<number>();
 

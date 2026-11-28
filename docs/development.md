@@ -76,6 +76,24 @@ In Storybook, Saltmarrow's exposed water fades into fog without a foam bank alon
 
 For close-ups, run `bun run shot --keys 'ArrowLeft*11,ArrowDown*3,ArrowLeft' 'Saltmarrow Coast'` and `bun run shot --keys 'ArrowUp*2,ArrowLeft*18' 'Clover Hollow'` separately. The sprint E2E checks confirmed tiles and prediction corrections at the Saltmarrow–Clover Hollow border, on the coast and Highland Pines stairs, and across Clover Hollow's bridge. The garden E2E loads four mature crops and captures their silhouettes. These browser checks are not measurements of physical iPhone frame cadence.
 
+### Check terrain warming and memory
+
+`bun run shot --perf` prints the peak nominal RGBA of finished terrain and p95 times per mark. Add `--worker-terrain` to test the opt-in ground worker. A longer route with two returns to the farm:
+
+```sh
+bun run shot --perf --settle 600 --out /tmp/fablefurrow-efficiency --dewfin \
+  Willowbank "Clover Hollow" "Saltmarrow Coast" Shellbank "Home Farm" \
+  "Highland Pines" "Frostpeak Pass" "Home Farm"
+```
+
+These figures come from the former `efficiency/terrain-and-scene` branch (2026-11-27, headless Chromium). Its renderer differs from today's, so treat them as a guide for lowering the budget, not as a result for `main`:
+
+- With a 48 MiB budget that protects visible and upcoming districts, finished terrain on the route above held 46.4 MiB instead of 63.8 MiB, and no crossing added a bake.
+- A fixed limit of 8 districts had 11 frame intervals over 34 ms on a six-district tour. A limit of 12 had 1.
+- The `save-progress` mark stayed at or below 0.1 ms p95 on the Home Farm → Mistwood walk.
+
+Nominal storage comes from raster dimensions. It is not the memory Safari frees.
+
 ### Check the terrain cache on iPhone
 
 Run a disposable server on a trusted network the phone can reach. Open its URL with `?perf=1` in iPhone Safari and choose **Fresh chapter (temporary)** when testing over plain HTTP; persistent farm creation needs a secure context. Attach Safari Web Inspector from the Mac and record Memory and Rendering Frames while walking through several districts and returning to the farm. If Inspector cannot attach, collect the game's performance measures and use iOS Activity Monitor to sample the active Safari WebContent process's physical footprint. Repeat with GPU terrain on if supported, using the same route. `performance.getEntriesByName("fablefurrow:terrain-residency").map(({ detail }) => detail)` gives the retained district count and nominal RGBA bytes, not Safari's process memory.
