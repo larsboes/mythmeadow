@@ -2,9 +2,11 @@ import { expect, test } from "bun:test";
 import { createApp } from "@dylanebert/shallot/app";
 import type { ClientId, Connection } from "@dylanebert/shallot/multiplayer";
 import { GARDEN_PLOTS, Zone } from "../../domain/map";
-import { Result, TRAINING_XP_CAP, TrainingAction } from "../../domain/progression";
+import { TRAINING_XP_CAP } from "../../domain/creature-roster";
+import { Result, TrainingAction, xpFor } from "../../domain/progression";
 import { VALLEY_WORLD_EVENTS, WORLD_EVENT_THRESHOLD, type PathKey } from "../../domain/valley-events";
 import { biomeSeed, getPacked } from "../../domain/valley-items";
+import { readTraining, writeRoster } from "../../game/creature-state";
 import { farm } from "../../game/farm";
 import { applyFarmIntent } from "../../game/handlers";
 import { Action, Avatar, Bonds, CreatureTraining, GardenPlots, Inventory, PlayerStats, Plot } from "../../game/schema";
@@ -51,16 +53,15 @@ test("the Tactician event adds victory XP to the companion and the displayed rew
         const { app, world, seat, act, reach } = await room();
         try {
             const training = world.storage(CreatureTraining);
-            training.owned.set(seat, 1);
-            training.mossXp.set(seat, xp);
+            writeRoster(world, seat, { activeSlot: 0, entries: [{ species: 0, xp, shiny: false }] });
             training.result.set(seat, Result.Active);
             training.stamina.set(seat, 18);
             training.rivalStamina.set(seat, 1);
             if (started) reach("tactician");
             act(TrainingAction.Strike);
-            const after = world.get(seat, CreatureTraining)!;
+            const after = readTraining(world, seat);
             expect(after.result).toBe(Result.Won);
-            expect(after.mossXp).toBe(xp + reward);
+            expect(xpFor(after)).toBe(xp + reward);
             expect(after.rewardXp).toBe(reward);
         } finally {
             app.dispose();

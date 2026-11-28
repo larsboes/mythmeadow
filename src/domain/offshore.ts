@@ -1,4 +1,4 @@
-import { species } from "./progression";
+import { species } from "./species";
 import { SALTMARROW_JETTY } from "./regions/coast";
 import { regions } from "./regions";
 import { Ground } from "./terrain/ground";

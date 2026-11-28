@@ -1,11 +1,13 @@
 import type { World } from "@dylanebert/shallot/ecs";
+import { grantCreatureXp } from "../domain/creature-roster";
 import { activeBoost } from "../domain/dishes";
 import { nearbyArena } from "../domain/district-arenas";
 import { Zone } from "../domain/map";
-import { applyTraining, Result, TRAINING_XP_CAP, TrainingAction, wildNear, xpFields, type Training } from "../domain/progression";
+import { applyTraining, Result, TrainingAction, wildNear, xpFor, type Training } from "../domain/progression";
 import { addPacked, CATCH_CHARMS, getPacked } from "../domain/valley-items";
 import { Market, valleyAtmosphere, worldEventBonus } from "../domain/valley-events";
 import { applyBondMoment } from "./bond-handlers";
+import { readTraining, writeTraining } from "./creature-state";
 import { applyAppearance, applyLoadHomestead, applyLoadProfile } from "./homestead";
 import { Action, Avatar, CreatureTraining, DishBoost, Inventory, PlayerStats, Plot, Story, TownState, Trail } from "./schema";
 import { grantPath } from "./valley-context";
@@ -25,10 +27,11 @@ export function applyFarmIntent(world: World, seat: number, tick: number, operat
         if (action === Action.LoadHomestead) { applyLoadHomestead(world, seat, plot, operation.values); continue; }
         if (action === Action.Appearance) { applyAppearance(world, seat, operation.values); continue; }
 
-        const training = world.get(seat, CreatureTraining)!;
+        const battle = world.get(seat, CreatureTraining)!;
         const inventory = world.get(seat, Inventory)!;
         if (action === Action.BattleSnack) {
-            if (training.result === Result.Active && inventory.crops > 0) {
+            if (battle.result === Result.Active && inventory.crops > 0) {
+                const training = readTraining(world, seat);
                 const boost = activeBoost(world.get(seat, DishBoost)!, tick);
                 const next = applyTraining(training, TrainingAction.Snack, -1, undefined, 0, boost);
                 if (next) {
@@ -40,6 +43,7 @@ export function applyFarmIntent(world: World, seat: number, tick: number, operat
             continue;
         }
         if (Object.values(TrainingAction).some((id) => id === action)) {
+            const training = readTraining(world, seat);
             const boost = activeBoost(world.get(seat, DishBoost)!, tick);
             const { x, z, zone } = world.get(seat, Avatar)!;
             const atmo = valleyAtmosphere(world.get(plot, Trail)!.clock);
@@ -69,29 +73,24 @@ export function applyFarmIntent(world: World, seat: number, tick: number, operat
             }
             continue;
         }
-        if (training.result === Result.Active) continue;
+        if (battle.result === Result.Active) continue;
         if (action === Action.BondMoment) { applyBondMoment(world, seat, plot, tick, dx!); continue; }
         applyValleyAction(world, seat, plot, tick, operation.values);
     }
 }
 
 /**
- * Store the next training state and follow a newly owned partner. On a victory, grant Tactician
+ * Store the next training state and update the follower when it changes. On a victory, grant Tactician
  * points and the Tactician world-event XP. Returns true when this step won the bout.
  */
 function commitTraining(world: World, seat: number, before: Training, next: Training) {
-    if (next.owned && (!before.owned || next.partner !== before.partner))
-        world.storage(Avatar).activeCompanion.set(seat, next.partner + 1);
     const won = next.result === Result.Won && before.result === Result.Active;
     if (won) {
-        const xpField = xpFields[next.partner];
         const bonus = worldEventBonus(world.get(seat, PlayerStats)!, "tactician");
-        if (xpField && bonus) {
-            const gain = Math.min(bonus, Math.max(0, TRAINING_XP_CAP - next[xpField]));
-            next = { ...next, [xpField]: next[xpField] + gain, rewardXp: next.rewardXp + gain };
-        }
+        const rewarded = { ...next, roster: grantCreatureXp(next.roster, bonus) };
+        next = { ...rewarded, rewardXp: next.rewardXp + xpFor(rewarded) - xpFor(next) };
     }
-    world.add(seat, CreatureTraining, next);
+    writeTraining(world, seat, before, next);
     if (won) grantPath(world, seat, "tactician", next.arenaMode ? 5 : 3, 15);
     return won;
 }

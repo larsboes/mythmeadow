@@ -2,13 +2,13 @@ import { type Game, IntentSender, Replicate, ReplicationReceiver, type Replicate
 import { readWardrobe, wardrobeFields } from "../domain/characters";
 import { cleanIonaLine, ionaMemory, type IonaWriter } from "../domain/iona";
 import { SPAWN_TILES } from "../domain/map";
-import { trainingDefaults } from "../domain/progression";
+import { battleDefaults } from "../domain/progression";
 import { Stage } from "../domain/story";
 import { TICKS_PER_SECOND } from "../domain/valley-events";
 import { applyFarmIntent, buildFarmSnapshot, validateFarmIntent } from "./handlers";
 import {
-    Action, Avatar, Bonds, CreatureTraining, DecorState, DishBoost, FarmSession, ForageState,
-    GardenPlots, Grove, Inventory, IonaAside, MoveClock, PlayerStats, Plot, Restore,
+    Action, Avatar, Bonds, CreatureTraining, DecorState, DishBoost, EncounterWins, FarmSession, ForageState,
+    GardenPlots, Grove, Inventory, IonaAside, MoveClock, PlayerStats, Plot, Restore, Roster,
     schema, slots, Story, TownState, Trail, Waypoint, type FarmSnapshot, type PlayerPosition,
 } from "./schema";
 
@@ -62,14 +62,18 @@ export const farm: Game = {
         world.add(seat, DishBoost);
         world.add(seat, PlayerStats);
         world.add(seat, Bonds);
-        world.add(seat, CreatureTraining, trainingDefaults);
+        world.add(seat, CreatureTraining, battleDefaults);
+        world.add(seat, Roster);
+        world.add(seat, EncounterWins);
         world.add(seat, Replicate, { rule: slot + 1 });
     },
     rules(world, seat) {
         const slot = world.get(seat, Avatar)!.slot;
+        const publicSeat = [Avatar, Waypoint];
+        const ownSeat = [...publicSeat, Inventory, CreatureTraining, Roster, EncounterWins, PlayerStats, Bonds, DishBoost];
         return [
             new Map([[seat, [Plot, Story, IonaAside, Trail, GardenPlots, ForageState, DecorState, TownState, Grove]]]),
-            ...slots.map((owner) => new Map([[seat, owner === slot ? [Avatar, Waypoint, Inventory, CreatureTraining, PlayerStats, Bonds, DishBoost] : [Avatar, Waypoint]]])),
+            ...slots.map((owner) => new Map([[seat, owner === slot ? ownSeat : publicSeat]])),
         ];
     },
     validateIntent(_world, _seat, record) {

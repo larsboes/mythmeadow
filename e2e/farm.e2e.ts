@@ -1,8 +1,9 @@
 import { expect, test as base, type Page } from "@playwright/test";
+import { addCreature, emptyRoster } from "../src/domain/creature-roster";
 import { FARM_GATE } from "../src/domain/map";
 import { dewfinIndex } from "../src/domain/offshore";
 import { SALTMARROW_JETTY } from "../src/domain/regions/coast";
-import { personalBaseLength } from "../src/domain/personal-save";
+import { personalFixture } from "../src/tests/fixtures/personal";
 import { species } from "../src/domain/progression";
 import { Channel, Form, Stage } from "../src/domain/story";
 import { districts } from "../src/domain/valley-map";
@@ -36,6 +37,7 @@ async function unexpectedCorrections(page: Page): Promise<Correction[]> {
         .map((entry) => ({ ...(entry as PerformanceMeasure).detail, ms: Math.round(entry.duration) })));
     return process.env.CI ? marks.filter(({ end }: Correction) => end !== "expired") : marks;
 }
+const starterRoster = addCreature(emptyRoster, species.findIndex(({ key }) => key === "mosskip"), false)!;
 const crops = (page: Page) => page.locator("#inventory");
 const harvest = (page: Page) => page.getByRole("button", { name: "Harvest", exact: true });
 
@@ -225,9 +227,8 @@ test("a farm opens on this device when the room server cannot reserve a room", a
 
 test("the valley map distinguishes a gate unlocked by an owned companion from locked gates", async ({ page, farm }) => {
     await page.setViewportSize({ width: 390, height: 650 });
-    const personal = Array<number>(personalBaseLength).fill(0);
-    const owned = (key: string) => 1 << species.findIndex((creature) => creature.key === key);
-    personal[12] = owned("mosskip") | owned("bramblefox"); // Mosskip stays the active partner.
+    const bramblefox = species.findIndex(({ key }) => key === "bramblefox");
+    const personal = personalFixture({ roster: addCreature(starterRoster, bramblefox, false)! }); // Mosskip stays active.
     await page.addInitScript((personal) => localStorage.setItem("fablefurrow:profile", JSON.stringify({ personal })), personal);
     await page.goto(farm.url);
     await enterFarm(page, "Create farm");
@@ -269,9 +270,8 @@ test("Shellbank requires a water companion and can be steered to and returned fr
     } finally { await page.keyboard.up("ArrowDown"); }
     await expect(location(page)).toHaveAttribute("data-tile", `${jetty.zone}:${jetty.x}:${jetty.z}`);
 
-    // Keep Mosskip active: the crossing uses owned creatures, not the follower slot.
-    const personal = Array<number>(personalBaseLength).fill(0);
-    personal[12] = 1 | (1 << dewfinIndex);
+    // Keep Mosskip active: the crossing uses the whole roster, not the follower slot.
+    const personal = personalFixture({ roster: addCreature(starterRoster, dewfinIndex, false)! });
     await farm.restart();
     await page.evaluate((personal) => {
         const key = "fablefurrow:profile";

@@ -213,8 +213,9 @@ button:disabled { cursor: default; opacity: .55; }
 #companions { padding: 10px 14px; border-radius: 12px; border: 1px solid #b5c3a4;
     background: #eef3e4f7; box-shadow: 0 8px 22px #11221933; }
 #companions p { margin: .25rem 0; font-size: .84rem; }
-.training-roster, .training-party, .training-actions { display: flex; flex-wrap: wrap; gap: .45rem .75rem; align-items: center; }
-.training-party { font-weight: 650; }
+.training-roster, .training-actions { display: flex; flex-wrap: wrap; gap: .45rem .75rem; align-items: center; }
+.training-party { display: grid; width: 100%; gap: .3rem; max-height: min(30vh, 16rem); overflow-y: auto; }
+.training-party .list-row { color: #f6e8ca; }
 .training-profile { display: grid; gap: 3px; justify-items: center; background: #ece7cc;
     border-radius: 10px; padding: .45rem .7rem .55rem; border: 1px solid #cfc6a6; }
 .training-profile canvas { width: 64px; background: transparent; }

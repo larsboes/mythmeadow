@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { activeBoost, applyDishBoost, boostedCatchOdds, boostedForageYield, boostedTrainingXp, DISHES } from "../../domain/dishes";
-import { applyTraining, Result, TRAINING_XP_CAP, TrainingAction, trainingDefaults } from "../../domain/progression";
+import { TRAINING_XP_CAP } from "../../domain/creature-roster";
+import { applyTraining, Result, TrainingAction, trainingDefaults, xpFor } from "../../domain/progression";
 
 const empty = { kind: 0, endTick: 0 };
 const [tart, chowder, tea] = DISHES;
@@ -32,8 +33,9 @@ test("only the active boost's matching effect adds a bonus", () => {
     expect(boostedForageYield(1, xpBoost)).toBe(1);
     expect(boostedForageYield(1, forageBoost)).toBe(1 + tea.strength);
 
-    const nearCap = { ...trainingDefaults, result: Result.Active, owned: 1, mossXp: TRAINING_XP_CAP - 1, rivalStamina: 1 };
-    expect(applyTraining(nearCap, TrainingAction.Strike, 0, undefined, 0, xpBoost)).toMatchObject({
-        result: Result.Won, mossXp: TRAINING_XP_CAP, rewardXp: 1,
-    });
+    const nearCap = { ...trainingDefaults, result: Result.Active, rivalStamina: 1,
+        roster: { activeSlot: 0, entries: [{ species: 0, xp: TRAINING_XP_CAP - 1, shiny: false }] } };
+    const won = applyTraining(nearCap, TrainingAction.Strike, 0, undefined, 0, xpBoost)!;
+    expect(won).toMatchObject({ result: Result.Won, rewardXp: 1 });
+    expect(xpFor(won)).toBe(TRAINING_XP_CAP);
 });

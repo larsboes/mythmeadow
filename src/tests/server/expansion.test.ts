@@ -7,12 +7,14 @@ import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { poseAvatar } from "../../client/render/avatar/avatar-rig";
 import { loadSignatureMesh, signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { characters, defaultWardrobe, encodeWardrobe } from "../../domain/characters";
+import { ROSTER_CAP, TRAINING_XP_CAP } from "../../domain/creature-roster";
 import { cloudApi, hashAccountKey } from "../../server/cloud-api";
 import { Ferry, FerryAction, ferryCrossings, ferrySites } from "../../domain/ferry-quest";
 import { farm, FarmSession } from "../../game/farm";
 import { homesteadIntent, saveHomestead } from "../../domain/homestead-save";
 import { Zone } from "../../domain/map";
 import { routeTo, valleyAccess, valleyStep } from "../../domain/valley-map";
+import { personalFixture } from "../fixtures/personal";
 
 test("rig poses preserve painted coordinates and keep layered builds finite", async () => {
     for (const index of characters.keys()) {
@@ -101,9 +103,13 @@ test("cloud profiles are isolated by save key and reject writes from stale devic
     const owner = `home:${crypto.randomUUID()}`;
     const stranger = `home:${crypto.randomUUID()}`;
     db.run("INSERT INTO homesteads (owner, data) VALUES (?, '{}')", [hashAccountKey(owner)]);
+    const personal = personalFixture({ roster: {
+        activeSlot: ROSTER_CAP - 1,
+        entries: Array.from({ length: ROSTER_CAP }, (_, i) => ({ species: 0, xp: i ? TRAINING_XP_CAP : 0, shiny: i > 0 })),
+    } });
     const save = { appearance: 2, style: encodeWardrobe(defaultWardrobe), looks: [
         { name: "Lantern walk", style: encodeWardrobe({ ...defaultWardrobe, hairStyle: 10, bag: 2 }) },
-    ], boutique: { crowns: 100, owned: {} } };
+    ], personal, boutique: { crowns: 100, owned: {} } };
     const get = (key?: string) => handle(new Request("http://localhost/api/cloud-save", {
         headers: key ? { Authorization: `Bearer ${key}` } : {},
     }));
@@ -113,6 +119,7 @@ test("cloud profiles are isolated by save key and reject writes from stale devic
     expect((await get()).status).toBe(401);
     expect(await (await get(owner)).json()).toMatchObject({ save: null, revision: 0, homestead: true });
     expect((await write(owner, 0, { ...save, appearance: 99 })).status).toBe(400);
+    expect((await write(owner, 0, { ...save, personal: personal.slice(0, -1) })).status).toBe(400);
     expect(await (await write(owner, 0, save)).json()).toEqual({ revision: 1 });
     expect((await write(owner, 0, save)).status).toBe(409);
     expect(await (await get(stranger)).json()).toMatchObject({ save: null, revision: 0, homestead: false });

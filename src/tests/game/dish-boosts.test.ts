@@ -2,10 +2,12 @@ import { expect, test } from "bun:test";
 import { createApp } from "@dylanebert/shallot/app";
 import { Time } from "@dylanebert/shallot/ecs";
 import { local, type ClientId, type Connection } from "@dylanebert/shallot/multiplayer";
+import { addCreature, emptyRoster } from "../../domain/creature-roster";
 import { dishCount, dishServingCrowns, DISHES } from "../../domain/dishes";
 import { FORAGE_SPOTS } from "../../domain/map";
-import { Result, TrainingAction, trainingDefaults } from "../../domain/progression";
+import { battleDefaults, Result, TrainingAction, xpFor } from "../../domain/progression";
 import { addPacked } from "../../domain/valley-items";
+import { readRoster, readTraining, writeRoster } from "../../game/creature-state";
 import { farm, FarmSession } from "../../game/farm";
 import { Action, Avatar, Bonds, CreatureTraining, DishBoost, ForageState, Inventory, PlayerStats, Plot } from "../../game/schema";
 
@@ -47,23 +49,24 @@ test.each([
                 return world.get(seat, Inventory)!.foraged;
             }
             // Mosskip's full stamina gives 27% base odds; our two catch fixtures roll 40 and 53.
+            writeRoster(world, seat, addCreature(emptyRoster, 0, false)!);
             world.add(seat, CreatureTraining, {
-                ...trainingDefaults, owned: 1, result: Result.Active, stamina,
+                ...battleDefaults, result: Result.Active, stamina,
                 rivalStamina: action[0] === TrainingAction.Strike ? 1 : 17,
             });
             world.storage(Inventory).charmBag.set(seat, addPacked(0, 0, 1));
             act(tick, ...action);
-            const training = world.get(seat, CreatureTraining)!;
+            const training = readTraining(world, seat);
             if (action[0] === TrainingAction.Strike) {
                 expect(training.result).toBe(Result.Won);
-                expect(training.mossXp).toBe(training.rewardXp);
+                expect(xpFor(training)).toBe(training.rewardXp);
                 return training.rewardXp;
             }
             if (action[0] === TrainingAction.CatchCharm) expect(world.get(seat, Inventory)!.charmBag).toBe(0);
             return training.result;
         }
         expect([outcome(servedAt - 2), outcome(servedAt - 1)]).toEqual([baseline, baseline]);
-        world.add(seat, CreatureTraining, trainingDefaults);
+        world.add(seat, CreatureTraining, battleDefaults);
         const dish = DISHES[index]!;
         world.storage(Inventory).crops.set(seat, dish.crops);
         act(servedAt, Action.ServeDish, index); // No cooked dish: no boost.
@@ -88,12 +91,14 @@ test("cooking preserves chowder XP and tea bond perks without starting a boost",
         const [, chowder, tea] = DISHES;
         world.storage(Inventory).crops.set(seat, 2 * chowder.crops + 2 * tea.crops);
         act(servedAt, Action.Cook, 1);
-        expect(world.get(seat, CreatureTraining)!.mossXp).toBe(0);
+        expect(readRoster(world, seat)).toEqual(emptyRoster);
         expect(world.get(seat, PlayerStats)!.tactician).toBe(0);
 
-        world.add(seat, CreatureTraining, { owned: 3, partner: 1, glowXp: 4 });
+        writeRoster(world, seat, { activeSlot: 1, entries: [
+            { species: 0, xp: 0, shiny: false }, { species: 1, xp: 4, shiny: false },
+        ] });
         act(servedAt, Action.Cook, 1);
-        expect(world.get(seat, CreatureTraining)).toMatchObject({ mossXp: 0, glowXp: 24 });
+        expect(readRoster(world, seat).entries.map(({ xp }) => xp)).toEqual([0, 24]);
         expect(world.get(seat, PlayerStats)!.tactician).toBe(chowder.cookReward[1]);
 
         world.add(seat, Bonds, { partner: 2, ellis: 60 });

@@ -11,7 +11,7 @@ import { grantPath, type ValleyContext, type ValleyHandler } from "./valley-cont
 
 const GROVE_KEYS = ["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7"] as const;
 
-const perkOf = ({ training }: ValleyContext) => activePerk(training.owned, training.partner);
+const perkOf = ({ roster }: ValleyContext) => activePerk(roster);
 
 /** Gathering in the valley: forage spots, wild seeds and wood, trees, pickups, charms, and fishing. */
 export const gatherHandlers: Partial<Record<number, ValleyHandler>> = {

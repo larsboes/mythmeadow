@@ -19,7 +19,7 @@ type MapSnapshot = {
     waypoints: { slot: number; zone: number }[];
     ferry: number;
     story: StoryState;
-    training: Pick<Training, "result" | "owned">;
+    training: Pick<Training, "result" | "roster">;
 };
 
 const biomeClasses: readonly string[] = [
@@ -42,7 +42,7 @@ export function renderValleyMap(
 ) {
     const marketOpen = snapshot.market === Market.Open;
     const busy = snapshot.training.result === Result.Active;
-    const access = valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.owned);
+    const access = valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.roster);
     if (selectedZone === undefined || !districts[selectedZone]) selectedZone = snapshot.zone;
 
     const minX = Math.min(...districts.map((d) => d.origin[0]));

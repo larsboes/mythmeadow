@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { addCreature, emptyRoster } from "../../domain/creature-roster";
 import { dewfinIndex, offshoreCheckpoint, onCompanionWater } from "../../domain/offshore";
 import { SALTMARROW_JETTY } from "../../domain/regions/coast";
 import { SHELLBANK_PIER } from "../../domain/regions/shellbank";
@@ -9,8 +10,8 @@ const [x, z] = SALTMARROW_JETTY;
 const jetty = { zone: Zone.Coast, x, z };
 const pier = { zone: Zone.Shellbank, x: SHELLBANK_PIER[0], z: SHELLBANK_PIER[1] };
 const story = { stage: 0, channel: 0, form: 0, experience: 0, proposal: 0 };
-const locked = valleyAccess(story, 0, 0, 1); // Mosskip is not a water mount.
-const ready = valleyAccess(story, 0, 0, 1 << dewfinIndex);
+const locked = valleyAccess(story, 0, 0, addCreature(emptyRoster, 0, false)!); // Mosskip is not a water mount.
+const ready = valleyAccess(story, 0, 0, addCreature(emptyRoster, dewfinIndex, false)!);
 
 test("the jetty carries only water companion owners along the marked route in both directions", () => {
     expect(gateAhead(jetty, 0, 1, locked)).toBe("wake");

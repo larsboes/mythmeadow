@@ -11,10 +11,10 @@ import { Action, Avatar, MOVE_INTERVAL, MoveClock, RUN_INTERVAL, Story, Trail, W
 import { townHandlers } from "./town-handlers";
 import { grantPath, valleyContext, type ValleyHandler } from "./valley-context";
 
-const move: ValleyHandler = ({ world, seat, plot, tick, action, x, z, zone, dx, dz, story, training }) => {
+const move: ValleyHandler = ({ world, seat, plot, tick, action, x, z, zone, dx, dz, story, roster }) => {
     if (tick < world.get(seat, MoveClock)!.nextTick) return;
     const { market, ferry } = world.get(plot, Trail)!;
-    const next = valleyStep({ zone, x, z }, dx, dz, valleyAccess(story, market, ferry, training.owned));
+    const next = valleyStep({ zone, x, z }, dx, dz, valleyAccess(story, market, ferry, roster));
     if (!next) return;
     const positions = world.storage(Avatar);
     positions.x.set(seat, next.x);

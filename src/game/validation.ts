@@ -1,4 +1,5 @@
 import { HOME_WARDROBE, isCharacter, isWardrobe } from "../domain/characters";
+import { ROSTER_CAP } from "../domain/creature-roster";
 import { DISHES } from "../domain/dishes";
 import { Ferry } from "../domain/ferry-quest";
 import { DECOR_ITEMS, GARDEN_PLOTS, SEEDS, TOWN_BUILDINGS, VALLEY_NPCS } from "../domain/map";
@@ -24,7 +25,7 @@ export function validateFarmIntent(record: { kind: string; text?: string; values
         return Number.isInteger(dx) && dx! >= 0 && dx! <= HOME_WARDROBE && isWardrobe(record.values.slice(2));
     }
     if (action === TrainingAction.Switch || action === TrainingAction.Arena) {
-        return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < species.length;
+        return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < (action === TrainingAction.Switch ? ROSTER_CAP : species.length);
     }
     if (action === TrainingAction.CatchCharm) {
         return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < CHARM_SLOTS;

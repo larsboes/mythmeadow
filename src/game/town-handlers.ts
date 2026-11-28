@@ -1,10 +1,11 @@
+import { grantCreatureXp } from "../domain/creature-roster";
 import { applyDishBoost, dishCount, dishServingCrowns, DISHES, type DishCookEffect } from "../domain/dishes";
 import { TOWN_BUILDINGS } from "../domain/map";
-import { TRAINING_XP_CAP, xpFields } from "../domain/progression";
 import { addPacked, POUCH_CAP } from "../domain/valley-items";
 import { Market, valleyAtmosphere, worldEventBonus } from "../domain/valley-events";
 import { nearMarket, valleyShopNear } from "../domain/valley-map";
-import { Action, Bonds, CreatureTraining, DishBoost, Inventory, PlayerStats, TownState, Trail } from "./schema";
+import { writeRoster } from "./creature-state";
+import { Action, Bonds, DishBoost, Inventory, PlayerStats, TownState, Trail } from "./schema";
 import { grantPath, NPC_KEYS, type ValleyContext, type ValleyHandler } from "./valley-context";
 
 const BOND_MAX = 100;
@@ -15,15 +16,15 @@ function addBond({ world, seat }: ValleyContext, key: typeof NPC_KEYS[number], g
     world.storage(Bonds)[key].set(seat, Math.min(BOND_MAX, bonds[key] + gain));
 }
 
-function feedPartner({ world, seat, training }: ValleyContext, gain = COMPANION_TREAT_XP) {
-    const xpField = xpFields[training.partner] ?? "mossXp";
-    world.storage(CreatureTraining)[xpField].set(seat, Math.min(TRAINING_XP_CAP, training[xpField] + gain));
+function feedPartner({ world, seat, roster }: ValleyContext, gain = COMPANION_TREAT_XP) {
+    const next = grantCreatureXp(roster, gain);
+    if (next !== roster) writeRoster(world, seat, next);
 }
 
 // An unavailable cooking perk also withholds its associated path reward, as before.
 const cookEffects: Record<DishCookEffect["kind"], (ctx: ValleyContext, amount: number) => boolean> = {
     companionXp(ctx, amount) {
-        if (!ctx.training.owned) return false;
+        if (!ctx.roster.entries.length) return false;
         feedPartner(ctx, amount);
         return true;
     },
@@ -89,8 +90,8 @@ export const townHandlers: Partial<Record<number, ValleyHandler>> = {
         grantPath(world, seat, "patron", 3, 15);
     },
     [Action.FeedCompanion]: (ctx) => {
-        const { world, seat, inventory, training } = ctx;
-        if (inventory.crops <= 0 || !training.owned) return;
+        const { world, seat, inventory, roster } = ctx;
+        if (inventory.crops <= 0 || !roster.entries.length) return;
         spendCrop(ctx);
         world.storage(Inventory).fed.set(seat, inventory.fed + 1);
         feedPartner(ctx);

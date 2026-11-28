@@ -64,6 +64,7 @@ export type AvatarTrack = {
     appearance: number;
     style: Wardrobe;
     activeCompanion: number;
+    companionShiny: number;
     running: number;
     lead: boolean;
     toolUse: number;

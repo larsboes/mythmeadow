@@ -21,7 +21,7 @@ test("the camera inverts the painted Storybook and snapped Retro transforms", ()
 
 test("a confirmed preview retains the exact visual origin, start, and step duration", () => {
     const from = { x: 3, z: 4, zone: Zone.Farm }, to = { ...from, z: 5 };
-    const player = { ...from, ...readWardrobe({}), slot: 1, appearance: 0, activeCompanion: 0, running: 0, toolUse: 0 };
+    const player = { ...from, ...readWardrobe({}), slot: 1, appearance: 0, activeCompanion: 0, companionShiny: 0, running: 0, toolUse: 0 };
     const state: Parameters<typeof syncAvatarTracks>[0] = { avatars: new Map<number, AvatarTrack>(), ownSlot: player.slot,
         motion: { matches: false }, invalidate() {} };
     syncAvatarTracks(state, [player]);
@@ -42,7 +42,7 @@ test("a confirmed preview retains the exact visual origin, start, and step durat
 
 test("reversing a sprint on Saltmarrow's stairs preserves the painted height", () => {
     const upper = { x: 12, z: 10, zone: Zone.Coast }, stair = { ...upper, z: 11 };
-    const player = { ...upper, ...readWardrobe({}), slot: 1, appearance: 0, activeCompanion: 0, running: 1, toolUse: 0 };
+    const player = { ...upper, ...readWardrobe({}), slot: 1, appearance: 0, activeCompanion: 0, companionShiny: 0, running: 1, toolUse: 0 };
     const state: Parameters<typeof syncAvatarTracks>[0] = {
         avatars: new Map(), ownSlot: player.slot, motion: { matches: false }, invalidate() {},
     };

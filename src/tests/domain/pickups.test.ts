@@ -45,10 +45,10 @@ test("all pickups are walkable, reachable, and within bitmask capacity", () => {
 test("biome seeds, companion perks, and catch charm bonus work together", () => {
     expect(biomeSeed(Zone.CloverHollow)).toBe(2);
     expect(biomeSeed(Zone.Mistwood)).toBe(1);
-    const lanternEyes = activePerk(1 << 1, 1);
+    const lanternEyes = activePerk({ activeSlot: 1, entries: [{ species: 0, xp: 0, shiny: false }, { species: 1, xp: 0, shiny: false }] });
     expect(charmWoodCost(1, lanternEyes)).toBe(CATCH_CHARMS[1].cost.wood - 1);
 
-    const battle = applyTraining({ ...trainingDefaults, owned: 1, partner: 0, mossXp: 20 }, TrainingAction.Challenge, 0)!;
+    const battle = applyTraining({ ...trainingDefaults, roster: { activeSlot: 0, entries: [{ species: 0, xp: 20, shiny: false }] } }, TrainingAction.Challenge, 0)!;
     expect(battle.result).toBe(Result.Active);
     const baseOdds = catchOdds(battle);
     expect(baseOdds).toBeLessThan(100);

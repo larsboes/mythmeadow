@@ -6,8 +6,9 @@ import { characters, defaultWardrobe, collectionClothes, collectionHair, styleCo
 import { farm, FarmSession } from "../../game/farm";
 import { FARM_GATE, homeFarm, styleShops, Zone } from "../../domain/map";
 import { routeTo, type ValleyPosition } from "../../domain/valley-map";
+import { levelFor } from "../../domain/creature-roster";
 import { dishCount } from "../../domain/dishes";
-import { applyTraining, catchOdds, companionName, levelFor, Result, species, TrainingAction as A, trainingDefaults, typeMultiplier, xpFor } from "../../domain/progression";
+import { applyTraining, catchOdds, companionName, Result, species, TrainingAction as A, trainingDefaults, typeMultiplier, xpFor } from "../../domain/progression";
 
 test("an explorer reaches Lantern Reach, earns levels, and recruits a second companion", async () => {
     const host = await local(farm, {
@@ -81,7 +82,7 @@ test("an explorer reaches Lantern Reach, earns levels, and recruits a second com
         expect(position()).toMatchObject(style);
 
         train(A.Befriend);
-        expect(own().training.owned).toBe(0);
+        expect(own().training.roster.entries).toHaveLength(0);
         move(0, 1, FARM_GATE[1] - 3);
         expect(position()).toMatchObject({ x: 6, z: 0, zone: Zone.Willowbank });
         move(0, 1, 2);
@@ -115,8 +116,8 @@ test("an explorer reaches Lantern Reach, earns levels, and recruits a second com
         ]));
         go({ zone: Zone.Willowbank, x: 5, z: 2 });
         train(A.Befriend);
-        expect(own().training.owned).toBe(1);
-        expect(friend.snapshot()!.training.owned).toBe(0);
+        expect(own().training.roster.entries).toHaveLength(1);
+        expect(friend.snapshot()!.training.roster.entries).toHaveLength(0);
         expect(friend.snapshot()!.players).toEqual(expect.arrayContaining([
             expect.objectContaining({ slot: own().ownSlot, activeCompanion: 1 }),
         ]));
@@ -139,7 +140,7 @@ test("an explorer reaches Lantern Reach, earns levels, and recruits a second com
         expect(position()).toMatchObject({ x: 8, z: 0, zone: Zone.LanternReach });
         go({ zone: Zone.LanternReach, x: 7, z: 3 });
         train(A.Befriend);
-        expect(own().training.owned).toBe(1);
+        expect(own().training.roster.entries).toHaveLength(1);
         train(A.Challenge);
         train(A.Signature);
         expect(own().training.signatureUsed).toBe(1);
@@ -151,9 +152,11 @@ test("an explorer reaches Lantern Reach, earns levels, and recruits a second com
         expect(levelFor(xpFor(own().training))).toBe(3);
         train(A.Leave);
         train(A.Befriend);
-        expect(own().training).toMatchObject({ owned: 3, partner: 1, glowXp: 0, mossXp: 24 });
+        expect(own().training.roster).toEqual({ activeSlot: 1, entries: [
+            { species: 0, xp: 24, shiny: false }, { species: 1, xp: 0, shiny: false },
+        ] });
         train(A.Switch, 0);
-        expect(own().training.partner).toBe(0);
+        expect(own().training.roster.activeSlot).toBe(0);
 
         go({ zone: Zone.LanternReach, x: 13, z: 10 });
         expect(position()).toMatchObject({ x: 13, z: 10, zone: Zone.LanternReach });
@@ -285,9 +288,11 @@ test("farmers can plant, water, harvest, forage, fish, and place decor", async (
         expect(snap().bonds.partner).toBe(1);
 
         // Verify Catching odds & Tactical Switch counter bonus
-        let battle = applyTraining({ ...trainingDefaults, owned: 1 | (1 << 3), partner: 0, mossXp: 24, dewXp: 24 }, A.Challenge, 2)!; // Mosskip vs Cindernewt
+        let battle = applyTraining({ ...trainingDefaults, roster: { activeSlot: 0, entries: [
+            { species: 0, xp: 24, shiny: false }, { species: 3, xp: 24, shiny: false },
+        ] } }, A.Challenge, 2)!; // Mosskip vs Cindernewt
         const initialOdds = catchOdds(battle);
-        battle = applyTraining(battle, A.Switch, 2, 3)!; // Tactical switch to Dewfin (Water > Ember 1.5x!)
+        battle = applyTraining(battle, A.Switch, 2, 1)!; // Tactical switch to Dewfin (Water > Ember 1.5x!)
         expect(battle.focus).toBe(1);
         expect(catchOdds(battle)).toBeGreaterThan(initialOdds);
         battle = applyTraining(battle, A.Tactic, 2)!; // Apply Soak

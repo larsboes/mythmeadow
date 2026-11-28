@@ -1,11 +1,13 @@
 import { component, text, u32 } from "@dylanebert/shallot/ecs";
 import { wardrobeFields, type Wardrobe, type WardrobeField } from "../domain/characters";
+import { creatureSlots } from "../domain/creature-roster";
 import type { ActiveDishBoost } from "../domain/dishes";
 import type { FelledTree } from "../domain/grove";
 import { IONA_LINE_BYTES } from "../domain/iona";
 import { SPAWN_TILES } from "../domain/map";
 import type { NatureKind } from "../domain/map";
 import type { Training } from "../domain/progression";
+import { species } from "../domain/species";
 import type { StoryState } from "../domain/story";
 import type { valleyAtmosphere } from "../domain/valley-events";
 
@@ -18,7 +20,7 @@ const wardrobeComponents = Object.fromEntries(
 ) as Record<WardrobeField, typeof u32>;
 
 export const Avatar = component("FarmAvatar", {
-    slot: u32, x: u32, z: u32, zone: u32, appearance: u32, activeCompanion: u32, running: u32, toolUse: u32, ...wardrobeComponents,
+    slot: u32, x: u32, z: u32, zone: u32, appearance: u32, activeCompanion: u32, companionShiny: u32, running: u32, toolUse: u32, ...wardrobeComponents,
 });
 export const Trail = component("WillowbankTrail", { discovered: u32, market: u32, clock: u32, ferry: u32 });
 export const Waypoint = component("ValleyWaypoint", { district: u32, until: u32 });
@@ -39,17 +41,26 @@ export const Grove = component("ValleyGrove", {
     pickups: u32, t0: u32, t1: u32, t2: u32, t3: u32, t4: u32, t5: u32, t6: u32, t7: u32,
 });
 export const CreatureTraining = component("CreatureTraining", {
-    owned: u32, earned: u32, partner: u32,
-    mossXp: u32, glowXp: u32, cinderXp: u32, dewXp: u32, foxXp: u32, owlXp: u32,
     opponent: u32, result: u32, stamina: u32, rivalStamina: u32, turn: u32, focus: u32,
     signatureUsed: u32, lastDamage: u32, lastReply: u32, rewardXp: u32,
     rivalStatus: u32, arenaMode: u32, catchTries: u32, caughtTotal: u32,
 });
+/** Private components on the seat, not on the public avatar. */
+type RosterFields = Record<"activeSlot" | "count" | (typeof creatureSlots)[number], typeof u32>;
+export const Roster = component<RosterFields>("CreatureRoster", {
+    activeSlot: u32, count: u32,
+    ...Object.fromEntries(creatureSlots.map((slot) => [slot, u32])),
+});
+export const encounterFields = species.map((_, id) => `win${id}` as const);
+export const EncounterWins = component("EncounterWins",
+    Object.fromEntries(encounterFields.map((field) => [field, u32])) as Record<(typeof encounterFields)[number], typeof u32>,
+);
+
 export const MoveClock = component("FarmMoveClock", { nextTick: u32 });
 
 export const slots = SPAWN_TILES.map((_, slot) => slot);
 export const schema = [
-    Plot, Avatar, Inventory, Story, IonaAside, Trail, CreatureTraining,
+    Plot, Avatar, Inventory, Story, IonaAside, Trail, CreatureTraining, Roster, EncounterWins,
     GardenPlots, ForageState, DecorState, TownState, PlayerStats, Bonds, Waypoint, Grove, DishBoost,
 ];
 
@@ -66,7 +77,7 @@ export const RUN_INTERVAL = 5;
 
 export type PlayerPosition = {
     slot: number; x: number; z: number; zone: number; appearance: number;
-    activeCompanion: number; running: number; toolUse: number;
+    activeCompanion: number; companionShiny: number; running: number; toolUse: number;
 } & Wardrobe;
 
 export type FarmSnapshot = {

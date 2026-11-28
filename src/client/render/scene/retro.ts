@@ -195,7 +195,7 @@ export function paintRetroWorld(state: SceneState, now: number) {
         } else if (track.activeCompanion) {
             const bx = px - (track.direction === 1 ? 14 : track.direction === 3 ? -16 : 12);
             const by = py + 12 - (state.motion.matches ? 0 : Math.round(Math.abs(Math.sin(now / 340 + slot)) * 2));
-            context.fillStyle = "#62a69c";
+            context.fillStyle = track.companionShiny ? "#ffe292" : "#62a69c";
             context.fillRect(bx, by, 10, 10);
             context.fillStyle = "#1d1a19";
             context.fillRect(bx + 2, by + 3, 2, 2);

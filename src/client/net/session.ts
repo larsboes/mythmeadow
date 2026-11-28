@@ -105,7 +105,7 @@ export async function connectFarmSession(options: {
         }
         if (now < nextManualMoveAt) return;
         const own = snapshot.players.find(({ slot }) => slot === snapshot.ownSlot);
-        const access = valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.owned);
+        const access = valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.roster);
         const gate = own && gateAhead(own, step.dx, step.dz, access);
         if (gate) {
             // The room would refuse the step anyway; say what opens the way instead.
@@ -138,7 +138,7 @@ export async function connectFarmSession(options: {
             return;
         }
         if (now - lastMove < routeStepIntervalMs) return;
-        const step = walkRoute.next(own, target, valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.owned), now);
+        const step = walkRoute.next(own, target, valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.roster), now);
         if (step === "unreachable") {
             walkFeedback = "No walking route to that spot.";
             options.clearWalkTarget();

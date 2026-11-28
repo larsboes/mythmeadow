@@ -49,12 +49,13 @@ export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack,
         const sprite = state.sprites[follower]!;
         const left = px + trailX - 5;
         const top = py + trailY - 32 - fBob;
+        const footing = track.companionShiny ? "shiny" : "companion";
         if (atlasImage) {
-            const shadow = actorFootprint("companion");
+            const shadow = actorFootprint(footing);
             atlasImage(shadow, shadowX - shadow.width / 2, shadowY - shadow.height / 2, shadow.width, shadow.height, 1);
             atlasImage(creatureAtlasSprite(sprite), left, top + 5, 30, 30, 1);
         } else {
-            paintFootprint(context, shadowX, shadowY, "companion");
+            paintFootprint(context, shadowX, shadowY, footing);
             context.drawImage(sprite, left, top + 5, 30, 30);
         }
     }
@@ -82,9 +83,9 @@ export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack,
     } else paintAvatarBadge(context, label, px, badgeY);
 }
 
-type Footing = "local" | "guest" | "companion";
-const footprintColors = { local: "#23392c6e", guest: "#23392c6e", companion: "#23392c50" } as const;
-const footprintRadii = { local: [74 * .24, 74 * .09], guest: [66 * .24, 66 * .09], companion: [10, 4] } as const;
+type Footing = "local" | "guest" | "companion" | "shiny";
+const footprintColors = { local: "#23392c6e", guest: "#23392c6e", companion: "#23392c50", shiny: "#ffe292" } as const;
+const footprintRadii = { local: [74 * .24, 74 * .09], guest: [66 * .24, 66 * .09], companion: [10, 4], shiny: [12, 5] } as const;
 
 function paintFootprint(ctx: CanvasRenderingContext2D, x: number, y: number, kind: Footing) {
     if (kind === "local") paintLocalFooting(ctx, x, y);

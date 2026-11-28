@@ -1,0 +1,40 @@
+import { type Tile, Zone } from "./map";
+
+export type CompanionPerk = {
+    readonly name: string;
+    readonly note: string;
+    /** Extra seeds from each wild plant. */
+    readonly seeds?: number;
+    /** Extra wood from each tree. */
+    readonly wood?: number;
+    /** Extra catch each time you fish. */
+    readonly fish?: number;
+    /** Extra items from each Dew Orb or satchel. */
+    readonly pickups?: number;
+    /** Wood saved when crafting a charm. */
+    readonly craftDiscount?: number;
+    /** Bonus rank XP from each Dew Orb or satchel. */
+    readonly pickupXp?: number;
+};
+
+/** Species IDs are saved by index. Append new species; never reorder or remove entries. */
+export const species = [
+    { name: "Mosskip", evolved: "Mossguard", key: "mosskip", signature: "restore", move: "Moss Hop", tactic: "Spore Mist", rank: 1, affinity: "Meadow",
+        technique: "Strike and restore 3 stamina.", tacticNote: "Soak/daze rival (-2 attack).", zone: Zone.Willowbank, tile: [5, 2] as Tile,
+        perk: { name: "Sprout Sense", note: "+1 seed from wild plants", seeds: 1 } satisfies CompanionPerk },
+    { name: "Glowmoth", evolved: "Solmoth", key: "glowmoth", signature: "guard", move: "Lantern Flash", tactic: "Dazzle Dust", rank: 2, affinity: "Light",
+        technique: "Strike and blunt the rival’s reply.", tacticNote: "Daze rival (halves lunges).", zone: Zone.LanternReach, tile: [6, 3] as Tile,
+        perk: { name: "Lantern Eyes", note: "Charms cost 1 less wood", craftDiscount: 1 } satisfies CompanionPerk },
+    { name: "Cindernewt", evolved: "Blazenewt", key: "cindernewt", signature: "power", move: "Cinder Skim", tactic: "Ember Coat", rank: 3, affinity: "Ember",
+        technique: "Strike for 3 extra damage.", tacticNote: "Inflict Burn (3 dmg/turn).", zone: Zone.LanternReach, tile: [14, 11] as Tile,
+        perk: { name: "Ember Axe", note: "+1 wood from trees", wood: 1 } satisfies CompanionPerk },
+    { name: "Dewfin", evolved: "Tidefin", key: "dewfin", signature: "restore", move: "Creek Surge", tactic: "River Veil", rank: 1, affinity: "Water",
+        technique: "Strike and restore 3 stamina.", tacticNote: "Inflict Soak (-2 attack).", zone: Zone.Willowbank, tile: [10, 9] as Tile,
+        perk: { name: "Creek Luck", note: "Extra catch when fishing", fish: 1 } satisfies CompanionPerk },
+    { name: "Bramblefox", evolved: "Thornfox", key: "bramblefox", signature: "power", move: "Briar Dash", tactic: "Thorn Snare", rank: 3, affinity: "Meadow",
+        technique: "Strike for 3 extra damage.", tacticNote: "Inflict Soak (-2 attack).", zone: Zone.Mistwood, tile: [4, 4] as Tile,
+        perk: { name: "Bramble Nose", note: "+1 item from Dew Orbs", pickups: 1 } satisfies CompanionPerk },
+    { name: "Starowl", evolved: "Astralowl", key: "starowl", signature: "guard", move: "Moonbeam", tactic: "Night Shade", rank: 4, affinity: "Dusk",
+        technique: "Strike and blunt the rival’s reply.", tacticNote: "Daze rival (halves lunges).", zone: Zone.Mistwood, tile: [11, 10] as Tile,
+        perk: { name: "Night Scout", note: "+10 rank XP from Dew Orbs", pickupXp: 10 } satisfies CompanionPerk },
+] as const;

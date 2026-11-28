@@ -1,0 +1,40 @@
+import { expect, test } from "bun:test";
+import {
+    activeCreature, addCreature, emptyRoster, grantCreatureXp, levelFor, nextLevelXp,
+    packCreature, ROSTER_CAP, switchCreature, TRAINING_XP_CAP, unpackRoster,
+} from "../../domain/creature-roster";
+import { species } from "../../domain/species";
+
+const mosskip = species.findIndex(({ key }) => key === "mosskip");
+
+test("same-species roster slots switch and gain XP independently", () => {
+    const starter = addCreature(emptyRoster, mosskip, false)!;
+    const pair = addCreature(grantCreatureXp(starter, 24), mosskip, true)!;
+    expect(activeCreature(pair)).toEqual({ species: mosskip, xp: 24, shiny: false });
+    const switched = switchCreature(pair, 1)!;
+    expect(activeCreature(switched)).toEqual({ species: mosskip, xp: 0, shiny: true });
+    const trained = grantCreatureXp(switched, TRAINING_XP_CAP + 1);
+    expect(trained.entries.map(({ xp }) => xp)).toEqual([24, TRAINING_XP_CAP]);
+    expect(switched.entries[1]!.xp).toBe(0);
+    expect(levelFor(24)).toBe(3);
+    expect(nextLevelXp(TRAINING_XP_CAP)).toBeUndefined();
+    expect(switchCreature(trained, 1)).toBeUndefined();
+    expect(switchCreature(trained, 2)).toBeUndefined();
+});
+
+test("packed roster round-trips the full capacity and rejects invalid values", () => {
+    let roster = emptyRoster;
+    for (let i = 0; i < ROSTER_CAP; i++) roster = addCreature(roster, i % species.length, Boolean(i % 2))!;
+    roster = grantCreatureXp(switchCreature(roster, ROSTER_CAP - 1)!, TRAINING_XP_CAP);
+    expect(addCreature(roster, mosskip, false)).toBeUndefined();
+    expect(addCreature(emptyRoster, species.length, false)).toBeUndefined();
+    const words = roster.entries.map(packCreature);
+    expect(unpackRoster(roster.activeSlot, words)).toEqual(roster);
+    expect(unpackRoster(0, [])).toEqual(emptyRoster);
+    expect(unpackRoster(1, [])).toBeUndefined();
+    expect(unpackRoster(ROSTER_CAP, words)).toBeUndefined();
+    expect(unpackRoster(0, [...words, 0])).toBeUndefined();
+    expect(unpackRoster(0, [species.length])).toBeUndefined();
+    expect(unpackRoster(0, [packCreature({ species: mosskip, xp: TRAINING_XP_CAP + 1, shiny: true })])).toBeUndefined();
+    expect(unpackRoster(0, [-1])).toBeUndefined();
+});

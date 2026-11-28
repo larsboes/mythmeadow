@@ -2,7 +2,7 @@ import type { World } from "@dylanebert/shallot/ecs";
 import { wardrobeFields } from "../domain/characters";
 import { decodeHomestead, saveHomestead } from "../domain/homestead-save";
 import { decodePersonal, restoreDishBag } from "../domain/personal-save";
-import { xpFields } from "../domain/progression";
+import { writeRoster } from "./creature-state";
 import {
     Avatar, Bonds, CreatureTraining, DecorState, ForageState, GardenPlots,
     Grove, Inventory, PlayerStats, Plot, Restore, Story, TownState, Trail,
@@ -71,13 +71,8 @@ export function applyLoadProfile(world: World, seat: number, values: number[]) {
     for (const npc of BOND_KEYS) bondStore[npc].set(seat, Math.min(100, saved[npc]!));
     bondStore.partner.set(seat, saved.partnerBond!);
     bondStore.notes.set(seat, saved.notes ?? 0);
-    const tStore = world.storage(CreatureTraining);
-    tStore.owned.set(seat, saved.owned!);
-    tStore.earned.set(seat, saved.owned!);
-    tStore.partner.set(seat, saved.partner!);
-    for (const field of xpFields) tStore[field].set(seat, saved[field]!);
-    tStore.caughtTotal.set(seat, saved.caughtTotal!);
-    if (saved.owned) world.storage(Avatar).activeCompanion.set(seat, saved.partner! + 1);
+    world.storage(CreatureTraining).caughtTotal.set(seat, saved.caughtTotal!);
+    writeRoster(world, seat, saved.roster);
 }
 
 export function applyLoadHomestead(world: World, seat: number, plot: number, values: number[]) {
