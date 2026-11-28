@@ -9,24 +9,26 @@ import type { TerraceBitmaps, TerrainBakeJob, TerrainBakeReply } from "./terrain
 import { addTerraceOccluders, paintTerraces } from "./terraces";
 import { paintFarmScenery, paintTrailScenery } from "./terrain";
 import { drawingCanvas } from "../canvas";
-import { rasterBytes, terrainEvictions } from "./terrain-residency";
+import { districtRasters, rasterBytes, terrainEvictions } from "./terrain-residency";
 import { createSceneChunk, type SceneChunk } from "./terrain-chunk";
 
 const warmBudgetMs = 4;
+const urgentSliceBudgetMs = 3;
+const idleSliceBudgetMs = 12;
 const metrics = districts.map(({ origin: [x, z], size }) => {
     const { pad, width, height } = districtCanvasSize(size);
     const [px, py] = projectWorld(x, z);
     return { x: px - OX - pad, y: py - OY, pad, width, height };
 });
 /**
- * Byte budget for finished terrain. It fits every district (about 80 MB of RGBA canvases, 1600×1000
- * to 2080×1235 px each), so a long walk never re-bakes one mid-frame: limiting the cache to 8
- * districts caused frame stalls (11 frame intervals over 34 ms on a six-district tour, versus 1 with
- * all 12). On an iPhone 14 Pro the full cache held 79.5 MiB and never re-baked at a crossing.
+ * Fits every finished district canvas; `bun run terrain` prints the total. In the six-district
+ * iPhone 14 Pro Canvas tour recorded 2026-11-28 (docs/development.md, "Check the terrain cache on
+ * iPhone"), limiting the cache to 8 districts gave 11 frame intervals over 34 ms versus 1 with every
+ * district. The full cache held 79.5 MiB and never re-baked at a crossing.
  * Change it only with a measurement on a target device (issue #6, slices 3 and 4). Visible and
  * upcoming districts are never evicted.
  */
-const terrainBudget = metrics.reduce((sum, m) => sum + rasterBytes(m), 0);
+const terrainBudget = districtRasters.reduce((sum, { bytes }) => sum + bytes, 0);
 
 export function terrainOverlaps(
     district: number,
@@ -221,7 +223,9 @@ export function createTerrainCache(state: SceneState) {
         scheduled = false;
         const start = performance.now();
         const isIdle = typeof deadline === "object" && typeof deadline.timeRemaining === "function";
-        const budget = isIdle ? Math.max(warmBudgetMs, Math.min(12, deadline.timeRemaining() - 1.5)) : 3;
+        const budget = isIdle
+            ? Math.max(warmBudgetMs, Math.min(idleSliceBudgetMs, deadline.timeRemaining() - 1.5))
+            : urgentSliceBudgetMs;
         let district = nextTarget();
         if (district === undefined || document.hidden) return;
         let done = false;
