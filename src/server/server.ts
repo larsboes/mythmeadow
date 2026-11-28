@@ -34,6 +34,9 @@ const { values } = parseArgs({
     },
 });
 const port = Number(values.port);
+/** Open rooms plus unclaimed room codes. A friends server needs few; override with FABLEFURROW_MAX_ROOMS. */
+const defaultMaxRooms = 16;
+const maxRooms = Number(process.env.FABLEFURROW_MAX_ROOMS ?? defaultMaxRooms);
 if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("Invalid port");
 
 const bundle = await build({
@@ -55,6 +58,7 @@ const game = withHomesteadPersistence(storyGame, claimHomestead);
 const server = serveRooms(game, {
     hostname: values.host,
     port,
+    maxRooms,
     fetch(request) {
         const url = new URL(request.url);
         const path = url.pathname;

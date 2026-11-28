@@ -18,7 +18,7 @@
         "terrain": "bun scripts/terrain-report.ts"
     },
     "dependencies": {
-        "@dylanebert/shallot": "github:larsboes/shallot#24f52e6f21dceb9f8e67245c402d72f9cbdbc8d2",
+        "@dylanebert/shallot": "github:larsboes/shallot#d3db96c4a3eacb96ba9d80cc9d3d755b8a43bc9d",
         "@typegpu/kit": "0.1.1",
         "typegpu": "0.12.12",
         "vite": "8.4.0"
