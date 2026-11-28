@@ -27,7 +27,7 @@ To update, pull, run `bun install --frozen-lockfile`, and restart the service. R
 
 Install the matching headless shell with `bun x --bun --no-install playwright install --only-shell chromium`. On Linux, add `--with-deps` if the host lacks browser libraries. The tests use fresh profiles, ephemeral ports, and a temporary SQLite directory per test; authored dialogue stays local. Failed Playwright runs keep local traces under `test-results/`. The [GitHub workflow](../.github/workflows/check.yml) runs Bun and browser checks in separate jobs.
 
-To reproduce renderer CPU pressure locally, run `CI=1 E2E_CPU_THROTTLE=4 bun run test:e2e`. `E2E_CPU_THROTTLE` is a Chromium renderer slowdown multiplier; unset it to run at normal speed. It does not throttle the Bun room server or reproduce the runner's shared CPU and graphics environment.
+To reproduce renderer CPU pressure locally, run `CI=1 E2E_CPU_THROTTLE=2.5 bun run test:e2e`. `E2E_CPU_THROTTLE` is a Chromium renderer slowdown multiplier; unset it to run at normal speed. It does not throttle the Bun room server or reproduce the runner's shared CPU and graphics environment. Higher rates can also disrupt sprint and reversal timing, independently of room entry.
 
 ## Rooms and saves
 
