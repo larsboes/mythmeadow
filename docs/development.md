@@ -37,6 +37,8 @@ The chapter uses authored dialogue by default. Set `FABLEFURROW_GEMINI_API_KEY` 
 
 ## Rendering and assets
 
+The game targets iPhone 16 and Android phones at most two years old (owner, 2026-11-28). Measure performance and memory on those devices.
+
 The game uses [Shallot](https://github.com/dylanebert/shallot) for simulation and multiplayer, pinned to commit `24f52e6f` in the [engine fork](https://github.com/larsboes/shallot). Canvas 2D is the default, because GPU mode used more memory on an iPhone 14 Pro (609 versus 379 MiB peak WebContent footprint and 16 versus 2 frame intervals over 34 ms on a six-district tour). Opt-in **GPU terrain** and **GPU sprites** use WebGL 2 and fall back to Canvas after context loss. Storybook caches terrain and sprites and rests when idle in clear weather. See [World & terrain architecture](world-architecture.md) for layout, depth, and caching rules.
 
 Avatar facings follow projected tile travel; the walk and run cycles advance by rendered distance. Under load, lower effects and backing resolution rather than throttling active movement. Evaluate foot contact and input feel at normal zoom on a physical display.

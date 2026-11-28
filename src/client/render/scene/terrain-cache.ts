@@ -23,8 +23,8 @@ const metrics = districts.map(({ origin: [x, z], size }) => {
  * to 2080×1235 px each), so a long walk never re-bakes one mid-frame: limiting the cache to 8
  * districts caused frame stalls (11 frame intervals over 34 ms on a six-district tour, versus 1 with
  * all 12). On an iPhone 14 Pro the full cache held 79.5 MiB and never re-baked at a crossing.
- * Lower it only with an iPhone Safari measurement (TODO.md,
- * "Low-memory play"). Visible and upcoming districts are never evicted.
+ * Change it only with a measurement on a target device (issue #6, slices 3 and 4). Visible and
+ * upcoming districts are never evicted.
  */
 const terrainBudget = metrics.reduce((sum, m) => sum + rasterBytes(m), 0);
 
