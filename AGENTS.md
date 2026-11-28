@@ -73,7 +73,7 @@ fablefurrow/
     │   ├── storage/              # Typed localStorage & profile/cloud helpers
     │   ├── render/               # Shared mesh & projection, creatures, valley-map pictures
     │   │   ├── avatar/           # Avatar models, rig, gait, sprites, bake worker, WebGL2 preview
-    │   │   └── scene/            # Storybook 2.5D, Retro 2D, GPU terrain, terrain cache & bake worker
+    │   │   └── scene/            # Storybook 2.5D, Retro 2D (frozen beta), GPU terrain, terrain cache & bake worker
     │   ├── ui/                   # Unified reusable UI components (`dom`, `modal`, `portrait`, `list-row`)
     │   ├── views/                # One feature panel per file
     │   └── styles/               # Extracted CSS (`main.css`, `play.css`)
@@ -90,6 +90,7 @@ fablefurrow/
 - **Incremental, Green-Build Changes**: Run `bun run check` after every slice.
 - **No Inline `style.cssText` in TS**: Use CSS classes in `src/client/styles/` and unified `src/client/ui/` builders.
 - **No Top-Level DOM Queries**: Views and components must accept a root container `HTMLElement` (or mount into one) rather than querying global `#ids` at module import time.
+- **Retro 2D Is a Frozen Beta**: See README ("Views"). Keep it working (no crash, movement and menus usable), but build new art, effects, and visual polish for Storybook only. A new feature may skip Retro or draw a plain fallback there; do not add Retro-specific art or tests for it.
 - **Author Terrain as Data**: Change a district by editing its rows in `src/domain/regions/`, never with coordinate predicates. Keep levels equal on both sides of a border gap, and put higher ground north or west of lower ground when its cliff face should be visible.
 - **Append to Bitmask Lists**: `regionLandmarks`, `FORAGE_SPOTS`, and `Zone` are stored in saves by index or bit position. Add entries only at the end; never reorder or remove one.
 - **Gates Use Existing Progress**: A gated ground kind reads its ability from state that already exists (story, creatures, market, ferry) through `valleyAccess`. Do not add a save field for a gate.

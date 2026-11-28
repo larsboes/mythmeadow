@@ -4,6 +4,10 @@ A browser co-op game about tending a shared farm, befriending creatures, and sha
 
 ![Willowbank's market court at dusk in Fablefurrow](docs/images/willowbank-dusk.webp)
 
+## Views
+
+Storybook (2.5D) is the game's look and gets all new art. Retro 2D is a beta view: it stays playable, but it is not developed further, so new features may appear in it plainly or not at all.
+
 ## Quick start
 
 You need access to this private repository, Git, and [Bun 1.4.5 or newer](https://bun.com/docs/installation).

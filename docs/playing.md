@@ -2,7 +2,7 @@
 
 ## Controls and outfits
 
-Walk with **WASD** or the **arrow keys**, hold **Shift** to run, or click a tile to route there. Press **Enter** to advance dialogue, **E** to interact nearby, **Q**/**T**/**C** for Quest/Tools/Companions, **M**/**H** for Map/Town & Bonds, **V** to switch between Storybook and Retro, and **?** for the full shortcut list. The gold marker at your feet identifies your avatar.
+Walk with **WASD** or the **arrow keys**, hold **Shift** to run, or click a tile to route there. Press **Enter** to advance dialogue, **E** to interact nearby, **Q**/**T**/**C** for Quest/Tools/Companions, **M**/**H** for Map/Town & Bonds, **V** to switch between Storybook and the Retro 2D beta view, and **?** for the full shortcut list. The gold marker at your feet identifies your avatar.
 
 On a phone or tablet, tap a tile to walk there, tap an arrow to step once, or hold an arrow to keep walking. **Run** toggles sprinting; **Interact** advances available dialogue or performs a nearby action. **Valley map**, **Quest**, and **Tools** are still available on screen. In short landscape viewports, the movement pad sits beside the scene.
 

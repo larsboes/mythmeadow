@@ -15,7 +15,7 @@ export function mountViewControls(root: HTMLElement) {
         retro = !retro;
         setRetroAudio(retro);
         updateVisibility();
-        view.textContent = retro ? "View: Retro 2D" : "View: 2.5D";
+        view.textContent = retro ? "View: Retro 2D (beta)" : "View: 2.5D";
         void playChime("soft");
     };
     return {
