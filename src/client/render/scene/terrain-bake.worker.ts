@@ -1,67 +1,51 @@
-import { Zone } from "../../../domain/map";
 import { districts } from "../../../domain/valley-map";
-import { paintDistrictGround } from "./district-ground";
-import { districtRock, districtTheme } from "./district-themes";
-import { paintFarmCreek, paintFarmMeadow, paintFarmTracks } from "./farm-ground";
-import { paintGroundCover } from "./ground-cover";
-import { paintMeadowSeams } from "./landscape-verge";
-import { districtCanvasSize, type SceneState } from "./projection";
-import { paintTerraces } from "./terraces";
+import { districtRock } from "./district-themes";
+import { paintGroundPass } from "./ground-pass";
+import { districtCanvasSize, type Projector } from "./projection";
+import { clipTerrace, paintTerraceOverlay, terraceLevels } from "./terrace-pass";
 
 export type TerrainBakeJob = { district: number };
-export type TerrainBakeReply = { district: number; bitmap?: ImageBitmap };
-
-function drain(gen: Generator<unknown, void>) {
-    while (!gen.next().done) { /* Off-thread bake runs to completion without yielding. */ }
-}
-
-function bakeDistrictGround(district: number): ImageBitmap | undefined {
-    const region = districts[district];
-    if (!region) return undefined;
-    const { pad, width, height } = districtCanvasSize(region.size);
-    const surface = new OffscreenCanvas(width, height);
-    const context = surface.getContext("2d");
-    if (!context) return undefined;
-    context.translate(pad, 0);
-
-    const state = {
-        zone: district,
-        localProjection: true,
-        groundLift: 0,
-        context: context as unknown as CanvasRenderingContext2D,
-    } as SceneState;
-
-    const groundOnly = function* (s: SceneState, ctx: CanvasRenderingContext2D) {
-        if (district === Zone.Farm) {
-            yield* paintFarmMeadow(s, ctx);
-            paintMeadowSeams(ctx, s, "#779364");
-            paintFarmTracks(s, ctx);
-            paintFarmCreek(s, ctx);
-        } else {
-            const theme = districtTheme(district);
-            yield* paintDistrictGround(ctx, s, theme);
-            yield* paintGroundCover(s, ctx, theme);
-        }
-    };
-
-    drain(paintTerraces(state, state.context, [], groundOnly, districtRock(district)));
-    return surface.transferToImageBitmap();
-}
+/** Full district-sized rasters; flat ground does not need an overlay. */
+export type TerraceBitmaps = { ground: ImageBitmap; overlay?: ImageBitmap };
+export type TerrainBakeReply = { district: number; levels?: Map<number, TerraceBitmaps> };
 
 const workerScope = globalThis as unknown as {
     addEventListener(type: "message", listener: (event: MessageEvent<TerrainBakeJob>) => void): void;
     postMessage(result: TerrainBakeReply, transfer?: Transferable[]): void;
 };
 
-workerScope.addEventListener("message", ({ data }) => {
+workerScope.addEventListener("message", ({ data: { district } }) => {
+    const transfer: ImageBitmap[] = [];
     try {
-        const bitmap = bakeDistrictGround(data.district);
-        if (!bitmap) {
-            workerScope.postMessage({ district: data.district });
-            return;
+        const { pad, width, height } = districtCanvasSize(districts[district]!.size);
+        const surface = new OffscreenCanvas(width, height);
+        const ctx = surface.getContext("2d");
+        if (!ctx) throw new Error("Terrain worker needs a 2D context");
+        ctx.translate(pad, 0);
+        const state: Projector = { zone: district, localProjection: true };
+        const rock = districtRock(district);
+        const levels = new Map<number, TerraceBitmaps>();
+        for (const tier of terraceLevels(district)) {
+            const bake = (paint: () => void) => {
+                ctx.save();
+                clipTerrace(ctx, state, tier);
+                state.groundLift = tier.lift;
+                paint();
+                ctx.restore();
+                // This replaces the surface's backing image with a fresh transparent one.
+                const bitmap = surface.transferToImageBitmap();
+                transfer.push(bitmap);
+                return bitmap;
+            };
+            const ground = bake(() => {
+                for (const _ of paintGroundPass(state, ctx)) { /* No time slicing in the worker. */ }
+            });
+            const overlay = tier.columns && bake(() => paintTerraceOverlay(ctx, state, tier, rock));
+            levels.set(tier.level, { ground, overlay });
         }
-        workerScope.postMessage({ district: data.district, bitmap }, [bitmap]);
+        workerScope.postMessage({ district, levels }, transfer);
     } catch {
-        workerScope.postMessage({ district: data.district });
+        for (const bitmap of transfer) bitmap.close();
+        workerScope.postMessage({ district });
     }
 });

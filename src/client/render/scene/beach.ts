@@ -1,14 +1,15 @@
+import type { RasterContext } from "../sprite-pixels";
 import { Ground } from "../../../domain/terrain/ground";
 import type { DistrictTheme } from "./district-themes";
 import { farmArtRandom } from "./farm-scatter";
 import { clipToTileSpace } from "./ground-brush";
-import { ellipse, type SceneState } from "./projection";
+import { ellipse, type Projector } from "./projection";
 
 const sides = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
 const fallbackSand = ["#e6d6aa", "#d8c491", "#b9a67a"] as const;
 
 /** Paint sand over the meadow in tile space: dry sand inland, damp sand at the waterline. */
-export function paintSand(ctx: CanvasRenderingContext2D, state: SceneState, theme: DistrictTheme) {
+export function paintSand(ctx: RasterContext, state: Projector, theme: DistrictTheme) {
     const { terrain, size } = theme.region;
     const isSand = (x: number, z: number) => terrain.kind(x, z) === Ground.Sand;
     const tiles: [number, number][] = [];

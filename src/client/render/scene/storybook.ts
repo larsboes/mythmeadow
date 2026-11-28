@@ -90,12 +90,11 @@ export function createStorybookRenderer(
             .sort((a, b) => a - b);
         for (const district of cameraDistricts) {
             if (!terrainOverlaps(district, camX, camY, halfWidth, halfHeight)) continue;
-            if (district === state.zone) chunks.push(terrain.get(district));
-            else {
-                const cached = terrain.getIfReady(district);
-                if (cached) chunks.push(cached);
-                else missing.push(district);
-            }
+            const active = district === state.zone;
+            const chunk = active ? terrain.get(district) : terrain.getIfReady(district);
+            if (chunk) chunks.push(chunk);
+            else if (active) missing.unshift(district);
+            else missing.push(district);
         }
         if (missing.length) terrain.warmUrgent(missing);
         if (gpu) {

@@ -1,10 +1,13 @@
 import type { Tile } from "../../../domain/map";
 import { Ground } from "../../../domain/terrain/ground";
 import { districts } from "../../../domain/valley-map";
-import { LEVEL_HEIGHT, TERRAIN_PAD, type SceneState } from "./projection";
+import { TERRAIN_PAD, type SceneState } from "./projection";
+import { paintGroundPass } from "./ground-pass";
 import { addRaster, type TerrainLayer } from "./scenery";
 import { paintStairs } from "./stairs-art";
-import { paintBackRims, paintFaces, paintFallFoam, paintFootShadows, paintSnow, type Rock } from "./terrace-art";
+import type { Rock } from "./terrace-art";
+import { clipTerrace, paintTerraceOverlay, terraceLevels } from "./terrace-pass";
+import type { TerraceBitmaps } from "./terrain-bake.worker";
 import { hidesGround, outlineOf, tracePolygon } from "./terrace-geometry";
 import { drawingCanvas } from "../canvas";
 
@@ -19,57 +22,37 @@ type Painter = (state: SceneState, ctx: CanvasRenderingContext2D, layers: Terrai
 
 export type { Rock };
 
-/**
- * Run a ground painter once per terrace level. A flat district runs it once, exactly as before.
- * Layers are kept only from the pass that matches their tile's level.
- */
+/** Interleave ground, scenery, and cliff art on every level, regardless of where the art was baked. */
 export function* paintTerraces(state: SceneState, ctx: CanvasRenderingContext2D, layers: TerrainLayer[],
-    painter: Painter, rock: Rock, skipGroundArt = false) {
-    const zone = state.zone;
-    const { terrain, size } = districts[zone]!;
-    if (terrain.maxLevel === 0) {
-        yield* painter(state, ctx, layers);
-        return;
-    }
+    scenery: Painter, rock: Rock, pad: number, prebaked?: ReadonlyMap<number, TerraceBitmaps>) {
+    const { terrain } = districts[state.zone]!;
     const stairs: Tile[] = [];
-    for (let level = 0; level <= terrain.maxLevel; level++) {
-        const columns: Tile[] = [];
-        for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) {
-            if (terrain.level(x, z) === level) columns.push([x, z]);
-        }
-        if (!columns.length) continue;
-        const lift = level * LEVEL_HEIGHT;
+    for (const tier of terraceLevels(state.zone)) {
+        const { level, lift, columns } = tier;
+        const bitmaps = prebaked?.get(level);
+        // Worker art already includes the clip, including its antialiased edges.
+        if (bitmaps) ctx.drawImage(bitmaps.ground, -pad, 0);
         ctx.save();
-        if (level > 0 && !skipGroundArt) {
-            state.groundLift = 0;
-            ctx.beginPath();
-            for (const [x, z] of columns) tracePolygon(ctx, outlineOf(state, x, z));
-            ctx.clip();
-        }
-        const pass: TerrainLayer[] = [];
+        const pass: TerrainLayer[] = columns ? [] : layers;
         try {
-            const job = painter(state, ctx, pass);
+            clipTerrace(ctx, state, tier);
+            const job = function* () {
+                if (!bitmaps) yield* paintGroundPass(state, ctx);
+                yield* scenery(state, ctx, pass);
+            }();
             for (;;) {
                 state.groundLift = lift;
                 if (job.next().done) break;
                 yield;
             }
-            if (!skipGroundArt) {
-                state.groundLift = lift;
-                if (level >= (rock.snowline ?? Infinity)) paintSnow(ctx, state, columns, level - rock.snowline! + 1);
-                paintFootShadows(ctx, state, level);
-                paintFallFoam(ctx, state, level);
-                if (level > 0) paintBackRims(ctx, state, columns, level);
-                state.groundLift = 0;
-                for (const [x, z] of columns) {
-                    paintFaces(ctx, state, x, z, rock);
-                    if (terrain.kind(x, z) === Ground.Stairs) stairs.push([x, z]);
-                }
-            }
+            if (!bitmaps) paintTerraceOverlay(ctx, state, tier, rock);
         } finally {
             ctx.restore();
             state.groundLift = undefined;
         }
+        if (bitmaps?.overlay) ctx.drawImage(bitmaps.overlay, -pad, 0);
+        if (!columns) return;
+        for (const [x, z] of columns) if (terrain.kind(x, z) === Ground.Stairs) stairs.push([x, z]);
         for (const layer of pass) {
             const tx = Math.floor(layer.tile[0]), tz = Math.floor(layer.tile[1]);
             if (terrain.level(tx, tz) !== level) continue;

@@ -1,23 +1,19 @@
 import { CROP_TILE, homeFarm, meadowFeatures, TOWN_BUILDINGS, Zone } from "../../../domain/map";
-import { type TerrainLayer } from "./scenery";
+import { addScenery, type TerrainLayer } from "./scenery";
 import { addArenaArt } from "./arena-art";
 import { addLanternPosts } from "./district-buildings";
 import { addWillowCourt } from "./willow-court";
 import { addChannelBuoys } from "./offshore-art";
-import { paintDistrictGround } from "./district-ground";
 import { addDistrictLandmarks } from "./district-landmarks";
 import { addDistrictPlanting } from "./district-planting";
 import { districtTheme } from "./district-themes";
 import { diamond, ellipse, projectTile, shape, tileCenter, type SceneState } from "./projection";
 import { addFarmCottage } from "./farm-cottage";
 import { addFarmEdgeDetails } from "./farm-details";
-import { paintFarmCreek, paintFarmMeadow, paintFarmTracks } from "./farm-ground";
 import { addPlant } from "./foliage";
 import { paintGladeFeatures } from "./glade-props";
-import { paintMeadowSeams } from "./landscape-verge";
-import { paintWorldEdge } from "./world-edge";
+import { edgeClouds } from "./world-edge";
 import { addTerrainCover, routeLanterns } from "./terrain-cover";
-import { paintGroundCover } from "./ground-cover";
 
 type OutlyingTownBuilding = Exclude<(typeof TOWN_BUILDINGS)[number], { zone: typeof Zone.Willowbank }>;
 export const TOWN_BUILDING_ROOFS: Record<OutlyingTownBuilding["id"], { roof: string; dark: string }> = {
@@ -27,8 +23,10 @@ export const TOWN_BUILDING_ROOFS: Record<OutlyingTownBuilding["id"], { roof: str
 
 const nearFarmCrowns = ["oak", "copper", "willow", "oak", "copper"] as const;
 const outerFarmCrowns = ["willow", "oak", "birch", "oak", "copper"] as const;
-const farmVerge = "#779364";
-const farmWater = ["#2f6a6b", "#4a8f87", "#8fbea3"] as const;
+
+function addEdgeClouds(state: SceneState, layers: TerrainLayer[]) {
+    for (const { tile, paint } of edgeClouds(state)) addScenery(state, layers, tile, 50, 40, 50, 30, paint);
+}
 
 function* addFarmPlanting(state: SceneState, ground: CanvasRenderingContext2D, layers: TerrainLayer[]) {
     for (const [i, [x, z, size]] of homeFarm.trees.entries()) {
@@ -43,15 +41,9 @@ function* addFarmPlanting(state: SceneState, ground: CanvasRenderingContext2D, l
     }
 }
 
-export function* paintFarmTerrain(state: SceneState, background: CanvasRenderingContext2D, layers: TerrainLayer[], skipGround = false) {
-    paintWorldEdge(background, state, farmWater, layers);
-    if (!skipGround) {
-        yield* paintFarmMeadow(state, background);
-        paintMeadowSeams(background, state, farmVerge);
-        paintFarmTracks(state, background);
-        paintFarmCreek(state, background);
-        yield;
-    }
+/** Emit Home Farm scenery and paint props baked directly into the ground. */
+export function* paintFarmScenery(state: SceneState, background: CanvasRenderingContext2D, layers: TerrainLayer[]) {
+    addEdgeClouds(state, layers);
     yield* addFarmPlanting(state, background, layers);
     yield* addTerrainCover(state, background, layers, outerFarmCrowns, 0xfab1e);
     paintGladeFeatures(state, background, layers, meadowFeatures(Zone.Farm));
@@ -79,14 +71,11 @@ export function* paintFarmTerrain(state: SceneState, background: CanvasRendering
     }
 }
 
-export function* paintTrailTerrain(state: SceneState, background: CanvasRenderingContext2D, layers: TerrainLayer[], skipGround = false) {
+/** Emit district scenery and paint props baked directly into the ground. */
+export function* paintTrailScenery(state: SceneState, background: CanvasRenderingContext2D, layers: TerrainLayer[]) {
     const zone = state.zone;
     const theme = districtTheme(zone);
-    paintWorldEdge(background, state, theme.waterColors, layers);
-    if (!skipGround) {
-        yield* paintDistrictGround(background, state, theme);
-        yield* paintGroundCover(state, background, theme);
-    }
+    addEdgeClouds(state, layers);
     yield* addDistrictPlanting(state, background, layers, theme);
     yield* addTerrainCover(state, background, layers, theme.crowns, theme.seed, theme.snowline);
 

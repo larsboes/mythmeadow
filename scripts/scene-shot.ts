@@ -12,13 +12,15 @@
  *   --map-district    Select this district in the map capture without walking there.
  *   --dewfin          Seed a water companion to capture Shellbank.
  *   --perf            Print terrain and frame timings from the ?perf=1 marks.
- *   --worker-terrain  Bake ground in the terrain worker (opt-in, see terrain-cache.ts).
+ *   --no-worker-terrain  Bake on the main thread. Otherwise shots require worker terrain;
+ *                        --perf enables the worker without delaying play to wait for it.
  *
  * Districts are reached on foot, or by fast travel once discovered, in the order given.
  */
 import { chromium, type Page } from "@playwright/test";
 import { startFarmServer } from "../e2e/farm-server";
 import { reachDistrict, selectDistrict } from "../e2e/map-route";
+import { Zone } from "../src/domain/map";
 import { dewfinIndex } from "../src/domain/offshore";
 import { personalBaseLength } from "../src/domain/personal-save";
 import { districts } from "../src/domain/valley-map";
@@ -41,7 +43,8 @@ const captureMap = flag("map");
 const mapDistrict = option("map-district");
 const perf = flag("perf");
 const dewfin = flag("dewfin");
-const workerTerrain = flag("worker-terrain");
+const noWorkerTerrain = flag("no-worker-terrain");
+const requireWorkerTerrain = !noWorkerTerrain && !perf;
 const stops = args.map((name) => {
     const zone = districts.findIndex((district) => district.name === name);
     if (zone < 0) throw new Error(`Unknown district: ${name}`);
@@ -50,7 +53,12 @@ const stops = args.map((name) => {
 
 const file = (name: string) => `${out}-${name.replace(/\W+/g, "_")}.png`;
 
-async function capture(page: Page, name: string) {
+async function capture(page: Page, name: string, zone: number) {
+    if (requireWorkerTerrain) {
+        await page.waitForFunction((district) => performance.getEntriesByName("fablefurrow:terrain-worker-ready", "mark")
+            .some((entry) => (entry as PerformanceMark).detail === district), zone)
+            .catch((error: unknown) => { throw new Error(`No worker terrain ready for ${name}`, { cause: error }); });
+    }
     for (const step of keys) {
         const [key, count = "1"] = step.split("*");
         for (let i = 0; i < Number(count); i++) {
@@ -66,6 +74,8 @@ async function capture(page: Page, name: string) {
         }
     }
     await page.waitForTimeout(settle);
+    // Don't capture a different point of the banner's fade while waiting for terrain.
+    if (!perf) await page.locator("#region-banner").waitFor({ state: "hidden" });
     await page.screenshot({ path: file(name) });
     console.log(file(name));
 }
@@ -84,17 +94,17 @@ try {
     page.on("pageerror", (error) => console.error("page error:", error.message));
     const url = new URL(farm.url);
     if (perf) url.searchParams.set("perf", "1");
-    if (workerTerrain) url.searchParams.set("terrainWorker", "1");
+    url.searchParams.set("terrainWorker", noWorkerTerrain ? "0" : requireWorkerTerrain ? "wait" : "1");
     await page.goto(url.href);
     await page.getByRole("button", { name: /^Enter the Valley/ }).click();
     await page.getByRole("button", { name: "Create farm", exact: true }).click();
     await page.locator("#place-name").filter({ hasText: "Home Farm" }).waitFor();
-    await capture(page, "farm");
+    await capture(page, "farm", Zone.Farm);
     for (const zone of stops) {
         await reachDistrict(page, zone);
         const { name, arrival: [x, z] } = districts[zone]!;
         console.log(`Confirmed arrival: ${name} (${x}, ${z})`);
-        await capture(page, name);
+        await capture(page, name, zone);
     }
     if (captureMap || mapDistrict) {
         await page.getByRole("button", { name: "Valley map", exact: true }).click();

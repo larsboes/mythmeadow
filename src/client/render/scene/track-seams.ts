@@ -1,9 +1,10 @@
+import type { RasterContext } from "../sprite-pixels";
 import { districts, neighborTile } from "../../../domain/valley-map";
 import { districtTrackMid } from "./district-themes";
 import { districtEdges, mixHex, pointOnEdge } from "./landscape-verge";
 
 /** Both road painters use the same width and tint at the edge, then fade back to their own road. */
-export function paintTrackSeams(ctx: CanvasRenderingContext2D, zone: number) {
+export function paintTrackSeams(ctx: RasterContext, zone: number) {
     const district = districts[zone]!;
     for (const run of districtEdges(zone)) {
         if (!run.shared) continue;

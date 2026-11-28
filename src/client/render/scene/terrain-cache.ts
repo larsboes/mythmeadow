@@ -5,9 +5,9 @@ import { sceneMeasure, traceScene } from "../../scene-performance";
 import type { TerrainChunk } from "./gpu-terrain";
 import { districtCanvasSize, groundHeight, HEIGHT, OX, OY, projectWorld, WIDTH, type Draw, type SceneState } from "./projection";
 import { districtRock } from "./district-themes";
-import type { TerrainBakeReply } from "./terrain-bake.worker";
+import type { TerraceBitmaps, TerrainBakeJob, TerrainBakeReply } from "./terrain-bake.worker";
 import { addTerraceOccluders, paintTerraces } from "./terraces";
-import { paintFarmTerrain, paintTrailTerrain } from "./terrain";
+import { paintFarmScenery, paintTrailScenery } from "./terrain";
 import { drawingCanvas } from "../canvas";
 import { rasterBytes, terrainEvictions } from "./terrain-residency";
 
@@ -51,25 +51,33 @@ export function paintVisibleTerrain(ctx: CanvasRenderingContext2D, chunk: Terrai
         chunk.x + left, chunk.y + top, right - left, bottom - top);
 }
 
+function* bitmaps(levels: ReadonlyMap<number, TerraceBitmaps>) {
+    for (const { ground, overlay } of levels.values()) {
+        yield ground;
+        if (overlay) yield overlay;
+    }
+}
+
 export function createTerrainCache(state: SceneState) {
     const ready = new Map<number, SceneChunk>();
-    const prebakedGround = new Map<number, ImageBitmap>();
+    const prebakedGround = new Map<number, Map<number, TerraceBitmaps>>();
     let pending: ReturnType<typeof prepare> | undefined;
     let priorities: number[] = [];
     let urgent: number[] = [];
     let scheduled = false;
     let worker: Worker | undefined;
-    // Opt-in until the worker returns one bitmap per terrace level. Its single bitmap already holds
-    // every cliff face, so the main thread then paints lower-level scenery over higher cliffs
-    // (TODO.md, "Worker terrain per terrace level"). `?terrainWorker=1` turns it on for that work.
+    const workerMode = new URLSearchParams(globalThis.location?.search).get("terrainWorker");
+    // Screenshot comparisons require proof of worker use rather than silently falling back.
+    const waitForWorker = workerMode === "wait";
+    // Chromium's OffscreenCanvas uses hard clip edges, unlike the regular canvas fallback.
     let workerUnavailable = typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined" ||
-        new URLSearchParams(globalThis.location?.search).get("terrainWorker") !== "1";
+        (!waitForWorker && workerMode !== "1");
     let workerBusy = false;
     const workerFailed = new Set<number>();
 
     function pumpWorker() {
         if (workerUnavailable || workerBusy) return;
-        // Hold at most one transferred bitmap, so worker output cannot pile up ahead of the main thread.
+        // Hold at most one district's transferred bitmaps, including while its scenery is in progress.
         if (prebakedGround.size) return;
         const target = [...urgent, ...priorities].find((id) =>
             !ready.has(id) && pending?.district !== id && !workerFailed.has(id));
@@ -79,9 +87,10 @@ export function createTerrainCache(state: SceneState) {
                 worker = new Worker(new URL("./terrain-bake.worker.ts", import.meta.url), { type: "module" });
                 worker.addEventListener("message", ({ data }: MessageEvent<TerrainBakeReply>) => {
                     workerBusy = false;
-                    if (data.bitmap) {
-                        if (ready.has(data.district) || pending?.district === data.district || !wanted(data.district)) data.bitmap.close();
-                        else prebakedGround.set(data.district, data.bitmap);
+                    if (data.levels) {
+                        if (ready.has(data.district) || pending?.district === data.district || !wanted(data.district)) {
+                            for (const bitmap of bitmaps(data.levels)) bitmap.close();
+                        } else prebakedGround.set(data.district, data.levels);
                     } else {
                         workerFailed.add(data.district);
                     }
@@ -89,21 +98,26 @@ export function createTerrainCache(state: SceneState) {
                     schedule();
                     pumpWorker();
                 });
-                worker.addEventListener("error", () => {
-                    workerUnavailable = true;
-                    workerBusy = false;
-                });
+                worker.addEventListener("error", disableWorker);
             }
             workerBusy = true;
-            worker.postMessage({ district: target });
+            worker.postMessage({ district: target } satisfies TerrainBakeJob);
         } catch {
-            workerUnavailable = true;
-            workerBusy = false;
+            disableWorker();
         }
     }
 
+    function disableWorker() {
+        worker?.terminate();
+        worker = undefined;
+        workerUnavailable = true;
+        workerBusy = false;
+    }
+
     function releaseGround(district: number) {
-        prebakedGround.get(district)?.close();
+        const levels = prebakedGround.get(district);
+        if (!levels) return;
+        for (const bitmap of bitmaps(levels)) bitmap.close();
         prebakedGround.delete(district);
     }
 
@@ -121,19 +135,20 @@ export function createTerrainCache(state: SceneState) {
         }
     }
 
-    function recordResidency() {
+    function recordResidency(demandCanvas?: HTMLCanvasElement) {
         if (!traceScene) return;
         // Nominal storage by owner; excludes worker surfaces still in flight, sprites, and GPU textures.
         const rgbaBytes = [...ready.values()].reduce((sum, { canvas }) => sum + rasterBytes(canvas), 0);
-        const bitmapBytes = [...prebakedGround.values()].reduce((sum, bitmap) => sum + rasterBytes(bitmap), 0);
-        sceneMeasure("terrain-residency", performance.now(), {
-            districts: ready.size, rgbaBytes, bitmapBytes, pendingBytes: pending ? rasterBytes(pending.canvas) : 0,
-        });
+        let bitmapBytes = 0;
+        for (const levels of prebakedGround.values()) for (const bitmap of bitmaps(levels)) bitmapBytes += rasterBytes(bitmap);
+        const pendingBytes = (pending ? rasterBytes(pending.canvas) : 0) + (demandCanvas ? rasterBytes(demandCanvas) : 0);
+        sceneMeasure("terrain-residency", performance.now(), { districts: ready.size, rgbaBytes, bitmapBytes, pendingBytes });
     }
 
     /** New warm targets: release worker bitmaps nobody wants any more, then keep baking. */
     function updateTargets() {
-        for (const district of [...prebakedGround.keys()]) if (!wanted(district)) releaseGround(district);
+        if (pending && !wanted(pending.district)) discardPending();
+        for (const district of prebakedGround.keys()) if (!wanted(district)) releaseGround(district);
         pumpWorker();
         schedule();
     }
@@ -141,17 +156,10 @@ export function createTerrainCache(state: SceneState) {
     function prepare(district: number) {
         const m = metrics[district]!;
         const { canvas, context: background } = drawingCanvas(m.width, m.height);
-        const bitmap = prebakedGround.get(district);
-        const skipGround = Boolean(bitmap);
-        if (bitmap) {
-            background.drawImage(bitmap, 0, 0);
-            releaseGround(district);
-        }
         background.translate(m.pad, 0);
         const layers: TerrainLayer[] = [];
-        const basePainter = district === Zone.Farm ? paintFarmTerrain : paintTrailTerrain;
-        const painter = (s: SceneState, ctx: CanvasRenderingContext2D, l: TerrainLayer[]) => basePainter(s, ctx, l, skipGround);
-        const paint = paintTerraces(state, background, layers, painter, districtRock(district), skipGround);
+        const scenery = district === Zone.Farm ? paintFarmScenery : paintTrailScenery;
+        const paint = paintTerraces(state, background, layers, scenery, districtRock(district), m.pad, prebakedGround.get(district));
         return { district, canvas, pad: m.pad, layers, paint, phase: "paint" as "paint" | "occlude" };
     }
 
@@ -168,10 +176,22 @@ export function createTerrainCache(state: SceneState) {
         }
     }
 
+    function discardPending() {
+        if (!pending) return;
+        const { district, paint, canvas } = pending;
+        inDistrict(district, () => paint.return(undefined));
+        canvas.width = 0;
+        pending = undefined;
+        releaseGround(district);
+    }
+
     function advance(job: ReturnType<typeof prepare>) {
         if (job.phase === "paint") {
             const done = inDistrict(job.district, () => job.paint.next().done);
-            if (done) job.phase = "occlude";
+            if (done) {
+                releaseGround(job.district);
+                job.phase = "occlude";
+            }
             return false;
         }
         inDistrict(job.district, () => addTerraceOccluders(state, job.canvas, job.layers, job.pad));
@@ -180,8 +200,6 @@ export function createTerrainCache(state: SceneState) {
 
     function finish(job: ReturnType<typeof prepare>) {
         const { district, canvas, pad, layers } = job;
-        // The worker can reply after prepare() has started painting the same district on the main thread.
-        releaseGround(district);
         const [baseX, baseZ] = districts[district]!.origin;
         const { x, y } = metrics[district]!;
         const worldLayer = (layer: TerrainLayer): Draw => {
@@ -214,14 +232,20 @@ export function createTerrainCache(state: SceneState) {
         };
         const chunk: SceneChunk = { district, canvas, x, y, pad, layers: layers.map(worldLayer) };
         ready.set(district, chunk);
+        if (waitForWorker) performance.mark("fablefurrow:terrain-worker-ready", { detail: district });
         trim(district);
         recordResidency();
         pumpWorker();
         return chunk;
     }
 
+    function waitingForGround(district: number) {
+        return waitForWorker && pending?.district !== district && !prebakedGround.has(district);
+    }
+
     function nextTarget() {
-        return urgent.find((id) => !ready.has(id)) ?? priorities.find((id) => !ready.has(id));
+        const canBake = (id: number) => !ready.has(id) && !waitingForGround(id);
+        return urgent.find(canBake) ?? priorities.find(canBake);
     }
 
     function warm(deadline?: IdleDeadline | number) {
@@ -234,11 +258,17 @@ export function createTerrainCache(state: SceneState) {
         let done = false;
         let finishedAny = false;
         while (district !== undefined) {
-            if (pending?.district !== district) pending = prepare(district);
-            done = Boolean(advance(pending));
+            if (pending?.district !== district) {
+                discardPending();
+                pending = prepare(district);
+                recordResidency();
+                pumpWorker();
+            }
+            done = advance(pending);
             if (done) {
-                finish(pending);
+                const job = pending;
                 pending = undefined;
+                finish(job);
                 finishedAny = true;
                 district = nextTarget();
             }
@@ -250,11 +280,12 @@ export function createTerrainCache(state: SceneState) {
     }
 
     function schedule() {
-        const hasUrgent = urgent.some((id) => !ready.has(id));
-        if (scheduled || (!hasUrgent && !priorities.some((id) => !ready.has(id)))) return;
+        if (scheduled) return;
+        const target = nextTarget();
+        if (target === undefined) return;
         scheduled = true;
         // Urgent camera-overlapping chunks advance on RAF; background warming yields to idle time.
-        if (hasUrgent) requestAnimationFrame(warm);
+        if (urgent.includes(target)) requestAnimationFrame(warm);
         else if ("requestIdleCallback" in window) requestIdleCallback(warm);
         else setTimeout(warm, 16);
     }
@@ -274,11 +305,13 @@ export function createTerrainCache(state: SceneState) {
                 ready.set(district, cached);
                 return cached;
             }
+            if (waitingForGround(district)) return undefined;
             const partial = pending?.district === district;
             const job = partial ? pending! : prepare(district);
-            if (partial) pending = undefined;
+            if (!partial) recordResidency(job.canvas);
             const start = traceScene ? performance.now() : 0;
             while (!advance(job)) { /* This district is already visible. */ }
+            if (partial) pending = undefined;
             const chunk = finish(job);
             if (traceScene) sceneMeasure("terrain-demand", start, { district, partial });
             return chunk;

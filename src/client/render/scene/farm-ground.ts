@@ -1,3 +1,4 @@
+import type { RasterContext } from "../sprite-pixels";
 import { FARM_SIZE, homeFarm, Zone } from "../../../domain/map";
 import { buildRoadNetwork } from "../../../domain/terrain/road-spline";
 import { districts, neighborTile } from "../../../domain/valley-map";
@@ -5,13 +6,13 @@ import { districtWaterDeep } from "./district-themes";
 import { farmArtRandom } from "./farm-scatter";
 import { clipToTileSpace, paintGrassGrain, paintMeadowBase, paintWash, strokeTrack } from "./ground-brush";
 import { mixHex } from "./landscape-verge";
-import { edgeGradient, ellipse, projectTile, shape, type Point, type SceneState } from "./projection";
+import { edgeGradient, ellipse, projectTile, shape, type Point, type Projector } from "./projection";
 import { paintTrackSeams } from "./track-seams";
 
 const creekSteps = FARM_SIZE * 5;
 
 /** Paints continuous grass and breaks up its color with meadow and shadow patches. */
-export function* paintFarmMeadow(state: SceneState, context: CanvasRenderingContext2D) {
+export function* paintFarmMeadow(state: Projector, context: RasterContext) {
     const [backX, backY] = projectTile(state, 0, 0);
     const [, endY] = projectTile(state, FARM_SIZE, FARM_SIZE);
     const gradient = context.createLinearGradient(backX - 180, backY, backX + 180, endY);
@@ -37,7 +38,7 @@ export function* paintFarmMeadow(state: SceneState, context: CanvasRenderingCont
 }
 
 /** Draws worn tracks over the farm's authored tile routes, connected seamlessly to every bordering region. */
-export function paintFarmTracks(state: SceneState, context: CanvasRenderingContext2D) {
+export function paintFarmTracks(state: Projector, context: RasterContext) {
     const hasTrack = (x: number, z: number) => homeFarm.isPath(x, z) && (!homeFarm.isWater(x, z) || homeFarm.isBridge(x, z));
     const hasNeighborTrack = (x: number, z: number, dx: number, dz: number) => {
         const nx = x + dx, nz = z + dz;
@@ -88,7 +89,7 @@ function creekBanks(z: number): readonly [number, number] {
 
 const creekColumn = 8; // The creek's authored north and south outlet tile.
 
-function creekEdge(state: SceneState, bank: 0 | 1, offset: number, height: number): Point[] {
+function creekEdge(state: Projector, bank: 0 | 1, offset: number, height: number): Point[] {
     return Array.from({ length: creekSteps + 1 }, (_, index) => {
         const z = index / 5;
         const t = Math.min(1, z / 1.4, (FARM_SIZE - z) / 1.4);
@@ -98,7 +99,7 @@ function creekEdge(state: SceneState, bank: 0 | 1, offset: number, height: numbe
     });
 }
 
-function paintCreekMouths(state: SceneState, ctx: CanvasRenderingContext2D) {
+function paintCreekMouths(state: Projector, ctx: RasterContext) {
     for (const dz of [-1, 1]) {
         const z = dz < 0 ? 0 : FARM_SIZE;
         const next = neighborTile({ zone: Zone.Farm, x: creekColumn, z: dz < 0 ? z : z - 1 }, 0, dz);
@@ -114,12 +115,12 @@ function paintCreekMouths(state: SceneState, ctx: CanvasRenderingContext2D) {
     }
 }
 
-function strip(context: CanvasRenderingContext2D, a: Point[], b: Point[], color: string | CanvasGradient) {
+function strip(context: RasterContext, a: Point[], b: Point[], color: string | CanvasGradient) {
     shape(context, [...a, ...b.toReversed()], color);
 }
 
 /** Paints the creek as one channel with sloped, uneven banks and a lower water surface. */
-export function paintFarmCreek(state: SceneState, context: CanvasRenderingContext2D) {
+export function paintFarmCreek(state: Projector, context: RasterContext) {
     const near = creekEdge(state, 0, -.06, 0);
     const far = creekEdge(state, 1, .07, 0);
     const nearWater = creekEdge(state, 0, .14, -4);

@@ -1,9 +1,10 @@
+import type { RasterContext } from "../sprite-pixels";
 import { FORAGE_SPOTS, regionLandmarks } from "../../../domain/map";
 import { clumps, isNear, isRocky } from "../../../domain/terrain/analysis";
 import { Ground } from "../../../domain/terrain/ground";
 import type { DistrictTheme } from "./district-themes";
 import { farmArtRandom } from "./farm-scatter";
-import { ellipse, projectTile, shape, type SceneState } from "./projection";
+import { ellipse, projectTile, shape, type Projector } from "./projection";
 
 /**
  * Low ground cover baked into the terrain image: no sprites, no collision. Biome plants grow in
@@ -13,9 +14,9 @@ import { ellipse, projectTile, shape, type SceneState } from "./projection";
 export type CoverKind = "clover" | "tallgrass" | "fern" | "moss" | "mushrooms" | "heather" | "alpine" | "reeds"
     | "dunegrass" | "shells" | "scree" | "wildflowers" | "leaf_litter";
 
-type Painter = (ctx: CanvasRenderingContext2D, x: number, y: number, random: () => number) => void;
+type Painter = (ctx: RasterContext, x: number, y: number, random: () => number) => void;
 
-const blades = (ctx: CanvasRenderingContext2D, x: number, y: number, random: () => number, colors: readonly string[], height: number) => {
+const blades = (ctx: RasterContext, x: number, y: number, random: () => number, colors: readonly string[], height: number) => {
     for (let i = 0; i < 5; i++) {
         const dx = (i - 2) * 1.6 + (random() - .5), h = height * (.6 + random() * .5), lean = (random() - .5) * 4;
         shape(ctx, [[x + dx - .9, y], [x + dx + lean, y - h], [x + dx + .9, y]], colors[i % colors.length]!);
@@ -134,7 +135,7 @@ function coverFor(theme: DistrictTheme, x: number, z: number, primary: Uint8Arra
 }
 
 /** Paint the district's ground cover, a few rows per slice. */
-export function* paintGroundCover(state: SceneState, ctx: CanvasRenderingContext2D, theme: DistrictTheme) {
+export function* paintGroundCover(state: Projector, ctx: RasterContext, theme: DistrictTheme) {
     const { size } = theme.region;
     const primary = clumps(size, theme.seed ^ 0xc07e2, .47);
     const secondary = clumps(size, theme.seed ^ 0x5ec0d, .44);

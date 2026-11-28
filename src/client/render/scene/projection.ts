@@ -1,3 +1,4 @@
+import type { RasterContext } from "../sprite-pixels";
 import type { AvatarSpriteSink } from "../avatar/avatar-sprites";
 import type { SpriteAtlas } from "./gpu-atlas";
 import type { FloatingPopup } from "./popups";
@@ -116,7 +117,8 @@ export function projectWorld(x: number, z: number, height = 0): Point {
     return [OX + (x - z) * SX, OY + (x + z) * SY - height];
 }
 
-type Projector = Pick<SceneState, "zone" | "localProjection" | "groundLift">;
+/** Projection inputs shared by live scenes and worker bakes. */
+export type Projector = Pick<SceneState, "zone" | "localProjection" | "groundLift">;
 
 export function projectTile(state: Projector, x: number, z: number, height = 0): Point {
     const [wx, wz] = state.localProjection ? [x, z] : worldTile(state.zone, x, z);
@@ -168,13 +170,13 @@ export function avatarLift(track: AvatarTrack, now: number, reducedMotion: boole
 }
 
 /** Fade perpendicular to a projected edge even when the tile-space axes are skewed. */
-export function edgeGradient(ctx: CanvasRenderingContext2D, [x, y]: Point, [u, v]: Point, [ox, oy]: Point) {
+export function edgeGradient(ctx: RasterContext, [x, y]: Point, [u, v]: Point, [ox, oy]: Point) {
     const dx = u - x, dy = v - y;
     const along = ((ox - x) * dx + (oy - y) * dy) / (dx * dx + dy * dy);
     return ctx.createLinearGradient(x, y, ox - dx * along, oy - dy * along);
 }
 
-export function shape(ctx: CanvasRenderingContext2D, points: Point[], color: string | CanvasGradient) {
+export function shape(ctx: RasterContext, points: Point[], color: string | CanvasGradient) {
     ctx.beginPath();
     ctx.moveTo(...points[0]!);
     for (const point of points.slice(1)) ctx.lineTo(...point);
@@ -184,7 +186,7 @@ export function shape(ctx: CanvasRenderingContext2D, points: Point[], color: str
 }
 
 export function ellipse(
-    ctx: CanvasRenderingContext2D, x: number, y: number,
+    ctx: RasterContext, x: number, y: number,
     width: number, height: number, color: string, angle = 0,
 ) {
     ctx.beginPath();
@@ -194,7 +196,7 @@ export function ellipse(
 }
 
 export function diamond(
-    ctx: CanvasRenderingContext2D,
+    ctx: RasterContext,
     state: Projector,
     x: number, z: number, color: string, inset = 0,
 ) {

@@ -78,7 +78,7 @@ For close-ups, run `bun run shot --keys 'ArrowLeft*11,ArrowDown*3,ArrowLeft' 'Sa
 
 ### Check terrain warming and memory
 
-`bun run shot --perf` prints the peak nominal RGBA of finished terrain and p95 times per mark. Add `--worker-terrain` to test the opt-in ground worker. A longer route with two returns to the farm:
+`bun run shot` waits for worker terrain by default; use `--no-worker-terrain` for a main-thread comparison and `bun scripts/pixel-diff.ts <first.png> <second.png>` to count pixels with a channel difference above 8. `bun run shot --perf` enables the worker without waiting and reports peak nominal terrain RGBA and p95 per mark. A longer route with two returns to the farm:
 
 ```sh
 bun run shot --perf --settle 600 --out /tmp/fablefurrow-efficiency --dewfin \
