@@ -1,6 +1,6 @@
 # Room Architecture
 
-One room is one farm: a shared world and up to four seats, one per tile in `SPAWN_TILES` ([home-farm.ts](../src/domain/regions/home-farm.ts)). The room code in [`src/game/`](../src/game/) is a Shallot `Game` ([farm.ts](../src/game/farm.ts)). The same code runs on the Bun server and in a solo browser tab.
+One room is one farm: a shared world and one seat per tile in `SPAWN_TILES` ([home-farm.ts](../src/domain/regions/home-farm.ts)). The room code in [`src/game/`](../src/game/) is a Shallot `Game` ([farm.ts](../src/game/farm.ts)). The same code runs on the Bun server and in a solo browser tab.
 
 ## Intents
 
@@ -8,7 +8,7 @@ A client sends operations as number arrays. The first number is an `Action` or `
 
 1. `validateFarmIntent` ([validation.ts](../src/game/validation.ts)) checks the shape and ranges of each record. It does not read the world.
 2. `applyFarmIntent` ([handlers.ts](../src/game/handlers.ts)) sends each operation to its handler module. Handlers check game rules against room state, for example distance to a crop or the story stage.
-3. The room runs at 60 ticks per second. A seat takes one step per `MOVE_INTERVAL` (7 ticks) or `RUN_INTERVAL` (5 ticks) through `MoveClock` ([world-handlers.ts](../src/game/world-handlers.ts)).
+3. A seat takes one step per `MOVE_INTERVAL` ticks, or `RUN_INTERVAL` ticks when running, through `MoveClock` ([world-handlers.ts](../src/game/world-handlers.ts)).
 
 ## Replication
 
@@ -26,7 +26,7 @@ The client shows a step before the room confirms it. The confirmed tile always w
 `withHomesteadPersistence` ([persistence.ts](../src/game/persistence.ts)) wraps the `Game` for both hosts. Each host gives it a `FarmStore` for an owner.
 
 - **Owner**: the first seat (slot 0) whose credential is a valid account key. The room stores the SHA-256 of that key, not the key. **Fresh chapter** rooms and guests join without a credential and never write a checkpoint (`roomCredential` in [session.ts](../src/client/net/session.ts)).
-- **Checkpoint**: the homestead array ([homestead-save.ts](../src/domain/homestead-save.ts)) and the owner's resume tile. The room writes it at most every 15 ticks, only when it changed, and again when a seat leaves.
+- **Checkpoint**: the homestead array ([homestead-save.ts](../src/domain/homestead-save.ts)) and the owner's resume tile. The room writes it at most once per `saveInterval` ticks, only when it changed, and again when a seat leaves.
 - **One writer**: each server claim increases the owner's SQLite revision, and a write applies only with the revision it claimed. When a second room claims the same owner, the first room's writes stop.
 - **Restore**: the room restores the homestead first. Then it accepts the resume tile only if a route from Home Farm reaches it with the restored gates. Otherwise the owner starts at Home Farm.
 - **Profile**: wardrobe, encounter notes, and world-event perks belong to the player, not the room. The client sends them once per seat per session (`Action.LoadProfile`, [personal-save.ts](../src/domain/personal-save.ts)). Cloud saves of the profile go through [cloud-api.ts](../src/server/cloud-api.ts).

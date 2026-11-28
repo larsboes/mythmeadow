@@ -5,7 +5,8 @@
  *   bun scripts/terrain-report.ts <district>   Grid, levels, pins, and problems for one district (name or zone id).
  *
  * The grid view marks pins with letters: L landmark, F forage, S creature, A arena, @ arrival.
- * Problems are things the tests do not forbid but an author should look at.
+ * Problems are things the tests do not forbid but an author should look at. The summary ends with
+ * the district count and the nominal memory of all baked terrain canvases.
  */
 import { districtArena } from "../src/domain/district-arenas";
 import { FORAGE_SPOTS, regionLandmarks, regions, type Tile } from "../src/domain/map";
@@ -13,6 +14,7 @@ import { species } from "../src/domain/progression";
 import { Ground, groundLegend } from "../src/domain/terrain/ground";
 import { canClimb } from "../src/domain/terrain/grid";
 import { connectedDistricts, neighborTile } from "../src/domain/valley-map";
+import { districtRasters } from "../src/client/render/scene/terrain-residency";
 
 const glyph = Object.fromEntries(Object.entries(groundLegend).map(([char, kind]) => [kind, char]));
 const sides = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
@@ -73,6 +75,10 @@ if (!target) {
         console.log(`${String(zone).padStart(2)} ${region.name.padEnd(18)} levels 0-${region.terrain.maxLevel}  falls ${region.falls.length}  ` +
             `links ${connectedDistricts(zone).length - 1}  crossings: ${seams(zone)}${issues.length ? `  PROBLEMS ${issues.length}` : ""}`);
     }
+    const mib = (bytes: number) => `${(bytes / 2 ** 20).toFixed(1)} MiB`;
+    const sizes = districtRasters.map(({ bytes }) => bytes);
+    console.log(`${regions.length} districts · terrain canvases ${mib(Math.min(...sizes))}–${mib(Math.max(...sizes))} each, ` +
+        `${mib(sizes.reduce((sum, bytes) => sum + bytes, 0))} for all (nominal RGBA)`);
 } else {
     const zone = /^\d+$/.test(target) ? Number(target) : regions.findIndex(({ name }) => name.toLowerCase().includes(target.toLowerCase()));
     const region = regions[zone];

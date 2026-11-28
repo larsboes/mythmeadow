@@ -41,6 +41,7 @@ This file defines the architecture, clean-code standards, and verification workf
 
 4. **Types, Naming & Documentation**
    - Prefer explicit, narrow types and `readonly` / `as const` data tables. Never use `any` or suppress type errors without a documented reason.
+   - **Name values, do not restate them.** Docs and comments name the constant (`MOVE_INTERVAL`, `terrainBudget`) or the command that prints a derived value (`bun run terrain` prints the district count and terrain memory), never a copy of the number. A measurement is the exception: keep its figures with the date and the command that produced them.
    - Preserve existing comments and docstrings unrelated to your change. Add concise docstrings to new public functions/types and comment the *why* for non-obvious invariants (e.g., coordinate spaces, ECS bitmasks, revision checks).
    - Never leave dead code, unused exports, or `console.log` debug statements behind.
 

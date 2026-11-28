@@ -1,7 +1,16 @@
+import { districts } from "../../../domain/valley-map";
+import { districtCanvasSize } from "./projection";
+
 /** Nominal RGBA storage of a raster; Safari's process and GPU memory can differ. */
 export function rasterBytes({ width, height }: { width: number; height: number }) {
     return width * height * 4;
 }
+
+/** Finished-terrain canvas of each district in zone order: size in pixels and nominal RGBA bytes. */
+export const districtRasters = districts.map(({ size }) => {
+    const { width, height } = districtCanvasSize(size);
+    return { width, height, bytes: rasterBytes({ width, height }) };
+});
 
 /**
  * Districts to drop, oldest first, until the rest fit `budget`. `entries` run from least to most
