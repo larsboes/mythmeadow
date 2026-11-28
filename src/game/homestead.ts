@@ -6,7 +6,7 @@ import { restoreEgg } from "./breeding";
 import { writeRoster } from "./creature-state";
 import {
     Avatar, Bonds, CreatureTraining, DecorState, ForageState, GardenPlots,
-    Grove, Inventory, PlayerStats, Plot, Restore, Story, TownState, Trail,
+    Grove, Inventory, LegendaryRecord, PlayerStats, Plot, Restore, Story, TownState, Trail,
 } from "./schema";
 
 const PLOT_KEYS = ["p0", "p1", "p2", "p3", "p4"] as const;
@@ -74,6 +74,7 @@ export function applyLoadProfile(world: World, seat: number, tick: number, value
     bondStore.notes.set(seat, saved.notes ?? 0);
     world.storage(CreatureTraining).caughtTotal.set(seat, saved.caughtTotal!);
     writeRoster(world, seat, saved.roster);
+    world.add(seat, LegendaryRecord, saved.legendary);
     if (saved.egg) restoreEgg(world, seat, tick, saved.egg);
 }
 

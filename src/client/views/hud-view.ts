@@ -2,6 +2,7 @@ import { nearBreedingSpot } from "../../domain/breeding";
 import { HOME_WARDROBE, readWardrobe, type Wardrobe } from "../../domain/characters";
 import { dishEffect } from "../../domain/dishes";
 import { nearbyArena } from "../../domain/district-arenas";
+import { valleyAccess } from "../../domain/valley-map";
 import {
     DECOR_ITEMS, landmarkNear, regionLandmarks, styleShops, type Tile, VALLEY_NPCS, Zone,
 } from "../../domain/map";
@@ -254,7 +255,9 @@ export function mountHudView(options: {
             valleyHub.update(snapshot, client);
             const marker = quest.update(snapshot, client, own, { area, path: topPath, townCount, partnerName });
 
-            const arena = own ? nearbyArena(own) : undefined;
+            const nearby = own ? nearbyArena(own) : undefined;
+            const arena = nearby?.rule === "legendary" &&
+                !valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.roster)[nearby.gate] ? undefined : nearby;
             renderTraining(snapshot.training, wild,
                 (action, target) => client.train(action, target),
                 snapshot.crops, () => {

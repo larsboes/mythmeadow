@@ -1,7 +1,7 @@
 import type { World } from "@dylanebert/shallot/ecs";
 import { activeCreature, creatureSlots, packCreature, unpackRoster, type CreatureRoster } from "../domain/creature-roster";
 import type { Training } from "../domain/progression";
-import { Avatar, CreatureTraining, encounterFields, EncounterWins, Roster } from "./schema";
+import { Avatar, CreatureTraining, encounterFields, EncounterWins, LegendaryRecord, Roster } from "./schema";
 
 /** Read the seat's private roster, not the public companion projection. */
 export function readRoster(world: World, seat: number): CreatureRoster {
@@ -33,13 +33,14 @@ export function writeRoster(world: World, seat: number, roster: CreatureRoster) 
 export function readTraining(world: World, seat: number): Training {
     const wins = world.get(seat, EncounterWins)!;
     const earned = encounterFields.flatMap((key, id) => wins[key] ? [id] : []);
-    return { ...world.get(seat, CreatureTraining)!, roster: readRoster(world, seat), earned };
+    return { ...world.get(seat, CreatureTraining)!, roster: readRoster(world, seat), earned, legendary: world.get(seat, LegendaryRecord)! };
 }
 
 /** Write training results, updating roster and encounter wins only when they changed. */
 export function writeTraining(world: World, seat: number, before: Training, next: Training) {
-    const { roster, earned, ...battle } = next;
+    const { roster, earned, legendary, ...battle } = next;
     world.add(seat, CreatureTraining, battle);
+    if (legendary !== before.legendary) world.add(seat, LegendaryRecord, legendary);
     if (roster !== before.roster) writeRoster(world, seat, roster);
     if (earned !== before.earned) {
         const wins = world.storage(EncounterWins);

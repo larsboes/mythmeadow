@@ -1,7 +1,7 @@
-import { EGG_TICKS, type EggProgress } from "./breeding";
+import { canBreedSpecies, EGG_TICKS, type EggProgress } from "./breeding";
 import { activeCreature, creatureSlots, packCreature, TRAINING_XP_CAP, unpackRoster, type CreatureRoster } from "./creature-roster";
 import { DISHES } from "./dishes";
-import { species } from "./species";
+import { emptyLegendaryProgress, legendaryBits, legendaryVenues, type LegendaryProgress } from "./legendary";
 import { addPacked, isValidBag, CHARM_SLOTS, POUCH_CAP, SEED_SLOTS } from "./valley-items";
 import { willowVisitBits } from "./willowbank-visits";
 
@@ -19,23 +19,51 @@ const legacyFields = [
     "notes", "wood", "seedBag", "charmBag", "dishBag",
 ] as const;
 const eggFields = ["eggTag", "eggFirst", "eggSecond", "eggTicksLeft"] as const;
-export const personalFields = [...legacyFields, "rosterActive", ...creatureSlots, ...eggFields] as const;
-// Not a valid packed creature (its XP bits exceed TRAINING_XP_CAP). No need to pad the roster.
+const legendaryFields = ["legendaryTag", "legendaryDefeated", "legendaryCaught"] as const;
+export const personalFields = [...legacyFields, "rosterActive", ...creatureSlots, ...eggFields, ...legendaryFields] as const;
+// Neither tag is a valid creature word (its XP exceeds TRAINING_XP_CAP). No padding is needed.
 const eggTag = 0xffffffff;
+const legendaryTag = 0xfffffffe;
 
 type LegacyProgress = Record<(typeof legacyFields)[number], number>;
 type LegacyCreatures = Pick<LegacyProgress, (typeof legacyCreatureFields)[number]>;
-type PersonalProgress = Omit<LegacyProgress, keyof LegacyCreatures | "dishes"> & { roster: CreatureRoster; egg?: EggProgress };
+type ProfileSuffix = { roster: CreatureRoster; egg?: EggProgress; legendary: LegendaryProgress };
+type PersonalProgress = Omit<LegacyProgress, keyof LegacyCreatures | "dishes"> & Omit<ProfileSuffix, "legendary"> & { legendary?: LegendaryProgress };
 
 export const personalBaseLength = legacyFields.indexOf("notes");
 const goodsLength = legacyFields.indexOf("dishBag");
 
-function rosterEnd(values: readonly number[]) {
-    const start = values.indexOf(eggTag, legacyFields.length + 1);
-    return start < 0 ? values.length : start;
+function readProfileSuffix(values: readonly number[]): ProfileSuffix | undefined {
+    const start = legacyFields.length + 1;
+    const tag = values.findIndex((word, index) => index >= start && (word === eggTag || word === legendaryTag));
+    let end = tag < 0 ? values.length : tag;
+    const roster = unpackRoster(values[start - 1]!, values.slice(start, end));
+    if (!roster) return;
+    let egg: EggProgress | undefined;
+    if (values[end] === eggTag) {
+        const [, first, second, ticksLeft] = values.slice(end, end + eggFields.length);
+        if (first === undefined || second === undefined || ticksLeft === undefined || ticksLeft > EGG_TICKS ||
+            !canBreedSpecies(first) || !canBreedSpecies(second)) return;
+        egg = { parents: [first, second], ticksLeft };
+        end += eggFields.length;
+    }
+    let legendary = emptyLegendaryProgress;
+    if (values[end] === legendaryTag) {
+        if (values.length - end !== legendaryFields.length) return;
+        const defeated = values[end + 1]!, caught = values[end + 2]!;
+        if (defeated > legendaryBits || (defeated & ~legendaryBits) || caught > legendaryBits || (caught & ~defeated)) return;
+        legendary = { defeated, caught };
+        end += legendaryFields.length;
+    }
+    if (end !== values.length) return;
+    for (const { opponent, bit } of legendaryVenues) {
+        // With no release or trade, the claimed flag and its single roster entry must agree.
+        if (roster.entries.filter((creature) => creature.species === opponent).length !== Number(Boolean(legendary.caught & bit))) return;
+    }
+    return { roster, ...(egg && { egg }), legendary };
 }
 
-/** Accept historical profiles or a compact roster followed by an optional tagged egg. */
+/** Accept historical profiles or a compact roster followed by optional tagged progress. */
 export function isPersonalProgress(value: unknown): value is number[] {
     if (!Array.isArray(value) ||
         (value.length !== personalBaseLength && value.length !== personalBaseLength + 1 &&
@@ -47,13 +75,7 @@ export function isPersonalProgress(value: unknown): value is number[] {
     if (value.length < goodsLength) return true;
     const [wood, seeds, charms, dishes = 0] = value.slice(personalBaseLength + 1, legacyFields.length) as [number, number, number, number?];
     if (wood > POUCH_CAP || !isValidBag(seeds, SEED_SLOTS) || !isValidBag(charms, CHARM_SLOTS) || !isValidBag(dishes, DISHES.length)) return false;
-    if (value.length <= legacyFields.length) return true;
-    const end = rosterEnd(value);
-    if (!unpackRoster(value[legacyFields.length], value.slice(legacyFields.length + 1, end))) return false;
-    if (end === value.length) return true;
-    if (value.length - end !== eggFields.length) return false;
-    const [, first, second, ticksLeft] = value.slice(end);
-    return species[first] !== undefined && species[second] !== undefined && ticksLeft <= EGG_TICKS;
+    return value.length <= legacyFields.length || readProfileSuffix(value) !== undefined;
 }
 
 /** Collapse duplicates to the active individual or the highest-XP individual of each species. */
@@ -69,11 +91,12 @@ function legacyProjection(roster: CreatureRoster): LegacyCreatures {
     return { owned, partner, ...Object.fromEntries(xpFields.map((field, i) => [field, xp[i]])) } as LegacyCreatures;
 }
 
-/** Store the old prefix and compact roster unchanged, with the egg appended only while present. */
-export function encodePersonal({ roster, egg, ...progress }: PersonalProgress): number[] {
+/** Store the old profile layout unchanged until there is new tagged progress to append. */
+export function encodePersonal({ roster, egg, legendary, ...progress }: PersonalProgress): number[] {
     const prefix = { ...progress, ...legacyProjection(roster), dishes: 0 };
     const values = [...legacyFields.map((field) => prefix[field]), roster.activeSlot, ...roster.entries.map(packCreature)];
     if (egg) values.push(eggTag, ...egg.parents, egg.ticksLeft);
+    if (legendary && (legendary.defeated || legendary.caught)) values.push(legendaryTag, legendary.defeated, legendary.caught);
     return values;
 }
 
@@ -91,13 +114,9 @@ export function restoreDishBag(saved: Partial<Pick<LegacyProgress, "dishBag" | "
 }
 
 /** Read a validated profile by name, migrating the roster only if its suffix is absent. */
-export function decodePersonal(values: readonly number[]): Partial<LegacyProgress> & { roster: CreatureRoster; egg?: EggProgress } {
+export function decodePersonal(values: readonly number[]): Partial<LegacyProgress> & ProfileSuffix {
     const saved = Object.fromEntries(legacyFields.slice(0, values.length).map((field, index) =>
         [field, values[index]])) as Partial<LegacyProgress>;
-    const end = rosterEnd(values);
-    const roster = values.length > legacyFields.length
-        ? unpackRoster(values[legacyFields.length]!, values.slice(legacyFields.length + 1, end))!
-        : migrateLegacy(saved);
-    if (end === values.length) return { ...saved, roster };
-    return { ...saved, roster, egg: { parents: [values[end + 1]!, values[end + 2]!], ticksLeft: values[end + 3]! } };
+    return values.length > legacyFields.length ? { ...saved, ...readProfileSuffix(values)! }
+        : { ...saved, roster: migrateLegacy(saved), legendary: emptyLegendaryProgress };
 }

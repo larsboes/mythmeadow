@@ -1,9 +1,10 @@
 import { activeCreature, levelFor, nextLevelXp, ROSTER_CAP } from "../../domain/creature-roster";
 import { boostedCatchOdds, type ActiveDishBoost } from "../../domain/dishes";
 import { venueForMode, type DistrictArena } from "../../domain/district-arenas";
+import { canClaimLegendary, isLegendarySpecies } from "../../domain/legendary";
 import {
     canBefriend, catchOdds, companionName, partnerCapacity, Result, rivalCapacity,
-    rivalWillCharge, species, TrainingAction, typeMultiplier, type Training,
+    rivalWillCharge, sparringOpponent, species, TrainingAction, typeMultiplier, type Training,
 } from "../../domain/progression";
 import { CATCH_CHARMS, getPacked } from "../../domain/valley-items";
 import { companionSprite } from "../render/creature-view";
@@ -19,7 +20,7 @@ export function mountTraining(panel: HTMLElement) {
 
     function profile(index: number, label: string, affinity: string, hp?: number, max?: number, shiny = false) {
         const sprite = companionSprite(index, shiny);
-        const unit = el("div", { className: "training-profile" },
+        const unit = el("div", { className: isLegendarySpecies(index) ? "training-profile legendary-profile" : "training-profile" },
             spriteThumbnail(sprite, sprite.width, sprite.height),
             el("strong", { text: shiny ? `${label} · Shiny` : label }),
             badge(affinity, `affinity-badge affinity-${affinity.toLowerCase()}`),
@@ -86,6 +87,7 @@ export function mountTraining(panel: HTMLElement) {
         if (active && state.result === Result.Active) {
             const wild = species[state.opponent]!;
             const activeVenue = venueForMode(state.arenaMode);
+            const phase = activeVenue?.rule === "legendary" ? activeVenue.phases[state.phase]! : undefined;
             const mult = typeMultiplier(partner.affinity, wild.affinity);
             const vs = badge(
                 `${state.arenaMode ? "ARENA " : ""}${mult > 1 ? "1.5×" : mult < 1 ? "0.75×" : "VS"}`,
@@ -95,9 +97,13 @@ export function mountTraining(panel: HTMLElement) {
             const arena = el("div", { className: "training-arena" },
                 profile(partnerId, `${displayName} · Lv. ${level}`, partner.affinity, state.stamina, partnerCapacity(level), active.shiny),
                 vs,
-                profile(state.opponent, `${state.arenaMode ? "Arena " : "Wild "}${wild.name}${statusText}`, wild.affinity, state.rivalStamina, rivalCapacity(wild.rank, state.arenaMode ? level : 0)),
+                profile(state.opponent, `${phase ? "" : state.arenaMode ? "Arena " : "Wild "}${wild.name}${statusText}`,
+                    wild.affinity, state.rivalStamina, phase?.stamina ?? rivalCapacity(wild.rank, state.arenaMode ? level : 0)),
             );
             if (activeVenue) roster.append(el("small", { text: `${activeVenue.name} · ${activeVenue.description}` }));
+            if (activeVenue?.rule === "legendary" && phase) {
+                roster.append(badge(`Phase ${state.phase + 1}/${activeVenue.phases.length} · ${phase.name}`, "legendary-phase"));
+            }
             roster.append(arena);
             const effNote = mult > 1 ? " Super effective!" : mult < 1 ? " Resisted." : "";
             notice.textContent = state.turn > 0 ? `Last turn: dealt ${state.lastDamage}${effNote} Took ${state.lastReply}. ` : "";
@@ -146,11 +152,24 @@ export function mountTraining(panel: HTMLElement) {
             if (canBefriend(state, rival)) add(`Befriend ${wild.name}`, TrainingAction.Befriend);
         } else if (active) {
             notice.textContent = "Companion ready. Challenge a scaled Valley Arena anytime:";
-            actions.append(btn("Arena Trial (Scaled)", () => send(TrainingAction.Arena, (partnerId + 2) % species.length)));
+            actions.append(btn("Arena Trial (Scaled)", () => send(TrainingAction.Arena, sparringOpponent(partnerId))));
         }
 
-        if (venue && state.result === Result.Idle) {
+        if (venue?.rule === "legendary" && (state.legendary.defeated & venue.bit) && state.result !== Result.Active) {
+            const name = species[venue.opponent]!.name;
+            if (canClaimLegendary(state.legendary, venue.bit)) {
+                roster.append(el("p", { text: full ? `${name} is waiting, but your roster is full.` : `${name} is ready to join you.` }));
+                add(`Catch ${name}`, TrainingAction.ClaimLegendary, full);
+            } else {
+                roster.append(el("p", { text: `${name} has already joined your roster.` }));
+            }
+        } else if (venue && state.result === Result.Idle) {
             roster.append(el("p", { text: `${venue.name} — ${venue.description}` }));
+            if (venue.rule === "legendary") {
+                const rival = species[venue.opponent]!;
+                roster.append(profile(venue.opponent, rival.name, rival.affinity),
+                    el("small", { text: `Recommended level ${venue.recommendedLevel} · ${venue.phases.length} phases` }));
+            }
             const locked = Boolean(venue.pavilion && !pavilion);
             if (!active) notice.textContent = "Befriend a companion before entering the ring.";
             else if (locked) notice.textContent = "Build the Battle Pavilion in Town & Bonds to enter this trial.";

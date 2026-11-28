@@ -4,6 +4,7 @@ import {
 } from "./creature-roster";
 import { boostedCatchOdds, boostedTrainingXp, type ActiveDishBoost } from "./dishes";
 import { venueForMode } from "./district-arenas";
+import { canClaimLegendary, emptyLegendaryProgress, isLegendarySpecies, type LegendaryProgress } from "./legendary";
 import { type Tile, Zone } from "./map";
 import { isWildSpecies, species, type Affinity } from "./species";
 import type { ValleyTime, ValleyWeather } from "./valley-events";
@@ -12,28 +13,33 @@ export { species };
 
 export const TrainingAction = {
     Befriend: 17, Challenge: 18, Strike: 19, Brace: 20, Signature: 21, Leave: 22, Switch: 23,
-    Tactic: 34, Snack: 35, Arena: 36, Catch: 41, DistrictArena: 52, CatchCharm: 54,
+    Tactic: 34, Snack: 35, Arena: 36, Catch: 41, DistrictArena: 52, CatchCharm: 54, ClaimLegendary: 58,
 } as const;
 export const Result = { Idle: 0, Active: 1, Won: 2, Lost: 3 } as const;
 /** Transient battle and lifetime catch counters, separate from the personal roster. */
 export type BattleState = {
     opponent: number; result: number; stamina: number; rivalStamina: number;
     turn: number; focus: number; signatureUsed: number; lastDamage: number; lastReply: number; rewardXp: number;
-    rivalStatus: number; arenaMode: number; catchTries: number; caughtTotal: number;
+    rivalStatus: number; arenaMode: number; catchTries: number; caughtTotal: number; phase: number;
 };
 
-export type Training = BattleState & { roster: CreatureRoster; earned: readonly number[] };
+export type Training = BattleState & { roster: CreatureRoster; earned: readonly number[]; legendary: LegendaryProgress };
 
 export const battleDefaults: BattleState = {
     opponent: 0, result: 0, stamina: 0, rivalStamina: 0,
     turn: 0, focus: 0, signatureUsed: 0, lastDamage: 0, lastReply: 0, rewardXp: 0,
-    rivalStatus: 0, arenaMode: 0, catchTries: 0, caughtTotal: 0,
+    rivalStatus: 0, arenaMode: 0, catchTries: 0, caughtTotal: 0, phase: 0,
 };
-export const trainingDefaults: Training = { ...battleDefaults, roster: emptyRoster, earned: [] };
+export const trainingDefaults: Training = { ...battleDefaults, roster: emptyRoster, earned: [], legendary: emptyLegendaryProgress };
+
+const sparringOpponents = species.flatMap((_, id) => isLegendarySpecies(id) ? [] : [id]);
+
+/** Choose a scaled trial opponent without pulling bosses away from their venues. */
+export const sparringOpponent = (partner: number) => sparringOpponents[(partner + 2) % sparringOpponents.length]!;
 
 export function companionName(index: number, level: number) {
     const entry = species[index] ?? species[0];
-    return level >= 4 ? entry.evolved : entry.name;
+    return level >= 4 ? entry.evolved ?? entry.name : entry.name;
 }
 
 /**
@@ -107,8 +113,10 @@ export function wildNear(zone: number, x: number, z: number, weather?: ValleyWea
     return -1;
 }
 
-export function rivalWillCharge(state: Pick<Training, "turn" | "arenaMode">) {
-    return venueForMode(state.arenaMode)?.rule === "signal" ? state.turn % 2 === 1 : state.turn % 3 === 2;
+export function rivalWillCharge(state: Pick<Training, "turn" | "arenaMode" | "phase">) {
+    const venue = venueForMode(state.arenaMode);
+    const cadence = venue?.rule === "legendary" ? venue.phases[state.phase]!.chargeEvery : venue?.rule === "signal" ? 2 : 3;
+    return (state.turn + 1) % cadence === 0;
 }
 
 export function partnerCapacity(level: number) {
@@ -168,7 +176,16 @@ export function applyTraining(
     }
     if (action === TrainingAction.Leave) {
         if (state.result === Result.Idle) return;
-        return { ...state, result: Result.Idle, rivalStatus: 0, arenaMode: 0, catchTries: 0 };
+        return { ...state, result: Result.Idle, rivalStatus: 0, arenaMode: 0, phase: 0, catchTries: 0 };
+    }
+    if (action === TrainingAction.ClaimLegendary) {
+        const venue = venueForMode(target ?? 0);
+        if (venue?.rule !== "legendary" || state.result === Result.Active ||
+            !canClaimLegendary(state.legendary, venue.bit) || hasSpecies(state.roster, venue.opponent)) return;
+        const roster = addCreature(state.roster, venue.opponent, false);
+        if (!roster) return;
+        return { ...state, roster, caughtTotal: state.caughtTotal + 1,
+            legendary: { ...state.legendary, caught: state.legendary.caught | venue.bit } };
     }
     const venue = action === TrainingAction.DistrictArena ? venueForMode(target ?? 0) : undefined;
     if (action === TrainingAction.DistrictArena && !venue) return;
@@ -176,9 +193,10 @@ export function applyTraining(
         if (state.result !== Result.Idle) return;
         const isArena = Boolean(venue) || action === TrainingAction.Arena;
         if (!isArena && !isWildSpecies(rival)) return;
-        const opponentIdx = venue?.opponent ?? (isArena ? (target ?? species.length - 1) : rival);
+        const opponentIdx = venue?.opponent ?? (isArena ? (target ?? sparringOpponents.at(-1)!) : rival);
         const match = species[opponentIdx];
-        if (!match) return;
+        const boss = venue?.rule === "legendary" ? venue : undefined;
+        if (!match || (!boss && isLegendarySpecies(opponentIdx)) || (boss && (state.legendary.defeated & boss.bit))) return;
         if (action === TrainingAction.Befriend) {
             if (!canBefriend(state, opponentIdx)) return;
             const roster = addCreature(state.roster, opponentIdx, false)!;
@@ -189,9 +207,9 @@ export function applyTraining(
         return {
             ...state, opponent: opponentIdx, result: Result.Active, turn: 0, focus: 0,
             signatureUsed: 0, lastDamage: 0, lastReply: 0, rewardXp: 0,
-            rivalStatus: 0, arenaMode: venue?.mode ?? Number(isArena), catchTries: 0,
+            rivalStatus: 0, arenaMode: venue?.mode ?? Number(isArena), phase: 0, catchTries: 0,
             stamina: partnerCapacity(pLevel),
-            rivalStamina: rivalCapacity(match.rank, isArena ? pLevel : 0),
+            rivalStamina: boss?.phases[0].stamina ?? rivalCapacity(match.rank, isArena ? pLevel : 0),
         };
     }
     const active = activeCreature(state.roster);
@@ -230,7 +248,9 @@ export function applyTraining(
     const tactic = action === TrainingAction.Tactic;
     const snack = action === TrainingAction.Snack;
     if (signature && (level < 2 || state.signatureUsed)) return;
-    const rule = venueForMode(state.arenaMode)?.rule;
+    const activeVenue = venueForMode(state.arenaMode);
+    const boss = activeVenue?.rule === "legendary" ? activeVenue : undefined;
+    const rule = activeVenue?.rule;
     const healing = snack ? 6 : (brace && rule === "breather") || (signature && activePartner.signature === "restore") ? 3 : 0;
     const strength = signature && activePartner.signature === "power" ? 3 : 0;
     const guard = signature && activePartner.signature === "guard";
@@ -249,13 +269,20 @@ export function applyTraining(
         focus: Number(brace || snack), signatureUsed: signature ? 1 : state.signatureUsed,
     };
     if (rivalStamina === 0) {
+        const phase = boss?.phases[state.phase + 1];
+        // Each phase gets a fresh bar; overkill and statuses do not carry across the break.
+        if (phase) return { ...next, phase: state.phase + 1, rivalStamina: phase.stamina, rivalStatus: 0, lastReply: 0 };
         const xpGain = state.arenaMode ? 14 + level * 2 : 6 + opponent.rank * 4;
-        return reward(earnEncounter({ ...next, result: Result.Won, lastReply: 0 }), xpGain, boost);
+        const victory = { ...next, result: Result.Won, lastReply: 0 };
+        return reward(boss ? { ...victory, legendary: { ...state.legendary, defeated: state.legendary.defeated | boss.bit } }
+            : earnEncounter(victory), xpGain, boost);
     }
-    const baseRank = state.arenaMode ? Math.max(opponent.rank, level) : opponent.rank;
-    let reply = rivalWillCharge(state) ? 7 + baseRank : state.turn % 3 === 1 ? 2 : 3 + baseRank;
+    const phase = boss?.phases[state.phase];
+    const baseRank = phase ? opponent.rank : state.arenaMode ? Math.max(opponent.rank, level) : opponent.rank;
+    const charging = rivalWillCharge(state);
+    let reply = (charging ? 7 + baseRank : state.turn % 3 === 1 ? 2 : 3 + baseRank) + (phase?.attack ?? 0);
     if (nextStatus === 2) reply = Math.max(1, reply - 2);
-    if (nextStatus === 3 && rivalWillCharge(state)) reply = Math.ceil(reply / 2);
+    if (nextStatus === 3 && charging) reply = Math.ceil(reply / 2);
     const lastReply = brace ? Math.ceil(reply / 3) : guard ? Math.ceil(reply / 2) : reply;
     const stamina = Math.max(0, next.stamina - lastReply);
     if (stamina === 0) {

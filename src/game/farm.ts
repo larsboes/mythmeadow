@@ -9,7 +9,7 @@ import { hatchEggs } from "./breeding";
 import { applyFarmIntent, buildFarmSnapshot, validateFarmIntent } from "./handlers";
 import {
     Action, Avatar, Bonds, CreatureTraining, DecorState, DishBoost, EncounterWins, FarmSession, ForageState,
-    GardenPlots, Grove, Incubation, Inventory, IonaAside, MoveClock, PlayerStats, Plot, Restore, Roster,
+    GardenPlots, Grove, Incubation, Inventory, IonaAside, LegendaryRecord, MoveClock, PlayerStats, Plot, Restore, Roster,
     schema, slots, Story, TownState, Trail, Waypoint, type FarmSnapshot, type PlayerPosition,
 } from "./schema";
 
@@ -67,12 +67,13 @@ export const farm: Game = {
         world.add(seat, CreatureTraining, battleDefaults);
         world.add(seat, Roster);
         world.add(seat, EncounterWins);
+        world.add(seat, LegendaryRecord);
         world.add(seat, Replicate, { rule: slot + 1 });
     },
     rules(world, seat) {
         const slot = world.get(seat, Avatar)!.slot;
         const publicSeat = [Avatar, Waypoint];
-        const ownSeat = [...publicSeat, Inventory, CreatureTraining, Roster, EncounterWins, PlayerStats, Bonds, DishBoost, Incubation];
+        const ownSeat = [...publicSeat, Inventory, CreatureTraining, Roster, EncounterWins, PlayerStats, Bonds, DishBoost, Incubation, LegendaryRecord];
         return [
             new Map([[seat, [Plot, Story, IonaAside, Trail, GardenPlots, ForageState, DecorState, TownState, Grove]]]),
             ...slots.map((owner) => new Map([[seat, owner === slot ? ownSeat : publicSeat]])),
