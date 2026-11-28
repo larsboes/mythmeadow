@@ -60,16 +60,22 @@ async function settledTile(page: Page, quietMs = 600, timeout = 5000) {
     return last;
 }
 
+const reverse = { ArrowUp: "ArrowDown", ArrowDown: "ArrowUp", ArrowLeft: "ArrowRight", ArrowRight: "ArrowLeft" } as const;
+export type ArrowKey = keyof typeof reverse;
+
 /**
- * After a held key is released, a step already sent can still confirm one tile past `target`,
- * more often on slow runners. Let it land, then tap `backKey` until the avatar is on `target`
- * again. That keeps the next held segment starting from the waypoint the route expects.
+ * Hold `key` until the room confirms `target`, then release it. A step already sent can still
+ * confirm one tile past `target`, more often on slow CI runners. So let in-flight steps land,
+ * then tap back until the avatar stands on `target` again.
  */
-export async function settleOnTile(page: Page, target: ValleyPosition, backKey: string) {
+export async function holdUntil(page: Page, key: ArrowKey, target: ValleyPosition, timeout = 8000) {
+    await page.keyboard.down(key);
+    try { await waitForTile(page, target, timeout); }
+    finally { await page.keyboard.up(key); }
     const tile = `${target.zone}:${target.x}:${target.z}`;
     for (let tries = 0; tries < 3; tries++) {
         if (await settledTile(page) === tile) return;
-        await page.keyboard.press(backKey);
+        await page.keyboard.press(reverse[key]);
     }
     await waitForTile(page, target, 2000);
 }

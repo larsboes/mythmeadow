@@ -8,7 +8,7 @@ import { Channel, Form, Stage } from "../src/domain/story";
 import { districts } from "../src/domain/valley-map";
 import { Zone } from "../src/domain/zone";
 import { startFarmServer } from "./farm-server";
-import { reachDistrict, selectDistrict, settleOnTile, waitForTile } from "./map-route";
+import { holdUntil, reachDistrict, selectDistrict, waitForTile } from "./map-route";
 
 const test = base.extend<{ farm: Awaited<ReturnType<typeof startFarmServer>> }>({
     farm: async ({}, use) => {
@@ -123,7 +123,6 @@ test("sprint holds and reversals confirm across the coast border, stairs, and br
             ["Up", Zone.HighlandPines, 10, 14], ["Down", Zone.HighlandPines, 10, 16],
         ]],
     ] as const;
-    const opposite = { Up: "Down", Down: "Up", Left: "Right", Right: "Left" } as const;
     for (const [district, shot, steps] of routes) {
         await reachDistrict(page, district);
         const correction = "fablefurrow:movement-preview-correction";
@@ -131,11 +130,7 @@ test("sprint holds and reversals confirm across the coast border, stairs, and br
         await page.keyboard.down("Shift");
         try {
             for (const [direction, zone, x, z] of steps) {
-                const key = `Arrow${direction}`;
-                await page.keyboard.down(key);
-                try { await waitForTile(page, { zone, x, z }, 4000); }
-                finally { await page.keyboard.up(key); }
-                await settleOnTile(page, { zone, x, z }, `Arrow${opposite[direction]}`);
+                await holdUntil(page, `Arrow${direction}`, { zone, x, z }, 4000);
             }
         } finally { await page.keyboard.up("Shift"); }
         expect(await page.evaluate((measure) => performance.getEntriesByName(measure).length, correction), shot).toBe(0);
@@ -274,18 +269,14 @@ test("Shellbank requires a water companion and can be steered to and returned fr
     await selectDistrict(page, "Shellbank");
     await expect(map.getByRole("button", { name: "Sail there" })).toBeEnabled();
     await map.getByRole("button", { name: "Close map" }).click();
-    await page.keyboard.down("ArrowDown");
-    try { await waitForTile(page, water, 8000); }
-    finally { await page.keyboard.up("ArrowDown"); }
+    await holdUntil(page, "ArrowDown", water);
     await page.keyboard.press("ArrowLeft");
     await expect(location(page)).toHaveAttribute("data-tile", `${water.zone}:${water.x}:${water.z}`);
     await page.screenshot({ path: info.outputPath("riding-to-shellbank.png") });
     await reachDistrict(page, Zone.Shellbank, 15_000);
     await page.screenshot({ path: info.outputPath("shellbank-pier.png") });
     for (const [key, x, z] of [["ArrowDown", 4, 7], ["ArrowRight", 5, 7]] as const) {
-        await page.keyboard.down(key);
-        try { await waitForTile(page, { zone: Zone.Shellbank, x, z }, 8000); }
-        finally { await page.keyboard.up(key); }
+        await holdUntil(page, key, { zone: Zone.Shellbank, x, z });
     }
     await page.getByText("Tools", { exact: true }).click();
     const oyster = page.getByRole("button", { name: "Forage Pearl Oyster" });
