@@ -19,6 +19,18 @@ function cancelPreview(preview: NonNullable<TrackingState["movePreview"]>, end: 
         { end, predicted: [preview.zone, preview.x, preview.z], confirmed });
 }
 
+/**
+ * The room confirmed a tile further along the preview's own direction. Held input sends steps
+ * ahead of their confirmations, so two can land between client frames. The avatar catches up
+ * instead of snapping back, so this is not a misprediction.
+ */
+export function previewOvertaken(track: { x: number; z: number }, preview: { x: number; z: number }, x: number, z: number) {
+    const dx = Math.sign(preview.x - track.x), dz = Math.sign(preview.z - track.z);
+    if (Math.abs(dx) + Math.abs(dz) !== 1) return false;
+    const ahead = (x - preview.x) * dx + (z - preview.z) * dz;
+    return ahead > 0 && (x - preview.x) * dz === (z - preview.z) * dx;
+}
+
 /** Start or cancel the local visual prediction without moving the confirmed snapshot. */
 export function setMovePreview(state: TrackingState, step?: MovePreview, end: PreviewEnd = "reset") {
     const track = state.ownSlot === undefined ? undefined : state.avatars.get(state.ownSlot);
@@ -94,7 +106,9 @@ export function syncAvatarTracks(state: TrackingState, players: readonly PlayerP
         const matchesPreview = preview?.x === x && preview.z === z && preview.zone === player.zone;
         if (preview) {
             state.movePreview = undefined;
-            if (!matchesPreview) cancelPreview(preview, "elsewhere", [player.zone, x, z]);
+            if (!matchesPreview && track && previewOvertaken(track, preview, x, z)) {
+                if (traceScene) sceneMeasure("movement-preview-overtaken", preview.startedAt);
+            } else if (!matchesPreview) cancelPreview(preview, "elsewhere", [player.zone, x, z]);
         }
         const adjacent = track && Math.abs(track.x - x) + Math.abs(track.z - z) === 1;
         const [fromX, fromZ] = matchesPreview ? [preview.fromX, preview.fromZ] :

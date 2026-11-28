@@ -1,7 +1,7 @@
 import { expect, spyOn, test } from "bun:test";
 import { readWardrobe } from "../../domain/characters";
 import { CROP_TILE, Zone } from "../../domain/map";
-import { setMovePreview, syncAvatarTracks } from "../../client/render/scene/avatar-tracking";
+import { previewOvertaken, setMovePreview, syncAvatarTracks } from "../../client/render/scene/avatar-tracking";
 import { createSceneCamera } from "../../client/render/scene/camera";
 import { avatarLift, projectWorld, HEIGHT, WIDTH, type AvatarTrack } from "../../client/render/scene/projection";
 
@@ -81,4 +81,14 @@ test("scroll zoom clamps cleanly and preserves exact tile hit-testing", () => {
     for (let i = 0; i < 10; i++) camera.adjustZoom(1000);
     expect(camera.follow([3, 4], false).zoom).toBeGreaterThanOrEqual(0.95);
     expect(camera.adjustZoom(1000)).toBe(false);
+});
+
+test("a confirmation further along the preview's own line overtakes it, anything else is a correction", () => {
+    const track = { x: 3, z: 23 };
+    const preview = { x: 3, z: 22 };
+    expect(previewOvertaken(track, preview, 3, 21)).toBe(true);
+    expect(previewOvertaken(track, preview, 3, 20)).toBe(true);
+    expect(previewOvertaken(track, preview, 3, 23)).toBe(false);
+    expect(previewOvertaken(track, preview, 4, 21)).toBe(false);
+    expect(previewOvertaken(track, { x: 4, z: 22 }, 5, 21)).toBe(false);
 });
