@@ -25,6 +25,9 @@ async function submitCode(page: Page, code: string) {
 }
 
 test("a solo owner goes online without reloading, five friends join by code, and a seventh is refused", async ({ page, browser }, info) => {
+    // Seven full game pages: 8 s on a fast Mac, 42–48 s on CI's shared vCPUs (2026-11-28), right at
+    // the 45 s default. Slow triples the limit; the assertions are unchanged.
+    test.slow();
     expect(SPAWN_TILES).toHaveLength(6);
     const server = await startFarmServer();
     const guests: BrowserContext[] = [];
