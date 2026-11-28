@@ -1,8 +1,7 @@
 import { HOME_WARDROBE, isCharacter, isWardrobe } from "../domain/characters";
+import { DISHES } from "../domain/dishes";
 import { Ferry } from "../domain/ferry-quest";
-import {
-    DECOR_ITEMS, GARDEN_PLOTS, RECIPES, SEEDS, TOWN_BUILDINGS, VALLEY_NPCS,
-} from "../domain/map";
+import { DECOR_ITEMS, GARDEN_PLOTS, SEEDS, TOWN_BUILDINGS, VALLEY_NPCS } from "../domain/map";
 import { isPersonalProgress } from "../domain/personal-save";
 import { isPickupMask } from "../domain/pickups";
 import { species, TrainingAction } from "../domain/progression";
@@ -37,13 +36,15 @@ export function validateFarmIntent(record: { kind: string; text?: string; values
     }
     if (action === Action.Donate || action === Action.Harvest || action === Action.Explore || action === Action.Forage ||
         action === Action.Fish || action === Action.FeedCompanion || action === Action.SellCrop ||
-        action === Action.FulfillRequest || action === Action.BattleSnack || action === Action.ServeDish ||
+        action === Action.FulfillRequest || action === Action.BattleSnack ||
         action === Action.ChopTree || action === Action.OpenPickup ||
         Object.values(StoryAction).some((id) => id === action)) {
         return record.values.length === 1;
     }
     if (action === Action.CraftCharm) return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < CHARM_SLOTS;
-    if (action === Action.Cook) return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < RECIPES.length;
+    if (action === Action.Cook || action === Action.ServeDish) {
+        return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < DISHES.length;
+    }
     if (action === Action.LoadProfile) return isPersonalProgress(record.values.slice(1));
     if (action === Action.BondMoment) return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < willowMomentCount;
     if (action === Action.LoadHomestead) {

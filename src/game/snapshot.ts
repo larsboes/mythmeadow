@@ -1,10 +1,11 @@
 import type { World } from "@dylanebert/shallot/ecs";
+import { activeBoost } from "../domain/dishes";
 import { activeFelled, felledIn } from "../domain/grove";
 import { forageNear, gardenPlotNear, isNearCrop, isNearWater, natureNear, treeNear, Zone } from "../domain/map";
 import { pickupNear } from "../domain/pickups";
-import { valleyAtmosphere } from "../domain/valley-events";
+import { TICKS_PER_SECOND, valleyAtmosphere } from "../domain/valley-events";
 import {
-    Avatar, Bonds, CreatureTraining, DecorState, ForageState, GardenPlots,
+    Avatar, Bonds, CreatureTraining, DecorState, DishBoost, ForageState, GardenPlots,
     Grove, Inventory, IonaAside, PlayerStats, Plot, Story, TownState, Trail, Waypoint,
     type FarmSnapshot,
 } from "./schema";
@@ -12,7 +13,7 @@ import {
 const GROVE_KEYS = ["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7"] as const;
 
 /** Build the client-facing snapshot for the current room world and local seat. */
-export function buildFarmSnapshot(world: World): FarmSnapshot | undefined {
+export function buildFarmSnapshot(world: World, tick: number): FarmSnapshot | undefined {
     const [plot] = world.query([Plot, Story]);
     const [seat] = world.query([Inventory, Avatar]);
     if (plot === undefined || seat === undefined) return;
@@ -29,7 +30,7 @@ export function buildFarmSnapshot(world: World): FarmSnapshot | undefined {
     const grove = world.get(plot, Grove)!;
     const trail = world.get(plot, Trail)!;
     const atmosphere = valleyAtmosphere(trail.clock);
-    const felled = activeFelled(GROVE_KEYS.map((k) => grove[k]), Math.floor(trail.clock / 60));
+    const felled = activeFelled(GROVE_KEYS.map((k) => grove[k]), Math.floor(trail.clock / TICKS_PER_SECOND));
     return {
         market: trail.market,
         ferry: trail.ferry,
@@ -44,7 +45,9 @@ export function buildFarmSnapshot(world: World): FarmSnapshot | undefined {
         fished: inv.fished,
         fed: inv.fed,
         requests: inv.requests,
-        dishes: inv.dishes,
+        dishBag: inv.dishBag,
+        dishCrowns: inv.dishCrowns,
+        dishBoost: activeBoost(world.get(seat, DishBoost)!, tick),
         wood: inv.wood,
         seedBag: inv.seedBag,
         charmBag: inv.charmBag,

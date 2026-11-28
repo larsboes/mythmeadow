@@ -1,7 +1,7 @@
 import type { World } from "@dylanebert/shallot/ecs";
 import { wardrobeFields } from "../domain/characters";
 import { decodeHomestead, saveHomestead } from "../domain/homestead-save";
-import { decodePersonal } from "../domain/personal-save";
+import { decodePersonal, restoreDishBag } from "../domain/personal-save";
 import { xpFields } from "../domain/progression";
 import {
     Avatar, Bonds, CreatureTraining, DecorState, ForageState, GardenPlots,
@@ -61,7 +61,7 @@ export function applyLoadProfile(world: World, seat: number, values: number[]) {
     const saved = decodePersonal(values.slice(1));
     const invStore = world.storage(Inventory);
     invStore.crops.set(seat, saved.crops!);
-    invStore.dishes.set(seat, saved.dishes!);
+    invStore.dishBag.set(seat, restoreDishBag(saved));
     if (saved.wood !== undefined) invStore.wood.set(seat, saved.wood);
     if (saved.seedBag !== undefined) invStore.seedBag.set(seat, saved.seedBag);
     if (saved.charmBag !== undefined) invStore.charmBag.set(seat, saved.charmBag);

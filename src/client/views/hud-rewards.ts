@@ -16,13 +16,14 @@ type RewardSinks = {
 };
 
 type Counters = Pick<FarmSnapshot,
-    "crops" | "foraged" | "fished" | "discovered" | "openedPickups" | "wood" | "charmBag" | "seedBag" | "market"> & {
+    "crops" | "foraged" | "fished" | "discovered" | "openedPickups" | "wood" | "charmBag" | "seedBag" | "market" | "dishCrowns"> & {
     trainingResult: number;
 };
 
 const countersOf = (s: FarmSnapshot): Counters => ({
     crops: s.crops, foraged: s.foraged, fished: s.fished, discovered: s.discovered, openedPickups: s.openedPickups,
-    wood: s.wood, charmBag: s.charmBag, seedBag: s.seedBag, market: s.market, trainingResult: s.training.result,
+    wood: s.wood, charmBag: s.charmBag, seedBag: s.seedBag, market: s.market, dishCrowns: s.dishCrowns,
+    trainingResult: s.training.result,
 });
 
 /** Pop up one line per packed bag slot that grew. */
@@ -52,9 +53,16 @@ export function createRewardFeed({ awardCrowns, status, popup }: RewardSinks) {
             awardCrowns(gain * 25, "harvested crop");
             popup?.(`+${gain} Crop`, "seed");
         }
-        if (now.foraged > before.foraged) {
-            awardCrowns(15, "foraged valley find");
-            popup?.("+1 Forage · +15c", "forage");
+        const foraged = now.foraged - before.foraged;
+        if (foraged > 0) {
+            const crowns = foraged * 15;
+            awardCrowns(crowns, "foraged valley find");
+            popup?.(`+${foraged} Forage · +${crowns}c`, "forage");
+        }
+        if (now.dishCrowns > before.dishCrowns) {
+            const crowns = now.dishCrowns - before.dishCrowns;
+            awardCrowns(crowns, "bistro dish");
+            popup?.(`+${crowns}c Bistro dish`, "gold");
         }
         if (now.wood > before.wood) popup?.(`+${now.wood - before.wood} Wood`, "wood");
         bagGains(before.seedBag, now.seedBag, SEEDS, 1, "seed", popup);

@@ -1,11 +1,12 @@
+import { activeBoost, boostedForageYield } from "../domain/dishes";
 import { activeFelled, encodeFelled, felledIn, nextGroveSlot } from "../domain/grove";
 import { forageNear, isNearWater, natureNear, treeNear } from "../domain/map";
 import { pickupNear, PICKUPS } from "../domain/pickups";
 import {
     activePerk, addPacked, biomeSeed, CATCH_CHARMS, charmWoodCost, CHOP_WOOD, clampWood, LOG_WOOD,
 } from "../domain/valley-items";
-import { valleyAtmosphere, worldEventBonus } from "../domain/valley-events";
-import { Action, Avatar, ForageState, Grove, Inventory, PlayerStats, TownState } from "./schema";
+import { TICKS_PER_SECOND, valleyAtmosphere, worldEventBonus } from "../domain/valley-events";
+import { Action, Avatar, DishBoost, ForageState, Grove, Inventory, PlayerStats, TownState } from "./schema";
 import { grantPath, type ValleyContext, type ValleyHandler } from "./valley-context";
 
 const GROVE_KEYS = ["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7"] as const;
@@ -16,11 +17,12 @@ const perkOf = ({ training }: ValleyContext) => activePerk(training.owned, train
 export const gatherHandlers: Partial<Record<number, ValleyHandler>> = {
     [Action.Forage]: (ctx) => {
         const { world, seat, plot, tick, x, z, zone, inventory } = ctx;
+        const boost = activeBoost(world.get(seat, DishBoost)!, tick);
         const collected = world.get(plot, ForageState)!.collected;
         const found = forageNear(zone, x, z, collected, valleyAtmosphere(tick).weather === "rain");
         if (found >= 0) {
             world.storage(ForageState).collected.set(plot, collected | (1 << found));
-            world.storage(Inventory).foraged.set(seat, inventory.foraged + 1);
+            world.storage(Inventory).foraged.set(seat, inventory.foraged + boostedForageYield(1, boost));
             grantPath(world, seat, "explorer", 2, 10);
             return;
         }
@@ -28,10 +30,10 @@ export const gatherHandlers: Partial<Record<number, ValleyHandler>> = {
         const nature = natureNear(zone, x, z);
         if (nature === "seeds") {
             const amount = 1 + (perk?.seeds ?? 0) + worldEventBonus(world.get(seat, PlayerStats)!, "explorer");
-            world.storage(Inventory).seedBag.set(seat, addPacked(inventory.seedBag, biomeSeed(zone), amount));
+            world.storage(Inventory).seedBag.set(seat, addPacked(inventory.seedBag, biomeSeed(zone), boostedForageYield(amount, boost)));
             grantPath(world, seat, "steward", 2, 6);
         } else if (nature === "wood") {
-            world.storage(Inventory).wood.set(seat, clampWood(inventory.wood + LOG_WOOD + (perk?.wood ?? 0)));
+            world.storage(Inventory).wood.set(seat, clampWood(inventory.wood + boostedForageYield(LOG_WOOD + (perk?.wood ?? 0), boost)));
             grantPath(world, seat, "explorer", 2, 8);
         }
     },
@@ -39,7 +41,7 @@ export const gatherHandlers: Partial<Record<number, ValleyHandler>> = {
         const { world, seat, plot, tick, x, z, zone, inventory } = ctx;
         const grove = world.get(plot, Grove)!;
         const slots = GROVE_KEYS.map((k) => grove[k]);
-        const nowSeconds = Math.floor(tick / 60);
+        const nowSeconds = Math.floor(tick / TICKS_PER_SECOND);
         const idx = treeNear(zone, x, z, felledIn(activeFelled(slots, nowSeconds), zone));
         if (idx < 0) return;
         const perk = perkOf(ctx);

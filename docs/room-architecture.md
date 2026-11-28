@@ -12,7 +12,7 @@ A client sends operations as number arrays. The first number is an `Action` or `
 
 ## Replication
 
-`farm.rules` ([farm.ts](../src/game/farm.ts)) sends the shared farm entity (story, trail, garden, town, grove) to every seat. A seat receives its own inventory, training, stats, and bonds. It receives only the avatar and waypoint of other seats. The client builds a `FarmSnapshot` ([snapshot.ts](../src/game/snapshot.ts)) only when the replicated rows change.
+`farm.rules` ([farm.ts](../src/game/farm.ts)) sends the shared farm entity (story, trail, garden, town, grove) to every seat. A seat receives its own inventory, training, stats, bonds, and dish boost. It receives only the avatar and waypoint of other seats. The client builds a `FarmSnapshot` ([snapshot.ts](../src/game/snapshot.ts)) only when the replicated rows change.
 
 The client shows a step before the room confirms it. The confirmed tile always wins. A preview that gets no confirmation within `previewWindowMs` ([movement-timing.ts](../src/client/movement-timing.ts)) snaps back. [Diagnose walking lag](development.md#diagnose-walking-lag) explains the timing marks.
 

@@ -11,6 +11,7 @@
  *   --map             Also capture the valley map dialog.
  *   --map-district    Select this district in the map capture without walking there.
  *   --dewfin          Seed a water companion to capture Shellbank.
+ *   --dish-boost      Cook and serve a tart at the first requested district (or Home Farm if none).
  *   --perf            Print terrain and frame timings from the ?perf=1 marks.
  *   --worker-terrain  Opt in to worker terrain and wait for the arrival bake (except with --perf).
  *
@@ -19,6 +20,7 @@
 import { chromium, type Page } from "@playwright/test";
 import { startFarmServer } from "../e2e/farm-server";
 import { reachDistrict, selectDistrict } from "../e2e/map-route";
+import { DISHES } from "../src/domain/dishes";
 import { Zone } from "../src/domain/map";
 import { dewfinIndex } from "../src/domain/offshore";
 import { personalBaseLength } from "../src/domain/personal-save";
@@ -43,6 +45,7 @@ const captureMap = flag("map");
 const mapDistrict = option("map-district");
 const perf = flag("perf");
 const dewfin = flag("dewfin");
+const dishBoost = flag("dish-boost");
 const workerTerrain = flag("worker-terrain");
 const requireWorkerTerrain = workerTerrain && !perf;
 const stops = args.map((name) => {
@@ -53,7 +56,18 @@ const stops = args.map((name) => {
 
 const file = (name: string) => `${out}-${name.replace(/\W+/g, "_")}.png`;
 
-async function capture(page: Page, name: string, zone: number) {
+async function serveTart(page: Page) {
+    await page.locator("#game-menu > summary").click();
+    await page.getByRole("button", { name: "Town & Bonds", exact: true }).click();
+    const tart = DISHES[0];
+    await page.locator("#hub-kitchen .list-row").filter({ hasText: tart.name })
+        .getByRole("button", { name: `Cook (${tart.crops} crop)` }).click();
+    await page.getByRole("button", { name: `Serve ${tart.name}` }).click();
+    await page.locator("#close-valley-hub").click();
+    await page.locator("#game-menu > summary").click();
+}
+
+async function capture(page: Page, name: string, zone: number, serve = false) {
     if (requireWorkerTerrain) {
         await page.waitForFunction(({ district, mark }) => performance.getEntriesByName(mark, "mark")
             .some((entry) => (entry as PerformanceMark).detail === district), { district: zone, mark: terrainWorkerReadyMark })
@@ -76,6 +90,12 @@ async function capture(page: Page, name: string, zone: number) {
     await page.waitForTimeout(settle);
     // Don't capture a different point of the banner's fade while waiting for terrain.
     if (!perf) await page.locator("#region-banner").waitFor({ state: "hidden" });
+    if (serve) {
+        await serveTart(page);
+        const boost = page.locator(".dish-boost-badge").filter({ hasText: /· \d+s$/ });
+        await boost.waitFor({ state: "visible" });
+        console.log(`Confirmed active HUD boosts: ${await boost.count()} (${await boost.textContent()})`);
+    }
     await page.screenshot({ path: file(name) });
     console.log(file(name));
 }
@@ -85,10 +105,13 @@ let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 try {
     browser = await chromium.launch();
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    if (dewfin) {
+    if (dewfin || dishBoost) {
         const personal = Array<number>(personalBaseLength).fill(0);
-        personal[12] = 1 << dewfinIndex;
-        personal[13] = dewfinIndex;
+        if (dewfin) {
+            personal[12] = 1 << dewfinIndex;
+            personal[13] = dewfinIndex;
+        }
+        if (dishBoost) personal[0] = DISHES[0].crops;
         await page.addInitScript((personal) => localStorage.setItem("fablefurrow:profile", JSON.stringify({ personal })), personal);
     }
     page.on("pageerror", (error) => console.error("page error:", error.message));
@@ -99,12 +122,12 @@ try {
     await page.getByRole("button", { name: /^Enter the Valley/ }).click();
     await page.getByRole("button", { name: "Create farm", exact: true }).click();
     await page.locator("#place-name").filter({ hasText: "Home Farm" }).waitFor();
-    await capture(page, "farm", Zone.Farm);
-    for (const zone of stops) {
+    await capture(page, "farm", Zone.Farm, dishBoost && !stops.length);
+    for (const [index, zone] of stops.entries()) {
         await reachDistrict(page, zone);
         const { name, arrival: [x, z] } = districts[zone]!;
         console.log(`Confirmed arrival: ${name} (${x}, ${z})`);
-        await capture(page, name, zone);
+        await capture(page, name, zone, dishBoost && index === 0);
     }
     if (captureMap || mapDistrict) {
         await page.getByRole("button", { name: "Valley map", exact: true }).click();

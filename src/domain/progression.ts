@@ -1,3 +1,4 @@
+import { boostedCatchOdds, boostedTrainingXp, type ActiveDishBoost } from "./dishes";
 import { venueForMode } from "./district-arenas";
 import { type Tile, Zone } from "./map";
 import type { ValleyTime, ValleyWeather } from "./valley-events";
@@ -155,8 +156,12 @@ export function catchOdds(state: Training): number {
     return Math.min(100, Math.round(base + hpFactor * 45 + statusBonus + typeBonus + tameProgress));
 }
 
+function rewardedXp(current: number, gain: number, boost?: ActiveDishBoost) {
+    return Math.min(TRAINING_XP_CAP, current + boostedTrainingXp(gain, boost));
+}
+
 export function applyTraining(
-    state: Training, action: number, rival: number, target?: number, charmBonus = 0,
+    state: Training, action: number, rival: number, target?: number, charmBonus = 0, boost?: ActiveDishBoost,
 ): Training | undefined {
     if (action === TrainingAction.Switch) {
         if (target === undefined || !(state.owned & (1 << target)) || target === state.partner) return;
@@ -202,12 +207,12 @@ export function applyTraining(
     if (state.result !== Result.Active) return;
     if (action === TrainingAction.Catch) {
         if (state.arenaMode) return;
-        const odds = Math.min(100, catchOdds(state) + charmBonus);
+        const odds = boostedCatchOdds(catchOdds(state), boost, charmBonus);
         const roll = (state.turn * 37 + state.stamina * 13 + state.rivalStamina * 7 + state.catchTries * 29) % 100;
         if (roll < odds) {
             const xp = xpFor(state);
             const opponent = species[state.opponent]!;
-            const nextXp = Math.min(TRAINING_XP_CAP, xp + 6 + opponent.rank * 4);
+            const nextXp = rewardedXp(xp, 6 + opponent.rank * 4, boost);
             return {
                 ...state,
                 owned: state.owned | (1 << state.opponent),
@@ -227,7 +232,7 @@ export function applyTraining(
         const stamina = Math.max(0, state.stamina - reply);
         if (stamina === 0) {
             const xp = xpFor(state);
-            const insightXp = Math.min(TRAINING_XP_CAP, xp + 5);
+            const insightXp = rewardedXp(xp, 5, boost);
             return { ...state, catchTries: state.catchTries + 1, lastReply: reply, stamina: 0, result: Result.Lost, rewardXp: insightXp - xp, [xpFields[state.partner]!]: insightXp };
         }
         return { ...state, catchTries: state.catchTries + 1, turn: state.turn + 1, lastDamage: 0, lastReply: reply, stamina };
@@ -265,7 +270,7 @@ export function applyTraining(
     };
     if (rivalStamina === 0) {
         const xpGain = state.arenaMode ? 14 + level * 2 : 6 + opponent.rank * 4;
-        const nextXp = Math.min(TRAINING_XP_CAP, xp + xpGain);
+        const nextXp = rewardedXp(xp, xpGain, boost);
         return {
             ...next, result: Result.Won, earned: state.earned | (1 << state.opponent), lastReply: 0,
             rewardXp: nextXp - xp,
@@ -279,8 +284,8 @@ export function applyTraining(
     const lastReply = brace ? Math.ceil(reply / 3) : guard ? Math.ceil(reply / 2) : reply;
     const stamina = Math.max(0, next.stamina - lastReply);
     if (stamina === 0) {
-        // Non-punishing defeat: keep +5 insight XP and never lose Crowns or items!
-        const insightXp = Math.min(TRAINING_XP_CAP, xp + 5);
+        // Non-punishing defeat: keep insight XP and never lose Crowns or items!
+        const insightXp = rewardedXp(xp, 5, boost);
         return { ...next, lastReply, stamina: 0, result: Result.Lost, rewardXp: insightXp - xp, [xpFields[state.partner]!]: insightXp };
     }
     return { ...next, lastReply, stamina, result: Result.Active };

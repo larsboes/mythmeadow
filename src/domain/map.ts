@@ -196,12 +196,6 @@ export const VALLEY_NPCS = [
         secretLine: "Side by side across every trail—there's no one else I'd rather build this homestead with." },
 ] as const;
 
-export const RECIPES = [
-    { name: "Moonberry Tart", effect: "+20 Steward XP or +45c at Bistro" },
-    { name: "Herb & Fish Chowder", effect: "+20 Companion XP to active partner" },
-    { name: "Starlight Tea", effect: "+15 Bond with Partner & +20 Rank XP" },
-] as const;
-
 export function gardenPlotNear(x: number, z: number) {
     return GARDEN_PLOTS.findIndex(([px, pz]) => Math.abs(x - px) + Math.abs(z - pz) <= 1);
 }

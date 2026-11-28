@@ -1,3 +1,4 @@
+import { boostedCatchOdds, type ActiveDishBoost } from "../../domain/dishes";
 import { venueForMode, type DistrictArena } from "../../domain/district-arenas";
 import {
     catchOdds, companionName, levelFor, nextLevelXp, partnerCapacity, Result, rivalCapacity,
@@ -32,14 +33,14 @@ export function mountTraining(panel: HTMLElement) {
 
     return (
         state?: Training, rival = -1, send?: (action: number, target?: number) => void,
-        crops = 0, onSnack?: () => void, venue?: DistrictArena, pavilion = false, charmBag = 0,
+        crops = 0, onSnack?: () => void, venue?: DistrictArena, pavilion = false, charmBag = 0, boost?: ActiveDishBoost,
     ) => {
         panel.hidden = !state || (!state.owned && rival < 0 && !venue);
         if (panel.hidden || !state || !send) {
             previous = "";
             return;
         }
-        const key = JSON.stringify([state, rival, crops, venue?.mode, pavilion, charmBag]);
+        const key = JSON.stringify([state, rival, crops, venue?.mode, pavilion, charmBag, boost?.dish.kind]);
         if (key === previous) return;
         previous = key;
         const roster = el("div", { className: "training-roster" });
@@ -100,12 +101,12 @@ export function mountTraining(panel: HTMLElement) {
                 level < 2 ? "Unlocked at level 2." : partner.technique);
             if (!state.arenaMode) {
                 const baseOdds = catchOdds(state);
-                add(`Throw Charm (${baseOdds}%)`, TrainingAction.Catch, false,
+                add(`Throw Charm (${boostedCatchOdds(baseOdds, boost)}%)`, TrainingAction.Catch, false,
                     "Weakening HP, status effects, and counter-swaps raise catch odds.");
                 CATCH_CHARMS.forEach((charm, tier) => {
                     const count = getPacked(charmBag, tier);
                     if (count <= 0) return;
-                    const odds = Math.min(100, baseOdds + charm.bonus);
+                    const odds = boostedCatchOdds(baseOdds, boost, charm.bonus);
                     actions.append(btn(
                         `${charm.name} ×${count} (${odds}%)`,
                         () => send(TrainingAction.CatchCharm, tier),
@@ -122,7 +123,7 @@ export function mountTraining(panel: HTMLElement) {
             notice.textContent = state.result === Result.Won ?
                 `${displayName} won${state.rewardXp ? ` and earned ${state.rewardXp} XP` : ""}.` +
                     (state.owned & (1 << state.opponent) ? "" : ` ${wild.name} will now join you if invited.`) :
-                `${displayName} gained +5 insight XP. No Crowns lost—ready to rematch anytime!`;
+                `${displayName} gained +${state.rewardXp} insight XP. No Crowns lost—ready to rematch anytime!`;
             add("Continue", TrainingAction.Leave);
         } else if (rival >= 0) {
             const wild = species[rival]!;

@@ -1,7 +1,9 @@
-import { RECIPES, TOWN_BUILDINGS, VALLEY_NPCS } from "../../domain/map";
-import { activeWorldEvents, dominantPathName, valleyRank, WORLD_EVENT_THRESHOLD } from "../../domain/valley-events";
-import { xpFields } from "../../domain/progression";
+import { dishCookingEffect, dishCount, dishEffect, dishServingCrowns, DISHES } from "../../domain/dishes";
+import { TOWN_BUILDINGS, VALLEY_NPCS } from "../../domain/map";
+import { activeWorldEvents, dominantPathName, TICKS_PER_SECOND, valleyRank, WORLD_EVENT_THRESHOLD } from "../../domain/valley-events";
+import { Result, xpFields } from "../../domain/progression";
 import type { FarmClient, FarmSnapshot } from "../../game/schema";
+import { POUCH_CAP } from "../../domain/valley-items";
 import { eventsFor, willowVisits } from "../../domain/willowbank-visits";
 import { playChime } from "../audio";
 import { btn, el } from "../ui/dom";
@@ -9,12 +11,7 @@ import { bindModal } from "../ui/modal";
 import { listRow } from "../ui/list-row";
 import { renderFieldGuide, type FieldGuideSnapshot } from "./field-guide-view";
 
-type HubSnapshot = FieldGuideSnapshot & {
-    dishes: number;
-    town: { bistro: number; atelier: number; greenhouse: number; pavilion: number; cottage?: number };
-    stats: { rankXp: number; steward: number; tactician: number; explorer: number; patron: number };
-    bonds: { iona: number; ellis: number; vera: number; coop: number; partner: number; notes: number };
-};
+type HubSnapshot = FieldGuideSnapshot & Pick<FarmSnapshot, "dishBag" | "town" | "stats" | "bonds" | "training">;
 
 function renderValleyHub(
     snapshot: HubSnapshot,
@@ -35,7 +32,7 @@ function renderValleyHub(
         choosePartner: (idx: number) => void;
         buildTown: (idx: number, price: number) => void;
         cook: (recipeIdx: number) => void;
-        serveDish: () => void;
+        serveDish: (index: number) => void;
     },
 ) {
     const rankLevel = valleyRank(snapshot.stats.rankXp);
@@ -45,9 +42,10 @@ function renderValleyHub(
     const eventNote = worldEvents.length
         ? ` · Active Events: ${worldEvents.map(({ title, bonus, perk }) => `${title} (+${bonus} ${perk})`).join(", ")}`
         : ` · Reach ${WORLD_EVENT_THRESHOLD} in a path to start its Valley World Event`;
+    const dishes = DISHES.reduce((total, _, index) => total + dishCount(snapshot.dishBag, index), 0);
     elements.summary.textContent =
         `Valley Rank ${rankLevel} (${snapshot.stats.rankXp} XP) · Dominant Path: ${topPath} · ` +
-        `Steward ${snapshot.stats.steward} · Tactician ${snapshot.stats.tactician} · Explorer ${snapshot.stats.explorer} · Patron ${snapshot.stats.patron} · Dishes: ${snapshot.dishes}${eventNote}`;
+        `Steward ${snapshot.stats.steward} · Tactician ${snapshot.stats.tactician} · Explorer ${snapshot.stats.explorer} · Patron ${snapshot.stats.patron} · Dishes: ${dishes}${eventNote}`;
 
     renderFieldGuide(snapshot, { workshop: elements.workshop, dex: elements.dex }, { craftCharm: actions.craftCharm });
 
@@ -72,7 +70,7 @@ function renderValleyHub(
         if (memories.length) {
             rowActions.push(btn(`Memories (${memories.length})`, () => {
                 elements.secret.replaceChildren(el("h3", { text: `With ${npc.name}` }), ...memories.map((entry) =>
-                    el("p", {}, el("strong", { text: "title" in entry ? entry.title : "Moonberry Tart" }), ` — ${entry.line}`)));
+                    el("p", {}, el("strong", { text: "title" in entry ? entry.title : DISHES[entry.dish]!.name }), ` — ${entry.line}`)));
                 elements.secret.scrollIntoView({ block: "start" });
             }));
         } else if (shop < 0 && (score >= 60 || atmoIdx >= 2)) {
@@ -102,27 +100,32 @@ function renderValleyHub(
         );
     }));
 
-    elements.kitchen.replaceChildren(...RECIPES.map((recipe, idx) => {
+    const battling = snapshot.training.result === Result.Active;
+    elements.kitchen.replaceChildren(...DISHES.map((dish, idx) => {
+        const count = dishCount(snapshot.dishBag, idx);
         const rowActions = [
-            btn("Cook (1 crop)", () => {
+            btn(`Cook (${dish.crops} crop)`, () => {
                 void playChime("soft");
                 actions.cook(idx);
-            }, { disabled: snapshot.crops <= 0 }),
+            }, { disabled: battling || snapshot.crops < dish.crops || count >= POUCH_CAP }),
         ];
-        if (idx === 0 && snapshot.dishes > 0) {
-            rowActions.push(btn(`Serve dish (+${snapshot.town.bistro ? 45 : 35}c)`, () => {
+        if (count > 0) {
+            const payout = dishServingCrowns(dish, snapshot.town.bistro);
+            const reward = payout ? ` (+${payout}c)` : "";
+            rowActions.push(btn(`Serve ${dish.name}${reward}`, () => {
                 void playChime("reward");
-                actions.serveDish();
-            }));
+                actions.serveDish(idx);
+            }, { disabled: battling }));
         }
-        return listRow(`${recipe.name} — ${recipe.effect}`, rowActions, "warm");
+        const cooking = dishCookingEffect(dish);
+        const serving = `Serve: ${dishEffect(dish)} for ${dish.duration / TICKS_PER_SECOND}s`;
+        return listRow(`${dish.name} ×${count} — ${serving}${cooking ? ` · Cook: ${cooking}` : ""}`, rowActions, "warm");
     }));
 }
 
 type CrownWallet = {
     getCrowns: () => number;
     spendCrowns: (amount: number) => boolean;
-    awardCrowns: (amount: number, reason: string) => void;
 };
 
 /** Bind the Valley Hub dialog under `root`. It re-renders only while open and only when its inputs change. */
@@ -143,8 +146,8 @@ export function mountValleyHub(root: HTMLElement, wallet: CrownWallet) {
         update(snapshot: FarmSnapshot, client: FarmClient) {
             if (!dialog.open) return;
             const crowns = wallet.getCrowns();
-            const next = JSON.stringify([snapshot.crops, snapshot.dishes, snapshot.wood, snapshot.seedBag, snapshot.charmBag,
-                snapshot.pickups, snapshot.training.owned, snapshot.training.partner,
+            const next = JSON.stringify([snapshot.crops, snapshot.dishBag, snapshot.wood, snapshot.seedBag,
+                snapshot.charmBag, snapshot.pickups, snapshot.training.owned, snapshot.training.partner, snapshot.training.result,
                 xpFields.map((field) => snapshot.training[field]), snapshot.stats, snapshot.bonds, snapshot.town, crowns,
                 snapshot.atmosphere.phase]);
             if (next === key) return;
@@ -158,10 +161,7 @@ export function mountValleyHub(root: HTMLElement, wallet: CrownWallet) {
                     client.buildTown(idx);
                 },
                 cook: (recipeIdx) => client.cook(recipeIdx),
-                serveDish: () => {
-                    wallet.awardCrowns(snapshot.town.bistro ? 45 : 35, "bistro dish");
-                    client.serveDish();
-                },
+                serveDish: (index) => client.serveDish(index),
             });
         },
     };

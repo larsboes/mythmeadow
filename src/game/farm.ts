@@ -4,9 +4,10 @@ import { cleanIonaLine, ionaMemory, type IonaWriter } from "../domain/iona";
 import { SPAWN_TILES } from "../domain/map";
 import { trainingDefaults } from "../domain/progression";
 import { Stage } from "../domain/story";
+import { TICKS_PER_SECOND } from "../domain/valley-events";
 import { applyFarmIntent, buildFarmSnapshot, validateFarmIntent } from "./handlers";
 import {
-    Action, Avatar, Bonds, CreatureTraining, DecorState, FarmSession, ForageState,
+    Action, Avatar, Bonds, CreatureTraining, DecorState, DishBoost, FarmSession, ForageState,
     GardenPlots, Grove, Inventory, IonaAside, MoveClock, PlayerStats, Plot, Restore,
     schema, slots, Story, TownState, Trail, Waypoint, type FarmSnapshot, type PlayerPosition,
 } from "./schema";
@@ -38,11 +39,15 @@ export const farm: Game = {
         world.add(plot, Grove);
         world.add(plot, Replicate);
     },
-    onSend(world) {
+    onSend(world, seat) {
         const [plot] = world.query([Trail]);
         if (plot === undefined) return;
-        const tick = Math.floor(world.time.fixedTick / 60) * 60;
-        if (world.get(plot, Trail)!.clock !== tick) world.storage(Trail).clock.set(plot, tick);
+        const tick = world.time.fixedTick;
+        const clock = Math.floor(tick / TICKS_PER_SECOND) * TICKS_PER_SECOND;
+        if (world.get(plot, Trail)!.clock !== clock) world.storage(Trail).clock.set(plot, clock);
+        // Publish expiry to the owner even when it falls between shared clock updates.
+        const boost = world.get(seat, DishBoost)!;
+        if (boost.kind && tick >= boost.endTick) world.add(seat, DishBoost, { kind: 0, endTick: 0 });
     },
     onJoin(world, seat) {
         const occupied = new Set(Array.from(world.query([Avatar]), (eid) => world.get(eid, Avatar)!.slot));
@@ -54,6 +59,7 @@ export const farm: Game = {
         world.add(seat, Restore);
         world.add(seat, Waypoint);
         world.add(seat, Inventory);
+        world.add(seat, DishBoost);
         world.add(seat, PlayerStats);
         world.add(seat, Bonds);
         world.add(seat, CreatureTraining, trainingDefaults);
@@ -63,7 +69,7 @@ export const farm: Game = {
         const slot = world.get(seat, Avatar)!.slot;
         return [
             new Map([[seat, [Plot, Story, IonaAside, Trail, GardenPlots, ForageState, DecorState, TownState, Grove]]]),
-            ...slots.map((owner) => new Map([[seat, owner === slot ? [Avatar, Waypoint, Inventory, CreatureTraining, PlayerStats, Bonds] : [Avatar, Waypoint]]])),
+            ...slots.map((owner) => new Map([[seat, owner === slot ? [Avatar, Waypoint, Inventory, CreatureTraining, PlayerStats, Bonds, DishBoost] : [Avatar, Waypoint]]])),
         ];
     },
     validateIntent(_world, _seat, record) {
@@ -132,12 +138,12 @@ export const farm: Game = {
             ping(zone) { send([Action.Ping, zone]); },
             battleSnack() { send([Action.BattleSnack]); },
             cook(recipeIdx) { send([Action.Cook, recipeIdx]); },
-            serveDish() { send([Action.ServeDish]); },
+            serveDish(index) { send([Action.ServeDish, index]); },
             loadProfile(values) { send([Action.LoadProfile, ...values]); },
             loadHomestead(values) { send([Action.LoadHomestead, ...values]); },
             snapshot() {
                 if (!appliedRows) return;
-                if (!sameReplicatedRows(snapshotRows, appliedRows)) snapshot = buildFarmSnapshot(world);
+                if (!sameReplicatedRows(snapshotRows, appliedRows)) snapshot = buildFarmSnapshot(world, receiver.confirmed);
                 snapshotRows = appliedRows;
                 return snapshot;
             },

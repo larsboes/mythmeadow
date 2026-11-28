@@ -6,6 +6,7 @@ import { characters, defaultWardrobe, collectionClothes, collectionHair, styleCo
 import { farm, FarmSession } from "../../game/farm";
 import { FARM_GATE, homeFarm, styleShops, Zone } from "../../domain/map";
 import { routeTo, type ValleyPosition } from "../../domain/valley-map";
+import { dishCount } from "../../domain/dishes";
 import { applyTraining, catchOdds, companionName, levelFor, Result, species, TrainingAction as A, trainingDefaults, typeMultiplier, xpFor } from "../../domain/progression";
 
 test("an explorer reaches Lantern Reach, earns levels, and recruits a second companion", async () => {
@@ -304,7 +305,7 @@ test("farmers can plant, water, harvest, forage, fish, and place decor", async (
         player.loadHomestead([13, 0, 0, 0, 0, 144, 0, 0, 0, 1, 0, 1, 0, 3, 1]);
         tick();
         expect(snap().crops).toBe(3);
-        expect(snap().dishes).toBe(2);
+        expect(dishCount(snap().dishBag, 0)).toBe(2);
         expect(snap().stats.rankXp).toBe(120);
         expect(snap().bonds.iona).toBe(45);
         expect(snap().training.caughtTotal).toBe(2);
