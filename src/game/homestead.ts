@@ -62,6 +62,7 @@ export function applyLoadProfile(world: World, seat: number, values: number[]) {
     const invStore = world.storage(Inventory);
     invStore.crops.set(seat, saved.crops!);
     invStore.dishes.set(seat, saved.dishes!);
+    invStore.dishBag.set(seat, saved.dishBag ?? 0);
     if (saved.wood !== undefined) invStore.wood.set(seat, saved.wood);
     if (saved.seedBag !== undefined) invStore.seedBag.set(seat, saved.seedBag);
     if (saved.charmBag !== undefined) invStore.charmBag.set(seat, saved.charmBag);

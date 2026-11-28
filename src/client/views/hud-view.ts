@@ -1,15 +1,16 @@
 import { HOME_WARDROBE, readWardrobe, type Wardrobe } from "../../domain/characters";
+import { dishEffect } from "../../domain/dishes";
 import { nearbyArena } from "../../domain/district-arenas";
 import {
     DECOR_ITEMS, landmarkNear, regionLandmarks, styleShops, type Tile, VALLEY_NPCS, Zone,
 } from "../../domain/map";
 import { Result, wildNear } from "../../domain/progression";
 import { CATCH_CHARMS } from "../../domain/valley-items";
-import { dominantPathName, Market, valleyRank } from "../../domain/valley-events";
+import { dominantPathName, Market, TICKS_PER_SECOND, valleyRank } from "../../domain/valley-events";
 import { districts, nearMarket, valleyShopNear, type ValleyPosition } from "../../domain/valley-map";
 import type { FarmClient, FarmSnapshot } from "../../game/schema";
 import { playChime } from "../audio";
-import { btn, setSelectOptions, setText } from "../ui/dom";
+import { badge, btn, el, setSelectOptions, setText } from "../ui/dom";
 import { bindModal } from "../ui/modal";
 import { mountBondVisit } from "./bond-visit-view";
 import { mountValleyHub } from "./hub-view";
@@ -39,6 +40,10 @@ export function mountHudView(options: {
 }) {
     const { root } = options;
     const field = root.querySelector<HTMLElement>("#field")!;
+    const dishBoostBadge = badge("", "dish-boost-badge");
+    const dishBoostLine = el("div", { className: "dish-boost-line" }, dishBoostBadge);
+    dishBoostLine.hidden = true;
+    field.append(dishBoostLine);
     const invite = mountInviteButton(root.querySelector<HTMLButtonElement>("#copy")!);
     const plot = root.querySelector<HTMLParagraphElement>("#plot")!;
     const walkStatus = root.querySelector<HTMLElement>("#walk-feedback")!;
@@ -105,6 +110,7 @@ export function mountHudView(options: {
         /** `shared` is false for a room hosted in this tab, which friends cannot join. */
         enterRoom(code: string, shared: boolean) {
             rewardFeed = newRewardFeed();
+            dishBoostLine.hidden = true;
             field.hidden = false;
             quest.enterRoom();
             setText(fieldCrowns, String(options.wardrobeView.getCrowns()));
@@ -154,6 +160,9 @@ export function mountHudView(options: {
             showRegion(snapshot.zone, area);
 
             setText(timeWeather, snapshot.atmosphere.label);
+            const boost = snapshot.dishBoost;
+            dishBoostLine.hidden = !boost;
+            if (boost) setText(dishBoostBadge, `${boost.dish.name}: ${dishEffect(boost.dish)} · ${Math.ceil(boost.remainingTicks / TICKS_PER_SECOND)}s`);
             marketStatus.hidden = snapshot.zone !== Zone.Willowbank;
             const marketOpen = snapshot.market === Market.Open;
             const evening = snapshot.atmosphere.phase >= 2;
@@ -250,7 +259,7 @@ export function mountHudView(options: {
                 snapshot.crops, () => {
                     void playChime("soft");
                     client.battleSnack();
-                }, arena, Boolean(snapshot.town.pavilion), snapshot.charmBag);
+                }, arena, Boolean(snapshot.town.pavilion), snapshot.charmBag, boost);
             companionPanel.hidden = companions.hidden;
             setText(companionTitle, snapshot.training.result === Result.Active ? "Practice" : arena?.name ?? (wild >= 0 ? "Wild creature" : "Companions"));
             if (companionPanel.hidden) companionPanel.open = false;

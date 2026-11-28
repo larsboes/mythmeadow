@@ -1,3 +1,6 @@
+/** Shallot's fixed simulation rate, used for room-clock durations. */
+export const TICKS_PER_SECOND = 60;
+
 export const Market = { Produce: 1, Dye: 2, Trial: 4, Open: 7 } as const;
 
 export const times = ["day", "golden", "dusk", "starlight"] as const;

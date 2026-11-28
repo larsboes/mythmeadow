@@ -1,8 +1,10 @@
+import { applyDishBoost, dishCount, DISHES, TART, tartCrowns } from "../domain/dishes";
 import { TOWN_BUILDINGS } from "../domain/map";
 import { TRAINING_XP_CAP, xpFields } from "../domain/progression";
+import { addPacked, POUCH_CAP } from "../domain/valley-items";
 import { Market, valleyAtmosphere, worldEventBonus } from "../domain/valley-events";
 import { nearMarket, valleyShopNear } from "../domain/valley-map";
-import { Action, Bonds, CreatureTraining, Inventory, PlayerStats, TownState, Trail } from "./schema";
+import { Action, Bonds, CreatureTraining, DishBoost, Inventory, PlayerStats, TownState, Trail } from "./schema";
 import { grantPath, NPC_KEYS, type ValleyContext, type ValleyHandler } from "./valley-context";
 
 const BOND_MAX = 100;
@@ -19,24 +21,6 @@ function feedPartner({ world, seat, training }: ValleyContext) {
 }
 
 const spendCrop = ({ world, seat, inventory }: ValleyContext) => world.storage(Inventory).crops.set(seat, inventory.crops - 1);
-
-/** Recipes by index: 0 plates a dish, 1 is a companion treat, 2 is a meal for your partner. */
-const recipes: readonly ((ctx: ValleyContext) => void)[] = [
-    (ctx) => {
-        ctx.world.storage(Inventory).dishes.set(ctx.seat, ctx.inventory.dishes + 1);
-        grantPath(ctx.world, ctx.seat, "steward", 4, 20);
-    },
-    (ctx) => {
-        if (!ctx.training.owned) return;
-        feedPartner(ctx);
-        grantPath(ctx.world, ctx.seat, "tactician", 2, 15);
-    },
-    (ctx) => {
-        const partner = ctx.world.get(ctx.seat, Bonds)!.partner;
-        addBond(ctx, NPC_KEYS[Math.max(0, partner - 1)] ?? "iona", 15);
-        grantPath(ctx.world, ctx.seat, "patron", 3, 20);
-    },
-];
 
 /** Willowbank's market, buildings, villagers, kitchen, and shop requests. */
 export const townHandlers: Partial<Record<number, ValleyHandler>> = {
@@ -69,14 +53,26 @@ export const townHandlers: Partial<Record<number, ValleyHandler>> = {
         world.storage(Bonds).partner.set(seat, dx + 1);
         grantPath(world, seat, "patron", 5, 20);
     },
-    [Action.Cook]: (ctx) => {
-        if (ctx.inventory.crops <= 0) return;
-        spendCrop(ctx);
-        recipes[ctx.dx]?.(ctx);
+    [Action.Cook]: ({ world, seat, dx, inventory }) => {
+        const dish = DISHES[dx];
+        if (!dish || inventory.crops < dish.crops || dishCount(inventory, dx) >= POUCH_CAP) return;
+        const store = world.storage(Inventory);
+        store.crops.set(seat, inventory.crops - dish.crops);
+        if (dx === TART) store.dishes.set(seat, inventory.dishes + 1);
+        else store.dishBag.set(seat, addPacked(inventory.dishBag, dx - 1, 1));
+        const [path, points, rankXp] = dish.cookReward;
+        grantPath(world, seat, path, points, rankXp);
     },
-    [Action.ServeDish]: ({ world, seat, inventory }) => {
-        if (inventory.dishes <= 0) return;
-        world.storage(Inventory).dishes.set(seat, inventory.dishes - 1);
+    [Action.ServeDish]: ({ world, seat, plot, tick, dx, inventory }) => {
+        if (!DISHES[dx] || dishCount(inventory, dx) <= 0) return;
+        const store = world.storage(Inventory);
+        if (dx === TART) {
+            store.dishes.set(seat, inventory.dishes - 1);
+            store.dishCrowns.set(seat, inventory.dishCrowns + tartCrowns(world.get(plot, TownState)!.bistro));
+        } else {
+            store.dishBag.set(seat, addPacked(inventory.dishBag, dx - 1, -1));
+        }
+        world.add(seat, DishBoost, applyDishBoost(world.get(seat, DishBoost)!, dx, tick));
         grantPath(world, seat, "patron", 3, 15);
     },
     [Action.FeedCompanion]: (ctx) => {

@@ -8,7 +8,7 @@ test("personal fields keep their saved positions", () => {
         "crops", "dishes", "rankXp", "steward", "tactician", "explorer", "patron",
         "iona", "ellis", "vera", "coop", "partnerBond", "owned", "partner",
         "mossXp", "glowXp", "cinderXp", "dewXp", "foxXp", "owlXp", "caughtTotal",
-        "notes", "wood", "seedBag", "charmBag",
+        "notes", "wood", "seedBag", "charmBag", "dishBag",
     ]);
     expect(personalBaseLength).toBe(21);
 });
@@ -22,6 +22,9 @@ test("a profile round-trips by name, and old profiles decode without extras", ()
     const legacy = decodePersonal(values.slice(0, personalBaseLength));
     expect(legacy.caughtTotal).toBe(progress.caughtTotal);
     expect(legacy.notes).toBeUndefined();
+    const withoutDishBag = values.slice(0, -1);
+    expect(isPersonalProgress(withoutDishBag)).toBe(true);
+    expect(decodePersonal(withoutDishBag).dishBag).toBeUndefined();
 });
 
 test("homestead fields match the order homesteadIntent emits", () => {

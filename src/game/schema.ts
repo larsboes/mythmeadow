@@ -1,5 +1,6 @@
 import { component, text, u32 } from "@dylanebert/shallot/ecs";
 import { wardrobeFields, type Wardrobe, type WardrobeField } from "../domain/characters";
+import type { ActiveDishBoost } from "../domain/dishes";
 import type { FelledTree } from "../domain/grove";
 import { IONA_LINE_BYTES } from "../domain/iona";
 import { SPAWN_TILES } from "../domain/map";
@@ -30,8 +31,9 @@ export const PlayerStats = component("PlayerStats", { rankXp: u32, steward: u32,
 export const Bonds = component("PlayerBonds", { iona: u32, ellis: u32, vera: u32, coop: u32, partner: u32, notes: u32 });
 export const Inventory = component("FarmInventory", {
     crops: u32, selected: u32, foraged: u32, fished: u32, fed: u32, requests: u32, dishes: u32,
-    wood: u32, seedBag: u32, charmBag: u32, openedPickups: u32,
+    wood: u32, seedBag: u32, charmBag: u32, openedPickups: u32, dishBag: u32, dishCrowns: u32,
 });
+export const DishBoost = component("DishBoost", { kind: u32, endTick: u32 });
 /** Shared by everyone in the room: opened pickups and a ring of recently felled trees. */
 export const Grove = component("ValleyGrove", {
     pickups: u32, t0: u32, t1: u32, t2: u32, t3: u32, t4: u32, t5: u32, t6: u32, t7: u32,
@@ -48,7 +50,7 @@ export const MoveClock = component("FarmMoveClock", { nextTick: u32 });
 export const slots = SPAWN_TILES.map((_, slot) => slot);
 export const schema = [
     Plot, Avatar, Inventory, Story, IonaAside, Trail, CreatureTraining,
-    GardenPlots, ForageState, DecorState, TownState, PlayerStats, Bonds, Waypoint, Grove,
+    GardenPlots, ForageState, DecorState, TownState, PlayerStats, Bonds, Waypoint, Grove, DishBoost,
 ];
 
 export const Action = {
@@ -75,6 +77,9 @@ export type FarmSnapshot = {
     fed: number;
     requests: number;
     dishes: number;
+    dishBag: number;
+    dishCrowns: number;
+    dishBoost?: ActiveDishBoost;
     /** Gathered goods. The bags are one byte per kind; unpack with `unpackBag`. */
     wood: number;
     seedBag: number;
@@ -143,7 +148,7 @@ export type FarmClient = {
     bondMoment(id: number): void;
     battleSnack(): void;
     cook(recipeIdx: number): void;
-    serveDish(): void;
+    serveDish(index: number): void;
     loadProfile(values: number[]): void;
     loadHomestead(values: number[]): void;
     snapshot(): FarmSnapshot | undefined;

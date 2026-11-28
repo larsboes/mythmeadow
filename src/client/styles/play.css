@@ -23,6 +23,8 @@
     display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .6rem;
     max-width: calc(100% - 80px); padding: 5px 8px; font-size: .8rem;
 }
+.dish-boost-line { flex-basis: 100%; }
+.dish-boost-badge { padding: .1em .55em; border-radius: 999px; background: #e1e9ce; color: #28452c; font-weight: 650; }
 .controls strong { font: 700 1rem/1.3 Georgia, serif; }
 #walk-feedback:empty { display: none; }
 #walk-feedback { flex-basis: 100%; color: #714422; }
