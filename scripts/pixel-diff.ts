@@ -1,4 +1,7 @@
-/** Compare same-sized PNGs: bun scripts/pixel-diff.ts [--allow-thick] <main.png> <worker.png> */
+/**
+ * Compare same-sized PNGs: bun scripts/pixel-diff.ts [--allow-thick] <main.png> <worker.png>
+ * Clip corners can reach 3–4 px in scene shots; ghosting produced much larger regions (whole flowers and shadows).
+ */
 import { chromium } from "@playwright/test";
 
 const args = process.argv.slice(2);
