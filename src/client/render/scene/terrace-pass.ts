@@ -5,7 +5,8 @@ import { LEVEL_HEIGHT, type Projector } from "./projection";
 import { paintBackRims, paintFaces, paintFallFoam, paintFootShadows, paintSnow, type Rock } from "./terrace-art";
 import { outlineOf, tracePolygon } from "./terrace-geometry";
 
-type TerraceLevel = { level: number; lift: number; columns?: Tile[] };
+/** One painted height band, or a single ungrouped pass for flat districts. */
+export type TerraceLevel = { level: number; lift: number; columns?: Tile[] };
 
 /** Active terrace levels from lowest to highest; a flat district needs no column geometry. */
 export function* terraceLevels(zone: number): Generator<TerraceLevel> {

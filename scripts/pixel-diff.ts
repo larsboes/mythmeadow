@@ -1,8 +1,7 @@
 /**
  * Compare same-sized PNGs: bun scripts/pixel-diff.ts [--allow-thick] <main.png> <worker.png>
- * Clip edges differ by at most 2 px between the worker and the main thread. Thicker regions in scene
- * shots also come from animation that moves between runs (water glints, creatures, the region
- * banner), so look at each listed box. Ghosted scenery produced whole flowers and shadows.
+ * Inspect each thick region: animation can differ between runs (water glints, creatures, the region
+ * banner), but static differences fail parity. Ghosted scenery produced whole flowers and shadows.
  */
 import { chromium } from "@playwright/test";
 

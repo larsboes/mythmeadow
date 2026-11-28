@@ -24,14 +24,17 @@ export type { Rock };
 
 /** Interleave ground, scenery, and cliff art on every level, regardless of where the art was baked. */
 export function* paintTerraces(state: SceneState, ctx: CanvasRenderingContext2D, layers: TerrainLayer[],
-    scenery: Painter, rock: Rock, pad: number, prebaked?: ReadonlyMap<number, TerraceBitmaps>) {
+    scenery: Painter, rock: Rock, prebaked?: ReadonlyMap<number, TerraceBitmaps>) {
     const { terrain } = districts[state.zone]!;
     const stairs: Tile[] = [];
     for (const tier of terraceLevels(state.zone)) {
         const { level, lift, columns } = tier;
         const bitmaps = prebaked?.get(level);
         // Worker art already includes the clip, including its antialiased edges.
-        if (bitmaps) ctx.drawImage(bitmaps.ground, -pad, 0);
+        if (bitmaps) {
+            const { bitmap, x, y } = bitmaps.ground;
+            ctx.drawImage(bitmap, x, y);
+        }
         ctx.save();
         const pass: TerrainLayer[] = columns ? [] : layers;
         try {
@@ -50,7 +53,10 @@ export function* paintTerraces(state: SceneState, ctx: CanvasRenderingContext2D,
             ctx.restore();
             state.groundLift = undefined;
         }
-        if (bitmaps?.overlay) ctx.drawImage(bitmaps.overlay, -pad, 0);
+        if (bitmaps?.overlay) {
+            const { bitmap, x, y } = bitmaps.overlay;
+            ctx.drawImage(bitmap, x, y);
+        }
         if (!columns) return;
         for (const [x, z] of columns) if (terrain.kind(x, z) === Ground.Stairs) stairs.push([x, z]);
         for (const layer of pass) {

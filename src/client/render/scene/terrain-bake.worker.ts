@@ -1,12 +1,14 @@
-import { districts } from "../../../domain/valley-map";
+import type { RasterContext } from "../sprite-pixels";
 import { districtRock } from "./district-themes";
 import { paintGroundPass } from "./ground-pass";
-import { districtCanvasSize, type Projector } from "./projection";
+import type { Projector } from "./projection";
 import { clipTerrace, paintTerraceOverlay, terraceLevels } from "./terrace-pass";
+import { terraceRasterBounds } from "./terrace-raster";
 
 export type TerrainBakeJob = { district: number };
-/** Full district-sized rasters; flat ground does not need an overlay. */
-export type TerraceBitmaps = { ground: ImageBitmap; overlay?: ImageBitmap };
+/** Worker rasters with their offsets in district-local projection; flat ground has no overlay. */
+type TerrainBitmap = { bitmap: ImageBitmap; x: number; y: number };
+export type TerraceBitmaps = { ground: TerrainBitmap; overlay?: TerrainBitmap };
 export type TerrainBakeReply = { district: number; levels?: Map<number, TerraceBitmaps> };
 
 const workerScope = globalThis as unknown as {
@@ -17,30 +19,27 @@ const workerScope = globalThis as unknown as {
 workerScope.addEventListener("message", ({ data: { district } }) => {
     const transfer: ImageBitmap[] = [];
     try {
-        const { pad, width, height } = districtCanvasSize(districts[district]!.size);
-        const surface = new OffscreenCanvas(width, height);
-        const ctx = surface.getContext("2d");
-        if (!ctx) throw new Error("Terrain worker needs a 2D context");
-        ctx.translate(pad, 0);
         const state: Projector = { zone: district, localProjection: true };
         const rock = districtRock(district);
         const levels = new Map<number, TerraceBitmaps>();
         for (const tier of terraceLevels(district)) {
-            const bake = (paint: () => void) => {
-                ctx.save();
+            const bounds = terraceRasterBounds(district, tier);
+            const bake = ({ x, y, width, height }: typeof bounds.ground, paint: (ctx: RasterContext) => void): TerrainBitmap => {
+                const surface = new OffscreenCanvas(width, height);
+                const ctx = surface.getContext("2d");
+                if (!ctx) throw new Error("Terrain worker needs a 2D context");
+                ctx.translate(-x, -y);
                 clipTerrace(ctx, state, tier);
                 state.groundLift = tier.lift;
-                paint();
-                ctx.restore();
-                // This replaces the surface's backing image with a fresh transparent one.
+                paint(ctx);
                 const bitmap = surface.transferToImageBitmap();
                 transfer.push(bitmap);
-                return bitmap;
+                return { bitmap, x, y };
             };
-            const ground = bake(() => {
+            const ground = bake(bounds.ground, (ctx) => {
                 for (const _ of paintGroundPass(state, ctx)) { /* No time slicing in the worker. */ }
             });
-            const overlay = tier.columns && bake(() => paintTerraceOverlay(ctx, state, tier, rock));
+            const overlay = bounds.overlay && bake(bounds.overlay, (ctx) => paintTerraceOverlay(ctx, state, tier, rock));
             levels.set(tier.level, { ground, overlay });
         }
         workerScope.postMessage({ district, levels }, transfer);

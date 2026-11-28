@@ -55,8 +55,8 @@ export function paintVisibleTerrain(ctx: CanvasRenderingContext2D, chunk: Terrai
 
 function* bitmaps(levels: ReadonlyMap<number, TerraceBitmaps>) {
     for (const { ground, overlay } of levels.values()) {
-        yield ground;
-        if (overlay) yield overlay;
+        yield ground.bitmap;
+        if (overlay) yield overlay.bitmap;
     }
 }
 
@@ -162,7 +162,7 @@ export function createTerrainCache(state: SceneState) {
         const layers: TerrainLayer[] = [];
         const scenery = district === Zone.Farm ? paintFarmScenery : paintTrailScenery;
         const ground = prebakedGround.get(district);
-        const paint = paintTerraces(state, background, layers, scenery, districtRock(district), m.pad, ground);
+        const paint = paintTerraces(state, background, layers, scenery, districtRock(district), ground);
         return { district, canvas, pad: m.pad, layers, paint, fromWorker: Boolean(ground), phase: "paint" as "paint" | "occlude" };
     }
 
