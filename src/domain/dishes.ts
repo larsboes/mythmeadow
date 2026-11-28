@@ -1,36 +1,43 @@
 import { getPacked } from "./valley-items";
-import { TICKS_PER_SECOND } from "./valley-events";
+import { TICKS_PER_SECOND, type PathKey } from "./valley-events";
 
 const Boost = { Catch: 1, CreatureXp: 2, Forage: 3 } as const;
 const boostLabels = {
-    [Boost.Catch]: "catch odds (pp)",
-    [Boost.CreatureXp]: "creature training XP",
-    [Boost.Forage]: "forage yield",
+    [Boost.Catch]: "% catch chance",
+    [Boost.CreatureXp]: " creature XP",
+    [Boost.Forage]: " item when foraging",
 } as const;
 
-/** Moonberry Tart keeps the original `dishes` save counter and is used by villager visits. */
-export const TART = 0;
+/** A reward applied when cooking, independent of the timed serving boost. */
+export type DishCookEffect = Readonly<{ kind: "companionXp" | "partnerBond"; amount: number }>;
 
-/** Append-only: recipe indices are used in intents and in the saved dish bag. */
+/** Recipe data shared by the room and the kitchen. */
+export type Dish = Readonly<{
+    name: string;
+    crops: number;
+    kind: (typeof Boost)[keyof typeof Boost];
+    strength: number;
+    duration: number;
+    cookReward: readonly [path: PathKey, points: number, rankXp: number];
+    onCook?: DishCookEffect;
+    serveCrowns?: Readonly<{ base: number; bistro: number }>;
+}>;
+
+/** Append-only: recipe indices are used in intents and each occupies a byte in the saved u32 bag. */
 export const DISHES = [
     { name: "Moonberry Tart", crops: 1, kind: Boost.Catch, strength: 20, duration: 90 * TICKS_PER_SECOND,
-        cookReward: ["steward", 4, 20] },
+        cookReward: ["steward", 4, 20], serveCrowns: { base: 35, bistro: 45 } },
     { name: "Herb & Fish Chowder", crops: 1, kind: Boost.CreatureXp, strength: 5, duration: 90 * TICKS_PER_SECOND,
-        cookReward: ["tactician", 2, 15] },
+        cookReward: ["tactician", 2, 15], onCook: { kind: "companionXp", amount: 20 } },
     { name: "Starlight Tea", crops: 1, kind: Boost.Forage, strength: 1, duration: 90 * TICKS_PER_SECOND,
-        cookReward: ["patron", 3, 20] },
-] as const;
+        cookReward: ["patron", 3, 20], onCook: { kind: "partnerBond", amount: 15 } },
+] as const satisfies readonly Dish[];
 
-export const DISH_BAG_SLOTS = DISHES.length - 1;
-type Dish = (typeof DISHES)[number];
+/** Count the cooked dishes at a recipe's index in the packed bag. */
+export const dishCount = (dishBag: number, index: number) => getPacked(dishBag, index);
 
-/** Look up a cooked dish in its legacy counter or its packed slot. */
-export function dishCount(inventory: { dishes: number; dishBag: number }, index: number) {
-    return index === TART ? inventory.dishes : getPacked(inventory.dishBag, index - 1);
-}
-
-/** Crowns earned for serving a Moonberry Tart, with the Bistro upgrade. */
-export const tartCrowns = (bistro: number) => bistro ? 45 : 35;
+/** Crowns earned for serving a dish, with any Bistro upgrade. */
+export const dishServingCrowns = (dish: Dish, bistro: number) => dish.serveCrowns?.[bistro ? "bistro" : "base"] ?? 0;
 
 /** A seat's temporary boost. Kind 0 means no dish has been served. */
 export type DishBoostState = { kind: number; endTick: number };
@@ -53,7 +60,18 @@ export function activeBoost(state: DishBoostState, tick: number): ActiveDishBoos
 
 /** Describe a boost in both the kitchen and the HUD. */
 export function dishEffect(dish: Dish) {
-    return `+${dish.strength} ${boostLabels[dish.kind]}`;
+    return `+${dish.strength}${boostLabels[dish.kind]}`;
+}
+
+const cookLabels = {
+    companionXp: " XP for your companion, if you have one",
+    partnerBond: " bond with your partner or Iona",
+} as const;
+
+/** Describe the immediate cooking perk, if this recipe has one. */
+export function dishCookingEffect(dish: Dish) {
+    const effect = dish.onCook;
+    return effect ? `+${effect.amount}${cookLabels[effect.kind]}` : undefined;
 }
 
 function bonus(boost: ActiveDishBoost | undefined, kind: Dish["kind"]) {

@@ -45,7 +45,6 @@ export function buildFarmSnapshot(world: World, tick: number): FarmSnapshot | un
         fished: inv.fished,
         fed: inv.fed,
         requests: inv.requests,
-        dishes: inv.dishes,
         dishBag: inv.dishBag,
         dishCrowns: inv.dishCrowns,
         dishBoost: activeBoost(world.get(seat, DishBoost)!, tick),

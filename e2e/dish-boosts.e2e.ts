@@ -3,12 +3,13 @@ import { dishEffect, DISHES } from "../src/domain/dishes";
 import { personalBaseLength } from "../src/domain/personal-save";
 import { startFarmServer } from "./farm-server";
 
-test("cooked dishes survive Continue but an active HUD boost does not", async ({ page }) => {
+test("legacy and newly cooked dishes survive Continue but an active HUD boost does not", async ({ page }) => {
     const farm = await startFarmServer();
     try {
-        const chowder = DISHES[1];
+        const [tart, chowder] = DISHES;
         const legacy = Array<number>(personalBaseLength).fill(0);
         legacy[0] = 2 * chowder.crops;
+        legacy[1] = 3;
         await page.addInitScript((personal) => {
             const key = "fablefurrow:profile";
             if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ personal }));
@@ -23,7 +24,10 @@ test("cooked dishes survive Continue but an active HUD boost does not", async ({
             await page.getByRole("button", { name: "Town & Bonds", exact: true }).click();
         }
         await openKitchen();
-        const row = page.locator("#hub-kitchen .list-row").filter({ hasText: chowder.name });
+        const dishes = page.locator("#hub-kitchen .list-row");
+        const tarts = dishes.filter({ hasText: tart.name });
+        const row = dishes.filter({ hasText: chowder.name });
+        await expect(tarts).toContainText("×3");
         for (const count of [1, 2]) {
             await row.getByRole("button", { name: `Cook (${chowder.crops} crop)` }).click();
             await expect(row).toContainText(`×${count}`);
@@ -40,6 +44,7 @@ test("cooked dishes survive Continue but an active HUD boost does not", async ({
         await page.reload();
         await page.getByRole("button", { name: /^Continue/ }).click();
         await openKitchen();
+        await expect(tarts).toContainText("×3");
         await expect(row).toContainText("×1");
         await page.locator("#close-valley-hub").click();
         await expect(boost).toBeHidden();

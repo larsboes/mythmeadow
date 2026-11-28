@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { createApp } from "@dylanebert/shallot/app";
 import { Time } from "@dylanebert/shallot/ecs";
 import { local } from "@dylanebert/shallot/multiplayer";
+import { dishCount } from "../../domain/dishes";
 import { styleShops, Zone, type Tile } from "../../domain/map";
 import { personalBaseLength } from "../../domain/personal-save";
 import { Market } from "../../domain/valley-events";
@@ -56,17 +57,21 @@ test("visits require the server's time and position, consume a favorite once, an
         tick();
         owner().bondMoment(ellis.favorite.id);
         tick();
-        expect(owner().snapshot()).toMatchObject({ dishes: 2, bonds: { ellis: 65, notes: 0 } });
+        expect(dishCount(owner().snapshot()!.dishBag, ellis.favorite.dish)).toBe(2);
+        expect(owner().snapshot()!.bonds).toMatchObject({ ellis: 65, notes: 0 });
 
         go(owner(), styleShops[0].tile);
         owner().bondMoment(ellis.dusk.id);
         owner().bondMoment(vera.favorite.id);
         tick();
-        expect(owner().snapshot()).toMatchObject({ dishes: 2, bonds: { ellis: 65, notes: 0 } });
+        expect(dishCount(owner().snapshot()!.dishBag, ellis.favorite.dish)).toBe(2);
+        expect(owner().snapshot()!.bonds).toMatchObject({ ellis: 65, notes: 0 });
         owner().bondMoment(ellis.favorite.id);
         owner().bondMoment(ellis.favorite.id);
         tick();
-        expect(owner().snapshot()).toMatchObject({ dishes: 1, bonds: { ellis: 90, notes: 1 } });
+        expect(dishCount(owner().snapshot()!.dishBag, ellis.favorite.dish)).toBe(1);
+        expect(owner().snapshot()!.bonds).toMatchObject({ ellis: 90, notes: 1 });
+        expect(owner().snapshot()!.dishBoost).toBeUndefined();
         owner().choosePartner(ellis.npc);
 
         for (let i = 0; i < 120 && owner().snapshot()!.atmosphere.phase < 2; i++) tick(60);

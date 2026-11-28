@@ -2,10 +2,11 @@ import { expect, test } from "bun:test";
 import { ionaWelcome } from "../../domain/iona";
 import { isPersonalProgress, personalBaseLength } from "../../domain/personal-save";
 import { Form, Stage } from "../../domain/story";
+import { addPacked } from "../../domain/valley-items";
 import { Market } from "../../domain/valley-events";
 import { bondOptions, willowbankGreeting, willowVisitBits, willowVisits } from "../../domain/willowbank-visits";
 
-const facts = { market: Market.Open, phase: 3, dishes: 1, bonds: { ellis: 95, vera: 60, partner: 2, notes: 0 } };
+const facts = { market: Market.Open, phase: 3, dishBag: addPacked(0, willowVisits[0].favorite.dish, 1), bonds: { ellis: 95, vera: 60, partner: 2, notes: 0 } };
 const ids = (shop: number, options = facts) => bondOptions(shop, options).map(({ id }) => id);
 
 test("the town, clock, bond, chosen partner and current keeper gate their own visits", () => {
@@ -15,7 +16,9 @@ test("the town, clock, bond, chosen partner and current keeper gate their own vi
     expect(ids(0, { ...facts, phase: 1 })).toEqual([0]);
     expect(ids(0, { ...facts, phase: 2 })).toEqual([0, 1]);
     expect(bondOptions(0, { ...facts, market: Market.Produce }).map(({ id }) => id)).toEqual([0]);
-    expect(ids(0, { ...facts, dishes: 0, bonds: { ...facts.bonds, partner: 3, notes: 1 << 1 } })).toEqual([]);
+    const otherDish = addPacked(0, 1, 1);
+    expect(ids(0, { ...facts, dishBag: otherDish, phase: 1 })).toEqual([]);
+    expect(ids(0, { ...facts, dishBag: 0, bonds: { ...facts.bonds, partner: 3, notes: 1 << 1 } })).toEqual([]);
 });
 
 test("authored visits remember the market, buildings and player's chosen branch", () => {

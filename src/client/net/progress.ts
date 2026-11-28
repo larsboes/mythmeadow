@@ -24,7 +24,7 @@ export function createProgressSaver(mode: FarmEntry, profile: SavedProfile, repo
         }
         const { training, stats, bonds } = snapshot;
         const personal = encodePersonal({
-            crops: snapshot.crops, dishes: snapshot.dishes, dishBag: snapshot.dishBag, ...stats,
+            crops: snapshot.crops, dishBag: snapshot.dishBag, ...stats,
             iona: bonds.iona, ellis: bonds.ellis, vera: bonds.vera, coop: bonds.coop, partnerBond: bonds.partner,
             owned: training.owned, partner: training.partner,
             mossXp: training.mossXp, glowXp: training.glowXp, cinderXp: training.cinderXp,

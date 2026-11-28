@@ -1,10 +1,11 @@
+import { dishCount, DISHES } from "../../domain/dishes";
 import { bondOptions, eventsFor, willowbankGreeting, willowVisits, type VisitFacts } from "../../domain/willowbank-visits";
 import type { FarmClient, FarmSnapshot } from "../../game/schema";
 import { playChime } from "../audio";
 import { btn, setText } from "../ui/dom";
 import { bindModal } from "../ui/modal";
 
-/** The next snapshot, not the click, awards a memory or confirms that a tart was shared. */
+/** The next snapshot, not the click, awards a memory or confirms that a dish was shared. */
 export function mountBondVisit(root: HTMLElement) {
     const open = root.querySelector<HTMLButtonElement>("#talk-villager")!;
     const dialog = root.querySelector<HTMLDialogElement>("#bond-visit")!;
@@ -27,8 +28,8 @@ export function mountBondVisit(root: HTMLElement) {
         const resident = willowVisits[visiting];
         if (!resident || !latest) return;
         const { snapshot, near, client } = latest;
-        const { atmosphere: { phase }, dishes, market, story, town, bonds } = snapshot;
-        const facts: VisitFacts = { phase, dishes, market, bonds };
+        const { atmosphere: { phase }, dishBag, market, story, town, bonds } = snapshot;
+        const facts: VisitFacts = { phase, dishBag, market, bonds };
         if (pending !== undefined && (bonds.notes & (1 << pending))) {
             confirmed = pending;
             pending = undefined;
@@ -47,8 +48,9 @@ export function mountBondVisit(root: HTMLElement) {
                         ? "Come back when the stars are out."
                         : "Meet under the stars after choosing them as your Partner and reaching 90 bond."
                     : "";
-        const food = visitingHere && !dishes && !(bonds.notes & (1 << resident.favorite.id))
-            ? "You can cook a tart to share in Town & Bonds." : "";
+        const { dish, id } = resident.favorite;
+        const food = visitingHere && !dishCount(dishBag, dish) && !(bonds.notes & (1 << id))
+            ? `You can cook ${DISHES[dish]!.name} to share in Town & Bonds.` : "";
         setText(hint, [guidance, food].filter(Boolean).join(" "));
         setText(outcome, memory && "title" in memory ? `Keepsake: ${memory.title} · In Town & Bonds` : memory ? "Favorite discovered · In Town & Bonds" : "");
         const key = available.map(({ id }) => id).join(",");

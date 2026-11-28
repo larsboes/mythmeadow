@@ -31,7 +31,7 @@ Follow the south farm path to **Willowbank**, then walk through **Lantern Reach*
 
 **Visits.** Talk to Ellis or Vera at their shop or stall. Cook a Moonberry Tart in **Town & Bonds** to share a favorite. Visit after dusk as a Confidant, or at starlight as their chosen Partner with at least 90 bond. Keepsakes appear under **Town & Bonds → Memories**.
 
-**Dishes.** Cook and serve dishes in **Town & Bonds** for a personal catch, creature XP, or forage boost. The HUD shows the time left; another dish replaces the boost, and it doesn’t carry over when you reload.
+**Dishes.** Cook and serve dishes in **Town & Bonds** for a personal catch, creature XP, or forage boost. The HUD shows the time left; another dish replaces the boost, and it doesn’t carry over when you reload. Cooking chowder also gives your companion XP, and cooking tea improves your bond with your partner (or Iona if you haven’t chosen one).
 
 **Creature training.** Befriend a wild creature such as Mosskip, Glowmoth, or Cindernewt. Win practice matches to earn XP. Each player has their own roster. Brace before a lunge, and try signature moves from level 2. The map can route you to Reed Ring, Lantern Steps, and Moss Court; each has a different rule. Moss Court requires the Battle Pavilion. On rainy days, look for Raincap near the southern Lantern Reach path.
 

@@ -20,7 +20,7 @@
 import { chromium, type Page } from "@playwright/test";
 import { startFarmServer } from "../e2e/farm-server";
 import { reachDistrict, selectDistrict } from "../e2e/map-route";
-import { DISHES, TART } from "../src/domain/dishes";
+import { DISHES } from "../src/domain/dishes";
 import { Zone } from "../src/domain/map";
 import { dewfinIndex } from "../src/domain/offshore";
 import { personalBaseLength } from "../src/domain/personal-save";
@@ -59,7 +59,7 @@ const file = (name: string) => `${out}-${name.replace(/\W+/g, "_")}.png`;
 async function serveTart(page: Page) {
     await page.locator("#game-menu > summary").click();
     await page.getByRole("button", { name: "Town & Bonds", exact: true }).click();
-    const tart = DISHES[TART];
+    const tart = DISHES[0];
     await page.locator("#hub-kitchen .list-row").filter({ hasText: tart.name })
         .getByRole("button", { name: `Cook (${tart.crops} crop)` }).click();
     await page.getByRole("button", { name: `Serve ${tart.name}` }).click();
@@ -111,7 +111,7 @@ try {
             personal[12] = 1 << dewfinIndex;
             personal[13] = dewfinIndex;
         }
-        if (dishBoost) personal[0] = DISHES[TART].crops;
+        if (dishBoost) personal[0] = DISHES[0].crops;
         await page.addInitScript((personal) => localStorage.setItem("fablefurrow:profile", JSON.stringify({ personal })), personal);
     }
     page.on("pageerror", (error) => console.error("page error:", error.message));

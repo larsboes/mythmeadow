@@ -30,7 +30,7 @@ export const TownState = component("TownState", { bistro: u32, atelier: u32, gre
 export const PlayerStats = component("PlayerStats", { rankXp: u32, steward: u32, tactician: u32, explorer: u32, patron: u32 });
 export const Bonds = component("PlayerBonds", { iona: u32, ellis: u32, vera: u32, coop: u32, partner: u32, notes: u32 });
 export const Inventory = component("FarmInventory", {
-    crops: u32, selected: u32, foraged: u32, fished: u32, fed: u32, requests: u32, dishes: u32,
+    crops: u32, selected: u32, foraged: u32, fished: u32, fed: u32, requests: u32,
     wood: u32, seedBag: u32, charmBag: u32, openedPickups: u32, dishBag: u32, dishCrowns: u32,
 });
 export const DishBoost = component("DishBoost", { kind: u32, endTick: u32 });
@@ -76,7 +76,6 @@ export type FarmSnapshot = {
     fished: number;
     fed: number;
     requests: number;
-    dishes: number;
     dishBag: number;
     dishCrowns: number;
     dishBoost?: ActiveDishBoost;
