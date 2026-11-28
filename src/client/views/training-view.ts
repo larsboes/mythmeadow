@@ -47,7 +47,8 @@ export function mountTraining(panel: HTMLElement) {
             previous = "";
             return;
         }
-        breeding.update(state.roster, state.result === Result.Active, breedingControls);
+        const inBout = state.result === Result.Active;
+        if (!inBout) breeding.update(state.roster, breedingControls);
         const key = JSON.stringify([state, rival, crops, venue?.mode, pavilion, charmBag, boost?.dish.kind]);
         if (key === previous) return;
         previous = key;
@@ -76,7 +77,7 @@ export function mountTraining(panel: HTMLElement) {
                     if (slot === activeSlot) {
                         return listRow(`${label} · Active · ${target === undefined ? "Max level" : `Next level at ${target} XP`}`, [], "warm");
                     }
-                    const counter = state.result === Result.Active && typeMultiplier(affinity, species[state.opponent]!.affinity) > 1;
+                    const counter = inBout && typeMultiplier(affinity, species[state.opponent]!.affinity) > 1;
                     return listRow(label, [btn(
                         counter ? `Counter with #${slot + 1} (1.5× +Focus)` : `Switch to #${slot + 1}`,
                         () => send(TrainingAction.Switch, slot),
@@ -84,7 +85,7 @@ export function mountTraining(panel: HTMLElement) {
                 })));
         }
 
-        if (active && state.result === Result.Active) {
+        if (active && inBout) {
             const wild = species[state.opponent]!;
             const activeVenue = venueForMode(state.arenaMode);
             const phase = activeVenue?.rule === "legendary" ? activeVenue.phases[state.phase]! : undefined;
@@ -155,7 +156,7 @@ export function mountTraining(panel: HTMLElement) {
             actions.append(btn("Arena Trial (Scaled)", () => send(TrainingAction.Arena, sparringOpponent(partnerId))));
         }
 
-        if (venue?.rule === "legendary" && (state.legendary.defeated & venue.bit) && state.result !== Result.Active) {
+        if (venue?.rule === "legendary" && (state.legendary.defeated & venue.bit) && !inBout) {
             const name = species[venue.opponent]!.name;
             if (canClaimLegendary(state.legendary, venue.bit)) {
                 roster.append(el("p", { text: full ? `${name} is waiting, but your roster is full.` : `${name} is ready to join you.` }));
@@ -175,9 +176,9 @@ export function mountTraining(panel: HTMLElement) {
             else if (locked) notice.textContent = "Build the Battle Pavilion in Town & Bonds to enter this trial.";
             add(`Enter ${venue.name}`, TrainingAction.DistrictArena, !active || locked);
         }
-        if (active && state.result !== Result.Active) {
+        if (active && !inBout) {
             roster.prepend(profile(partnerId, `${displayName} · Active`, partner.affinity, undefined, undefined, active.shiny));
         }
-        panel.replaceChildren(roster, breeding.panel, notice, actions);
+        panel.replaceChildren(roster, ...(inBout ? [] : [breeding.panel]), notice, actions);
     };
 }

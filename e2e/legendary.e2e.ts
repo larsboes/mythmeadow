@@ -50,14 +50,18 @@ test("reach a legendary ring, win the phases, and Continue before and after the 
         const strike = panel.getByRole("button", { name: "Strike", exact: true });
         const phase = panel.locator(".legendary-phase");
         const meter = panel.getByRole("progressbar", { name: `${name} stamina` });
+        const breeding = panel.getByRole("region", { name: "Breeding" });
+        await expect(breeding).toBeVisible();
         await enter.click();
         await expect(phase).toHaveText(/^Phase 1\//);
         await expect(meter).toHaveJSProperty("value", venue.phases[0].stamina);
+        await expect(breeding).toBeHidden();
         await strike.click();
         await expect.poll(() => meter.evaluate((m: HTMLProgressElement) => m.value)).toBeLessThan(venue.phases[0].stamina);
         await strike.click();
         await expect(phase).toHaveText(`Phase 2/${venue.phases.length} · ${venue.phases[1].name}`);
         await expect(meter).toHaveJSProperty("value", venue.phases[1].stamina);
+        await expect(breeding).toBeHidden();
         await page.locator("#region-banner").waitFor({ state: "hidden" });
         const bout = info.outputPath("legendary-later-phase.png");
         await page.screenshot({ path: bout });
@@ -67,6 +71,7 @@ test("reach a legendary ring, win the phases, and Continue before and after the 
         await expect.poll(() => meter.evaluate((m: HTMLProgressElement) => m.value)).toBeLessThan(venue.phases[1].stamina);
         await strike.click();
         await expect(claim).toBeEnabled();
+        await expect(breeding).toBeVisible();
         await resume();
         await reach();
         await expect(enter).toHaveCount(0);
