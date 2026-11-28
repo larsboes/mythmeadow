@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./browser-test";
 import { dishEffect, DISHES } from "../src/domain/dishes";
 import { personalBaseLength } from "../src/domain/personal-save";
 import { startFarmServer } from "./farm-server";

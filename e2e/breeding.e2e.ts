@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./browser-test";
 import { EGG_TICKS } from "../src/domain/breeding";
 import { TICKS_PER_SECOND } from "../src/domain/valley-events";
 import { speciesId } from "../src/tests/fixtures/breeding";

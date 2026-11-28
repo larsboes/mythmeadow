@@ -1,4 +1,5 @@
-import { expect, test as base, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test as base, throttlePage } from "./browser-test";
 import { addCreature, emptyRoster } from "../src/domain/creature-roster";
 import { FARM_GATE } from "../src/domain/map";
 import { dewfinIndex } from "../src/domain/offshore";
@@ -153,6 +154,14 @@ test("sprint holds and reversals confirm across the coast border, stairs, and br
         expect(corrections, `${shot}: ${JSON.stringify(corrections)}`).toEqual([]);
         await page.screenshot({ path: info.outputPath(`${shot}.png`) });
     }
+});
+
+test("room entry does not wait for idle terrain warming", async ({ page, farm }) => {
+    // Model a browser that gives us animation frames but no idle periods during entry.
+    await page.addInitScript(() => { window.requestIdleCallback = () => 0; });
+    await page.goto(farm.url);
+    await enterFarm(page, "Create farm");
+    await expect(location(page)).toHaveAttribute("data-tile", "0:3:4");
 });
 
 test("the four saved seed types display distinct mature silhouettes", async ({ page, farm }, info) => {
@@ -320,6 +329,7 @@ test("an invited guest sees the owner harvest the shared crop without receiving 
     const guestContext = await browser.newContext({ reducedMotion: "reduce" });
     try {
         const guest = await guestContext.newPage();
+        await throttlePage(guest);
         await guest.goto(invite);
         await enterFarm(guest, "Join farm");
         await walkToCrop(guest);

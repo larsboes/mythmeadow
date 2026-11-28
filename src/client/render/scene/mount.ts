@@ -236,7 +236,7 @@ export function mountFarmScene(
     }
 
     return {
-        setScene, reducedReady: storybook.reducedReady, setMovePreview: (step?: MovePreview, end?: PreviewEnd) => setMovePreview(state, step, end),
+        setScene, prepareEntryTerrain: storybook.prepareEntry, setMovePreview: (step?: MovePreview, end?: PreviewEnd) => setMovePreview(state, step, end),
         pushPopup, toggleGpuTerrain: storybook.toggleGpuTerrain, toggleGpuSprites: storybook.toggleGpuSprites,
     };
 }

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test, throttlePage } from "./browser-test";
 import { legendaryBits, legendaryVenues } from "../src/domain/legendary";
 import { levelFor, TRAINING_XP_CAP } from "../src/domain/creature-roster";
 import { species } from "../src/domain/species";
@@ -111,6 +112,7 @@ test("capture a sheet of the three legendary portraits from the roster", async (
         }
         expect(new Set(portraits.map(({ src }) => src)).size).toBe(entries.length);
         const gallery = await page.context().newPage();
+        await throttlePage(gallery);
         await gallery.setContent(`<!doctype html><title>Valley legendaries</title>
             <style>
                 body { background: #263d34; color: #f4ead1; font: 18px system-ui; padding: 28px; margin: 0; width: max-content; }

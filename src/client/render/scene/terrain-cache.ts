@@ -8,7 +8,6 @@ import { nextMainTarget, rasterBytes, reducedTerrainBudget, terrainBudget } from
 const sliceBudgetMs = 3;
 const reducedSliceBudgetMs = sliceBudgetMs / 2;
 const idleReserveMs = 1.5;
-const backgroundTimeoutMs = 100;
 const allDistricts = terrainMetrics.map((_, district) => district);
 const workerMode = new URLSearchParams(globalThis.location?.search).get("terrainWorker");
 
@@ -30,10 +29,10 @@ function* bitmaps(levels: ReadonlyMap<number, TerraceBitmaps>) {
 export function createTerrainCache(state: SceneState) {
     const full = new Map<number, SceneChunk>();
     const reduced = new Map<number, SceneChunk>();
-    const { promise: reducedReady, resolve: finishReduced } = Promise.withResolvers<void>();
     const pending: Partial<Record<TerrainTier, ReturnType<typeof prepareTerrain>>> = {};
     const prebakedGround = new Map<number, Map<number, TerraceBitmaps>>();
     type Target = { district: number; tier: TerrainTier; urgent: boolean };
+    let entryDistrict: number | undefined;
     let visible: number[] = [];
     let wanted = new Set<number>();
     let scheduled: { urgent: boolean; cancel: () => void } | undefined;
@@ -124,17 +123,15 @@ export function createTerrainCache(state: SceneState) {
         waitForWorker && pending.full?.district !== district && !prebakedGround.has(district);
 
     function nextTarget(): Target | undefined {
-        // The reduced set always makes forward progress, even while the camera is moving.
-        const missingVisible = visible.find((id) => !reduced.has(id));
-        if (missingVisible !== undefined) {
-            return { district: pending.reduced?.district ?? missingVisible, tier: "reduced", urgent: true };
-        }
+        const missingVisible = entryDistrict ?? visible.find((id) => !reduced.has(id));
+        if (missingVisible !== undefined) return { district: missingVisible, tier: "reduced", urgent: true };
         const visibleFull = visible.filter((id) => wanted.has(id));
         const urgent = nextMainTarget(visibleFull, [], full, workerTarget, waitingForGround);
         // Never restart a bake just because another wanted district moved ahead of it.
         if (pending.full) return { district: pending.full.district, tier: "full", urgent: urgent !== undefined };
         if (urgent !== undefined) return { district: urgent, tier: "full", urgent: true };
-        const background = pending.reduced?.district ?? allDistricts.find((id) => !reduced.has(id));
+        const background = [...wanted].find((id) => !reduced.has(id)) ??
+            pending.reduced?.district ?? allDistricts.find((id) => !reduced.has(id));
         if (background !== undefined) return { district: background, tier: "reduced", urgent: false };
         const ahead = nextMainTarget([], [...wanted], full, workerTarget, waitingForGround);
         return ahead === undefined ? undefined : { district: ahead, tier: "full", urgent: false };
@@ -148,15 +145,16 @@ export function createTerrainCache(state: SceneState) {
         if (!target) return;
         const first = target;
         const limit = first.tier === "reduced" ? reducedSliceBudgetMs : sliceBudgetMs;
-        const budget = deadline && !deadline.didTimeout
-            ? Math.max(0, Math.min(limit, deadline.timeRemaining() - idleReserveMs)) : limit;
+        const budget = deadline ? Math.max(0, Math.min(limit, deadline.timeRemaining() - idleReserveMs)) : limit;
         let last: Target | undefined;
         let finishedAny = false;
         while (target && performance.now() - start < budget) {
             last = target;
             const { district, tier } = target;
             let job = pending[tier];
-            if (!job) {
+            if (job?.district !== district) {
+                // A cold camera or confirmed spawn can preempt an unfinished reduced bake.
+                job?.discard();
                 job = pending[tier] = prepareTerrain(state, district, tier, tier === "full" ? prebakedGround.get(district) : undefined);
                 recordResidency();
                 pumpWorker();
@@ -165,7 +163,7 @@ export function createTerrainCache(state: SceneState) {
             if (!chunk) continue;
             delete pending[tier];
             (tier === "full" ? full : reduced).set(district, chunk);
-            if (tier === "reduced" && reduced.size === allDistricts.length) finishReduced();
+            if (tier === "reduced" && district === entryDistrict) entryDistrict = undefined;
             if (job.fromWorker && (waitForWorker || traceScene)) performance.mark(terrainWorkerReadyMark, { detail: district });
             recordResidency();
             pumpWorker();
@@ -180,15 +178,16 @@ export function createTerrainCache(state: SceneState) {
     }
 
     function schedule() {
-        const target = nextTarget();
-        if (!target || document.hidden || (scheduled && (scheduled.urgent || !target.urgent))) return;
+        const urgent = document.hidden ? undefined : nextTarget()?.urgent;
+        if (scheduled?.urgent === urgent) return;
         scheduled?.cancel();
-        if (target.urgent) {
+        scheduled = undefined;
+        if (urgent === undefined) return;
+        if (urgent) {
             const id = requestAnimationFrame(() => warm());
             scheduled = { urgent: true, cancel: () => cancelAnimationFrame(id) };
         } else if ("requestIdleCallback" in window) {
-            // The room entry barrier must finish even if idle time is scarce.
-            const id = requestIdleCallback(warm, { timeout: backgroundTimeoutMs });
+            const id = requestIdleCallback(warm);
             scheduled = { urgent: false, cancel: () => cancelIdleCallback(id) };
         } else {
             const id = setTimeout(warm, 16);
@@ -198,7 +197,15 @@ export function createTerrainCache(state: SceneState) {
 
     document.addEventListener("visibilitychange", schedule);
     return {
-        reducedReady,
+        /** Prioritize the room-confirmed entry district over the preview and any background bakes. */
+        prepareEntry(district: number | undefined) {
+            const missing = district !== undefined && !reduced.has(district) ? district : undefined;
+            if (entryDistrict !== missing) {
+                entryDistrict = missing;
+                schedule();
+            }
+            return missing === undefined;
+        },
         /** Camera order starts with the active district. Full targets include directional exits. */
         updateTargets(camera: number[], fullTargets: Set<number>) {
             const changed = camera.length !== visible.length || camera.some((id, i) => id !== visible[i]) ||

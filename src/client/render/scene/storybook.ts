@@ -251,7 +251,7 @@ export function createStorybookRenderer(
         return moving || popupsActive;
     }
 
-    return { draw, drewReduced: () => drewReduced, reducedReady: terrain.reducedReady,
+    return { draw, drewReduced: () => drewReduced, prepareEntry: terrain.prepareEntry,
         clearCamera: () => terrain.updateTargets([], new Set()),
         toggleGpuTerrain, toggleGpuSprites };
 }

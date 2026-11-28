@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./browser-test";
 import { species } from "../src/domain/species";
 import { personalFixture } from "../src/tests/fixtures/personal";
 import { startFarmServer } from "./farm-server";

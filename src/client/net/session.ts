@@ -35,6 +35,7 @@ export async function connectFarmSession(options: {
     entry: FarmEntry;
     savedProfile: SavedProfile;
     retroMode: () => boolean;
+    prepareEntryTerrain: (district: number | undefined) => boolean;
     setScene: SceneUpdater;
     setMovePreview: (step?: MovePreview, end?: PreviewEnd) => void;
     onEnterRoom: (code: string, shared: boolean) => void;
@@ -190,6 +191,12 @@ export async function connectFarmSession(options: {
                 return;
             }
             if (!entered) {
+                // The room can confirm the spawn while terrain warms. Only its first visible
+                // district needs to be ready before we reveal the play shell.
+                if (!options.prepareEntryTerrain(options.retroMode() ? undefined : snapshot.zone)) {
+                    requestAnimationFrame(update);
+                    return;
+                }
                 entered = true;
                 performance.mark("fablefurrow:joined");
                 performance.measure("fablefurrow:room-join", "fablefurrow:join-start", "fablefurrow:joined");
