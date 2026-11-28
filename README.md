@@ -36,5 +36,5 @@ The browser checks start their own server and disposable save. They never touch 
 
 - [Playing guide](docs/playing.md): Chapters, co-op, outfits, and saves.
 - [Development](docs/development.md): Running the server, test setup, rendering, and benchmarks.
-- [Milestones](docs/): Design and verification notes.
+- [Architecture](docs/): Room and world design notes.
 - [TODO.md](TODO.md): What's next.

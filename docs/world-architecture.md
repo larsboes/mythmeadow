@@ -27,6 +27,11 @@ Willowbank's [shared court layout](../src/domain/willowbank.ts) drives building 
 - **Warm in order.** Districts that overlap the camera come first (`warmUrgent`). The other districts warm in idle time (`warmNext`).
 - The cache evicts by bytes, least recently used first (`terrain-residency.ts`). Its budget fits every district (about 80 MB of RGBA for 12), so a walk never re-bakes one. Visible and upcoming districts are never evicted. With the worker on, it holds at most one finished bitmap at a time.
 
+## Not used
+
+- Mesh techniques from voxel engines (greedy meshing, one-triangle quads) do not apply: terrain is a few baked images per frame, not a mesh.
+- Occlusion culling (Hi-Z) does not apply: the renderer draws opaque district images back to front, and a whole frame takes about 6 ms at p95 in headless Chromium (2026-11-28).
+
 ## World chunks
 
 [`world-chunks.ts`](../src/domain/terrain/world-chunks.ts) divides world space into 16×16-tile chunks. [`world-chunk-grid.ts`](../src/client/render/scene/world-chunk-grid.ts) uses them to pick the districts to draw (`districtsForCamera`) and to warm (`districtsForWorldRing`). Baking is still per district, not per chunk.

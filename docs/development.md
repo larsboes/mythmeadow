@@ -27,9 +27,9 @@ To update, pull, run `bun install --frozen-lockfile`, and restart the service. R
 
 Install the matching headless shell with `bun x --bun --no-install playwright install --only-shell chromium`. On Linux, add `--with-deps` if the host lacks browser libraries. The tests use fresh profiles, ephemeral ports, and a temporary SQLite directory per test; authored dialogue stays local. Failed Playwright runs keep local traces under `test-results/`. The [GitHub workflow](../.github/workflows/check.yml) runs Bun and browser checks in separate jobs.
 
-## Save boundaries
+## Rooms and saves
 
-The server restores a checkpoint only from the owner's revision-guarded SQLite record. It validates reachability after restoring world progress and falls back to Home Farm for missing or inadmissible checkpoints. Guests and temporary **Fresh chapter** rooms do not write the owner's durable checkpoint. Personal encounter notes and world-event perks belong to the individual profile; the room shares the chapter and homestead. Append optional save fields so old readers' positions and bit indices do not move.
+See [Room architecture](room-architecture.md) for intents, replication, solo hosting, and save rules.
 
 ## Optional generated dialogue
 
@@ -37,7 +37,7 @@ The chapter uses authored dialogue by default. Set `FABLEFURROW_GEMINI_API_KEY` 
 
 ## Rendering and assets
 
-The game uses [Shallot](https://github.com/dylanebert/shallot) for simulation and multiplayer, pinned to commit `24f52e6f` in the [engine fork](https://github.com/larsboes/shallot). Canvas 2D is the default; opt-in **GPU terrain** and **GPU sprites** use WebGL 2 and fall back to Canvas after context loss. Storybook caches terrain and sprites and rests when idle in clear weather. See [World & terrain architecture](world-architecture.md) for layout, depth, and caching rules.
+The game uses [Shallot](https://github.com/dylanebert/shallot) for simulation and multiplayer, pinned to commit `24f52e6f` in the [engine fork](https://github.com/larsboes/shallot). Canvas 2D is the default, because GPU mode used more memory on an iPhone 14 Pro (609 versus 379 MiB peak WebContent footprint and 16 versus 2 frame intervals over 34 ms on a six-district tour). Opt-in **GPU terrain** and **GPU sprites** use WebGL 2 and fall back to Canvas after context loss. Storybook caches terrain and sprites and rests when idle in clear weather. See [World & terrain architecture](world-architecture.md) for layout, depth, and caching rules.
 
 Avatar facings follow projected tile travel; the walk and run cycles advance by rendered distance. Under load, lower effects and backing resolution rather than throttling active movement. Evaluate foot contact and input feel at normal zoom on a physical display.
 
@@ -68,8 +68,6 @@ For a manual Chrome recording, add `?perf=1` and look for the `fablefurrow:` tim
 
 With `?perf=1`, compare `fablefurrow:route-plan` (time to find a path), `fablefurrow:send-to-movement` (time to first painted movement), and actual animation-frame intervals. `send-to-movement` includes held steps and click routes; its `predicted` detail distinguishes motion started before a room confirmation. The room still decides the tile, and the route only advances on confirmation. A `movement-preview-correction` mark records why its preview ended: `elsewhere` (the room confirmed another tile), `expired` (no confirmation within `previewWindowMs`, 400 ms), or `reset`. A confirmation further along the preview's own line is recorded as `movement-preview-overtaken` instead, because held input can land two steps between frames. CI ignores `expired` marks, because its shared vCPUs can confirm correct steps after the window.
 
-On a matched headless Chromium Home Farm → Mistwood walk (78 steps), guiding the search toward the destination cut the initial plan from 5.7 to 0.6 ms. Previewing continuous route steps cut p95 send-to-paint from 67 to 21 ms, with no prediction corrections. Animation-frame p95 remained 16.8 ms. Shortcuts and ferries still wait for confirmation. These timings do not replace a physical Safari retest.
-
 ### Review district seams and crops
 
 In Storybook, Saltmarrow's exposed water fades into fog without a foam bank along the map edge. Landings draw over both trail ends, and Clover Hollow's single bridge at `(8, 9)` follows the road across the channel. Adjacent districts share a road tint and deep-water color at matching edge tiles; Home Farm's sculpted creek meets these outlets at water level. Mature garden crops and district stone use distinct silhouettes without changing their saved IDs, collision, or authored terrain.
@@ -86,20 +84,8 @@ bun run shot --perf --settle 600 --out /tmp/fablefurrow-efficiency --dewfin \
   "Highland Pines" "Frostpeak Pass" "Home Farm"
 ```
 
-These figures come from the former `efficiency/terrain-and-scene` branch (2026-11-27, headless Chromium). Its renderer differs from today's, so treat them as a guide for lowering the budget, not as a result for `main`:
-
-- With a 48 MiB budget that protects visible and upcoming districts, finished terrain on the route above held 46.4 MiB instead of 63.8 MiB, and no crossing added a bake.
-- A fixed limit of 8 districts had 11 frame intervals over 34 ms on a six-district tour. A limit of 12 had 1.
-- The `save-progress` mark stayed at or below 0.1 ms p95 on the Home Farm → Mistwood walk.
-
 Nominal storage comes from raster dimensions. It is not the memory Safari frees.
 
 ### Check the terrain cache on iPhone
 
 Run a disposable server on a trusted network the phone can reach. Open its URL with `?perf=1` in iPhone Safari and choose **Fresh chapter (temporary)** when testing over plain HTTP; persistent farm creation needs a secure context. Attach Safari Web Inspector from the Mac and record Memory and Rendering Frames while walking through several districts and returning to the farm. If Inspector cannot attach, collect the game's performance measures and use iOS Activity Monitor to sample the active Safari WebContent process's physical footprint. Repeat with GPU terrain on if supported, using the same route. `performance.getEntriesByName("fablefurrow:terrain-residency").map(({ detail }) => detail)` gives the retained district count and nominal RGBA bytes, not Safari's process memory.
-
-On an iPhone 14 Pro (iOS 27.2.1), matched runs through six districts and back to Home Farm retained all 12 canvases (79.5 MiB nominal RGBA). Neither run rebaked terrain at a crossing, reloaded, or lost its rendering context. Canvas and GPU both had a 17 ms p95 animation-frame interval; Canvas had 2 intervals over 34 ms, GPU had 16. The active WebContent process peaked at 379 MiB (Canvas) versus 609 MiB (GPU) at roughly one sample per second. Keep Canvas as the default. Process footprint includes more than pixel storage, and this short run does not establish a safe memory budget for older phones or longer sessions.
-
-On the same phone, a Home Farm → Mistwood map walk used 78 route searches before the client began reusing its plan and 1 afterward. Intervals over 34 ms fell from 29 to 1; the remaining spike was the initial 52 ms search, measured before guided search. The follow-up also exercised 16 D-pad and 12 canvas-target crossings with no interval over 34 ms, plus native press-and-hold in both directions across the Home Farm–Willowbank edge.
-
-A six-district Canvas tour with a trial limit of 8 had 11 intervals over 34 ms versus 1 with 12, and still held 24.4 MiB of nominal worker bitmaps on top of its district canvases. Keep the 12-district cache. Releasing an unused worker bitmap and the hidden welcome canvas removed 9.7 MiB of instrumented nominal raster storage on the matched tour, without adding a terrain bake at any crossing. Nominal storage is calculated from raster dimensions; it is not an estimate of bytes freed from Safari’s process.
