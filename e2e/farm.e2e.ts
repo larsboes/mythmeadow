@@ -8,7 +8,7 @@ import { Channel, Form, Stage } from "../src/domain/story";
 import { districts } from "../src/domain/valley-map";
 import { Zone } from "../src/domain/zone";
 import { startFarmServer } from "./farm-server";
-import { reachDistrict, selectDistrict, waitForTile } from "./map-route";
+import { reachDistrict, selectDistrict, settleOnTile, waitForTile } from "./map-route";
 
 const test = base.extend<{ farm: Awaited<ReturnType<typeof startFarmServer>> }>({
     farm: async ({}, use) => {
@@ -123,6 +123,7 @@ test("sprint holds and reversals confirm across the coast border, stairs, and br
             ["Up", Zone.HighlandPines, 10, 14], ["Down", Zone.HighlandPines, 10, 16],
         ]],
     ] as const;
+    const opposite = { Up: "Down", Down: "Up", Left: "Right", Right: "Left" } as const;
     for (const [district, shot, steps] of routes) {
         await reachDistrict(page, district);
         const correction = "fablefurrow:movement-preview-correction";
@@ -134,6 +135,7 @@ test("sprint holds and reversals confirm across the coast border, stairs, and br
                 await page.keyboard.down(key);
                 try { await waitForTile(page, { zone, x, z }, 4000); }
                 finally { await page.keyboard.up(key); }
+                await settleOnTile(page, { zone, x, z }, `Arrow${opposite[direction]}`);
             }
         } finally { await page.keyboard.up("Shift"); }
         expect(await page.evaluate((measure) => performance.getEntriesByName(measure).length, correction), shot).toBe(0);

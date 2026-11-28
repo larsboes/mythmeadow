@@ -14,7 +14,7 @@ import { accountKey } from "../views/cloud-view";
 import type { LocalRoom } from "./local-room";
 import { loadRoomRuntime, mountMovementInput } from "./room";
 import { movementSent, sceneMeasure, traceScene } from "../scene-performance";
-import { confirmedStepAnimationMs, manualStepInterval, routeStepIntervalMs } from "../movement-timing";
+import { confirmedStepAnimationMs, manualStepInterval, previewWindowMs, routeStepIntervalMs } from "../movement-timing";
 import { predictStep, previewContinuousStep, previewResolved, type MovePreview, type PendingMovePreview } from "./movement-preview";
 import { createWalkRoute } from "./walk-route";
 
@@ -92,7 +92,7 @@ export async function connectFarmSession(options: {
     options.onBindClient(getClient);
 
     function startPreview(preview: MovePreview, now: number, connectionCurrent: () => boolean) {
-        pendingPreview = { ...preview, expiresAt: now + 220, connectionCurrent };
+        pendingPreview = { ...preview, expiresAt: now + previewWindowMs, connectionCurrent };
         options.setMovePreview(preview);
     }
 

@@ -15,3 +15,12 @@ export function keyboardStepAnimationMs(running: boolean) {
 export function confirmedStepAnimationMs(running: boolean) {
     return running ? keyboardStepAnimationMs(true) : routeStepIntervalMs + 8;
 }
+
+/**
+ * How long a local step preview waits for the room to confirm it before snapping back. A
+ * confirmation needs one round trip plus up to one walking cooldown on the server (`MOVE_INTERVAL`,
+ * 7 ticks at 60 Hz, about 117 ms). 400 ms covers a 250 ms round trip on a deployed server and slow
+ * CI runners. The previous 220 ms expired before late but correct confirmations arrived. A step the
+ * room rejects still snaps back, just later.
+ */
+export const previewWindowMs = 400;

@@ -41,3 +41,32 @@ export async function reachDistrict(page: Page, zone: number, timeout?: number) 
     await map.getByRole("button", { name: /^(Walk there|Sail there|Fast travel)$/ }).click();
     await waitForTile(page, { zone, x, z }, timeout);
 }
+
+const tileOf = (page: Page) => page.locator("#place-name").getAttribute("data-tile");
+
+/** The confirmed tile once it has stopped changing for `quietMs`, so in-flight steps have landed. */
+async function settledTile(page: Page, quietMs = 250, timeout = 3000) {
+    const deadline = Date.now() + timeout;
+    let last = await tileOf(page);
+    while (Date.now() < deadline) {
+        await page.waitForTimeout(quietMs);
+        const now = await tileOf(page);
+        if (now === last) return now;
+        last = now;
+    }
+    return last;
+}
+
+/**
+ * After a held key is released, a step already sent can still confirm one tile past `target`,
+ * more often on slow runners. Let it land, then tap `backKey` until the avatar is on `target`
+ * again. That keeps the next held segment starting from the waypoint the route expects.
+ */
+export async function settleOnTile(page: Page, target: ValleyPosition, backKey: string) {
+    const tile = `${target.zone}:${target.x}:${target.z}`;
+    for (let tries = 0; tries < 3; tries++) {
+        if (await settledTile(page) === tile) return;
+        await page.keyboard.press(backKey);
+    }
+    await waitForTile(page, target, 2000);
+}
