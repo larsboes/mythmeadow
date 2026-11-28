@@ -23,7 +23,7 @@ This file defines the architecture, clean-code standards, and verification workf
 
 1. **Single Responsibility & Bounded File Size**
    - Keep modules focused on one domain or layer. Avoid adding new unrelated logic to files over the limit below; run `find src -name '*.ts' | xargs wc -l | sort -rn | head` to list them.
-   - Target **< 300 lines** per module. When a file grows past ~350 lines or mixes concerns (e.g., DOM binding + networking + game math), split it by responsibility.
+   - Target **< 300 lines** per module. When a file grows past ~350 lines or mixes concerns (e.g., DOM binding + networking + game math), split it by responsibility. `src/tests/repo-rules.test.ts` fails a module over 350 lines and a broken repo link in the docs.
    - Keep functions small, single-purpose, and shallowly nested; prefer early returns over deep `if/else` chains.
 
 2. **Extract Unified Components — Never Duplicate**
@@ -58,7 +58,7 @@ fablefurrow/
 ├── .claude/skills/               # Agent skills (Codex reads the same set from .agents/skills/)
 ├── .github/                      # CI workflow and the Feature issue template
 ├── deploy/                       # systemd unit and Caddyfile for a self-hosted server
-├── docs/                         # Playing, development, world architecture
+├── docs/                         # Playing, development, room and world architecture
 ├── e2e/                          # Playwright browser tests and the disposable room server
 ├── scripts/                      # Asset export, benchmark, scene-shot, and terrain-report CLIs
 └── src/
@@ -93,6 +93,6 @@ fablefurrow/
 - **Append to Bitmask Lists**: `regionLandmarks`, `FORAGE_SPOTS`, and `Zone` are stored in saves by index or bit position. Add entries only at the end; never reorder or remove one.
 - **Gates Use Existing Progress**: A gated ground kind reads its ability from state that already exists (story, creatures, market, ferry) through `valleyAccess`. Do not add a save field for a gate.
 - **Read Scenery After the Registry**: Region files define terrain only. Trees, features, and walkability grow in `src/domain/regions/index.ts` after every district exists; never read them at import time inside a region file.
-- **Follow World & Terrain Architecture**: Keep terrain/chunk/road rendering aligned with [docs/world-architecture.md](docs/world-architecture.md) (bitmask neighbor autotiling, non-blocking chunk baking, world-space depth order).
+- **Follow World & Terrain Architecture**: Keep terrain/chunk/road rendering aligned with [docs/world-architecture.md](docs/world-architecture.md) (bitmask neighbor autotiling, non-blocking chunk baking, world-space depth order). Keep room, replication, and save changes aligned with [docs/room-architecture.md](docs/room-architecture.md).
 - **Stage Only Your Own Files**: Other sessions may edit the tree at the same time. Commit with explicit paths, never `git add -A` over files you did not change.
 - **Keep Domain Pure & Tested**: New mechanics (quests, shortcuts/easter-egg state machines, progression) belong in `src/domain/` with unit tests in `src/tests/` before wiring DOM/server bindings.

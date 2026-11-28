@@ -1,0 +1,41 @@
+import { expect, test } from "bun:test";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+
+// Enforces AGENTS.md rules that a reviewer would otherwise check by hand.
+const root = join(import.meta.dirname, "../..");
+const markdown = ["README.md", "AGENTS.md", "TODO.md",
+    ...readdirSync(join(root, "docs")).filter((file) => file.endsWith(".md")).map((file) => `docs/${file}`)];
+
+/** GitHub's heading anchor: lowercase, punctuation removed, spaces as hyphens. */
+const anchor = (heading: string) => heading.trim().toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, "").replace(/ /g, "-");
+
+function headings(file: string) {
+    return new Set([...readFileSync(file, "utf8").matchAll(/^#+ (.+)$/gm)].map((match) => anchor(match[1]!)));
+}
+
+test("repo links in the docs point at files and headings that exist", () => {
+    const broken = markdown.flatMap((doc) => {
+        const text = readFileSync(join(root, doc), "utf8");
+        return [...text.matchAll(/\]\(([^)\s]+)\)/g)].map((match) => match[1]!)
+            .filter((link) => !/^[a-z]+:/.test(link))
+            .filter((link) => {
+                const [path, hash] = link.split("#");
+                const target = path ? join(root, dirname(doc), path) : join(root, doc);
+                if (!existsSync(target)) return true;
+                return Boolean(hash) && target.endsWith(".md") && !headings(target).has(hash!);
+            })
+            .map((link) => `${doc} → ${link}`);
+    });
+    expect(broken).toEqual([]);
+});
+
+test("source modules stay under 350 lines", () => {
+    const src = join(root, "src");
+    const long = readdirSync(src, { recursive: true, encoding: "utf8" })
+        .filter((file) => file.endsWith(".ts"))
+        .map((file) => [relative(root, join(src, file)), readFileSync(join(src, file), "utf8").split("\n").length] as const)
+        .filter(([, lines]) => lines > 350)
+        .map(([file, lines]) => `${file}: ${lines}`);
+    expect(long).toEqual([]);
+});
