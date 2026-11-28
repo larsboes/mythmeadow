@@ -1,17 +1,19 @@
 import type { ValleyPosition } from "../domain/valley-map";
 import { isSoundEnabled, playChime, setSoundEnabled, startAmbience } from "./audio";
+import { reserveFarmRoom, RoomError } from "./net/admission";
 import type { FarmEntry } from "./net/progress";
 import { loadRoomRuntime, mountMovementInput } from "./net/room";
 import { openLocalRoom, type LocalRoom } from "./net/local-room";
-import { connectFarmSession, roomCredential } from "./net/session";
+import { connectFarmSession } from "./net/session";
 import { warmAvatarFacings } from "./render/avatar/avatar-sprites";
 import { mountFarmScene } from "./render/scene/mount";
 import { knowsHomestead, loadLook, loadSavedProfile } from "./storage/profile";
 import { setText } from "./ui/dom";
 import { mountKeyboardShortcuts } from "./shortcuts";
-import { mountCloudSave } from "./views/cloud-view";
+import { accountKey, mountCloudSave } from "./views/cloud-view";
 import { mountHudView } from "./views/hud-view";
 import { mountIntroScene } from "./views/intro-view";
+import { mountInviteButton } from "./views/invite-button";
 import { mountPlayShell } from "./views/play-shell";
 import { mountTouchControls } from "./views/touch-controls";
 import { mountViewControls } from "./views/view-mode";
@@ -32,6 +34,12 @@ const saveStatus = document.querySelector<HTMLElement>("#save-status")!;
 const farmSection = document.querySelector<HTMLElement>("#farm-section")!;
 const canvas = document.querySelector<HTMLCanvasElement>("#farm-scene")!;
 const gpuCanvas = document.querySelector<HTMLCanvasElement>("#farm-terrain")!;
+const joinForm = document.querySelector<HTMLFormElement>("#join-code")!;
+const joinInput = joinForm.querySelector<HTMLInputElement>("#room-code-input")!;
+const goOnline = farmSection.querySelector<HTMLButtonElement>("#go-online")!;
+const copyInvite = farmSection.querySelector<HTMLButtonElement>("#copy")!;
+const roomCode = farmSection.querySelector<HTMLElement>("#room-code")!;
+const showInvite = mountInviteButton(copyInvite, roomCode);
 const pageParams = new URL(location.href).searchParams;
 const invitedRoom = pageParams.get("room");
 /** `?solo=1` hosts the room in this tab even when a room server is reachable. */
@@ -46,6 +54,8 @@ let walkTarget: ValleyPosition | undefined;
 const savedProfile = loadSavedProfile();
 let roomActive = false;
 let entry: FarmEntry | undefined;
+let activeSession: Awaited<ReturnType<typeof connectFarmSession>> | undefined;
+let soloRoom: LocalRoom | undefined;
 const canSave = () => entry !== "replay";
 
 function updateEntryButtons() {
@@ -149,10 +159,63 @@ function showError(message: string) {
 
 function setEntryBusy(busy: boolean) {
     for (const button of [create, freshRoom, enterValley, continueFarm]) button.disabled = busy;
-    picker.inert = busy;
+    picker.inert = joinForm.inert = busy;
 }
 
-async function startRoom(mode: FarmEntry, withSavedLook = false) {
+type SessionEntry = Pick<Parameters<typeof connectFarmSession>[0], "code" | "creator" | "credential" | "entry" | "localRoom" | "handoff">;
+
+async function openSession(target: SessionEntry, { appearance, style }: ReturnType<typeof loadLook>) {
+    const session = await connectFarmSession({
+        ...target,
+        appearance,
+        clothing: style,
+        savedProfile,
+        retroMode: () => viewControls.retro,
+        prepareEntryTerrain,
+        setScene,
+        setMovePreview,
+        onEnterRoom: (code, shared) => {
+            if (!activeSession) stopIntro();
+            picker.hidden = introGuide.hidden = toggleIntro.hidden = create.hidden = continueFarm.hidden = freshRoom.hidden = true;
+            farmSection.hidden = false;
+            wardrobeView.closeShop();
+            walkTarget = undefined;
+            movementInput.clear();
+            setMovePreview(undefined, "reset");
+            playShell.enter();
+            hud.enterRoom();
+            showInvite(shared ? code : undefined);
+            goOnline.hidden = shared;
+            if (!shared) {
+                goOnline.disabled = !target.localRoom?.credential;
+                roomCode.textContent = target.entry === "replay" ? "This temporary chapter is solo. Continue your homestead to go online."
+                    : goOnline.disabled ? "Playing solo. This browser could not remember an owner key." : "Playing solo on this device.";
+                roomCode.hidden = false;
+            }
+            setText(saveStatus, target.entry === "replay" ? "Temporary chapter · Progress won’t be saved" : "Autosave is on");
+            roomActive = true;
+            void startAmbience();
+        },
+        onBindClient: hud.bindClient,
+        hudContext: hud.context,
+        onUpdateHud: hud.update,
+        onSaveProfile: (saved) => {
+            const time = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+            setText(saveStatus, saved ? `Saved on this device at ${time}` : "Couldn’t save progress to this browser");
+        },
+        onQueueCloud: () => cloud.queue(),
+        canMove,
+        movementInput,
+        getWalkTarget: () => walkTarget,
+        clearWalkTarget: () => { walkTarget = undefined; },
+    });
+    activeSession?.dispose();
+    soloRoom = target.localRoom;
+    session.activate();
+    activeSession = session;
+}
+
+async function startRoom(mode: FarmEntry, withSavedLook = false, code = invitedRoom ?? undefined) {
     if (entry !== undefined) return;
     if (!withSavedLook && mode !== "replay" && wardrobeView.hasUnownedInStyle() && !wardrobeView.buyMissingItems()) {
         status.textContent = "Some selected boutique items exceed your Crowns purse. Buy or swap them first.";
@@ -160,74 +223,68 @@ async function startRoom(mode: FarmEntry, withSavedLook = false) {
     }
     entry = mode;
     setEntryBusy(true);
-    const { appearance, style: clothing } = withSavedLook ? loadLook() : wardrobeView.getSelection();
+    const look = withSavedLook ? loadLook() : wardrobeView.getSelection();
     performance.mark("fablefurrow:join-start");
+    status.textContent = "Joining the farm…";
     // Bake the equipped look while the room connects, without delaying entry.
-    if (!viewControls.retro) warmAvatarFacings(appearance, clothing, 0);
+    if (!viewControls.retro) warmAvatarFacings(look.appearance, look.style, 0);
+    const credential = mode === "homestead" ? accountKey(true) : undefined;
+    let localRoom: LocalRoom | undefined;
     try {
-        let code = invitedRoom;
-        let creator: string | undefined;
-        let localRoom: LocalRoom | undefined;
-        if (!code && soloRequested) localRoom = await openLocalRoom(roomCredential(mode));
-        else if (!code) {
+        let reservation: Awaited<ReturnType<typeof reserveFarmRoom>> | undefined;
+        if (!code && !soloRequested) {
             try {
-                const [response] = await Promise.all([fetch("/rooms", { method: "POST" }), loadRoomRuntime()]);
-                if (!response.ok) throw new Error("Could not reserve a room.");
-                const data = await response.json();
-                code = data.code;
-                creator = data.creator;
+                [reservation] = await Promise.all([reserveFarmRoom(), loadRoomRuntime()]);
             } catch {
                 // Without a room server, keep playing on this device; only an invite needs the server.
-                localRoom = await openLocalRoom(roomCredential(mode));
             }
         }
-        await connectFarmSession({
-            code: localRoom?.code ?? code!,
-            localRoom,
-            appearance,
-            clothing,
-            creator,
-            entry: mode,
-            savedProfile,
-            retroMode: () => viewControls.retro,
-            prepareEntryTerrain,
-            setScene,
-            setMovePreview,
-            onEnterRoom: (roomCode, shared) => {
-                stopIntro();
-                picker.hidden = true;
-                farmSection.hidden = false;
-                introGuide.hidden = true;
-                toggleIntro.hidden = true;
-                create.hidden = true;
-                continueFarm.hidden = true;
-                freshRoom.hidden = true;
-                wardrobeView.closeShop();
-                movementInput.clear();
-                playShell.enter();
-                hud.enterRoom(roomCode, shared);
-                setText(saveStatus, mode === "replay" ? "Temporary chapter · Progress won’t be saved" : "Autosave is on");
-                void startAmbience();
-            },
-            onBindClient: (getClient) => hud.bindClient(getClient),
-            hudContext: hud.context,
-            onUpdateHud: (snapshot, client, walkFeedback) => hud.update(snapshot, client, walkFeedback),
-            onSaveProfile: (saved) => {
-                const time = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-                setText(saveStatus, saved ? `Saved on this device at ${time}` : "Couldn’t save progress to this browser");
-            },
-            onQueueCloud: () => cloud.queue(),
-            onRoomActive: (active) => { roomActive = active; },
-            onStatus: (text) => { status.textContent = text; },
-            canMove,
-            movementInput,
-            getWalkTarget: () => walkTarget,
-            clearWalkTarget: () => { walkTarget = undefined; },
-        });
-    } catch {
-        showError(invitedRoom ? "Could not join that farm. Please try again." : "Could not open your farm. Please try again.");
+        if (!code && !reservation) localRoom = await openLocalRoom(credential);
+        await openSession({ code: localRoom?.code ?? reservation?.code ?? code!, creator: reservation?.creator,
+            credential, localRoom, entry: mode }, look);
+    } catch (error) {
+        localRoom?.dispose();
+        showError(error instanceof RoomError ? error.message : "Could not open your farm. Please try again.");
     }
 }
+
+async function openToFriends() {
+    const local = soloRoom;
+    if (!local?.credential || goOnline.disabled) return;
+    goOnline.disabled = true;
+    status.textContent = "Opening your farm to friends…";
+    try {
+        const reservation = await reserveFarmRoom();
+        roomActive = false;
+        farmSection.inert = true;
+        const checkpoint = local.pause();
+        const look = activeSession?.save() ?? loadLook();
+        performance.mark("fablefurrow:join-start");
+        await openSession({ ...reservation, credential: local.credential, entry: "homestead", handoff: { checkpoint } }, look);
+    } catch (error) {
+        local.resume();
+        roomActive = true;
+        status.textContent = `Still playing solo. ${error instanceof RoomError ? error.message : "Could not open your farm. Please try again."}`;
+        return;
+    } finally {
+        farmSection.inert = false;
+        goOnline.disabled = false;
+        if (soloRoom) goOnline.focus();
+    }
+    const url = new URL(location.href);
+    url.searchParams.delete("solo");
+    history.replaceState(history.state, "", url);
+    status.textContent = "Your farm is online. Share the room code in Menu.";
+    copyInvite.focus();
+}
+
+goOnline.onclick = () => void openToFriends();
+joinForm.onsubmit = (event) => {
+    event.preventDefault();
+    const code = joinInput.value.trim().toUpperCase();
+    if (code) void startRoom("invite", Boolean(picker.hidden), code);
+    else status.textContent = "Enter a room code to join a friend.";
+};
 
 continueFarm.onclick = () => void startRoom("homestead", true);
 create.onclick = () => void startRoom(invitedRoom ? "invite" : "homestead");

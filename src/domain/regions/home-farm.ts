@@ -3,7 +3,7 @@ import { defineRegion } from "../terrain/region";
 
 export const FARM_SIZE = 24;
 export const CROP_TILE = [6, 5] as const;
-export const SPAWN_TILES = [[3, 4], [4, 4], [3, 5], [2, 4]] as const;
+export const SPAWN_TILES = [[3, 4], [4, 4], [3, 5], [2, 4], [5, 5], [4, 6]] as const;
 export const COTTAGE = { x: 2, z: 1.35, width: 1.7, depth: 1.6 };
 export const FARM_GATE = [3, FARM_SIZE - 1] as const;
 
@@ -51,7 +51,7 @@ export const homeFarm = defineRegion({
     reserved: [
         ...SPAWN_TILES, FARM_GATE, [FARM_GATE[0] - 1, FARM_GATE[1]], [9, 2], [12, 9],
         [0, 4], [FARM_SIZE - 1, 2], [10, 0], [10, 1],
-        CROP_TILE, [4, 5], [5, 5], [4, 6], [5, 6], [6, 6], [10, 5],
+        CROP_TILE, [4, 5], [5, 6], [6, 6], [10, 5],
         [3, 3], [7, 3], [5, 2], [4, 7], [7, 4], [7, 5], [8, 2],
         [1, 4], [5, 7], [10, 4], [11, 9], [15, 4], [14, 15],
     ] satisfies Tile[],

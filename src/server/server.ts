@@ -54,7 +54,7 @@ const compressed = createCompressionCache();
 const key = process.env.FABLEFURROW_GEMINI_API_KEY;
 const model = process.env.FABLEFURROW_GEMINI_MODEL;
 const storyGame = key && model ? withIonaDialogue(geminiIonaWriter(key, model)) : farm;
-const game = withHomesteadPersistence(storyGame, claimHomestead);
+const game = withHomesteadPersistence(storyGame, claimHomestead, Date.now);
 const server = serveRooms(game, {
     hostname: values.host,
     port,

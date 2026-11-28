@@ -18,7 +18,6 @@ import { mountBondVisit } from "./bond-visit-view";
 import { mountValleyHub } from "./hub-view";
 import { mountFieldActions } from "./hud-field-actions";
 import { createRewardFeed, type LootTone } from "./hud-rewards";
-import { mountInviteButton } from "./invite-button";
 import { renderValleyMap } from "./map-view";
 import { mountRegionBanner } from "./region-banner";
 import { mountStoryView } from "./story-view";
@@ -46,7 +45,6 @@ export function mountHudView(options: {
     const dishBoostLine = el("div", { className: "dish-boost-line" }, dishBoostBadge);
     dishBoostLine.hidden = true;
     field.append(dishBoostLine);
-    const invite = mountInviteButton(root.querySelector<HTMLButtonElement>("#copy")!);
     const plot = root.querySelector<HTMLParagraphElement>("#plot")!;
     const walkStatus = root.querySelector<HTMLElement>("#walk-feedback")!;
     const inventory = root.querySelector<HTMLOutputElement>("#inventory")!;
@@ -109,9 +107,11 @@ export function mountHudView(options: {
         harvestEl: harvest,
         isModalOpen: () => mapDialog.open || valleyHub.dialog.open || bondVisit.isOpen(),
         context: () => Number(mapDialog.open) + 2 * Number(valleyHub.dialog.open) + 4 * Number(bondVisit.isOpen()),
-        /** `shared` is false for a room hosted in this tab, which friends cannot join. */
-        enterRoom(code: string, shared: boolean) {
+        enterRoom() {
             rewardFeed = newRewardFeed();
+            mapKey = "";
+            valleyHub.enterRoom();
+            renderTraining();
             dishBoostLine.hidden = true;
             field.hidden = false;
             quest.enterRoom();
@@ -119,7 +119,6 @@ export function mountHudView(options: {
             options.statusEl.textContent = matchMedia("(pointer: coarse)").matches
                 ? "Tap a tile or use the arrows · Run · Interact"
                 : "WASD/arrows walk · Shift run · Enter dialog · E interact · ? shortcuts";
-            invite.show(code, shared);
         },
         bindClient(getClient: () => FarmClient | undefined) {
             donateMarket.onclick = () => getClient()?.donate();

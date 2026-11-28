@@ -1,4 +1,5 @@
 import { characters } from "../../../domain/characters";
+import { SPAWN_TILES } from "../../../domain/map";
 import { isLegendarySpecies } from "../../../domain/legendary";
 import { dewfinIndex, onCompanionWater } from "../../../domain/offshore";
 import { districtTile } from "../../../domain/valley-map";
@@ -15,7 +16,8 @@ export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack,
     const { context } = state;
     const [tileX, py] = projectWorld(x + 0.5, z + 0.5, lift);
     const own = slot === state.ownSlot;
-    const px = own ? tileX : tileX + (slot - 1.5) * 7;
+    // Keep the guest offset within the same visual spread as seat capacity changes.
+    const px = own ? tileX : tileX + (slot / (SPAWN_TILES.length - 1) - .5) * 21;
     const size = own ? 74 : 66;
     const tile = (track.zone === Zone.Coast || track.zone === Zone.Shellbank) && districtTile(Math.round(x), Math.round(z));
     const riding = Boolean(tile && onCompanionWater(tile));

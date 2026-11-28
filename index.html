@@ -11,7 +11,7 @@
             <header>
                 <div>
                     <h1>Fablefurrow</h1>
-                    <p id="status" role="status">Create a farm to play, or join from a friend's invite.</p>
+                    <p id="status" role="status">Create a farm to play, or join a friend with their room code.</p>
                 </div>
                 <div class="actions">
                     <button id="continue-farm" type="button" hidden>Continue →</button>
@@ -20,6 +20,11 @@
                     <button id="sound-toggle" type="button" aria-pressed="true" data-play-setting>Sound: On</button>
                     <button id="create" type="button" hidden>Create farm</button>
                     <button id="fresh-room" type="button" hidden title="Replay the opening chapter without changing your saved progress">Fresh chapter (temporary)</button>
+                    <form id="join-code" class="actions">
+                        <label for="room-code-input">Room code</label>
+                        <input id="room-code-input" type="text" required autocomplete="off" autocapitalize="characters" spellcheck="false" size="12">
+                        <button type="submit">Join by code</button>
+                    </form>
                 </div>
             </header>
             <section id="intro-guide" class="intro-card" aria-label="Welcome to Fablefurrow">
@@ -127,8 +132,10 @@
                             <div class="actions">
                                 <button id="visit-style-shop" type="button" hidden>Visit shop</button>
                                 <button id="open-valley-hub" type="button">Town &amp; Bonds</button>
-                                <button id="copy" type="button">Copy invite</button>
+                                <button id="go-online" type="button" hidden>Go online</button>
+                                <button id="copy" type="button" hidden>Copy invite</button>
                             </div>
+                            <p id="room-code" hidden></p>
                             <details>
                                 <summary>Settings</summary>
                                 <div class="actions" id="game-settings">

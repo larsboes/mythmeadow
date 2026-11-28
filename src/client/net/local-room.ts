@@ -1,4 +1,6 @@
 import type { Plugin } from "@dylanebert/shallot/app";
+import type { World } from "@dylanebert/shallot/ecs";
+import { readCheckpoint, type Checkpoint } from "../../game/checkpoint";
 import type { FarmStore } from "../../game/persistence";
 import { readStorage, writeStorage } from "../storage/local";
 
@@ -7,7 +9,7 @@ const storeKey = (owner: string) => `fablefurrow:solo-homestead:${owner}`;
 /** No delay, loss, or duplication: both ends of the link live in this tab. */
 const perfectLink = { minDelay: 0, maxDelay: 0, loss: 0, duplication: 0 };
 
-function claimLocal(owner: string): FarmStore {
+function claimLocal(owner: string, canWrite: () => boolean): FarmStore {
     const raw = readStorage(storeKey(owner));
     let saved: unknown;
     try {
@@ -15,10 +17,25 @@ function claimLocal(owner: string): FarmStore {
     } catch {
         saved = undefined;
     }
-    return { saved, write: (data) => { writeStorage(storeKey(owner), data); } };
+    return {
+        saved,
+        write(data) {
+            if (!canWrite()) return;
+            this.saved = JSON.parse(data);
+            writeStorage(storeKey(owner), data);
+        },
+    };
 }
 
-export type LocalRoom = { code: string; plugin: Plugin; dispose(): void };
+/** A solo room that can be paused and handed off without giving up its seat on failure. */
+export type LocalRoom = {
+    code: string;
+    plugin: Plugin;
+    credential?: string;
+    pause(): Checkpoint | undefined;
+    resume(): void;
+    dispose(): void;
+};
 
 /**
  * Host the room `Game` in this tab through Shallot's same-process `local()` host, so solo play
@@ -26,12 +43,22 @@ export type LocalRoom = { code: string; plugin: Plugin; dispose(): void };
  * backed by localStorage. Friends cannot join a local room.
  */
 export async function openLocalRoom(credential: string | undefined): Promise<LocalRoom> {
-    const [{ local }, { farm }, { withHomesteadPersistence }] = await Promise.all([
+    const [{ local }, { farm }, { persistCheckpoint, withHomesteadPersistence }] = await Promise.all([
         import("@dylanebert/shallot/multiplayer"),
         import("../../game/farm"),
         import("../../game/persistence"),
     ]);
-    const host = await local(withHomesteadPersistence(farm, claimLocal), {
+    let authority: World | undefined;
+    let store: FarmStore | undefined;
+    let paused = false;
+    const game = withHomesteadPersistence({
+        ...farm,
+        onCreate(world) {
+            farm.onCreate?.(world);
+            authority = world;
+        },
+    }, (owner) => store = claimLocal(owner, () => !paused), Date.now);
+    const host = await local(game, {
         rooms: true, seed: crypto.getRandomValues(new Uint32Array(1))[0]!, faults: perfectLink,
     });
     let frame = 0;
@@ -54,13 +81,22 @@ export async function openLocalRoom(credential: string | undefined): Promise<Loc
         // The room advances only while the tab draws frames, so a hidden tab pauses the world.
         let last = performance.now();
         const pump = (now: number) => {
-            host.pump(Math.max(0, now - last) / 1000);
+            if (!paused) host.pump(Math.max(0, now - last) / 1000);
             last = now;
             frame = requestAnimationFrame(pump);
         };
         frame = requestAnimationFrame(pump);
         addEventListener("pagehide", dispose);
-        return { code: seat.code, plugin: seat.plugin, dispose };
+        return {
+            code: seat.code, plugin: seat.plugin, credential, dispose,
+            pause() {
+                if (authority) persistCheckpoint(authority);
+                // Leaving the old room must not write a newer local copy after a successful handoff.
+                paused = true;
+                return readCheckpoint(store?.saved);
+            },
+            resume() { paused = false; },
+        };
     } catch (error) {
         dispose();
         throw error;

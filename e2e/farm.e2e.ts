@@ -210,7 +210,7 @@ test("solo play hosts the room in the tab and Continue restores it without a roo
     await page.goto(`${farm.url}?solo=1`);
     await enterFarm(page, "Create farm");
     await page.locator("#game-menu > summary").click();
-    await expect(page.getByRole("button", { name: "Playing solo" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Go online" })).toBeEnabled();
     await page.locator("#game-menu > summary").click();
     await walkToCrop(page);
     await harvest(page).click();
@@ -231,7 +231,12 @@ test("a farm opens on this device when the room server cannot reserve a room", a
     await page.goto(farm.url);
     await enterFarm(page, "Create farm");
     await page.locator("#game-menu > summary").click();
-    await expect(page.getByRole("button", { name: "Playing solo" })).toBeDisabled();
+    const goOnline = page.getByRole("button", { name: "Go online" });
+    await goOnline.click();
+    await expect(page.getByRole("status").filter({ hasText: "Still playing solo. Could not reach the room server." })).toBeVisible();
+    await expect(goOnline).toBeEnabled();
+    await page.keyboard.press("ArrowDown");
+    await waitForTile(page, { zone: Zone.Farm, x: 3, z: 5 }, 2500);
 });
 
 test("the valley map distinguishes a gate unlocked by an owned companion from locked gates", async ({ page, farm }) => {

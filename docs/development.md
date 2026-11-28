@@ -4,7 +4,7 @@
 
 Follow the [quick start](../README.md#quick-start). `bun run dev` starts Vite on <http://127.0.0.1:3010> with a room server on port 3012. Browser edits reload the page; Bun watches the server and its imports. Use **Continue** after a room server restart, and copy a new invite for the new room.
 
-Add `?solo=1` to host the room in the browser tab instead of on the room server. The game also falls back to this when `/rooms` cannot reserve a room. A solo room runs the same `src/game/` code through Shallot's `local()` and keeps the owner checkpoint in localStorage under `fablefurrow:solo-homestead:<owner>`. It pauses while the tab is hidden, and friends cannot join it.
+Add `?solo=1` to host the room in the browser tab instead of on the room server. The game also falls back to this when `/rooms` cannot reserve a room. A solo room runs the same `src/game/` code through Shallot's `local()` and keeps the owner checkpoint in localStorage under `fablefurrow:solo-homestead:<owner>`. It pauses while the tab is hidden. **Menu → Go online** opens an owned solo homestead on the room server; see [opening to friends](room-architecture.md#opening-to-friends).
 
 To serve the production browser bundle without Vite's dev UI, run `bun run start --port 3011` and open the URL printed by Bun. Both commands use `fablefurrow.sqlite` in the repository when run from there. Stop the dev instance before opening the same homestead on the production server. For an isolated preview, set `FABLEFURROW_DB` to a scratch path.
 

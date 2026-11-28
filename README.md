@@ -1,6 +1,6 @@
 # Fablefurrow
 
-A browser co-op game about tending a shared farm, befriending creatures, and shaping what happens in the valley. Play solo or invite up to three friends.
+A browser co-op game about tending a shared farm, befriending creatures, and shaping what happens in the valley. Play solo or open your farm to friends.
 
 ![Willowbank's market court at dusk in Fablefurrow](docs/images/willowbank-dusk.webp)
 
@@ -21,7 +21,7 @@ bun run dev
 
 Open <http://127.0.0.1:3010> and choose **Enter the Valley → Create farm**. Next time, **Continue** resumes your own farm. No API keys are needed for local play.
 
-Walk with **WASD** or the **arrow keys**, or click a tile. Use **E** to interact, **M** for the valley map, and **?** for all shortcuts. Invite links only work for players who can reach your game server; the default local URL is accessible only from this machine.
+Walk with **WASD** or the **arrow keys**, or click a tile. Use **E** to interact, **M** for the valley map, and **?** for all shortcuts. Invite links and room codes only work for players who can reach your game server; the default local URL is accessible only from this machine.
 
 ## Verify
 

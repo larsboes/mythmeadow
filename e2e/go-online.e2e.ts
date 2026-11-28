@@ -1,0 +1,131 @@
+import type { BrowserContext, Page } from "@playwright/test";
+import { characters, defaultWardrobe, encodeWardrobe } from "../src/domain/characters";
+import { isNearCrop, SPAWN_TILES, Zone } from "../src/domain/map";
+import { expect, test, throttlePage } from "./browser-test";
+import { startFarmServer } from "./farm-server";
+import { waitForTile } from "./map-route";
+
+const menu = (page: Page) => page.locator("#game-menu > summary");
+const goOnline = (page: Page) => page.getByRole("button", { name: "Go online", exact: true });
+const roomCode = (page: Page) => page.locator("#room-code");
+const harvest = (page: Page) => page.getByRole("button", { name: "Harvest", exact: true });
+
+async function startSolo(page: Page, url: string) {
+    await page.goto(`${url}?solo=1`);
+    const skip = page.getByRole("button", { name: "Skip intro" });
+    if (await skip.isVisible()) await skip.click();
+    await page.getByRole("button", { name: /^Enter the Valley/ }).click();
+    await page.getByRole("button", { name: "Create farm", exact: true }).click();
+    await expect(menu(page)).toBeVisible();
+}
+
+async function submitCode(page: Page, code: string) {
+    await page.getByRole("textbox", { name: "Room code" }).fill(code);
+    await page.getByRole("button", { name: "Join by code" }).click();
+}
+
+test("a solo owner goes online without reloading, five friends join by code, and a seventh is refused", async ({ page, browser }, info) => {
+    expect(SPAWN_TILES).toHaveLength(6);
+    const server = await startFarmServer();
+    const guests: BrowserContext[] = [];
+    const farmers = [page];
+    try {
+        await startSolo(page, server.url);
+        await page.keyboard.press("ArrowDown");
+        await page.keyboard.down("ArrowRight");
+        try { await expect(harvest(page)).toBeEnabled(); }
+        finally { await page.keyboard.up("ArrowRight"); }
+        await harvest(page).click();
+        await expect(page.locator("#inventory")).toHaveText("1");
+        await page.keyboard.press("ArrowUp");
+        const ownerTile = { zone: Zone.Farm, x: 5, z: 4 };
+        await waitForTile(page, ownerTile, 2500);
+
+        const joinCount = () => page.evaluate(() => performance.getEntriesByName("fablefurrow:joined").length);
+        expect(await joinCount()).toBe(1);
+        await menu(page).click();
+        await goOnline(page).click();
+        await expect(roomCode(page)).toHaveText(/^Room code: [A-Z0-9]+$/);
+        expect(await joinCount()).toBe(2); // Both sessions ran in the same document.
+        await waitForTile(page, ownerTile, 2500);
+        await expect(page.locator("#inventory")).toHaveText("1");
+        const code = (await roomCode(page).innerText()).split(": ")[1]!;
+        await menu(page).click();
+
+        for (let seat = 1; seat <= SPAWN_TILES.length; seat++) {
+            const context = await browser.newContext({ reducedMotion: "reduce" });
+            guests.push(context);
+            const friend = await context.newPage();
+            await throttlePage(friend);
+            await friend.addInitScript(({ appearance, style }) => {
+                localStorage.setItem("fablefurrow:wardrobe", JSON.stringify({ appearance, style }));
+            }, { appearance: seat % characters.length, style: encodeWardrobe(defaultWardrobe) });
+            await friend.goto(server.url);
+            if (seat === 1) {
+                await friend.screenshot({ path: info.outputPath("join-by-code.png") });
+                await submitCode(friend, "NOTAROOM00");
+                await expect(friend.locator("#status")).toContainText("No farm found for that room code.");
+            }
+            await submitCode(friend, ` ${code.toLowerCase()} `);
+            const spawn = SPAWN_TILES[seat];
+            if (!spawn) {
+                await expect(friend.locator("#status")).toContainText("That farm is full.");
+                await expect(friend.getByRole("button", { name: "Join by code" })).toBeEnabled();
+                continue;
+            }
+            await waitForTile(friend, { zone: Zone.Farm, x: spawn[0], z: spawn[1] }, 8000);
+            farmers.push(friend);
+            if (seat === 1) {
+                await friend.getByRole("button", { name: "Valley map", exact: true }).click();
+                await expect(friend.locator(`.map-player-pin[title="${characters[0].name}"]`)).toHaveCount(1);
+                await friend.getByRole("button", { name: "Close map" }).click();
+            }
+            if (isNearCrop(spawn[0], spawn[1])) {
+                // This spawn is beside the main crop. The solo harvest came across, not its inventory.
+                await expect(harvest(friend)).toBeHidden();
+                await expect(friend.locator("#inventory")).toHaveText("0");
+            }
+        }
+
+        // Move each farmer out of the spawn cluster so each sprite and nameplate is visible.
+        const steps = [
+            ["ArrowRight", 1, 0], ["ArrowUp", 0, -1], ["ArrowDown", 0, 1],
+            ["ArrowLeft", -1, 0], ["ArrowDown", 0, 1], ["ArrowDown", 0, 1],
+        ] as const;
+        for (const [seat, farmer] of farmers.entries()) {
+            const [key, dx, dz] = steps[seat]!;
+            const [x, z] = seat === 0 ? [ownerTile.x, ownerTile.z] : SPAWN_TILES[seat]!;
+            await farmer.keyboard.press(key);
+            await waitForTile(farmer, { zone: Zone.Farm, x: x + dx, z: z + dz }, 2500);
+        }
+        await page.getByRole("button", { name: "Valley map", exact: true }).click();
+        await expect(page.locator(".map-player-pin")).toHaveCount(SPAWN_TILES.length);
+        for (const { name } of characters.slice(1)) await expect(page.locator(`.map-player-pin[title="${name}"]`)).toHaveCount(1);
+        await page.getByRole("button", { name: "Close map" }).click();
+        await page.screenshot({ path: info.outputPath("six-on-the-farm.png") });
+    } finally {
+        await Promise.all(guests.map((context) => context.close()));
+        await server.close();
+    }
+});
+
+test("Go online reports the server's room cap and leaves the solo farm playable", async ({ page, request }) => {
+    const server = await startFarmServer({ maxRooms: 1 });
+    try {
+        const reservation = await request.post(new URL("/rooms", server.url).href);
+        expect(reservation.status()).toBe(201);
+        await startSolo(page, server.url);
+        await menu(page).click();
+        const refusal = page.waitForResponse((response) => new URL(response.url()).pathname === "/rooms");
+        await goOnline(page).click();
+        const response = await refusal;
+        expect(response.status()).toBe(503);
+        expect(await response.text()).toBe("Room limit reached");
+        await expect(page.locator("#status")).toContainText("Still playing solo. The server is full (room limit reached).");
+        await expect(goOnline(page)).toBeEnabled();
+        await page.keyboard.press("ArrowDown");
+        await waitForTile(page, { zone: Zone.Farm, x: 3, z: 5 }, 2500);
+    } finally {
+        await server.close();
+    }
+});

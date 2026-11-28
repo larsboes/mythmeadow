@@ -1,5 +1,7 @@
+import { Ferry } from "./ferry-quest";
 import { isPickupMask } from "./pickups";
-import type { StoryState } from "./story";
+import { Channel, Form, Stage, type StoryState } from "./story";
+import { Market } from "./valley-events";
 
 type Homestead = {
     version: 2;
@@ -38,6 +40,19 @@ export function decodeHomestead(values: readonly number[]): Partial<Record<Homes
 export function saveHomestead(state: Omit<Homestead, "version">): Homestead {
     const { garden, decor, town, discovered, collectedForage, market, ferry, pickups, story, harvested } = state;
     return { version: 2, garden, decor, town, discovered, collectedForage, market, ferry, pickups, story, harvested };
+}
+
+/** Check plain or checkpoint-wrapped LoadHomestead progress before the room applies it. */
+export function isHomesteadProgress(values: readonly number[]): boolean {
+    if (values.some((v) => !Number.isInteger(v) || v < 0)) return false;
+    if (values.length === 15) return true;
+    const [market, stage, channel, form, experience, proposal, harvested, ferry, pickups, cottage] = values.slice(15);
+    return (values.length === 22 || (values.length === 23 && ferry! <= Ferry.Ridge) ||
+        (values.length === 24 && ferry! <= Ferry.Ridge && isPickupMask(pickups!)) ||
+        (values.length === 25 && ferry! <= Ferry.Ridge && isPickupMask(pickups!) && cottage! <= 1)) &&
+        market! <= Market.Open && stage! <= Stage.Complete &&
+        channel! <= Channel.Farm && form! <= Form.Rainmantle && experience! <= 3 &&
+        proposal! <= Channel.Farm && harvested! <= 1;
 }
 
 export function homesteadIntent(value: unknown): number[] | undefined {
