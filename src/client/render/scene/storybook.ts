@@ -39,16 +39,21 @@ export function createStorybookRenderer(
     const markKeys = new Map<string, object>();
     let gpu: ReturnType<typeof createGpuTerrain> | undefined;
     let lastShotTier = "";
+    let drewReduced = false;
 
     function recordPaintedTerrain(painted: readonly SceneChunk[]) {
-        terrain.recordFrame(painted);
+        drewReduced = terrain.recordFrame(painted);
         if (shotDetail !== "inspect" && shotDetail !== "reduced") return;
-        const scale = painted.find(({ district }) => district === state.zone)?.scale;
-        const key = `${state.zone}:${scale}`;
+        const active = painted.find(({ district }) => district === state.zone);
+        const key = `${state.zone}:${active?.scale}`;
         if (key === lastShotTier) return;
         lastShotTier = key;
         performance.clearMarks(terrainPaintedMark);
-        if (scale !== undefined) performance.mark(terrainPaintedMark, { detail: { district: state.zone, reduced: scale < 1 } });
+        if (!active) return;
+        performance.mark(terrainPaintedMark, { detail: {
+            district: active.district, reduced: active.scale < 1,
+            treeLayers: active.layers.filter(({ treeKey }) => treeKey !== undefined).length,
+        } });
     }
 
     function gpuFallback() {
@@ -246,6 +251,7 @@ export function createStorybookRenderer(
         return moving || popupsActive;
     }
 
-    return { draw, reducedReady: terrain.reducedReady, clearCamera: () => terrain.updateTargets([], new Set()),
+    return { draw, drewReduced: () => drewReduced, reducedReady: terrain.reducedReady,
+        clearCamera: () => terrain.updateTargets([], new Set()),
         toggleGpuTerrain, toggleGpuSprites };
 }

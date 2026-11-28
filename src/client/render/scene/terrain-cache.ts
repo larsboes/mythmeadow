@@ -6,6 +6,7 @@ import type { SceneChunk } from "./terrain-chunk";
 import { nextMainTarget, rasterBytes, reducedTerrainBudget, terrainBudget } from "./terrain-residency";
 
 const sliceBudgetMs = 3;
+const reducedSliceBudgetMs = sliceBudgetMs / 2;
 const idleReserveMs = 1.5;
 const backgroundTimeoutMs = 100;
 const allDistricts = terrainMetrics.map((_, district) => district);
@@ -143,13 +144,16 @@ export function createTerrainCache(state: SceneState) {
         scheduled = undefined;
         if (document.hidden) return;
         const start = performance.now();
-        const budget = deadline && !deadline.didTimeout
-            ? Math.max(0, Math.min(sliceBudgetMs, deadline.timeRemaining() - idleReserveMs)) : sliceBudgetMs;
         let target = nextTarget();
         if (!target) return;
         const first = target;
+        const limit = first.tier === "reduced" ? reducedSliceBudgetMs : sliceBudgetMs;
+        const budget = deadline && !deadline.didTimeout
+            ? Math.max(0, Math.min(limit, deadline.timeRemaining() - idleReserveMs)) : limit;
+        let last: Target | undefined;
         let finishedAny = false;
         while (target && performance.now() - start < budget) {
+            last = target;
             const { district, tier } = target;
             let job = pending[tier];
             if (!job) {
@@ -167,11 +171,11 @@ export function createTerrainCache(state: SceneState) {
             pumpWorker();
             finishedAny = true;
             target = nextTarget();
-            // A completed visible bake should paint before background work uses another frame.
-            if (target?.urgent !== first.urgent) break;
+            // Don't mix tier budgets or let background work extend a visible slice.
+            if (target?.tier !== first.tier || target.urgent !== first.urgent) break;
         }
         if (finishedAny) state.invalidate();
-        if (traceScene && budget > 0) sceneMeasure("terrain-slice", start, first);
+        if (traceScene && budget > 0) sceneMeasure("terrain-slice", start, { first, last, done: finishedAny });
         schedule();
     }
 
@@ -223,7 +227,7 @@ export function createTerrainCache(state: SceneState) {
         },
         /** Count frames that actually composited reduced pixels, not requests for them. */
         recordFrame(painted: readonly SceneChunk[]) {
-            if (!traceScene) return;
+            if (!traceScene) return false;
             const nextFull = new Set<number>();
             const nextRuns = new Map<number, number>();
             const active = painted.find(({ district }) => district === state.zone);
@@ -246,8 +250,10 @@ export function createTerrainCache(state: SceneState) {
             previousActive = state.zone;
             const missing = state.ownSlot !== undefined && !active;
             if (missing) missingActiveFrames++;
-            if (nextRuns.size) reducedFrames++;
-            if (missing || nextRuns.size) recordResidency();
+            const drewReduced = nextRuns.size > 0;
+            if (drewReduced) reducedFrames++;
+            if (missing || drewReduced) recordResidency();
+            return drewReduced;
         },
     };
 }

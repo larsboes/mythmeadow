@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { districts } from "../src/domain/valley-map";
 import { terrainWorkerReadyMark } from "../src/client/scene-performance";
 
 type Residency = {
@@ -14,7 +15,10 @@ type Residency = {
     pendingBytes?: number;
 };
 
-type Sample = { name: string; ms: number; detail?: { district?: number } & Partial<Residency> };
+type BakeTarget = { district: number; tier: "reduced" | "full"; urgent: boolean };
+type Sample = { name: string; ms: number; detail?: {
+    district?: number; reduced?: boolean; retro?: boolean; first?: BakeTarget; last?: BakeTarget;
+} & Partial<Residency> };
 type Profile = { samples: Sample[]; observer: PerformanceObserver };
 type ProfileWindow = Window & { terrainProfile?: Profile };
 
@@ -34,7 +38,11 @@ export async function collectShotPerf(page: Page) {
     });
 }
 
-/** Report all samples from the same route, with demand counts split by district. */
+const sliceCeilingMs = 4;
+const describeTarget = ({ district, tier, urgent }: BakeTarget) =>
+    `${districts[district]!.name} (${tier}, ${urgent ? "visible priority" : "background"})`;
+
+/** Report all samples from the same route, with frame times split by raster tier. */
 export async function printShotPerf(page: Page) {
     const { samples, workerUsed } = await page.evaluate((workerMark) => {
         const { samples, observer } = (window as ProfileWindow).terrainProfile!;
@@ -59,11 +67,22 @@ export async function printShotPerf(page: Page) {
             `consecutive-frame downgrades: ${peak((s) => s.visibleDowngrades ?? 0)} · ` +
             `active district missing: ${peak((s) => s.missingActiveFrames ?? 0)} frames`);
     }
-    const groups = new Map<string, number[]>([["terrain-demand", []], ["terrain-slice", []], ["scene-frame", []]]);
+    const groups = new Map<string, number[]>([["terrain-demand", []], ["terrain-slice", []], ["scene-frame", []],
+        ["scene-frame with reduced", []], ["scene-frame without reduced", []]]);
     for (const { name, ms, detail } of samples) {
         if (name === "terrain-residency") continue;
-        const keys = (name === "terrain-demand" || name === "scene-frame") && detail?.district !== undefined
-            ? [name, `${name} district=${detail.district}`] : [name];
+        const keys = [name];
+        if ((name === "terrain-demand" || name === "scene-frame") && detail?.district !== undefined) {
+            keys.push(`${name} district=${detail.district}`);
+        }
+        if (name === "scene-frame" && !detail?.retro && detail?.reduced !== undefined) {
+            keys.push(detail.reduced ? "scene-frame with reduced" : "scene-frame without reduced");
+        }
+        if (name === "terrain-slice" && ms > sliceCeilingMs && detail?.first) {
+            const first = describeTarget(detail.first), last = detail.last && describeTarget(detail.last);
+            const steps = !last ? `before advancing ${first}` : first === last ? last : `${first} → ${last}`;
+            console.log(`Terrain slice > ${sliceCeilingMs}ms: ${ms.toFixed(2)}ms · ${steps}`);
+        }
         for (const key of keys) {
             const values = groups.get(key) ?? [];
             values.push(ms);

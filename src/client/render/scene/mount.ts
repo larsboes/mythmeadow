@@ -92,7 +92,9 @@ export function mountFarmScene(
 
     function finishTrace(start: number, focus: readonly number[] | undefined) {
         if (focus) movementPainted(focus[0]!, focus[1]!);
-        sceneMeasure("scene-frame", start, { district: state.zone, retro: state.retroMode });
+        sceneMeasure("scene-frame", start, {
+            district: state.zone, retro: state.retroMode, reduced: !state.retroMode && storybook.drewReduced(),
+        });
     }
 
     function requestDraw() {

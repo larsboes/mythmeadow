@@ -53,8 +53,7 @@ export function prepareTerrain(state: SceneState, district: number, tier: Terrai
                 if (groundFinished && ground) releaseGround();
                 return undefined;
             }
-            // Reduced ground has no sorted scenery, but cliffs still need to occlude actors.
-            if (tier === "reduced") layers.length = 0;
+            // Only the ground raster is scaled. Keep the scenery already emitted by this pass.
             inDistrict(() => addTerraceOccluders(state, canvas, layers, m.pad, scale));
             return createSceneChunk(state, district, canvas, layers, m, scale);
         },

@@ -80,7 +80,7 @@ For close-ups, run `bun run shot --keys 'ArrowLeft*11,ArrowDown*3,ArrowLeft' 'Sa
 
 `bun run shot` waits for the active district's full bake by default; add `--reduced-terrain` for its resident fallback, or `--worker-terrain` for the opt-in worker. Repeat a default and reduced shot with the same `--keys` and `--zoom` to compare the terrain tiers. `bun scripts/pixel-diff.ts <first.png> <second.png>` reports the difference share and flags thick connected regions; use `--allow-thick` to inspect or report moving actors without a failing exit status.
 
-`bun run shot --perf` uses the live scheduler without waiting for a particular tier. It reports the worker-backed count, peak nominal full and reduced RGBA bytes, frames that drew reduced terrain, and p95 over the entire tour. Add `--worker-terrain` to profile the opt-in worker. A longer route with two returns to the farm:
+`bun run shot --perf` uses the live scheduler without waiting for a particular tier. It reports the worker-backed count, peak nominal full and reduced terrain RGBA bytes (excluding sprites), and p95 over the entire tour. The `scene-frame` groups separate frames that actually drew a reduced raster from the other Storybook frames. Slow `terrain-slice` samples name the districts and tiers advanced in the slice. Add `--worker-terrain` to profile the opt-in worker. A longer route with two returns to the farm:
 
 ```sh
 bun run shot --perf --settle 600 --out /tmp/fablefurrow-efficiency --dewfin \

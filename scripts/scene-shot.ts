@@ -98,11 +98,13 @@ async function capture(page: Page, name: string, zone: number, serve = false) {
     if (!perf) {
         // Don't capture a different point of the banner's fade while waiting for terrain.
         await page.locator("#region-banner").waitFor({ state: "hidden" });
-        await page.waitForFunction(({ mark, district, reduced }) => {
+        const trees = await page.waitForFunction(({ mark, district, reduced }) => {
             const last = performance.getEntriesByName(mark, "mark").at(-1) as PerformanceMark | undefined;
-            return last?.detail?.district === district && last?.detail?.reduced === reduced;
+            const detail = last?.detail as { district: number; reduced: boolean; treeLayers: number } | undefined;
+            return detail?.district === district && detail.reduced === reduced ? { count: detail.treeLayers } : false;
         }, { mark: terrainPaintedMark, district: zone, reduced: reducedTerrain });
-        console.log(`Confirmed painted ${reducedTerrain ? "reduced" : "full"} terrain: ${name}`);
+        const treeCount = await trees.jsonValue();
+        console.log(`Confirmed painted ${reducedTerrain ? "reduced" : "full"} terrain: ${name} (${treeCount && treeCount.count} sorted tree layers)`);
     }
     if (serve) {
         await serveTart(page);
