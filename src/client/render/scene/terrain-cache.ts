@@ -9,7 +9,7 @@ import type { TerraceBitmaps, TerrainBakeJob, TerrainBakeReply } from "./terrain
 import { addTerraceOccluders, paintTerraces } from "./terraces";
 import { paintFarmScenery, paintTrailScenery } from "./terrain";
 import { drawingCanvas } from "../canvas";
-import { districtRasters, rasterBytes, terrainEvictions } from "./terrain-residency";
+import { districtRasters, nextMainTarget, rasterBytes, terrainEvictions } from "./terrain-residency";
 import { createSceneChunk, type SceneChunk } from "./terrain-chunk";
 
 const warmBudgetMs = 4;
@@ -72,11 +72,11 @@ export function createTerrainCache(state: SceneState) {
     // Screenshot comparisons require proof of worker use rather than silently falling back.
     const waitForWorker = workerMode === "wait";
     let workerUnavailable = typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined" || workerMode === "0";
-    let workerBusy = false;
+    let workerTarget: number | undefined;
     const workerFailed = new Set<number>();
 
     function pumpWorker() {
-        if (workerUnavailable || workerBusy) return;
+        if (workerUnavailable || workerTarget !== undefined) return;
         // Hold at most one district's transferred bitmaps, including while its scenery is in progress.
         if (prebakedGround.size) return;
         const target = [...urgent, ...priorities].find((id) =>
@@ -86,7 +86,7 @@ export function createTerrainCache(state: SceneState) {
             if (!worker) {
                 worker = new Worker(new URL("./terrain-bake.worker.ts", import.meta.url), { type: "module" });
                 worker.addEventListener("message", ({ data }: MessageEvent<TerrainBakeReply>) => {
-                    workerBusy = false;
+                    workerTarget = undefined;
                     if (data.levels) {
                         if (ready.has(data.district) || pending?.district === data.district || !wanted(data.district)) {
                             for (const bitmap of bitmaps(data.levels)) bitmap.close();
@@ -95,12 +95,12 @@ export function createTerrainCache(state: SceneState) {
                         workerFailed.add(data.district);
                     }
                     recordResidency();
-                    schedule();
                     pumpWorker();
+                    schedule();
                 });
                 worker.addEventListener("error", disableWorker);
             }
-            workerBusy = true;
+            workerTarget = target;
             worker.postMessage({ district: target } satisfies TerrainBakeJob);
         } catch {
             disableWorker();
@@ -111,7 +111,8 @@ export function createTerrainCache(state: SceneState) {
         worker?.terminate();
         worker = undefined;
         workerUnavailable = true;
-        workerBusy = false;
+        workerTarget = undefined;
+        schedule();
     }
 
     function releaseGround(district: number) {
@@ -215,8 +216,7 @@ export function createTerrainCache(state: SceneState) {
     }
 
     function nextTarget() {
-        const canBake = (id: number) => !ready.has(id) && !waitingForGround(id);
-        return urgent.find(canBake) ?? priorities.find(canBake);
+        return nextMainTarget(urgent, priorities, ready, workerTarget, waitingForGround);
     }
 
     function warm(deadline?: IdleDeadline | number) {
@@ -278,6 +278,7 @@ export function createTerrainCache(state: SceneState) {
                 ready.set(district, cached);
                 return cached;
             }
+            // Only shots wait for worker ground. Live demand can take over an in-flight district.
             if (waitingForGround(district)) return undefined;
             const partial = pending?.district === district;
             const job = partial ? pending! : prepare(district);

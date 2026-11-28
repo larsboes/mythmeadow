@@ -24,7 +24,7 @@ Willowbank's [shared court layout](../src/domain/willowbank.ts) drives building 
 
 - **Never block a live frame.** The main thread bakes each district in time-boxed slices. Camera-overlapping districts use `urgentSliceBudgetMs` per animation frame. Background slices use `warmBudgetMs` and `idleSliceBudgetMs` to bound their idle budget.
 - **Worker on by default** (`?terrainWorker=0` disables it). [`terrain-bake.worker.ts`](../src/client/render/scene/terrain-bake.worker.ts) returns ground and overlay bitmaps per level (ground only for flat districts). The main thread composites each level as ground → clipped scenery → snow, shadows, foam, rims, and cliff faces. Stairs paint last. Live play uses the main-thread fallback rather than waiting; ordinary scene shots require a worker bake of the arrival district unless run with `--no-worker-terrain`. Chromium's worker and main-thread canvases antialias clip edges differently; [the pixel diff](../scripts/pixel-diff.ts) distinguishes thin rims from thicker differences.
-- **Warm in order.** Districts that overlap the camera come first (`warmUrgent`). The other districts warm in idle time (`warmNext`).
+- **Warm in order.** Districts that overlap the camera come first (`warmUrgent`). The other districts warm in idle time (`warmNext`). Main-thread warming skips the district the worker is baking, but visible demand can still bake it immediately.
 - The cache evicts by bytes, least recently used first (`terrain-residency.ts`). Its `terrainBudget` fits every district (`bun run terrain` prints the total), so a walk never re-bakes one. Visible and upcoming districts are never evicted. The cache holds at most one district's transferred bitmaps at a time and closes them when consumed or discarded.
 
 ## Not used
