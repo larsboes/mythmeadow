@@ -49,7 +49,12 @@ export function nextMainTarget(
     return urgent.find(canBake) ?? priorities.find(canBake);
 }
 
-/** Full-tier byte ceiling follows the camera and directional crossing set, not valley size. */
+/**
+ * Full-tier byte ceiling follows the camera and directional crossing set, not valley size or a
+ * fixed district count: a fixed limit of 8 districts caused frame stalls (11 intervals over 34 ms
+ * on a six-district tour, versus 1 with every district, 2026-11-28). Record target-device results
+ * (iPhone 16, two-year-old Android; issue #7) here before changing the policy.
+ */
 export function terrainBudget(full: ReadonlySet<number>) {
     let bytes = 0;
     for (const district of full) bytes += districtRasters[district]!.bytes;
