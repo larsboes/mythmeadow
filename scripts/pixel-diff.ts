@@ -1,6 +1,8 @@
 /**
  * Compare same-sized PNGs: bun scripts/pixel-diff.ts [--allow-thick] <main.png> <worker.png>
- * Clip corners can reach 3–4 px in scene shots; ghosting produced much larger regions (whole flowers and shadows).
+ * Clip edges differ by at most 2 px between the worker and the main thread. Thicker regions in scene
+ * shots also come from animation that moves between runs (water glints, creatures, the region
+ * banner), so look at each listed box. Ghosted scenery produced whole flowers and shadows.
  */
 import { chromium } from "@playwright/test";
 
