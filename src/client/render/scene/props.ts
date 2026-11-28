@@ -1,4 +1,5 @@
 import { Ferry, ferryCrossings } from "../../../domain/ferry-quest";
+import { GardenStage, gardenGrowth, gardenSeed } from "../../../domain/garden";
 import { CROP_TILE, FORAGE_SPOTS, GARDEN_PLOTS, SEEDS, Zone, type Tile } from "../../../domain/map";
 import { Channel, CROSSING, DRY_BED, Form, OFFERING_STONE, REED_BANK, SLUICE, Stage, TRACKS } from "../../../domain/story";
 import { farmLight, paintFarmSluice, paintFedBank, paintOfferingStone } from "./farm-details";
@@ -125,8 +126,8 @@ export function paintGardenPlot(state: SceneState, idx: number, value: number, n
     if (!tile) return;
     const { context } = state;
     const [x, y] = tileCenter(state, tile);
-    const stage = value % 10;
-    const seed = SEEDS[Math.floor(value / 10) - 1];
+    const stage = gardenGrowth(value);
+    const seed = SEEDS[gardenSeed(value)];
     if (!value || !seed) {
         ellipse(context, x, y + 1, 10, 4, "#6b503844");
         ellipse(context, x - 3, y, 2.5, 1.4, "#84644766");
@@ -134,9 +135,9 @@ export function paintGardenPlot(state: SceneState, idx: number, value: number, n
         return;
     }
     const sway = state.motion.matches ? 0 : Math.sin(now / 520 + idx) * 2.0;
-    ellipse(context, x, y + 1, 12, 4.8, stage >= 3 ? "#49372588" : "#5a443066");
+    ellipse(context, x, y + 1, 12, 4.8, stage >= GardenStage.Ripe ? "#49372588" : "#5a443066");
     ellipse(context, x, y - .5, 6.5, 2.6, "#654b35");
-    if (stage < 3) {
+    if (stage < GardenStage.Ripe) {
         const lift = stage === 2 ? 3.5 : 0;
         ellipse(context, x - 3.5, y - 4 - lift, 4.5, 2.4, "#5d8b4b", .38);
         ellipse(context, x + 3.5, y - 4.8 - lift, 4.5, 2.4, "#7ca959", -.38);

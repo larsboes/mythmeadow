@@ -3,9 +3,10 @@ import { activeFelled, encodeFelled, felledIn, nextGroveSlot } from "../domain/g
 import { forageNear, isNearWater, natureNear, treeNear } from "../domain/map";
 import { pickupNear, PICKUPS } from "../domain/pickups";
 import {
-    activePerk, addPacked, biomeSeed, CATCH_CHARMS, charmWoodCost, CHOP_WOOD, clampWood, LOG_WOOD,
+    activePerk, addPacked, biomeSeed, CATCH_CHARMS, charmWoodCost, CHOP_WOOD, clampWood, LOG_WOOD, wildSeeds,
 } from "../domain/valley-items";
 import { TICKS_PER_SECOND, valleyAtmosphere, worldEventBonus } from "../domain/valley-events";
+import { changeSeeds } from "./garden-state";
 import { Action, Avatar, DishBoost, ForageState, Grove, Inventory, PlayerStats, TownState } from "./schema";
 import { grantPath, type ValleyContext, type ValleyHandler } from "./valley-context";
 
@@ -29,8 +30,9 @@ export const gatherHandlers: Partial<Record<number, ValleyHandler>> = {
         const perk = perkOf(ctx);
         const nature = natureNear(zone, x, z);
         if (nature === "seeds") {
-            const amount = 1 + (perk?.seeds ?? 0) + worldEventBonus(world.get(seat, PlayerStats)!, "explorer");
-            world.storage(Inventory).seedBag.set(seat, addPacked(inventory.seedBag, biomeSeed(zone), boostedForageYield(amount, boost)));
+            const base = 1 + (perk?.seeds ?? 0) + worldEventBonus(world.get(seat, PlayerStats)!, "explorer");
+            const amount = boostedForageYield(base, boost);
+            for (const seed of wildSeeds(zone)) changeSeeds(world, seat, seed, amount);
             grantPath(world, seat, "steward", 2, 6);
         } else if (nature === "wood") {
             world.storage(Inventory).wood.set(seat, clampWood(inventory.wood + boostedForageYield(LOG_WOOD + (perk?.wood ?? 0), boost)));
@@ -49,7 +51,7 @@ export const gatherHandlers: Partial<Record<number, ValleyHandler>> = {
         world.storage(Avatar).toolUse.set(seat, tick * 4 + 3);
         const cottageBonus = world.get(plot, TownState)!.cottage ? 1 : 0;
         world.storage(Inventory).wood.set(seat, clampWood(inventory.wood + CHOP_WOOD + cottageBonus + (perk?.wood ?? 0)));
-        if (perk?.seeds) world.storage(Inventory).seedBag.set(seat, addPacked(inventory.seedBag, biomeSeed(zone), perk.seeds));
+        if (perk?.seeds) changeSeeds(world, seat, biomeSeed(zone), perk.seeds);
         grantPath(world, seat, "steward", 2, 8);
     },
     [Action.OpenPickup]: (ctx) => {
@@ -66,7 +68,7 @@ export const gatherHandlers: Partial<Record<number, ValleyHandler>> = {
         // The world bit removes the pickup for everyone; the private claim pays only this seat.
         store.openedPickups.set(seat, inventory.openedPickups | bit);
         if (reward.kind === "charm") store.charmBag.set(seat, addPacked(inventory.charmBag, reward.tier, amount));
-        else if (reward.kind === "seed") store.seedBag.set(seat, addPacked(inventory.seedBag, reward.seed, amount));
+        else if (reward.kind === "seed") changeSeeds(world, seat, reward.seed, amount);
         else if (reward.kind === "wood") store.wood.set(seat, clampWood(inventory.wood + amount));
         grantPath(world, seat, "explorer", 4, 15 + (perk?.pickupXp ?? 0));
     },

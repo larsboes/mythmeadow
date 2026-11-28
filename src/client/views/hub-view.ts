@@ -147,7 +147,7 @@ export function mountValleyHub(root: HTMLElement, wallet: CrownWallet) {
         update(snapshot: FarmSnapshot, client: FarmClient) {
             if (!dialog.open) return;
             const crowns = wallet.getCrowns();
-            const next = JSON.stringify([snapshot.crops, snapshot.dishBag, snapshot.wood, snapshot.seedBag,
+            const next = JSON.stringify([snapshot.crops, snapshot.dishBag, snapshot.wood, snapshot.seedBag, snapshot.seedBagExtra,
                 snapshot.charmBag, snapshot.pickups, snapshot.training.roster, snapshot.training.result,
                 snapshot.stats, snapshot.bonds, snapshot.town, crowns,
                 snapshot.atmosphere.phase]);

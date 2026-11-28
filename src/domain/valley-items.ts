@@ -1,15 +1,32 @@
 import { activeCreature, type CreatureRoster } from "./creature-roster";
+import { STARBLOOM_SEED } from "./map";
 import { species, type CompanionPerk } from "./species";
 import { Zone } from "./zone";
 
 /**
- * Gathered goods: wood, wild seeds, and the Catch Charms crafted from them. Seed and charm counts
- * share one u32 each, a byte per kind, so the ECS row and the personal save stay a single number.
+ * Gathered goods: wood, wild seeds, and the Catch Charms crafted from them. Pouches pack a byte
+ * per kind into u32 words so existing counters keep their saved positions.
  */
 
 export const POUCH_CAP = 99;
-/** One slot per entry in `SEEDS` (slot 0, Sunwheat, is always free and never counted). */
+/** The original word keeps its four slots, including the unused slot for free Sunwheat. */
 export const SEED_SLOTS = 4;
+const SEED_BAG_FIELDS = ["seedBag", "seedBagExtra"] as const;
+/** The original seed word and its append-only overflow word. */
+export type SeedBags = Readonly<Record<(typeof SEED_BAG_FIELDS)[number], number>>;
+
+/** Map a stable seed index to a word and byte without wrapping at the u32 boundary. */
+export function seedBagSlot(seed: number) {
+    return { field: SEED_BAG_FIELDS[Math.floor(seed / SEED_SLOTS)]!, slot: seed % SEED_SLOTS };
+}
+
+/** Sunwheat (index 0) is free; all other seeds have finite stock. */
+export function seedCount(bags: SeedBags, seed: number) {
+    if (seed === 0) return Infinity;
+    const { field, slot } = seedBagSlot(seed);
+    return getPacked(bags[field], slot);
+}
+
 export const CHOP_WOOD = 2;
 export const LOG_WOOD = 1;
 
@@ -47,7 +64,7 @@ export const CATCH_CHARMS = [
 
 export const CHARM_SLOTS = CATCH_CHARMS.length;
 
-/** The seed each district's wild plants drop, indexed by `Zone`. Always a gathered seed, never Sunwheat. */
+/** The regular seed for each district, indexed by `Zone`. Also awarded by seed-granting chop perks. */
 const BIOME_SEEDS: readonly number[] = (() => {
     const bySeed = {
         [Zone.Farm]: 2, [Zone.Willowbank]: 2, [Zone.LanternReach]: 1, [Zone.Mistwood]: 1,
@@ -60,6 +77,15 @@ const BIOME_SEEDS: readonly number[] = (() => {
 
 export function biomeSeed(zone: number) {
     return BIOME_SEEDS[zone] ?? 2;
+}
+
+const EXTRA_WILD_SEEDS: Readonly<Partial<Record<number, readonly number[]>>> = {
+    [Zone.Farm]: [STARBLOOM_SEED],
+};
+
+/** A wild plant gives its district's usual seed plus any additional local seeds. */
+export function wildSeeds(zone: number) {
+    return [biomeSeed(zone), ...(EXTRA_WILD_SEEDS[zone] ?? [])];
 }
 
 /** The field perk belongs to the active individual’s species. */

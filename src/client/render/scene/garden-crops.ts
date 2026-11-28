@@ -52,6 +52,26 @@ const crops: Record<Seed["name"], PaintCrop> = {
         ellipse(ctx, x - 1.3, y - 9.5, 2.9, 3.2, tip, .26);
         stem(ctx, x, y - 12, 1.5, 4, "#52673c");
     },
+    Starbloom(ctx, x, y, sway, { color, tip }) {
+        for (const [lean, height, size] of [[-8, 17, .66], [4, 25, 1]] as const) {
+            const dx = lean + sway, cx = x + dx, cy = y - height;
+            stem(ctx, x, y, dx, height, "#567b63");
+            ellipse(ctx, x + lean * .62, y - 7, 5.5, 1.9, "#629575", lean * -.07);
+            ctx.beginPath();
+            for (let point = 0; point < 10; point++) {
+                const angle = -Math.PI / 2 + point * Math.PI / 5;
+                const radius = (point % 2 ? 4 : 9) * size;
+                ctx.lineTo(cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius);
+            }
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.fill();
+            ctx.strokeStyle = "#594773";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ellipse(ctx, cx, cy, 2.7 * size, 2.7 * size, tip);
+        }
+    },
 };
 
 /** Identify mature crops by shape without changing the seed index stored in the plot. */

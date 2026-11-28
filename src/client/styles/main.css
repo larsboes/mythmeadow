@@ -217,6 +217,7 @@ button:disabled { cursor: default; opacity: .55; }
 #companions { padding: 10px 14px; border-radius: 12px; border: 1px solid #b5c3a4;
     background: #eef3e4f7; box-shadow: 0 8px 22px #11221933; }
 #companions p { margin: .25rem 0; font-size: .84rem; }
+#companion-training:not([hidden]) + .shiny-odds { margin-top: .6rem; padding-top: .55rem; border-top: 1px solid #a4b393; }
 .training-roster, .training-actions { display: flex; flex-wrap: wrap; gap: .45rem .75rem; align-items: center; }
 .training-party { display: grid; width: 100%; gap: .3rem; max-height: min(30vh, 16rem); overflow-y: auto; }
 .training-party .list-row { color: #f6e8ca; }

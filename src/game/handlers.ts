@@ -12,6 +12,7 @@ import { applyBondMoment } from "./bond-handlers";
 import { applyBreed } from "./breeding";
 import { nextCreatureRoll } from "./creature-random";
 import { readTraining, writeTraining } from "./creature-state";
+import { currentShinyBonus } from "./garden-state";
 import { applyAppearance, applyLoadHomestead, applyLoadProfile } from "./homestead";
 import { Action, Avatar, CreatureTraining, DishBoost, Inventory, PlayerStats, Plot, Story, TownState, Trail } from "./schema";
 import { grantPath } from "./valley-context";
@@ -40,7 +41,7 @@ export function applyFarmIntent(world: World, seat: number, tick: number, operat
                 const next = applyTraining(training, TrainingAction.Snack, -1, undefined, 0, boost);
                 if (next) {
                     world.storage(Inventory).crops.set(seat, inventory.crops - 1);
-                    commitTraining(world, seat, training, next);
+                    commitTraining(world, seat, plot, training, next);
                     grantPath(world, seat, "steward", 2, 5);
                 }
             }
@@ -68,13 +69,13 @@ export function applyFarmIntent(world: World, seat: number, tick: number, operat
                 const next = applyTraining(training, TrainingAction.Catch, nearbyWild, undefined, charm.bonus, boost);
                 if (next) {
                     world.storage(Inventory).charmBag.set(seat, addPacked(inventory.charmBag, dx!, -1));
-                    commitTraining(world, seat, training, next);
+                    commitTraining(world, seat, plot, training, next);
                 }
                 continue;
             }
             const next = applyTraining(training, action!, nearbyWild, target, 0, boost);
             if (next) {
-                if (commitTraining(world, seat, training, next) && zone === Zone.Willowbank) {
+                if (commitTraining(world, seat, plot, training, next) && zone === Zone.Willowbank) {
                     const market = world.get(plot, Trail)!.market;
                     if (!(market & Market.Trial)) world.storage(Trail).market.set(plot, market | Market.Trial);
                 }
@@ -92,9 +93,9 @@ export function applyFarmIntent(world: World, seat: number, tick: number, operat
  * Store the next training state and update the follower when it changes. On a victory, grant Tactician
  * points and the Tactician world-event XP. Returns true when this step won the bout.
  */
-function commitTraining(world: World, seat: number, before: Training, next: Training) {
+function commitTraining(world: World, seat: number, plot: number, before: Training, next: Training) {
     // Every accepted acquisition appends one entry and draws once from the normal catch stream.
-    if (next.caughtTotal > before.caughtTotal && rollShiny("catch", nextCreatureRoll(world))) {
+    if (next.caughtTotal > before.caughtTotal && rollShiny("catch", nextCreatureRoll(world), currentShinyBonus(world, seat, plot))) {
         const entries = next.roster.entries.slice();
         entries[entries.length - 1] = { ...entries.at(-1)!, shiny: true };
         next = { ...next, roster: { ...next.roster, entries } };

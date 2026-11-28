@@ -5,12 +5,12 @@ import { decodePersonal, restoreDishBag } from "../domain/personal-save";
 import { restoreEgg } from "./breeding";
 import { CheckpointLoader, isCheckpointPayload, readCheckpointPayload } from "./checkpoint";
 import { writeRoster } from "./creature-state";
+import { PLOT_KEYS, readGarden } from "./garden-state";
 import {
     Avatar, Bonds, CreatureTraining, DecorState, ForageState, GardenPlots,
     Grove, Inventory, LegendaryRecord, PlayerStats, Plot, Restore, Story, TownState, Trail,
 } from "./schema";
 
-const PLOT_KEYS = ["p0", "p1", "p2", "p3", "p4"] as const;
 const DECOR_KEYS = ["d0", "d1", "d2", "d3"] as const;
 const TOWN_KEYS = ["bistro", "atelier", "greenhouse", "pavilion"] as const;
 const STORY_KEYS = ["stage", "channel", "form", "experience", "proposal"] as const;
@@ -18,11 +18,10 @@ const STAT_KEYS = ["rankXp", "steward", "tactician", "explorer", "patron"] as co
 const BOND_KEYS = ["iona", "ellis", "vera", "coop"] as const;
 
 export function readHomestead(world: World, plot: number) {
-    const { p0, p1, p2, p3, p4 } = world.get(plot, GardenPlots)!;
     const { d0, d1, d2, d3 } = world.get(plot, DecorState)!;
     const { discovered, market, ferry } = world.get(plot, Trail)!;
     return saveHomestead({
-        garden: [p0, p1, p2, p3, p4],
+        garden: readGarden(world, plot),
         decor: [d0, d1, d2, d3],
         town: world.get(plot, TownState)!,
         discovered,
@@ -67,6 +66,7 @@ export function applyLoadProfile(world: World, seat: number, tick: number, value
     invStore.dishBag.set(seat, restoreDishBag(saved));
     if (saved.wood !== undefined) invStore.wood.set(seat, saved.wood);
     if (saved.seedBag !== undefined) invStore.seedBag.set(seat, saved.seedBag);
+    invStore.seedBagExtra.set(seat, saved.seedBagExtra);
     if (saved.charmBag !== undefined) invStore.charmBag.set(seat, saved.charmBag);
     const pStats = world.storage(PlayerStats);
     for (const path of STAT_KEYS) pStats[path].set(seat, saved[path]!);

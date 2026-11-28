@@ -4,8 +4,10 @@ import { activeCreature, creatureSlots, emptyRoster, packCreature, ROSTER_CAP } 
 import { dishCount } from "../../domain/dishes";
 import { decodeHomestead, homesteadFields, homesteadIntent, saveHomestead } from "../../domain/homestead-save";
 import { decodePersonal, isPersonalProgress, personalBaseLength, personalFields, restoreDishBag } from "../../domain/personal-save";
+import { legendaryVenues } from "../../domain/legendary";
+import { STARBLOOM_SEED } from "../../domain/map";
 import { species } from "../../domain/species";
-import { addPacked, POUCH_CAP } from "../../domain/valley-items";
+import { addPacked, POUCH_CAP, seedCount } from "../../domain/valley-items";
 import { legacyPersonal, personalFixture } from "../fixtures/personal";
 
 test("personal fields keep their saved positions", () => {
@@ -16,9 +18,9 @@ test("personal fields keep their saved positions", () => {
         "mossXp", "glowXp", "cinderXp", "dewXp", "foxXp", "owlXp", "caughtTotal",
         "notes", "wood", "seedBag", "charmBag", "dishBag",
         "rosterActive", ...creatureSlots, "eggTag", "eggFirst", "eggSecond", "eggTicksLeft",
-        "legendaryTag", "legendaryDefeated", "legendaryCaught",
+        "legendaryTag", "legendaryDefeated", "legendaryCaught", "extraSeedsTag", "seedBagExtra",
     ]);
-    expect(personalFields).toHaveLength(legacyPersonal.length + 1 + ROSTER_CAP + 4 + 3);
+    expect(personalFields).toHaveLength(legacyPersonal.length + 1 + ROSTER_CAP + 4 + 3 + 2);
     expect(personalBaseLength).toBe(21);
 });
 
@@ -86,6 +88,28 @@ test("an egg appends to the compact roster and a pre-breeding roster profile sti
     expect(fullWithEgg).toHaveLength(personalFields.indexOf("legendaryTag"));
     expect(isPersonalProgress(fullWithEgg)).toBe(true);
     expect(decodePersonal(fullWithEgg)).toMatchObject({ roster: full, egg: waiting });
+});
+
+test("extra seeds append after the compact roster, egg, and legendary tags", () => {
+    const old = decodePersonal(legacyPersonal);
+    // The formerly unused Sunwheat byte is not Starbloom stock, even when an old save contained it.
+    const seedBag = addPacked(old.seedBag!, 0, 7);
+    const egg = { parents: [0, 4] as const, ticksLeft: EGG_TICKS };
+    const legendary = { defeated: legendaryVenues[0]!.bit, caught: 0 };
+    const full = { activeSlot: 0, entries: Array.from({ length: ROSTER_CAP }, () => old.roster.entries[0]!) };
+    const prior = personalFixture({ ...old, roster: full, egg, legendary, seedBag });
+    expect(isPersonalProgress(prior)).toBe(true);
+    expect(seedCount({ seedBag, seedBagExtra: decodePersonal(prior).seedBagExtra }, STARBLOOM_SEED)).toBe(0);
+    const current = personalFixture({ ...decodePersonal(prior), seedBagExtra: POUCH_CAP });
+    expect(current).toHaveLength(personalFields.length);
+    expect(current.slice(0, prior.length)).toEqual(prior);
+    expect(current.slice(prior.length)).toEqual([0xfffffffd, POUCH_CAP]);
+    expect(isPersonalProgress(current)).toBe(true);
+    expect(decodePersonal(current)).toEqual({ ...decodePersonal(prior), seedBagExtra: POUCH_CAP });
+    expect(isPersonalProgress(current.slice(0, -1))).toBe(false);
+    expect(isPersonalProgress([...current, 0])).toBe(false);
+    expect(isPersonalProgress([...prior, 0xfffffffd, POUCH_CAP + 1])).toBe(false);
+    expect(isPersonalProgress([...prior, 0xfffffffd, 0x100])).toBe(false);
 });
 
 test("legacy tarts migrate to slot zero, and resaving zeroes the retired counter", () => {

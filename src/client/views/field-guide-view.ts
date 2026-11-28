@@ -5,17 +5,16 @@ import { species } from "../../domain/species";
 import type { Training } from "../../domain/progression";
 import { districts } from "../../domain/valley-map";
 import {
-    activePerk, CATCH_CHARMS, charmWoodCost, getPacked, POUCH_CAP,
+    activePerk, CATCH_CHARMS, charmWoodCost, getPacked, POUCH_CAP, seedCount, type SeedBags,
 } from "../../domain/valley-items";
 import { playChime } from "../audio";
 import { btn, el } from "../ui/dom";
 import { listRow } from "../ui/list-row";
 import { companionLabel } from "./companion-label";
 
-export type FieldGuideSnapshot = {
+export type FieldGuideSnapshot = SeedBags & {
     wood: number;
     crops: number;
-    seedBag: number;
     charmBag: number;
     pickups: number;
     training: Training;
@@ -68,7 +67,7 @@ export function renderFieldGuide(
         }
     });
     const seedSummary = SEEDS.map((seed, idx) =>
-        idx === 0 ? `${seed.name}: ∞` : `${seed.name}: ${getPacked(snapshot.seedBag, idx)}`,
+        `${seed.name}: ${seedCount(snapshot, idx).toLocaleString()}`,
     ).join(" · ");
 
     const dexRows = species.flatMap((entry, id) => {

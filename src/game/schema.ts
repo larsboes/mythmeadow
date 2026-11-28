@@ -34,7 +34,7 @@ export const PlayerStats = component("PlayerStats", { rankXp: u32, steward: u32,
 export const Bonds = component("PlayerBonds", { iona: u32, ellis: u32, vera: u32, coop: u32, partner: u32, notes: u32 });
 export const Inventory = component("FarmInventory", {
     crops: u32, selected: u32, foraged: u32, fished: u32, fed: u32, requests: u32,
-    wood: u32, seedBag: u32, charmBag: u32, openedPickups: u32, dishBag: u32, dishCrowns: u32,
+    wood: u32, seedBag: u32, charmBag: u32, openedPickups: u32, dishBag: u32, dishCrowns: u32, seedBagExtra: u32,
 });
 export const DishBoost = component("DishBoost", { kind: u32, endTick: u32 });
 /** Shared by everyone in the room: opened pickups and a ring of recently felled trees. */
@@ -94,9 +94,10 @@ export type FarmSnapshot = {
     dishBag: number;
     dishCrowns: number;
     dishBoost?: ActiveDishBoost;
-    /** Gathered goods. The bags are one byte per kind; unpack with `unpackBag`. */
+    /** Gathered goods. Read seed stock across both words with `seedCount`. */
     wood: number;
     seedBag: number;
+    seedBagExtra: number;
     charmBag: number;
     /** Opened overworld pickups, one bit per `PICKUPS` entry. */
     pickups: number;
