@@ -78,7 +78,7 @@ For close-ups, run `bun run shot --keys 'ArrowLeft*11,ArrowDown*3,ArrowLeft' 'Sa
 
 ### Check terrain warming and memory
 
-`bun run shot` waits for worker terrain by default; use `--no-worker-terrain` for a main-thread comparison. `bun scripts/pixel-diff.ts <first.png> <second.png>` reports the difference share and flags thick connected regions; use `--allow-thick` to inspect or report moving actors without a failing exit status. `bun run shot --perf` uses the live scheduler without waiting and reports the worker-backed district count, peak nominal terrain RGBA, and p95 per mark. A longer route with two returns to the farm:
+`bun run shot` bakes terrain on the main thread by default; add `--worker-terrain` to wait for a worker bake at arrival. `bun scripts/pixel-diff.ts <first.png> <second.png>` reports the difference share and flags thick connected regions; use `--allow-thick` to inspect or report moving actors without a failing exit status. `bun run shot --perf` uses the live scheduler without waiting and reports the worker-backed district count, peak nominal terrain RGBA, and p95 per mark. Add `--worker-terrain` to profile the opt-in worker. A longer route with two returns to the farm:
 
 ```sh
 bun run shot --perf --settle 600 --out /tmp/fablefurrow-efficiency --dewfin \

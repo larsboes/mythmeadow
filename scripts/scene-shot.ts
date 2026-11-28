@@ -12,8 +12,7 @@
  *   --map-district    Select this district in the map capture without walking there.
  *   --dewfin          Seed a water companion to capture Shellbank.
  *   --perf            Print terrain and frame timings from the ?perf=1 marks.
- *   --no-worker-terrain  Bake on the main thread. Otherwise shots require worker terrain;
- *                        --perf uses the live scheduler without waiting for the worker.
+ *   --worker-terrain  Opt in to worker terrain and wait for the arrival bake (except with --perf).
  *
  * Districts are reached on foot, or by fast travel once discovered, in the order given.
  */
@@ -44,8 +43,8 @@ const captureMap = flag("map");
 const mapDistrict = option("map-district");
 const perf = flag("perf");
 const dewfin = flag("dewfin");
-const noWorkerTerrain = flag("no-worker-terrain");
-const requireWorkerTerrain = !noWorkerTerrain && !perf;
+const workerTerrain = flag("worker-terrain");
+const requireWorkerTerrain = workerTerrain && !perf;
 const stops = args.map((name) => {
     const zone = districts.findIndex((district) => district.name === name);
     if (zone < 0) throw new Error(`Unknown district: ${name}`);
@@ -95,8 +94,7 @@ try {
     page.on("pageerror", (error) => console.error("page error:", error.message));
     const url = new URL(farm.url);
     if (perf) url.searchParams.set("perf", "1");
-    if (noWorkerTerrain) url.searchParams.set("terrainWorker", "0");
-    else if (requireWorkerTerrain) url.searchParams.set("terrainWorker", "wait");
+    if (workerTerrain) url.searchParams.set("terrainWorker", requireWorkerTerrain ? "wait" : "1");
     await page.goto(url.href);
     await page.getByRole("button", { name: /^Enter the Valley/ }).click();
     await page.getByRole("button", { name: "Create farm", exact: true }).click();

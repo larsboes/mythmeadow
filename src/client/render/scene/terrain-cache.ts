@@ -71,7 +71,8 @@ export function createTerrainCache(state: SceneState) {
     const workerMode = new URLSearchParams(globalThis.location?.search).get("terrainWorker");
     // Screenshot comparisons require proof of worker use rather than silently falling back.
     const waitForWorker = workerMode === "wait";
-    let workerUnavailable = typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined" || workerMode === "0";
+    let workerUnavailable = typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined" ||
+        (!waitForWorker && workerMode !== "1");
     let workerTarget: number | undefined;
     const workerFailed = new Set<number>();
 
