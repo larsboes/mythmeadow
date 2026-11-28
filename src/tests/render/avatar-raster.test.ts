@@ -3,6 +3,10 @@ import { readWardrobe } from "../../domain/characters";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
 import type { RasterContext } from "../../client/render/sprite-pixels";
 import { avatarFaces, paintFaces } from "../../client/render/avatar/avatar-raster";
+import { loadSignatureMesh, signatures, type SignatureName } from "../../client/render/avatar/avatar-signatures";
+
+// Models build from loaded meshes. Load them here, so this file does not depend on test order.
+await Promise.all((Object.keys(signatures) as SignatureName[]).map(loadSignatureMesh));
 
 function createTestRasterContext(width: number, height: number) {
     let output: ImageData | undefined;

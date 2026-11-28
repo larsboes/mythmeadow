@@ -106,6 +106,7 @@ test("personal outfits have their own fitted mesh and keep it through face and h
     }
 });
 
+// Builds every collection for every character, which took 6.4 s on a CI runner.
 test("all curated style collections use fitted hatless meshes with bounded geometry", () => {
     for (const collection of styleCollections) {
         for (const [index, character] of characters.entries()) {
@@ -118,4 +119,4 @@ test("all curated style collections use fitted hatless meshes with bounded geome
             )).toBe(true);
         }
     }
-});
+}, 30_000);
