@@ -44,8 +44,11 @@ export async function reachDistrict(page: Page, zone: number, timeout?: number) 
 
 const tileOf = (page: Page) => page.locator("#place-name").getAttribute("data-tile");
 
-/** The confirmed tile once it has stopped changing for `quietMs`, so in-flight steps have landed. */
-async function settledTile(page: Page, quietMs = 250, timeout = 3000) {
+/**
+ * The confirmed tile once it has stopped changing for `quietMs`, so in-flight steps have landed.
+ * The default outlasts the 400 ms preview window (`previewWindowMs`) plus one walking cooldown.
+ */
+async function settledTile(page: Page, quietMs = 600, timeout = 5000) {
     const deadline = Date.now() + timeout;
     let last = await tileOf(page);
     while (Date.now() < deadline) {
