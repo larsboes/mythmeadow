@@ -53,6 +53,9 @@ export function nextLevelXp(xp: number) {
 // Packed u32: bits 0–22 species index, 23–30 XP, 31 shiny. Used by both profiles and ECS.
 const speciesMask = 0x7fffff;
 const xpShift = 23;
+const xpMask = 0xff;
+// Saved words would lose XP bits silently if the level table outgrew them.
+if (TRAINING_XP_CAP > xpMask) throw new Error("TRAINING_XP_CAP no longer fits the packed creature's 8 XP bits");
 export function packCreature(creature: Creature) {
     return (creature.species | (creature.xp << xpShift) | (Number(creature.shiny) << 31)) >>> 0;
 }
@@ -61,7 +64,7 @@ export function packCreature(creature: Creature) {
 export function unpackCreature(word: number): Creature | undefined {
     if (!Number.isInteger(word) || word < 0 || word > 0xffffffff) return;
     const id = word & speciesMask;
-    const xp = (word >>> xpShift) & 0xff;
+    const xp = (word >>> xpShift) & xpMask;
     if (!species[id] || xp > TRAINING_XP_CAP) return;
     return { species: id, xp, shiny: Boolean(word >>> 31) };
 }
