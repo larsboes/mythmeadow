@@ -112,6 +112,41 @@ test("a solo owner goes online without reloading, five friends join by code, and
     }
 });
 
+test("LAN mode serves the invite address and a guest can join at that address", async ({ page, browser }) => {
+    const server = await startFarmServer({ lan: true });
+    const context = await browser.newContext({ reducedMotion: "reduce" });
+    try {
+        if (!server.lanUrl) throw new Error("LAN server did not advertise an invite address.");
+        const advertised = new URL(server.lanUrl);
+        expect(advertised.origin).not.toBe(new URL(server.url).origin);
+        await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", {
+            value: { writeText: async (value: string) => sessionStorage.setItem("test:invite", value) },
+        }));
+        await startSolo(page, server.url);
+        await expect(page.locator('meta[name="fablefurrow-lan-address"]')).toHaveAttribute("content", advertised.hostname);
+        await menu(page).click();
+        await goOnline(page).click();
+        await expect(roomCode(page)).toHaveText(/^Room code: [A-Z0-9]+$/);
+        await page.getByRole("button", { name: "Copy invite", exact: true }).click();
+        const copied = await page.evaluate(() => sessionStorage.getItem("test:invite"));
+        if (!copied) throw new Error("Copy invite did not supply a URL.");
+        const invite = new URL(copied);
+        expect(invite.origin).toBe(advertised.origin);
+        expect(invite.searchParams.has("solo")).toBe(false);
+
+        const friend = await context.newPage();
+        await throttlePage(friend);
+        await friend.goto(invite.href);
+        await friend.getByRole("button", { name: /^Choose your character to join/ }).click();
+        await friend.getByRole("button", { name: "Join farm", exact: true }).click();
+        await friend.getByRole("button", { name: "Valley map", exact: true }).click();
+        await expect(friend.locator(".map-player-pin")).toHaveCount(2);
+    } finally {
+        await context.close();
+        await server.close();
+    }
+});
+
 test("Go online reports the server's room cap and leaves the solo farm playable", async ({ page, request }) => {
     const server = await startFarmServer({ maxRooms: 1 });
     try {

@@ -8,6 +8,23 @@ import { build } from "vite";
 import { farm, withIonaDialogue } from "../game/farm";
 import { withHomesteadPersistence } from "../game/persistence";
 import { geminiIonaWriter } from "./gemini";
+import { resolveLanAddress } from "./lan-address";
+
+const loopbackHost = "127.0.0.1";
+const { values } = parseArgs({
+    options: {
+        host: { type: "string" },
+        port: { type: "string", default: "3010" },
+        lan: { type: "boolean" },
+        "lan-address": { type: "string" },
+    },
+});
+const port = Number(values.port);
+if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("Invalid port");
+if (values.lan && values.host !== undefined) throw new Error("Use --lan-address instead of --host in LAN mode.");
+if (!values.lan && values["lan-address"] !== undefined) throw new Error("--lan-address requires LAN mode.");
+const lanAddress = values.lan ? await resolveLanAddress(values["lan-address"]) : undefined;
+const hostname = lanAddress ? "0.0.0.0" : values.host ?? loopbackHost;
 
 // A deployed server sets an absolute path; the default keeps local runs in the working directory.
 const db = new Database(process.env.FABLEFURROW_DB ?? "fablefurrow.sqlite");
@@ -27,21 +44,18 @@ const claimHomestead = db.transaction((owner: string) => {
     };
 });
 
-const { values } = parseArgs({
-    options: {
-        host: { type: "string", default: "127.0.0.1" },
-        port: { type: "string", default: "3010" },
-    },
-});
-const port = Number(values.port);
 /** Open rooms plus unclaimed room codes. A friends server needs few; override with FABLEFURROW_MAX_ROOMS. */
 const defaultMaxRooms = 16;
 const maxRooms = Number(process.env.FABLEFURROW_MAX_ROOMS ?? defaultMaxRooms);
-if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("Invalid port");
 
 const bundle = await build({
     root: resolve(import.meta.dirname, "../.."),
     configFile: false,
+    // Deliver the invite host with the page so Copy invite needs no network round trip.
+    plugins: lanAddress ? [{
+        name: "fablefurrow-lan-invites",
+        transformIndexHtml: () => [{ tag: "meta", attrs: { name: "fablefurrow-lan-address", content: lanAddress } }],
+    }] : [],
     worker: { format: "es" },
     build: { write: false, target: "es2022" },
     logLevel: "error",
@@ -56,7 +70,7 @@ const model = process.env.FABLEFURROW_GEMINI_MODEL;
 const storyGame = key && model ? withIonaDialogue(geminiIonaWriter(key, model)) : farm;
 const game = withHomesteadPersistence(storyGame, claimHomestead, Date.now);
 const server = serveRooms(game, {
-    hostname: values.host,
+    hostname,
     port,
     maxRooms,
     fetch(request) {
@@ -92,5 +106,7 @@ const server = serveRooms(game, {
         return new Response(typeof contents === "string" ? contents : new Uint8Array(contents), { headers });
     },
 });
-const host = values.host.includes(":") ? `[${values.host}]` : values.host;
-console.log(`Fablefurrow is running at http://${host}:${server.port}/`);
+const localHost = lanAddress ? loopbackHost : hostname;
+const formattedHost = localHost.includes(":") ? `[${localHost}]` : localHost;
+console.log(`Fablefurrow is running at http://${formattedHost}:${server.port}/`);
+if (lanAddress) console.log(`Friends on your network can join at http://${lanAddress}:${server.port}/`);

@@ -1,0 +1,27 @@
+# Only the server, the browser source, and the assets it imports belong in the build context.
+**
+!package.json
+!bun.lock
+!index.html
+!tsconfig.json
+!src/
+!src/**
+src/tests/
+!art/
+!art/characters/
+!art/characters/concepts/
+!art/characters/concepts/*.webp
+!art/characters/meshes/
+!art/characters/meshes/*.ts
+!art/characters/ui/
+!art/characters/ui/*.webp
+!art/dialogue/
+!art/dialogue/*.webp
+
+# Never send ignored runtime files, even inside the allowlist.
+**/node_modules
+**/dist
+**/.DS_Store
+**/.env
+**/.env.*
+**/*.sqlite*

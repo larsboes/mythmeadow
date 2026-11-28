@@ -21,7 +21,11 @@ bun run dev
 
 Open <http://127.0.0.1:3010> and choose **Enter the Valley → Create farm**. Next time, **Continue** resumes your own farm. No API keys are needed for local play.
 
-Walk with **WASD** or the **arrow keys**, or click a tile. Use **E** to interact, **M** for the valley map, and **?** for all shortcuts. Invite links and room codes only work for players who can reach your game server; the default local URL is accessible only from this machine.
+Walk with **WASD** or the **arrow keys**, or click a tile. Use **E** to interact, **M** for the valley map, and **?** for all shortcuts.
+
+To play with friends on the same network, stop `bun run dev` and run `bun run lan` instead. Open your farm at the local URL as usual, then use **Menu → Copy invite**. See [Play on your local network](docs/development.md#play-on-your-local-network) for setup and troubleshooting.
+
+For friends on other networks, see [Host Fablefurrow](docs/hosting.md). Use Docker Compose or the Linux installer, then serve the game over HTTPS. **Players only need a browser and a farm invite.** To deploy a tested version rather than the development branch, see [Releases](docs/releases.md).
 
 ## Verify
 

@@ -1,0 +1,98 @@
+# Host Fablefurrow
+
+**Players need a browser and a farm invite, not an install.** The host starts the game, creates a farm, and sends **Menu → Copy invite**. Friends open it, choose a character, and click **Join farm**. See the [playing guide](playing.md) for controls and saves.
+
+| Where you’re playing | Use |
+| --- | --- |
+| Same trusted Wi-Fi or Ethernet | [`bun run lan`](development.md#play-on-your-local-network) |
+| A server with Docker | [Docker Compose](#docker-compose) |
+| A Linux server without Docker | [The systemd installer](#linux-installer) or [manual setup](#manual-linux-setup) |
+| Just testing the production server on your machine | [`bun run start`](development.md#run-the-game) |
+
+For friends on other networks, set up [HTTPS](#https-for-remote-players) after starting the server. Bun builds and serves the browser bundle, hosts rooms over WebSocket, and writes saves to SQLite. There’s no separate build step, database service, or API key required. `FABLEFURROW_MAX_ROOMS` caps open rooms plus unclaimed invite codes (see `defaultMaxRooms` in [`server.ts`](../src/server/server.ts)).
+
+## Docker Compose
+
+Clone the private repository with your usual GitHub access. To deploy a particular release, check out its tag before building. In the checkout:
+
+```sh
+docker compose up -d --build --wait
+```
+
+Open <http://127.0.0.1:3010> on the host, or proxy it over HTTPS. Compose publishes the port on loopback only. If it’s taken, set `FABLEFURROW_HOST_PORT` for Compose and point your proxy to that port. Use `docker compose logs game` if startup fails. The `saves` volume is independent of the container. Keep the same Compose project name and **do not use `docker compose down --volumes` on a server with saves**.
+
+### Pull a private release image
+
+If a release has a prebuilt image, the host needs Docker and pull access to the private GitHub Container Registry package, but no source checkout or Bun. Put that release’s `compose.yaml` in a directory named `fablefurrow`. Sign in using [GitHub’s registry instructions](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry) and a Docker credential helper. Set the image to the exact tag listed in the release notes:
+
+```sh
+export FABLEFURROW_IMAGE=ghcr.io/larsboes/fablefurrow:v0.1.0
+docker compose pull game && docker compose up -d --no-build --wait
+```
+
+The published image is for Linux amd64. On ARM, build a native image from the checkout instead of forcing amd64 emulation; the startup build needs WebAssembly SIMD. Use the same working directory or explicit Compose project name on updates so your saves volume stays attached.
+
+## Linux installer
+
+On a Linux host running systemd, install Git, [Bun](https://bun.com/docs/installation), `curl`, and `sudo`. The minimum Bun version is `engines.bun` in [`package.json`](../package.json). Run as the normal login user with access to the private repo:
+
+```sh
+sudo install -d -o "$(id -un)" -m 0755 /opt/fablefurrow
+git clone https://github.com/larsboes/fablefurrow.git /opt/fablefurrow
+cd /opt/fablefurrow
+sh deploy/install-linux.sh
+```
+
+For a release install, check out the desired tag before running the script. The [installer](../deploy/install-linux.sh) installs locked dependencies as your login user, registers the service with `sudo`, and waits for `/healthz`. It leaves proxy config and saves alone, won’t replace a different installed service unit or system Bun, and won’t restart an already active service. The service account only needs to read the checkout and dependencies; it doesn’t need GitHub credentials. The copy of Bun in `/usr/local/bin/bun` is the one the service uses.
+
+### Manual Linux setup
+
+Use the same checkout path and prerequisites. Run `bun install --frozen-lockfile` in the checkout. The [unit](../deploy/fablefurrow.service) expects Bun at `/usr/local/bin/bun`; if there’s no system copy, run `sudo install -m 0755 "$(command -v bun)" /usr/local/bin/bun`. Create the service account once and install the unit:
+
+```sh
+sudo useradd --system --user-group --shell /usr/sbin/nologin fablefurrow
+sudo install -m 0644 deploy/fablefurrow.service /etc/systemd/system/fablefurrow.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now fablefurrow
+curl -fs --retry 30 --retry-delay 1 --retry-connrefused --max-time 2 http://127.0.0.1:3010/healthz
+```
+
+Expect `ok` when the bundle is ready. Check `sudo journalctl -u fablefurrow -n 50 --no-pager` if it doesn’t start. For [optional generated dialogue](development.md#optional-generated-dialogue), the unit reads `/etc/fablefurrow.env` if present; keep that file root-owned with mode `0600`.
+
+## HTTPS for remote players
+
+1. Point a DNS name at the host. If it already has an HTTPS reverse proxy, use that and forward both HTTP requests and WebSocket upgrades to the game. Keep the game port off the public internet.
+2. Otherwise [install Caddy](https://caddyserver.com/docs/install), allow inbound TCP ports 80 and 443 for [automatic HTTPS](https://caddyserver.com/docs/automatic-https), and add the site block from [`deploy/Caddyfile`](../deploy/Caddyfile) to `/etc/caddy/Caddyfile`. Keep existing sites and replace the example hostname. The template targets the published loopback port. If your proxy is another container, attach it to the game’s Docker network and use `game:3010` instead of loopback.
+3. Run `sudo caddy validate --config /etc/caddy/Caddyfile` before `sudo systemctl reload caddy` (enable and start Caddy first if needed). A room code limits who can join a farm, not who can reach the server. Use a VPN or access proxy if the site itself must be friends-only. Don’t use site-wide HTTP Basic Auth: the cloud-save API uses `Authorization` for its save key.
+
+### Verify before sharing
+
+1. From another network, check `https://<your-domain>/healthz` for `ok`. Open the game at that same HTTPS origin and create a farm. A browser doesn’t carry its own local profile over from a LAN or dev URL.
+2. Send a friend the **Copy invite** link. After they join, check that you can see each other move and that both see a harvested crop disappear. This tests the WebSocket, not just the page load.
+3. Have the owner walk to another district, then restart the service or recreate the container. Choose **Continue** and check that the owner returns to the saved location with their progress. Copy a new invite after restarting: the old room code is gone.
+
+## Backups and updates
+
+Keep the same public URL across releases so browsers retain their own profiles. Server backups don’t include browser-only progress. Back up before switching versions:
+
+- **systemd:** Use `sqlite3 <db> ".backup <file>"` to a private location, not `cp` against a running WAL database. The unit uses `/var/lib/fablefurrow/fablefurrow.sqlite` (`FABLEFURROW_DB`).
+- **Compose:** Stop the game before archiving the volume. This also captures any SQLite sidecar files. Save the archive outside the checkout, with private permissions. The last command starts the current version again once the backup succeeds.
+
+  ```sh
+  docker compose stop game &&
+    (umask 077; docker compose run --rm -T --no-deps game tar -C /var/lib/fablefurrow -czf - . > "$HOME/fablefurrow-saves-$(date +%Y%m%d-%H%M%S).tar.gz") &&
+    docker compose start --wait game
+  ```
+
+Fetch and check out the desired [release tag](releases.md) (or set its exact registry image tag). For Compose, repeat the build or pull command above. For systemd, run `bun install --frozen-lockfile && sudo systemctl restart fablefurrow` from the checkout. Verify `/healthz` and **Continue**. A code rollback doesn’t roll back data: if the older release can’t read the current save format, keep the newer database and use a matching backup.
+
+To restore a Compose archive, make the intended image available locally and stop the active game. Extract the archive into a **fresh project** instead of overwriting the existing volume. Replace the backup path and use an unused project name:
+
+```sh
+docker compose stop game &&
+  docker compose -p fablefurrow-restore run --rm -T --no-deps game \
+    tar -C /var/lib/fablefurrow -xzf - < /path/to/private/backup.tar.gz &&
+  docker compose -p fablefurrow-restore up -d --no-build --wait
+```
+
+Verify **Continue** at the same game URL. If you keep the restored server, use that project name for subsequent upgrades. For a native restore, stop the service before switching `FABLEFURROW_DB` to a service-owned copy of the backup, then start and verify.
