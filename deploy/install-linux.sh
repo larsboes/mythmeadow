@@ -15,7 +15,9 @@ case "${1:-}" in
     *) fail 'Unknown option. Run sh deploy/install-linux.sh --help.' ;;
 esac
 
-[ "$(uname -s)" = Linux ] && [ -d /run/systemd/system ] || fail 'This installer needs a running Linux systemd host. Use Docker or run Bun directly instead.'
+if [ "$(uname -s)" != Linux ] || [ ! -d /run/systemd/system ]; then
+    fail 'This installer needs a running Linux systemd host. Use Docker or run Bun directly instead.'
+fi
 [ "$(id -u)" != 0 ] || fail 'Run as the checkout owner without sudo; the script elevates only the system setup commands.'
 cd "$(dirname "$0")/.."
 [ "$(pwd -P)" = /opt/fablefurrow ] || fail 'Clone the repository into /opt/fablefurrow first (see docs/development.md).'
