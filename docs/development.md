@@ -66,6 +66,20 @@ Start a disposable Chromium with remote debugging enabled. Set `CHROME_DEBUG_URL
 
 For a manual Chrome recording, add `?perf=1` and look for the `fablefurrow:` timing marks. Add `prediction=0` to compare confirmed movement with the default local prediction. First draw is not physical presentation; narrow viewports and CPU slowdown approximate device constraints, not real-device behavior. Keep raw captures outside Git and record the result and limits with the change being measured.
 
+### Storybook frame profile
+
+Measured on 2026-11-28 in headless Chromium at 1280×800, using temporary `performance.measure` instrumentation behind `?perf=1`. The `bun scripts/profile-storybook.ts` diagnostic in the instrumented baseline drove the map's Home Farm → Lantern Reach route, sampling painted frames after initial warmup until confirmed arrival (512 and 511 frames, both runs sampled Home Farm and Willowbank). Draw calls come from a separate 512-frame run that counted image, fill, stroke, text and clear operations on the scene canvas.
+
+| Storybook work | Run 1 p50 / p95 (ms) | Run 2 p50 / p95 (ms) | Draw calls p50 / p95 | `drawImage` p50 / p95 |
+| --- | ---: | ---: | ---: | ---: |
+| District compositing (`paintVisibleTerrain`) | 0.0 / 5.7 | 0.1 / 5.8 | 5 / 6 | 5 / 6 |
+| Sprite/layer painting (merged drawables) | 0.2 / 5.8 | 0.2 / 5.7 | 312 / 378 | 244 / 275 |
+| Lighting mark emission and painting | 0.0 / 5.7 | 0.0 / 5.6 | 7 / 10 | 0 / 0 |
+| Rest (including layer selection/merge, backdrop and atmosphere) | 0.1 / 0.3 | 0.1 / 0.3 | 13 / 51 | 1 / 1 |
+| Whole frame | 4.7 / 6.2 | 4.7 / 6.2 | 337 / 444 | 250 / 281 |
+
+**Decision for [#6](https://github.com/larsboes/fablefurrow/issues/6):** Don't target a paint loop based on its p95 alone. The three paint phases each exceeded 2 ms, but on different frames: in the first run, compositing did so on 238 frames, lighting on 87 and sprites on 65, with no overlap. The p95s do not add up to a frame. The timing is time spent in Canvas calls and surrounding JS, not display time; whether deferred raster work accounts for the moving tail is unverified. The measurement changed no rendering code.
+
 ### Diagnose walking lag
 
 With `?perf=1`, compare `fablefurrow:route-plan` (time to find a path), `fablefurrow:send-to-movement` (time to first painted movement), and actual animation-frame intervals. `send-to-movement` includes held steps and click routes; its `predicted` detail distinguishes motion started before a room confirmation. The room still decides the tile, and the route only advances on confirmation. A `movement-preview-correction` mark records why its preview ended: `elsewhere` (the room confirmed another tile), `expired` (no confirmation within `previewWindowMs`), or `reset`. A confirmation further along the preview's own line is recorded as `movement-preview-overtaken` instead, because held input can land two steps between frames. CI ignores `expired` marks, because its shared vCPUs can confirm correct steps after the window.
