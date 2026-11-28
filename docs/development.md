@@ -8,6 +8,14 @@ Add `?solo=1` to host the room in the browser tab instead of on the room server.
 
 To serve the production browser bundle without Vite's dev UI, run `bun run start --port 3011` and open the URL printed by Bun. Both commands use `fablefurrow.sqlite` in the repository when run from there. Stop the dev instance before opening the same homestead on the production server. For an isolated preview, set `FABLEFURROW_DB` to a scratch path.
 
+### Play on your local network
+
+1. On a trusted Wi-Fi or Ethernet network, stop `bun run dev` and run `bun run lan`. This opens the game server on all IPv4 interfaces and prints both a local URL for you and a LAN URL for friends.
+2. Open the local URL and choose **Create farm** or **Continue**. Keep using the same local URL and port to keep your browser save. **Menu → Copy invite** now uses the LAN address, even when you play through `127.0.0.1`.
+3. Friends can open the invite link and choose **Join farm**, or open the printed LAN URL and use **Join by code**. Plain HTTP works for guests; host via the local URL for persistent saves. Don’t send save keys over LAN HTTP.
+
+If the wrong network adapter is selected, run `bun run lan --lan-address <your LAN IPv4 address>`. If friends can’t load the LAN URL, check the host firewall and make sure the network allows devices to talk to each other (guest Wi-Fi often doesn’t). No router port forwarding is needed.
+
 ## Deploy to a server
 
 One Bun process serves the browser bundle, the room WebSockets on `/game`, and the cloud-save API. It builds the bundle in memory at startup, so the server needs the repository and its dependencies. Caddy in front terminates HTTPS, which persistent homesteads need. The files are in `deploy/`. They are not yet tested on a real host.
@@ -25,7 +33,7 @@ To update, pull, run `bun install --frozen-lockfile`, and restart the service. R
 
 `bun run check` runs TypeScript and the fast Bun suite, including server rules and save compatibility. `bun run test:e2e` uses Playwright's headless Chromium to check **Continue** across a Bun restart, co-op harvests, touch controls, ability gates, and held sprints across district borders, stairs, and bridges.
 
-Install the matching headless shell with `bun x --bun --no-install playwright install --only-shell chromium`. On Linux, add `--with-deps` if the host lacks browser libraries. The tests use fresh profiles, ephemeral ports, and a temporary SQLite directory per test; authored dialogue stays local. Failed Playwright runs keep local traces under `test-results/`. The [GitHub workflow](../.github/workflows/check.yml) runs Bun and browser checks in separate jobs.
+Install the matching headless shell with `bun x --bun --no-install playwright install --only-shell chromium`. On Linux, add `--with-deps` if the host lacks browser libraries. The tests use fresh profiles, ephemeral ports, and a temporary SQLite directory per test; authored dialogue stays local. Failed Playwright runs keep local traces under `test-results/`. The [GitHub workflow](../.github/workflows/check.yml) runs Bun and browser checks in separate jobs. The LAN invite test starts real LAN mode and needs a reachable local IPv4 interface.
 
 To reproduce renderer CPU pressure locally, run `CI=1 E2E_CPU_THROTTLE=2.5 bun run test:e2e`. `E2E_CPU_THROTTLE` is a Chromium renderer slowdown multiplier; unset it to run at normal speed. It does not throttle the Bun room server or reproduce the runner's shared CPU and graphics environment. Higher rates can also disrupt sprint and reversal timing, independently of room entry.
 

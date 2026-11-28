@@ -10,6 +10,7 @@
     "scripts": {
         "dev": "bun src/server/watch.ts",
         "start": "bun src/server/server.ts",
+        "lan": "bun src/server/server.ts --lan",
         "test": "bun test",
         "test:e2e": "bun x --bun --no-install playwright test",
         "typecheck": "tsc --project tsconfig.json",
