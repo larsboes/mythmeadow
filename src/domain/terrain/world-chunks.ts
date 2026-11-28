@@ -67,16 +67,3 @@ export function districtsInChunk(
     }
     return result;
 }
-
-/** Return chunk coordinates around a world tile, sorted nearest-first for priority streaming. */
-export function activeChunkRing(centerWx: number, centerWz: number, radiusChunks: number): WorldChunkCoord[] {
-    const center = worldChunkOf(centerWx, centerWz);
-    const list: { cx: number; cz: number; dist: number }[] = [];
-    for (let dz = -radiusChunks; dz <= radiusChunks; dz++) {
-        for (let dx = -radiusChunks; dx <= radiusChunks; dx++) {
-            list.push({ cx: center.cx + dx, cz: center.cz + dz, dist: dx * dx + dz * dz });
-        }
-    }
-    list.sort((a, b) => a.dist - b.dist);
-    return list.map(({ cx, cz }) => ({ cx, cz }));
-}

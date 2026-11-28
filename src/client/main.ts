@@ -78,7 +78,7 @@ const hud = mountHudView({
     onLootPopup: (text, tone) => pushLootPopup(text, tone),
 });
 
-const { setScene, setMovePreview, pushPopup, toggleGpuTerrain, toggleGpuSprites } = mountFarmScene(
+const { setScene, setMovePreview, pushPopup, reducedReady, toggleGpuTerrain, toggleGpuSprites } = mountFarmScene(
     canvas,
     () => hud.harvestEl.click(),
     (tile) => { walkTarget = tile; },
@@ -181,6 +181,9 @@ async function startRoom(mode: FarmEntry, withSavedLook = false) {
                 localRoom = await openLocalRoom(roomCredential(mode));
             }
         }
+        // Warm the valley in the intro/picker and while reserving the room. A saved or invited
+        // player may start in any district, so don't enter the live scene with a hole in its base tier.
+        await reducedReady;
         await connectFarmSession({
             code: localRoom?.code ?? code!,
             localRoom,

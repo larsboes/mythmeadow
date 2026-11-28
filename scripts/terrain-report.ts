@@ -14,7 +14,7 @@ import { species } from "../src/domain/progression";
 import { Ground, groundLegend } from "../src/domain/terrain/ground";
 import { canClimb } from "../src/domain/terrain/grid";
 import { connectedDistricts, neighborTile } from "../src/domain/valley-map";
-import { districtRasters } from "../src/client/render/scene/terrain-residency";
+import { districtRasters, reducedTerrainBudget } from "../src/client/render/scene/terrain-residency";
 
 const glyph = Object.fromEntries(Object.entries(groundLegend).map(([char, kind]) => [kind, char]));
 const sides = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
@@ -77,8 +77,8 @@ if (!target) {
     }
     const mib = (bytes: number) => `${(bytes / 2 ** 20).toFixed(1)} MiB`;
     const sizes = districtRasters.map(({ bytes }) => bytes);
-    console.log(`${regions.length} districts · terrain canvases ${mib(Math.min(...sizes))}–${mib(Math.max(...sizes))} each, ` +
-        `${mib(sizes.reduce((sum, bytes) => sum + bytes, 0))} for all (nominal RGBA)`);
+    console.log(`${regions.length} districts · full terrain canvases ${mib(Math.min(...sizes))}–${mib(Math.max(...sizes))} each, ` +
+        `${mib(sizes.reduce((sum, bytes) => sum + bytes, 0))} if all full · ${mib(reducedTerrainBudget)} resident reduced (nominal RGBA)`);
 } else {
     const zone = /^\d+$/.test(target) ? Number(target) : regions.findIndex(({ name }) => name.toLowerCase().includes(target.toLowerCase()));
     const region = regions[zone];

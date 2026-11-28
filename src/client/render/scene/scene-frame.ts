@@ -1,6 +1,7 @@
 import type { FelledTree } from "../../../domain/grove";
 import type { Tile } from "../../../domain/map";
 import type { StoryState } from "../../../domain/story";
+import type { ValleyAccess } from "../../../domain/valley-map";
 import type { ValleyTime, ValleyWeather } from "../../../domain/valley-events";
 import type { PlayerPosition } from "../../../game/farm";
 import type { FarmView, SceneState, TownFlags } from "./projection";
@@ -24,6 +25,7 @@ export type SceneFrame = {
     retro: boolean;
     market: number;
     ferry: number;
+    access: ValleyAccess;
     pickups: number;
     felled: readonly FelledTree[];
 };

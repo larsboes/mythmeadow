@@ -16,6 +16,7 @@
  *   --dish-boost      Cook and serve a tart at the first requested district (or Home Farm if none).
  *   --perf            Print terrain and frame timings from the ?perf=1 marks.
  *   --worker-terrain  Opt in to worker terrain and wait for the arrival bake (except with --perf).
+ *   --reduced-terrain Capture the active district at reduced detail for comparison with a default shot.
  *
  * Districts are reached on foot, or by fast travel once discovered, in the order given.
  */
@@ -29,7 +30,8 @@ import { dewfinIndex } from "../src/domain/offshore";
 import { species } from "../src/domain/species";
 import { personalFixture } from "../src/tests/fixtures/personal";
 import { districts } from "../src/domain/valley-map";
-import { terrainWorkerReadyMark } from "../src/client/scene-performance";
+import { terrainPaintedMark, terrainWorkerReadyMark } from "../src/client/scene-performance";
+import { collectShotPerf, printShotPerf } from "./scene-shot-perf";
 
 const args = process.argv.slice(2);
 const option = (name: string) => {
@@ -54,6 +56,8 @@ const breeding = flag("breeding");
 const dishBoost = flag("dish-boost");
 const workerTerrain = flag("worker-terrain");
 const requireWorkerTerrain = workerTerrain && !perf;
+const reducedTerrain = flag("reduced-terrain");
+if (reducedTerrain && (workerTerrain || perf)) throw new Error("--reduced-terrain is a visual comparison, not a worker or perf run.");
 const stops = args.map((name) => {
     const zone = districts.findIndex((district) => district.name === name);
     if (zone < 0) throw new Error(`Unknown district: ${name}`);
@@ -94,8 +98,17 @@ async function capture(page: Page, name: string, zone: number, serve = false) {
         }
     }
     await page.waitForTimeout(settle);
-    // Don't capture a different point of the banner's fade while waiting for terrain.
-    if (!perf) await page.locator("#region-banner").waitFor({ state: "hidden" });
+    if (!perf) {
+        // Don't capture a different point of the banner's fade while waiting for terrain.
+        await page.locator("#region-banner").waitFor({ state: "hidden" });
+        const trees = await page.waitForFunction(({ mark, district, reduced }) => {
+            const last = performance.getEntriesByName(mark, "mark").at(-1) as PerformanceMark | undefined;
+            const detail = last?.detail as { district: number; reduced: boolean; treeLayers: number } | undefined;
+            return detail?.district === district && detail.reduced === reduced ? { count: detail.treeLayers } : false;
+        }, { mark: terrainPaintedMark, district: zone, reduced: reducedTerrain });
+        const treeCount = await trees.jsonValue();
+        console.log(`Confirmed painted ${reducedTerrain ? "reduced" : "full"} terrain: ${name} (${treeCount && treeCount.count} sorted tree layers)`);
+    }
     if (serve) {
         await serveTart(page);
         const boost = page.locator(".dish-boost-badge").filter({ hasText: /· \d+s$/ });
@@ -112,6 +125,7 @@ try {
     browser = await chromium.launch();
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const page = await context.newPage();
+    if (perf) await collectShotPerf(page);
     if (dewfin || dishBoost || captureRoster || breeding) {
         const mosskip = species.findIndex(({ key }) => key === "mosskip");
         const entries = [
@@ -127,6 +141,7 @@ try {
     page.on("pageerror", (error) => console.error("page error:", error.message));
     const url = new URL(farm.url);
     if (perf) url.searchParams.set("perf", "1");
+    else url.searchParams.set("terrainDetail", reducedTerrain ? "reduced" : "inspect");
     if (workerTerrain) url.searchParams.set("terrainWorker", requireWorkerTerrain ? "wait" : "1");
     await page.goto(url.href);
     await page.getByRole("button", { name: /^Enter the Valley/ }).click();
@@ -161,40 +176,7 @@ try {
         await map.screenshot({ path: file("map") });
         console.log(file("map"));
     }
-    if (perf) {
-        const { marks, raster, workerUsed } = await page.evaluate((workerMark) => {
-            const workerUsed = new Set(performance.getEntriesByName(workerMark, "mark")
-                .map((entry) => (entry as PerformanceMark).detail)).size;
-            const measures = performance.getEntriesByType("measure") as PerformanceMeasure[];
-            type Residency = { districts: number; rgbaBytes: number; bitmapBytes?: number; pendingBytes?: number };
-            const cache = measures.filter(({ name }) => name === "fablefurrow:terrain-residency")
-                .map(({ detail }) => detail as Residency);
-            const marks = measures
-                .filter(({ name }) => /terrain-(demand|slice|worker)|scene-frame|district-paint|hud-update|save-progress/.test(name))
-                .map(({ name, duration, detail }) => ({ name, ms: duration, detail: JSON.stringify(detail ?? "") }));
-            return { marks, workerUsed, raster: cache.length ? {
-                completed: Math.max(...cache.map(({ rgbaBytes }) => rgbaBytes)),
-                bitmap: Math.max(...cache.map(({ bitmapBytes }) => bitmapBytes ?? 0)),
-                pending: Math.max(...cache.map(({ pendingBytes }) => pendingBytes ?? 0)),
-                total: Math.max(...cache.map(({ rgbaBytes, bitmapBytes = 0, pendingBytes = 0 }) =>
-                    rgbaBytes + bitmapBytes + pendingBytes)),
-            } : undefined };
-        }, terrainWorkerReadyMark);
-        console.log(`Worker-backed districts: ${workerUsed}`);
-        if (raster) {
-            const mib = (bytes: number) => (bytes / 1024 ** 2).toFixed(1);
-            console.log(`Terrain peak nominal RGBA: ${mib(raster.completed)} MiB completed · ${mib(raster.bitmap)} MiB transferred · ${mib(raster.pending)} MiB pending · ${mib(raster.total)} MiB combined`);
-        }
-        const groups = new Map<string, number[]>();
-        for (const { name, ms, detail } of marks) {
-            const key = `${name} ${detail}`;
-            groups.set(key, [...groups.get(key) ?? [], ms]);
-        }
-        for (const [key, values] of [...groups].sort()) {
-            const p95 = values.sort((a, b) => a - b)[Math.ceil(values.length * .95) - 1]!;
-            console.log(`${key}  n=${values.length}  p95=${p95.toFixed(2)}ms  max=${Math.max(...values).toFixed(0)}ms  sum=${values.reduce((a, b) => a + b, 0).toFixed(0)}ms`);
-        }
-    }
+    if (perf) await printShotPerf(page);
 } finally {
     try { await browser?.close(); }
     finally { await farm.close(); }

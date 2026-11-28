@@ -222,6 +222,7 @@ export async function connectFarmSession(options: {
                     discovered: snapshot.discovered, garden: snapshot.garden, decor: snapshot.decor,
                     forage: snapshot.collectedForage, town: snapshot.town, time: atmo.time, weather: atmo.weather,
                     retro, market: snapshot.market, ferry: snapshot.ferry,
+                    access: valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.roster),
                     pickups: snapshot.pickups, felled: snapshot.felled,
                 });
                 lastSceneSnapshot = snapshot;

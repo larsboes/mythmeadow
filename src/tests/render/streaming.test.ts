@@ -9,9 +9,12 @@ test("terrain warming follows nearby unlocked crossings", () => {
     const access = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false, ember: false, light: false, wake: false };
     const reedBank = { zone: Zone.Farm, x: CROSSING[0], z: CROSSING[1] };
     expect(nearbyCrossingDistricts(reedBank, access, 3)).toEqual([]);
-    expect(nearbyCrossingDistricts(reedBank, { ...access, reed: true }, 3)).toEqual([Zone.Willowbank]);
-    expect(nearbyCrossingDistricts({ zone: Zone.Farm, x: FARM_GATE[0], z: FARM_GATE[1] - 2 }, access, 3))
-        .toEqual([Zone.Willowbank]);
+    expect(nearbyCrossingDistricts(reedBank, { ...access, reed: true }, 3)).toEqual([
+        { district: Zone.Willowbank, tile: CROSSING, step: [1, 0] },
+    ]);
+    const seam = nearbyCrossingDistricts({ zone: Zone.Farm, x: FARM_GATE[0], z: FARM_GATE[1] - 2 }, access, 3);
+    expect([...new Set(seam.map(({ district }) => district))]).toEqual([Zone.Willowbank]);
+    expect(seam).toContainEqual({ district: Zone.Willowbank, tile: FARM_GATE, step: [0, 1] });
 });
 
 test("visible layer merge preserves equal-depth district and avatar order and filters felled trees", () => {
