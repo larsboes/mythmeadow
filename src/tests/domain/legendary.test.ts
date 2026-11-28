@@ -82,7 +82,7 @@ test("old profiles and tagged legendary progress round-trip without changing the
     ] };
     const legendary = { defeated: first!.bit | second!.bit, caught: first!.bit };
     const current = personalFixture({ roster, egg, legendary });
-    expect(current).toHaveLength(personalFields.length);
+    expect(current).toHaveLength(personalFields.indexOf("extraSeedsTag"));
     expect(isPersonalProgress(current)).toBe(true);
     expect(decodePersonal(current)).toMatchObject({ roster, egg, legendary });
 

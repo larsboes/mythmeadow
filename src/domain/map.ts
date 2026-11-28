@@ -119,12 +119,17 @@ export const GARDEN_PLOTS: readonly Tile[] = [
     [4, 5], [5, 5], [4, 6], [5, 6], [6, 6],
 ];
 
+const starbloom = { name: "Starbloom", color: "#ad8be0", tip: "#fff1bb", crowns: 45 } as const;
+
+/** Seed IDs are stored in garden plots; append new entries without moving the old ones. */
 export const SEEDS = [
     { name: "Sunwheat", color: "#e5b84b", tip: "#fff0a8", crowns: 15 },
     { name: "Moonberry", color: "#686ea8", tip: "#b9c3f5", crowns: 25 },
     { name: "Tea Leaf", color: "#4e8a5c", tip: "#a9db9a", crowns: 30 },
     { name: "Lantern Pumpkin", color: "#d6723a", tip: "#ffd384", crowns: 45 },
+    starbloom,
 ] as const;
+export const STARBLOOM_SEED = SEEDS.indexOf(starbloom);
 
 export const FORAGE_SPOTS = [
     { zone: Zone.Farm, tile: [1, 4] as Tile, name: "Wild Chanterelle", crowns: 12 },

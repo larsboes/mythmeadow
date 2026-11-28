@@ -2,7 +2,7 @@ import { FISH_CATCHES, SEEDS } from "../../domain/map";
 import { countBits } from "../../domain/bits";
 import { PICKUPS } from "../../domain/pickups";
 import { Result } from "../../domain/progression";
-import { CATCH_CHARMS, getPacked } from "../../domain/valley-items";
+import { CATCH_CHARMS, getPacked, seedCount } from "../../domain/valley-items";
 import { Market } from "../../domain/valley-events";
 import type { FarmSnapshot } from "../../game/schema";
 import { playChime } from "../audio";
@@ -16,24 +16,23 @@ type RewardSinks = {
 };
 
 type Counters = Pick<FarmSnapshot,
-    "crops" | "foraged" | "fished" | "discovered" | "openedPickups" | "wood" | "charmBag" | "seedBag" | "market" | "dishCrowns"> & {
+    "crops" | "foraged" | "fished" | "discovered" | "openedPickups" | "wood" | "charmBag" | "seedBag" | "seedBagExtra" | "market" | "dishCrowns"> & {
     trainingResult: number;
 };
 
 const countersOf = (s: FarmSnapshot): Counters => ({
     crops: s.crops, foraged: s.foraged, fished: s.fished, discovered: s.discovered, openedPickups: s.openedPickups,
-    wood: s.wood, charmBag: s.charmBag, seedBag: s.seedBag, market: s.market, dishCrowns: s.dishCrowns,
+    wood: s.wood, charmBag: s.charmBag, seedBag: s.seedBag, seedBagExtra: s.seedBagExtra, market: s.market, dishCrowns: s.dishCrowns,
     trainingResult: s.training.result,
 });
 
-/** Pop up one line per packed bag slot that grew. */
-function bagGains(before: number, after: number, names: readonly { name: string }[], first: number,
+/** Pop up one line per finite bag slot that grew. */
+function bagGains(names: readonly { name: string }[], change: (slot: number) => number,
     tone: LootTone, popup: RewardSinks["popup"]) {
-    if (before === after) return;
-    for (let idx = first; idx < names.length; idx++) {
-        const diff = getPacked(after, idx) - getPacked(before, idx);
-        if (diff > 0) popup?.(`+${diff} ${names[idx]!.name}`, tone);
-    }
+    names.forEach(({ name }, slot) => {
+        const diff = change(slot);
+        if (diff > 0) popup?.(`+${diff} ${name}`, tone);
+    });
 }
 
 /**
@@ -65,8 +64,12 @@ export function createRewardFeed({ awardCrowns, status, popup }: RewardSinks) {
             popup?.(`+${crowns}c Bistro dish`, "gold");
         }
         if (now.wood > before.wood) popup?.(`+${now.wood - before.wood} Wood`, "wood");
-        bagGains(before.seedBag, now.seedBag, SEEDS, 1, "seed", popup);
-        bagGains(before.charmBag, now.charmBag, CATCH_CHARMS, 0, "charm", popup);
+        if (before.seedBag !== now.seedBag || before.seedBagExtra !== now.seedBagExtra) {
+            bagGains(SEEDS, (slot) => seedCount(now, slot) - seedCount(before, slot), "seed", popup);
+        }
+        if (before.charmBag !== now.charmBag) {
+            bagGains(CATCH_CHARMS, (slot) => getPacked(now.charmBag, slot) - getPacked(before.charmBag, slot), "charm", popup);
+        }
         if (now.fished > before.fished) {
             const fish = FISH_CATCHES[now.fished % FISH_CATCHES.length]!;
             awardCrowns(fish.crowns, `caught ${fish.name}`);

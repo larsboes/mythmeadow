@@ -5,8 +5,9 @@ import { forageNear, gardenPlotNear, isNearCrop, isNearWater, natureNear, treeNe
 import { pickupNear } from "../domain/pickups";
 import { TICKS_PER_SECOND, valleyAtmosphere } from "../domain/valley-events";
 import { readEggProgress } from "./breeding";
+import { readGarden } from "./garden-state";
 import {
-    Avatar, Bonds, DecorState, DishBoost, ForageState, GardenPlots,
+    Avatar, Bonds, DecorState, DishBoost, ForageState,
     Grove, Inventory, IonaAside, PlayerStats, Plot, Story, TownState, Trail, Waypoint,
     type FarmSnapshot,
 } from "./schema";
@@ -23,7 +24,6 @@ export function buildFarmSnapshot(world: World, tick: number): FarmSnapshot | un
     const story = world.get(plot, Story)!;
     const aside = world.get(plot, IonaAside);
     const inv = world.get(seat, Inventory)!;
-    const gp = world.get(plot, GardenPlots)!;
     const dc = world.get(plot, DecorState)!;
     const town = world.get(plot, TownState)!;
     const stats = world.get(seat, PlayerStats)!;
@@ -52,6 +52,7 @@ export function buildFarmSnapshot(world: World, tick: number): FarmSnapshot | un
         dishBoost: activeBoost(world.get(seat, DishBoost)!, tick),
         wood: inv.wood,
         seedBag: inv.seedBag,
+        seedBagExtra: inv.seedBagExtra,
         charmBag: inv.charmBag,
         pickups: grove.pickups,
         openedPickups: inv.openedPickups,
@@ -63,7 +64,7 @@ export function buildFarmSnapshot(world: World, tick: number): FarmSnapshot | un
         zone: own.zone,
         discovered: trail.discovered,
         collectedForage,
-        garden: [gp.p0, gp.p1, gp.p2, gp.p3, gp.p4],
+        garden: readGarden(world, plot),
         decor: [dc.d0, dc.d1, dc.d2, dc.d3],
         town: { bistro: town.bistro, atelier: town.atelier, greenhouse: town.greenhouse, pavilion: town.pavilion, cottage: town.cottage },
         stats: { rankXp: stats.rankXp, steward: stats.steward, tactician: stats.tactician, explorer: stats.explorer, patron: stats.patron },

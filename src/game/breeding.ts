@@ -3,7 +3,8 @@ import { canBreedCreature, hatch, incubate, nearBreedingSpot, type EggProgress }
 import { addCreature, ROSTER_CAP } from "../domain/creature-roster";
 import { nextCreatureRoll } from "./creature-random";
 import { readRoster, writeRoster } from "./creature-state";
-import { Avatar, Incubation } from "./schema";
+import { currentShinyBonus } from "./garden-state";
+import { Avatar, GardenPlots, Incubation, Plot } from "./schema";
 
 /** Lay a single egg from two distinct eligible slots at the farm cottage path. */
 export function applyBreed(world: World, seat: number, tick: number, first: number, second: number) {
@@ -35,8 +36,10 @@ export function hatchEggs(world: World) {
         if (tick < hatchTick) continue;
         const roster = readRoster(world, seat);
         if (roster.entries.length >= ROSTER_CAP) continue;
+        const [plot] = world.query([Plot, GardenPlots]);
+        if (plot === undefined) return;
         const egg = incubate([first, second], hatchTick, 0);
-        const newborn = hatch(egg, tick, nextCreatureRoll(world))!;
+        const newborn = hatch(egg, tick, nextCreatureRoll(world), currentShinyBonus(world, seat, plot))!;
         writeRoster(world, seat, addCreature(roster, newborn.species, newborn.shiny)!);
         world.remove(seat, Incubation);
     }

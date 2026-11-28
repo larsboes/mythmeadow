@@ -21,6 +21,7 @@ import { createRewardFeed, type LootTone } from "./hud-rewards";
 import { mountInviteButton } from "./invite-button";
 import { renderValleyMap } from "./map-view";
 import { mountRegionBanner } from "./region-banner";
+import { mountShinyOdds } from "./shiny-odds-view";
 import { mountStoryView } from "./story-view";
 import { mountTraining } from "./training-view";
 import { mountValleyProgress } from "./valley-progress-view";
@@ -90,7 +91,8 @@ export function mountHudView(options: {
     const companions = root.querySelector<HTMLElement>("#companions")!;
     const companionPanel = root.querySelector<HTMLDetailsElement>("#companion-panel")!;
     const companionTitle = companionPanel.querySelector("summary")!;
-    const renderTraining = mountTraining(companions);
+    const renderTraining = mountTraining(companions.querySelector<HTMLElement>("#companion-training")!);
+    const updateShinyOdds = mountShinyOdds(companions);
     const updateFieldActions = mountFieldActions({ seedSelect, gardenAction, forageAction, craftCharm });
     const newRewardFeed = () => createRewardFeed({
         awardCrowns: options.wardrobeView.awardCrowns, status: (text) => setText(options.statusEl, text),
@@ -268,10 +270,10 @@ export function mountHudView(options: {
                     egg: snapshot.egg,
                     breed: (first, second) => client.breed(first, second),
                 });
-            companionPanel.hidden = companions.hidden;
+            updateShinyOdds(snapshot);
+            companionPanel.hidden = false;
             setText(companionTitle, snapshot.training.result === Result.Active ? "Practice" : arena?.name ?? (wild >= 0 ? "Wild creature" : "Companions"));
-            if (companionPanel.hidden) companionPanel.open = false;
-            else if (snapshot.training.result !== Result.Idle && snapshot.training.result !== lastTrainingResult) companionPanel.open = true;
+            if (snapshot.training.result !== Result.Idle && snapshot.training.result !== lastTrainingResult) companionPanel.open = true;
             lastTrainingResult = snapshot.training.result;
 
             return marker;

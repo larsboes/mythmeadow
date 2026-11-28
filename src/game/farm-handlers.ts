@@ -1,34 +1,32 @@
+import { GardenStage, gardenGrowth, gardenSeed, gardenValue } from "../domain/garden";
 import { gardenPlotNear, isNearCrop } from "../domain/map";
 import { Channel, Form, Stage, StoryAction, storyChoices } from "../domain/story";
-import { addPacked, getPacked } from "../domain/valley-items";
+import { seedCount } from "../domain/valley-items";
 import { worldEventBonus } from "../domain/valley-events";
+import { changeSeeds, PLOT_KEYS } from "./garden-state";
 import { Action, Avatar, DecorState, GardenPlots, Inventory, PlayerStats, Plot, Story, TownState } from "./schema";
 import { grantPath, type ValleyContext, type ValleyHandler } from "./valley-context";
 
-const PLOT_KEYS = ["p0", "p1", "p2", "p3", "p4"] as const;
 const DECOR_KEYS = ["d0", "d1", "d2", "d3"] as const;
 
-/**
- * A garden plot value is `(seed + 1) * 10 + growth`: growth 1 is planted, 3 is watered and ripe.
- * `toolUse` is `tick * 4 + tool` (1 plant, 2 water, 3 harvest or chop) so clients can animate it.
- */
-const ripe = (value: number) => value > 0 && value % 10 === 3;
+// `toolUse` is `tick * 4 + tool` (1 plant, 2 water, 3 harvest or chop) for client animation.
+const ripe = (value: number) => gardenGrowth(value) === GardenStage.Ripe;
 
 /** Home Farm actions. They run only while the player stands on the farm. */
 export const farmHandlers: Partial<Record<number, ValleyHandler>> = {
     [Action.Plant]: ({ world, seat, plot, tick, dx, dz, x, z, inventory }) => {
         const key = PLOT_KEYS[dx];
-        const hasSeed = dz === 0 || getPacked(inventory.seedBag, dz) > 0;
-        if (!key || gardenPlotNear(x, z) !== dx || world.get(plot, GardenPlots)![key] !== 0 || !hasSeed) return;
-        if (dz > 0) world.storage(Inventory).seedBag.set(seat, addPacked(inventory.seedBag, dz, -1));
-        world.storage(GardenPlots)[key].set(plot, (dz + 1) * 10 + 1);
+        const stock = seedCount(inventory, dz);
+        if (!key || gardenPlotNear(x, z) !== dx || world.get(plot, GardenPlots)![key] !== 0 || stock <= 0) return;
+        if (Number.isFinite(stock)) changeSeeds(world, seat, dz, -1);
+        world.storage(GardenPlots)[key].set(plot, gardenValue(dz, GardenStage.Planted));
         world.storage(Avatar).toolUse.set(seat, tick * 4 + 1);
     },
     [Action.Water]: ({ world, seat, plot, tick, dx, x, z }) => {
         const key = PLOT_KEYS[dx];
         const value = key ? world.get(plot, GardenPlots)![key] : 0;
-        if (!key || gardenPlotNear(x, z) !== dx || value <= 0 || value % 10 >= 3) return;
-        world.storage(GardenPlots)[key].set(plot, Math.floor(value / 10) * 10 + 3);
+        if (!key || gardenPlotNear(x, z) !== dx || value <= 0 || gardenGrowth(value) >= GardenStage.Ripe) return;
+        world.storage(GardenPlots)[key].set(plot, gardenValue(gardenSeed(value), GardenStage.Ripe));
         world.storage(Avatar).toolUse.set(seat, tick * 4 + 2);
     },
     [Action.HarvestPlot]: ({ world, seat, plot, tick, dx, x, z, inventory }) => {
