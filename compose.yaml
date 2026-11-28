@@ -1,0 +1,25 @@
+services:
+  game:
+    image: ${FABLEFURROW_IMAGE:-fablefurrow:local}
+    build: .
+    ports:
+      - "127.0.0.1:${FABLEFURROW_HOST_PORT:-3010}:3010"
+    volumes:
+      - saves:/var/lib/fablefurrow
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "bun", "-e", "const r = await fetch('http://127.0.0.1:3010/healthz', { signal: AbortSignal.timeout(1500) }); if (!r.ok || await r.text() !== 'ok') process.exit(1)"]
+      start_period: 30s
+      interval: 3s
+      timeout: 2s
+      retries: 10
+
+volumes:
+  saves:
