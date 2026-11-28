@@ -24,7 +24,7 @@ Willowbank's [shared court layout](../src/domain/willowbank.ts) drives building 
 
 - **Never block a live frame.** [`terrain-bake.worker.ts`](../src/client/render/scene/terrain-bake.worker.ts) paints a district's ground on an `OffscreenCanvas` and returns it as an `ImageBitmap`. The main thread finishes each bake in time-boxed slices. A district that overlaps the camera gets about 3 ms per animation frame. The other districts get up to 12 ms per idle callback. Without worker support, the main thread does the full bake in the same slices.
 - **Warm in order.** Districts that overlap the camera come first (`warmUrgent`). The other districts warm in idle time (`warmNext`).
-- The cache holds every district (`cacheLimit = districts.length`, about 80 MB of RGBA for 12 districts), so a walk never re-bakes one. The LRU eviction stays as a guard for a larger valley.
+- The cache evicts by bytes, least recently used first (`terrain-residency.ts`). Its budget fits every district (about 80 MB of RGBA for 12), so a walk never re-bakes one. Visible and upcoming districts are never evicted. The worker holds at most one finished bitmap at a time.
 
 ## World chunks
 
