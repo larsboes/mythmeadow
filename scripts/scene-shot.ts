@@ -13,7 +13,7 @@
  *   --dewfin          Seed a water companion to capture Shellbank.
  *   --perf            Print terrain and frame timings from the ?perf=1 marks.
  *   --no-worker-terrain  Bake on the main thread. Otherwise shots require worker terrain;
- *                        --perf enables the worker without delaying play to wait for it.
+ *                        --perf uses the live scheduler without waiting for the worker.
  *
  * Districts are reached on foot, or by fast travel once discovered, in the order given.
  */
@@ -94,7 +94,8 @@ try {
     page.on("pageerror", (error) => console.error("page error:", error.message));
     const url = new URL(farm.url);
     if (perf) url.searchParams.set("perf", "1");
-    url.searchParams.set("terrainWorker", noWorkerTerrain ? "0" : requireWorkerTerrain ? "wait" : "1");
+    if (noWorkerTerrain) url.searchParams.set("terrainWorker", "0");
+    else if (requireWorkerTerrain) url.searchParams.set("terrainWorker", "wait");
     await page.goto(url.href);
     await page.getByRole("button", { name: /^Enter the Valley/ }).click();
     await page.getByRole("button", { name: "Create farm", exact: true }).click();

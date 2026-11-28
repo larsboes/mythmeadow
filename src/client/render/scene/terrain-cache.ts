@@ -69,9 +69,7 @@ export function createTerrainCache(state: SceneState) {
     const workerMode = new URLSearchParams(globalThis.location?.search).get("terrainWorker");
     // Screenshot comparisons require proof of worker use rather than silently falling back.
     const waitForWorker = workerMode === "wait";
-    // Chromium's OffscreenCanvas uses hard clip edges, unlike the regular canvas fallback.
-    let workerUnavailable = typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined" ||
-        (!waitForWorker && workerMode !== "1");
+    let workerUnavailable = typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined" || workerMode === "0";
     let workerBusy = false;
     const workerFailed = new Set<number>();
 
