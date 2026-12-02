@@ -91,7 +91,8 @@ test.describe("opening film", () => {
         await page.keyboard.press("Tab");
         expect(await page.locator("#picker").evaluate((picker) => picker.contains(document.activeElement))).toBe(true);
         await page.getByRole("button", { name: "Create farm", exact: true }).click();
-        await expect(location(page)).toHaveText("Home Farm");
+        // The welcome shell already says Home Farm; wait for the room's confirmed spawn.
+        await expect(location(page)).toHaveAttribute("data-tile", `${Zone.Farm}:3:4`);
         await page.keyboard.press("ArrowDown");
         await waitForTile(page, { zone: Zone.Farm, x: 3, z: 5 }, 2500);
         const moveMs = await page.evaluate(() => Math.round(performance.now()));
@@ -109,7 +110,9 @@ test.describe("opening film", () => {
             await expect(dawn).toHaveAttribute("aria-pressed", "true");
             await expect(enter).toBeInViewport({ ratio: 1 });
             await expect(skip).toBeInViewport({ ratio: 1 });
+            await expect(page.locator("#intro-guide")).toHaveCSS("opacity", "1");
             await page.screenshot({ path: info.outputPath("fresh-intro.png") });
+            await expect(skip).toBeVisible();
             await skip.click();
             await expect(skip).toBeHidden();
             await expect(replay).toBeVisible();
