@@ -148,9 +148,7 @@ export function renderValleyMap(
         const visitors = snapshot.players.filter((p) => p.zone === zone);
         const hasPing = snapshot.waypoints.some((w) => w.zone === zone);
         const discovered = canTravel(zone, snapshot.discovered);
-        const node = el("button", {
-            className: `map-region-node ${biomeClasses[zone] ?? "biome-farm"}`,
-        },
+        const node = btn([
             el("span", { className: "map-node-name", text: district.name }),
             el("span", {
                 className: "map-node-meta",
@@ -161,20 +159,20 @@ export function renderValleyMap(
                     hasPing ? "!" : "",
                 ].filter(Boolean).join(" "),
             }),
-        ) as HTMLButtonElement;
-        node.type = "button";
+        ], () => {
+            selectedZone = zone;
+            nodes.forEach((b, i) => setPressed(b, i === zone));
+            paintDetail(zone);
+        }, {
+            className: `map-region-node ${biomeClasses[zone] ?? "biome-farm"}`,
+            pressed: zone === selectedZone,
+        });
         node.style.setProperty("--mx", `${((district.origin[0] - minX) / spanX) * 100}%`);
         node.style.setProperty("--my", `${((district.origin[1] - minZ) / spanZ) * 100}%`);
         node.style.setProperty("--mw", `${(district.size / spanX) * 100}%`);
         node.style.setProperty("--mh", `${(district.size / spanZ) * 100}%`);
         if (zone === snapshot.zone) node.dataset.current = "true";
         if (discovered) node.dataset.discovered = "true";
-        setPressed(node, zone === selectedZone);
-        node.onclick = () => {
-            selectedZone = zone;
-            nodes.forEach((b, i) => setPressed(b, i === zone));
-            paintDetail(zone);
-        };
         return node;
     });
 

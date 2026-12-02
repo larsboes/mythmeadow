@@ -74,6 +74,12 @@ See [Room architecture](room-architecture.md) for intents, replication, solo hos
 
 The chapter uses authored dialogue by default. Set `FABLEFURROW_GEMINI_API_KEY` and `FABLEFURROW_GEMINI_MODEL` in the server environment and restart Bun to enable short shared Iona asides at dawn, evolution, and the chapter ending. Choose a [Gemini model](https://ai.google.dev/gemini-api/docs/models) with structured-output support. The room sends the current scene and journal facts; game rules still determine outcomes. The authored line shows immediately and remains if the optional request fails or arrives late.
 
+## Shared client helpers
+
+Use [`btn`](../src/client/ui/dom.ts) for native buttons that contain text or child elements. The character picker, boutique, and valley map use it for the initial pressed state. Each view manages its own selection and focus.
+
+The avatar preview, GPU terrain, and sprite atlas share [WebGL program creation](../src/client/render/gpu-program.ts). Each renderer owns its shader sources and its Canvas fallback.
+
 ## Rendering and assets
 
 The game targets iPhone 16 and Android phones at most two years old (owner, 2026-11-28). Measure performance and memory on those devices.

@@ -1,3 +1,4 @@
+import { createProgram } from "../gpu-program";
 import type { Mesh } from "../mesh";
 import { usesLongHairProjection } from "./avatar-projection";
 import type { View } from "./avatar-raster";
@@ -8,16 +9,7 @@ import { avatarVertexStride, packAvatarVertices } from "./avatar-vertex-buffer";
 export function mountAvatarGl(canvas: HTMLCanvasElement) {
     const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, preserveDrawingBuffer: true });
     if (!gl) return undefined;
-    function shader(type: number, source: string) {
-        const unit = gl!.createShader(type);
-        if (!unit) return undefined;
-        gl!.shaderSource(unit, source);
-        gl!.compileShader(unit);
-        if (gl!.getShaderParameter(unit, gl!.COMPILE_STATUS)) return unit;
-        gl!.deleteShader(unit);
-        return undefined;
-    }
-    const vertex = shader(gl.VERTEX_SHADER, `#version 300 es
+    const vertex = `#version 300 es
         layout(location=0) in vec3 position;
         layout(location=1) in vec3 normal;
         layout(location=2) in vec3 tint;
@@ -47,8 +39,8 @@ export function mountAvatarGl(canvas: HTMLCanvasElement) {
             modelNormal = normal;
             viewNormal = rotatedNormal;
             mask = paint.xyz;
-        }`);
-    const fragment = shader(gl.FRAGMENT_SHADER, `#version 300 es
+        }`;
+    const fragment = `#version 300 es
         precision highp float;
         in vec3 color;
         in vec4 modelPosition;
@@ -117,20 +109,11 @@ export function mountAvatarGl(canvas: HTMLCanvasElement) {
             vec3 rgb = mix(base, painting(vec2(756. + point.z, row)), side);
             vec3 dyed = clamp(rgb * (vec3(1.) + dyes * mask), 0., 1.);
             pixel = vec4(shadeStorybook(mix(color, dyed, modelPosition.w), n), 1.);
-        }`);
-    const program = vertex && fragment ? gl.createProgram() : null;
-    if (!program || !vertex || !fragment) {
-        if (vertex) gl.deleteShader(vertex);
-        if (fragment) gl.deleteShader(fragment);
-        return undefined;
-    }
-    gl.attachShader(program, vertex);
-    gl.attachShader(program, fragment);
-    gl.linkProgram(program);
-    gl.deleteShader(vertex);
-    gl.deleteShader(fragment);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-        gl.deleteProgram(program);
+        }`;
+    let program: WebGLProgram;
+    try {
+        program = createProgram(gl, vertex, fragment);
+    } catch {
         return undefined;
     }
     const buffer = gl.createBuffer();

@@ -1,4 +1,4 @@
-import { createProgram } from "./gpu-program";
+import { createProgram } from "../gpu-program";
 import { HEIGHT, WIDTH } from "./projection";
 
 export type AtlasSource = HTMLCanvasElement | ImageBitmap;

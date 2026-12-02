@@ -3,7 +3,7 @@ import {
 } from "../../domain/characters";
 import { playChime } from "../audio";
 import { loadBoutique, saveBoutiqueState, type BoutiqueState } from "../storage/profile";
-import { el, setPressed } from "../ui/dom";
+import { btn, el } from "../ui/dom";
 
 export function createBoutiqueController(options: {
     shouldSave: () => boolean;
@@ -85,17 +85,14 @@ export function createBoutiqueController(options: {
                 const entry = wardrobe[field][index];
                 const label = typeof entry === "string" ? entry : entry?.name ?? "";
                 const owned = isOwned(field, index);
-                const button = el("button", { className: "boutique-item" },
+                const button = btn([
                     el("span", { className: "boutique-tag", text: info.tag }),
                     el("strong", { text: label }),
                     el("small", { text: owned ? "Owned · Try on" : `${info.price} Crowns · Try on` }),
-                );
-                button.type = "button";
-                setPressed(button, style[field] === index);
-                button.onclick = () => {
+                ], () => {
                     style[field] = index;
                     options.onStyleChanged();
-                };
+                }, { className: "boutique-item", pressed: style[field] === index });
                 entries.push(button);
             }
         }

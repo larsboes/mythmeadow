@@ -1,6 +1,6 @@
 import type { ValleyTime } from "../../../domain/valley-events";
 import { valleyBackdrop } from "./backdrop";
-import { createProgram } from "./gpu-program";
+import { createProgram } from "../gpu-program";
 import { createSpriteAtlas, type SpriteAtlas } from "./gpu-atlas";
 import { districts } from "../../../domain/valley-map";
 import { districtCanvasSize, HEIGHT, WIDTH } from "./projection";
@@ -73,7 +73,13 @@ export function createGpuTerrain(canvas: HTMLCanvasElement) {
     if (!gl || gl.isContextLost()) throw new Error("WebGL 2 is unavailable.");
 
     const program = createProgram(gl, vertex, fragment);
-    const backdropProgram = createProgram(gl, backdropVertex, backdropFragment);
+    let backdropProgram: WebGLProgram;
+    try {
+        backdropProgram = createProgram(gl, backdropVertex, backdropFragment);
+    } catch (error) {
+        gl.deleteProgram(program);
+        throw error;
+    }
     const texture = gl.createTexture();
     if (!texture) {
         gl.deleteProgram(program);
