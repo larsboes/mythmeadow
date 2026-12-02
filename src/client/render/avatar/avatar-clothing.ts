@@ -154,17 +154,17 @@ export function appendAvatarClothing(
         style.top === 8 || style.top === 10 || style.top === 14) {
         const long = style.top === 1;
         const evening = style.top === 3 || style.top === 5;
-        const tailored = style.top === 5;
+        const doubleBreasted = style.top === 5;
         const gentleman = style.top === 8;
         const denim = style.top === 10;
         const field = style.top === 14;
         const jacketHex = denim ? "#465d7a" : coat;
         const jacketTone = rgb(jacketHex);
-        const hem = long ? 1.37 : tailored ? 1.56 : 1.65;
+        const hem = long ? 1.37 : doubleBreasted ? 1.56 : 1.65;
         const edge = tint(jacketHex, .60);
-        const collar = tailored ? tint(jacketHex, .88) : evening ? "#2e222a" : tint(jacketHex, long ? 1.20 : .82);
+        const collar = doubleBreasted ? tint(jacketHex, .88) : evening ? "#2e222a" : tint(jacketHex, long ? 1.20 : .82);
         const shirt = gentleman ? "#b7cee2" : denim ? "#2e3139" : field ? "#d8d1c2" :
-            tailored ? tint(jacketHex, .72) : long ? "#393735" : "#e6d6b6";
+            doubleBreasted ? tint(jacketHex, .72) : long ? "#393735" : "#e6d6b6";
         const profile = [
             [hem, long ? .363 : .309, long ? .242 : .224, .003, long ? .059 : .024],
             [hem + .065, long ? .350 : .316, .237, .009, long ? .038 : .011],
@@ -172,8 +172,8 @@ export function appendAvatarClothing(
             [2.01, long ? .257 : .280, .253, .012, .002],
             [2.18, .287, .250, .012, .017],
             [2.32, .306, .236, .008, evening ? .072 : .054],
-            [2.47, tailored ? .338 : .318, .215, -.009, evening ? .119 : .102],
-            [2.55, tailored ? .292 : .276, .163, -.009, .125],
+            [2.47, doubleBreasted ? .338 : .318, .215, -.009, evening ? .119 : .102],
+            [2.55, doubleBreasted ? .292 : .276, .163, -.009, .125],
             [2.61, .124, .128, -.010, .094],
         ] as const;
         function dimensions(y: number) {
@@ -260,9 +260,9 @@ export function appendAvatarClothing(
             line(edge, [hem + .01, hem + .10, 1.90, 2.03, 2.15].map((y) =>
                 facingPoint(dimensions(y).gap * sign, y, .008)), .004);
         }
-        if (long || tailored) {
+        if (long || doubleBreasted) {
             parts.push(rings(edge, [[1.959, .272, .255, .012], [2.013, .271, .259, .012]], 40));
-            soft(tailored ? "#e2be6c" : "#cca06b", [0, 1.988, .281], [.036, .030, .011]);
+            soft(doubleBreasted ? "#e2be6c" : "#cca06b", [0, 1.988, .281], [.036, .030, .011]);
             soft("#584033", [0, 1.988, .289], [.022, .016, .006]);
         }
         fitRing(collar, [[2.58, .134, .130, -.010], [2.65, .122, .122, -.012]]);
@@ -271,7 +271,7 @@ export function appendAvatarClothing(
             soft(evening ? "#bd9a66" : "#966743", [sign * .485, 1.98, .042], [.008, .008, .006]);
         }
         for (const y of long ? [1.69, 1.82, 2.10] : [1.83, 1.96, 2.09]) {
-            const buttons = (long || tailored) ? [-.073, .073] : [.031];
+            const buttons = (long || doubleBreasted) ? [-.073, .073] : [.031];
             for (const x of buttons) soft(evening ? "#bd9a66" : "#966743", facingPoint(x, y, .014), [.012, .013, .007]);
         }
     }

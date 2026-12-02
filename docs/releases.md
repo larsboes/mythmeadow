@@ -42,6 +42,12 @@ asks that projects not use or associate themselves with its characters, names, o
 covers similar marks as well as exact matches. These are starting points, not a clearance
 verdict or a license for material associated with third parties.
 
+### Browser and image contents
+
+Check assets reachable from the shipped browser bundle as well as assets in the source tree. Generated meshes, projection textures, portrait atlases, and illustrated look cards inherit the rights questions of their source images. Record the original inputs and creator permission before including any reference-derived chain.
+
+The container installs the production dependency tree. An exact Shallot package can contain example assets and fixtures beyond the engine code Fablefurrow imports. Inventory the actual image, including the Bun binary and operating-system layers, and retain notices and required source or relinking materials for every distributed component. A browser or source inventory covers a different set of files.
+
 ## Optional private Docker image
 
 Run [Publish private server image](../.github/workflows/publish-image.yml) manually against the release tag (`gh workflow run publish-image.yml --ref "$tag"`). The workflow requires a private repository, builds and starts the image to check it, and pushes the Linux amd64 variant to GitHub Container Registry using the workflow token. It does not deploy a server or create a GitHub release. There is no `latest` tag.
