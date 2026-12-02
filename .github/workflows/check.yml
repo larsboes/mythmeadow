@@ -30,11 +30,14 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run check
 
-  browser:
-    name: ${{ inputs.first_play_baseline && 'First-play baseline comparison' || 'Chromium smoke tests' }}
+  browser-functional:
+    name: Chromium functional suite
+    if: ${{ !inputs.first_play_baseline }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    steps:
+    env:
+      PLAYWRIGHT_PROJECT: functional
+    steps: &chromium-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -56,11 +59,37 @@ jobs:
           result=0
           for build in "$baseline" "$GITHUB_WORKSPACE" "$baseline" "$GITHUB_WORKSPACE"; do
             git -C "$build" log -1 --format='First-play build %H'
-            FABLEFURROW_FIRST_PLAY_BUILD="$build" bun run test:e2e e2e/first-play-trace-control.e2e.ts || result=1
+            FABLEFURROW_FIRST_PLAY_BUILD="$build" bun run test:e2e e2e/first-play-trace-control.e2e.ts --project first-play || result=1
           done
           exit "$result"
-      - run: bun run test:e2e
+      - name: Run Chromium tests
         if: ${{ !inputs.first_play_baseline }}
+        run: bun run test:e2e --project "$PLAYWRIGHT_PROJECT"
+
+  browser-first-play:
+    name: ${{ inputs.first_play_baseline && 'First-play baseline comparison' || 'Chromium first-play suite' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PLAYWRIGHT_PROJECT: first-play
+    steps: *chromium-steps
+
+  browser-check:
+    # Give a manual baseline dispatch its own check names, even for skipped jobs.
+    name: ${{ inputs.first_play_baseline && 'First-play baseline summary' || 'Chromium smoke tests' }}
+    if: ${{ always() && !inputs.first_play_baseline }}
+    needs: [browser-functional, browser-first-play]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require both Chromium suites
+        env:
+          FUNCTIONAL_RESULT: ${{ needs.browser-functional.result }}
+          FIRST_PLAY_RESULT: ${{ needs.browser-first-play.result }}
+        run: |
+          printf 'Chromium functional suite %s\n' "$FUNCTIONAL_RESULT"
+          printf 'Chromium first-play suite %s\n' "$FIRST_PLAY_RESULT"
+          test "$FUNCTIONAL_RESULT" = success && test "$FIRST_PLAY_RESULT" = success
 
   security:
     name: Dependency audit and Git history secret scan
