@@ -1,5 +1,7 @@
 # Playing Fablefurrow
 
+On your first visit, choose **Enter the Valley** at any point in the opening film to go straight to character selection. **Skip intro** opens the welcome guide instead. Choose **Replay story** on the guide to watch again; you can reopen it from the character picker with **Valley guide**.
+
 ## Controls and outfits
 
 Walk with **WASD** or the **arrow keys**, hold **Shift** to run, or click a tile to route there. Press **Enter** to advance dialogue, **E** to interact nearby, **Q**/**T**/**C** for Quest/Tools/Companions, **M**/**H** for Map/Town & Bonds, **V** to switch between Storybook and the Retro 2D beta view, and **?** for the full shortcut list. The gold marker at your feet identifies your avatar.

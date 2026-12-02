@@ -61,6 +61,77 @@ async function walkToCrop(page: Page) {
     }
 }
 
+test.describe("opening film", () => {
+    test.use({ reducedMotion: "no-preference" });
+
+    test("Enter the Valley during playback reaches a confirmed first move", async ({ page, farm }) => {
+        await page.addInitScript(() => {
+            window.addEventListener("click", (event) => {
+                if (!(event.target instanceof Element) || !event.target.closest("#enter-valley")) return;
+                const canvas = document.querySelector<HTMLCanvasElement>("#intro-canvas")!;
+                const painted = canvas.getContext("2d")!
+                    .getImageData(canvas.width >> 1, canvas.height >> 1, 1, 1).data[3]! > 0;
+                performance.mark("test:enter-valley", { detail: {
+                    playing: canvas.parentElement!.classList.contains("is-cinema"),
+                    painted,
+                } });
+            }, { capture: true });
+        });
+        await page.goto(farm.url, { waitUntil: "domcontentloaded" });
+        await page.getByRole("button", { name: /^Enter the Valley/ }).click();
+
+        const clicks = await page.evaluate(() => performance.getEntriesByType("mark")
+            .filter((mark) => mark.name === "test:enter-valley")
+            .map((mark) => ({ ms: Math.round(mark.startTime), ...(mark as PerformanceMark).detail })));
+        expect(clicks).toEqual([{ ms: expect.any(Number), playing: true, painted: true }]);
+        await expect(page.locator("#intro-guide")).toBeHidden();
+        await expect(page.locator(".intro-cinema-bar, .intro-cinema-replay, .is-cinema")).toHaveCount(0);
+        await expect(page.locator("#intro-canvas")).toHaveJSProperty("width", 0);
+        await expect(page.getByRole("heading", { name: "Choose your character" })).toBeFocused();
+        await page.keyboard.press("Tab");
+        expect(await page.locator("#picker").evaluate((picker) => picker.contains(document.activeElement))).toBe(true);
+        await page.getByRole("button", { name: "Create farm", exact: true }).click();
+        await expect(location(page)).toHaveText("Home Farm");
+        await page.keyboard.press("ArrowDown");
+        await waitForTile(page, { zone: Zone.Farm, x: 3, z: 5 }, 2500);
+        const moveMs = await page.evaluate(() => Math.round(performance.now()));
+        console.info("Fresh intro:", { clicks, confirmedMoveByMs: moveMs });
+    });
+
+    for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 700 }]) {
+        test(`Skip and Replay remain available at ${viewport.width}px`, async ({ page, farm }, info) => {
+            await page.setViewportSize(viewport);
+            await page.goto(farm.url);
+            const enter = page.getByRole("button", { name: /^Enter the Valley/ });
+            const skip = page.getByRole("button", { name: "Skip intro" });
+            const replay = page.getByRole("button", { name: "Replay story" });
+            const dawn = page.getByRole("button", { name: "Scene 1: Dawn" });
+            await expect(dawn).toHaveAttribute("aria-pressed", "true");
+            await expect(enter).toBeInViewport({ ratio: 1 });
+            await expect(skip).toBeInViewport({ ratio: 1 });
+            await page.screenshot({ path: info.outputPath("fresh-intro.png") });
+            await skip.click();
+            await expect(skip).toBeHidden();
+            await expect(replay).toBeVisible();
+            await replay.click();
+            await expect(dawn).toHaveAttribute("aria-pressed", "true");
+            const home = page.getByRole("button", { name: "Scene 4: Home" });
+            await home.click();
+            await expect(home).toHaveAttribute("aria-pressed", "true");
+            await enter.click();
+
+            const guide = page.getByRole("button", { name: "Valley guide", exact: true });
+            await guide.click();
+            await expect(skip).toBeHidden();
+            await expect(replay).toHaveCount(1);
+            await replay.click();
+            await expect(dawn).toHaveAttribute("aria-pressed", "true");
+            await page.getByRole("button", { name: "Hide guide", exact: true }).click();
+            await expect(page.locator(".intro-cinema-bar, .intro-cinema-replay")).toHaveCount(0);
+        });
+    }
+});
+
 test.describe("touch play", () => {
     test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 700 }, reducedMotion: "no-preference" });
 

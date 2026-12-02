@@ -47,8 +47,14 @@ const soloRequested = pageParams.get("solo") === "1";
 const playShell = mountPlayShell(document.querySelector<HTMLElement>("main")!);
 const viewControls = mountViewControls(farmSection);
 
-const stopIntro = mountIntroScene(introCanvas, introGuide);
+let disposeIntro: (() => void) | undefined = mountIntroScene(introCanvas, introGuide, true);
 performance.mark("fablefurrow:intro-ready");
+
+function closeIntro() {
+    introGuide.hidden = true;
+    disposeIntro?.();
+    disposeIntro = undefined;
+}
 
 let walkTarget: ValleyPosition | undefined;
 const savedProfile = loadSavedProfile();
@@ -117,7 +123,7 @@ soundToggle.onclick = () => {
 };
 
 function showPickerScreen() {
-    introGuide.hidden = true;
+    closeIntro();
     picker.hidden = false;
     continueFarm.hidden = true;
     farmSection.hidden = false;
@@ -134,12 +140,17 @@ function showPickerScreen() {
 enterValley.onclick = () => {
     void playChime("fanfare");
     showPickerScreen();
+    picker.querySelector<HTMLElement>("#picker-title")!.focus();
 };
 
 toggleIntro.onclick = () => {
-    const showingIntro = !introGuide.hidden;
-    introGuide.hidden = showingIntro;
-    toggleIntro.textContent = showingIntro ? "Valley guide" : "Hide guide";
+    if (introGuide.hidden) {
+        introGuide.hidden = false;
+        disposeIntro = mountIntroScene(introCanvas, introGuide, false);
+    } else {
+        closeIntro();
+    }
+    toggleIntro.textContent = introGuide.hidden ? "Valley guide" : "Hide guide";
 };
 
 if (invitedRoom) {
@@ -175,8 +186,8 @@ async function openSession(target: SessionEntry, { appearance, style }: ReturnTy
         setScene,
         setMovePreview,
         onEnterRoom: (code, shared) => {
-            if (!activeSession) stopIntro();
-            picker.hidden = introGuide.hidden = toggleIntro.hidden = create.hidden = continueFarm.hidden = freshRoom.hidden = true;
+            closeIntro();
+            picker.hidden = toggleIntro.hidden = create.hidden = continueFarm.hidden = freshRoom.hidden = true;
             farmSection.hidden = false;
             wardrobeView.closeShop();
             walkTarget = undefined;

@@ -7,13 +7,13 @@ function easeInOut(t: number) {
 }
 
 /** Mounts the animated storybook short-film diorama behind the welcome card. */
-export function mountIntroScene(canvas: HTMLCanvasElement, host: HTMLElement) {
+export function mountIntroScene(canvas: HTMLCanvasElement, host: HTMLElement, autoplay: boolean) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return () => {};
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const clouds = createIntroClouds();
     const actors = createIntroActors();
-    const story = mountIntroStory(host, motion.matches);
+    const story = mountIntroStory(host, motion.matches, autoplay);
     let currentMood = { ...INTRO_SHOTS[0]!.mood };
 
     let targetX = 0;
@@ -145,7 +145,7 @@ export function mountIntroScene(canvas: HTMLCanvasElement, host: HTMLElement) {
         cancelAnimationFrame(rafId);
         observer?.disconnect();
         story.destroy();
-        // The welcome film is never shown again in this session; release its canvas backing store.
+        // Release the backing store while the guide is closed.
         canvas.width = canvas.height = 0;
         host.removeEventListener("pointermove", onPointerMove);
         host.removeEventListener("pointerleave", onPointerLeave);
