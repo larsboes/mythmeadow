@@ -46,7 +46,7 @@ verdict or a license for material associated with third parties.
 
 Check assets reachable from the shipped browser bundle as well as assets in the source tree. Generated meshes, projection textures, portrait atlases, and illustrated look cards inherit the rights questions of their source images. Record the original inputs and creator permission before including any reference-derived chain.
 
-The container installs the production dependency tree. An exact Shallot package can contain example assets and fixtures beyond the engine code Fablefurrow imports. Inventory the actual image, including the Bun binary and operating-system layers, and retain notices and required source or relinking materials for every distributed component. A browser or source inventory covers a different set of files.
+The [Compose smoke test](../deploy/smoke-compose.sh) checks that the image contains only the runtime art files under `/app/art`, including the WebP textures and portraits and the avatar mesh modules. The container also installs the production dependency tree. An exact Shallot package can contain example assets and fixtures beyond the engine code Fablefurrow imports. Inventory the actual image, including the Bun binary and operating-system layers, and retain notices and required source or relinking materials for every distributed component. A browser or source inventory covers a different set of files.
 
 ## Optional private Docker image
 
