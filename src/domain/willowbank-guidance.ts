@@ -5,10 +5,10 @@ import { Stage, type StoryState } from "./story";
 import { Market, type valleyAtmosphere } from "./valley-events";
 import type { ValleyPosition } from "./valley-map";
 
-const mosskipId = species.findIndex(({ key }) => key === "mosskip");
-const mosskip = species[mosskipId]!;
+const willowbankStarterId = species.findIndex(({ key }) => key === "mosskip");
+const mosskip = species[willowbankStarterId]!;
 const [x, z] = mosskip.tile!;
-const mosskipSite = { zone: mosskip.zone!, x, z };
+export const willowbankStarterSite = { zone: mosskip.zone!, x, z };
 
 const marketTasks: readonly { bit: number; text: string; tip?: string }[] = [
     { bit: Market.Produce, text: "donate two crops at the market court",
@@ -17,8 +17,9 @@ const marketTasks: readonly { bit: number; text: string; tip?: string }[] = [
     { bit: Market.Trial, text: "win a Willowbank practice match" },
 ];
 
-type GuideAction = { kind: "map" } | { kind: "companions" } | { kind: "walk"; label: string; target: ValleyPosition };
-type Guidance = { text: string; action?: GuideAction };
+export type GuideAction = { kind: "map" | "companions" | "tools" | "town" } |
+    { kind: "walk"; label: string; target: ValleyPosition };
+export type Guidance = { text: string; action?: GuideAction };
 
 /** Suggest a next action, without adding a gate or recording any tutorial progress. */
 export function willowbankGuidance({ story, zone, market, atmosphere, training }: {
@@ -47,10 +48,10 @@ export function willowbankGuidance({ story, zone, market, atmosphere, training }
         const step = training.roster.entries.length
             ? `Choose Practice match near ${mosskip.name} and win a bout for the shared market. Strike, and Brace when your rival is about to lunge.`
             : `The farm’s rillkin is shared. For your own companion, choose Befriend ${mosskip.name} in Companions.`;
-        if (wild === mosskipId) return { text: step, action: { kind: "companions" } };
+        if (wild === willowbankStarterId) return { text: step, action: { kind: "companions" } };
         return {
             text: `Find ${mosskip.name} near Willowbank’s north path. ${step}`,
-            action: { kind: "walk", label: `Walk to ${mosskip.name}`, target: mosskipSite },
+            action: { kind: "walk", label: `Walk to ${mosskip.name}`, target: willowbankStarterSite },
         };
     }
 

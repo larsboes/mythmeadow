@@ -87,12 +87,16 @@ export function mountHudView(options: {
     const companions = root.querySelector<HTMLElement>("#companions")!;
     const companionPanel = root.querySelector<HTMLDetailsElement>("#companion-panel")!;
     const companionTitle = companionPanel.querySelector("summary")!;
+    const toolsPanel = root.querySelector<HTMLDetailsElement>("#tools-panel")!;
+    const openDisclosure = (panel: HTMLDetailsElement) => {
+        panel.open = true;
+        panel.querySelector("summary")?.focus();
+    };
     const quest = mountStoryView(root.querySelector<HTMLDetailsElement>("#chapter")!, {
         openMap: map.open,
-        openCompanions: () => {
-            companionPanel.open = true;
-            companionTitle.focus();
-        },
+        openCompanions: () => openDisclosure(companionPanel),
+        openTools: () => openDisclosure(toolsPanel),
+        openTown: valleyHub.open,
         walkTo: options.onWalkTo,
     });
     const renderTraining = mountTraining(companions.querySelector<HTMLElement>("#companion-training")!);

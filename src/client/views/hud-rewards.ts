@@ -93,6 +93,7 @@ export function createRewardFeed({ awardCrowns, status, popup }: RewardSinks) {
                 awardCrowns(pickup.reward.amount, pickup.name);
                 popup?.(`+${pickup.reward.amount}c`, "gold");
             }
+            void playChime("fanfare");
             status(`Found ${pickup.name}!`);
         });
         if (before.market !== Market.Open && now.market === Market.Open) {

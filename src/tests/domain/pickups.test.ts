@@ -40,6 +40,18 @@ test("all pickups are walkable, reachable, and within bitmask capacity", () => {
         expect(pickupNear(pickup.zone, pickup.tile[0], pickup.tile[1], 0)).toBe(index);
         expect(pickupNear(pickup.zone, pickup.tile[0], pickup.tile[1], 1 << index)).toBe(-1);
     }
+    const { zone, tile: [x, z] } = PICKUPS.find(({ zone }) => zone === Zone.WhisperingFen)!;
+    expect(routeTo(start, { zone, x, z }, { ...all, reed: false })).toBeDefined();
+});
+
+test("Frostpeak pickup reach respects the cliff, district and distance", () => {
+    const index = PICKUPS.findIndex(({ zone }) => zone === Zone.FrostpeakPass);
+    const { zone, tile: [x, z] } = PICKUPS[index]!;
+    expect(pickupNear(zone, x - 1, z, 0)).toBe(-1);
+    expect(pickupNear(zone, x, z + 1, 0)).toBe(-1);
+    expect(pickupNear(zone, x + 1, z, 0)).toBe(index);
+    expect(pickupNear(zone, x + 2, z, 0)).toBe(-1);
+    expect(pickupNear(Zone.SuncrestRidge, x, z, 0)).toBe(-1);
 });
 
 test("biome seeds, companion perks, and catch charm bonus work together", () => {

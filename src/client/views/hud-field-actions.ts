@@ -50,8 +50,7 @@ export function mountFieldActions(elements: FieldActionElements) {
     /** The first nearby thing to gather wins: pickup, forage spot, tree, fallen wood, wild seeds. */
     function forageChoice(snapshot: FarmSnapshot, client: FarmClient): [string, () => void] | undefined {
         const soft = (act: () => void) => () => { void playChime("soft"); act(); };
-        if (snapshot.nearPickup >= 0)
-            return [`Open ${PICKUPS[snapshot.nearPickup]!.name}`, () => { void playChime("fanfare"); client.openPickup(); }];
+        if (snapshot.nearPickup >= 0) return [`Open ${PICKUPS[snapshot.nearPickup]!.name}`, () => client.openPickup()];
         if (snapshot.nearForage >= 0) return [`Forage ${FORAGE_SPOTS[snapshot.nearForage]!.name}`, soft(() => client.forage())];
         if (snapshot.nearTree) return ["Chop tree (+Wood)", soft(() => client.chopTree())];
         if (snapshot.nearNature === "wood") return ["Chop fallen wood", soft(() => client.forage())];
@@ -81,9 +80,7 @@ export function mountFieldActions(elements: FieldActionElements) {
 
         const forage = forageChoice(snapshot, client);
         forageAction.hidden = !forage;
-        if (forage) {
-            setText(forageAction, forage[0]);
-            forageAction.onclick = forage[1];
-        }
+        forageAction.onclick = forage?.[1] ?? null;
+        if (forage) setText(forageAction, forage[0]);
     };
 }

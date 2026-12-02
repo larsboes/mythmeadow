@@ -136,13 +136,14 @@ export function mountValleyHub(root: HTMLElement, wallet: CrownWallet) {
         summary: part("path-summary"), workshop: part("workshop"), dex: part("dex"),
         bonds: part("bonds"), town: part("town"), kitchen: part("kitchen"), secret: part("secret"),
     };
-    bindModal(dialog, {
+    const modal = bindModal(dialog, {
         openButton: root.querySelector<HTMLButtonElement>("#open-valley-hub")!,
         closeButton: root.querySelector<HTMLButtonElement>("#close-valley-hub")!,
     });
     let key = "";
     return {
         dialog,
+        open: modal.open,
         enterRoom() { key = ""; },
         update(snapshot: FarmSnapshot, client: FarmClient) {
             if (!dialog.open) return;

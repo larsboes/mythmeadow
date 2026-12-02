@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
-import { RIVER_DYE_TERRACES, TRAIL_GATE, Zone } from "../src/domain/map";
+import { GARDEN_PLOTS, RIVER_DYE_TERRACES, TRAIL_GATE, Zone } from "../src/domain/map";
 import { species } from "../src/domain/species";
+import { districtArena } from "../src/domain/district-arenas";
+import { ferrySites } from "../src/domain/ferry-quest";
 import { valleyAccess, routeTo, type ValleyPosition } from "../src/domain/valley-map";
 import { Channel, Form, Stage } from "../src/domain/story";
 import { courtApproach } from "../src/domain/willowbank";
@@ -99,6 +101,59 @@ async function meetMosskip(page: Page) {
     await expect(button(page, "Befriend Mosskip")).toBeEnabled();
 }
 
+async function followLead(page: Page, label: string, target: ValleyPosition) {
+    await open(quest(page));
+    await button(page, label).click();
+    await waitForTile(page, target, 40_000);
+    await open(quest(page));
+}
+
+async function restoreFerry(page: Page) {
+    const { nessa, lens, alder } = ferrySites;
+    await followLead(page, "Walk to Nessa", tile(nessa.zone, nessa.tile));
+    await button(page, "Ask Nessa about the ferry").click();
+    await followLead(page, "Walk to the ferry lens", tile(lens.zone, lens.tile));
+    await button(page, "Lift the ferry lens from the reeds").click();
+    await followLead(page, "Walk to Alder", tile(alder.zone, alder.tile));
+    await button(page, "Test the signal with Alder").click();
+    await followLead(page, "Walk to Nessa", tile(nessa.zone, nessa.tile));
+    await button(page, "Light the creek landing").click();
+    await expect(guidance(page)).toContainText("Build the Battle Pavilion");
+}
+
+async function prepareMossCourt(page: Page) {
+    const town = page.locator("#valley-hub");
+    await button(page, "Open Town & Bonds").click();
+    const pavilion = town.locator(".list-row").filter({ hasText: "Battle Pavilion" });
+    await pavilion.getByRole("button", { name: /^Build/ }).click();
+    await expect(pavilion).toContainText("Built");
+    await page.locator("#close-valley-hub").click();
+    const [x, z] = GARDEN_PLOTS[0]!;
+    await followLead(page, "Walk to the garden", farmTile(x - 1, z));
+    await button(page, "Open Tools").click();
+    for (const action of ["Plant plot", "Water plot", "Harvest plot"]) await button(page, action).click();
+    await expect(page.locator("#inventory")).toHaveText("1");
+    await open(quest(page));
+    await button(page, "Open Town & Bonds").click();
+    await town.locator("#hub-kitchen .list-row").filter({ hasText: "Herb & Fish Chowder" })
+        .getByRole("button", { name: /^Cook/ }).click();
+    await expect(page.locator("#inventory")).toHaveText("0");
+    await page.locator("#close-valley-hub").click();
+}
+
+async function winMossCourt(page: Page) {
+    const court = districtArena(Zone.Mistwood)!;
+    await followLead(page, "Walk to Moss Court", tile(court.zone, court.tile));
+    await button(page, "Open Companions").click();
+    await expect(companions(page)).toContainText("Lv. 3 · 30 XP");
+    await button(page, "Enter Moss Court").click();
+    await button(page, "Moss Hop").click();
+    for (let turn = 0; turn < 3; turn++) await button(page, "Strike").click();
+    await expect(companions(page)).toContainText("won and earned");
+    await open(quest(page));
+    await expect(guidance(page)).toContainText("You won at Moss Court");
+}
+
 test("Reedwake’s fresh chapter points to Willowbank and Mosskip", async ({ page }, info) => {
     const farm = await startFarmServer();
     try {
@@ -112,8 +167,8 @@ test("Reedwake’s fresh chapter points to Willowbank and Mosskip", async ({ pag
     }
 });
 
-test("Rainmantle’s fresh chapter leads to personal practice and a shared market that survives Continue", async ({ page, browser }, info) => {
-    test.setTimeout(100_000);
+test("Rainmantle leads through the shared market, the Ferry Light, and Moss Court", async ({ page, browser }, info) => {
+    test.setTimeout(180_000);
     const farm = await startFarmServer();
     const guestContext = await browser.newContext({ reducedMotion: "reduce" });
     try {
@@ -203,6 +258,12 @@ test("Rainmantle’s fresh chapter leads to personal practice and a shared marke
         await expect(guidance(page)).toHaveText(restored);
         await open(companions(page));
         await expect(companions(page)).toContainText("Lv. 2 · 10 XP");
+
+        await open(quest(page));
+        await restoreFerry(page);
+        await prepareMossCourt(page);
+        await winMossCourt(page);
+        await page.screenshot({ path: info.outputPath("moss-court-handoff.png") });
     } finally {
         await guestContext.close();
         await farm.close();
