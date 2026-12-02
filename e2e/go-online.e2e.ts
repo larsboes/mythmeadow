@@ -113,12 +113,14 @@ test("a solo owner goes online without reloading, five friends join by code, and
 });
 
 test("LAN mode serves the invite address and a guest can join at that address", async ({ page, browser }) => {
-    const server = await startFarmServer({ lan: true });
+    const address = process.env.E2E_LAN_ADDRESS || undefined;
+    const server = await startFarmServer({ lan: { address } });
     const context = await browser.newContext({ reducedMotion: "reduce" });
     try {
         if (!server.lanUrl) throw new Error("LAN server did not advertise an invite address.");
         const advertised = new URL(server.lanUrl);
         expect(advertised.origin).not.toBe(new URL(server.url).origin);
+        if (address) expect(advertised.hostname).toBe(address);
         await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", {
             value: { writeText: async (value: string) => sessionStorage.setItem("test:invite", value) },
         }));

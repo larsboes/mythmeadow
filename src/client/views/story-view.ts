@@ -2,8 +2,10 @@ import { Ferry, ferryDialogue, ferryObjective, ferryOptions } from "../../domain
 import { ionaWelcome } from "../../domain/iona";
 import { regionLandmarks, Zone } from "../../domain/map";
 import { Result } from "../../domain/progression";
+import { journalEntries, Stage, storyBeat, storyChoices, type StoryChoice } from "../../domain/story";
 import { Market } from "../../domain/valley-events";
-import { journalEntries, storyBeat, storyChoices, type StoryChoice } from "../../domain/story";
+import type { ValleyPosition } from "../../domain/valley-map";
+import { willowbankGuidance } from "../../domain/willowbank-guidance";
 import type { FarmClient, FarmSnapshot, PlayerPosition } from "../../game/schema";
 import { btn, el, setText } from "../ui/dom";
 
@@ -24,7 +26,9 @@ function renderStoryChoices(
 }
 
 /** Own the quest disclosure and only regenerate journal entries when story facts change. */
-export function mountStoryView(root: HTMLDetailsElement) {
+export function mountStoryView(root: HTMLDetailsElement, navigation: {
+    openMap: () => void; openCompanions: () => void; walkTo: (target: ValleyPosition) => void;
+}) {
     const speaker = root.querySelector<HTMLElement>("#speaker")!;
     const dialogue = root.querySelector<HTMLElement>("#dialogue")!;
     const dialoguePortrait = root.querySelector<HTMLElement>("#dialogue-portrait")!;
@@ -35,6 +39,10 @@ export function mountStoryView(root: HTMLDetailsElement) {
     const ionaLine = root.querySelector<HTMLElement>("#iona-line")!;
     const objective = root.querySelector<HTMLElement>("#objective")!;
     const storyActions = root.querySelector<HTMLElement>("#story-actions")!;
+    const marketStatus = root.querySelector<HTMLElement>("#market-status")!;
+    marketStatus.setAttribute("role", "status");
+    const nextStep = btn("", () => {});
+    marketStatus.after(nextStep);
     const journal = root.querySelector<HTMLElement>("#journal")!;
     const entries = root.querySelector<HTMLUListElement>("#journal-entries")!;
     let lastJournal = "";
@@ -43,12 +51,13 @@ export function mountStoryView(root: HTMLDetailsElement) {
         root.hidden = false;
         delete storyActions.dataset.actions;
         delete ferryButtons.dataset.actions;
+        marketStatus.hidden = nextStep.hidden = true;
         lastJournal = "";
     }
 
     function update(snapshot: FarmSnapshot, client: FarmClient, own: PlayerPosition | undefined,
-        context: { area: string; path: string; townCount: number; partnerName?: string }) {
-        const { area, path, townCount, partnerName } = context;
+        context: { area: string; path: string; townCount: number; partnerName?: string; wild: number }) {
+        const { area, path, townCount, partnerName, wild } = context;
         const onTrail = snapshot.zone !== Zone.Farm;
         const inMistwood = snapshot.zone === Zone.Mistwood;
         const inReach = snapshot.zone === Zone.LanternReach;
@@ -88,7 +97,21 @@ export function mountStoryView(root: HTMLDetailsElement) {
         }) ?? snapshot.ionaAside;
         ionaAside.hidden = !greeting;
         setText(ionaLine, greeting ?? "");
-        setText(objective, beat.objective);
+        setText(objective, quest && snapshot.story.stage === Stage.Complete ? `The Ferry Light — ${beat.objective}` : beat.objective);
+        const guide = willowbankGuidance(snapshot, wild);
+        marketStatus.hidden = !guide;
+        setText(marketStatus, guide?.text ?? "");
+        const action = guide?.action;
+        nextStep.hidden = !action || !own;
+        if (action) {
+            setText(nextStep, action.kind === "walk" ? action.label : action.kind === "map" ? "Open Valley map" : "Open Companions");
+            nextStep.onclick = action.kind === "walk" ? () => navigation.walkTo(action.target)
+                : action.kind === "map" ? navigation.openMap : (event) => {
+                    // The shell closes disclosures on outside clicks; this is an intentional handoff.
+                    event.stopPropagation();
+                    navigation.openCompanions();
+                };
+        }
         renderStoryChoices(storyActions, !onTrail && own ? storyChoices(snapshot.story, own.x, own.z, snapshot.crops) : [],
             (id) => client.storyAction(id));
 

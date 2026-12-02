@@ -1,0 +1,61 @@
+import { RIVER_DYE_TERRACES, Zone } from "./map";
+import { Result, type Training } from "./progression";
+import { species } from "./species";
+import { Stage, type StoryState } from "./story";
+import { Market, type valleyAtmosphere } from "./valley-events";
+import type { ValleyPosition } from "./valley-map";
+
+const mosskipId = species.findIndex(({ key }) => key === "mosskip");
+const mosskip = species[mosskipId]!;
+const [x, z] = mosskip.tile!;
+const mosskipSite = { zone: mosskip.zone!, x, z };
+
+const marketTasks: readonly { bit: number; text: string; tip?: string }[] = [
+    { bit: Market.Produce, text: "donate two crops at the market court",
+        tip: "If you need crops, plant, water, and harvest at Home Farm using Tools." },
+    { bit: Market.Dye, text: `inspect the ${RIVER_DYE_TERRACES.name} in southern Lantern Reach` },
+    { bit: Market.Trial, text: "win a Willowbank practice match" },
+];
+
+type GuideAction = { kind: "map" } | { kind: "companions" } | { kind: "walk"; label: string; target: ValleyPosition };
+type Guidance = { text: string; action?: GuideAction };
+
+/** Suggest a next action, without adding a gate or recording any tutorial progress. */
+export function willowbankGuidance({ story, zone, market, atmosphere, training }: {
+    story: Pick<StoryState, "stage">; zone: number; market: number;
+    atmosphere: Pick<ReturnType<typeof valleyAtmosphere>, "phase">;
+    training: Pick<Training, "roster" | "result">;
+}, wild: number): Guidance | undefined {
+    const chapterComplete = story.stage === Stage.Complete;
+    if (!chapterComplete && zone !== Zone.Willowbank) return;
+    if (market === Market.Open) return { text: atmosphere.phase >= 2
+        ? "Willowbank night market is open. The ridge trail is clear."
+        : "Willowbank market restored. Visit at dusk for the lantern stalls." };
+
+    if (chapterComplete && !(market & Market.Trial)) {
+        if (training.result !== Result.Idle) return {
+            text: training.result === Result.Active ? "Finish your current bout in Companions."
+                : "Choose Continue in Companions before starting another practice match.",
+            action: { kind: "companions" },
+        };
+        if (zone !== Zone.Willowbank) return {
+            text: zone === Zone.Farm
+                ? "Follow the south farm path to Willowbank, or select Willowbank on the Valley map to go there."
+                : "Choose Willowbank on the Valley map to head back for market practice.",
+            action: { kind: "map" },
+        };
+        const step = training.roster.entries.length
+            ? `Choose Practice match near ${mosskip.name} and win a bout for the shared market. Strike, and Brace when your rival is about to lunge.`
+            : `The farm’s rillkin is shared. For your own companion, choose Befriend ${mosskip.name} in Companions.`;
+        if (wild === mosskipId) return { text: step, action: { kind: "companions" } };
+        return {
+            text: `Find ${mosskip.name} near Willowbank’s north path. ${step}`,
+            action: { kind: "walk", label: `Walk to ${mosskip.name}`, target: mosskipSite },
+        };
+    }
+
+    const remaining = marketTasks.filter(({ bit }) => !(market & bit));
+    const checklist = `Reopen Willowbank market — ${remaining.map(({ text }) => text).join(" · ")}.`;
+    const tips = chapterComplete ? remaining.flatMap(({ tip }) => tip ? [tip] : []) : [];
+    return { text: [checklist, ...tips].join(" ") };
+}

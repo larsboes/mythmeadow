@@ -74,12 +74,10 @@ export function lerpMood(current: IntroMood, target: IntroMood, alpha: number): 
     };
 }
 
-export function mountIntroStory(host: HTMLElement, reducedMotion: boolean) {
-    host.querySelector(".intro-cinema-bar")?.remove();
-
+export function mountIntroStory(host: HTMLElement, reducedMotion: boolean, autoplay: boolean) {
     let index = 0;
-    // First opening only; returning players get the still card and a Replay button.
-    let cinemaMode = !reducedMotion && !hasSeenIntro();
+    // First opening only; the reopened guide starts on the still card.
+    let cinemaMode = autoplay && !reducedMotion && !hasSeenIntro();
     if (cinemaMode) markIntroSeen();
     let shotStartedAt = performance.now();
 
@@ -101,13 +99,12 @@ export function mountIntroStory(host: HTMLElement, reducedMotion: boolean) {
             el("div", { className: "intro-story-dots" }, ...dots),
             captionEl,
         ),
-        el("div", { className: "intro-cinema-actions" }, skipBtn),
+        skipBtn,
     );
     bar.hidden = !cinemaMode;
-    host.append(bar);
 
-    const footer = host.querySelector<HTMLElement>(".intro-footer");
-    footer?.prepend(replayBtn);
+    const footer = host.querySelector<HTMLElement>(".intro-footer")!;
+    footer.prepend(bar, replayBtn);
 
     function select(nextIndex: number, resetTimer = true) {
         index = nextIndex;

@@ -25,13 +25,14 @@ canvas { display: block; width: 100%; height: auto; background: #b4cbb0; }
     box-shadow: 0 22px 65px #06130d80; animation: introFadeUp .55s ease-out both; }
 .intro-card.is-cinema { min-height: clamp(340px, 44vw, 470px); padding: 24px 26px; display: flex; flex-direction: column; justify-content: flex-end; }
 .intro-card.is-cinema::before { background: linear-gradient(to bottom, transparent 55%, #0e1e17b8 100%); }
-.intro-card.is-cinema .intro-content { display: none; }
-.intro-cinema-bar { position: relative; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    gap: 10px 16px; padding: 10px 16px; border-radius: 14px; background: #102119b8; backdrop-filter: blur(8px);
-    border: 1px solid #f3cd8044; }
-.intro-cinema-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.intro-card.is-cinema :is(.intro-content, .intro-controls) { display: none; }
+.intro-card.is-cinema .intro-footer { margin: 0; gap: 10px; padding: 10px 16px; border-radius: 14px;
+    background: #102119b8; backdrop-filter: blur(8px); border: 1px solid #f3cd8044; }
+/* Share the footer layout with the single entry button without moving it on Skip or film end. */
+.intro-cinema-bar { display: contents; }
+.intro-cinema-meta { flex: 1 1 250px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .intro-cinema-caption { margin: 0; font: 500 1.04rem/1.3 Georgia, serif; color: #fff4d4; text-shadow: 0 1px 6px #08150f; }
-.intro-cinema-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.intro-cinema-skip { margin-left: auto; }
 .intro-cinema-skip, .intro-cinema-replay { padding: .42em .9em; font-size: .84rem; border-radius: 8px;
     background: #233f33; color: #f0e7cb; border: 1px solid #6a8e7666; }
 .intro-cinema-skip:hover, .intro-cinema-replay:hover { border-color: #f3cd80aa; color: #fff6dc; }
@@ -57,7 +58,7 @@ canvas { display: block; width: 100%; height: auto; background: #b4cbb0; }
 .intro-pill:hover { transform: translateY(-3px); border-color: #f3cd80aa; background: #193127e6; }
 .intro-pill strong { display: block; color: #f6d992; font-size: .96rem; margin-bottom: 4px; }
 .intro-pill p { margin: 0; font-size: .84rem; color: #dce4cf; line-height: 1.4; }
-.intro-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 20px; }
+.intro-footer { position: relative; z-index: 2; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 20px; }
 .intro-controls { margin: 0; font-size: .85rem; color: #e4ebd6; text-shadow: 0 1px 6px #0c1f16aa; }
 #enter-valley { padding: .78em 1.5em; font-size: 1.05rem; box-shadow: 0 6px 22px #ebc37d44;
     transition: transform .15s ease, box-shadow .15s ease; }
@@ -67,6 +68,9 @@ main:has(#continue-farm:not([hidden])) #enter-valley { background: #d8dfc7; box-
 @media (prefers-reduced-motion: reduce) { .intro-card, .intro-pill { animation: none; } }
 @media (max-width: 720px) {
     .intro-card { padding-top: 115px; }
+    .intro-card.is-cinema { padding: 14px; }
+    .intro-card.is-cinema .intro-footer { padding: 10px; }
+    .intro-cinema-meta { flex-basis: 100%; }
     .intro-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .keepsake { margin-top: .7rem; padding: 10px 14px; border-radius: 10px;

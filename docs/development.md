@@ -52,6 +52,18 @@ Review both `package.json` and `bun.lock`, then run `bun install --frozen-lockfi
 
 Install the matching headless shell with `bun x --bun --no-install playwright install --only-shell chromium`. On Linux, add `--with-deps` if the host lacks browser libraries. The tests use fresh profiles, ephemeral ports, and a temporary SQLite directory per test; authored dialogue stays local. Failed Playwright runs keep local traces under `test-results/`. The [GitHub workflow](../.github/workflows/check.yml) runs Bun, browser, and Compose checks in separate jobs. The LAN invite test starts real LAN mode and needs a reachable local IPv4 interface.
 
+Use the Playwright suite for repeatable browser behavior and co-op. Read a failed trace with
+`bun x --bun --no-install playwright show-trace <trace.zip>` locally; don't share save or invite
+data from traces. The live dev preview is for hands-on checks; it does not replace the suite's
+disposable room server. Use `bun run shot` for visual changes and the performance marks below
+for lag. Headless or emulated phones do not replace Safari and performance checks on real devices.
+
+If a VPN default route advertises an unreachable LAN address, choose a reachable local interface
+with `E2E_LAN_ADDRESS=<local IPv4> bun run test:e2e`. This passes the same `--lan-address` option
+as manual hosting. The test checks the advertised address and still opens the copied invite in
+a second browser context. Omit the override to check automatic selection; a same-machine guest
+does not verify access from a second device.
+
 To reproduce renderer CPU pressure locally, run `CI=1 E2E_CPU_THROTTLE=2.5 bun run test:e2e`. `E2E_CPU_THROTTLE` is a Chromium renderer slowdown multiplier; unset it to run at normal speed. It does not throttle the Bun room server or reproduce the runner's shared CPU and graphics environment. Higher rates can also disrupt sprint and reversal timing, independently of room entry.
 
 ## Rooms and saves
@@ -68,7 +80,7 @@ The game targets iPhone 16 and Android phones at most two years old (owner, 2026
 
 The game uses [Shallot](https://github.com/dylanebert/shallot) for simulation and multiplayer, pinned in `package.json` to a commit of the [engine fork](https://github.com/larsboes/shallot). Canvas 2D is the default, because GPU mode used more memory on an iPhone 14 Pro (609 versus 379 MiB peak WebContent footprint and 16 versus 2 frame intervals over 34 ms on a six-district tour). Opt-in **GPU terrain** and **GPU sprites** use WebGL 2 and fall back to Canvas after context loss. Storybook caches terrain and sprites and rests when idle in clear weather. See [World & terrain architecture](world-architecture.md) for layout, depth, and caching rules.
 
-Avatar facings follow projected tile travel; the walk and run cycles advance by rendered distance. Under load, lower effects and backing resolution rather than throttling active movement. Evaluate foot contact and input feel at normal zoom on a physical display.
+Avatar facings follow projected tile travel; the walk and run cycles advance by rendered distance. In Storybook the planted heel sweeps farther back at an even rate across each half-cycle's baked poses to reduce forward skid. This is not a world-space foot lock: tile travel, sprite sampling, and cache limits are unchanged. Under load, lower effects and backing resolution rather than throttling active movement. Evaluate foot contact and input feel at normal zoom on a physical display.
 
 The dressing room uses WebGL 2 with a Canvas fallback. In-game characters use cached projections of the same models. Regenerate the [avatar GLBs](../art/characters) with `bun scripts/export-avatars.ts` or the [creature GLBs](../art/creatures) with `bun scripts/export-creatures.ts`. To rebuild an illustrated mesh and its projection texture from a turnaround sheet, run `uv run scripts/reconstruct-avatars.py <character>`.
 

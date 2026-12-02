@@ -7,10 +7,11 @@ import { fileURLToPath } from "node:url";
 
 const entry = fileURLToPath(new URL("../src/server/server.ts", import.meta.url));
 
-type FarmServerOptions = { maxRooms?: number; lan?: boolean };
+type FarmServerOptions = { maxRooms?: number; lan?: { address?: string } };
 
 function startProcess(cwd: string, port: string, { maxRooms, lan }: FarmServerOptions) {
-    const child = spawn("bun", [entry, "--port", port, ...(lan ? ["--lan"] : [])], {
+    const lanArgs = lan ? ["--lan", ...(lan.address ? ["--lan-address", lan.address] : [])] : [];
+    const child = spawn("bun", [entry, "--port", port, ...lanArgs], {
         cwd,
         stdio: ["ignore", "pipe", "pipe"],
         // Never send dialogue to an external provider from tests, even if enabled locally.

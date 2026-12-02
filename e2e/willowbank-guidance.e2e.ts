@@ -1,0 +1,210 @@
+import type { Page } from "@playwright/test";
+import { RIVER_DYE_TERRACES, TRAIL_GATE, Zone } from "../src/domain/map";
+import { species } from "../src/domain/species";
+import { valleyAccess, routeTo, type ValleyPosition } from "../src/domain/valley-map";
+import { Channel, Form, Stage } from "../src/domain/story";
+import { courtApproach } from "../src/domain/willowbank";
+import { expect, test, throttlePage } from "./browser-test";
+import { startFarmServer } from "./farm-server";
+import { holdUntil, reachDistrict, selectDistrict, waitForTile } from "./map-route";
+
+const tile = (zone: number, [x, z]: readonly [number, number]) => ({ zone, x, z });
+const farmTile = (x: number, z: number) => ({ zone: Zone.Farm, x, z });
+const quest = (page: Page) => page.locator("#chapter");
+const objective = (page: Page) => quest(page).locator("#objective");
+const guidance = (page: Page) => quest(page).locator("#market-status");
+const companions = (page: Page) => page.locator("#companion-panel");
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const mosskip = tile(Zone.Willowbank, species.find(({ key }) => key === "mosskip")!.tile!);
+const terraces = tile(RIVER_DYE_TERRACES.zone, RIVER_DYE_TERRACES.tile);
+const roadDirections = { "-1,0": "ArrowLeft", "1,0": "ArrowRight", "0,-1": "ArrowUp", "0,1": "ArrowDown" } as const;
+
+async function open(panel: ReturnType<typeof quest>) {
+    if (!await panel.evaluate((el: HTMLDetailsElement) => el.open)) await panel.locator(":scope > summary").click();
+}
+
+/** Use the keyboard along an authored route; every leg ends on a confirmed room tile. */
+async function walk(page: Page, target: ValleyPosition) {
+    const [zone, x, z] = (await page.locator("#place-name").getAttribute("data-tile"))!.split(":").map(Number);
+    const access = valleyAccess({ stage: Stage.Arrival, channel: Channel.Dry, form: Form.Rillkin, experience: 0, proposal: Channel.Dry });
+    const steps = routeTo({ zone: zone!, x: x!, z: z! }, target, access);
+    expect(steps, `Common walking route to ${JSON.stringify(target)}`).toBeDefined();
+    let at = { zone: zone!, x: x!, z: z! };
+    for (let i = 0; i < steps!.length;) {
+        const [dx, dz] = steps![i]!;
+        let count = 1;
+        while (steps![i + count]?.[0] === dx && steps![i + count]?.[1] === dz) count++;
+        at = { zone: at.zone, x: at.x + dx * count, z: at.z + dz * count };
+        const key = roadDirections[`${dx},${dz}` as keyof typeof roadDirections];
+        if (count === 1) {
+            await page.keyboard.press(key);
+            await waitForTile(page, at, 2500);
+        } else await holdUntil(page, key, at);
+        i += count;
+    }
+}
+
+async function startChapter(page: Page, url: string) {
+    await page.goto(url);
+    await page.getByRole("button", { name: /^Enter the Valley/ }).click();
+    await button(page, "Create farm").click();
+    await waitForTile(page, farmTile(3, 4), 8000);
+    await open(quest(page));
+}
+
+async function finishChapter(page: Page, reedwake: boolean) {
+    await expect(guidance(page)).toBeHidden();
+    await walk(page, farmTile(2, 4));
+    await button(page, "Talk to Iona").click();
+    await walk(page, farmTile(5, 4));
+    await button(page, "Examine tracks").click();
+    await walk(page, farmTile(6, 4));
+    await button(page, "Harvest").click();
+    await walk(page, farmTile(5, 2));
+    await open(quest(page));
+    await button(page, "Leave the golden crop").click();
+    await expect(objective(page)).toHaveText("Everyone step back from the flat stone.");
+    await walk(page, farmTile(7, 4));
+    await button(page, reedwake ? "Water the clearing" : "Water the farm").click();
+    await button(page, "Confirm channel").click();
+    await walk(page, farmTile(2, 4));
+    await button(page, "Rest until morning").click();
+    await walk(page, farmTile(reedwake ? 6 : 4, 4));
+    if (reedwake) await walk(page, farmTile(7, 4));
+    await button(page, "Inspect the new channel").click();
+    await button(page, reedwake ? "Practice wading" : "Practice carrying water").click();
+    await button(page, reedwake ? "Evolve into Reedwake" : "Evolve into Rainmantle").click();
+    if (!reedwake) await walk(page, farmTile(4, 5));
+    await expect(guidance(page)).toBeHidden();
+    await button(page, reedwake ? "Lay a reed crossing" : "Water the dry bed").click();
+    await expect(objective(page)).toHaveText("Chapter complete");
+    await expect(quest(page).locator("#dialogue")).toContainText(reedwake ? "Reedwake made a crossing" : "Rainmantle watered the far beds");
+    await expect(guidance(page)).toContainText("Follow the south farm path to Willowbank");
+}
+
+async function departForWillowbank(page: Page) {
+    await open(quest(page));
+    await button(page, "Open Valley map").click();
+    const map = await selectDistrict(page, "Willowbank");
+    await map.getByRole("button", { name: "Walk there" }).click();
+    await waitForTile(page, tile(Zone.Willowbank, TRAIL_GATE), 20_000);
+}
+
+async function meetMosskip(page: Page) {
+    await open(quest(page));
+    await button(page, "Walk to Mosskip").click();
+    await waitForTile(page, mosskip, 8_000);
+    await expect(guidance(page)).toContainText("Befriend Mosskip in Companions");
+    await button(page, "Open Companions").click();
+    await expect(button(page, "Befriend Mosskip")).toBeEnabled();
+}
+
+test("Reedwake’s fresh chapter points to Willowbank and Mosskip", async ({ page }, info) => {
+    const farm = await startFarmServer();
+    try {
+        await startChapter(page, farm.url);
+        await finishChapter(page, true);
+        await page.screenshot({ path: info.outputPath("reedwake-handoff.png") });
+        await departForWillowbank(page);
+        await meetMosskip(page);
+    } finally {
+        await farm.close();
+    }
+});
+
+test("Rainmantle’s fresh chapter leads to personal practice and a shared market that survives Continue", async ({ page, browser }, info) => {
+    test.setTimeout(100_000);
+    const farm = await startFarmServer();
+    const guestContext = await browser.newContext({ reducedMotion: "reduce" });
+    try {
+        await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", {
+            value: { writeText: async (value: string) => sessionStorage.setItem("test:invite", value) },
+        }));
+        await startChapter(page, farm.url);
+        await finishChapter(page, false);
+        await open(page.locator("#game-menu"));
+        await button(page, "Copy invite").click();
+        const invite = await (await page.waitForFunction(() => sessionStorage.getItem("test:invite"))).jsonValue();
+        if (!invite) throw new Error("Copy invite did not supply a URL.");
+        const guest = await guestContext.newPage();
+        await throttlePage(guest);
+        await guest.goto(invite);
+        await guest.getByRole("button", { name: /^Choose your character to join/ }).click();
+        await button(guest, "Join farm").click();
+        await open(quest(guest));
+        await expect(objective(guest)).toHaveText("Chapter complete");
+        await expect(guidance(guest)).toContainText("Follow the south farm path to Willowbank");
+
+        await departForWillowbank(page);
+        await meetMosskip(page);
+        await button(page, "Befriend Mosskip").click();
+        await expect(companions(page)).toContainText("Roster 1/");
+        await open(quest(page));
+        await expect(guidance(page)).toContainText("Choose Practice match near Mosskip");
+
+        await reachDistrict(guest, Zone.Willowbank, 20_000);
+        await meetMosskip(guest);
+        await expect(companions(guest).getByRole("button", { name: "Practice match" })).toHaveCount(0);
+        await open(quest(guest));
+        await page.bringToFront();
+        await button(page, "Open Companions").click();
+        await button(page, "Practice match").click();
+        await button(page, "Spore Mist").click();
+        await button(page, "Strike").click();
+        await expect(companions(page)).toContainText("about to lunge");
+        await button(page, "Brace").click();
+        await button(page, "Strike").click();
+        await expect(companions(page)).toContainText("won and earned 10 XP");
+        await companions(page).getByRole("button", { name: "Continue", exact: true }).click();
+        await open(quest(page));
+        const checklist = "donate two crops at the market court · inspect the River-dye terraces";
+        for (const seat of [page, guest]) {
+            await expect(guidance(seat)).toBeVisible();
+            await expect(guidance(seat)).toContainText(checklist);
+        }
+        await page.screenshot({ path: info.outputPath("market-after-practice.png") });
+
+        await reachDistrict(page, Zone.Farm, 20_000);
+        await walk(page, farmTile(3, 5));
+        await open(page.locator("#tools-panel"));
+        const inventory = page.locator("#inventory");
+        await expect(inventory).toHaveText("0");
+        for (let i = 1; i <= 2; i++) {
+            for (const action of ["Plant plot", "Water plot", "Harvest plot"]) await button(page, action).click();
+            await expect(inventory).toHaveText(String(i));
+        }
+        await reachDistrict(page, Zone.Willowbank, 20_000);
+        await walk(page, tile(Zone.Willowbank, courtApproach));
+        await open(quest(page));
+        await button(page, "Donate 2 crops").click();
+        await expect(inventory).toHaveText("0");
+        const stillNeeded = "Reopen Willowbank market — inspect the River-dye terraces in southern Lantern Reach.";
+        for (const seat of [page, guest]) await expect(guidance(seat)).toHaveText(stillNeeded);
+
+        await reachDistrict(page, Zone.LanternReach, 20_000);
+        await walk(page, terraces);
+        await open(quest(page));
+        await expect(objective(page)).toHaveText("The Ferry Light — Meet Nessa beside the southern landing.");
+        await button(page, `Inspect ${RIVER_DYE_TERRACES.name}`).click();
+        await open(quest(page));
+        const restored = /Willowbank (market restored|night market is open)/;
+        for (const seat of [page, guest]) {
+            await expect(guidance(seat)).toBeVisible();
+            await expect(guidance(seat)).toHaveText(restored);
+        }
+        await page.screenshot({ path: info.outputPath("market-and-ferry.png") });
+
+        await guestContext.close();
+        await farm.restart();
+        await page.reload();
+        await page.getByRole("button", { name: /^Continue/ }).click();
+        await waitForTile(page, terraces, 8000);
+        await open(quest(page));
+        await expect(guidance(page)).toHaveText(restored);
+        await open(companions(page));
+        await expect(companions(page)).toContainText("Lv. 2 · 10 XP");
+    } finally {
+        await guestContext.close();
+        await farm.close();
+    }
+});
