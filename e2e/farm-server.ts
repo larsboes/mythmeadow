@@ -1,17 +1,18 @@
 import { spawn } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
 const entry = fileURLToPath(new URL("../src/server/server.ts", import.meta.url));
 
-type FarmServerOptions = { maxRooms?: number; lan?: { address?: string } };
+type FarmServerOptions = { maxRooms?: number; lan?: { address?: string }; appRoot?: string };
 
-function startProcess(cwd: string, port: string, { maxRooms, lan }: FarmServerOptions) {
+function startProcess(cwd: string, port: string, { maxRooms, lan, appRoot }: FarmServerOptions) {
     const lanArgs = lan ? ["--lan", ...(lan.address ? ["--lan-address", lan.address] : [])] : [];
-    const child = spawn("bun", [entry, "--port", port, ...lanArgs], {
+    const serverEntry = appRoot ? resolve(appRoot, "src/server/server.ts") : entry;
+    const child = spawn("bun", [serverEntry, "--port", port, ...lanArgs], {
         cwd,
         stdio: ["ignore", "pipe", "pipe"],
         // Never send dialogue to an external provider from tests, even if enabled locally.

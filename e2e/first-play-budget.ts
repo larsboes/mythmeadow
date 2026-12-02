@@ -41,7 +41,7 @@ async function blankPageCadence(page: Page) {
 
 /** Use the same workload and limits when comparing browser recording modes. */
 export async function checkFirstPlayBudget(page: Page, chromium: string, trace: string) {
-    const farm = await startFarmServer();
+    const farm = await startFarmServer({ appRoot: process.env.FABLEFURROW_FIRST_PLAY_BUILD });
     try {
         const sample = await measureFirstPlay(page, farm.url, "skip");
         console.info("Skip intro performance:", JSON.stringify({ trace, chromium, ...sample }));
