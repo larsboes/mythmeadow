@@ -22,7 +22,7 @@ export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack,
     const riding = Boolean(tile && onCompanionWater(tile));
     const moving = x !== track.x || z !== track.z;
     const direction = state.motion.matches ? track.direction : avatarHeading(track, now);
-    const stride = !riding && !state.motion.matches ? avatarStride(track, x, z, now, own && !state.reducedEffects) : undefined;
+    const stride = !riding && !state.motion.matches ? avatarStride(track, x, z, lift, now, own && !state.reducedEffects) : undefined;
     const toolTime = Math.max(0, (now - track.toolStartedAt) / TOOL_ANIMATION_MS);
     const showTool = !state.motion.matches && track.toolUse > 0 && toolTime < 1;
     const [dx, dy] = projectedHeading(direction);

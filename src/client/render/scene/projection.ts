@@ -11,7 +11,7 @@ import { standingLevel } from "../../../domain/terrain/grid";
 import { districts, worldTile } from "../../../domain/valley-map";
 import { confirmedStepAnimationMs } from "../../movement-timing";
 import { SX, SY, type Heading } from "./heading";
-import { gaitPhase, type Gait } from "../avatar/avatar-gait";
+import { gaitContactTravel, gaitPhase, gaitRiseWeight, type Gait } from "../avatar/avatar-gait";
 
 export { SX, SY } from "./heading";
 
@@ -78,6 +78,8 @@ export type AvatarTrack = {
     running: number;
     stridePhase: number;
     strideWeight: number;
+    /** Elevation at which the current supporting heel touched down. */
+    strideLift: number;
     corner?: AvatarCorner;
     toolUse: number;
     toolStartedAt: number;
@@ -220,7 +222,7 @@ export function avatarStridePhase(track: AvatarTrack, x: number, z: number, now:
 }
 
 /** Fade contact at a start, a turn, and the final planted step. Keep a single silhouette. */
-export function avatarStride(track: AvatarTrack, x: number, z: number, now: number, prefetch: boolean) {
+export function avatarStride(track: AvatarTrack, x: number, z: number, lift: number, now: number, prefetch: boolean) {
     if (!avatarStrideActive(track, now)) return;
     const phase = avatarStridePhase(track, x, z, now);
     const ease = (linear: number) => {
@@ -229,12 +231,24 @@ export function avatarStride(track: AvatarTrack, x: number, z: number, now: numb
     };
     const stop = ease((now - stepEnd(track)) / strideTransitionMs);
     const turn = track.corner ? turnAt(track, track.corner) : -Infinity;
-    const turned = track.corner && now >= turn;
+    const turned = now >= turn ? track.corner : undefined;
     const leave = now < turn ? ease((turn - now) / Math.min(strideTransitionMs, turn - track.startedAt)) : 1;
     const time = ease((now - (turned ? turn : track.startedAt)) / strideTransitionMs);
     const weight = lerp(turned ? 0 : track.strideWeight, 1, time);
-    return { gait: gaitFor(track), phase: lerp(phase, phase < .5 ? .25 : .75, stop), prefetch,
-        weight: weight * leave * (1 - stop) };
+    const gait = gaitFor(track);
+    const fromLift = turned?.lift ?? track.fromLift;
+    const contactLift = turned?.lift ?? track.strideLift;
+    let rise = 0;
+    if (lift !== fromLift || lift !== contactLift) {
+        const distance = distanceFrom(x, z, turned?.x ?? track.fromX, turned?.z ?? track.fromZ);
+        const sinceContact = gaitContactTravel(gait, phase);
+        // The leg's rise is linear. Reuse an earlier contact if this leg began mid-stance.
+        rise = distance > sinceContact ? (lift - fromLift) * sinceContact / distance : lift - contactLift;
+    }
+    const posePhase = lerp(phase, phase < .5 ? .25 : .75, stop);
+    // Settling shifts the pose toward mid-stance. Preserve the released elevation weight.
+    if (stop > 0 && rise !== 0) rise *= gaitRiseWeight(phase) / gaitRiseWeight(posePhase);
+    return { gait, phase: posePhase, prefetch, weight: weight * leave * (1 - stop), rise };
 }
 
 /** Fade perpendicular to a projected edge even when the tile-space axes are skewed. */

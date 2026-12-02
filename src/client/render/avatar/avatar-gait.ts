@@ -13,6 +13,17 @@ export function gaitStrideTiles(gait: Gait) {
     return gaitShape[gait].stanceTiles;
 }
 
+/** Distance the avatar has moved since its supporting heel touched down. */
+export function gaitContactTravel(gait: Gait, phase: number) {
+    return (phase * 2 % 1) * gaitStrideTiles(gait);
+}
+
+/** Ease out the elevation correction as the supporting heel gives way to the next foot. */
+export function gaitRiseWeight(phase: number) {
+    const remaining = Math.min(1, 2 * (1 - (phase * 2 % 1)));
+    return remaining * remaining * (3 - 2 * remaining);
+}
+
 export function gaitFrame(phase: number) {
     return gaitFrames[Math.round(phase * gaitFrames.length) % gaitFrames.length]!;
 }

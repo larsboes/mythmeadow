@@ -1,7 +1,7 @@
 import type { Wardrobe } from "../../../domain/characters";
 import { bakeAvatarSprite, spriteHeight, spriteLook, spriteWidth, type SpriteContacts, type SpriteJob, type SpriteReply } from "./avatar-bake";
 import { loadAvatarProjection, readProjectionPixels } from "./avatar-projection";
-import { gaitFrame, gaitFrames, gaitPose, gaitStrideTiles, type Gait } from "./avatar-gait";
+import { gaitContactTravel, gaitFrame, gaitFrames, gaitPose, gaitRiseWeight, type Gait } from "./avatar-gait";
 import { paintAvatarStandIn } from "./avatar-stand-in";
 import { headings, projectedHeading, type Heading } from "../scene/heading";
 import { drawingCanvas } from "../canvas";
@@ -48,7 +48,7 @@ export function paintAvatarPortrait(ctx: CanvasRenderingContext2D, appearance: n
 type Sprite = HTMLCanvasElement | ImageBitmap;
 export type AvatarSpriteSink = (sprite: Sprite, x: number, y: number, width: number, height: number, alpha: number) => void;
 type SpriteEntry = { image: Sprite; contacts?: SpriteContacts };
-type Stride = { gait: Gait; phase: number; prefetch: boolean; weight: number };
+type Stride = { gait: Gait; phase: number; prefetch: boolean; weight: number; rise: number };
 type SpriteRequest = { job: SpriteJob; ready?: () => void };
 const sprites = new Map<string, SpriteEntry>();
 const queue: SpriteRequest[] = [];
@@ -226,13 +226,14 @@ export function paintAvatarModelSprite(
         const [startX, startY] = contacts.starts[foot];
         const [heelX, heelY] = contacts.heels[foot];
         const [stepX, stepY] = projectedHeading(direction);
-        const traveled = (stride.phase * 2 % 1) * gaitStrideTiles(stride.gait);
+        const traveled = gaitContactTravel(stride.gait, stride.phase);
         // Keep the hips at the continuously moving root. Rigidly translating the bitmap to hold
         // the heel would freeze the entire body until the pose cache supplies a different frame.
         const hips = top + size / 2;
         const depth = Math.max(1, heelY * size);
         const shear = ((startX - heelX) * width - stepX * traveled) * stride.weight / depth;
-        const stretch = ((startY - heelY) * size - stepY * traveled) * stride.weight / depth;
+        const rise = stride.rise === 0 ? 0 : stride.rise * gaitRiseWeight(stride.phase);
+        const stretch = ((startY - heelY) * size - stepY * traveled + rise) * stride.weight / depth;
         ctx.save();
         ctx.transform(1, 0, shear, 1 + stretch, -shear * hips, -stretch * hips);
     }

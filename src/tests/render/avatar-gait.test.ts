@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { gaitFrame, gaitPhase, gaitPose, gaitStrideTiles, type Gait, strideAt } from "../../client/render/avatar/avatar-gait";
+import { gaitContactTravel, gaitFrame, gaitPhase, gaitPose, gaitRiseWeight, gaitStrideTiles, type Gait, strideAt } from "../../client/render/avatar/avatar-gait";
 import { poseAvatar } from "../../client/render/avatar/avatar-rig";
 import type { Mesh } from "../../client/render/mesh";
 
@@ -35,4 +35,15 @@ test("passing separates planted and swing legs, and running has a longer reach",
     expect(swing.knee).toBeLessThan(planted.knee);
     expect(strideAt(0, -1, true).pitch).toBeLessThan(strideAt(0, -1, false).pitch);
     expect(strideAt(0, -1, false).pitch).toBe(strideAt(.5, 1, false).pitch);
+});
+
+test.each(["walk", "run"] satisfies Gait[])("%s releases stair elevation smoothly before either heel takes over", (gait) => {
+    for (const contact of [.5, 1]) {
+        expect(gaitRiseWeight(contact - .375)).toBe(1);
+        expect(gaitRiseWeight(contact - .125)).toBe(.5);
+        const before = contact - .0001;
+        const beforeRise = gaitContactTravel(gait, before) * gaitRiseWeight(before);
+        const afterRise = gaitContactTravel(gait, contact % 1) * gaitRiseWeight(contact % 1);
+        expect(beforeRise).toBeCloseTo(afterRise, 4);
+    }
 });

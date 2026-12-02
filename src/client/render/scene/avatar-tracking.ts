@@ -48,17 +48,18 @@ function beginStep(
     const after = Math.abs(x - cornerX) + Math.abs(z - cornerZ);
     const turning = before > 0 && after > 0 && before + after > before;
     const incoming = turning ? stepHeading(fromX, fromZ, cornerX, cornerZ) : direction;
-    const stride = reducedMotion ? undefined : avatarStride(source, fromX, fromZ, now, false);
+    const stride = reducedMotion ? undefined : avatarStride(source, fromX, fromZ, fromLift, now, false);
     const continuing = stride && currentHeading === incoming;
     const stridePhase = continuing ? stride.phase : stride ? Math.round(stride.phase * 2) / 2 % 1 : .25;
     const strideWeight = continuing ? stride.weight : 0;
+    const strideLift = continuing ? fromLift - stride.rise : fromLift;
     const pivot = turning ? districtTile(cornerX, cornerZ) : undefined;
     const corner = turning ? {
         x: cornerX, z: cornerZ, lift: pivot ? groundHeight(pivot.zone, pivot.x, pivot.z) : source.toLift,
         incoming, progress: before / (before + after),
         phase: Math.round(gaitPhase(stridePhase, before, running ? "run" : "walk") * 2) / 2 % 1,
     } : undefined;
-    return { fromX, fromZ, fromLift, startedAt: now, stridePhase, strideWeight, corner };
+    return { fromX, fromZ, fromLift, startedAt: now, stridePhase, strideWeight, strideLift, corner };
 }
 
 /** Start or cancel the local visual prediction without moving the confirmed snapshot. */
@@ -147,7 +148,7 @@ export function syncAvatarTracks(state: TrackingState, players: readonly PlayerP
         const toLift = groundHeight(player.zone, player.x, player.z);
         const motion = matchesPreview ? preview : track && (adjacent || overtookPreview) ?
             beginStep(preview ?? track, x, z, direction, running, now, state.motion.matches) : {
-                fromX: x, fromZ: z, fromLift: toLift, startedAt: now, stridePhase: .25, strideWeight: 0,
+                fromX: x, fromZ: z, fromLift: toLift, startedAt: now, stridePhase: .25, strideWeight: 0, strideLift: toLift,
             };
         state.avatars.set(slot, {
             ...motion, zone: player.zone, x, z, toLift, appearance, style, activeCompanion, companionShiny, direction, running, toolUse,
