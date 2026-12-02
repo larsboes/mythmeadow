@@ -4,6 +4,7 @@ import { Time } from "@dylanebert/shallot/ecs";
 import { local } from "@dylanebert/shallot/multiplayer";
 import { characters, defaultWardrobe, collectionClothes, collectionHair, styleCollections } from "../../domain/characters";
 import { farm, FarmSession } from "../../game/farm";
+import { CreatureRandom } from "../../game/creature-random";
 import { FARM_GATE, homeFarm, styleShops, Zone } from "../../domain/map";
 import { routeTo, type ValleyPosition } from "../../domain/valley-map";
 import { levelFor } from "../../domain/creature-roster";
@@ -11,7 +12,14 @@ import { dishCount } from "../../domain/dishes";
 import { applyTraining, catchOdds, companionName, Result, species, TrainingAction as A, trainingDefaults, typeMultiplier, xpFor } from "../../domain/progression";
 
 test("an explorer reaches Lantern Reach, earns levels, and recruits a second companion", async () => {
-    const host = await local(farm, {
+    const host = await local({
+        ...farm,
+        onCreate(world) {
+            farm.onCreate?.(world);
+            // The seeded local transport does not control the room's creature rolls.
+            world.resource(CreatureRandom).seed = 31;
+        },
+    }, {
         rooms: true, seed: 31,
         faults: { minDelay: 0, maxDelay: 0, loss: 0, duplication: 0 },
     });
