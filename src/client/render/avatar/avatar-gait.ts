@@ -3,14 +3,14 @@ type GaitFrame = typeof gaitFrames[number];
 export type Gait = "walk" | "run";
 export type GaitPose = `${Gait}-${GaitFrame}`;
 
-/** A full left–right cycle spans two tiles; progress comes from the rendered root, not a second clock. */
-export function gaitPhase(
-    track: { lead: boolean; fromX: number; fromZ: number; x: number; z: number }, x: number, z: number,
-) {
-    const length = Math.abs(track.x - track.fromX) + Math.abs(track.z - track.fromZ);
-    if (length === 0) return 0;
-    const progress = Math.max(0, Math.min(1, 1 - (Math.abs(track.x - x) + Math.abs(track.z - z)) / length));
-    return (Number(track.lead) + progress) / 2 % 1;
+/** Advance the cycle by the distance the avatar actually rendered. */
+export function gaitPhase(start: number, tiles: number, gait: Gait) {
+    return (start + tiles / (2 * gaitStrideTiles(gait))) % 1;
+}
+
+/** Distance traveled while one heel supports the avatar on level ground. */
+export function gaitStrideTiles(gait: Gait) {
+    return gaitShape[gait].stanceTiles;
 }
 
 export function gaitFrame(phase: number) {
@@ -22,8 +22,8 @@ export function gaitPose(gait: Gait, frame: GaitFrame): GaitPose {
 }
 
 const gaitShape = {
-    walk: { reach: Math.sin(.50), arm: .38, knee: .49, lift: .075 },
-    run: { reach: Math.sin(.62), arm: .52, knee: .76, lift: .18 },
+    walk: { stanceTiles: .72, reach: .60, arm: .38, knee: .49, lift: .075 },
+    run: { stanceTiles: .86, reach: .72, arm: .52, knee: .76, lift: .18 },
 } as const;
 const contactRadius = 1.44;
 

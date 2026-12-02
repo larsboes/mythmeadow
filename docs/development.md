@@ -82,7 +82,7 @@ The game uses [Shallot](https://github.com/dylanebert/shallot) for simulation an
 
 The opening film bakes its cast. Storybook and companion panels reuse those sprites and bake other creatures the first time they draw them. With `?perf=1`, `creature-bake` measures each cache miss by species or story form and palette.
 
-Avatar facings follow projected tile travel; the walk and run cycles advance by rendered distance. In Storybook the planted heel sweeps farther back at an even rate across each half-cycle's baked poses to reduce forward skid. This is not a world-space foot lock: tile travel, sprite sampling, and cache limits are unchanged. Under load, lower effects and backing resolution rather than throttling active movement. Evaluate foot contact and input feel at normal zoom on a physical display.
+Avatar facings follow the leg of the tile route being drawn. The walk and sprint cycles carry their phase across predicted and confirmed steps. The raster cache stores the heel positions for each pose, so Storybook can hold the supporting heel in place on flat ground. Starts, changes of heading and stops ease the placement correction. Under load, lower effects and backing resolution before reducing active movement cadence. Evaluate foot contact and input feel at normal zoom on a physical display.
 
 The dressing room uses WebGL 2 with a Canvas fallback. In-game characters use cached projections of the same models. Regenerate the [avatar GLBs](../art/characters) with `bun scripts/export-avatars.ts` or the [creature GLBs](../art/creatures) with `bun scripts/export-creatures.ts`. To rebuild an illustrated mesh and its projection texture from a turnaround sheet, run `uv run scripts/reconstruct-avatars.py <character>`.
 

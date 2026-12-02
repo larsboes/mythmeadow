@@ -1,10 +1,9 @@
 import type { Wardrobe } from "../../../domain/characters";
-import { bakeAvatarSprite, spriteHeight, spriteLook, spriteWidth, type SpriteJob, type SpriteReply } from "./avatar-bake";
+import { bakeAvatarSprite, spriteHeight, spriteLook, spriteWidth, type SpriteContacts, type SpriteJob, type SpriteReply } from "./avatar-bake";
 import { loadAvatarProjection, readProjectionPixels } from "./avatar-projection";
-import { gaitFrames, gaitPose, type Gait } from "./avatar-gait";
-import type { RigPose } from "./avatar-rig";
+import { gaitFrame, gaitFrames, gaitPose, gaitStrideTiles, type Gait } from "./avatar-gait";
 import { paintAvatarStandIn } from "./avatar-stand-in";
-import { headings, type Heading } from "../scene/heading";
+import { headings, projectedHeading, type Heading } from "../scene/heading";
 import { drawingCanvas } from "../canvas";
 
 const chooserSheet = new URL("../../../../art/characters/ui/chooser-portraits.webp", import.meta.url).href;
@@ -48,8 +47,10 @@ export function paintAvatarPortrait(ctx: CanvasRenderingContext2D, appearance: n
 
 type Sprite = HTMLCanvasElement | ImageBitmap;
 export type AvatarSpriteSink = (sprite: Sprite, x: number, y: number, width: number, height: number, alpha: number) => void;
+type SpriteEntry = { image: Sprite; contacts?: SpriteContacts };
+type Stride = { gait: Gait; phase: number; prefetch: boolean; weight: number };
 type SpriteRequest = { job: SpriteJob; ready?: () => void };
-const sprites = new Map<string, Sprite>();
+const sprites = new Map<string, SpriteEntry>();
 const queue: SpriteRequest[] = [];
 const requested = new Map<string, SpriteRequest>();
 const failed = new Map<string, number>();
@@ -57,17 +58,17 @@ let worker: Worker | undefined;
 let workerUnavailable = false;
 let active: SpriteRequest | undefined;
 
-function remember(key: string, sprite: Sprite) {
+function remember(key: string, sprite: SpriteEntry) {
     if (sprites.size >= 96) {
         const oldest = sprites.keys().next().value!;
-        const removed = sprites.get(oldest);
+        const removed = sprites.get(oldest)?.image;
         if (removed && "close" in removed) removed.close();
         sprites.delete(oldest);
     }
     sprites.set(key, sprite);
 }
 
-function complete(sprite?: Sprite) {
+function complete(sprite?: SpriteEntry) {
     if (!active) return;
     const { job, ready } = active;
     active = undefined;
@@ -101,7 +102,7 @@ function getWorker() {
     try {
         worker = new Worker(new URL("./avatar-bake.worker.ts", import.meta.url), { type: "module" });
         worker.addEventListener("message", ({ data }: MessageEvent<SpriteReply>) => {
-            if (active?.job.key === data.key) complete(data.bitmap);
+            if (active?.job.key === data.key) complete(data.bitmap && { image: data.bitmap, contacts: data.contacts });
             else data.bitmap?.close();
         });
         const fallback = () => {
@@ -141,7 +142,7 @@ function runNext() {
         void bakeAvatarSprite(context, request.job, async (name) => {
             const image = await loadAvatarProjection(name);
             return image ? readProjectionPixels(image) : undefined;
-        }).then(() => complete(sprite)).catch(() => complete());
+        }).then((contacts) => complete({ image: sprite, contacts })).catch(() => complete());
     };
     if ("requestIdleCallback" in window) requestIdleCallback(bake, { timeout: 180 });
     else setTimeout(bake, 60);
@@ -203,7 +204,7 @@ function readSprite(key: string) {
 export function paintAvatarModelSprite(
     ctx: CanvasRenderingContext2D, appearance: number, style: Wardrobe,
     x: number, y: number, size: number, direction: Heading, onReady: () => void,
-    stride?: { gait: Gait; frame: typeof gaitFrames[number]; prefetch: boolean }, emit?: AvatarSpriteSink,
+    stride?: Stride, emit?: AvatarSpriteSink,
 ) {
     const look = spriteLook(appearance, style);
     const key = `${look}:${direction}:rest`;
@@ -214,28 +215,57 @@ export function paintAvatarModelSprite(
         return false;
     }
 
-    const left = x - size * .47;
+    const width = size * .94;
+    const left = x - width / 2;
     const top = y - size * .88;
     const posed = stride && paintReadyStride(look, appearance, style, direction, stride, onReady);
-    if (emit) emit(posed || rest, left, top, size * .94, size, 1);
-    else ctx.drawImage(posed || rest, left, top, size * .94, size);
+    const contacts = posed?.contacts;
+    const warp = stride && contacts && stride.weight > 0;
+    if (warp) {
+        const foot = stride.phase < .5 ? 0 : 1;
+        const [startX, startY] = contacts.starts[foot];
+        const [heelX, heelY] = contacts.heels[foot];
+        const [stepX, stepY] = projectedHeading(direction);
+        const traveled = (stride.phase * 2 % 1) * gaitStrideTiles(stride.gait);
+        // Keep the hips at the continuously moving root. Rigidly translating the bitmap to hold
+        // the heel would freeze the entire body until the pose cache supplies a different frame.
+        const hips = top + size / 2;
+        const depth = Math.max(1, heelY * size);
+        const shear = ((startX - heelX) * width - stepX * traveled) * stride.weight / depth;
+        const stretch = ((startY - heelY) * size - stepY * traveled) * stride.weight / depth;
+        ctx.save();
+        ctx.transform(1, 0, shear, 1 + stretch, -shear * hips, -stretch * hips);
+    }
+    const { image } = posed ?? rest;
+    try {
+        if (emit) emit(image, left, top, width, size, 1);
+        else ctx.drawImage(image, left, top, width, size);
+    } finally {
+        if (warp) ctx.restore();
+    }
     return true;
 }
 
 function paintReadyStride(
     look: string, appearance: number, style: Wardrobe, direction: Heading,
-    { gait, frame, prefetch }: { gait: Gait; frame: typeof gaitFrames[number]; prefetch: boolean }, ready: () => void,
+    { gait, phase, prefetch }: Stride, ready: () => void,
 ) {
-    const job = (offset: number): SpriteJob => {
-        const pose: RigPose = gaitPose(gait, gaitFrames[(frame + offset + gaitFrames.length) % gaitFrames.length]!);
+    const frameCount = gaitFrames.length;
+    const supportStart = phase < .5 ? 0 : frameCount / 2;
+    const supportEnd = supportStart + frameCount / 2;
+    const sampledFrame = gaitFrame(phase);
+    const frame = sampledFrame < supportStart ? sampledFrame + frameCount : sampledFrame;
+    const job = (sample: number): SpriteJob => {
+        const pose = gaitPose(gait, gaitFrames[sample % frameCount]!);
         return { key: `${look}:${direction}:${pose}`, look, appearance, style, direction, pose };
     };
-    const target = job(0);
+    const target = job(frame);
     const exact = readSprite(target.key);
     if (!workerUnavailable && typeof Worker !== "undefined" && typeof OffscreenCanvas !== "undefined") {
         if (!exact) requestSprite(target, ready);
-        if (prefetch) requestSprite(job(1));
+        if (prefetch) requestSprite(job(frame + 1));
     }
-    // A nearby sample is a single silhouette. Blending two poses gives the avatar extra feet.
-    return exact ?? readSprite(job(-1).key) ?? readSprite(job(1).key);
+    // Both feet touch at the support boundaries. Beyond them the active heel lifts.
+    return exact ?? (frame > supportStart ? readSprite(job(frame - 1).key) : undefined) ??
+        (frame < supportEnd ? readSprite(job(frame + 1).key) : undefined);
 }

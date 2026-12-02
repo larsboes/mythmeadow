@@ -11,7 +11,7 @@ import { createGpuTerrain, type TerrainMode } from "./gpu-terrain";
 import { ionaStageOffsetX } from "./npc-actor";
 import { paintFloatingPopups } from "./popups";
 import {
-    atGround, avatarLift, avatarPosition, displayAvatar, ellipse, groundHeight, HEIGHT, projectWorld, tileCenter, TOOL_ANIMATION_MS, WIDTH,
+    atGround, avatarLift, avatarPosition, avatarStrideActive, displayAvatar, ellipse, groundHeight, HEIGHT, projectWorld, tileCenter, TOOL_ANIMATION_MS, WIDTH,
     type DistrictDraw, type Draw, type Point, type SceneState,
 } from "./projection";
 import { paintDistrictLighting } from "./lighting";
@@ -186,8 +186,8 @@ export function createStorybookRenderer(
                 depth: x + z + 1, order: 2, anchor, sprites: true,
                 paint: () => paintAvatar(state, slot, track, x, z, now, lift),
             });
-            moving ||= x !== track.x || z !== track.z ||
-                !motion.matches && track.toolUse > 0 && now - track.toolStartedAt < TOOL_ANIMATION_MS;
+            moving ||= !motion.matches && (avatarStrideActive(track, now) ||
+                track.toolUse > 0 && now - track.toolStartedAt < TOOL_ANIMATION_MS);
         }
         const layers = selectLayers(chunks, camX, camY, halfWidth, halfHeight);
         const felledKeys = state.felled.length ? new Set(state.felled.map((t) => (t.zone << 12) | t.index)) : undefined;

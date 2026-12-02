@@ -29,18 +29,23 @@ export function avatarFaces(parts: Mesh[]): AvatarFace[] {
     });
 }
 
-export function paintFaces(
-    ctx: RasterContext, faces: AvatarFace[], view: View, art?: AvatarProjection,
-    options?: { outline?: boolean; supersample?: number },
-) {
-    const w = ctx.canvas.width, h = ctx.canvas.height;
+/** Keep projected contact points in the same view as the rasterized silhouette. */
+export function avatarRasterProjection(view: View, height: number) {
     const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw);
     const ct = Math.cos(view.tilt), st = Math.sin(view.tilt);
     const transform = ([x, y, z]: Vec3, center = 0): Vec3 => {
         const depth = -sy * x + cy * z;
         return [cy * x + sy * z, (y - center) * ct - depth * st, (y - center) * st + depth * ct];
     };
-    const unit = h * view.zoom * .5;
+    return { transform, unit: height * view.zoom * .5 };
+}
+
+export function paintFaces(
+    ctx: RasterContext, faces: AvatarFace[], view: View, art?: AvatarProjection,
+    options?: { outline?: boolean; supersample?: number },
+) {
+    const w = ctx.canvas.width, h = ctx.canvas.height;
+    const { transform, unit } = avatarRasterProjection(view, h);
     if (faces[0]?.vertexColors) {
         paintIllustratedAvatar(ctx, faces, transform, view.center, unit, art, options);
         return;

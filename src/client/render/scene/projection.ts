@@ -11,6 +11,7 @@ import { standingLevel } from "../../../domain/terrain/grid";
 import { districts, worldTile } from "../../../domain/valley-map";
 import { confirmedStepAnimationMs } from "../../movement-timing";
 import { SX, SY, type Heading } from "./heading";
+import { gaitPhase, type Gait } from "../avatar/avatar-gait";
 
 export { SX, SY } from "./heading";
 
@@ -51,6 +52,15 @@ export function districtCanvasSize(size: number) {
     return { pad, width, height };
 }
 
+export type AvatarCorner = {
+    x: number;
+    z: number;
+    lift: number;
+    progress: number;
+    incoming: Heading;
+    phase: number;
+};
+
 export type AvatarTrack = {
     zone: number;
     fromX: number;
@@ -66,7 +76,9 @@ export type AvatarTrack = {
     activeCompanion: number;
     companionShiny: number;
     running: number;
-    lead: boolean;
+    stridePhase: number;
+    strideWeight: number;
+    corner?: AvatarCorner;
     toolUse: number;
     toolStartedAt: number;
     direction: Heading;
@@ -155,18 +167,74 @@ function stepProgress(track: AvatarTrack, now: number, reducedMotion: boolean) {
     return reducedMotion ? 1 : Math.max(0, Math.min(1, (now - track.startedAt) / stepDuration(track)));
 }
 
+function lerp(from: number, to: number, progress: number) {
+    return from + (to - from) * progress;
+}
+
+/** Follow both legs of a turn when a new step begins before the preceding tile is painted. */
 export function avatarPosition(track: AvatarTrack, now: number, reducedMotion: boolean): Point {
     const progress = stepProgress(track, now, reducedMotion);
-    return [
-        track.fromX + (track.x - track.fromX) * progress,
-        track.fromZ + (track.z - track.fromZ) * progress,
-    ];
+    const corner = track.corner;
+    if (!corner) return [lerp(track.fromX, track.x, progress), lerp(track.fromZ, track.z, progress)];
+    if (progress < corner.progress) {
+        const before = progress / corner.progress;
+        return [lerp(track.fromX, corner.x, before), lerp(track.fromZ, corner.z, before)];
+    }
+    const after = (progress - corner.progress) / (1 - corner.progress);
+    return [lerp(corner.x, track.x, after), lerp(corner.z, track.z, after)];
 }
 
 /** Ground height under a walking avatar, eased between the two tiles of the current step. */
 export function avatarLift(track: AvatarTrack, now: number, reducedMotion: boolean) {
     const progress = stepProgress(track, now, reducedMotion);
-    return track.fromLift + (track.toLift - track.fromLift) * progress;
+    const corner = track.corner;
+    if (!corner) return lerp(track.fromLift, track.toLift, progress);
+    if (progress < corner.progress) return lerp(track.fromLift, corner.lift, progress / corner.progress);
+    return lerp(corner.lift, track.toLift, (progress - corner.progress) / (1 - corner.progress));
+}
+
+const strideTransitionMs = 48;
+
+const gaitFor = (track: AvatarTrack): Gait => track.running ? "run" : "walk";
+const distanceFrom = (x: number, z: number, fromX: number, fromZ: number) => Math.abs(x - fromX) + Math.abs(z - fromZ);
+const stepEnd = (track: AvatarTrack) => track.startedAt + stepDuration(track);
+const turnAt = (track: AvatarTrack, corner: AvatarCorner) => track.startedAt + stepDuration(track) * corner.progress;
+
+/** Keep painting during the short release to the resting sprite. */
+export function avatarStrideActive(track: AvatarTrack, now: number) {
+    return (track.fromX !== track.x || track.fromZ !== track.z) && now < stepEnd(track) + strideTransitionMs;
+}
+
+/** Face the leg of the route currently being drawn. */
+export function avatarHeading(track: AvatarTrack, now: number) {
+    const corner = track.corner;
+    return corner && now < turnAt(track, corner) ? corner.incoming : track.direction;
+}
+
+/** Sample the supporting foot from the distance already drawn in this direction. */
+export function avatarStridePhase(track: AvatarTrack, x: number, z: number, now: number) {
+    const corner = track.corner;
+    return corner && now >= turnAt(track, corner) ?
+        gaitPhase(corner.phase, distanceFrom(x, z, corner.x, corner.z), gaitFor(track)) :
+        gaitPhase(track.stridePhase, distanceFrom(x, z, track.fromX, track.fromZ), gaitFor(track));
+}
+
+/** Fade contact at a start, a turn, and the final planted step. Keep a single silhouette. */
+export function avatarStride(track: AvatarTrack, x: number, z: number, now: number, prefetch: boolean) {
+    if (!avatarStrideActive(track, now)) return;
+    const phase = avatarStridePhase(track, x, z, now);
+    const ease = (linear: number) => {
+        const t = Math.max(0, Math.min(1, linear));
+        return t * t * (3 - 2 * t);
+    };
+    const stop = ease((now - stepEnd(track)) / strideTransitionMs);
+    const turn = track.corner ? turnAt(track, track.corner) : -Infinity;
+    const turned = track.corner && now >= turn;
+    const leave = now < turn ? ease((turn - now) / Math.min(strideTransitionMs, turn - track.startedAt)) : 1;
+    const time = ease((now - (turned ? turn : track.startedAt)) / strideTransitionMs);
+    const weight = lerp(turned ? 0 : track.strideWeight, 1, time);
+    return { gait: gaitFor(track), phase: lerp(phase, phase < .5 ? .25 : .75, stop), prefetch,
+        weight: weight * leave * (1 - stop) };
 }
 
 /** Fade perpendicular to a projected edge even when the tile-space axes are skewed. */

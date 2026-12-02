@@ -1,11 +1,15 @@
 import { readWardrobe, wardrobeFields } from "../../../domain/characters";
-import { worldTile } from "../../../domain/valley-map";
+import { districtTile, worldTile } from "../../../domain/valley-map";
 import type { PlayerPosition } from "../../../game/farm";
 import { keyboardStepAnimationMs } from "../../movement-timing";
 import type { MovePreview, PreviewEnd } from "../../net/movement-preview";
 import { movementConfirmed, movementPreviewCancelled, movementPreviewed, sceneMeasure, traceScene } from "../../scene-performance";
-import { stepHeading } from "./heading";
-import { avatarLift, avatarPosition, groundHeight, type SceneState } from "./projection";
+import { gaitPhase } from "../avatar/avatar-gait";
+import { stepHeading, type Heading } from "./heading";
+import {
+    avatarHeading, avatarLift, avatarPosition, avatarStride, groundHeight,
+    type AvatarTrack, type SceneState,
+} from "./projection";
 
 type TrackingState = Pick<SceneState, "avatars" | "ownSlot" | "movePreview" | "invalidate"> & {
     motion: Pick<MediaQueryList, "matches">;
@@ -31,6 +35,32 @@ export function previewOvertaken(track: { x: number; z: number }, preview: { x: 
     return ahead > 0 && (x - preview.x) * dz === (z - preview.z) * dx;
 }
 
+function beginStep(
+    source: AvatarTrack, x: number, z: number, direction: Heading, running: number, now: number, reducedMotion: boolean,
+) {
+    const [fromX, fromZ] = avatarPosition(source, now, reducedMotion);
+    const fromLift = avatarLift(source, now, reducedMotion);
+    const currentHeading = avatarHeading(source, now);
+    const zFacing = direction === 0 || direction === 2;
+    const cornerX = zFacing ? x : fromX;
+    const cornerZ = zFacing ? fromZ : z;
+    const before = Math.abs(cornerX - fromX) + Math.abs(cornerZ - fromZ);
+    const after = Math.abs(x - cornerX) + Math.abs(z - cornerZ);
+    const turning = before > 0 && after > 0 && before + after > before;
+    const incoming = turning ? stepHeading(fromX, fromZ, cornerX, cornerZ) : direction;
+    const stride = reducedMotion ? undefined : avatarStride(source, fromX, fromZ, now, false);
+    const continuing = stride && currentHeading === incoming;
+    const stridePhase = continuing ? stride.phase : stride ? Math.round(stride.phase * 2) / 2 % 1 : .25;
+    const strideWeight = continuing ? stride.weight : 0;
+    const pivot = turning ? districtTile(cornerX, cornerZ) : undefined;
+    const corner = turning ? {
+        x: cornerX, z: cornerZ, lift: pivot ? groundHeight(pivot.zone, pivot.x, pivot.z) : source.toLift,
+        incoming, progress: before / (before + after),
+        phase: Math.round(gaitPhase(stridePhase, before, running ? "run" : "walk") * 2) / 2 % 1,
+    } : undefined;
+    return { fromX, fromZ, fromLift, startedAt: now, stridePhase, strideWeight, corner };
+}
+
 /** Start or cancel the local visual prediction without moving the confirmed snapshot. */
 export function setMovePreview(state: TrackingState, step?: MovePreview, end: PreviewEnd = "reset") {
     const track = state.ownSlot === undefined ? undefined : state.avatars.get(state.ownSlot);
@@ -41,10 +71,10 @@ export function setMovePreview(state: TrackingState, step?: MovePreview, end: Pr
         state.movePreview = undefined;
         cancelPreview(preview, end);
         if (track) {
-            [track.fromX, track.fromZ] = avatarPosition(preview, now, state.motion.matches);
-            track.fromLift = avatarLift(preview, now, state.motion.matches);
-            track.startedAt = now;
-            track.durationMs = undefined;
+            const [x, z] = avatarPosition(preview, now, state.motion.matches);
+            const direction = x === track.x && z === track.z ? track.direction : stepHeading(x, z, track.x, track.z);
+            Object.assign(track, beginStep(preview, track.x, track.z, direction, 0, now, state.motion.matches),
+                { direction, running: 0, durationMs: undefined });
         }
         state.invalidate();
         return;
@@ -52,15 +82,15 @@ export function setMovePreview(state: TrackingState, step?: MovePreview, end: Pr
     const [fromX, fromZ] = worldTile(step.from.zone, step.from.x, step.from.z);
     if (!track || track.zone !== step.from.zone || track.x !== fromX || track.z !== fromZ) return;
     const [x, z] = worldTile(step.to.zone, step.to.x, step.to.z);
-    const [visualX, visualZ] = avatarPosition(track, now, state.motion.matches);
+    const direction = stepHeading(fromX, fromZ, x, z);
+    const running = Number(step.running);
+    const next = beginStep(track, x, z, direction, running, now, state.motion.matches);
     state.movePreview = {
-        ...track, zone: step.to.zone, x, z, fromX: visualX, fromZ: visualZ, startedAt: now,
-        // A reversal can start partway up a tread. Keep the last visual height, not the floor of the fractional tile.
-        fromLift: avatarLift(track, now, state.motion.matches), toLift: groundHeight(step.to.zone, step.to.x, step.to.z),
-        durationMs: step.durationMs ?? keyboardStepAnimationMs(step.running), running: Number(step.running),
-        lead: !track.lead, direction: stepHeading(fromX, fromZ, x, z),
+        ...track, ...next, zone: step.to.zone, x, z, direction, running,
+        toLift: groundHeight(step.to.zone, step.to.x, step.to.z),
+        durationMs: step.durationMs ?? keyboardStepAnimationMs(step.running),
     };
-    movementPreviewed(visualX, visualZ);
+    movementPreviewed(next.fromX, next.fromZ);
     state.invalidate();
 }
 
@@ -105,22 +135,23 @@ export function syncAvatarTracks(state: TrackingState, players: readonly PlayerP
             movementConfirmed(track.x, track.z, x, z, track.zone !== player.zone);
         }
         const matchesPreview = preview?.x === x && preview.z === z && preview.zone === player.zone;
+        const overtookPreview = preview && track && !matchesPreview && previewOvertaken(track, preview, x, z);
         if (preview) {
             state.movePreview = undefined;
-            if (!matchesPreview && track && previewOvertaken(track, preview, x, z)) {
+            if (overtookPreview) {
                 if (traceScene) sceneMeasure("movement-preview-overtaken", preview.startedAt);
             } else if (!matchesPreview) cancelPreview(preview, "elsewhere", [player.zone, x, z]);
         }
         const adjacent = track && Math.abs(track.x - x) + Math.abs(track.z - z) === 1;
-        const [fromX, fromZ] = matchesPreview ? [preview.fromX, preview.fromZ] :
-            adjacent ? avatarPosition(preview ?? track, now, state.motion.matches) : [x, z];
         const direction = track ? stepHeading(track.x, track.z, x, z) : 0;
         const toLift = groundHeight(player.zone, player.x, player.z);
-        const fromLift = matchesPreview ? preview.fromLift : adjacent ? avatarLift(preview ?? track, now, state.motion.matches) : toLift;
+        const motion = matchesPreview ? preview : track && (adjacent || overtookPreview) ?
+            beginStep(preview ?? track, x, z, direction, running, now, state.motion.matches) : {
+                fromX: x, fromZ: z, fromLift: toLift, startedAt: now, stridePhase: .25, strideWeight: 0,
+            };
         state.avatars.set(slot, {
-            zone: player.zone, fromX, fromZ, fromLift, x, z, toLift, appearance, style, activeCompanion, companionShiny, direction, running, toolUse, lead: !track?.lead,
+            ...motion, zone: player.zone, x, z, toLift, appearance, style, activeCompanion, companionShiny, direction, running, toolUse,
             toolStartedAt: track?.toolUse === toolUse ? track.toolStartedAt : -Infinity,
-            startedAt: matchesPreview ? preview.startedAt : now,
             durationMs: matchesPreview ? preview.durationMs : undefined,
         });
         state.invalidate();

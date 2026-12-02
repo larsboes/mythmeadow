@@ -3,7 +3,7 @@ import { readWardrobe } from "../../domain/characters";
 import { CROP_TILE, Zone } from "../../domain/map";
 import { previewOvertaken, setMovePreview, syncAvatarTracks } from "../../client/render/scene/avatar-tracking";
 import { createSceneCamera } from "../../client/render/scene/camera";
-import { avatarLift, projectWorld, HEIGHT, WIDTH, type AvatarTrack } from "../../client/render/scene/projection";
+import { avatarHeading, avatarLift, avatarPosition, avatarStride, projectWorld, HEIGHT, WIDTH, type AvatarTrack } from "../../client/render/scene/projection";
 
 test("the camera inverts the painted Storybook and snapped Retro transforms", () => {
     const bounds = { left: 10, top: 14, width: 520, height: 330 };
@@ -37,7 +37,104 @@ test("a confirmed preview retains the exact visual origin, start, and step durat
     setMovePreview(state, { from: to, to: { ...to, z: 6 }, running: false });
     syncAvatarTracks(state, [{ ...player, ...to, z: 7 }]);
     expect(state.movePreview).toBeUndefined();
-    expect(state.avatars.get(player.slot)).toMatchObject({ fromX: to.x, fromZ: 7, durationMs: undefined });
+    const overtaken = state.avatars.get(player.slot)!;
+    expect(overtaken.fromX).toBe(to.x);
+    expect(overtaken.fromZ).toBeLessThan(overtaken.z);
+    expect(overtaken.durationMs).toBeUndefined();
+});
+
+test("a second step follows the drawn corner before turning into the new direction", () => {
+    const from = { x: 3, z: 4, zone: Zone.Farm };
+    const east = { ...from, x: 4 };
+    const south = { ...east, z: 5 };
+    const player = { ...from, ...readWardrobe({}), slot: 1, appearance: 0, activeCompanion: 0, companionShiny: 0, running: 0, toolUse: 0 };
+    const state: Parameters<typeof syncAvatarTracks>[0] = {
+        avatars: new Map(), ownSlot: player.slot, motion: { matches: false }, invalidate() {},
+    };
+    const now = spyOn(performance, "now").mockReturnValue(1000);
+    try {
+        syncAvatarTracks(state, [player]);
+        setMovePreview(state, { from, to: east, running: false });
+        syncAvatarTracks(state, [{ ...player, ...east }]);
+        now.mockReturnValue(1060);
+        const first = state.avatars.get(player.slot)!;
+        setMovePreview(state, { from: east, to: south, running: false });
+        const turn = state.movePreview!;
+        expect(avatarPosition(turn, 1060, false)).toEqual(avatarPosition(first, 1060, false));
+        expect(avatarPosition(turn, 1080, false)[1]).toBe(east.z);
+        expect(avatarHeading(turn, 1080)).toBe(1);
+        expect(avatarPosition(turn, 1180, false)[0]).toBe(east.x);
+        expect(avatarHeading(turn, 1180)).toBe(0);
+        expect(avatarPosition(turn, 1060, true)).toEqual([south.x, south.z]);
+        syncAvatarTracks(state, [{ ...player, ...south }]);
+        expect(state.avatars.get(player.slot)).toEqual(turn);
+    } finally { now.mockRestore(); }
+});
+
+test("a short incoming leg of a turn releases from its current contact weight", () => {
+    const from = { x: 3, z: 4, zone: Zone.Farm }, east = { ...from, x: 4 }, south = { ...east, z: 5 };
+    const player = { ...from, ...readWardrobe({}), slot: 1, appearance: 0, activeCompanion: 0, companionShiny: 0, running: 0, toolUse: 0 };
+    const state: Parameters<typeof syncAvatarTracks>[0] = {
+        avatars: new Map(), ownSlot: player.slot, motion: { matches: false }, invalidate() {},
+    };
+    const began = 1000, durationMs = 120, turnedAt = began + durationMs - 8;
+    const now = spyOn(performance, "now").mockReturnValue(began);
+    try {
+        syncAvatarTracks(state, [player]);
+        setMovePreview(state, { from, to: east, running: false, durationMs });
+        syncAvatarTracks(state, [{ ...player, ...east }]);
+        now.mockReturnValue(turnedAt);
+        const first = state.avatars.get(player.slot)!;
+        const [x, z] = avatarPosition(first, turnedAt, false);
+        const entering = avatarStride(first, x, z, turnedAt, false);
+        expect(entering!.weight).toBe(1);
+        setMovePreview(state, { from: east, to: south, running: false });
+        const turn = state.movePreview!;
+        expect(avatarStride(turn, x, z, turnedAt, false)).toEqual(entering);
+    } finally { now.mockRestore(); }
+});
+
+test("resuming a released stride carries the pose already on screen", () => {
+    const from = { x: 3, z: 4, zone: Zone.Farm }, next = { ...from, z: 5 };
+    const player = { ...from, ...readWardrobe({}), slot: 1, appearance: 0, activeCompanion: 0, companionShiny: 0, running: 0, toolUse: 0 };
+    const state: Parameters<typeof syncAvatarTracks>[0] = {
+        avatars: new Map(), ownSlot: player.slot, motion: { matches: false }, invalidate() {},
+    };
+    const began = 1000, arrivedAfter = 120;
+    const now = spyOn(performance, "now").mockReturnValue(began);
+    try {
+        syncAvatarTracks(state, [player]);
+        setMovePreview(state, { from, to: next, running: false, durationMs: arrivedAfter });
+        syncAvatarTracks(state, [{ ...player, ...next }]);
+        const resumedAt = began + arrivedAfter + 33;
+        now.mockReturnValue(resumedAt);
+        const first = state.avatars.get(player.slot)!;
+        const settling = avatarStride(first, first.x, first.z, resumedAt, false);
+        expect(settling!.weight).toBeGreaterThan(0);
+        expect(settling!.weight).toBeLessThan(1);
+        setMovePreview(state, { from: next, to: { ...next, z: 6 }, running: false });
+        const resumed = state.movePreview!;
+        expect(avatarStride(resumed, resumed.fromX, resumed.fromZ, resumedAt, false)).toEqual(settling);
+    } finally { now.mockRestore(); }
+});
+
+test("a perpendicular confirmation returns through the stair height after a rejected preview", () => {
+    const stair = { x: 12, z: 11, zone: Zone.Coast };
+    const upper = { ...stair, z: 10 }, east = { ...stair, x: 13 };
+    const player = { ...stair, ...readWardrobe({}), slot: 1, appearance: 0, activeCompanion: 0, companionShiny: 0, running: 1, toolUse: 0 };
+    const state: Parameters<typeof syncAvatarTracks>[0] = {
+        avatars: new Map(), ownSlot: player.slot, motion: { matches: false }, invalidate() {},
+    };
+    const now = spyOn(performance, "now").mockReturnValue(1000);
+    try {
+        syncAvatarTracks(state, [player]);
+        const stairHeight = state.avatars.get(player.slot)!.toLift;
+        setMovePreview(state, { from: stair, to: upper, running: true });
+        expect(state.movePreview!.toLift).toBeGreaterThan(stairHeight);
+        now.mockReturnValue(1054);
+        syncAvatarTracks(state, [{ ...player, ...east }]);
+        expect(state.avatars.get(player.slot)!.corner?.lift).toBe(stairHeight);
+    } finally { now.mockRestore(); }
 });
 
 test("reversing a sprint on Saltmarrow's stairs preserves the painted height", () => {
