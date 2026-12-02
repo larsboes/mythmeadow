@@ -2,6 +2,8 @@
 **
 !package.json
 !bun.lock
+!patches/
+!patches/shallot-request-guard.patch
 !index.html
 !tsconfig.json
 !src/

@@ -1,4 +1,4 @@
-import { cloudApi } from "./cloud-api";
+import { cloudApi, cloudSaveBodyLimit } from "./cloud-api";
 import { acceptedEncoding, createCompressionCache } from "./compression";
 import { Database } from "bun:sqlite";
 import { resolve } from "node:path";
@@ -9,6 +9,7 @@ import { farm, withIonaDialogue } from "../game/farm";
 import { withHomesteadPersistence } from "../game/persistence";
 import { geminiIonaWriter } from "./gemini";
 import { resolveLanAddress } from "./lan-address";
+import { cloudSavePath, requestPolicy } from "./request-policy";
 
 const loopbackHost = "127.0.0.1";
 const { values } = parseArgs({
@@ -25,8 +26,10 @@ if (values.lan && values.host !== undefined) throw new Error("Use --lan-address 
 if (!values.lan && values["lan-address"] !== undefined) throw new Error("--lan-address requires LAN mode.");
 const lanAddress = values.lan ? await resolveLanAddress(values["lan-address"]) : undefined;
 const hostname = lanAddress ? "0.0.0.0" : values.host ?? loopbackHost;
+const guard = requestPolicy(process.env.FABLEFURROW_PUBLIC_ORIGIN);
 
 // A deployed server sets an absolute path; the default keeps local runs in the working directory.
+process.umask(0o077);
 const db = new Database(process.env.FABLEFURROW_DB ?? "fablefurrow.sqlite");
 // WAL keeps saves durable across a restart without blocking reads. Back up with `sqlite3 .backup`, not cp.
 db.run("PRAGMA journal_mode = WAL");
@@ -73,10 +76,13 @@ const server = serveRooms(game, {
     hostname,
     port,
     maxRooms,
+    guard,
+    maxRequestBodySize: cloudSaveBodyLimit,
+    development: false,
     fetch(request) {
         const url = new URL(request.url);
         const path = url.pathname;
-        if (path === "/api/cloud-save") {
+        if (path === cloudSavePath) {
             // Shallot types the callback synchronously. Bun fetch accepts its returned Promise.
             return handleCloud(request) as unknown as Response;
         }
@@ -94,6 +100,8 @@ const server = serveRooms(game, {
         const headers = new Headers({
             "Content-Type": type,
             "Cache-Control": html ? "no-cache" : "public, max-age=31536000, immutable",
+            "Referrer-Policy": "no-referrer",
+            "X-Content-Type-Options": "nosniff",
         });
         if (!type.startsWith("image/")) {
             headers.set("Vary", "Accept-Encoding");

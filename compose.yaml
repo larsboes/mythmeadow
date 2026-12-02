@@ -2,6 +2,8 @@ services:
   game:
     image: ${FABLEFURROW_IMAGE:-fablefurrow:local}
     build: .
+    environment:
+      FABLEFURROW_PUBLIC_ORIGIN: ${FABLEFURROW_PUBLIC_ORIGIN:-}
     ports:
       - "127.0.0.1:${FABLEFURROW_HOST_PORT:-3010}:3010"
     volumes:

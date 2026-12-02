@@ -44,7 +44,10 @@ export function saveHomestead(state: Omit<Homestead, "version">): Homestead {
 
 /** Check plain or checkpoint-wrapped LoadHomestead progress before the room applies it. */
 export function isHomesteadProgress(values: readonly number[]): boolean {
-    if (values.some((v) => !Number.isInteger(v) || v < 0)) return false;
+    if (values.length !== 15 && (values.length < 22 || values.length > homesteadFields.length)) return false;
+    for (const value of values) {
+        if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) return false;
+    }
     if (values.length === 15) return true;
     const [market, stage, channel, form, experience, proposal, harvested, ferry, pickups, cottage] = values.slice(15);
     return (values.length === 22 || (values.length === 23 && ferry! <= Ferry.Ridge) ||

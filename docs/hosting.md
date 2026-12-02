@@ -62,14 +62,19 @@ Expect `ok` when the bundle is ready. Check `sudo journalctl -u fablefurrow -n 5
 ## HTTPS for remote players
 
 1. Point a DNS name at the host. If it already has an HTTPS reverse proxy, use that and forward both HTTP requests and WebSocket upgrades to the game. Keep the game port off the public internet.
-2. Otherwise [install Caddy](https://caddyserver.com/docs/install), allow inbound TCP ports 80 and 443 for [automatic HTTPS](https://caddyserver.com/docs/automatic-https), and add the site block from [`deploy/Caddyfile`](../deploy/Caddyfile) to `/etc/caddy/Caddyfile`. Keep existing sites and replace the example hostname. The template targets the published loopback port. If your proxy is another container, attach it to the game’s Docker network and use `game:3010` instead of loopback.
-3. Run `sudo caddy validate --config /etc/caddy/Caddyfile` before `sudo systemctl reload caddy` (enable and start Caddy first if needed). A room code limits who can join a farm, not who can reach the server. Use a VPN or access proxy if the site itself must be friends-only. Don’t use site-wide HTTP Basic Auth: the cloud-save API uses `Authorization` for its save key.
+2. Otherwise [install Caddy](https://caddyserver.com/docs/install), allow inbound TCP ports 80 and 443 for [automatic HTTPS](https://caddyserver.com/docs/automatic-https), and use [`deploy/Caddyfile`](../deploy/Caddyfile). For a shared proxy, merge the runtime logger’s filters into the existing global configuration and add the site block. Replace the example hostname. The template targets the published loopback port. If your proxy is another container, attach it to the game’s Docker network and use `game:3010` instead of loopback.
+3. Set `FABLEFURROW_PUBLIC_ORIGIN` to the external HTTPS origin without a trailing slash. Supply it to Compose from the host environment or set it in the server’s systemd environment. Preserve the original `Host` on both HTTP and WebSocket requests. Run `sudo caddy validate --config /etc/caddy/Caddyfile` before `sudo systemctl reload caddy`.
+4. Require the friends VPN or access proxy to cover the page, `/rooms`, `/game`, and `/api/cloud-save`. A farm code grants room admission. The access layer controls who can reach the server. Preserve the game’s `Authorization` header through the access layer so the cloud-save API can read its save key.
+5. Omit request queries and authentication headers from both access and runtime logs at every proxy, CDN, or load balancer. The initial and resumed WebSocket requests carry short-lived room credentials or the owner’s save key. Keep SQLite and its backups private to the service account and any approved backup operator.
+
+HTTP admission and cloud save requests have distinct peer and process budgets in [`request-policy.ts`](../src/server/request-policy.ts). A reverse proxy shares a peer budget through its connection to Bun. Apply a per-client quota and timeouts at the trusted access layer if the site is reachable from outside the VPN. Keep any credentials the access layer uses out of logs. Leave generated dialogue off unless the group agrees to send the scene and journal facts to Google. Supply the API key from the host secret store and restrict it to the Gemini service.
 
 ### Verify before sharing
 
 1. From another network, check `https://<your-domain>/healthz` for `ok`. Open the game at that same HTTPS origin and create a farm. A browser doesn’t carry its own local profile over from a LAN or dev URL.
 2. Send a friend the **Copy invite** link. After they join, check that you can see each other move and that both see a harvested crop disappear. This tests the WebSocket, not just the page load.
 3. Have the owner walk to another district, then restart the service or recreate the container. Choose **Continue** and check that the owner returns to the saved location with their progress. Copy a new invite after restarting: the old room code is gone.
+4. Restore the backup to a disposable instance and check both the owner’s Continue checkpoint and cloud profile. Keep the prior server version and its matching backup until the restore has passed.
 
 ## Backups and updates
 

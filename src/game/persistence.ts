@@ -19,6 +19,7 @@ const home = { zone: Zone.Farm, x: homeX, z: homeZ };
 const FarmPersistence = {
     create: () => ({
         bound: false,
+        initialSeat: undefined as number | undefined,
         ownerSeat: undefined as number | undefined,
         store: undefined as FarmStore | undefined,
         now: undefined as undefined | (() => number),
@@ -84,6 +85,10 @@ export function withHomesteadPersistence(game: Game, claim: (owner: string) => F
             const state = world.resource(FarmPersistence);
             if (state.bound || world.get(seat, Avatar)?.slot !== 0) return;
             state.bound = true;
+            state.initialSeat = seat;
+            const transfer = world.resource(CheckpointLoader);
+            // A legacy import belongs to the original seat's hydration, even in a temporary room.
+            transfer.allowsLegacy = (sender) => sender === state.initialSeat && world.get(sender, Inventory)?.selected === 0;
             if (!playerId?.startsWith("owner:")) return;
             const [plot] = world.query([Plot, Story]);
             if (plot === undefined) return;
@@ -97,7 +102,6 @@ export function withHomesteadPersistence(game: Game, claim: (owner: string) => F
                 state.serialized = JSON.stringify(readWorldCheckpoint(world, plot, state.resume));
             }
 
-            const transfer = world.resource(CheckpointLoader);
             transfer.load = (sender, solo) => {
                 // Accept only during the authenticated owner's initial hydration, after LoadProfile.
                 if (sender !== state.ownerSeat || world.get(sender, Inventory)?.selected) return;
@@ -120,6 +124,7 @@ export function withHomesteadPersistence(game: Game, claim: (owner: string) => F
             game.onLeave?.(world, seat, ...args);
             persistCheckpoint(world);
             const state = world.resource(FarmPersistence);
+            if (state.initialSeat === seat) state.initialSeat = undefined;
             if (state.ownerSeat === seat) {
                 state.ownerSeat = undefined;
                 world.resource(CheckpointLoader).load = undefined;

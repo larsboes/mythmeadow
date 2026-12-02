@@ -1,5 +1,8 @@
 import type { Database } from "bun:sqlite";
 import { readCloudSave, validAccountKey } from "../domain/cloud-save";
+import { readBoundedBody } from "./request-body";
+
+export const cloudSaveBodyLimit = 24_000;
 
 export function hashAccountKey(key: string) {
     return new Bun.CryptoHasher("sha256").update(key).digest("hex");
@@ -33,22 +36,12 @@ export function cloudApi(db: Database) {
         const length = Number(request.headers.get("Content-Length"));
         const match = request.headers.get("If-Match");
         if (!match || !/^"\d{1,10}"$/.test(match)) return response({ message: "Save revision required." }, 428);
-        if (!request.body || length > 24_000) return response({ message: "Save too large." }, 413);
+        if (!request.body) return response({ message: "Save body required." }, 400);
+        if (length > cloudSaveBodyLimit) return response({ message: "Save too large." }, 413);
         try {
-            const reader = request.body.getReader();
-            const chunks: Uint8Array[] = [];
-            let bytes = 0;
-            while (true) {
-                const { value, done } = await reader.read();
-                if (done) break;
-                bytes += value.length;
-                if (bytes > 24_000) {
-                    await reader.cancel();
-                    return response({ message: "Save too large." }, 413);
-                }
-                chunks.push(value);
-            }
-            const save = readCloudSave(JSON.parse(Buffer.concat(chunks, bytes).toString()));
+            const body = await readBoundedBody(request.body, cloudSaveBodyLimit);
+            if (body === undefined) return response({ message: "Save too large." }, 413);
+            const save = readCloudSave(JSON.parse(body));
             if (!save) return response({ message: "Save data is invalid." }, 400);
             const revision = write(owner, Number(match.slice(1, -1)), JSON.stringify(save));
             return revision === undefined ? response({ message: "Another device has a newer save." }, 409) : response({ revision });

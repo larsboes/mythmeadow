@@ -3,7 +3,7 @@ import { createApp } from "@dylanebert/shallot/app";
 import { Time } from "@dylanebert/shallot/ecs";
 import { local, type Game } from "@dylanebert/shallot/multiplayer";
 import { knowsHomestead } from "../../client/storage/profile";
-import { saveHomestead } from "../../domain/homestead-save";
+import { homesteadIntent, isHomesteadProgress, saveHomestead } from "../../domain/homestead-save";
 import { SPAWN_TILES, TRAIL_GATE, Zone } from "../../domain/map";
 import { CROSSING, Stage } from "../../domain/story";
 import { Market } from "../../domain/valley-events";
@@ -16,6 +16,8 @@ const worldSave = saveHomestead({ garden: [0, 0, 0, 0, 0], decor: [0, 0, 0, 0],
     market: 0, ferry: 0, story: { stage: Stage.Waiting, channel: 0, form: 0, experience: 0, proposal: 0 }, harvested: true });
 const home = { zone: Zone.Farm, x: SPAWN_TILES[0][0], z: SPAWN_TILES[0][1] };
 const willow = { zone: Zone.Willowbank, x: TRAIL_GATE[0], z: TRAIL_GATE[1] };
+const legacyGarden = [13, 0, 0, 0, 0];
+const legacySave = [...legacyGarden, ...Array<number>(10).fill(0)];
 
 async function openRoom(saved: unknown, owner: boolean) {
     const writes: string[] = [];
@@ -24,9 +26,14 @@ async function openRoom(saved: unknown, owner: boolean) {
         claims++;
         return { saved, write: (data) => writes.push(data) };
     }, () => 12345);
+    let firstSeat = true;
     const game: Game = { ...wrapper, onAuth: undefined,
         // Exercise real room replication and persistence with a disposable identity, not credentials.
-        onJoin: (world, seat, connection, clientId) => wrapper.onJoin?.(world, seat, connection, clientId, owner ? "owner:fixture" : undefined) };
+        onJoin(world, seat, connection, clientId) {
+            wrapper.onJoin?.(world, seat, connection, clientId, owner && firstSeat ? "owner:fixture" : undefined);
+            firstSeat = false;
+        },
+    };
     const host = await local(game, { rooms: true, seed: 31, faults: { minDelay: 0, maxDelay: 0, loss: 0, duplication: 0 } });
     const room = host.create()!;
     const apps: Awaited<ReturnType<typeof createApp>>[] = [];
@@ -34,7 +41,7 @@ async function openRoom(saved: unknown, owner: boolean) {
         const seat = await host.join(room.code, creator);
         const app = await createApp({ defaults: false, plugins: [seat.plugin] });
         apps.push(app);
-        return () => app.world.resource(FarmSession).client!;
+        return Object.assign(() => app.world.resource(FarmSession).client!, { leave: () => seat.leave() });
     }
     const player = await join(room.creator);
     function tick() {
@@ -59,6 +66,60 @@ test("Continue recognizes imported and legacy homesteads, not personal-only prog
     expect(knowsHomestead({ homestead: worldSave })).toBe(true);
     expect(knowsHomestead({ homestead: Array(15).fill(0) })).toBe(true);
     expect(knowsHomestead({ personal: Array(21).fill(0), homestead: { version: 2 } })).toBe(false);
+});
+
+test("stored checkpoints and room intents enforce the same homestead field ranges", () => {
+    const malformed = { ...worldSave, story: { ...worldSave.story, stage: Stage.Complete + 1 } };
+    expect(isHomesteadProgress(homesteadIntent(malformed)!)).toBe(false);
+    expect(readCheckpoint(malformed)).toBeUndefined();
+    expect(isHomesteadProgress([0x1_0000_0000, ...legacySave.slice(1)])).toBe(false);
+});
+
+test.each([{ type: "owned", owner: true }, { type: "temporary", owner: false }])(
+    "$type rooms accept a legacy import during the original seat's hydration", async ({ owner }) => {
+        const room = await openRoom(undefined, owner);
+        try {
+            room.tick();
+            room.player().loadHomestead(legacySave);
+            room.player().chooseAppearance(0);
+            room.tick();
+            expect(room.player().snapshot()?.garden).toEqual(legacyGarden);
+            expect(room.claims()).toBe(Number(owner));
+        } finally { room.close(); }
+    },
+);
+
+test("appearance selection closes the legacy import window", async () => {
+    const room = await openRoom(undefined, true);
+    try {
+        room.tick();
+        room.player().chooseAppearance(0);
+        room.player().loadHomestead(legacySave);
+        room.tick();
+        expect(room.player().snapshot()?.garden).toEqual(worldSave.garden);
+    } finally { room.close(); }
+});
+
+test("the legacy import window stays closed when slot zero is reused", async () => {
+    const room = await openRoom(undefined, true);
+    try {
+        const guest = await room.join();
+        room.tick();
+        room.player().chooseAppearance(0);
+        guest().chooseAppearance(1);
+        room.tick();
+        room.player.leave();
+        const replacement = await room.join();
+        room.tick();
+        expect(replacement().snapshot()?.ownSlot).toBe(0);
+        const writes = room.writes.length;
+        expect(writes).toBeGreaterThan(0);
+        replacement().loadHomestead(legacySave);
+        replacement().chooseAppearance(2);
+        room.tick();
+        expect(guest().snapshot()?.garden).toEqual(worldSave.garden);
+        expect(room.writes).toHaveLength(writes);
+    } finally { room.close(); }
 });
 
 test("an owned room restores the exact safe tile and saves the owner's confirmed next step", async () => {

@@ -82,11 +82,13 @@ export function applyLoadProfile(world: World, seat: number, tick: number, value
 
 export function applyLoadHomestead(world: World, seat: number, plot: number, values: number[]) {
     const payload = values.slice(1);
+    const loader = world.resource(CheckpointLoader);
     if (isCheckpointPayload(payload)) {
         const checkpoint = readCheckpointPayload(payload);
-        if (checkpoint) world.resource(CheckpointLoader).load?.(seat, checkpoint);
+        if (checkpoint) loader.load?.(seat, checkpoint);
         return;
     }
+    if (loader.allowsLegacy && !loader.allowsLegacy(seat)) return;
     if (world.get(seat, Avatar)!.slot !== 0 || world.get(plot, Restore)?.homestead) return;
     loadHomestead(world, plot, payload);
 }

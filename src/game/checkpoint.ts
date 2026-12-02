@@ -4,8 +4,13 @@ import type { ValleyPosition } from "../domain/valley-map";
 /** Normalized checkpoint metadata; older saves have no write time or resume tile. */
 export type Checkpoint = { homestead: number[]; writtenAt?: number; resume?: ValleyPosition };
 
-/** Only a persistence host can install the owner-only transfer handler. */
-export const CheckpointLoader = { create: () => ({ load: undefined as undefined | ((seat: number, checkpoint: Checkpoint) => void) }) };
+/** A persistence host can limit legacy imports and handle authenticated checkpoint transfers. */
+export const CheckpointLoader = {
+    create: () => ({
+        allowsLegacy: undefined as undefined | ((seat: number) => boolean),
+        load: undefined as undefined | ((seat: number, checkpoint: Checkpoint) => void),
+    }),
+};
 
 const transferTag = -1; // Ordinary LoadHomestead values are all nonnegative.
 const nonnegativeInteger = (value: unknown): value is number =>
@@ -18,7 +23,7 @@ function position(zone: unknown, x: unknown, z: unknown): ValleyPosition | undef
 /** Read both the legacy array and the versioned checkpoint stored by either host. */
 export function readCheckpoint(saved: unknown): Checkpoint | undefined {
     const homestead = homesteadIntent(saved);
-    if (!homestead) return;
+    if (!homestead || !isHomesteadProgress(homestead)) return;
     const { writtenAt, resume } = saved as { writtenAt?: unknown; resume?: Partial<ValleyPosition> };
     return { homestead, writtenAt: nonnegativeInteger(writtenAt) ? writtenAt : undefined,
         resume: position(resume?.zone, resume?.x, resume?.z) };

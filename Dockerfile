@@ -4,10 +4,11 @@ LABEL org.opencontainers.image.source="https://github.com/larsboes/fablefurrow"
 
 WORKDIR /app
 COPY package.json bun.lock ./
+COPY patches ./patches
 # Match the toolchain used to write the lockfile and to verify the game in CI.
 RUN bun -e 'if (require("./package.json").packageManager !== "bun@" + Bun.version) throw Error("Update the Docker base to packageManager")' \
     && bun install --frozen-lockfile --production \
-    && install -d -o bun -g bun /var/lib/fablefurrow
+    && install -d -m 0700 -o bun -g bun /var/lib/fablefurrow
 
 COPY index.html tsconfig.json ./
 COPY src ./src
