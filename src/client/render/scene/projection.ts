@@ -77,7 +77,6 @@ export type SceneState = {
     atlasImage?: AvatarSpriteSink;
     atlasPrimitives?: () => void;
     motion: MediaQueryList;
-    sprites: ReturnType<typeof import("../creature-view").creatureSprites>;
     avatars: Map<number, AvatarTrack>;
     movePreview?: AvatarTrack;
     zone: number;

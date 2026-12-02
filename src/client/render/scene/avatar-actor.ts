@@ -6,7 +6,7 @@ import { districtTile } from "../../../domain/valley-map";
 import { Zone } from "../../../domain/zone";
 import { gaitFrame, gaitPhase } from "../avatar/avatar-gait";
 import { paintAvatarModelSprite } from "../avatar/avatar-sprites";
-import { companionSprite, creatureAtlasSprite } from "../creature-view";
+import { companionSprite } from "../creature-view";
 import { projectedHeading, SX, SY } from "./heading";
 import { ellipse, projectWorld, TOOL_ANIMATION_MS, type AvatarTrack, type SceneState } from "./projection";
 import { bakeSceneSprite } from "./scenery";
@@ -32,7 +32,7 @@ export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack,
         ellipse(context, px - dx / SX * 9, py - dy / SY * 5 + 6, 23, 5, "#d6f4e39c");
         state.atlasPrimitives?.();
         const mount = companionSprite(dewfinIndex, track.activeCompanion === dewfinIndex + 1 && Boolean(track.companionShiny));
-        if (atlasImage) atlasImage(creatureAtlasSprite(mount), px - 24, py - 35, 48, 48, 1);
+        if (atlasImage) atlasImage(mount, px - 24, py - 35, 48, 48, 1);
         else context.drawImage(mount, px - 24, py - 35, 48, 48);
     } else if (atlasImage) {
         const footprint = actorFootprint(own ? "local" : "guest");
@@ -57,7 +57,7 @@ export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack,
         if (atlasImage) {
             const shadow = actorFootprint(footing);
             atlasImage(shadow, shadowX - shadow.width / 2, shadowY - shadow.height / 2, shadow.width, shadow.height, 1);
-            atlasImage(creatureAtlasSprite(sprite), left, top, size, size, 1);
+            atlasImage(sprite, left, top, size, size, 1);
         } else {
             paintFootprint(context, shadowX, shadowY, footing);
             context.drawImage(sprite, left, top, size, size);

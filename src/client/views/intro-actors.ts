@@ -1,4 +1,5 @@
-import { creatureSprites, drawCreature, wildSprite } from "../render/creature-view";
+import { species } from "../../domain/species";
+import { creatureSprite, drawCreature, wildSprite } from "../render/creature-view";
 import type { IntroLayout } from "./intro-scene";
 import type { StoryFocus } from "./intro-story";
 import { drawStoryBeatVisuals } from "./intro-story-beats";
@@ -25,19 +26,26 @@ export interface SparkleRipple {
     born: number;
 }
 
+const filmForm = (key: string) => wildSprite(species.findIndex((entry) => entry.key === key));
+const filmCast = {
+    dewfin: filmForm("dewfin"), mosskip: filmForm("mosskip"),
+    glowmoth: filmForm("glowmoth"), starowl: filmForm("starowl"),
+};
+
 export interface IntroActorsState {
     fireflies: Firefly[];
     petals: Petal[];
     ripples: SparkleRipple[];
     mossHopBoostUntil: number;
-    sprites: HTMLCanvasElement[] | null;
+    spritesReady: boolean;
 }
 
-function loadSpritesSafely(): HTMLCanvasElement[] | null {
+function prepareFilmCast() {
     try {
-        return creatureSprites();
+        for (const form of Object.values(filmCast)) creatureSprite(form);
+        return true;
     } catch {
-        return null;
+        return false;
     }
 }
 
@@ -59,13 +67,13 @@ export function createIntroActors(): IntroActorsState {
         })),
         ripples: [],
         mossHopBoostUntil: 0,
-        sprites: loadSpritesSafely(),
+        spritesReady: prepareFilmCast(),
     };
 }
 
 function drawShadowedCreature(
     ctx: CanvasRenderingContext2D,
-    sprites: HTMLCanvasElement[] | null,
+    spritesReady: boolean,
     form: number,
     x: number,
     y: number,
@@ -80,11 +88,11 @@ function drawShadowedCreature(
     ctx.ellipse(x, y + 2 * scale, 14 * scale * shadowScale, 4.5 * scale * shadowScale, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    if (!sprites) return;
+    if (!spritesReady) return;
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(flip ? -scale : scale, scale);
-    drawCreature(ctx, sprites, form, 0, 0, lift / Math.max(0.4, scale));
+    drawCreature(ctx, form, 0, 0, lift / Math.max(0.4, scale));
     ctx.restore();
 }
 
@@ -111,7 +119,7 @@ export function drawIntroActors(
     ctx.beginPath();
     ctx.ellipse(dewX, dewY + 2 * scale, (10 + ringPhase * 18) * scale, (4 + ringPhase * 7) * scale, 0, 0, Math.PI * 2);
     ctx.stroke();
-    drawShadowedCreature(ctx, state.sprites, wildSprite(3), dewX, dewY, Math.max(0, dewBob), s * 0.92);
+    drawShadowedCreature(ctx, state.spritesReady, filmCast.dewfin, dewX, dewY, Math.max(0, dewBob), s * 0.92);
 
     // Mosskip hopping cheerfully along the garden path
     const pathProgress = 0.5 + 0.5 * Math.sin(t * 0.00055);
@@ -122,19 +130,19 @@ export function drawIntroActors(
     const hopAmp = boosted ? 18 : 9;
     const mossLift = Math.abs(Math.sin(t * hopFreq)) * hopAmp * scale;
     const facingRight = Math.cos(t * 0.00055) >= 0;
-    drawShadowedCreature(ctx, state.sprites, wildSprite(0), mossX, mossY, mossLift, s, !facingRight);
+    drawShadowedCreature(ctx, state.spritesReady, filmCast.mosskip, mossX, mossY, mossLift, s, !facingRight);
 
     // Glowmoth fluttering in a gentle figure-8 around the lantern post
     const mothX = layout.lanternX + 12 * scale + Math.sin(t * 0.0022) * 18 * scale;
     const mothY = layout.lanternY - 12 * scale + Math.sin(t * 0.0044) * 6 * scale;
     const mothLift = 16 * scale + Math.cos(t * 0.0032) * 4 * scale;
-    drawShadowedCreature(ctx, state.sprites, wildSprite(1), mothX, mothY, mothLift, s * 0.85, Math.cos(t * 0.0022) < 0);
+    drawShadowedCreature(ctx, state.spritesReady, filmCast.glowmoth, mothX, mothY, mothLift, s * 0.85, Math.cos(t * 0.0022) < 0);
 
     // Starowl perched / gently bobbing on the left orchard crest
     const owlX = w * 0.11 + px * 0.65;
     const owlY = h * 0.44 + py * 0.6;
     const owlBob = Math.sin(t * 0.0018 + 1.2) * 2.5 * scale;
-    drawShadowedCreature(ctx, state.sprites, wildSprite(5), owlX, owlY, 4 * scale + owlBob, s * 0.82);
+    drawShadowedCreature(ctx, state.spritesReady, filmCast.starowl, owlX, owlY, 4 * scale + owlBob, s * 0.82);
 
     // Drifting blossom petals
     for (const petal of state.petals) {
