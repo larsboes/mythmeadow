@@ -1,7 +1,7 @@
 import { countBits } from "../../domain/bits";
 import { FORAGE_SPOTS, regionLandmarks } from "../../domain/map";
 import { species } from "../../domain/progression";
-import { Stage } from "../../domain/story";
+import { Form, Stage } from "../../domain/story";
 import type { FarmSnapshot } from "../../game/schema";
 import { el, setText } from "../ui/dom";
 
@@ -29,10 +29,10 @@ export function mountValleyProgress(root: HTMLElement) {
         keepsake.hidden = !chapterDone;
         const nextKey = chapterDone ? `${snapshot.story.form}:${landmarks}:${forage}:${companions}` : "";
         if (chapterDone && keepsakeKey !== nextKey) {
-            const branch = snapshot.story.form === 1 ? "Reedwake" : "Rainmantle";
+            const branch = snapshot.story.form === Form.Reedwake ? "Reedwake" : "Rainmantle";
             keepsake.replaceChildren(
                 el("strong", { text: `The Waking Valley Complete · ${branch} Path` }),
-                el("span", { text: `Discovered ${landmarks}/${regionLandmarks.length} landmarks, ${forage}/${FORAGE_SPOTS.length} valley forageables, and ${companions}/${species.length} companion species. Keep farming, fishing, and styling — or open a new room to explore the other branch.` }),
+                el("span", { text: `Discovered ${landmarks}/${regionLandmarks.length} landmarks, ${forage}/${FORAGE_SPOTS.length} valley forageables, and ${companions}/${species.length} companion species.` }),
             );
         }
         keepsakeKey = nextKey;

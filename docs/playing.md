@@ -17,7 +17,9 @@ In the dressing room, apply a preset or mix garments, hairstyles, and accessorie
 3. At the sluice, propose and confirm a channel. Return to the cottage to rest and see the changed farm the next morning.
 4. Practice with your companion at the reed bank or the farm channel. Choose an evolution and use its ability to open a crossing or water the dry bed.
 
-The farmhouse and companion belong to the whole room. The journal records your group's choices. Use **Fresh chapter** from the character picker to try a different branch without changing your save.
+The farmhouse and the story’s rillkin belong to the whole room. The journal records your group's choices. Use **Fresh chapter** from the character picker to try a different branch without changing your save.
+
+After either ending, open **Quest** for the next step toward Willowbank. The south farm path works for both endings; Reedwake’s crossing is an extra route. Near Mosskip on Willowbank’s north path, open **Companions** and choose **Befriend Mosskip** if your roster is empty. With a companion, choose **Practice match**. Strike, and brace when the rival is about to lunge. The companion and its XP are yours; the practice win counts toward the market for everyone in the room.
 
 ## Explore the valley
 
@@ -29,7 +31,7 @@ Follow the south farm path to **Willowbank**, then walk through **Lantern Reach*
 
 **Shellbank.** If you own a Dewfin or Tidefin, step south off Saltmarrow’s jetty and follow the gold buoys to Shellbank. Any direction control works; use the island pier and follow the buoys back to return. You can also select **Sail there** on the valley map. Open sea outside the channel is blocked, and **Continue** brings you back to the mainland jetty if you leave while offshore.
 
-**Willowbank market.** Take the lane opposite the boardwalk to the market court. Donate two crops, win a Willowbank practice match, and inspect the River-dye terraces in southern Lantern Reach to reopen the market. Return at dusk for the lit stalls, or try the unlocked ridge route between Mistwood and the farm orchard.
+**Willowbank market.** Take the lane opposite the boardwalk to the market court. Donate two crops, win a Willowbank practice match, and inspect the River-dye terraces in southern Lantern Reach to reopen the market. **Quest** lists what's still needed after the practice win. If you need crops, plant, water, and harvest a bed at Home Farm using **Tools**. Return at dusk for the lit stalls, or try the unlocked ridge route between Mistwood and the farm orchard.
 
 **Visits.** Talk to Ellis or Vera at their shop or stall. Cook a Moonberry Tart in **Town & Bonds** to share a favorite. Visit after dusk as a Confidant, or at starlight as their chosen Partner with at least 90 bond. Keepsakes appear under **Town & Bonds → Memories**.
 
@@ -43,7 +45,7 @@ Follow the south farm path to **Willowbank**, then walk through **Lantern Reach*
 
 **Boosting shiny odds.** Gather Starbloom seeds alongside Tea Leaf seeds from wild plants at Home Farm. Plant and water them through **Tools**, then leave the ripe flowers in the beds. Every ripe Starbloom boosts shiny odds for everyone on that farm, even away from Home Farm; harvesting one removes its boost. Earn Explorer points by inspecting landmarks, fishing, or gathering valley finds. Explorer rewards looking for rare things in the valley: at its world-event threshold, you earn a permanent personal shiny bonus, even if another path is your highest. The bonuses add up to the `SHINY_BOOSTS` cap. **Companions → Shiny odds** shows rounded catch and hatch chances as “1 in N,” along with the ripe plant count and Explorer unlock status. These odds apply after a successful catch or at the moment an egg hatches; they don't make a Catch Charm more likely to land.
 
-**The Ferry Light.** Meet Nessa at the southern landing in Lantern Reach and recover the ferry lens. Bring it to Alder at the Mistwood ridge workshop, then return to Nessa. The room shares the resulting route: either the creek ferry or the ridge bypass.
+**The Ferry Light.** Meet Nessa at the southern landing in Lantern Reach and recover the ferry lens. Bring it to Alder at the Mistwood ridge workshop, then return to Nessa. This objective is separate from the Willowbank market. The room shares the resulting route: either the creek ferry or the ridge bypass.
 
 **World events.** Reach 20 points on a path to unlock its perk: Steward adds a garden crop, Tactician adds companion XP after a win, Explorer adds a wild seed, and Patron adds bond when gifting villagers. Paths unlock independently for each player.
 

@@ -80,7 +80,7 @@ export function storyBeat(story: StoryState, hasCrop: boolean, harvested: boolea
         case Stage.Bond: return { speaker: "Iona", line: story.experience ? "Look at your rillkin. It's starting to take after the places you've shown it." : "A rillkin remembers what it learns with you. Try helping it wade at the reeds or carry water by the beds.", objective: "Practice at the reed bank or farm channel. Then choose a form.", marker: story.experience ? undefined : clearing ? REED_BANK : FARM_CHANNEL };
         case Stage.Evolved: return { speaker: "Iona", line: story.form === Form.Reedwake ? "Those feet are made for the banks. Let's see if it can make a way across." : "Look at its crest. It hasn't spilled a drop. Show it the dry bed.", objective: story.form === Form.Reedwake ? "Use Reedwake's gift at the reed bank." : "Use Rainmantle's gift at the dry bed.", marker: story.form === Form.Reedwake ? REED_BANK : DRY_BED };
         default: {
-            const base = story.form === Form.Reedwake ? "Reedwake made a crossing. On the far bank, a carved marker points toward the old shrine." : "Rainmantle watered the far beds. Iona has a delivery ready for the settlement upstream.";
+            const base = story.form === Form.Reedwake ? "Reedwake made a crossing to Willowbank. A carved marker on the far bank points toward the old shrine." : "Rainmantle watered the far beds. Iona looks out over the farm road to Willowbank.";
             const pathNote = context?.path && context.path !== "Balanced" ? ` Your ${context.path} reputation echoes through the valley.` : "";
             const townNote = context?.townCount ? ` (${context.townCount} town landmarks raised.)` : "";
             const partnerNote = context?.partnerName ? ` ${context.partnerName} walks beside you.` : "";
@@ -98,6 +98,6 @@ export function journalEntries(story: StoryState) {
     if (story.stage >= Stage.Evolved) entries.push(story.form === Form.Reedwake ?
         "The rillkin evolved into Reedwake." : "The rillkin evolved into Rainmantle.");
     if (story.stage === Stage.Complete) entries.push(story.form === Form.Reedwake ?
-        "A reed crossing now leads toward the shrine." : "The dry bed is watered and Iona has a delivery ready.");
+        "A reed crossing now leads toward the shrine." : "Rainmantle watered the dry bed.");
     return entries;
 }

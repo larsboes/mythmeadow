@@ -52,7 +52,6 @@ export function mountHudView(options: {
     const fieldCrowns = root.querySelector<HTMLOutputElement>("#field-crowns")!;
     const playerPath = root.querySelector<HTMLElement>("#player-path")!;
     const timeWeather = root.querySelector<HTMLElement>("#time-weather")!;
-    const marketStatus = root.querySelector<HTMLElement>("#market-status")!;
     const donateMarket = root.querySelector<HTMLButtonElement>("#donate-market")!;
     const visitShop = root.querySelector<HTMLButtonElement>("#visit-style-shop")!;
     const placeName = root.querySelector<HTMLElement>("#place-name")!;
@@ -71,13 +70,12 @@ export function mountHudView(options: {
     const placeDecor = root.querySelector<HTMLButtonElement>("#place-decor")!;
     const harvest = root.querySelector<HTMLButtonElement>("#harvest")!;
 
-    const quest = mountStoryView(root.querySelector<HTMLDetailsElement>("#chapter")!);
     const bondVisit = mountBondVisit(root);
     const valleyHub = mountValleyHub(root, options.wardrobeView);
 
     const mapDialog = root.querySelector<HTMLDialogElement>("#valley-map")!;
     const mapDistricts = root.querySelector<HTMLElement>("#map-districts")!;
-    bindModal(mapDialog, {
+    const map = bindModal(mapDialog, {
         openButton: root.querySelector<HTMLButtonElement>("#open-map")!,
         closeButton: root.querySelector<HTMLButtonElement>("#close-map")!,
     });
@@ -89,6 +87,14 @@ export function mountHudView(options: {
     const companions = root.querySelector<HTMLElement>("#companions")!;
     const companionPanel = root.querySelector<HTMLDetailsElement>("#companion-panel")!;
     const companionTitle = companionPanel.querySelector("summary")!;
+    const quest = mountStoryView(root.querySelector<HTMLDetailsElement>("#chapter")!, {
+        openMap: map.open,
+        openCompanions: () => {
+            companionPanel.open = true;
+            companionTitle.focus();
+        },
+        walkTo: options.onWalkTo,
+    });
     const renderTraining = mountTraining(companions.querySelector<HTMLElement>("#companion-training")!);
     const updateShinyOdds = mountShinyOdds(companions);
     const updateFieldActions = mountFieldActions({ seedSelect, gardenAction, forageAction, craftCharm });
@@ -166,20 +172,6 @@ export function mountHudView(options: {
             const boost = snapshot.dishBoost;
             dishBoostLine.hidden = !boost;
             if (boost) setText(dishBoostBadge, `${boost.dish.name}: ${dishEffect(boost.dish)} · ${Math.ceil(boost.remainingTicks / TICKS_PER_SECOND)}s`);
-            marketStatus.hidden = snapshot.zone !== Zone.Willowbank;
-            const marketOpen = snapshot.market === Market.Open;
-            const evening = snapshot.atmosphere.phase >= 2;
-            if (!marketStatus.hidden) {
-                const remaining = [
-                    !(snapshot.market & Market.Produce) ? "donate two crops at the square" : "",
-                    !(snapshot.market & Market.Dye) ? "inspect the River-dye terraces" : "",
-                    !(snapshot.market & Market.Trial) ? "win a Willowbank practice match" : "",
-                ].filter(Boolean);
-                setText(marketStatus, marketOpen
-                    ? evening ? "Willowbank night market is open. The ridge trail is clear."
-                        : "Willowbank market restored. Visit at dusk for the lantern stalls."
-                    : `Reopen Willowbank market — ${remaining.join(" · ")}`);
-            }
             donateMarket.hidden = !own || !nearMarket(own) || Boolean(snapshot.market & Market.Produce);
             donateMarket.disabled = snapshot.crops < 2 || snapshot.training.result === Result.Active;
 
@@ -254,7 +246,7 @@ export function mountHudView(options: {
             const partnerName = snapshot.bonds.partner > 0 ? VALLEY_NPCS[snapshot.bonds.partner - 1]?.name : undefined;
 
             valleyHub.update(snapshot, client);
-            const marker = quest.update(snapshot, client, own, { area, path: topPath, townCount, partnerName });
+            const marker = quest.update(snapshot, client, own, { area, path: topPath, townCount, partnerName, wild });
 
             const nearby = own ? nearbyArena(own) : undefined;
             const arena = nearby?.rule === "legendary" &&
