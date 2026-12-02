@@ -141,10 +141,19 @@ export async function measureFirstPlay(page: Page, url: string, mode: EntryMode)
         const start = probe.frames[index]!;
         return { start, end, ms: end - start };
     });
+    const work = await page.evaluate(({ from, through }) => {
+        const names = ["scene-frame", "terrain-slice", "hud-update", "creature-bake", "confirm-to-paint"];
+        return names.map((name) => {
+            const samples = performance.getEntriesByName(`fablefurrow:${name}`, "measure")
+                .filter(({ startTime }) => startTime >= from && startTime <= through)
+                .map(({ duration }) => duration);
+            return { name, samples };
+        });
+    }, { from: probe.heldAt, through: probe.releasedAt });
     const roundMs = (ms: number) => Math.round(ms * 10) / 10;
-    const summarize = (samples: typeof intervals) => {
+    const summarize = (samples: number[]) => {
         if (!samples.length) throw new Error("No animation frames in the sample.");
-        const sorted = samples.map(({ ms }) => ms).sort((a, b) => a - b);
+        const sorted = samples.sort((a, b) => a - b);
         return {
             intervals: sorted.length,
             medianMs: roundMs(sorted[Math.ceil(sorted.length * .5) - 1]!),
@@ -166,10 +175,11 @@ export async function measureFirstPlay(page: Page, url: string, mode: EntryMode)
         districtPaintMs: roundMs(districtPaint.durationMs),
         lastConfirmedTile: probe.tiles.at(-1)!.tile,
         roomSockets,
-        held: summarize(intervals),
-        beforeCrossing: summarize(intervals.filter(({ end }) => end < crossing.startMs - windowMs)),
+        held: summarize(intervals.map(({ ms }) => ms)),
+        beforeCrossing: summarize(intervals.filter(({ end }) => end < crossing.startMs - windowMs).map(({ ms }) => ms)),
         aroundCrossing: summarize(intervals.filter(({ start, end }) =>
-            end >= crossing.startMs - windowMs && start <= crossing.startMs + windowMs)),
+            end >= crossing.startMs - windowMs && start <= crossing.startMs + windowMs).map(({ ms }) => ms)),
+        heldMeasures: Object.fromEntries(work.map(({ name, samples }) => [name, samples.length ? summarize(samples) : { intervals: 0 }])),
     };
 }
 

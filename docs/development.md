@@ -125,6 +125,8 @@ Each JSON line records Chromium's version, navigation to `intro-ready`, room joi
 
 CI runs the same **Skip intro** workload in [the first-play test](../e2e/first-play-budget.e2e.ts). Its shared-runner budgets cover the first painted move, held frame p95, the longest frame across the confirmed seam, and the encoded bodies of same-origin resources whose responses finished before the first move. Use the standalone benchmark and the Mac baseline for hardware-specific timing targets.
 
+When held cadence misses its budget, compare the game’s work and latency measures with the animation-frame intervals and blank-page cadence. The game’s draw measure ends before browser presentation. The CI test currently runs the same budget with the Playwright recorder on and off to check for recording overhead.
+
 ### Diagnose walking lag
 
 With `?perf=1`, compare `fablefurrow:route-plan` (time to find a path), `fablefurrow:send-to-movement` (time to first painted movement), and actual animation-frame intervals. `send-to-movement` includes held steps and click routes; its `predicted` detail distinguishes motion started before a room confirmation. The room still decides the tile, and the route only advances on confirmation. A `movement-preview-correction` mark records why its preview ended: `elsewhere` (the room confirmed another tile), `expired` (no confirmation within `previewWindowMs`), or `reset`. A confirmation further along the preview's own line is recorded as `movement-preview-overtaken` instead, because held input can land two steps between frames. CI ignores `expired` marks, because its shared vCPUs can confirm correct steps after the window.
