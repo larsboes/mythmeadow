@@ -3,6 +3,7 @@
 @media (pointer: coarse) {
     .intro-keyboard-help { display: none; }
     .intro-touch-help { display: inline; }
+    .intro-story-dot, .intro-cinema-skip, .intro-cinema-replay { min-inline-size: 44px; min-block-size: 44px; }
     .playing { width: min(calc(100% - 12px), 60rem); }
     .playing .farm {
         display: grid;

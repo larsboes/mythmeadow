@@ -1,3 +1,5 @@
+import { invalidCheckpointReason } from "../../game/checkpoint";
+
 const admissionTimeoutMs = 10_000;
 
 /** A room failure with a player-facing message, never a socket URL or credential. */
@@ -33,6 +35,7 @@ export function roomRefusal(error: unknown): RoomError {
         case "Unknown room or invalid intent": return new RoomError("No farm found for that room code. Check the code and try again.");
         case "First seat reserved for creator": return new RoomError("The host hasn't entered this farm yet. Try again in a moment.");
         case "Room limit reached": return new RoomError("The server is full (room limit reached). Try again later.");
+        case invalidCheckpointReason: return new RoomError(invalidCheckpointReason);
         default: return roomUnavailable();
     }
 }

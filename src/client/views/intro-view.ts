@@ -13,7 +13,7 @@ export function mountIntroScene(canvas: HTMLCanvasElement, host: HTMLElement, au
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const clouds = createIntroClouds();
     const actors = createIntroActors();
-    const story = mountIntroStory(host, motion.matches, autoplay);
+    const story = mountIntroStory(host, motion, autoplay);
     let currentMood = { ...INTRO_SHOTS[0]!.mood };
 
     let targetX = 0;

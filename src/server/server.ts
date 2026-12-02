@@ -40,7 +40,7 @@ const claimHomestead = db.transaction((owner: string) => {
         ON CONFLICT(owner) DO UPDATE SET revision = revision + 1
         RETURNING data, revision`).get(owner) as { data: string | null; revision: number };
     return {
-        saved: row.data ? JSON.parse(row.data) : undefined,
+        saved: row.data,
         write: (data: string) => {
             db.run("UPDATE homesteads SET data = ? WHERE owner = ? AND revision = ?", [data, owner, row.revision]);
         },

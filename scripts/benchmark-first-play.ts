@@ -30,6 +30,7 @@ export async function measureFirstPlay(page: Page, url: string, mode: EntryMode)
     page.setDefaultTimeout(8_000);
     page.setDefaultNavigationTimeout(15_000);
     await page.addInitScript(({ place, entrance, skipButton }) => {
+        performance.setResourceTimingBufferSize(1_000);
         const probe: Probe = { clicks: [], tiles: [], frames: [] };
         (window as ProbeWindow).firstPlayProbe = probe;
         window.addEventListener("click", (event) => {
@@ -118,6 +119,17 @@ export async function measureFirstPlay(page: Page, url: string, mode: EntryMode)
         throw new Error(`Incomplete first play: ${JSON.stringify({ mode, marks, tiles: probe.tiles, roomSockets, pageErrors })}`);
     }
 
+    const firstMoveAt = firstMove.startMs + firstMove.durationMs;
+    const startupPayload = await page.evaluate((firstMoveAt) => {
+        const [navigation] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+        if (!navigation) throw new Error("Missing first-play navigation timing.");
+        const responses = (performance.getEntriesByType("resource") as PerformanceResourceTiming[])
+            .filter(({ name, responseEnd }) => name.startsWith(location.origin + "/") && responseEnd <= firstMoveAt);
+        return {
+            responses: responses.length + 1,
+            encodedBytes: responses.reduce((bytes, entry) => bytes + entry.encodedBodySize, navigation.encodedBodySize),
+        };
+    }, firstMoveAt);
     const windowMs = 300;
     const firstFrame = probe.frames[0];
     const lastFrame = probe.frames.at(-1);
@@ -145,7 +157,8 @@ export async function measureFirstPlay(page: Page, url: string, mode: EntryMode)
         mode,
         introReadyMs: roundMs(introReady.startMs),
         roomJoinMs: roundMs(roomJoin.durationMs),
-        firstMoveMs: roundMs(firstMove.startMs + firstMove.durationMs),
+        firstMoveMs: roundMs(firstMoveAt),
+        startupPayload,
         keyToMovementMs: roundMs(firstMove.durationMs),
         predicted: firstMove.predicted,
         firstConfirmedMove: { tile: firstConfirmedMove.tile, atMs: roundMs(firstConfirmedMove.atMs) },

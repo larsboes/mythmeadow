@@ -74,10 +74,10 @@ export function lerpMood(current: IntroMood, target: IntroMood, alpha: number): 
     };
 }
 
-export function mountIntroStory(host: HTMLElement, reducedMotion: boolean, autoplay: boolean) {
+export function mountIntroStory(host: HTMLElement, motion: MediaQueryList, autoplay: boolean) {
     let index = 0;
     // First opening only; the reopened guide starts on the still card.
-    let cinemaMode = autoplay && !reducedMotion && !hasSeenIntro();
+    let cinemaMode = autoplay && !motion.matches && !hasSeenIntro();
     if (cinemaMode) markIntroSeen();
     let shotStartedAt = performance.now();
 
@@ -132,7 +132,7 @@ export function mountIntroStory(host: HTMLElement, reducedMotion: boolean, autop
     select(0, true);
 
     const timer = window.setInterval(() => {
-        if (!cinemaMode || reducedMotion || host.closest("[hidden]")) return;
+        if (!cinemaMode || motion.matches || host.closest("[hidden]")) return;
         if (index + 1 >= INTRO_SHOTS.length) {
             exitCinema();
         } else {
@@ -143,7 +143,7 @@ export function mountIntroStory(host: HTMLElement, reducedMotion: boolean, autop
     return {
         isCinema: () => cinemaMode,
         currentShot: () => INTRO_SHOTS[index]!,
-        shotProgress: (now: number) => reducedMotion ? 1 : Math.min(1, (now - shotStartedAt) / SHOT_DURATION_MS),
+        shotProgress: (now: number) => motion.matches ? 1 : Math.min(1, (now - shotStartedAt) / SHOT_DURATION_MS),
         destroy: () => {
             window.clearInterval(timer);
             bar.remove();

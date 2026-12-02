@@ -119,7 +119,7 @@ export function mountHudView(options: {
         harvestEl: harvest,
         isModalOpen: () => mapDialog.open || valleyHub.dialog.open || bondVisit.isOpen(),
         context: () => Number(mapDialog.open) + 2 * Number(valleyHub.dialog.open) + 4 * Number(bondVisit.isOpen()),
-        enterRoom() {
+        enterRoom(newChapter: boolean) {
             rewardFeed = newRewardFeed();
             mapKey = "";
             valleyHub.enterRoom();
@@ -128,9 +128,14 @@ export function mountHudView(options: {
             field.hidden = false;
             quest.enterRoom();
             setText(fieldCrowns, String(options.wardrobeView.getCrowns()));
-            options.statusEl.textContent = matchMedia("(pointer: coarse)").matches
+            const touch = matchMedia("(pointer: coarse)").matches;
+            const controls = touch
                 ? "Tap a tile or use the arrows · Run · Interact"
                 : "WASD/arrows walk · Shift run · Enter dialog · E interact · ? shortcuts";
+            setText(options.statusEl, newChapter
+                ? (touch ? "Tap Quest to find Iona. Tap a tile or an arrow to walk." : "Open Quest (Q) to find Iona. Walk with WASD or the arrow keys.")
+                : controls);
+            if (newChapter) placeName.focus({ preventScroll: true });
         },
         bindClient(getClient: () => FarmClient | undefined) {
             donateMarket.onclick = () => getClient()?.donate();

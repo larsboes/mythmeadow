@@ -22,11 +22,12 @@ type MapSnapshot = {
     training: Pick<Training, "result" | "roster">;
 };
 
-const biomeClasses: readonly string[] = [
-    "biome-farm", "biome-willow", "biome-reach", "biome-mist",
-    "biome-orchard", "biome-clover", "biome-pine", "biome-ridge",
-    "biome-fen", "biome-briar", "biome-frost", "biome-coast", "biome-coast",
-];
+const compactNames: Partial<Record<number, string>> = {
+    [Zone.Farm]: "Farm", [Zone.Willowbank]: "Willow", [Zone.LanternReach]: "Reach", [Zone.Mistwood]: "Mist",
+    [Zone.OrchardUplands]: "Orch", [Zone.CloverHollow]: "Clover", [Zone.HighlandPines]: "Pines",
+    [Zone.SuncrestRidge]: "Ridge", [Zone.WhisperingFen]: "Fen", [Zone.BriarwoodVale]: "Briar",
+    [Zone.FrostpeakPass]: "Pass", [Zone.Coast]: "Coast", [Zone.Shellbank]: "Shell",
+};
 
 let selectedZone: number | undefined;
 
@@ -148,25 +149,25 @@ export function renderValleyMap(
         const visitors = snapshot.players.filter((p) => p.zone === zone);
         const hasPing = snapshot.waypoints.some((w) => w.zone === zone);
         const discovered = canTravel(zone, snapshot.discovered);
+        const badges = [
+            zone === snapshot.zone ? "You" : "",
+            visitors.some((v) => v.slot !== snapshot.ownSlot) ? `${visitors.filter((v) => v.slot !== snapshot.ownSlot).length}★` : "",
+            discovered && zone !== snapshot.zone ? "✦" : "",
+            hasPing ? "!" : "",
+        ].filter(Boolean).join(" ");
         const node = btn([
             el("span", { className: "map-node-name", text: district.name }),
-            el("span", {
-                className: "map-node-meta",
-                text: [
-                    zone === snapshot.zone ? "You" : "",
-                    visitors.some((v) => v.slot !== snapshot.ownSlot) ? `${visitors.filter((v) => v.slot !== snapshot.ownSlot).length}★` : "",
-                    discovered && zone !== snapshot.zone ? "✦" : "",
-                    hasPing ? "!" : "",
-                ].filter(Boolean).join(" "),
-            }),
+            el("span", { className: "map-node-compact", text: compactNames[zone] ?? district.name }),
+            el("span", { className: "map-node-meta", text: badges }),
         ], () => {
             selectedZone = zone;
             nodes.forEach((b, i) => setPressed(b, i === zone));
             paintDetail(zone);
         }, {
-            className: `map-region-node ${biomeClasses[zone] ?? "biome-farm"}`,
+            className: "map-region-node", title: district.name,
             pressed: zone === selectedZone,
         });
+        node.setAttribute("aria-label", badges ? `${district.name} ${badges}` : district.name);
         node.style.setProperty("--mx", `${((district.origin[0] - minX) / spanX) * 100}%`);
         node.style.setProperty("--my", `${((district.origin[1] - minZ) / spanZ) * 100}%`);
         node.style.setProperty("--mw", `${(district.size / spanX) * 100}%`);

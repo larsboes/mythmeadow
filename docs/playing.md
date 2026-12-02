@@ -2,9 +2,13 @@
 
 On your first visit, choose **Enter the Valley** at any point in the opening film to go straight to character selection. **Skip intro** opens the welcome guide instead. Choose **Replay story** on the guide to watch again; you can reopen it from the character picker with **Valley guide**.
 
+Choose a character, then select **Create farm**. Open **Quest** or press **Q** to find Iona and see the first farm task. The gold marker at your feet identifies your avatar. With reduced motion enabled, the welcome opens as a still guide and the story scenes advance when you select them.
+
+A plain HTTP LAN link offers **Fresh chapter (temporary)** or **Join farm**. To create or continue a saved homestead, open the HTTPS address or use the printed local URL on the host computer.
+
 ## Controls and outfits
 
-Walk with **WASD** or the **arrow keys**, hold **Shift** to run, or click a tile to route there. Press **Enter** to advance dialogue, **E** to interact nearby, **Q**/**T**/**C** for Quest/Tools/Companions, **M**/**H** for Map/Town & Bonds, **V** to switch between Storybook and the Retro 2D beta view, and **?** for the full shortcut list. The gold marker at your feet identifies your avatar.
+Walk with **WASD** or the **arrow keys**, hold **Shift** to run, or click a tile to route there. Press **Enter** to advance dialogue, **E** to interact nearby, **Q**/**T**/**C** for Quest/Tools/Companions, **M**/**H** for Map/Town & Bonds, **V** to switch between Storybook and the Retro 2D beta view, and **?** for the full shortcut list. Use **Tab** to move between controls and **Escape** to close an open panel.
 
 On a phone or tablet, tap a tile to walk there, tap an arrow to step once, or hold an arrow to keep walking. **Run** toggles sprinting; **Interact** advances available dialogue or performs a nearby action. **Valley map**, **Quest**, and **Tools** are still available on screen. In short landscape viewports, the movement pad sits beside the scene.
 

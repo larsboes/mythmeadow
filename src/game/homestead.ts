@@ -78,6 +78,7 @@ export function applyLoadProfile(world: World, seat: number, tick: number, value
     writeRoster(world, seat, saved.roster);
     world.add(seat, LegendaryRecord, saved.legendary);
     if (saved.egg) restoreEgg(world, seat, tick, saved.egg);
+    world.resource(CheckpointLoader).profileLoaded?.(seat);
 }
 
 export function applyLoadHomestead(world: World, seat: number, plot: number, values: number[]) {
