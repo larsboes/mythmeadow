@@ -10,6 +10,7 @@ test("species IDs are append-only, and each hybrid has one parent's affinity and
         "mosskip", "glowmoth", "cindernewt", "dewfin", "bramblefox", "starowl",
         "siltwhorl", "vesperloom", "kilntruffle", "kettleskate",
         "graftcairn", "rimefulcrum", "tidequorum",
+        "cobblecoil", "bellstilt",
     ]);
     expect(HYBRIDS).toHaveLength(hybridCases.length);
     for (const [first, second, child] of hybridCases) {

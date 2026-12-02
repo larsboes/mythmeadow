@@ -38,3 +38,16 @@ test("packed roster round-trips the full capacity and rejects invalid values", (
     expect(unpackRoster(0, [packCreature({ species: mosskip, xp: TRAINING_XP_CAP + 1, shiny: true })])).toBeUndefined();
     expect(unpackRoster(0, [-1])).toBeUndefined();
 });
+
+test("new wildlife can share packed saves with existing species", () => {
+    const tidequorum = unpackRoster(0, [12])!;
+    expect(species[activeCreature(tidequorum)!.species]!.key).toBe("tidequorum");
+    for (const key of ["cobblecoil", "bellstilt"]) {
+        const index = species.findIndex((entry) => entry.key === key);
+        const roster = addCreature(tidequorum, index, true)!;
+        const restored = unpackRoster(1, roster.entries.map(packCreature))!;
+        expect(species[activeCreature(restored)!.species]!.key).toBe(key);
+        expect(activeCreature(restored)!.shiny).toBe(true);
+        expect(restored.entries[0]).toEqual(tidequorum.entries[0]!);
+    }
+});

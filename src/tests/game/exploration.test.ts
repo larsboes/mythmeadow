@@ -251,8 +251,8 @@ test("farmers can plant, water, harvest, forage, fish, and place decor", async (
         expect(pos().z).toBe(2);
 
         // Verify the elemental triangle, level 4 evolution names, and the expanded species table.
-        expect(species.length).toBe(13);
-        expect(species.filter(({ tile }) => tile !== undefined)).toHaveLength(6);
+        expect(species.length).toBe(15);
+        expect(species.filter(({ tile }) => tile !== undefined)).toHaveLength(8);
         expect(typeMultiplier("Meadow", "Water")).toBe(1.5);
         expect(typeMultiplier("Water", "Ember")).toBe(1.5);
         expect(typeMultiplier("Ember", "Meadow")).toBe(1.5);
