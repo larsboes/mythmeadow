@@ -21,6 +21,27 @@ A release is a tested Git tag deployed to a stable HTTPS game URL. **Send player
    Edit the notes to describe player changes, known issues, and save compatibility. Don’t move an existing release tag; cut a new one for fixes.
 3. If a host needs a prebuilt image, follow the optional step below. Deploy the tagged checkout or image and run the [HTTPS and save checks](hosting.md#verify-before-sharing) before publishing the private release notes or inviting the group.
 
+## Before a public release
+
+Keep the repository and registry private until the contributors approve a release boundary and
+license. There is no repository-wide license grant yet. Review both the proposed public tree
+and any history that would become public.
+
+| Gate | What must be cleared |
+| --- | --- |
+| Code and dependencies | Confirm contributor permission, choose a code license, and retain notices required by dependencies shipped in the browser bundle or image. Review the pinned Shallot fork and its bundled notices separately from registry packages. |
+| Assets | Inventory shipped meshes, textures, typography, audio, and writing by source, creator, license or written permission, attribution, and distribution rights. Clear or replace unknown or third-party-derived material. If the source release excludes art, verify it builds and plays with cleared substitutes. |
+| Name and identity | Check the title and similar marks in launch markets. Keep creature names, silhouettes, presentation, and promotional material original; don't use franchise branding, recognizable character depictions, art, sounds, or copied text. |
+| Distribution | Verify the release artifact and public history contain only approved files, notices, and data. Do not publish local saves or credentials. Rehearse install and restore with disposable data. |
+
+General farming, creature training, and venue mechanics are not the same as copying their
+expression. The [U.S. Copyright Office](https://www.copyright.gov/register/tx-games.html)
+distinguishes game methods from protected art and writing. The rights holder's own guidance
+asks that projects not use or associate themselves with its characters, names, or designs.
+[USPTO guidance](https://www.uspto.gov/trademarks/search/comprehensive-clearance-search-similar-trademarks)
+covers similar marks as well as exact matches. These are starting points, not a clearance
+verdict or a license for material associated with third parties.
+
 ## Optional private Docker image
 
 Run [Publish private server image](../.github/workflows/publish-image.yml) manually against the release tag (`gh workflow run publish-image.yml --ref "$tag"`). The workflow requires a private repository, builds and starts the image to check it, and pushes the Linux amd64 variant to GitHub Container Registry using the workflow token. It does not deploy a server or create a GitHub release. There is no `latest` tag.

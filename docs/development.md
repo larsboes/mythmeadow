@@ -20,6 +20,24 @@ If the wrong network adapter is selected, run `bun run lan --lan-address <your L
 
 See the [hosting guide](hosting.md) for Docker Compose, the Linux installer, HTTPS, and backups. Use [a tagged release](releases.md) rather than the development branch for a friends server.
 
+## Stage parallel work
+
+Keep one parent session responsible for the roadmap, review, and integration. Use visible workers: give each implementation a worktree, a base commit,
+a scoped brief with a pass condition, and no overlapping file ownership. Use read-only reviews
+for planning branches. Worktree isolation is not permission isolation: workers do not need live
+saves, production credentials, or personal integrations. Pause for an owner decision instead of
+granting access or approving an unattended retry.
+
+Measure performance in one pane at a time on product defaults. Repeat the baseline, show the
+path ran, and report the effect against run-to-run variation. Review the diff and re-run a key
+check in the parent before integrating; run the full checks on the integrated result and wait for
+CI before stacking another merge. Do not merge, push, publish, or deploy on a worker’s behalf
+without approval.
+
+Keep scope and acceptance criteria in the roadmap or owning document, and record the worker
+name, branch, next action, and unresolved decisions at handoff. Use Pi’s normal saved sessions
+to resume work; keep the session open for manual steering and unanswered prompts.
+
 ## Update dependencies
 
 Use Bun’s own commands rather than a project updater. Run `bun outdated` for a report or `bun update --interactive --latest --exact` to pick individual registry upgrades and retain exact pins. Review the chosen versions before accepting; `--latest` makes newer major versions available in the picker, it doesn’t require selecting them.
