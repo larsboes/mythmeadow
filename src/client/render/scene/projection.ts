@@ -52,11 +52,15 @@ export function districtCanvasSize(size: number) {
     return { pad, width, height };
 }
 
-export type AvatarCorner = {
+/** A known route position and its elevation at a fraction of the animated step. */
+export type AvatarLiftWaypoint = {
     x: number;
     z: number;
     lift: number;
     progress: number;
+};
+
+export type AvatarCorner = AvatarLiftWaypoint & {
     incoming: Heading;
     phase: number;
 };
@@ -81,6 +85,7 @@ export type AvatarTrack = {
     /** Elevation at which the current supporting heel touched down. */
     strideLift: number;
     corner?: AvatarCorner;
+    liftWaypoints?: readonly AvatarLiftWaypoint[];
     toolUse: number;
     toolStartedAt: number;
     direction: Heading;
@@ -186,13 +191,21 @@ export function avatarPosition(track: AvatarTrack, now: number, reducedMotion: b
     return [lerp(corner.x, track.x, after), lerp(corner.z, track.z, after)];
 }
 
-/** Ground height under a walking avatar, eased between the two tiles of the current step. */
+function avatarLiftAtProgress(track: AvatarTrack, progress: number) {
+    if (!track.liftWaypoints) return lerp(track.fromLift, track.toLift, progress);
+    let fromProgress = 0;
+    let fromLift = track.fromLift;
+    for (const point of track.liftWaypoints) {
+        if (progress < point.progress) return lerp(fromLift, point.lift, (progress - fromProgress) / (point.progress - fromProgress));
+        fromProgress = point.progress;
+        fromLift = point.lift;
+    }
+    return lerp(fromLift, track.toLift, (progress - fromProgress) / (1 - fromProgress));
+}
+
+/** Interpolate the height of the avatar through the known landing and corner heights. */
 export function avatarLift(track: AvatarTrack, now: number, reducedMotion: boolean) {
-    const progress = stepProgress(track, now, reducedMotion);
-    const corner = track.corner;
-    if (!corner) return lerp(track.fromLift, track.toLift, progress);
-    if (progress < corner.progress) return lerp(track.fromLift, corner.lift, progress / corner.progress);
-    return lerp(corner.lift, track.toLift, (progress - corner.progress) / (1 - corner.progress));
+    return avatarLiftAtProgress(track, stepProgress(track, now, reducedMotion));
 }
 
 const strideTransitionMs = 48;
@@ -239,11 +252,14 @@ export function avatarStride(track: AvatarTrack, x: number, z: number, lift: num
     const fromLift = turned?.lift ?? track.fromLift;
     const contactLift = turned?.lift ?? track.strideLift;
     let rise = 0;
-    if (lift !== fromLift || lift !== contactLift) {
+    if (track.liftWaypoints || lift !== fromLift || lift !== contactLift) {
         const distance = distanceFrom(x, z, turned?.x ?? track.fromX, turned?.z ?? track.fromZ);
         const sinceContact = gaitContactTravel(gait, phase);
-        // The leg's rise is linear. Reuse an earlier contact if this leg began mid-stance.
-        rise = distance > sinceContact ? (lift - fromLift) * sinceContact / distance : lift - contactLift;
+        if (distance > sinceContact) {
+            const length = distanceFrom(track.x, track.z, track.fromX, track.fromZ);
+            const contactProgress = Math.max(0, stepProgress(track, now, false) - sinceContact / length);
+            rise = lift - avatarLiftAtProgress(track, contactProgress);
+        } else rise = lift - contactLift;
     }
     const posePhase = lerp(phase, phase < .5 ? .25 : .75, stop);
     // Settling shifts the pose toward mid-stance. Preserve the released elevation weight.
