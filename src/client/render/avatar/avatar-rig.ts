@@ -51,8 +51,8 @@ export function poseAvatar(parts: Mesh[], pose: RigPose): Mesh[] {
                 return stance || normal ? leg : [leg[0], leg[1] + stride.lift * legWeight, leg[2]] as Vec3;
             }
             if (armWeight) {
-                return deform(point, { y: 2.51, angle: stance ? (pose === "heroic" ? .44 : .22) * side : -stride.pitch * .70,
-                    flex: stance ? .15 : (running ? .42 : .17) + Math.max(0, -stride.pitch) * .38, side: 1 }, armWeight, normal);
+                return deform(point, { y: 2.51, angle: stance ? (pose === "heroic" ? .44 : .22) * side : -stride.armDrive * .70,
+                    flex: stance ? .15 : (running ? .42 : .17) + Math.max(0, -stride.armDrive) * .38, side: 1 }, armWeight, normal);
             }
             if (y >= 1.61 && y < 2.65 && running) {
                 return deform(point, { y: 1.64, angle: .07, flex: 0, side: 1 },
