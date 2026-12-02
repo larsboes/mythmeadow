@@ -142,3 +142,5 @@ jobs:
           persist-credentials: false
       - run: shellcheck deploy/*.sh
       - run: sh deploy/smoke-compose.sh
+        env:
+          FABLEFURROW_IMAGE_INVENTORY: '1'

@@ -38,3 +38,7 @@ fi
 
 printf 'Compose served the game at %s\n' "$address"
 printf 'Compose verified %s runtime art files\n' "$#"
+
+if [ "${FABLEFURROW_IMAGE_INVENTORY:-0}" = 1 ]; then
+    python3 deploy/image-inventory.py "$FABLEFURROW_IMAGE"
+fi

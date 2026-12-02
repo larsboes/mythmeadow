@@ -48,6 +48,8 @@ Check assets reachable from the shipped browser bundle as well as assets in the 
 
 The [Compose smoke test](../deploy/smoke-compose.sh) checks that the image contains only the runtime art files under `/app/art`, including the WebP textures and portraits and the avatar mesh modules. The container also installs the production dependency tree. An exact Shallot package can contain example assets and fixtures beyond the engine code Fablefurrow imports. Inventory the actual image, including the Bun binary and operating-system layers, and retain notices and required source or relinking materials for every distributed component. A browser or source inventory covers a different set of files.
 
+The Deployment smoke test logs the image config ID, ordered uncompressed layer digests, and an inventory of the merged filesystem. The report includes the Bun binary digest, installed Debian and application packages, and file hashes or link targets for application source, art, dependency media, and notices. Run `FABLEFURROW_IMAGE_INVENTORY=1 sh deploy/smoke-compose.sh` with Python 3.11 or newer to reproduce the report locally. Review the saved image layers separately for files hidden by later layers, and record the registry digest if the image is published.
+
 ## Optional private Docker image
 
 Run [Publish private server image](../.github/workflows/publish-image.yml) manually against the release tag (`gh workflow run publish-image.yml --ref "$tag"`). The workflow requires a private repository, builds and starts the image to check it, and pushes the Linux amd64 variant to GitHub Container Registry using the workflow token. It does not deploy a server or create a GitHub release. There is no `latest` tag.
