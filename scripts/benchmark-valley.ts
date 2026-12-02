@@ -62,25 +62,6 @@ async function browser() {
     const click = (selector: string) => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
     await command("Network.enable");
     await command("Page.enable");
-    if (traceWalk) {
-        await command("Page.addScriptToEvaluateOnNewDocument", { source: `
-            (() => {
-                let paints = 0;
-                const fill = CanvasRenderingContext2D.prototype.fillRect;
-                CanvasRenderingContext2D.prototype.fillRect = function (...args) {
-                    if (this.canvas.id === "farm-scene" && this.fillStyle === "#9cb498") paints++;
-                    return fill.apply(this, args);
-                };
-                const schedule = window.requestAnimationFrame;
-                window.requestAnimationFrame = (callback) => schedule.call(window, (now) => {
-                    if (!window.walkCanvasWork) return callback(now);
-                    const before = paints, start = performance.now();
-                    callback(now);
-                    if (paints !== before) window.walkCanvasWork.push(performance.now() - start);
-                });
-            })();
-        ` });
-    }
     if (countUploads) {
         await command("Page.addScriptToEvaluateOnNewDocument", { source: `
             (() => {
@@ -153,7 +134,6 @@ async function benchmark() {
         await owner.waitFor("document.querySelector('#place-name').textContent==='Home Farm'");
         await owner.evaluate(`(() => {
             window.walkFrames = [];
-            window.walkCanvasWork = [];
             let previous;
             requestAnimationFrame(function sample(now) {
                 if (previous !== undefined) window.walkFrames.push(now - previous);
@@ -185,19 +165,17 @@ async function benchmark() {
             };
             const measures = (name) => performance.getEntriesByName('fablefurrow:' + name);
             const names = ['key-to-send','send-to-confirm','confirm-to-paint','key-to-movement','movement-preview-correction',
-                'scene-frame','district-paint','terrain-slice','terrain-demand'];
+                'scene-frame','district-paint','terrain-slice'];
             const localPreviews = measures('key-to-movement').filter(entry => entry.detail?.predicted);
             return {
                 predictedMovement: summarize(localPreviews.map(entry => entry.duration)),
                 displayFrames: summarize(window.walkFrames),
-                canvasFrameWork: summarize(window.walkCanvasWork),
                 timings: Object.fromEntries(names.map(name => [name, summarize(measures(name).map(entry => entry.duration))])),
                 crossings: measures('district-paint').map(entry => ({
                     atMs: +entry.startTime.toFixed(1), durationMs: +entry.duration.toFixed(1),
                 })),
-                terrain: ['terrain-slice','terrain-demand'].flatMap(name => measures(name)
-                    .filter(entry => name === 'terrain-demand' || entry.detail.done)
-                    .map(entry => ({ name, atMs: +entry.startTime.toFixed(1), ...entry.detail }))),
+                terrain: measures('terrain-slice').filter(entry => entry.detail.done)
+                    .map(entry => ({ name: 'terrain-slice', atMs: +entry.startTime.toFixed(1), ...entry.detail })),
             };
         })()`);
         console.log(JSON.stringify({ route: "Home Farm → Willowbank → Lantern Reach", host, timings }, null, 2));
