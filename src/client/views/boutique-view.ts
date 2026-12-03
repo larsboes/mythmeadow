@@ -3,31 +3,35 @@ import {
 } from "../../domain/characters";
 import { playChime } from "../audio";
 import { loadBoutique, saveBoutiqueState, type BoutiqueState } from "../storage/profile";
-import { btn, el, setPressed, setText } from "../ui/dom";
+import { btn, el, setText } from "../ui/dom";
+import { retainFocus } from "../ui/focus";
+import { keyedList, syncButton } from "../ui/keyed-list";
 
 type CatalogItem = {
-    field: WardrobeField;
-    index: number;
-    price: number;
-    button: HTMLButtonElement;
-    priceLabel: HTMLElement;
+    key: string;
+    label: string;
+    tag: string;
+    priceLabel: string;
+    pressed: boolean;
+    onTry(): void;
 };
 
 export function createBoutiqueController(options: {
     shouldSave: () => boolean;
-    statusEl: HTMLElement;
+    status: (text: string) => void;
     fieldCrownsEl: HTMLElement;
     crownsBalanceEl: HTMLElement;
     buySelectedEl: HTMLButtonElement;
     catalogEl: HTMLElement;
+    fallbackFocus: () => HTMLElement | undefined;
     onQueueCloud: () => void;
     onStyleChanged: () => void;
 }) {
     const boutique: BoutiqueState = loadBoutique();
 
     function syncPurse() {
-        options.crownsBalanceEl.textContent = String(boutique.crowns);
-        options.fieldCrownsEl.textContent = String(boutique.crowns);
+        setText(options.crownsBalanceEl, String(boutique.crowns));
+        setText(options.fieldCrownsEl, String(boutique.crowns));
     }
 
     function saveBoutique() {
@@ -42,7 +46,7 @@ export function createBoutiqueController(options: {
         saveBoutique();
         void playChime("reward");
         syncPurse();
-        options.statusEl.textContent = `+${amount} Crowns (${reason}) · Purse: ${boutique.crowns}`;
+        options.status(`+${amount} Crowns (${reason}) · Purse: ${boutique.crowns}`);
     }
 
     function spendCrowns(amount: number) {
@@ -83,7 +87,24 @@ export function createBoutiqueController(options: {
         return true;
     }
 
-    function buildCatalog(style: Wardrobe, fields: readonly WardrobeField[]) {
+    let lastTried: HTMLButtonElement | undefined;
+    const updateCatalog = keyedList<CatalogItem>(options.catalogEl, ({ tag, label }) => {
+        const price = el("small");
+        const node = btn([
+            el("span", { className: "boutique-tag", text: tag }),
+            el("strong", { text: label }),
+            price,
+        ], () => {}, { className: "boutique-item" });
+        return { node, update(item) {
+            syncButton(node, { pressed: item.pressed, onClick: () => {
+                lastTried = node;
+                item.onTry();
+            } });
+            setText(price, item.priceLabel);
+        } };
+    }, options.fallbackFocus);
+
+    function renderCatalog(style: Wardrobe, fields: readonly WardrobeField[]) {
         const items: CatalogItem[] = [];
         for (const field of fields) {
             const prices = boutiquePrices[field];
@@ -92,41 +113,35 @@ export function createBoutiqueController(options: {
                 const index = Number(rawIndex);
                 const entry = wardrobe[field][index];
                 const label = typeof entry === "string" ? entry : entry?.name ?? "";
-                const priceLabel = el("small");
-                const button = btn([
-                    el("span", { className: "boutique-tag", text: info.tag }),
-                    el("strong", { text: label }),
-                    priceLabel,
-                ], () => {
-                    style[field] = index;
-                    options.onStyleChanged();
-                }, { className: "boutique-item" });
-                items.push({ field, index, price: info.price, button, priceLabel });
+                items.push({
+                    key: `${field}:${index}`, label, tag: info.tag,
+                    priceLabel: isOwned(field, index) ? "Owned · Try on" : `${info.price} Crowns · Try on`,
+                    pressed: style[field] === index,
+                    onTry() {
+                        style[field] = index;
+                        options.onStyleChanged();
+                    },
+                });
             }
         }
-        options.catalogEl.replaceChildren(...items.map(({ button }) => button));
-        return { style, fields, items };
-    }
-
-    let catalog: ReturnType<typeof buildCatalog> | undefined;
-
-    function renderCatalog(style: Wardrobe, fields: readonly WardrobeField[]) {
-        // Keep focused buttons mounted while a selection or purchase updates their state.
-        if (catalog?.style !== style || catalog.fields !== fields) catalog = buildCatalog(style, fields);
-        for (const { field, index, price, button, priceLabel } of catalog.items) {
-            setPressed(button, style[field] === index);
-            setText(priceLabel, isOwned(field, index) ? "Owned · Try on" : `${price} Crowns · Try on`);
-        }
+        updateCatalog(items);
     }
 
     function updateBuyButton(style: Wardrobe, fields: readonly WardrobeField[]) {
         syncPurse();
         const missing = unownedInStyle(style, fields);
         const total = missing.reduce((sum, item) => sum + item.price, 0);
-        options.buySelectedEl.hidden = missing.length === 0;
-        options.buySelectedEl.disabled = total > boutique.crowns;
-        options.buySelectedEl.textContent = total > boutique.crowns ? `Need ${total} Crowns` : `Buy selected (${total}c)`;
-        if (!options.catalogEl.hidden) renderCatalog(style, fields);
+        const buy = options.buySelectedEl;
+        retainFocus(buy, () => {
+            buy.hidden = missing.length === 0;
+            buy.disabled = total > boutique.crowns;
+            setText(buy, total > boutique.crowns ? `Need ${total} Crowns` : `Buy selected (${total}c)`);
+            if (!options.catalogEl.hidden) renderCatalog(style, fields);
+        }, () => {
+            if (lastTried && !options.catalogEl.hidden && options.catalogEl.contains(lastTried) &&
+                lastTried.getAttribute("aria-pressed") === "true") return lastTried;
+            return options.fallbackFocus();
+        });
     }
 
     return {

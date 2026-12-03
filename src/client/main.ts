@@ -9,6 +9,7 @@ import { warmAvatarFacings } from "./render/avatar/avatar-sprites";
 import { mountFarmScene } from "./render/scene/mount";
 import { knowsHomestead, loadLook, loadSavedProfile } from "./storage/profile";
 import { setText } from "./ui/dom";
+import { statusText } from "./ui/status";
 import { mountKeyboardShortcuts } from "./shortcuts";
 import { accountKey, mountCloudSave } from "./views/cloud-view";
 import { mountHudView } from "./views/hud-view";
@@ -20,6 +21,7 @@ import { mountViewControls } from "./views/view-mode";
 import { mountWardrobeView } from "./views/wardrobe-view";
 
 const status = document.querySelector<HTMLParagraphElement>("#status")!;
+const announceStatus = statusText(status);
 const create = document.querySelector<HTMLButtonElement>("#create")!;
 const freshRoom = document.querySelector<HTMLButtonElement>("#fresh-room")!;
 const picker = document.querySelector<HTMLElement>("#picker")!;
@@ -70,8 +72,8 @@ const canSave = () => entry !== "replay";
 function updateEntryButtons(homesteadError?: string) {
     const returning = canUseSaveKey && !invitedRoom && knowsHomestead(savedProfile);
     continueFarm.hidden = !returning || !picker.hidden;
-    if (invitedRoom) setText(status, "You've been invited to a friend's farm.");
-    else setText(status, homesteadError ?? (returning ? "Choose Continue to open your homestead." : initialStatus));
+    if (invitedRoom) announceStatus("You've been invited to a friend's farm.");
+    else announceStatus(homesteadError ?? (returning ? "Choose Continue to open your homestead." : initialStatus));
     create.textContent = invitedRoom ? "Join farm" : returning ? "Continue" : canUseSaveKey ? "Create farm" : "Fresh chapter (temporary)";
     enterValley.textContent = invitedRoom ? "Choose your character to join →" : returning ? "Choose your look" : "Enter the Valley →";
 }
@@ -82,7 +84,7 @@ const wardrobeView = mountWardrobeView({
     pageParams,
     savedProfile,
     shouldSave: canSave,
-    statusEl: status,
+    status: announceStatus,
     fieldCrownsEl: fieldCrowns,
     onQueueCloud: () => cloud.queue(),
     isRoomActive: () => roomActive,
@@ -92,7 +94,7 @@ let pushLootPopup: (text: string, tone: "wood" | "seed" | "charm" | "gold" | "fo
 
 const hud = mountHudView({
     root: document.body,
-    statusEl: status,
+    status: announceStatus,
     wardrobeView,
     onWalkTo: (tile) => { walkTarget = tile; },
     onLootPopup: (text, tone) => pushLootPopup(text, tone),
@@ -165,7 +167,7 @@ const canMove = () => roomActive && !isModalOpen();
 const movementInput = mountMovementInput(canMove, () => { walkTarget = undefined; });
 
 function showError(message: string) {
-    status.textContent = message;
+    announceStatus(message);
     entry = undefined;
     setEntryBusy(false);
 }
@@ -233,14 +235,14 @@ async function openSession(target: SessionEntry, { appearance, style }: ReturnTy
 async function startRoom(mode: FarmEntry, withSavedLook = false, code = invitedRoom ?? undefined) {
     if (entry !== undefined) return;
     if (!withSavedLook && mode !== "replay" && wardrobeView.hasUnownedInStyle() && !wardrobeView.buyMissingItems()) {
-        status.textContent = "Some selected boutique items exceed your Crowns purse. Buy or swap them first.";
+        announceStatus("Some selected boutique items exceed your Crowns purse. Buy or swap them first.");
         return;
     }
     entry = mode;
     setEntryBusy(true);
     const look = withSavedLook ? loadLook() : wardrobeView.getSelection();
     performance.mark("fablefurrow:join-start");
-    status.textContent = "Joining the farm…";
+    announceStatus("Joining the farm…");
     // Bake the equipped look while the room connects, without delaying entry.
     if (!viewControls.retro) warmAvatarFacings(look.appearance, look.style, 0);
     let localRoom: LocalRoom | undefined;
@@ -270,7 +272,7 @@ async function openToFriends() {
     const local = soloRoom;
     if (!local?.credential || goOnline.disabled) return;
     goOnline.disabled = true;
-    status.textContent = "Opening your farm to friends…";
+    announceStatus("Opening your farm to friends…");
     try {
         const reservation = await reserveFarmRoom();
         roomActive = false;
@@ -282,7 +284,7 @@ async function openToFriends() {
     } catch (error) {
         local.resume();
         roomActive = true;
-        status.textContent = `Still playing solo. ${error instanceof RoomError ? error.message : "Could not open your farm. Please try again."}`;
+        announceStatus(`Still playing solo. ${error instanceof RoomError ? error.message : "Could not open your farm. Please try again."}`);
         return;
     } finally {
         farmSection.inert = false;
@@ -292,7 +294,7 @@ async function openToFriends() {
     const url = new URL(location.href);
     url.searchParams.delete("solo");
     history.replaceState(history.state, "", url);
-    status.textContent = "Your farm is online. Share the room code in Menu.";
+    announceStatus("Your farm is online. Share the room code in Menu.");
     copyInvite.focus();
 }
 
@@ -301,7 +303,7 @@ joinForm.onsubmit = (event) => {
     event.preventDefault();
     const code = joinInput.value.trim().toUpperCase();
     if (code) void startRoom("invite", Boolean(picker.hidden), code);
-    else status.textContent = "Enter a room code to join a friend.";
+    else announceStatus("Enter a room code to join a friend.");
 };
 
 continueFarm.onclick = () => void startRoom("homestead", true);
@@ -310,7 +312,7 @@ freshRoom.onclick = () => void startRoom("replay");
 
 const shortcuts = mountKeyboardShortcuts({
     root: document.querySelector<HTMLElement>("main")!,
-    statusEl: status,
+    status: announceStatus,
     isRoomActive: () => roomActive,
     isModalOpen,
     shouldSave: canSave,

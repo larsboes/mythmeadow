@@ -51,8 +51,7 @@ export function keyedList<T extends Item>(
     };
 }
 
-/** The state shared by buttons with text labels and by buttons with custom content. */
-export type ButtonState = {
+type ButtonState = {
     onClick(): void;
     disabled?: boolean;
     hidden?: boolean;

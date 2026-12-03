@@ -8,18 +8,22 @@ import type { CloudSave } from "../../domain/cloud-save";
 import { styleShops } from "../../domain/map";
 import { playChime } from "../audio";
 import { loadLook, persistRestoredCloudState, readNamedLooks, type SavedProfile } from "../storage/profile";
-import { btn, setPressed } from "../ui/dom";
+import { btn, setPressed, setText } from "../ui/dom";
+import { buttonList } from "../ui/keyed-list";
 import { createBoutiqueController } from "./boutique-view";
 import { mountNamedLooks } from "./named-looks";
 import { mountTurntableView } from "./turntable-view";
 import { buildWardrobePanels, WARDROBE_SECTIONS as SECTIONS } from "./wardrobe-panels";
+
+const TABS = [...SECTIONS, { name: "Boutique", fields: [] }];
+const BOUTIQUE_TAB = SECTIONS.length;
 
 export function mountWardrobeView(options: {
     root: HTMLElement;
     pageParams: URLSearchParams;
     savedProfile: SavedProfile;
     shouldSave: () => boolean;
-    statusEl: HTMLElement;
+    status: (text: string) => void;
     fieldCrownsEl: HTMLElement;
     onQueueCloud: () => void;
     isRoomActive: () => boolean;
@@ -51,11 +55,12 @@ export function mountWardrobeView(options: {
 
     const boutique = createBoutiqueController({
         shouldSave: options.shouldSave,
-        statusEl: options.statusEl,
+        status: options.status,
         fieldCrownsEl: options.fieldCrownsEl,
         crownsBalanceEl: crownsBalance,
         buySelectedEl: buySelected,
         catalogEl: boutiqueCatalog,
+        fallbackFocus: () => tabs.querySelector<HTMLButtonElement>('[aria-pressed="true"]') ?? undefined,
         onQueueCloud: options.onQueueCloud,
         onStyleChanged: () => updateLook(),
     });
@@ -74,19 +79,7 @@ export function mountWardrobeView(options: {
 
     const availableFields = (): readonly WardrobeField[] => openShop ? shopFields[openShop.kind] : wardrobeFields;
 
-    const tabButtons = [
-        ...SECTIONS.map(({ name }, index) => {
-            const button = btn(name, () => selectSection(index));
-            setPressed(button, index === activeSection);
-            return button;
-        }),
-        (() => {
-            const button = btn("Boutique", () => selectSection(SECTIONS.length));
-            setPressed(button, false);
-            return button;
-        })(),
-    ];
-    tabs.replaceChildren(...tabButtons);
+    const updateTabs = buttonList(tabs);
 
     const stylePanels = buildWardrobePanels({
         style, activeSection,
@@ -98,22 +91,17 @@ export function mountWardrobeView(options: {
     panels.replaceChildren(...optionPanels);
 
     function selectSection(index: number) {
-        activeSection = index;
-        tabButtons.forEach((tab, i) => setPressed(tab, i === index));
-        const showBoutique = index === SECTIONS.length;
-        optionPanels.forEach((panel, i) => { panel.hidden = showBoutique || i !== index; });
-        boutiqueCatalog.hidden = !showBoutique;
-        if (showBoutique) boutique.renderCatalog(style, availableFields());
-    }
-
-    function updateShopTabs() {
         const available = availableFields();
-        tabButtons.forEach((tab, i) => {
-            if (i === SECTIONS.length) { tab.hidden = false; return; }
-            tab.hidden = !SECTIONS[i]!.fields.some(([field]) => available.includes(field));
-        });
-        if (tabButtons[activeSection]!.hidden) selectSection(tabButtons.findIndex((tab) => !tab.hidden));
+        const visible = TABS.map(({ fields }) => !fields.length || fields.some(([field]) => available.includes(field)));
+        activeSection = visible[index] ? index : visible.indexOf(true);
+        updateTabs(TABS.map(({ name }, i) => ({
+            key: i, label: name, pressed: i === activeSection, hidden: !visible[i], onClick: () => selectSection(i),
+        })));
+        optionPanels.forEach((panel, i) => { panel.hidden = i !== activeSection; });
+        boutiqueCatalog.hidden = activeSection !== BOUTIQUE_TAB;
+        if (!boutiqueCatalog.hidden) boutique.renderCatalog(style, available);
     }
+    selectSection(activeSection);
 
     const collectionButtons = styleCollections.map((collection) => {
         const button = btn(collection.name, () => {
@@ -147,7 +135,7 @@ export function mountWardrobeView(options: {
         stylePanels.sync();
         boutique.updateBuyButton(style, availableFields());
         collectionButtons.forEach(({ button, collection }) => {
-            button.textContent = collectionName(collection, selectedLook);
+            setText(button, collectionName(collection, selectedLook));
             const outfit = {
                 ...(openShop?.kind !== "salon" ? collectionClothes(collection, selectedLook) : {}),
                 ...(openShop?.kind !== "tailor" ? collectionHair(collection, selectedLook) : {}),
@@ -157,7 +145,7 @@ export function mountWardrobeView(options: {
             setPressed(button, selected);
         });
         const personalOption = stylePanels.personalOption();
-        if (personalOption) personalOption.textContent = collectionName(styleCollections[3], selectedLook);
+        if (personalOption) setText(personalOption, collectionName(styleCollections[3], selectedLook));
     }
 
     buySelected.onclick = () => { boutique.buyMissingItems(style, availableFields()); };
@@ -178,7 +166,7 @@ export function mountWardrobeView(options: {
         Object.assign(style, beforeShop.style);
         beforeShop = undefined;
         openShop = undefined;
-        updateShopTabs();
+        selectSection(activeSection);
         updateLook();
     });
     root.querySelector<HTMLButtonElement>("#close-style-shop")!.onclick = () => shopDialog.close();
@@ -208,7 +196,6 @@ export function mountWardrobeView(options: {
             shopGreeting.textContent = shop ? `${shop.keeper} · ${shop.welcome}` : "";
             shopFitting.append(dressing);
             selectSection(shop?.kind === "salon" ? 1 : 2);
-            updateShopTabs();
             if (turntableView.isLookingAtFace() !== (shop?.kind === "salon")) turntableView.toggleCloseUp();
             updateLook();
             shopApply.onclick = () => {

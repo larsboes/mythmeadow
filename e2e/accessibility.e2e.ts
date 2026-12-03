@@ -86,6 +86,26 @@ test("trying on Boutique items keeps the keyboard in catalog order", async ({ pa
     }
 });
 
+test("buying a Boutique item returns focus to the selected item when Buy disappears", async ({ page }) => {
+    const farm = await startFarmServer();
+    try {
+        await page.goto(farm.url);
+        await page.keyboard.press("Enter");
+        await button(page, "Boutique").click();
+        const item = page.locator("#boutique-catalog").getByRole("button").first();
+        await item.click();
+        const buy = button(page, /^Buy selected/);
+        await buy.focus();
+        await expect(buy).toBeFocused();
+        await page.keyboard.press("Enter");
+        await expect(buy).toBeHidden();
+        await expect(item).toContainText("Owned · Try on");
+        await expect(item).toBeFocused();
+    } finally {
+        await farm.close();
+    }
+});
+
 test("Town & Bonds keeps focus and scroll when the kitchen adds an action", async ({ page }) => {
     const farm = await startFarmServer();
     try {
@@ -183,6 +203,29 @@ test("breeding keeps the chosen parent and keyboard focus when their label chang
         await expect(first).toBeFocused();
         await expect(first).toHaveValue("1");
         await expect(button(page, "Breed")).toBeDisabled();
+    } finally {
+        await farm.close();
+    }
+});
+
+test("repeating the shortcuts hint does not rewrite the live status", async ({ page }) => {
+    const farm = await startFarmServer();
+    try {
+        await enterFarm(page, farm.url);
+        const status = page.locator("#status");
+        await expect(status).toHaveAttribute("role", "status");
+        await status.evaluate((node) => {
+            let count = 0;
+            new MutationObserver((records) => {
+                count += records.length;
+                node.dataset.textUpdates = String(count);
+            }).observe(node, { childList: true, characterData: true, subtree: true });
+        });
+        await page.keyboard.press("?");
+        await expect(status).toContainText("Shortcuts:");
+        await expect(status).toHaveAttribute("data-text-updates", "1");
+        await page.keyboard.press("?");
+        expect(await status.getAttribute("data-text-updates")).toBe("1");
     } finally {
         await farm.close();
     }

@@ -1,7 +1,7 @@
 import { el, setText } from "./dom";
 import { buttonList, keyedList, type ButtonItem } from "./keyed-list";
 
-export type ListRowTone = "default" | "muted" | "warm";
+type ListRowTone = "default" | "muted" | "warm";
 
 /** Data for a list row with optional keyed actions and a label tone. */
 export type RowItem = {

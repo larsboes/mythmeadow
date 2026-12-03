@@ -39,13 +39,13 @@ function triggerFirstVisible(selectors: string[], root: ParentNode) {
 /** Bind global keyboard shortcuts (Enter for dialog/confirm, HUD hotkeys) and valley easter eggs. */
 export function mountKeyboardShortcuts(options: {
     root: HTMLElement;
-    statusEl: HTMLElement;
+    status: (text: string) => void;
     isRoomActive: () => boolean;
     isModalOpen: () => boolean;
     shouldSave: () => boolean;
     awardCrowns: (amount: number, reason: string) => void;
 }) {
-    const { root, statusEl, isRoomActive, isModalOpen, awardCrowns } = options;
+    const { root, status, isRoomActive, isModalOpen, awardCrowns } = options;
     const tracker = createEasterEggTracker();
     const title = root.querySelector<HTMLElement>("header h1");
     const introGuide = root.querySelector<HTMLElement>("#intro-guide");
@@ -69,9 +69,9 @@ export function mountKeyboardShortcuts(options: {
             if (options.shouldSave()) writeStorage(KONAMI_CLAIMED_KEY, "1");
             awardCrowns(EASTER_LANTERN_CROWNS, "golden lantern secret");
         }
-        statusEl.textContent = alreadyClaimed
+        status(alreadyClaimed
             ? "Lantern Secret! The valley's old fireflies hum an ancient tune."
-            : `Lantern Secret! The valley's old fireflies hum an ancient tune. (+${EASTER_LANTERN_CROWNS} Crowns)`;
+            : `Lantern Secret! The valley's old fireflies hum an ancient tune. (+${EASTER_LANTERN_CROWNS} Crowns)`);
         root.classList.add("easter-lantern-glow");
         clearTimeout(glowTimer);
         glowTimer = window.setTimeout(() => root.classList.remove("easter-lantern-glow"), 4000);
@@ -126,7 +126,7 @@ export function mountKeyboardShortcuts(options: {
             const reward = tracker.onTitleTap();
             if (!reward) return;
             void playChime("soft");
-            statusEl.textContent = reward.message;
+            status(reward.message);
         });
     }
 
@@ -138,7 +138,7 @@ export function mountKeyboardShortcuts(options: {
             if (easter?.type === "konami") triggerKonami();
             else if (easter?.type === "phrase") {
                 void playChime(easter.chime);
-                statusEl.textContent = easter.message;
+                status(easter.message);
             }
         }
 
@@ -189,8 +189,7 @@ export function mountKeyboardShortcuts(options: {
                 event.preventDefault();
                 break;
             case "?":
-                statusEl.textContent =
-                    "Shortcuts: Enter dialog · E interact · Q quest · T tools · C companions · M map · H hub · V view · Esc close";
+                status("Shortcuts: Enter dialog · E interact · Q quest · T tools · C companions · M map · H hub · V view · Esc close");
                 event.preventDefault();
                 break;
         }
