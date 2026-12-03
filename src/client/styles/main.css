@@ -170,9 +170,11 @@ button:disabled { cursor: default; opacity: .55; }
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
     padding: 3px; border-radius: 8px; border: 1px solid #9cb49880;
     color: #fff8e6; font-size: 11px; line-height: 1.15; text-align: center; cursor: pointer; }
-.map-region-node[aria-pressed="true"] { outline: 2px solid #ffe494; outline-offset: 1px; z-index: 2; }
+/* No z-index here: a stacking context would put the names under the pins (play.css). The outline fits in the 6px gap. */
+.map-region-node[aria-pressed="true"] { outline: 2px solid #ffe494; outline-offset: 1px; }
 .map-region-node[data-current="true"] { border-color: #ffe292; box-shadow: 0 0 0 1px #ffe29266; }
 .map-node-name, .map-node-compact, .map-node-meta {
+    position: relative; z-index: 4; /* Above landmark and gate pins, below player pins. */
     max-inline-size: 100%; overflow-wrap: anywhere; padding-inline: 2px;
     border-radius: 2px; background: #18291e; font-weight: 700;
 }
