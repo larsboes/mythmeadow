@@ -12,10 +12,16 @@ from pathlib import PurePosixPath
 
 
 PACKAGE = re.compile(r"app/node_modules/(?:.+/node_modules/)?(?:@[^/]+/)?[^/]+/package\.json")
-NOTICE = re.compile(r"(?:licen[cs]e|notice|copyright|copying|third[-_ ]?party(?:[-_ ]?notices?)?)(?:[._ -].*)?", re.I)
+NOTICE = re.compile(
+    r"(?:^|[._ -])(?:licen[cs]es?|notices?|copyright|copying|ofl|unlicense|attribution|"
+    r"third[-_ ]?party(?:[-_ ]?notices?)?)(?:$|[._ -])", re.I,
+)
 NOTICE_DIRS = {"licenses", "licences", "notices"}
-MEDIA = {".avif", ".gif", ".glb", ".gltf", ".jpg", ".jpeg", ".mp3", ".ogg", ".otf",
-         ".png", ".svg", ".ttf", ".wav", ".webm", ".webp", ".woff", ".woff2", ".zip"}
+NOTICE_SUFFIXES = {"", ".htm", ".html", ".lic", ".license", ".md", ".notice", ".pdf", ".rst",
+                   ".spdx", ".text", ".txt"}
+MEDIA = {".avif", ".bin", ".gif", ".glb", ".gltf", ".ico", ".jpg", ".jpeg", ".ktx", ".ktx2",
+         ".mp3", ".ogg", ".otf", ".png", ".rgba", ".svg", ".ttf", ".wav", ".webm", ".webp",
+         ".woff", ".woff2", ".zip"}
 BUN = "usr/local/bin/bun"
 DPKG = "var/lib/dpkg/status"
 BUN_CACHE = "root/.bun/"
@@ -29,6 +35,7 @@ def inventory(stream):
     art = {}
     notices = {}
     dependency_media = {}
+    dependency_wasm = {}
     debian_packages = []
     visible_payloads = set()
 
@@ -58,13 +65,17 @@ def inventory(stream):
                 continue
             visible_payloads.add(path)
             is_app = path.startswith(APP)
-            is_notice = NOTICE.fullmatch(name.name) or NOTICE_DIRS.intersection(part.lower() for part in name.parts[:-1])
+            extension = name.suffix.lower()
+            is_notice = (extension in NOTICE_SUFFIXES and NOTICE.search(name.name)
+                         or NOTICE_DIRS.intersection(part.lower() for part in name.parts[:-1]))
             if (is_app or path.startswith("usr/share/doc/")) and is_notice:
                 notices[path] = row
             if path.startswith("app/art/"):
                 art[path] = row
             elif path.startswith("app/node_modules/"):
-                if name.suffix.lower() in MEDIA:
+                if extension == ".wasm":
+                    dependency_wasm[path] = row
+                elif extension in MEDIA or (extension == ".json" and "fonts" in name.parts[:-1]):
                     dependency_media[path] = row
             elif is_app:
                 application_files[path] = row
@@ -84,6 +95,7 @@ def inventory(stream):
         "art": art,
         "notices": notices,
         "dependencyMedia": dependency_media,
+        "dependencyWasm": dependency_wasm,
     }, visible_payloads
 
 
