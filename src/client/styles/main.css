@@ -157,7 +157,7 @@ button:disabled { cursor: default; opacity: .55; }
 #bond-visit footer { margin-top: .8rem; }
 .dialog-note { color: #c6d2b2; font-size: .9rem; }
 #valley-map h2 { margin: 0 0 .35rem; }
-#valley-map > p { margin: 0; font-size: .9rem; }
+.valley-map-content > p { margin: 0; font-size: .9rem; }
 #map-districts { display: grid; gap: .6rem; margin: .6rem 0 .8rem; }
 .valley-map-board { position: relative; width: 100%; aspect-ratio: 96 / 146; max-height: 54vh;
     background: radial-gradient(circle at 35% 32%, #2c4b3c, #1a3026);

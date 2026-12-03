@@ -71,12 +71,26 @@ test.describe("phone entry", () => {
             await expect(page.locator("#status")).toContainText("Tap Quest to find Iona");
             await page.getByRole("button", { name: "Walk south" }).tap();
             await expect(place).toHaveAttribute("data-tile", "0:3:5");
-            await page.setViewportSize({ width: 320, height: 700 });
+            await page.setViewportSize({ width: 320, height: 568 });
             await page.getByRole("button", { name: "Valley map", exact: true }).tap();
-            const island = page.getByRole("button", { name: "Shellbank", exact: true });
+            const map = page.getByRole("dialog", { name: "Valley map" });
+            const close = map.getByRole("button", { name: "Close map", exact: true });
+            const island = map.getByRole("button", { name: "Shellbank", exact: true });
             await expect(island.locator(".map-node-compact")).toHaveText("Shell");
+            await expect(close).toBeInViewport({ ratio: 1 });
             await island.tap();
-            await expect(page.locator(".valley-map-detail-head strong")).toHaveText("Shellbank");
+            await expect(map.locator(".valley-map-detail-head strong")).toHaveText("Shellbank");
+            const content = map.locator(".valley-map-content");
+            await content.evaluate((element) => { element.scrollTop = 0; });
+            await expect(close).toBeInViewport({ ratio: 1 });
+            const scrollTop = await content.evaluate((element) => {
+                element.scrollTop = element.scrollHeight;
+                return element.scrollTop;
+            });
+            expect(scrollTop).toBeGreaterThan(0);
+            await expect(close).toBeInViewport({ ratio: 1 });
+            await close.tap();
+            await expect(map).toBeHidden();
         } finally {
             await farm.close();
         }

@@ -60,7 +60,14 @@
     .touch-pad button[data-held], .touch-actions button[aria-pressed="true"] {
         background: #264331; color: #fff5ca;
     }
-    #valley-map { max-height: calc(100dvh - 16px); }
+    #valley-map[open] {
+        display: flex; flex-direction: column; max-height: calc(100dvh - 16px);
+        overflow: hidden;
+    }
+    .valley-map-content { min-height: 0; overflow-y: auto; }
+    #valley-map > footer {
+        flex: none; display: flex; justify-content: flex-end; padding-block-start: .35rem;
+    }
 }
 
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 550px) {
