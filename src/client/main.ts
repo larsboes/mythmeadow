@@ -1,20 +1,17 @@
-import type { ValleyPosition } from "../domain/valley-map";
 import { createFarmSessionLifecycle } from "./farm-session";
-import { mountMovementInput } from "./net/room";
+import { mountPlayInput } from "./play-input";
 import { mountFarmScene } from "./render/scene/mount";
 import { loadSavedProfile } from "./storage/profile";
-import { isDialogOpen } from "./ui/modal";
 import { statusText } from "./ui/status";
-import { mountKeyboardShortcuts } from "./shortcuts";
 import { accountKey, mountCloudSave } from "./views/cloud-view";
 import { mountHudView } from "./views/hud-view";
 import { mountPlayShell } from "./views/play-shell";
 import { mountStartEntry } from "./views/start-entry";
-import { mountTouchControls } from "./views/touch-controls";
 import { mountViewControls } from "./views/view-mode";
 import { mountWardrobeView } from "./views/wardrobe-view";
 
-const root = document.querySelector<HTMLElement>("main")!;
+const page = document.body;
+const root = page.querySelector<HTMLElement>("main")!;
 const status = root.querySelector<HTMLParagraphElement>("#status")!;
 const announceStatus = statusText(status);
 const farmSection = root.querySelector<HTMLElement>("#farm-section")!;
@@ -28,7 +25,6 @@ const soloRequested = pageParams.get("solo") === "1";
 const playShell = mountPlayShell(root, farmSection);
 const viewControls = mountViewControls(farmSection);
 
-let walkTarget: ValleyPosition | undefined;
 const savedProfile = loadSavedProfile();
 const canSave = (): boolean => sessions.canSave();
 const isRoomActive = (): boolean => sessions.active;
@@ -42,7 +38,7 @@ const startEntry = mountStartEntry({
 
 const fieldCrowns = farmSection.querySelector<HTMLOutputElement>("#field-crowns")!;
 const wardrobeView = mountWardrobeView({
-    root: document.body,
+    root: page,
     pageParams,
     savedProfile,
     shouldSave: canSave,
@@ -52,29 +48,26 @@ const wardrobeView = mountWardrobeView({
     isRoomActive,
 });
 
-let pushLootPopup: (text: string, tone: "wood" | "seed" | "charm" | "gold" | "forage") => void = () => {};
-
 const hud = mountHudView({
-    root: document.body,
+    root: page,
     status: announceStatus,
     wardrobeView,
-    onWalkTo: (tile) => { walkTarget = tile; },
-    onLootPopup: (text, tone) => pushLootPopup(text, tone),
+    onWalkTo: (tile) => input.walkTo(tile),
+    onLootPopup: (text, tone) => scene.pushPopup(text, tone),
 });
 
-const { setScene, setMovePreview, pushPopup, prepareEntryTerrain, toggleGpuTerrain, toggleGpuSprites } = mountFarmScene(
+const scene = mountFarmScene(
     canvas,
     () => hud.harvestEl.click(),
-    (tile) => { walkTarget = tile; },
+    (tile) => input.walkTo(tile),
     gpuCanvas,
     viewControls.reportTerrain,
     viewControls.reportSprites,
 );
-pushLootPopup = pushPopup;
-viewControls.bindRenderers(toggleGpuTerrain, toggleGpuSprites);
+viewControls.bindRenderers(scene.toggleGpuTerrain, scene.toggleGpuSprites);
 
 const cloud = mountCloudSave({
-    root: document.body,
+    root: page,
     read: wardrobeView.readCloudData,
     restore(remote, homestead, preserveLocalWorld) {
         wardrobeView.restoreCloudData(remote, homestead === "ready", preserveLocalWorld);
@@ -84,12 +77,14 @@ const cloud = mountCloudSave({
     canSync: () => canUseSaveKey && canSave(),
 });
 root.querySelector<HTMLElement>("#open-cloud")!.hidden = !canUseSaveKey;
-const startupKey = canUseSaveKey && !invitedRoom && !soloRequested ? accountKey() : undefined;
-if (startupKey) void startEntry.check(cloud.checkHomestead(startupKey));
-else startEntry.update();
 
-const canMove = () => isRoomActive() && !isDialogOpen(root.ownerDocument);
-const movementInput = mountMovementInput(canMove, () => { walkTarget = undefined; });
+const input = mountPlayInput({
+    root,
+    status: announceStatus,
+    isRoomActive,
+    shouldSave: canSave,
+    awardCrowns: wardrobeView.awardCrowns,
+}, farmSection);
 
 const sessions = createFarmSessionLifecycle({
     invitedRoom, soloRequested, canUseSaveKey,
@@ -101,39 +96,28 @@ const sessions = createFarmSessionLifecycle({
     connection: {
         savedProfile,
         retroMode: () => viewControls.retro,
-        prepareEntryTerrain,
-        setScene,
-        setMovePreview,
+        prepareEntryTerrain: scene.prepareEntryTerrain,
+        setScene: scene.setScene,
+        setMovePreview: scene.setMovePreview,
         onBindClient: hud.bindClient,
         hudContext: hud.context,
         onUpdateHud: hud.update,
         onSaveProfile: playShell.reportSave,
         onQueueCloud: cloud.queue,
-        canMove,
-        movementInput,
-        getWalkTarget: () => walkTarget,
-        clearWalkTarget: () => { walkTarget = undefined; },
+        ...input.sessionInput,
     },
     onEnterRoom(room) {
         startEntry.showFarm();
         wardrobeView.closeShop();
-        walkTarget = undefined;
-        movementInput.clear();
-        setMovePreview(undefined, "reset");
+        input.reset();
+        scene.setMovePreview(undefined, "reset");
         playShell.enter();
-        const newChapter = room.entry === "replay" ||
-            (room.entry === "homestead" && !room.handoff && !startEntry.returning());
-        hud.enterRoom(newChapter);
+        hud.enterRoom(startEntry.startsNewChapter(room));
         playShell.showRoom(room);
     },
 });
 playShell.handoff.bind(() => void sessions.openToFriends());
 
-const shortcuts = mountKeyboardShortcuts({
-    root,
-    status: announceStatus,
-    isRoomActive,
-    shouldSave: canSave,
-    awardCrowns: (amount, reason) => wardrobeView.awardCrowns(amount, reason),
-});
-mountTouchControls(farmSection, movementInput, shortcuts.interact);
+const startupKey = canUseSaveKey && !invitedRoom && !soloRequested ? accountKey() : undefined;
+if (startupKey) void startEntry.check(cloud.checkHomestead(startupKey));
+else startEntry.update();

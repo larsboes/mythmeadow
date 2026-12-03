@@ -102,7 +102,10 @@ export function mountStartEntry(options: {
     freshRoom.onclick = () => options.onStart("replay");
 
     return {
-        update, returning, setHomestead,
+        update, setHomestead,
+        startsNewChapter({ entry, handoff }: { entry: FarmEntry; handoff: boolean }) {
+            return entry === "replay" || (entry === "homestead" && !handoff && !returning());
+        },
         setBusy(busy: boolean) {
             for (const button of [create, freshRoom, enterValley, continueFarm]) button.disabled = busy;
             picker.inert = joinForm.inert = busy;
