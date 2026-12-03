@@ -99,7 +99,7 @@ export function mountHudView(options: {
         openTown: valleyHub.open,
         walkTo: options.onWalkTo,
     });
-    const renderTraining = mountTraining(companions.querySelector<HTMLElement>("#companion-training")!);
+    const renderTraining = mountTraining(companions.querySelector<HTMLElement>("#companion-training")!, companionTitle);
     const updateShinyOdds = mountShinyOdds(companions);
     const updateFieldActions = mountFieldActions({ seedSelect, gardenAction, forageAction, craftCharm });
     const newRewardFeed = () => createRewardFeed({

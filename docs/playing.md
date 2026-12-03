@@ -23,7 +23,7 @@ In the dressing room, apply a preset or mix garments, hairstyles, and accessorie
 
 The farmhouse and the story’s rillkin belong to the whole room. The journal records your group's choices. Use **Fresh chapter** from the character picker to try a different branch without changing your save.
 
-After either ending, open **Quest** for the next step toward Willowbank. The south farm path works for both endings; Reedwake’s crossing is an extra route. Near Mosskip on Willowbank’s north path, open **Companions** and choose **Befriend Mosskip** if your roster is empty. With a companion, choose **Practice match**. Strike, and brace when the rival is about to lunge. The companion and its XP are yours; the practice win counts toward the market for everyone in the room.
+After either ending, open **Quest** for the next step toward Willowbank. The south farm path works for both endings; Reedwake’s crossing is an extra route. Near Mosskip on Willowbank’s north path, open **Companions** and choose **Befriend Mosskip** if your roster is empty. With a companion, choose **Practice match**. Strike, and brace when the rival is about to lunge. Your selected move keeps keyboard focus while it remains available. At the end of the match, focus moves to **Continue**. The companion and its XP are yours; the practice win counts toward the market for everyone in the room.
 
 ## Explore the valley
 

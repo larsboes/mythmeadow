@@ -141,6 +141,7 @@ button:disabled { cursor: default; opacity: .55; }
 .wardrobe-actions select, .wardrobe-actions input { font: inherit; color: #fcf2d5; background: #28473a;
     border: 1px solid #6c8c73; border-radius: 6px; padding: .45rem; min-width: 0; }
 .wardrobe-actions input { width: min(12rem, 100%); }
+.wardrobe-actions input::placeholder { color: #c7d4bd; opacity: 1; }
 .style-collections { display: flex; flex-wrap: wrap; gap: .45rem; }
 .style-collections button { background: #634f3d; color: #f6e8ca; }
 .style-collections button[aria-pressed="true"] { background: #ebc37d; color: #25382c; }
