@@ -22,9 +22,16 @@ export async function measureFirstPlay(page: Page, url: string, mode: EntryMode)
     const seam = "1:6:0";
     const place = "#place-name";
     const clickTargets = { ".intro-cinema-skip": "skip", "#enter-valley": "enter", "#create": "create" } as const;
+    const target = new URL(url);
+    const solo = target.searchParams.get("solo") === "1";
+    const roomMode = solo ? "solo" : "online";
     const pageErrors: string[] = [];
+    let roomReservations = 0;
     let roomSockets = 0;
     page.on("pageerror", (error) => pageErrors.push(error.message));
+    page.on("request", (request) => {
+        if (request.method() === "POST" && new URL(request.url()).pathname === "/rooms") roomReservations++;
+    });
     page.on("websocket", (socket) => {
         if (new URL(socket.url()).pathname === "/game") roomSockets++;
     });
@@ -77,7 +84,6 @@ export async function measureFirstPlay(page: Page, url: string, mode: EntryMode)
         }, { capture: true });
     }, { place, clickTargets });
 
-    const target = new URL(url);
     target.searchParams.set("perf", "1");
     await page.goto(target.href, { waitUntil: "domcontentloaded" });
     const buttons = {
@@ -139,9 +145,10 @@ export async function measureFirstPlay(page: Page, url: string, mode: EntryMode)
         probe.heldAt === undefined || probe.releasedAt === undefined || firstMove.startMs < probe.heldAt ||
         confirmedSpawn?.tile !== spawn || confirmedSpawn.atMs > probe.heldAt ||
         !firstConfirmedMove || firstConfirmedMove.atMs < probe.heldAt || !probe.tiles.some(({ tile }) => tile === seam) ||
-        roomSockets !== 1 || pageErrors.length) {
+        (solo ? roomSockets !== 0 || roomReservations !== 0 : roomSockets !== 1) || pageErrors.length) {
         const { pickerFocusedAt, tiles, heldAt } = probe;
-        throw new Error(`Incomplete first play: ${JSON.stringify({ mode, marks, pickerFocusedAt, tiles, heldAt, roomSockets, pageErrors })}`);
+        throw new Error(`Incomplete first play: ${JSON.stringify({ mode, roomMode, marks, pickerFocusedAt, tiles,
+            heldAt, roomReservations, roomSockets, pageErrors })}`);
     }
 
     const firstMoveAt = firstMove.startMs + firstMove.durationMs;
@@ -189,6 +196,7 @@ export async function measureFirstPlay(page: Page, url: string, mode: EntryMode)
     };
     return {
         mode,
+        roomMode,
         introReadyMs: roundMs(introReady.startMs),
         opening: {
             awaitClock: runnerPerformance ? "monotonic" : "wall",
@@ -209,6 +217,7 @@ export async function measureFirstPlay(page: Page, url: string, mode: EntryMode)
         districtCrossingMs: roundMs(crossing.startMs),
         districtPaintMs: roundMs(districtPaint.durationMs),
         lastConfirmedTile: probe.tiles.at(-1)!.tile,
+        roomReservations,
         roomSockets,
         held: summarize(intervals.map(({ ms }) => ms)),
         beforeCrossing: summarize(intervals.filter(({ end }) => end < crossing.startMs - windowMs).map(({ ms }) => ms)),
@@ -233,6 +242,7 @@ async function run(url: string, mode: EntryMode, repeat: number, server: "fresh"
 if (import.meta.main) {
     const { values } = parseArgs({ options: {
         mode: { type: "string" },
+        "compare-solo": { type: "boolean" },
         "compare-warm": { type: "boolean" },
         function: { type: "boolean" },
     } });
@@ -241,14 +251,19 @@ if (import.meta.main) {
     } else {
         const selected = entryModes.find((mode) => mode === values.mode);
         if (values.mode !== undefined && !selected) throw new Error("Choose --mode enter, skip or watch.");
+        const roomModes = values["compare-solo"] ? ["online", "solo"] : ["online"];
         for (const mode of selected ? [selected] : entryModes) {
             for (const repeat of [1, 2]) {
-                const farm = await startFarmServer();
-                try {
-                    await run(farm.url, mode, repeat, "fresh");
-                    if (values["compare-warm"]) await run(farm.url, mode, repeat, "exercised");
-                } finally {
-                    await farm.close();
+                for (const roomMode of roomModes) {
+                    const farm = await startFarmServer();
+                    try {
+                        const url = new URL(farm.url);
+                        if (roomMode === "solo") url.searchParams.set("solo", "1");
+                        await run(url.href, mode, repeat, "fresh");
+                        if (values["compare-warm"]) await run(url.href, mode, repeat, "exercised");
+                    } finally {
+                        await farm.close();
+                    }
                 }
             }
         }
