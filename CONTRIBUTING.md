@@ -15,7 +15,7 @@ bun run dev
 ## Pick up work
 
 - Take the next item from [TODO.md](TODO.md). Each line is one item and usually fits one session.
-- Owner decisions and physical-device checks go to the standing issues ([#7](https://github.com/larsboes/fablefurrow/issues/7), [#8](https://github.com/larsboes/fablefurrow/issues/8)). Open a new issue only for work that spans several sessions or waits on a decision. Use the **Feature** template.
+- Owner decisions and physical-device checks go to the standing issues ([#7](https://github.com/larsboes/fablefurrow/issues/7), [#8](https://github.com/larsboes/fablefurrow/issues/8)). Open a new issue only for work that spans several sessions or waits on a decision. Use the **Feature** template. The **Bug** template is for players and outside reporters; fix a bug you find yourself, or add a TODO line.
 
 ## Make a change
 
@@ -31,6 +31,10 @@ bun run dev
 - Describe what changed for players and how you verified it. Name the command, and give measurements with their date and setup.
 - The **Checks** workflow must pass: types, Bun tests, both Chromium suites, the dependency and history scans, and the deployment smoke test.
 - Pull requests merge with a merge commit. Delete the branch and any worktree after the merge.
+
+## Security and conduct
+
+Report vulnerabilities privately as [SECURITY.md](SECURITY.md) describes. The [code of conduct](CODE_OF_CONDUCT.md) applies in every project space.
 
 ## Saves and data
 
