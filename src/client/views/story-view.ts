@@ -14,7 +14,11 @@ import { statusText } from "../ui/status";
 
 /** Own the quest disclosure and only regenerate journal entries when story facts change. */
 export function mountStoryView(root: HTMLDetailsElement, navigation: {
-    openMap: () => void; openCompanions: () => void; openTown: () => void; openTools: () => void; walkTo: (target: ValleyPosition) => void;
+    openMap: (opener: HTMLElement) => void;
+    openTown: (opener: HTMLElement) => void;
+    openCompanions: () => void;
+    openTools: () => void;
+    walkTo: (target: ValleyPosition) => void;
 }) {
     const speaker = root.querySelector<HTMLElement>("#speaker")!;
     const dialogue = root.querySelector<HTMLElement>("#dialogue")!;
@@ -109,7 +113,7 @@ export function mountStoryView(root: HTMLDetailsElement, navigation: {
                 nextStep.onclick = (event) => {
                     // Keep the outside-click handler from closing the newly opened disclosure.
                     event.stopPropagation();
-                    open();
+                    open(nextStep);
                 };
             }
         }, fallback);

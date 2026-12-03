@@ -9,6 +9,7 @@ import { warmAvatarFacings } from "./render/avatar/avatar-sprites";
 import { mountFarmScene } from "./render/scene/mount";
 import { knowsHomestead, loadLook, loadSavedProfile } from "./storage/profile";
 import { setText } from "./ui/dom";
+import { isDialogOpen } from "./ui/modal";
 import { statusText } from "./ui/status";
 import { mountKeyboardShortcuts } from "./shortcuts";
 import { accountKey, mountCloudSave } from "./views/cloud-view";
@@ -112,6 +113,7 @@ pushLootPopup = pushPopup;
 viewControls.bindRenderers(toggleGpuTerrain, toggleGpuSprites);
 
 const cloud = mountCloudSave({
+    root: document.body,
     read: wardrobeView.readCloudData,
     restore(remote, hasHomestead, preserveLocalWorld, homesteadError) {
         wardrobeView.restoreCloudData(remote, hasHomestead, preserveLocalWorld);
@@ -162,8 +164,7 @@ toggleIntro.onclick = () => {
 
 if (invitedRoom) inviteHome.hidden = false;
 
-const isModalOpen = () => wardrobeView.isShopOpen() || hud.isModalOpen() || cloud.isOpen();
-const canMove = () => roomActive && !isModalOpen();
+const canMove = () => roomActive && !isDialogOpen(document);
 const movementInput = mountMovementInput(canMove, () => { walkTarget = undefined; });
 
 function showError(message: string) {
@@ -314,7 +315,6 @@ const shortcuts = mountKeyboardShortcuts({
     root: document.querySelector<HTMLElement>("main")!,
     status: announceStatus,
     isRoomActive: () => roomActive,
-    isModalOpen,
     shouldSave: canSave,
     awardCrowns: (amount, reason) => wardrobeView.awardCrowns(amount, reason),
 });

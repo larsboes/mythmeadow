@@ -10,6 +10,7 @@ import { playChime } from "../audio";
 import { loadLook, persistRestoredCloudState, readNamedLooks, type SavedProfile } from "../storage/profile";
 import { btn, setPressed, setText } from "../ui/dom";
 import { buttonList } from "../ui/keyed-list";
+import { mountDialog } from "../ui/modal";
 import { createBoutiqueController } from "./boutique-view";
 import { mountNamedLooks } from "./named-looks";
 import { mountTurntableView } from "./turntable-view";
@@ -159,17 +160,19 @@ export function mountWardrobeView(options: {
         updateLook();
     };
 
-    shopDialog.addEventListener("close", () => {
-        if (!beforeShop) return;
-        picker.insertBefore(dressing, inviteHome);
-        selectedLook = beforeShop.appearance;
-        Object.assign(style, beforeShop.style);
-        beforeShop = undefined;
-        openShop = undefined;
-        selectSection(activeSection);
-        updateLook();
+    const shopModal = mountDialog(shopDialog, {
+        closeButton: root.querySelector<HTMLButtonElement>("#close-style-shop")!,
+        onClose: () => {
+            if (!beforeShop) return;
+            picker.insertBefore(dressing, inviteHome);
+            selectedLook = beforeShop.appearance;
+            Object.assign(style, beforeShop.style);
+            beforeShop = undefined;
+            openShop = undefined;
+            selectSection(activeSection);
+            updateLook();
+        },
     });
-    root.querySelector<HTMLButtonElement>("#close-style-shop")!.onclick = () => shopDialog.close();
     updateLook();
 
     return {
@@ -179,31 +182,31 @@ export function mountWardrobeView(options: {
         awardCrowns: (amount: number, reason: string) => boutique.awardCrowns(amount, reason),
         hasUnownedInStyle: () => boutique.unownedInStyle(style, availableFields()).length > 0,
         buyMissingItems: () => boutique.buyMissingItems(style, availableFields()),
-        isShopOpen: () => shopDialog.open,
-        closeShop: () => { if (shopDialog.open) shopDialog.close(); },
+        closeShop: shopModal.close,
         paintPortraits: () => {
             turntableView.paintPortraits();
             updateLook();
         },
-        openStyleShop(index: number, appearance: number, outfit: Wardrobe, apply: (style: Wardrobe) => void) {
+        openStyleShop(opener: HTMLElement, index: number, appearance: number, outfit: Wardrobe, apply: (style: Wardrobe) => void) {
             const shop = styleShops[index];
-            if ((!shop && index !== HOME_WARDROBE) || shopDialog.open) return;
-            beforeShop = { appearance: selectedLook, style: { ...style } };
-            openShop = shop;
-            selectedLook = appearance;
-            Object.assign(style, outfit);
-            shopTitle.textContent = shop?.name ?? "Farm wardrobe";
-            shopGreeting.textContent = shop ? `${shop.keeper} · ${shop.welcome}` : "";
-            shopFitting.append(dressing);
-            selectSection(shop?.kind === "salon" ? 1 : 2);
-            if (turntableView.isLookingAtFace() !== (shop?.kind === "salon")) turntableView.toggleCloseUp();
-            updateLook();
-            shopApply.onclick = () => {
-                if (boutique.unownedInStyle(style, availableFields()).length && !boutique.buyMissingItems(style, availableFields())) return;
-                apply({ ...style });
-                shopDialog.close();
-            };
-            shopDialog.showModal();
+            if (!shop && index !== HOME_WARDROBE) return;
+            shopModal.open(opener, () => {
+                beforeShop = { appearance: selectedLook, style: { ...style } };
+                openShop = shop;
+                selectedLook = appearance;
+                Object.assign(style, outfit);
+                shopTitle.textContent = shop?.name ?? "Farm wardrobe";
+                shopGreeting.textContent = shop ? `${shop.keeper} · ${shop.welcome}` : "";
+                shopFitting.append(dressing);
+                selectSection(shop?.kind === "salon" ? 1 : 2);
+                if (turntableView.isLookingAtFace() !== (shop?.kind === "salon")) turntableView.toggleCloseUp();
+                updateLook();
+                shopApply.onclick = () => {
+                    if (boutique.unownedInStyle(style, availableFields()).length && !boutique.buyMissingItems(style, availableFields())) return;
+                    apply({ ...style });
+                    shopModal.close();
+                };
+            });
         },
         readCloudData() {
             const equipped = options.isRoomActive() ? loadLook() : { appearance: selectedLook, style };

@@ -4,7 +4,7 @@ import type { FarmClient, FarmSnapshot } from "../../game/schema";
 import { playChime } from "../audio";
 import { setText } from "../ui/dom";
 import { buttonList } from "../ui/keyed-list";
-import { bindModal } from "../ui/modal";
+import { mountDialog } from "../ui/modal";
 import { statusText } from "../ui/status";
 
 /** The next snapshot, not the click, awards a memory or confirms that a dish was shared. */
@@ -21,7 +21,7 @@ export function mountBondVisit(root: HTMLElement) {
     let visiting = -1;
     let pending: number | undefined;
     let confirmed: number | undefined;
-    const modal = bindModal(dialog, {
+    const modal = mountDialog(dialog, {
         closeButton,
         onClose: () => { visiting = -1; pending = confirmed = undefined; },
     });
@@ -64,11 +64,13 @@ export function mountBondVisit(root: HTMLElement) {
     }
 
     open.onclick = () => {
-        if (!latest || !willowVisits[latest.near] || modal.isOpen()) return;
-        visiting = latest.near;
-        pending = confirmed = undefined;
-        render();
-        modal.open();
+        const near = latest?.near;
+        if (near === undefined || !willowVisits[near]) return;
+        modal.open(open, () => {
+            visiting = near;
+            pending = confirmed = undefined;
+            render();
+        });
     };
 
     return {
@@ -78,7 +80,7 @@ export function mountBondVisit(root: HTMLElement) {
             const resident = willowVisits[near];
             open.hidden = !resident;
             if (resident) setText(open, `Talk to ${resident.name.split(" ")[0]}`);
-            if (dialog.open) render();
+            if (modal.isOpen()) render();
         },
     };
 }

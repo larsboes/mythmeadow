@@ -9,7 +9,7 @@ import { playChime } from "../audio";
 import { el, setText } from "../ui/dom";
 import type { ButtonItem } from "../ui/keyed-list";
 import { rowList } from "../ui/list-row";
-import { bindModal } from "../ui/modal";
+import { mountDialog } from "../ui/modal";
 import { mountFieldGuide, type FieldGuideSnapshot } from "./field-guide-view";
 
 type HubSnapshot = FieldGuideSnapshot & Pick<FarmSnapshot, "dishBag" | "town" | "stats" | "bonds" | "training">;
@@ -128,16 +128,16 @@ export function mountValleyHub(root: HTMLElement, wallet: CrownWallet) {
     };
     const closeButton = root.querySelector<HTMLButtonElement>("#close-valley-hub")!;
     const updateLists = mountHubLists(elements, closeButton);
-    const modal = bindModal(dialog, {
+    const modal = mountDialog(dialog, {
         openButton: root.querySelector<HTMLButtonElement>("#open-valley-hub")!, closeButton,
     });
     let key = "";
     return {
-        dialog,
+        isOpen: modal.isOpen,
         open: modal.open,
         enterRoom() { key = ""; },
         update(snapshot: FarmSnapshot, client: FarmClient) {
-            if (!dialog.open) return;
+            if (!modal.isOpen()) return;
             const crowns = wallet.getCrowns();
             const next = JSON.stringify([snapshot.crops, snapshot.dishBag, snapshot.wood, snapshot.seedBag, snapshot.seedBagExtra,
                 snapshot.charmBag, snapshot.pickups, snapshot.training.roster, snapshot.training.result,

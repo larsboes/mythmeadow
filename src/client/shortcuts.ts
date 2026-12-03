@@ -1,6 +1,8 @@
 import { createEasterEggTracker, EASTER_LANTERN_CROWNS } from "../domain/easter-eggs";
 import { playChime } from "./audio";
 import { readStorage, writeStorage } from "./storage/local";
+import { setDisclosureOpen } from "./ui/disclosure";
+import { isDialogOpen } from "./ui/modal";
 
 const KONAMI_CLAIMED_KEY = "fablefurrow:easter-konami";
 
@@ -15,14 +17,6 @@ function isInteractiveFocused(target: EventTarget | null) {
     return target instanceof HTMLButtonElement ||
         target instanceof HTMLAnchorElement ||
         (target instanceof HTMLElement && target.tagName === "SUMMARY");
-}
-
-function toggleDisclosure(panel: HTMLDetailsElement | null) {
-    if (!panel || panel.hidden) return false;
-    panel.open = !panel.open;
-    panel.querySelector("summary")?.focus();
-    void playChime("soft");
-    return true;
 }
 
 function triggerFirstVisible(selectors: string[], root: ParentNode) {
@@ -41,19 +35,21 @@ export function mountKeyboardShortcuts(options: {
     root: HTMLElement;
     status: (text: string) => void;
     isRoomActive: () => boolean;
-    isModalOpen: () => boolean;
     shouldSave: () => boolean;
     awardCrowns: (amount: number, reason: string) => void;
 }) {
-    const { root, status, isRoomActive, isModalOpen, awardCrowns } = options;
+    const { root, status, isRoomActive, awardCrowns } = options;
     const tracker = createEasterEggTracker();
     const title = root.querySelector<HTMLElement>("header h1");
     const introGuide = root.querySelector<HTMLElement>("#intro-guide");
     const picker = root.querySelector<HTMLElement>("#picker");
     const createBtn = root.querySelector<HTMLButtonElement>("#create");
     const chapter = root.querySelector<HTMLDetailsElement>("#chapter");
-    const toolsPanel = root.querySelector<HTMLDetailsElement>("#tools-panel");
-    const companionPanel = root.querySelector<HTMLDetailsElement>("#companion-panel");
+    const panelKeys = new Map([
+        ["q", chapter],
+        ["t", root.querySelector<HTMLDetailsElement>("#tools-panel")],
+        ["c", root.querySelector<HTMLDetailsElement>("#companion-panel")],
+    ]);
     const openMap = root.querySelector<HTMLButtonElement>("#open-map");
     const openHub = root.querySelector<HTMLButtonElement>("#open-valley-hub");
     const viewMode = root.querySelector<HTMLButtonElement>("#view-mode");
@@ -90,7 +86,8 @@ export function mountKeyboardShortcuts(options: {
             });
             if (hasPending) {
                 if (!chapter.open) {
-                    chapter.open = true;
+                    // Leave focus in place so the next Enter can advance the dialogue.
+                    setDisclosureOpen(chapter, true, { focusSummary: false });
                     void playChime("soft");
                     return true;
                 }
@@ -113,7 +110,7 @@ export function mountKeyboardShortcuts(options: {
             return true;
         }
         if (chapter && !chapter.hidden && !chapter.open) {
-            chapter.open = true;
+            setDisclosureOpen(chapter, true, { focusSummary: false });
             void playChime("soft");
             return true;
         }
@@ -142,7 +139,7 @@ export function mountKeyboardShortcuts(options: {
             }
         }
 
-        if (isModalOpen()) return;
+        if (isDialogOpen(root.ownerDocument)) return;
 
         if (event.key === "Enter") {
             if (isInteractiveFocused(event.target)) return;
@@ -163,18 +160,18 @@ export function mountKeyboardShortcuts(options: {
 
         if (!isRoomActive() || event.repeat) return;
 
-        switch (event.key.toLowerCase()) {
+        const key = event.key.toLowerCase();
+        const panel = panelKeys.get(key);
+        if (panel && !panel.hidden) {
+            setDisclosureOpen(panel, !panel.open);
+            void playChime("soft");
+            event.preventDefault();
+            return;
+        }
+
+        switch (key) {
             case "e":
                 if (triggerWorldInteract()) event.preventDefault();
-                break;
-            case "q":
-                if (toggleDisclosure(chapter)) event.preventDefault();
-                break;
-            case "t":
-                if (toggleDisclosure(toolsPanel)) event.preventDefault();
-                break;
-            case "c":
-                if (toggleDisclosure(companionPanel)) event.preventDefault();
                 break;
             case "m":
                 openMap?.click();
@@ -197,7 +194,7 @@ export function mountKeyboardShortcuts(options: {
 
     return {
         interact() {
-            if (isRoomActive() && !isModalOpen()) advanceDialogOrInteract();
+            if (isRoomActive() && !isDialogOpen(root.ownerDocument)) advanceDialogOrInteract();
         },
     };
 }

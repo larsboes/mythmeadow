@@ -74,7 +74,7 @@ fablefurrow/
     │   ├── render/               # Shared mesh & projection, creatures, valley-map pictures
     │   │   ├── avatar/           # Avatar models, rig, gait, sprites, bake worker, WebGL2 preview
     │   │   └── scene/            # Storybook 2.5D, Retro 2D (frozen beta), GPU terrain, terrain cache & bake worker
-    │   ├── ui/                   # Unified reusable UI components (`dom`, `keyed-list`, `list-row`, `focus`, `status`, `modal`, `portrait`)
+    │   ├── ui/                   # Unified reusable UI components (`dom`, `keyed-list`, `list-row`, `focus`, `status`, `modal`, `disclosure`, `portrait`)
     │   ├── views/                # One feature panel per file
     │   └── styles/               # Extracted CSS (`main.css`, `play.css`)
     └── tests/                    # Bun unit & integration tests (`domain/`, `game/`, `server/`, `render/`)

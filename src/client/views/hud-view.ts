@@ -12,8 +12,9 @@ import { dominantPathName, TICKS_PER_SECOND, valleyRank } from "../../domain/val
 import { districts, valleyShopNear, type ValleyPosition } from "../../domain/valley-map";
 import type { FarmClient, FarmSnapshot } from "../../game/schema";
 import { playChime } from "../audio";
+import { setDisclosureOpen } from "../ui/disclosure";
 import { badge, btn, el, setSelectOptions, setText } from "../ui/dom";
-import { bindModal } from "../ui/modal";
+import { mountDialog } from "../ui/modal";
 import { statusText } from "../ui/status";
 import { mountBondVisit } from "./bond-visit-view";
 import { mountValleyHub } from "./hub-view";
@@ -30,8 +31,7 @@ type WardrobeApi = {
     getCrowns: () => number;
     spendCrowns: (amount: number) => boolean;
     awardCrowns: (amount: number, reason: string) => void;
-    closeShop: () => void;
-    openStyleShop: (index: number, appearance: number, outfit: Wardrobe, apply: (style: Wardrobe) => void) => void;
+    openStyleShop: (opener: HTMLElement, index: number, appearance: number, outfit: Wardrobe, apply: (style: Wardrobe) => void) => void;
 };
 
 export function mountHudView(options: {
@@ -75,10 +75,12 @@ export function mountHudView(options: {
 
     const mapDialog = root.querySelector<HTMLDialogElement>("#valley-map")!;
     const mapDistricts = root.querySelector<HTMLElement>("#map-districts")!;
-    const map = bindModal(mapDialog, {
+    const map = mountDialog(mapDialog, {
         openButton: root.querySelector<HTMLButtonElement>("#open-map")!,
         closeButton: root.querySelector<HTMLButtonElement>("#close-map")!,
     });
+    // These identities invalidate the HUD when a snapshot-dependent dialog opens or closes.
+    const contextDialogs = [[1, map], [2, valleyHub], [4, bondVisit]] as const;
 
     setSelectOptions(decorSelect, DECOR_ITEMS.map((item) => `${item.name} (${item.price}c)`));
     const worldBar = root.querySelector<HTMLElement>("#world-bar")!;
@@ -88,14 +90,10 @@ export function mountHudView(options: {
     const companionPanel = root.querySelector<HTMLDetailsElement>("#companion-panel")!;
     const companionTitle = companionPanel.querySelector("summary")!;
     const toolsPanel = root.querySelector<HTMLDetailsElement>("#tools-panel")!;
-    const openDisclosure = (panel: HTMLDetailsElement) => {
-        panel.open = true;
-        panel.querySelector("summary")?.focus();
-    };
     const quest = mountStoryView(root.querySelector<HTMLDetailsElement>("#chapter")!, {
         openMap: map.open,
-        openCompanions: () => openDisclosure(companionPanel),
-        openTools: () => openDisclosure(toolsPanel),
+        openCompanions: () => setDisclosureOpen(companionPanel, true),
+        openTools: () => setDisclosureOpen(toolsPanel, true),
         openTown: valleyHub.open,
         walkTo: options.onWalkTo,
     });
@@ -118,8 +116,7 @@ export function mountHudView(options: {
     return {
         fieldCrownsEl: fieldCrowns,
         harvestEl: harvest,
-        isModalOpen: () => mapDialog.open || valleyHub.dialog.open || bondVisit.isOpen(),
-        context: () => Number(mapDialog.open) + 2 * Number(valleyHub.dialog.open) + 4 * Number(bondVisit.isOpen()),
+        context: () => contextDialogs.reduce((mask, [bit, dialog]) => dialog.isOpen() ? mask | bit : mask, 0),
         enterRoom(newChapter: boolean) {
             rewardFeed = newRewardFeed();
             valleyHub.enterRoom();
@@ -182,13 +179,13 @@ export function mountHudView(options: {
             dishBoostLine.hidden = !boost;
             if (boost) setText(dishBoostBadge, `${boost.dish.name}: ${dishEffect(boost.dish)} · ${Math.ceil(boost.remainingTicks / TICKS_PER_SECOND)}s`);
 
-            if (mapDialog.open) {
+            if (map.isOpen()) {
                 if (updateMap) updateMap(snapshot);
                 else updateMap = mountValleyMap(mapDistricts, snapshot, {
                     onTravel: (zone) => { options.onWalkTo(); getClient()?.travel(zone); },
                     onWalkTo: (pos) => options.onWalkTo(pos),
                     onPing: (zone) => getClient()?.ping(zone),
-                    onClose: () => mapDialog.close(),
+                    onClose: map.close,
                 });
             }
 
@@ -198,7 +195,7 @@ export function mountHudView(options: {
             visitShop.hidden = nearbyShop < 0;
             if (nearbyShop >= 0) {
                 setText(visitShop, nearbyShop === HOME_WARDROBE ? "Wardrobe" : `Visit ${styleShops[nearbyShop]!.name}`);
-                visitShop.onclick = () => options.wardrobeView.openStyleShop(nearbyShop, own!.appearance, readWardrobe(own!), (outfit) =>
+                visitShop.onclick = () => options.wardrobeView.openStyleShop(visitShop, nearbyShop, own!.appearance, readWardrobe(own!), (outfit) =>
                     client.restyle(nearbyShop, outfit));
             }
 
@@ -265,7 +262,9 @@ export function mountHudView(options: {
             updateShinyOdds(snapshot);
             companionPanel.hidden = false;
             setText(companionTitle, snapshot.training.result === Result.Active ? "Practice" : arena?.name ?? (wild >= 0 ? "Wild creature" : "Companions"));
-            if (snapshot.training.result !== Result.Idle && snapshot.training.result !== lastTrainingResult) companionPanel.open = true;
+            if (snapshot.training.result !== Result.Idle && snapshot.training.result !== lastTrainingResult) {
+                setDisclosureOpen(companionPanel, true, { focusSummary: false });
+            }
             lastTrainingResult = snapshot.training.result;
 
             return marker;
