@@ -1,13 +1,15 @@
 import { measureFirstPlay } from "../scripts/benchmark-first-play";
 import type { Page } from "@playwright/test";
 import { expect } from "./browser-test";
+import { firstPlayDisplay } from "./first-play-display";
 import { startFarmServer } from "./farm-server";
 
 // Shared-runner regression limits on in-page work. GitHub's GPU-less Linux runners stretch frame
 // intervals to 50-167 ms while the scene itself takes under 36 ms (Checks runs 47009984640-47038484293,
 // 2026-12-02/03), so frame cadence is a Mac target measured with the standalone benchmark.
 const firstPlayBudget = {
-    firstMoveMs: 5_500,
+    // At device pixel ratio 2 a traced Linux run reached the first move in 6.2 s (Checks run 47049194914).
+    firstMoveMs: 8_000,
     sceneFrameP95Ms: 50,
     terrainSliceP95Ms: 25,
     districtPaintMs: 120,
@@ -48,6 +50,7 @@ export async function checkFirstPlayBudget(page: Page, chromium: string, trace: 
     try {
         const sample = await measureFirstPlay(page, farm.url, "skip");
         console.info("Skip intro performance:", JSON.stringify({ trace, chromium, ...sample }));
+        expect(sample.devicePixelRatio, "first-play display density").toBe(firstPlayDisplay.deviceScaleFactor);
         expect.soft(sample.firstMoveMs, "navigation to first painted move").toBeLessThanOrEqual(firstPlayBudget.firstMoveMs);
         const p95 = (name: string) => {
             const work = sample.heldMeasures[name];
