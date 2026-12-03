@@ -12,6 +12,7 @@ import { dominantPathName, TICKS_PER_SECOND, valleyRank } from "../../domain/val
 import { districts, valleyShopNear, type ValleyPosition } from "../../domain/valley-map";
 import type { FarmClient, FarmSnapshot } from "../../game/schema";
 import { playChime } from "../audio";
+import { setDisclosureOpen } from "../ui/disclosure";
 import { badge, btn, el, setSelectOptions, setText } from "../ui/dom";
 import { mountDialog } from "../ui/modal";
 import { statusText } from "../ui/status";
@@ -89,14 +90,10 @@ export function mountHudView(options: {
     const companionPanel = root.querySelector<HTMLDetailsElement>("#companion-panel")!;
     const companionTitle = companionPanel.querySelector("summary")!;
     const toolsPanel = root.querySelector<HTMLDetailsElement>("#tools-panel")!;
-    const openDisclosure = (panel: HTMLDetailsElement) => {
-        panel.open = true;
-        panel.querySelector("summary")?.focus();
-    };
     const quest = mountStoryView(root.querySelector<HTMLDetailsElement>("#chapter")!, {
         openMap: map.open,
-        openCompanions: () => openDisclosure(companionPanel),
-        openTools: () => openDisclosure(toolsPanel),
+        openCompanions: () => setDisclosureOpen(companionPanel, true),
+        openTools: () => setDisclosureOpen(toolsPanel, true),
         openTown: valleyHub.open,
         walkTo: options.onWalkTo,
     });
@@ -265,7 +262,9 @@ export function mountHudView(options: {
             updateShinyOdds(snapshot);
             companionPanel.hidden = false;
             setText(companionTitle, snapshot.training.result === Result.Active ? "Practice" : arena?.name ?? (wild >= 0 ? "Wild creature" : "Companions"));
-            if (snapshot.training.result !== Result.Idle && snapshot.training.result !== lastTrainingResult) companionPanel.open = true;
+            if (snapshot.training.result !== Result.Idle && snapshot.training.result !== lastTrainingResult) {
+                setDisclosureOpen(companionPanel, true, { focusSummary: false });
+            }
             lastTrainingResult = snapshot.training.result;
 
             return marker;

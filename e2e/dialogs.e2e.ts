@@ -90,6 +90,17 @@ test("Escape closes the top dialog before the underlying dialog and HUD panel", 
     await expect(menu(page)).toBeFocused();
 });
 
+test("Escape closes a HUD panel even when focus has left the HUD", async ({ page, farmUrl }) => {
+    await enterFarm(page, farmUrl);
+    await page.keyboard.press("t");
+    const summary = page.locator("#tools-panel > summary");
+    await expect(summary).toBeFocused();
+    await summary.evaluate((element) => element.blur());
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#tools-panel")).not.toHaveAttribute("open", "");
+    await expect(summary).toBeFocused();
+});
+
 const movementDialogs = [
     { name: "the style shop", open: async (page: Page) => {
         await menu(page).click();
