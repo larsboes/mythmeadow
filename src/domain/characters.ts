@@ -112,23 +112,23 @@ export const styleCollections = [
         hair: { hairStyle: 6 } },
     { id: "personal", name: "Personal outfit", clothes: { top: 4, coat: 0, trousers: 0, footwear: 1, headwear: 1, accessory: 1 },
         hair: { hairStyle: 4 } },
-    { id: "tailored", name: "Market Tailoring", clothes: { top: 5, coat: 4, trousers: 3, footwear: 1, headwear: 1, accessory: 2 },
+    { id: "market-tailoring", name: "Market Tailoring", clothes: { top: 5, coat: 4, trousers: 3, footwear: 1, headwear: 1, accessory: 2 },
         hair: { hairStyle: 1 } },
-    { id: "promenade-chic", name: "Market Promenade", clothes: { top: 6, coat: 7, trousers: 2, footwear: 3, headwear: 2, accessory: 3 },
+    { id: "market-promenade", name: "Market Promenade", clothes: { top: 6, coat: 7, trousers: 2, footwear: 3, headwear: 2, accessory: 3 },
         hair: { hairStyle: 2 } },
     { id: "leger", name: "Wool & Cashmere", clothes: { top: 7, coat: 3, trousers: 3, footwear: 4, headwear: 3, accessory: 4 },
         hair: { hairStyle: 3 } },
-    { id: "tailored-beret", name: "Beret & Denim", clothes: { top: 10, coat: 2, trousers: 6, footwear: 1, headwear: 3, accessory: 8 },
+    { id: "beret-and-denim", name: "Beret & Denim", clothes: { top: 10, coat: 2, trousers: 6, footwear: 1, headwear: 3, accessory: 8 },
         hair: { hairStyle: 1 } },
-    { id: "tailored-garden", name: "Garden Brim", clothes: { top: 11, coat: 1, trousers: 3, footwear: 1, headwear: 5, accessory: 8 },
+    { id: "garden-brim", name: "Garden Brim", clothes: { top: 11, coat: 1, trousers: 3, footwear: 1, headwear: 5, accessory: 8 },
         hair: { hairStyle: 1 } },
-    { id: "tailored-corset", name: "Ivory Evening", clothes: { top: 12, coat: 3, trousers: 3, footwear: 1, headwear: 1, accessory: 9 },
+    { id: "ivory-evening", name: "Ivory Evening", clothes: { top: 12, coat: 3, trousers: 3, footwear: 1, headwear: 1, accessory: 9 },
         hair: { hairStyle: 1 } },
-    { id: "tailored-cocktail", name: "Polka Evening", clothes: { top: 13, coat: 8, trousers: 2, footwear: 3, headwear: 6, accessory: 2 },
+    { id: "polka-evening", name: "Polka Evening", clothes: { top: 13, coat: 8, trousers: 2, footwear: 3, headwear: 6, accessory: 2 },
         hair: { hairStyle: 1 } },
     { id: "ridge-tweed", name: "Ridge Tweed", clothes: { top: 8, coat: 5, trousers: 2, footwear: 2, headwear: 1, accessory: 10, marks: 2 },
         hair: { hairStyle: 4 } },
-    { id: "ridge-fairisle", name: "Fair Isle Vest", clothes: { top: 9, coat: 5, trousers: 2, footwear: 2, headwear: 1, accessory: 10, marks: 2 },
+    { id: "fair-isle-vest", name: "Fair Isle Vest", clothes: { top: 9, coat: 5, trousers: 2, footwear: 2, headwear: 1, accessory: 10, marks: 2 },
         hair: { hairStyle: 4 } },
     { id: "country-man", name: "Countryman Casual", clothes: { top: 14, coat: 8, trousers: 6, footwear: 1, headwear: 1, accessory: 1, marks: 3 },
         hair: { hairStyle: 4 } },
@@ -219,6 +219,26 @@ export function encodeWardrobe(style: Wardrobe) {
 }
 
 type StyleCollection = (typeof styleCollections)[number];
+
+/** Compatibility aliases for bookmarked look URLs predating the preset rename (issue #7). */
+export const legacyStyleCollectionIds: ReadonlyMap<string, StyleCollection["id"]> = new Map([
+    ["tailored", "market-tailoring"],
+    ["promenade-chic", "market-promenade"],
+    ["tailored-beret", "beret-and-denim"],
+    ["tailored-garden", "garden-brim"],
+    ["tailored-corset", "ivory-evening"],
+    ["tailored-cocktail", "polka-evening"],
+    ["ridge-tweed", "ridge-tweed"],
+    ["ridge-fairisle", "fair-isle-vest"],
+]);
+
+/** Resolve a canonical preset ID or its legacy URL alias. */
+export function findStyleCollection(id: string | null): StyleCollection | undefined {
+    if (id === null) return;
+    const canonical = legacyStyleCollectionIds.get(id) ?? id;
+    return styleCollections.find((collection) => collection.id === canonical);
+}
+
 const autumnHairstyles = [4, 2, 7, 7, 4, 7] as const;
 const personalLooks = [
     { name: "Cider Market", hairStyle: 4, footwear: 1 },
