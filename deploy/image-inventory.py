@@ -1,5 +1,6 @@
-"""Inventory the merged filesystem of a locally built release candidate."""
+"""Inventory the filesystem and retained layers of a locally built release candidate."""
 
+import gzip
 import hashlib
 import json
 import re
@@ -17,6 +18,8 @@ MEDIA = {".avif", ".gif", ".glb", ".gltf", ".jpg", ".jpeg", ".mp3", ".ogg", ".ot
          ".png", ".svg", ".ttf", ".wav", ".webm", ".webp", ".woff", ".woff2", ".zip"}
 BUN = "usr/local/bin/bun"
 DPKG = "var/lib/dpkg/status"
+BUN_CACHE = "root/.bun/"
+APP = "app/"
 
 
 def inventory(stream):
@@ -27,6 +30,7 @@ def inventory(stream):
     notices = {}
     dependency_media = {}
     debian_packages = []
+    visible_payloads = set()
 
     with tarfile.open(fileobj=stream, mode="r:") as archive:
         for item in archive:
@@ -52,7 +56,8 @@ def inventory(stream):
             name = PurePosixPath(path)
             if item.isdir():
                 continue
-            is_app = path.startswith("app/")
+            visible_payloads.add(path)
+            is_app = path.startswith(APP)
             is_notice = NOTICE.fullmatch(name.name) or NOTICE_DIRS.intersection(part.lower() for part in name.parts[:-1])
             if (is_app or path.startswith("usr/share/doc/")) and is_notice:
                 notices[path] = row
@@ -67,7 +72,7 @@ def inventory(stream):
     if not packages or not debian_packages or not art or "sha256" not in entries.get(BUN, {}):
         raise ValueError("The container filesystem is missing expected Fablefurrow or Bun build contents.")
     manifest = json.dumps(entries, sort_keys=True, separators=(",", ":")).encode()
-    cache = [row for path, row in entries.items() if path.startswith("root/.bun/") and "bytes" in row]
+    cache = [row for path, row in entries.items() if path.startswith(BUN_CACHE) and "bytes" in row]
     return {
         "filesystemEntries": len(entries),
         "filesystemManifestSha256": hashlib.sha256(manifest).hexdigest(),
@@ -79,7 +84,7 @@ def inventory(stream):
         "art": art,
         "notices": notices,
         "dependencyMedia": dependency_media,
-    }
+    }, visible_payloads
 
 
 def installed_debian_packages(status):
@@ -89,6 +94,68 @@ def installed_debian_packages(status):
         if fields.get("Status") == "install ok installed":
             packages.append([fields["Package"], fields["Version"], fields["Architecture"], fields.get("Source")])
     return packages
+
+
+def layer_payloads(blob, diff_id):
+    compressed = blob.read(2) == b"\x1f\x8b"
+    blob.seek(0)
+    payloads = []
+    whiteouts = 0
+    with gzip.GzipFile(fileobj=blob) if compressed else blob as layer:
+        digest = "sha256:" + hashlib.file_digest(layer, "sha256").hexdigest()
+        if digest != diff_id:
+            raise ValueError(f"Saved layer does not match inspected diff ID {diff_id}.")
+        layer.seek(0)
+        with tarfile.open(fileobj=layer, mode="r:") as contents:
+            for item in contents:
+                path = PurePosixPath(item.name)
+                if path.is_absolute() or ".." in path.parts:
+                    raise ValueError(f"Invalid filesystem path in saved layer {diff_id}.")
+                if path.name.startswith(".wh."):
+                    whiteouts += 1
+                elif not item.isdir():
+                    payloads.append(str(path))
+    return payloads, whiteouts
+
+
+def inventory_layers(stream, image, visible_payloads):
+    """Compare every raw layer with the actual container export, including overwritten entries."""
+    layer_reports = []
+    occurrences = {}
+    with tarfile.open(fileobj=stream, mode="r:") as saved:
+        with saved.extractfile("manifest.json") as manifest:
+            [record] = json.load(manifest)
+        with saved.extractfile(record["Config"]) as config:
+            raw_config = config.read()
+        # Docker can identify an image by its config or by its manifest, depending on the image store.
+        config_digest = hashlib.sha256(raw_config).hexdigest()
+        if PurePosixPath(record["Config"]).name.removesuffix(".json") != config_digest:
+            raise ValueError("Saved image configuration does not match its archive digest.")
+        config = json.loads(raw_config)
+        if (config["rootfs"]["diff_ids"] != image["layerDiffIds"]
+                or config["architecture"] != image["architecture"] or config["os"] != image["os"]):
+            raise ValueError("Saved image platform or layer list does not match the inspected image.")
+        for position, (archive_path, diff_id) in enumerate(zip(record["Layers"], image["layerDiffIds"], strict=True)):
+            with saved.extractfile(archive_path) as blob:
+                payloads, whiteouts = layer_payloads(blob, diff_id)
+            for path in payloads:
+                occurrences.setdefault(path, []).append(position)
+            layer_reports.append({"diffId": diff_id, "payloadEntries": len(payloads), "whiteouts": whiteouts,
+                                  "appEntries": sum(path.startswith(APP) for path in payloads),
+                                  "bunCacheEntries": sum(path.startswith(BUN_CACHE) for path in payloads)})
+
+    hidden = {}
+    for path, positions in occurrences.items():
+        # A visible payload has one surviving instance. Earlier instances still ship in the saved image.
+        obscured = positions[:-1] if path in visible_payloads else positions
+        if obscured:
+            hidden[path] = obscured
+    app_hidden = {path: positions for path, positions in hidden.items() if path.startswith((APP, BUN_CACHE))}
+    return {"configDigest": "sha256:" + config_digest, "byLayer": layer_reports,
+            "hiddenEntries": sum(map(len, hidden.values())),
+            "hiddenAppOrBunCacheEntries": app_hidden,
+            "appOrBunCacheEntriesOnlyInExport": sorted(path for path in visible_payloads - occurrences.keys()
+                                                      if path.startswith((APP, BUN_CACHE)))}
 
 
 def inspect_image(ref):
@@ -101,10 +168,14 @@ def inspect_image(ref):
         with tempfile.TemporaryFile() as filesystem:
             subprocess.run(["docker", "export", container], stdout=filesystem, check=True)
             filesystem.seek(0)
-            report = inventory(filesystem)
+            report, visible_payloads = inventory(filesystem)
     finally:
         subprocess.run(["docker", "rm", "-v", container], check=True, stdout=subprocess.DEVNULL)
-    return {"image": image, **report}
+    with tempfile.TemporaryFile() as saved:
+        subprocess.run(["docker", "image", "save", image["id"]], stdout=saved, check=True)
+        saved.seek(0)
+        layers = inventory_layers(saved, image, visible_payloads)
+    return {"image": image, "layers": layers, **report}
 
 
 if __name__ == "__main__":
