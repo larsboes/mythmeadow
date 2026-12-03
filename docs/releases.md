@@ -23,24 +23,42 @@ A release is a tested Git tag deployed to a stable HTTPS game URL. **Send player
 
 ## Before a public release
 
-Keep the repository and registry private until the contributors approve a release boundary and
-license. Until then, [LICENSE](../LICENSE) reserves all rights. Review both the proposed public tree
-and any history that would become public.
+Fablefurrow's code is under the [MPL-2.0](../LICENSE), its art under [CC BY-NC-SA 4.0](../LICENSE-ART.md), and its name is reserved ([TRADEMARKS.md](../TRADEMARKS.md)). The owner is the only contributor so far, so no other permission is needed. [NOTICE.md](../NOTICE.md) records how the art was made.
+
+Keep the repository and registry private until these gates are clear:
 
 | Gate | What must be cleared |
 | --- | --- |
-| Code and dependencies | Confirm contributor permission, choose a code license, and retain notices required by dependencies shipped in the browser bundle or image. Review the pinned Shallot fork and its bundled notices separately from registry packages. |
-| Assets | Inventory shipped meshes, textures, typography, audio, and writing by source, creator, license or written permission, attribution, and distribution rights. Clear or replace unknown or third-party-derived material. If the source release excludes art, verify it builds and plays with cleared substitutes. |
-| Name and identity | Check the title and similar marks in launch markets. Keep creature names, silhouettes, presentation, and promotional material original; don't use franchise branding, recognizable character depictions, art, sounds, or copied text. |
-| Distribution | Verify the release artifact and public history contain only approved files, notices, and data. Do not publish local saves or credentials. Rehearse install and restore with disposable data. |
+| Name | Check "Fablefurrow" against similar marks in the launch markets, for online game services (Nice class 41) and game software (class 9). |
+| Assets | Any new art records its source in [Prompts.md](../art/characters/concepts/Prompts.md) or [NOTICE.md](../NOTICE.md). Keep creature names, silhouettes, and presentation original; do not use franchise branding, recognizable character depictions, art, sounds, or copied text. |
+| Distribution | The public tree and its history contain only approved files, notices, and data, with no local saves or credentials. |
 
-General farming, creature training, and venue mechanics are not the same as copying their
-expression. The [U.S. Copyright Office](https://www.copyright.gov/register/tx-games.html)
-distinguishes game methods from protected art and writing. The rights holder's own guidance
-asks that projects not use or associate themselves with its characters, names, or designs.
-[USPTO guidance](https://www.uspto.gov/trademarks/search/comprehensive-clearance-search-similar-trademarks)
-covers similar marks as well as exact matches. These are starting points, not a clearance
-verdict or a license for material associated with third parties.
+General farming, creature training, and venue mechanics are not the same as copying their expression. The [U.S. Copyright Office](https://www.copyright.gov/register/tx-games.html) separates game methods from protected art and writing. [USPTO guidance](https://www.uspto.gov/trademarks/search/comprehensive-clearance-search-similar-trademarks) covers similar marks as well as exact matches. Neither is a clearance verdict.
+
+### Publish the public repository
+
+The public repository starts from a fresh history. Earlier commits stay in this private repository.
+
+1. From a clean checkout of the release commit, export the tree into a new repository with one commit:
+
+   ```sh
+   tag=v0.1.0
+   out=$(mktemp -d) &&
+     git archive "$tag" | tar -x -C "$out" &&
+     git -C "$out" init -q -b main &&
+     git -C "$out" add -A &&
+     git -C "$out" commit -q -m "Publish Fablefurrow $tag"
+   ```
+
+2. Check the export before you push it. Each command must print nothing. The bracketed letters keep the pattern from matching this page:
+
+   ```sh
+   git -C "$out" grep -n -i -E '<third-party names>' -- . ':!art/characters/meshes'
+   git -C "$out" ls-files | grep -E '\.(sqlite|env)$|(^|/)\.env'
+   ```
+
+   Then run `gitleaks git` on `$out`. In `art/characters/meshes/`, matches inside the base64 mesh data are not names.
+3. Create the public repository, push `$out`, and turn on private vulnerability reporting ([SECURITY.md](../SECURITY.md)).
 
 ### Browser and image contents
 
