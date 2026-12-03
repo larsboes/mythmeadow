@@ -1,5 +1,5 @@
 import type { ValleyPosition } from "../domain/valley-map";
-import { isSoundEnabled, playChime, setSoundEnabled, startAmbience } from "./audio";
+import { isSoundEnabled, setSoundEnabled, startAmbience } from "./audio";
 import { reserveFarmRoom, RoomError } from "./net/admission";
 import type { FarmEntry } from "./net/progress";
 import { loadRoomRuntime, mountMovementInput } from "./net/room";
@@ -14,7 +14,6 @@ import { statusText } from "./ui/status";
 import { mountKeyboardShortcuts } from "./shortcuts";
 import { accountKey, mountCloudSave } from "./views/cloud-view";
 import { mountHudView } from "./views/hud-view";
-import { mountIntroScene } from "./views/intro-view";
 import { mountInviteButton } from "./views/invite-button";
 import { mountPlayShell } from "./views/play-shell";
 import { mountStartEntry } from "./views/start-entry";
@@ -24,22 +23,11 @@ import { mountWardrobeView } from "./views/wardrobe-view";
 
 const status = document.querySelector<HTMLParagraphElement>("#status")!;
 const announceStatus = statusText(status);
-const create = document.querySelector<HTMLButtonElement>("#create")!;
-const freshRoom = document.querySelector<HTMLButtonElement>("#fresh-room")!;
-const picker = document.querySelector<HTMLElement>("#picker")!;
-const inviteHome = document.querySelector<HTMLAnchorElement>("#invite-home")!;
 const soundToggle = document.querySelector<HTMLButtonElement>("#sound-toggle")!;
-const toggleIntro = document.querySelector<HTMLButtonElement>("#toggle-intro")!;
-const introGuide = document.querySelector<HTMLElement>("#intro-guide")!;
-const introCanvas = document.querySelector<HTMLCanvasElement>("#intro-canvas")!;
-const enterValley = document.querySelector<HTMLButtonElement>("#enter-valley")!;
-const continueFarm = document.querySelector<HTMLButtonElement>("#continue-farm")!;
 const saveStatus = document.querySelector<HTMLElement>("#save-status")!;
 const farmSection = document.querySelector<HTMLElement>("#farm-section")!;
 const canvas = document.querySelector<HTMLCanvasElement>("#farm-scene")!;
 const gpuCanvas = document.querySelector<HTMLCanvasElement>("#farm-terrain")!;
-const joinForm = document.querySelector<HTMLFormElement>("#join-code")!;
-const joinInput = joinForm.querySelector<HTMLInputElement>("#room-code-input")!;
 const goOnline = farmSection.querySelector<HTMLButtonElement>("#go-online")!;
 const copyInvite = farmSection.querySelector<HTMLButtonElement>("#copy")!;
 const roomCode = farmSection.querySelector<HTMLElement>("#room-code")!;
@@ -47,21 +35,10 @@ const showInvite = mountInviteButton(copyInvite, roomCode);
 const pageParams = new URL(location.href).searchParams;
 const invitedRoom = pageParams.get("room");
 const canUseSaveKey = window.isSecureContext;
-const initialStatus = canUseSaveKey ? status.textContent ?? ""
-    : "Play a temporary chapter or join a friend. Use HTTPS or the host’s local URL to save a farm.";
 /** `?solo=1` hosts the room in this tab even when a room server is reachable. */
 const soloRequested = pageParams.get("solo") === "1";
 const playShell = mountPlayShell(document.querySelector<HTMLElement>("main")!);
 const viewControls = mountViewControls(farmSection);
-
-let disposeIntro: (() => void) | undefined = mountIntroScene(introCanvas, introGuide, true);
-performance.mark("fablefurrow:intro-ready");
-
-function closeIntro() {
-    introGuide.hidden = true;
-    disposeIntro?.();
-    disposeIntro = undefined;
-}
 
 let walkTarget: ValleyPosition | undefined;
 const savedProfile = loadSavedProfile();
@@ -71,8 +48,12 @@ let activeSession: Awaited<ReturnType<typeof connectFarmSession>> | undefined;
 let soloRoom: LocalRoom | undefined;
 const canSave = () => entry !== "replay";
 
-const startEntry = mountStartEntry({ root: document.body, profile: savedProfile, canUseSaveKey, invitedRoom,
-    status: announceStatus, initialStatus, canUpdate: () => entry === undefined });
+const startEntry = mountStartEntry({
+    root: document.body, farmSection, profile: savedProfile, canUseSaveKey, invitedRoom,
+    status: announceStatus, initialStatus: status.textContent ?? "", canUpdate: () => entry === undefined,
+    paintPortraits: () => wardrobeView.paintPortraits(),
+    onStart: (mode, withSavedLook, code) => void startRoom(mode, withSavedLook, code),
+});
 
 const fieldCrowns = document.querySelector<HTMLOutputElement>("#field-crowns")!;
 const wardrobeView = mountWardrobeView({
@@ -128,37 +109,6 @@ soundToggle.onclick = () => {
     soundToggle.textContent = isSoundEnabled() ? "Sound: On" : "Sound: Off";
 };
 
-function showPickerScreen() {
-    closeIntro();
-    picker.hidden = false;
-    farmSection.hidden = false;
-    startEntry.update(false);
-    toggleIntro.hidden = false;
-    toggleIntro.textContent = "Valley guide";
-    wardrobeView.paintPortraits();
-    const prewarm = () => { void loadRoomRuntime().catch(() => {}); };
-    if ("requestIdleCallback" in window) requestIdleCallback(prewarm);
-    else setTimeout(prewarm, 120);
-}
-
-enterValley.onclick = () => {
-    void playChime("fanfare");
-    showPickerScreen();
-    picker.querySelector<HTMLElement>("#picker-title")!.focus();
-};
-
-toggleIntro.onclick = () => {
-    if (introGuide.hidden) {
-        introGuide.hidden = false;
-        disposeIntro = mountIntroScene(introCanvas, introGuide, false);
-    } else {
-        closeIntro();
-    }
-    toggleIntro.textContent = introGuide.hidden ? "Valley guide" : "Hide guide";
-};
-
-if (invitedRoom) inviteHome.hidden = false;
-
 const canMove = () => roomActive && !isDialogOpen(document);
 const movementInput = mountMovementInput(canMove, () => { walkTarget = undefined; });
 
@@ -166,12 +116,7 @@ function showError(message: string) {
     announceStatus(message);
     entry = undefined;
     startEntry.update(false);
-    setEntryBusy(false);
-}
-
-function setEntryBusy(busy: boolean) {
-    for (const button of [create, freshRoom, enterValley, continueFarm]) button.disabled = busy;
-    picker.inert = joinForm.inert = busy;
+    startEntry.setBusy(false);
 }
 
 type SessionEntry = Pick<Parameters<typeof connectFarmSession>[0], "code" | "creator" | "credential" | "entry" | "localRoom" | "handoff">;
@@ -187,9 +132,7 @@ async function openSession(target: SessionEntry, { appearance, style }: ReturnTy
         setScene,
         setMovePreview,
         onEnterRoom: (code, shared) => {
-            closeIntro();
-            picker.hidden = toggleIntro.hidden = create.hidden = continueFarm.hidden = freshRoom.hidden = true;
-            farmSection.hidden = false;
+            startEntry.showFarm();
             wardrobeView.closeShop();
             walkTarget = undefined;
             movementInput.clear();
@@ -236,7 +179,7 @@ async function startRoom(mode: FarmEntry, withSavedLook = false, code = invitedR
         return;
     }
     entry = mode;
-    setEntryBusy(true);
+    startEntry.setBusy(true);
     const look = withSavedLook ? loadLook() : wardrobeView.getSelection();
     performance.mark("fablefurrow:join-start");
     announceStatus("Joining the farm…");
@@ -296,16 +239,6 @@ async function openToFriends() {
 }
 
 goOnline.onclick = () => void openToFriends();
-joinForm.onsubmit = (event) => {
-    event.preventDefault();
-    const code = joinInput.value.trim().toUpperCase();
-    if (code) void startRoom("invite", Boolean(picker.hidden), code);
-    else announceStatus("Enter a room code to join a friend.");
-};
-
-continueFarm.onclick = () => void startRoom("homestead", true);
-create.onclick = () => void startRoom(startEntry.mode());
-freshRoom.onclick = () => void startRoom("replay");
 
 const shortcuts = mountKeyboardShortcuts({
     root: document.querySelector<HTMLElement>("main")!,
