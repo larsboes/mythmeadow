@@ -175,7 +175,8 @@ button:disabled { cursor: default; opacity: .55; }
 .map-region-node[data-current="true"] { border-color: #ffe292; box-shadow: 0 0 0 1px #ffe29266; }
 .map-node-name, .map-node-compact, .map-node-meta {
     position: relative; z-index: 4; /* Above landmark and gate pins, below player pins. */
-    max-inline-size: 100%; overflow-wrap: anywhere; padding-inline: 2px;
+    /* Break only between words: a one-word name in a small district (Shellbank) overflows its box instead of splitting. */
+    max-inline-size: 100%; overflow-wrap: normal; padding-inline: 2px;
     border-radius: 2px; background: #18291e; font-weight: 700;
 }
 .map-node-meta { font-size: 10px; }
