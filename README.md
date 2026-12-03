@@ -46,3 +46,8 @@ The browser checks start their own server and disposable save. They never touch 
 - [Development](docs/development.md): Running the server, test setup, rendering, and benchmarks.
 - [Architecture](docs/): Room and world design notes.
 - [TODO.md](TODO.md): What's next.
+- [CONTRIBUTING.md](CONTRIBUTING.md): Branches, checks, and pull requests.
+
+## License
+
+All rights reserved. Fablefurrow is private, and no license is granted ([LICENSE](LICENSE)). A public release first needs the clearance in [Releases](docs/releases.md#before-a-public-release).
