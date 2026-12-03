@@ -219,26 +219,6 @@ export function encodeWardrobe(style: Wardrobe) {
 }
 
 type StyleCollection = (typeof styleCollections)[number];
-
-/** Compatibility aliases for bookmarked look URLs predating the preset rename (issue #7). */
-export const legacyStyleCollectionIds: ReadonlyMap<string, StyleCollection["id"]> = new Map([
-    ["tailored", "market-tailoring"],
-    ["promenade-chic", "market-promenade"],
-    ["tailored-beret", "beret-and-denim"],
-    ["tailored-garden", "garden-brim"],
-    ["tailored-corset", "ivory-evening"],
-    ["tailored-cocktail", "polka-evening"],
-    ["ridge-tweed", "ridge-tweed"],
-    ["ridge-fairisle", "fair-isle-vest"],
-]);
-
-/** Resolve a canonical preset ID or its legacy URL alias. */
-export function findStyleCollection(id: string | null): StyleCollection | undefined {
-    if (id === null) return;
-    const canonical = legacyStyleCollectionIds.get(id) ?? id;
-    return styleCollections.find((collection) => collection.id === canonical);
-}
-
 const autumnHairstyles = [4, 2, 7, 7, 4, 7] as const;
 const personalLooks = [
     { name: "Cider Market", hairStyle: 4, footwear: 1 },
