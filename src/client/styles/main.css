@@ -22,7 +22,7 @@ canvas { display: block; width: 100%; height: auto; background: #b4cbb0; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
 .intro-card { position: relative; overflow: hidden; margin: 14px 0; padding: clamp(140px, 19vw, 210px) 26px 26px; border-radius: 20px;
     background: #182c23; border: 1px solid #6a8e76;
-    box-shadow: 0 22px 65px #06130d80; animation: introFadeUp .55s ease-out both; }
+    box-shadow: 0 22px 65px #06130d80; animation: introCardFadeIn .55s ease-out both; }
 .intro-card.is-cinema { min-height: clamp(340px, 44vw, 470px); padding: 24px 26px; display: flex; flex-direction: column; justify-content: flex-end; }
 .intro-card.is-cinema::before { background: linear-gradient(to bottom, transparent 55%, #0e1e17b8 100%); }
 .intro-card.is-cinema :is(.intro-content, .intro-controls) { display: none; }
@@ -65,6 +65,7 @@ canvas { display: block; width: 100%; height: auto; background: #b4cbb0; }
     transition: transform .15s ease, box-shadow .15s ease; }
 #enter-valley:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 26px #ebc37d66; }
 main:has(#continue-farm:not([hidden])) #enter-valley { background: #d8dfc7; box-shadow: none; }
+@keyframes introCardFadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes introFadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .intro-card, .intro-pill { animation: none; } }
 @media (max-width: 720px) {
