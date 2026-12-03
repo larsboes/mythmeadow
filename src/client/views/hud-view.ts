@@ -13,7 +13,7 @@ import { districts, valleyShopNear, type ValleyPosition } from "../../domain/val
 import type { FarmClient, FarmSnapshot } from "../../game/schema";
 import { playChime } from "../audio";
 import { badge, btn, el, setSelectOptions, setText } from "../ui/dom";
-import { bindModal } from "../ui/modal";
+import { mountDialog } from "../ui/modal";
 import { statusText } from "../ui/status";
 import { mountBondVisit } from "./bond-visit-view";
 import { mountValleyHub } from "./hub-view";
@@ -30,8 +30,7 @@ type WardrobeApi = {
     getCrowns: () => number;
     spendCrowns: (amount: number) => boolean;
     awardCrowns: (amount: number, reason: string) => void;
-    closeShop: () => void;
-    openStyleShop: (index: number, appearance: number, outfit: Wardrobe, apply: (style: Wardrobe) => void) => void;
+    openStyleShop: (opener: HTMLElement, index: number, appearance: number, outfit: Wardrobe, apply: (style: Wardrobe) => void) => void;
 };
 
 export function mountHudView(options: {
@@ -75,10 +74,12 @@ export function mountHudView(options: {
 
     const mapDialog = root.querySelector<HTMLDialogElement>("#valley-map")!;
     const mapDistricts = root.querySelector<HTMLElement>("#map-districts")!;
-    const map = bindModal(mapDialog, {
+    const map = mountDialog(mapDialog, {
         openButton: root.querySelector<HTMLButtonElement>("#open-map")!,
         closeButton: root.querySelector<HTMLButtonElement>("#close-map")!,
     });
+    // These identities invalidate the HUD when a snapshot-dependent dialog opens or closes.
+    const contextDialogs = [[1, map], [2, valleyHub], [4, bondVisit]] as const;
 
     setSelectOptions(decorSelect, DECOR_ITEMS.map((item) => `${item.name} (${item.price}c)`));
     const worldBar = root.querySelector<HTMLElement>("#world-bar")!;
@@ -118,8 +119,7 @@ export function mountHudView(options: {
     return {
         fieldCrownsEl: fieldCrowns,
         harvestEl: harvest,
-        isModalOpen: () => mapDialog.open || valleyHub.dialog.open || bondVisit.isOpen(),
-        context: () => Number(mapDialog.open) + 2 * Number(valleyHub.dialog.open) + 4 * Number(bondVisit.isOpen()),
+        context: () => contextDialogs.reduce((mask, [bit, dialog]) => dialog.isOpen() ? mask | bit : mask, 0),
         enterRoom(newChapter: boolean) {
             rewardFeed = newRewardFeed();
             valleyHub.enterRoom();
@@ -182,13 +182,13 @@ export function mountHudView(options: {
             dishBoostLine.hidden = !boost;
             if (boost) setText(dishBoostBadge, `${boost.dish.name}: ${dishEffect(boost.dish)} · ${Math.ceil(boost.remainingTicks / TICKS_PER_SECOND)}s`);
 
-            if (mapDialog.open) {
+            if (map.isOpen()) {
                 if (updateMap) updateMap(snapshot);
                 else updateMap = mountValleyMap(mapDistricts, snapshot, {
                     onTravel: (zone) => { options.onWalkTo(); getClient()?.travel(zone); },
                     onWalkTo: (pos) => options.onWalkTo(pos),
                     onPing: (zone) => getClient()?.ping(zone),
-                    onClose: () => mapDialog.close(),
+                    onClose: map.close,
                 });
             }
 
@@ -198,7 +198,7 @@ export function mountHudView(options: {
             visitShop.hidden = nearbyShop < 0;
             if (nearbyShop >= 0) {
                 setText(visitShop, nearbyShop === HOME_WARDROBE ? "Wardrobe" : `Visit ${styleShops[nearbyShop]!.name}`);
-                visitShop.onclick = () => options.wardrobeView.openStyleShop(nearbyShop, own!.appearance, readWardrobe(own!), (outfit) =>
+                visitShop.onclick = () => options.wardrobeView.openStyleShop(visitShop, nearbyShop, own!.appearance, readWardrobe(own!), (outfit) =>
                     client.restyle(nearbyShop, outfit));
             }
 

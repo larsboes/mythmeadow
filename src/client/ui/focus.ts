@@ -11,6 +11,11 @@ export function firstTabStop(root: HTMLElement): HTMLElement | undefined {
     return Array.from(root.querySelectorAll<HTMLElement>(tabStops)).find((node) => node.tabIndex >= 0 && usable(node));
 }
 
+/** Focus a usable control without disturbing focus if it has become unavailable. */
+export function focusIfUsable(element: HTMLElement | undefined, options?: FocusOptions) {
+    if (element && usable(element)) element.focus(options);
+}
+
 /** Restore focus after a synchronous update, or use the caller's fallback if the control is gone. */
 export function retainFocus(
     root: HTMLElement,
@@ -28,7 +33,6 @@ export function retainFocus(
     if (root.contains(focused) && usable(focused)) {
         if (after !== focused) focused.focus({ preventScroll: true });
     } else {
-        const next = fallback();
-        if (next && usable(next)) next.focus();
+        focusIfUsable(fallback());
     }
 }

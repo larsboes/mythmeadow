@@ -1,6 +1,7 @@
 import { createEasterEggTracker, EASTER_LANTERN_CROWNS } from "../domain/easter-eggs";
 import { playChime } from "./audio";
 import { readStorage, writeStorage } from "./storage/local";
+import { isDialogOpen } from "./ui/modal";
 
 const KONAMI_CLAIMED_KEY = "fablefurrow:easter-konami";
 
@@ -41,11 +42,10 @@ export function mountKeyboardShortcuts(options: {
     root: HTMLElement;
     status: (text: string) => void;
     isRoomActive: () => boolean;
-    isModalOpen: () => boolean;
     shouldSave: () => boolean;
     awardCrowns: (amount: number, reason: string) => void;
 }) {
-    const { root, status, isRoomActive, isModalOpen, awardCrowns } = options;
+    const { root, status, isRoomActive, awardCrowns } = options;
     const tracker = createEasterEggTracker();
     const title = root.querySelector<HTMLElement>("header h1");
     const introGuide = root.querySelector<HTMLElement>("#intro-guide");
@@ -142,7 +142,7 @@ export function mountKeyboardShortcuts(options: {
             }
         }
 
-        if (isModalOpen()) return;
+        if (isDialogOpen(root.ownerDocument)) return;
 
         if (event.key === "Enter") {
             if (isInteractiveFocused(event.target)) return;
@@ -197,7 +197,7 @@ export function mountKeyboardShortcuts(options: {
 
     return {
         interact() {
-            if (isRoomActive() && !isModalOpen()) advanceDialogOrInteract();
+            if (isRoomActive() && !isDialogOpen(root.ownerDocument)) advanceDialogOrInteract();
         },
     };
 }

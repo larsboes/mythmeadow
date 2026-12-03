@@ -1,6 +1,6 @@
 import { accountKeyStorage, readCloudSave, validAccountKey, type CloudSave } from "../../domain/cloud-save";
 import { readStorage, writeStorage } from "../storage/local";
-import { bindModal } from "../ui/modal";
+import { mountDialog } from "../ui/modal";
 import { statusText } from "../ui/status";
 
 const revisionStorage = "fablefurrow:cloud-revision";
@@ -14,19 +14,21 @@ export function accountKey(create = false) {
 }
 
 export function mountCloudSave(options: {
+    root: HTMLElement;
     read: () => CloudSave;
     restore: (profile: CloudSave | undefined, hasHomestead: boolean, preserveLocalWorld: boolean, homesteadError?: string) => void;
     canRestore: () => boolean;
     canSync: () => boolean;
 }) {
-    const button = document.querySelector<HTMLButtonElement>("#open-cloud")!;
-    const dialog = document.querySelector<HTMLDialogElement>("#cloud-save")!;
-    const keyField = document.querySelector<HTMLInputElement>("#cloud-key")!;
-    const show = statusText(document.querySelector<HTMLElement>("#cloud-status")!);
-    const save = document.querySelector<HTMLButtonElement>("#cloud-upload")!;
-    const load = document.querySelector<HTMLButtonElement>("#cloud-restore")!;
-    const reveal = document.querySelector<HTMLButtonElement>("#cloud-reveal")!;
-    const close = document.querySelector<HTMLButtonElement>("#cloud-close")!;
+    const { root } = options;
+    const button = root.querySelector<HTMLButtonElement>("#open-cloud")!;
+    const dialog = root.querySelector<HTMLDialogElement>("#cloud-save")!;
+    const keyField = root.querySelector<HTMLInputElement>("#cloud-key")!;
+    const show = statusText(root.querySelector<HTMLElement>("#cloud-status")!);
+    const save = root.querySelector<HTMLButtonElement>("#cloud-upload")!;
+    const load = root.querySelector<HTMLButtonElement>("#cloud-restore")!;
+    const reveal = root.querySelector<HTMLButtonElement>("#cloud-reveal")!;
+    const close = root.querySelector<HTMLButtonElement>("#cloud-close")!;
     const last = readStorage(revisionStorage);
     let revision = last && /^\d+$/.test(last) ? Number(last) : undefined;
     let timer: number | undefined;
@@ -144,7 +146,7 @@ export function mountCloudSave(options: {
         show("Anyone with this key can open this save. Copy it somewhere private.");
     };
 
-    const modal = bindModal(dialog, {
+    mountDialog(dialog, {
         openButton: button,
         closeButton: close,
         onOpen: () => {
@@ -155,5 +157,5 @@ export function mountCloudSave(options: {
         },
         onClose: () => { keyField.value = ""; },
     });
-    return { queue, isOpen: modal.isOpen };
+    return { queue };
 }
