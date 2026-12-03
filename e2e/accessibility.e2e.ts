@@ -29,6 +29,38 @@ test("keyboard entry focuses the farm and Q opens the first task", async ({ page
     }
 });
 
+test("trying on Boutique items keeps the keyboard in catalog order", async ({ page }) => {
+    const farm = await startFarmServer();
+    try {
+        await page.goto(farm.url);
+        await expect(page.getByRole("button", { name: "Skip intro" })).toBeHidden();
+        await page.keyboard.press("Enter");
+        const boutique = page.getByRole("button", { name: "Boutique", exact: true });
+        await boutique.focus();
+        await page.keyboard.press("Enter");
+
+        const items = page.locator("#boutique-catalog").getByRole("button");
+        const first = items.nth(0);
+        const next = items.nth(1);
+        await page.keyboard.press("Tab");
+        await expect(first).toBeFocused();
+        await expect(first).toHaveAttribute("aria-pressed", "false");
+        await page.keyboard.press("Enter");
+        await expect(first).toHaveAttribute("aria-pressed", "true");
+        await expect(first).toBeFocused();
+        await page.keyboard.press("Tab");
+        await expect(next).toBeFocused();
+        await page.keyboard.press("Enter");
+        await expect(next).toHaveAttribute("aria-pressed", "true");
+        await expect(next).toBeFocused();
+
+        await page.getByRole("button", { name: /^Buy selected/ }).click();
+        await expect(next).toContainText("Owned · Try on");
+    } finally {
+        await farm.close();
+    }
+});
+
 test("an HTTP LAN link offers a working temporary chapter", async ({ page }) => {
     const farm = await startFarmServer({ lan: { address: process.env.E2E_LAN_ADDRESS } });
     try {

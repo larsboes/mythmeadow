@@ -3,7 +3,15 @@ import {
 } from "../../domain/characters";
 import { playChime } from "../audio";
 import { loadBoutique, saveBoutiqueState, type BoutiqueState } from "../storage/profile";
-import { btn, el } from "../ui/dom";
+import { btn, el, setPressed, setText } from "../ui/dom";
+
+type CatalogItem = {
+    field: WardrobeField;
+    index: number;
+    price: number;
+    button: HTMLButtonElement;
+    priceLabel: HTMLElement;
+};
 
 export function createBoutiqueController(options: {
     shouldSave: () => boolean;
@@ -75,8 +83,8 @@ export function createBoutiqueController(options: {
         return true;
     }
 
-    function renderCatalog(style: Wardrobe, fields: readonly WardrobeField[]) {
-        const entries: HTMLElement[] = [];
+    function buildCatalog(style: Wardrobe, fields: readonly WardrobeField[]) {
+        const items: CatalogItem[] = [];
         for (const field of fields) {
             const prices = boutiquePrices[field];
             if (!prices) continue;
@@ -84,19 +92,31 @@ export function createBoutiqueController(options: {
                 const index = Number(rawIndex);
                 const entry = wardrobe[field][index];
                 const label = typeof entry === "string" ? entry : entry?.name ?? "";
-                const owned = isOwned(field, index);
+                const priceLabel = el("small");
                 const button = btn([
                     el("span", { className: "boutique-tag", text: info.tag }),
                     el("strong", { text: label }),
-                    el("small", { text: owned ? "Owned · Try on" : `${info.price} Crowns · Try on` }),
+                    priceLabel,
                 ], () => {
                     style[field] = index;
                     options.onStyleChanged();
-                }, { className: "boutique-item", pressed: style[field] === index });
-                entries.push(button);
+                }, { className: "boutique-item" });
+                items.push({ field, index, price: info.price, button, priceLabel });
             }
         }
-        options.catalogEl.replaceChildren(...entries);
+        options.catalogEl.replaceChildren(...items.map(({ button }) => button));
+        return { style, fields, items };
+    }
+
+    let catalog: ReturnType<typeof buildCatalog> | undefined;
+
+    function renderCatalog(style: Wardrobe, fields: readonly WardrobeField[]) {
+        // Keep focused buttons mounted while a selection or purchase updates their state.
+        if (catalog?.style !== style || catalog.fields !== fields) catalog = buildCatalog(style, fields);
+        for (const { field, index, price, button, priceLabel } of catalog.items) {
+            setPressed(button, style[field] === index);
+            setText(priceLabel, isOwned(field, index) ? "Owned · Try on" : `${price} Crowns · Try on`);
+        }
     }
 
     function updateBuyButton(style: Wardrobe, fields: readonly WardrobeField[]) {

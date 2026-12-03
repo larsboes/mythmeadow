@@ -14,6 +14,8 @@ On a phone or tablet, tap a tile to walk there, tap an arrow to step once, or ho
 
 In the dressing room, apply a preset or mix garments, hairstyles, and accessories. Drag the preview to turn it, use the view controls to zoom, and save a named look to reuse it later. **Menu** opens the wardrobe or a nearby shop, plus invite and display settings.
 
+In **Boutique**, press **Enter** to try on a focused item, then press **Tab** to move to the next item.
+
 ## The Waking Valley
 
 1. Talk to Iona near the cottage and follow the tracks.
