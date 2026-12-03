@@ -34,7 +34,8 @@ jobs:
     name: Chromium functional suite
     if: ${{ !inputs.first_play_baseline }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # 28 cases took 9 min 15 s on run 47050166302.
+    timeout-minutes: 15
     env:
       PLAYWRIGHT_PROJECT: functional
     steps: &chromium-steps
