@@ -296,7 +296,7 @@ test("farmers can plant, water, harvest, forage, fish, and place decor", async (
         player.choosePartner(0); tick();
         expect(snap().bonds.partner).toBe(1);
 
-        // Verify Catching odds & Tactical Switch counter bonus
+        // Verify catching odds and the tactical switch counter bonus
         let battle = applyTraining({ ...trainingDefaults, roster: { activeSlot: 0, entries: [
             { species: 0, xp: 24, shiny: false }, { species: 3, xp: 24, shiny: false },
         ] } }, A.Challenge, 2)!; // Mosskip vs Cindernewt

@@ -24,7 +24,7 @@ A release is a tested Git tag deployed to a stable HTTPS game URL. **Send player
 ## Before a public release
 
 Keep the repository and registry private until the contributors approve a release boundary and
-license. There is no repository-wide license grant yet. Review both the proposed public tree
+license. Until then, [LICENSE](../LICENSE) reserves all rights. Review both the proposed public tree
 and any history that would become public.
 
 | Gate | What must be cleared |

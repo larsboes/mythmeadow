@@ -2,6 +2,7 @@
     "name": "fablefurrow",
     "version": "0.1.0",
     "private": true,
+    "license": "UNLICENSED",
     "type": "module",
     "packageManager": "bun@1.4.5",
     "engines": {
