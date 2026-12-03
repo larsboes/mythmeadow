@@ -52,4 +52,4 @@ The browser checks start their own server and disposable save. They never touch 
 
 ## License
 
-All rights reserved. Fablefurrow is private, and no license is granted ([LICENSE](LICENSE)). A public release first needs the clearance in [Releases](docs/releases.md#before-a-public-release).
+Code: [Mozilla Public License 2.0](LICENSE). Changes to Fablefurrow's files stay open; new files, mods, and extensions can use any license. Art under `art/` and `docs/images/`: [CC BY-NC-SA 4.0](LICENSE-ART.md), for non-commercial use with credit. The name "Fablefurrow" is reserved ([TRADEMARKS.md](TRADEMARKS.md)). See [NOTICE.md](NOTICE.md) for how the art was made and for third-party notices.

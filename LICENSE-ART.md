@@ -1,0 +1,24 @@
+# Art license
+
+Copyright (c) 2026 Lars Boes and the Fablefurrow contributors.
+
+The art in this repository is licensed under the [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-nc-sa/4.0/) (CC BY-NC-SA 4.0). The full legal text is at <https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode>.
+
+## What counts as art
+
+- Everything under `art/`: character turnarounds, projection textures, portraits, GLB models, and the avatar mesh modules in `art/characters/meshes/`.
+- The screenshots under `docs/images/`.
+
+All other files, including the code that builds creatures, terrain, scenery, the opening film and the sound, are code under the [Mozilla Public License 2.0](LICENSE).
+
+## What this allows
+
+You may copy, share, and adapt the art for non-commercial purposes if you:
+
+1. Credit "Fablefurrow (Lars Boes and contributors)" and link to the source.
+2. Say what you changed.
+3. License your adapted art under CC BY-NC-SA 4.0.
+
+Selling the art, or a game or product that uses it, needs written permission from the copyright holder. The name is not covered by this license; see [TRADEMARKS.md](TRADEMARKS.md).
+
+[NOTICE.md](NOTICE.md) records how the art was made, including the parts made with an image generator.

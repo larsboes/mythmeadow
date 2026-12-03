@@ -1,6 +1,6 @@
 import {
     characters, collectionClothes, collectionHair, collectionName,
-    decodeWardrobe, defaultWardrobe, encodeWardrobe, findStyleCollection, HOME_WARDROBE, isCharacter,
+    decodeWardrobe, defaultWardrobe, encodeWardrobe, HOME_WARDROBE, isCharacter,
     shopFields, styleCollections, wardrobe, wardrobeFields,
     type Wardrobe, type WardrobeField,
 } from "../../domain/characters";
@@ -49,7 +49,7 @@ export function mountWardrobeView(options: {
     const remembered = loadLook();
     const requestedLook = characters.findIndex(({ name }) => name.toLowerCase() === options.pageParams.get("character"));
     let selectedLook = isCharacter(requestedLook) ? requestedLook : remembered.appearance;
-    const requestedCollection = findStyleCollection(options.pageParams.get("look"));
+    const requestedCollection = styleCollections.find(({ id }) => id === options.pageParams.get("look"));
     const style: Wardrobe = requestedCollection
         ? { ...defaultWardrobe, ...collectionClothes(requestedCollection, selectedLook), ...collectionHair(requestedCollection, selectedLook) }
         : isCharacter(requestedLook) ? { ...defaultWardrobe } : remembered.style;

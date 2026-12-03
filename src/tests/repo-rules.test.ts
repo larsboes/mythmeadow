@@ -4,7 +4,7 @@ import { dirname, join, relative } from "node:path";
 
 // Enforces AGENTS.md rules that a reviewer would otherwise check by hand.
 const root = join(import.meta.dirname, "../..");
-const markdown = ["README.md", "AGENTS.md", "TODO.md", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md", ".github/pull_request_template.md",
+const markdown = ["README.md", "AGENTS.md", "TODO.md", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md", "LICENSE-ART.md", "NOTICE.md", "TRADEMARKS.md", ".github/pull_request_template.md",
     ...readdirSync(join(root, "docs"), { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".md")).map((file) => `docs/${file}`)];
 
 /** GitHub's heading anchor: lowercase, punctuation removed, spaces as hyphens. */

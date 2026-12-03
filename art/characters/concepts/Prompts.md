@@ -20,7 +20,7 @@ Kit, a mapmaker with pale freckled peach skin, short auburn rolled curls gathere
 
 ## Mira's Autumn Edit
 
-Both images were generated with the built-in ImageGen tool using the user's screenshot as a reference for the original character and wardrobe.
+Both images were generated with the built-in ImageGen tool. The only reference image was a 2026-11-25 screenshot of Fablefurrow's own 3D dressing-room preview of Mira in her earlier Autumn outfit.
 
 ### Outfit illustration
 
@@ -99,3 +99,9 @@ Orchard Social. Keep this original Korean man’s honey-beige skin, friendly dar
 ### Mei
 
 Seed Faire. Keep original Chinese young adult woman’s warm ivory-beige complexion, bright almond brown eyes, soft micro-freckles and rose blush with a small closed smile. Long black waist-length hair in a half-up arrangement with a small coral ribbon tying it in the back, a straight face-framing side fringe, no hat. Fitted coral cropped cardigan over an ivory blouse, deep plum calf-length pleated skirt, a fine embroidered seed motif along the hem and a slim sash, wine-red low ankle boots. Charming balanced silhouette, no bag.
+
+## Dialogue portraits
+
+Built-in ImageGen created `art/dialogue/ferry-portraits.webp` on 2026-11-26 from this prompt alone, with no reference image. The character chooser atlas `art/characters/ui/chooser-portraits.webp` is a crop of the six projection textures.
+
+Create one square 2×2 dialogue portrait sprite atlas for original cozy fantasy game Fablefurrow. Four equally sized square cells with straight edges at precisely half of image width and height, no border, no labels, no text, no crossing into neighboring cells, each figure centered in own cell and framed from chest upward with generous side margins. Art direction painted illustrated anime-storybook, strong silhouettes, restrained warm earth tones, tactile gouache and lightly detailed, green-black depth backgrounds with distinct gentle colors for each cell, evocative hand-painted lighting, friendly adult faces facing mostly forward. Top left Iona, woman in her thirties with black-brown heavy side braid on her right shoulder, warm medium skin, plum bodice and small gold leaf clasp, wise and welcoming expression, fern background. Top right Nessa, kind late-middle-aged ferrymaster with salt-and-pepper undercut and warm deep brown skin, teal weathered coat, orange scarf and brass ferry pin, hopeful but concerned, blue-green reed background. Bottom left Alder, young adult ridge keeper with messy copper curls, pale freckled skin, olive work jacket and rust-orange kerchief, holding a small brass signal lantern up near the shoulder, delighted expression, warm charcoal and mustard grove background. Bottom right Nessa, same woman as top right with same face, hair and clothing, now smiling with relief as a warm lantern reflects on her face, dark teal night background. The heads are each the same scale. All four quadrants together are the single game sheet. Sharp faces, painterly but easy to read at 80px.

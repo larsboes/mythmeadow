@@ -11,14 +11,10 @@ These notes hold design direction, plans, and decisions. What the game does toda
 | [Browser and engine plan](design/engine-plan.md) | Engine decision history (historical commands and pins) |
 | [First friends playtest](playtest.md) | What to verify in the first remote session |
 | [Owner decisions](owner-decisions.md) | Open choices with options and a recommendation |
-| [Release decisions](release/decisions.md) | Hosting, licensing, and working-title gates |
-| [Asset provenance](release/asset-provenance.md) | Source and clearance of each tracked asset |
-| [Dependency notices](release/dependency-notices.md) | Package licenses and distribution obligations |
+| [NOTICE](../../NOTICE.md) | How the art was made, and third-party software notices |
 
 **Scope.** Finish the first playable loop before you expand village building, farming depth, companion progression, or arena formats. Keep the current Shallot and Storybook defaults while evidence is gathered. An engine migration is a separate decision.
 
 **Team and title.** The team whiteboard proposes roles for art and world direction, gameplay, co-op and hosting, and narrative; confirm them together. Fablefurrow is a working title, not a cleared mark.
 
-**Private archive.** The team whiteboard, its Excalidraw source, the early draft images, an imported engine brainstorm, the long-run agent brief and log, and a historical reconciliation patch stay in the owner's private project archive. They contain third-party references and must not enter this repository or a release ([asset provenance](release/asset-provenance.md#public-release-risks)). Links marked "local evidence, not in the repo" point to measurement files on the owner's machine.
-
-Review this folder before the repository becomes public: the release notes name third-party works and private evidence.
+**Private archive.** The owner's private project archive keeps material that must not enter this repository or a release: the team whiteboard and its Excalidraw source, the early draft images, an imported engine brainstorm, the long-run agent brief and log, a historical reconciliation patch, and the detailed release audits (asset provenance, dependency and container notices, the working-title search). Links marked "private archive" or "local evidence, not in the repo" point there.
