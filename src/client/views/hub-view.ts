@@ -6,121 +6,111 @@ import type { FarmClient, FarmSnapshot } from "../../game/schema";
 import { POUCH_CAP } from "../../domain/valley-items";
 import { eventsFor, willowVisits } from "../../domain/willowbank-visits";
 import { playChime } from "../audio";
-import { btn, el } from "../ui/dom";
+import { el, setText } from "../ui/dom";
+import type { ButtonItem } from "../ui/keyed-list";
+import { rowList } from "../ui/list-row";
 import { bindModal } from "../ui/modal";
-import { listRow } from "../ui/list-row";
-import { renderFieldGuide, type FieldGuideSnapshot } from "./field-guide-view";
+import { mountFieldGuide, type FieldGuideSnapshot } from "./field-guide-view";
 
 type HubSnapshot = FieldGuideSnapshot & Pick<FarmSnapshot, "dishBag" | "town" | "stats" | "bonds" | "training">;
 
-function renderValleyHub(
-    snapshot: HubSnapshot,
-    crowns: number,
-    atmoIdx: number,
-    elements: {
-        summary: HTMLElement;
-        workshop: HTMLElement;
-        dex: HTMLElement;
-        bonds: HTMLElement;
-        town: HTMLElement;
-        kitchen: HTMLElement;
-        secret: HTMLElement;
-    },
-    actions: {
-        craftCharm: (tier: number) => void;
-        giftNpc: (idx: number) => void;
-        choosePartner: (idx: number) => void;
-        buildTown: (idx: number, price: number) => void;
-        cook: (recipeIdx: number) => void;
-        serveDish: (index: number) => void;
-    },
-) {
-    const rankLevel = valleyRank(snapshot.stats.rankXp);
-    const topPath = dominantPathName(snapshot.stats);
+type HubActions = {
+    craftCharm: (tier: number) => void;
+    giftNpc: (idx: number) => void;
+    choosePartner: (idx: number) => void;
+    buildTown: (idx: number, price: number) => void;
+    cook: (recipeIdx: number) => void;
+    serveDish: (index: number) => void;
+};
 
-    const worldEvents = activeWorldEvents(snapshot.stats);
-    const eventNote = worldEvents.length
-        ? ` · Active Events: ${worldEvents.map(({ title, bonus, perk }) => `${title} (+${bonus} ${perk})`).join(", ")}`
-        : ` · Reach ${WORLD_EVENT_THRESHOLD} in a path to start its Valley World Event`;
-    const dishes = DISHES.reduce((total, _, index) => total + dishCount(snapshot.dishBag, index), 0);
-    elements.summary.textContent =
-        `Valley Rank ${rankLevel} (${snapshot.stats.rankXp} XP) · Dominant Path: ${topPath} · ` +
-        `Steward ${snapshot.stats.steward} · Tactician ${snapshot.stats.tactician} · Explorer ${snapshot.stats.explorer} · Patron ${snapshot.stats.patron} · Dishes: ${dishes}${eventNote}`;
+function mountHubLists(elements: Record<"summary" | "workshop" | "dex" | "bonds" | "town" | "kitchen" | "secret", HTMLElement>, close: HTMLElement) {
+    const fallback = () => close;
+    const updateFieldGuide = mountFieldGuide(elements, fallback);
+    const updateBonds = rowList(elements.bonds, fallback);
+    const updateTown = rowList(elements.town, fallback);
+    const updateKitchen = rowList(elements.kitchen, fallback);
+    let displayedMemories = "";
 
-    renderFieldGuide(snapshot, { workshop: elements.workshop, dex: elements.dex }, { craftCharm: actions.craftCharm });
+    return (snapshot: HubSnapshot, crowns: number, atmoIdx: number, actions: HubActions) => {
+        const rankLevel = valleyRank(snapshot.stats.rankXp);
+        const topPath = dominantPathName(snapshot.stats);
 
-    const bondVals = [snapshot.bonds.iona, snapshot.bonds.ellis, snapshot.bonds.vera, snapshot.bonds.coop];
-    elements.bonds.replaceChildren(...VALLEY_NPCS.map((npc, idx) => {
-        const score = bondVals[idx] ?? 0;
-        const tier = score >= 90 ? "Partner" : score >= 60 ? "Confidant" : score >= 30 ? "Friend" : "Acquaintance";
-        const rowActions = [
-            btn("Gift crop", () => {
-                void playChime("soft");
-                actions.giftNpc(idx);
-            }, { disabled: snapshot.crops <= 0 || score >= 100 }),
-        ];
-        if (score >= 60 && snapshot.bonds.partner !== idx + 1) {
-            rowActions.push(btn("Partner", () => {
-                void playChime("fanfare");
-                actions.choosePartner(idx);
-            }));
-        }
-        const shop = willowVisits.findIndex(({ npc: id }) => id === npc.id);
-        const memories = eventsFor(shop).filter(({ id }) => snapshot.bonds.notes & (1 << id));
-        if (memories.length) {
-            rowActions.push(btn(`Memories (${memories.length})`, () => {
-                elements.secret.replaceChildren(el("h3", { text: `With ${npc.name}` }), ...memories.map((entry) =>
-                    el("p", {}, el("strong", { text: "title" in entry ? entry.title : DISHES[entry.dish]!.name }), ` — ${entry.line}`)));
-                elements.secret.scrollIntoView({ block: "start" });
-            }));
-        } else if (shop < 0 && (score >= 60 || atmoIdx >= 2)) {
-            rowActions.push(btn("Secret scene", () => {
-                void playChime("fanfare");
-                elements.secret.textContent = `${npc.name}: "${npc.secretLine}"`;
-            }));
-        }
-        return listRow(
-            `${npc.name} (${npc.role}) · ${tier} (${score}/100)${snapshot.bonds.partner === idx + 1 ? " ★ Partner" : ""}`,
-            rowActions,
-        );
-    }));
+        const worldEvents = activeWorldEvents(snapshot.stats);
+        const eventNote = worldEvents.length
+            ? ` · Active Events: ${worldEvents.map(({ title, bonus, perk }) => `${title} (+${bonus} ${perk})`).join(", ")}`
+            : ` · Reach ${WORLD_EVENT_THRESHOLD} in a path to start its Valley World Event`;
+        const dishes = DISHES.reduce((total, _, index) => total + dishCount(snapshot.dishBag, index), 0);
+        setText(elements.summary, `Valley Rank ${rankLevel} (${snapshot.stats.rankXp} XP) · Dominant Path: ${topPath} · ` +
+            `Steward ${snapshot.stats.steward} · Tactician ${snapshot.stats.tactician} · Explorer ${snapshot.stats.explorer} · Patron ${snapshot.stats.patron} · Dishes: ${dishes}${eventNote}`);
 
-    elements.town.replaceChildren(...TOWN_BUILDINGS.map((b, idx) => {
-        const built = Boolean(snapshot.town[b.id]);
-        const costText = b.wood > 0 ? `${b.price}c + ${b.wood}w` : `${b.price}c`;
-        const canAfford = crowns >= b.price && snapshot.wood >= b.wood;
-        return listRow(
-            `${b.name} — ${b.perk}`,
-            [btn(built ? "Built ✓" : `Build (${costText})`, () => {
-                if (!canAfford) return;
-                void playChime("buy");
-                actions.buildTown(idx, b.price);
-            }, { disabled: built || !canAfford })],
-            "muted",
-        );
-    }));
+        updateFieldGuide(snapshot, actions.craftCharm);
 
-    const battling = snapshot.training.result === Result.Active;
-    elements.kitchen.replaceChildren(...DISHES.map((dish, idx) => {
-        const count = dishCount(snapshot.dishBag, idx);
-        const rowActions = [
-            btn(`Cook (${dish.crops} crop)`, () => {
-                void playChime("soft");
-                actions.cook(idx);
-            }, { disabled: battling || snapshot.crops < dish.crops || count >= POUCH_CAP }),
-        ];
-        if (count > 0) {
-            const payout = dishServingCrowns(dish, snapshot.town.bistro);
-            const reward = payout ? ` (+${payout}c)` : "";
-            rowActions.push(btn(`Serve ${dish.name}${reward}`, () => {
-                void playChime("reward");
-                actions.serveDish(idx);
-            }, { disabled: battling }));
-        }
-        const cooking = dishCookingEffect(dish);
-        const serving = `Serve: ${dishEffect(dish)} for ${dish.duration / TICKS_PER_SECOND}s`;
-        return listRow(`${dish.name} ×${count} — ${serving}${cooking ? ` · Cook: ${cooking}` : ""}`, rowActions, "warm");
-    }));
+        const bondVals = [snapshot.bonds.iona, snapshot.bonds.ellis, snapshot.bonds.vera, snapshot.bonds.coop];
+        updateBonds(VALLEY_NPCS.map((npc, idx) => {
+            const score = bondVals[idx] ?? 0;
+            const tier = score >= 90 ? "Partner" : score >= 60 ? "Confidant" : score >= 30 ? "Friend" : "Acquaintance";
+            const rowActions: ButtonItem[] = [{
+                key: "gift", label: "Gift crop", disabled: snapshot.crops <= 0 || score >= 100,
+                onClick: () => { void playChime("soft"); actions.giftNpc(idx); },
+            }];
+            if (score >= 60 && snapshot.bonds.partner !== idx + 1) {
+                rowActions.push({ key: "partner", label: "Partner",
+                    onClick: () => { void playChime("fanfare"); actions.choosePartner(idx); } });
+            }
+            const shop = willowVisits.findIndex(({ npc: id }) => id === npc.id);
+            const memories = eventsFor(shop).filter(({ id }) => snapshot.bonds.notes & (1 << id));
+            if (memories.length) {
+                rowActions.push({ key: "memories", label: `Memories (${memories.length})`, onClick: () => {
+                    const key = memories.map(({ id }) => id).join(",");
+                    if (displayedMemories !== key) {
+                        displayedMemories = key;
+                        elements.secret.replaceChildren(el("h3", { text: `With ${npc.name}` }), ...memories.map((entry) =>
+                            el("p", {}, el("strong", { text: "title" in entry ? entry.title : DISHES[entry.dish]!.name }), ` — ${entry.line}`)));
+                    }
+                    elements.secret.scrollIntoView({ block: "start" });
+                } });
+            } else if (shop < 0 && (score >= 60 || atmoIdx >= 2)) {
+                rowActions.push({ key: "secret", label: "Secret scene", onClick: () => {
+                    void playChime("fanfare");
+                    displayedMemories = "";
+                    setText(elements.secret, `${npc.name}: "${npc.secretLine}"`);
+                } });
+            }
+            return {
+                key: npc.id, actions: rowActions,
+                label: `${npc.name} (${npc.role}) · ${tier} (${score}/100)${snapshot.bonds.partner === idx + 1 ? " ★ Partner" : ""}`,
+            };
+        }));
+
+        updateTown(TOWN_BUILDINGS.map((b, idx) => {
+            const built = Boolean(snapshot.town[b.id]);
+            const costText = b.wood > 0 ? `${b.price}c + ${b.wood}w` : `${b.price}c`;
+            const canAfford = crowns >= b.price && snapshot.wood >= b.wood;
+            return {
+                key: b.id, label: `${b.name} — ${b.perk}`, tone: "muted",
+                actions: [{ key: "build", label: built ? "Built ✓" : `Build (${costText})`, disabled: built || !canAfford,
+                    onClick: () => { void playChime("buy"); actions.buildTown(idx, b.price); } }],
+            };
+        }));
+
+        const battling = snapshot.training.result === Result.Active;
+        updateKitchen(DISHES.map((dish, idx) => {
+            const count = dishCount(snapshot.dishBag, idx);
+            const rowActions: ButtonItem[] = [{
+                key: "cook", label: `Cook (${dish.crops} crop)`, disabled: battling || snapshot.crops < dish.crops || count >= POUCH_CAP,
+                onClick: () => { void playChime("soft"); actions.cook(idx); },
+            }];
+            if (count > 0) {
+                const payout = dishServingCrowns(dish, snapshot.town.bistro);
+                const reward = payout ? ` (+${payout}c)` : "";
+                rowActions.push({ key: "serve", label: `Serve ${dish.name}${reward}`, disabled: battling,
+                    onClick: () => { void playChime("reward"); actions.serveDish(idx); } });
+            }
+            const cooking = dishCookingEffect(dish);
+            const serving = `Serve: ${dishEffect(dish)} for ${dish.duration / TICKS_PER_SECOND}s`;
+            return { key: idx, label: `${dish.name} ×${count} — ${serving}${cooking ? ` · Cook: ${cooking}` : ""}`, actions: rowActions, tone: "warm" };
+        }));
+    };
 }
 
 type CrownWallet = {
@@ -136,9 +126,10 @@ export function mountValleyHub(root: HTMLElement, wallet: CrownWallet) {
         summary: part("path-summary"), workshop: part("workshop"), dex: part("dex"),
         bonds: part("bonds"), town: part("town"), kitchen: part("kitchen"), secret: part("secret"),
     };
+    const closeButton = root.querySelector<HTMLButtonElement>("#close-valley-hub")!;
+    const updateLists = mountHubLists(elements, closeButton);
     const modal = bindModal(dialog, {
-        openButton: root.querySelector<HTMLButtonElement>("#open-valley-hub")!,
-        closeButton: root.querySelector<HTMLButtonElement>("#close-valley-hub")!,
+        openButton: root.querySelector<HTMLButtonElement>("#open-valley-hub")!, closeButton,
     });
     let key = "";
     return {
@@ -154,7 +145,7 @@ export function mountValleyHub(root: HTMLElement, wallet: CrownWallet) {
                 snapshot.atmosphere.phase]);
             if (next === key) return;
             key = next;
-            renderValleyHub(snapshot, crowns, snapshot.atmosphere.phase, elements, {
+            updateLists(snapshot, crowns, snapshot.atmosphere.phase, {
                 craftCharm: (tier) => client.craftCharm(tier),
                 giftNpc: (idx) => client.giftNpc(idx),
                 choosePartner: (idx) => client.choosePartner(idx),

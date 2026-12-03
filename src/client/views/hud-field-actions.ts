@@ -62,9 +62,7 @@ export function mountFieldActions(elements: FieldActionElements) {
     return (snapshot: FarmSnapshot, client: FarmClient, onTrail: boolean) => {
         if (snapshot.seedBag !== lastBags?.seedBag || snapshot.seedBagExtra !== lastBags.seedBagExtra) {
             lastBags = { seedBag: snapshot.seedBag, seedBagExtra: snapshot.seedBagExtra };
-            const prev = seedSelect.value;
             setSelectOptions(seedSelect, seedLabels(lastBags));
-            if (prev) seedSelect.value = prev;
         }
         seedSelect.hidden = onTrail;
         gardenAction.hidden = onTrail;

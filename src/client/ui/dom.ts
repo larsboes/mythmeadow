@@ -45,12 +45,28 @@ export function setPressed(button: HTMLButtonElement, pressed: boolean) {
     if (button.getAttribute("aria-pressed") !== value) button.setAttribute("aria-pressed", value);
 }
 
-/** Replace a select's options; simple labels use their index as the value. */
-export function setSelectOptions(select: HTMLSelectElement, entries: readonly (string | { label: string; value?: string; id?: string })[]) {
-    select.replaceChildren(...entries.map((entry, index) => {
-        if (typeof entry === "string") return new Option(entry, String(index));
-        const option = new Option(entry.label, entry.value ?? String(index));
-        if (entry.id) option.id = entry.id;
-        return option;
-    }));
+/** Update options by value, keeping the selection if it still exists. Simple labels use their index as value. */
+export function setSelectOptions(
+    select: HTMLSelectElement,
+    entries: readonly (string | { label: string; value?: string; id?: string })[],
+    defaultIndex = 0,
+) {
+    const selected = select.selectedOptions[0];
+    const previous = new Map(Array.from(select.options, (option) => [option.value, option]));
+    let cursor = select.firstChild;
+    entries.forEach((entry, index) => {
+        const { label, value = String(index), id = "" } = typeof entry === "string" ? { label: entry } : entry;
+        const option = previous.get(value) ?? new Option("", value);
+        previous.delete(value);
+        if (option.text !== label) option.text = label;
+        if (option.id !== id) option.id = id;
+        if (option !== cursor) select.insertBefore(option, cursor);
+        cursor = option.nextSibling;
+    });
+    for (const option of previous.values()) option.remove();
+    if (selected?.parentElement === select) {
+        if (!selected.selected) selected.selected = true;
+    } else {
+        select.selectedIndex = Math.min(defaultIndex, entries.length - 1);
+    }
 }

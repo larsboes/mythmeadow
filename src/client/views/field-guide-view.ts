@@ -8,8 +8,8 @@ import {
     activePerk, CATCH_CHARMS, charmWoodCost, getPacked, POUCH_CAP, seedCount, type SeedBags,
 } from "../../domain/valley-items";
 import { playChime } from "../audio";
-import { btn, el } from "../ui/dom";
-import { listRow } from "../ui/list-row";
+import { el, setText } from "../ui/dom";
+import { rowList, type RowItem } from "../ui/list-row";
 import { companionLabel } from "./companion-label";
 
 export type FieldGuideSnapshot = SeedBags & {
@@ -20,71 +20,68 @@ export type FieldGuideSnapshot = SeedBags & {
     training: Training;
 };
 
-/** Render the 3-tier Catch Charm Workshop and Valley Field Journal (Creature Dex, Dew Orbs, Seeds). */
-export function renderFieldGuide(
-    snapshot: FieldGuideSnapshot,
+/** Mount the Catch Charm Workshop and Field Journal; keep their controls and entries in place. */
+export function mountFieldGuide(
     elements: { workshop: HTMLElement; dex: HTMLElement },
-    actions: { craftCharm: (tier: number) => void },
+    fallback: () => HTMLElement,
 ) {
-    const { roster } = snapshot.training;
-    const perk = activePerk(roster);
-    const active = activeCreature(roster);
-    const activeSpecies = active && species[active.species];
-    const perkLabel = activeSpecies && perk
-        ? `Active Field Perk: ${activeSpecies.name} (${perk.name}) — ${perk.note}`
-        : activeSpecies ? `Active Field Perk: ${activeSpecies.name} has no gathering perk`
-            : "Active Field Perk: Catch a companion to unlock passive gathering perks";
+    const workshopTitle = el("h3"), perkLine = el("p");
+    elements.workshop.append(workshopTitle, perkLine);
+    const updateWorkshop = rowList(elements.workshop, fallback);
+    const journalTitle = el("h3"), clues = el("p"), seeds = el("p");
+    elements.dex.append(journalTitle, clues, seeds);
+    const updateDex = rowList(elements.dex);
 
-    const workshopRows = CATCH_CHARMS.map((charm, tier) => {
-        const stock = getPacked(snapshot.charmBag, tier);
-        const woodCost = charmWoodCost(tier, perk);
-        const cropCost = charm.cost.crops;
-        const canCraft = snapshot.wood >= woodCost && snapshot.crops >= cropCost && stock < POUCH_CAP;
-        const costText = cropCost > 0 ? `${woodCost} wood + ${cropCost} crop` : `${woodCost} wood`;
-        return listRow(
-            `${charm.name} (×${stock}) — +${charm.bonus}% catch · ${charm.note}`,
-            [btn(stock >= POUCH_CAP ? "Bag full" : `Craft (${costText})`, () => {
-                void playChime("fanfare");
-                actions.craftCharm(tier);
-            }, { disabled: !canCraft })],
-            "warm",
-        );
-    });
-    elements.workshop.replaceChildren(
-        el("h3", { text: `Charm Workshop · Wood: ${snapshot.wood} · Crops: ${snapshot.crops}` }),
-        el("p", { text: perkLabel }),
-        ...workshopRows,
-    );
+    return (snapshot: FieldGuideSnapshot, craftCharm: (tier: number) => void) => {
+        const { roster } = snapshot.training;
+        const perk = activePerk(roster);
+        const active = activeCreature(roster);
+        const activeSpecies = active && species[active.species];
+        const perkLabel = activeSpecies && perk
+            ? `Active Field Perk: ${activeSpecies.name} (${perk.name}) — ${perk.note}`
+            : activeSpecies ? `Active Field Perk: ${activeSpecies.name} has no gathering perk`
+                : "Active Field Perk: Catch a companion to unlock passive gathering perks";
 
-    const orbTotal = PICKUPS.length;
-    let orbCount = 0;
-    const uncollected: string[] = [];
-    PICKUPS.forEach((p, idx) => {
-        if (snapshot.pickups & (1 << idx)) orbCount++;
-        else if (uncollected.length < 3) {
-            const districtName = districts[p.zone]?.name ?? "Valley";
-            uncollected.push(`${p.name} (${districtName})`);
-        }
-    });
-    const seedSummary = SEEDS.map((seed, idx) =>
-        `${seed.name}: ${seedCount(snapshot, idx).toLocaleString()}`,
-    ).join(" · ");
+        setText(workshopTitle, `Charm Workshop · Wood: ${snapshot.wood} · Crops: ${snapshot.crops}`);
+        setText(perkLine, perkLabel);
+        updateWorkshop(CATCH_CHARMS.map((charm, tier) => {
+            const stock = getPacked(snapshot.charmBag, tier);
+            const woodCost = charmWoodCost(tier, perk);
+            const cropCost = charm.cost.crops;
+            const canCraft = snapshot.wood >= woodCost && snapshot.crops >= cropCost && stock < POUCH_CAP;
+            const costText = cropCost > 0 ? `${woodCost} wood + ${cropCost} crop` : `${woodCost} wood`;
+            return {
+                key: tier, tone: "warm", label: `${charm.name} (×${stock}) — +${charm.bonus}% catch · ${charm.note}`,
+                actions: [{ key: "craft", label: stock >= POUCH_CAP ? "Bag full" : `Craft (${costText})`, disabled: !canCraft,
+                    onClick: () => { void playChime("fanfare"); craftCharm(tier); } }],
+            };
+        }));
 
-    const dexRows = species.flatMap((entry, id) => {
-        const perkNote = entry.perk ? ` — ${entry.perk.name}: ${entry.perk.note}` : "";
-        const owned = roster.entries.flatMap((creature, slot) =>
-            creature.species === id ? [listRow(
-                `${companionLabel(creature, slot)} · ${entry.affinity}${slot === roster.activeSlot ? " · Active" : ""}${perkNote}`,
-                [], "warm",
-            )] : []);
-        const source = entry.tile ? "Wild — not yet caught" : "Farm hybrid — not yet hatched";
-        return owned.length ? owned : [listRow(`${entry.name} (${entry.affinity}) · ${source}${perkNote}`, [], "muted")];
-    });
+        const orbTotal = PICKUPS.length;
+        let orbCount = 0;
+        const uncollected: string[] = [];
+        PICKUPS.forEach((p, idx) => {
+            if (snapshot.pickups & (1 << idx)) orbCount++;
+            else if (uncollected.length < 3) {
+                const districtName = districts[p.zone]?.name ?? "Valley";
+                uncollected.push(`${p.name} (${districtName})`);
+            }
+        });
+        const seedSummary = SEEDS.map((seed, idx) =>
+            `${seed.name}: ${seedCount(snapshot, idx).toLocaleString()}`,
+        ).join(" · ");
 
-    elements.dex.replaceChildren(
-        el("h3", { text: `Valley Field Journal · Dew Orbs ${orbCount}/${orbTotal}` }),
-        el("p", { text: uncollected.length ? `Unopened clues: ${uncollected.join(" · ")}` : "Every Dew Orb in the valley has been opened!" }),
-        el("p", { text: `Seed Pouch: ${seedSummary}` }),
-        ...dexRows,
-    );
+        setText(journalTitle, `Valley Field Journal · Dew Orbs ${orbCount}/${orbTotal}`);
+        setText(clues, uncollected.length ? `Unopened clues: ${uncollected.join(" · ")}` : "Every Dew Orb in the valley has been opened!");
+        setText(seeds, `Seed Pouch: ${seedSummary}`);
+        updateDex(species.flatMap<RowItem>((entry, id) => {
+            const perkNote = entry.perk ? ` — ${entry.perk.name}: ${entry.perk.note}` : "";
+            const owned = roster.entries.flatMap<RowItem>((creature, slot) => creature.species === id ? [{
+                key: `${id}:${slot}`, tone: "warm",
+                label: `${companionLabel(creature, slot)} · ${entry.affinity}${slot === roster.activeSlot ? " · Active" : ""}${perkNote}`,
+            }] : []);
+            const source = entry.tile ? "Wild — not yet caught" : "Farm hybrid — not yet hatched";
+            return owned.length ? owned : [{ key: String(id), tone: "muted", label: `${entry.name} (${entry.affinity}) · ${source}${perkNote}` }];
+        }));
+    };
 }
