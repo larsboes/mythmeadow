@@ -35,6 +35,8 @@ The client shows a step before the room confirms it. The confirmed tile always w
 
 The transfer uses the existing homestead and personal validators, checks the resume route against the winning homestead and loaded roster, and is accepted only from the initial owner before appearance selection. After the new seat is confirmed and its entry terrain is ready, the tab switches sessions without a reload. A reservation or connection failure leaves the solo room playable. Online invites share only the room code, never the creator token or owner key. The welcome screen's **Join by code** and invite links use the same guest join path. A room with friends in it keeps running after its owner leaves; guests cannot reopen the saved world.
 
+Each seat can send its entry and save hydration intents while choosing a character. The game applies gameplay intents after that seat finishes selection, including later operations in the same tick. The early chapter’s crop recovery on departure also requires a selected seat. Admitted guests can contribute to shared progress.
+
 ## Saves
 
 `withHomesteadPersistence` ([persistence.ts](../src/game/persistence.ts)) wraps the `Game` for both hosts. Each host gives it a `FarmStore` for an owner and a clock.

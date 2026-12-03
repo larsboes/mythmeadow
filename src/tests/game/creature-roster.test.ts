@@ -40,6 +40,9 @@ async function withRoom(run: (owner: FarmClient, peer: FarmClient, peerWorld: Wo
         };
         tick();
         const [mine, theirs] = apps.map(({ world }) => world.resource(FarmSession).client!);
+        mine!.chooseAppearance(0);
+        theirs!.chooseAppearance(1);
+        tick();
         run(mine!, theirs!, apps[1]!.world, tick);
     } finally {
         apps.forEach((app) => app.dispose());

@@ -45,6 +45,9 @@ for (const wetland of [true, false]) {
             step();
             const player = first.world.resource(FarmSession).client!;
             const observer = second.world.resource(FarmSession).client!;
+            player.chooseAppearance(0);
+            observer.chooseAppearance(1);
+            step();
             const snapshot = () => player.snapshot()!;
             const position = () => snapshot().players.find(({ slot }) => slot === snapshot().ownSlot);
             const move = (dx: number, dz: number, repeat = 1) => {

@@ -150,6 +150,8 @@ test("invited players share positions and can harvest once from beside the crop"
         await until(() => newcomer()?.snapshot()?.harvested === true);
         expect(newcomer()!.snapshot()).toMatchObject({ harvested: true, crops: 0 });
         expect(newcomer()!.snapshot()!.players).toHaveLength(3);
+        newcomer()!.chooseAppearance(2);
+        await until(() => newcomer()?.snapshot()?.selected === true);
         const visitorSlot = newcomer()!.snapshot()!.ownSlot;
         const moveVisitor = async (dx: number, dz: number, x: number, z: number, zone: number) => {
             newcomer()!.move(dx, dz);

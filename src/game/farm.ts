@@ -84,7 +84,8 @@ export const farm: Game = {
     },
     onLeave(world, seat) {
         const [plot] = world.query([Plot, Story]);
-        if (plot !== undefined && world.get(plot, Story)!.stage < Stage.Waiting && world.get(seat, Inventory)?.crops) {
+        const inventory = world.get(seat, Inventory);
+        if (plot !== undefined && inventory?.selected && inventory.crops && world.get(plot, Story)!.stage < Stage.Waiting) {
             world.storage(Plot).harvested.set(plot, 0);
         }
     },
