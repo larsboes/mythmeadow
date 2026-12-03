@@ -18,7 +18,7 @@ import { mountBondVisit } from "./bond-visit-view";
 import { mountValleyHub } from "./hub-view";
 import { mountFieldActions } from "./hud-field-actions";
 import { createRewardFeed, type LootTone } from "./hud-rewards";
-import { renderValleyMap } from "./map-view";
+import { mountValleyMap } from "./map-view";
 import { mountRegionBanner } from "./region-banner";
 import { mountShinyOdds } from "./shiny-odds-view";
 import { mountStoryView } from "./story-view";
@@ -112,7 +112,8 @@ export function mountHudView(options: {
     let lastTrainingResult: number | undefined;
     let soldCrops = 0;
     let fedCrops = 0;
-    let renderedMap: { key: string; updatePlayers: ReturnType<typeof renderValleyMap> } | undefined;
+    let updateMap: ReturnType<typeof mountValleyMap> | undefined;
+    let getClient: () => FarmClient | undefined = () => undefined;
 
     return {
         fieldCrownsEl: fieldCrowns,
@@ -121,7 +122,6 @@ export function mountHudView(options: {
         context: () => Number(mapDialog.open) + 2 * Number(valleyHub.dialog.open) + 4 * Number(bondVisit.isOpen()),
         enterRoom(newChapter: boolean) {
             rewardFeed = newRewardFeed();
-            renderedMap = undefined;
             valleyHub.enterRoom();
             renderTraining();
             dishBoostLine.hidden = true;
@@ -137,7 +137,8 @@ export function mountHudView(options: {
                 : controls);
             if (newChapter) placeName.focus({ preventScroll: true });
         },
-        bindClient(getClient: () => FarmClient | undefined) {
+        bindClient(activeClient: () => FarmClient | undefined) {
+            getClient = activeClient;
             donateMarket.onclick = () => getClient()?.donate();
             explore.onclick = () => { void playChime("soft"); getClient()?.explore(); };
             harvest.onclick = () => { void playChime("reward"); getClient()?.harvest(); };
@@ -185,20 +186,13 @@ export function mountHudView(options: {
             donateMarket.disabled = snapshot.crops < 2 || snapshot.training.result === Result.Active;
 
             if (mapDialog.open) {
-                const key = JSON.stringify([snapshot.zone, snapshot.discovered, snapshot.market,
-                    snapshot.players.map(({ slot, zone, appearance }) => [slot, zone, appearance]),
-                    snapshot.waypoints, snapshot.training.result, snapshot.training.roster.entries.map(({ species }) => species), snapshot.story.stage,
-                    snapshot.story.form, snapshot.ferry]);
-                if (renderedMap?.key === key) renderedMap.updatePlayers(snapshot.players);
-                else {
-                    const updatePlayers = renderValleyMap(mapDistricts, snapshot, {
-                        onTravel: (zone) => { options.onWalkTo(); client.travel(zone); },
-                        onWalkTo: (pos) => options.onWalkTo(pos),
-                        onPing: (zone) => client.ping(zone),
-                        onClose: () => mapDialog.close(),
-                    });
-                    renderedMap = { key, updatePlayers };
-                }
+                if (updateMap) updateMap(snapshot);
+                else updateMap = mountValleyMap(mapDistricts, snapshot, {
+                    onTravel: (zone) => { options.onWalkTo(); getClient()?.travel(zone); },
+                    onWalkTo: (pos) => options.onWalkTo(pos),
+                    onPing: (zone) => getClient()?.ping(zone),
+                    onClose: () => mapDialog.close(),
+                });
             }
 
             const nearbyShop = own && snapshot.training.result !== Result.Active

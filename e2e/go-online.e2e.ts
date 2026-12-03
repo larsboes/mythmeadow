@@ -126,6 +126,10 @@ test("LAN mode serves the invite address and a guest can join at that address", 
         }));
         await startSolo(page, server.url);
         await expect(page.locator('meta[name="fablefurrow-lan-address"]')).toHaveAttribute("content", advertised.hostname);
+        await page.getByRole("button", { name: "Valley map", exact: true }).click();
+        const ownerMap = page.getByRole("dialog", { name: "Valley map" });
+        const soloBoard = await ownerMap.locator(".valley-map-board").elementHandle();
+        await ownerMap.getByRole("button", { name: "Close map" }).click();
         await menu(page).click();
         await goOnline(page).click();
         await expect(roomCode(page)).toHaveText(/^Room code: [A-Z0-9]+$/);
@@ -154,6 +158,31 @@ test("LAN mode serves the invite address and a guest can join at that address", 
         await waitForTile(page, { zone: Zone.Farm, x: 3, z: 5 }, 2500);
         await expect(ownerPin).not.toHaveCSS("--py", before);
         await expect(home).toBeFocused();
+        expect(await board.evaluate((element) => element.isConnected)).toBe(true);
+
+        await map.getByRole("button", { name: /^Willowbank/ }).click();
+        const walk = map.getByRole("button", { name: "Walk there" });
+        await walk.focus();
+        await expect(walk).toBeFocused();
+        await page.keyboard.press("m");
+        await expect(ownerMap.locator(".map-player-pin")).toHaveCount(2);
+        expect(await soloBoard.evaluate((element) => element.isConnected)).toBe(true);
+        await expect(ownerMap.getByRole("button", { name: /^Home Farm/ })).toBeFocused();
+        await ownerMap.getByRole("button", { name: /^Willowbank/ }).click();
+        await ownerMap.getByRole("button", { name: /^Ping Willowbank/ }).click();
+        const detail = map.locator(".valley-map-detail-head");
+        await expect(detail).toContainText("Ping:");
+        await expect(detail).not.toContainText("Ping: you");
+        await expect(walk).toBeFocused();
+
+        const ping = map.getByRole("button", { name: /^Ping Willowbank/ });
+        await friend.keyboard.press("Tab");
+        await expect(ping).toBeFocused();
+        await friend.keyboard.press("Enter");
+        await expect(detail).toContainText(/Ping: (?:[^·]*, )?you\b/);
+        await expect(ping).toBeFocused();
+        await friend.keyboard.press("Shift+Tab");
+        await expect(walk).toBeFocused();
         expect(await board.evaluate((element) => element.isConnected)).toBe(true);
     } finally {
         await context.close();

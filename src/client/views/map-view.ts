@@ -8,7 +8,7 @@ import { Market } from "../../domain/valley-events";
 import { districtGateTiles, gateInfo } from "../../domain/valley-gates";
 import { canTravel, connectedDistricts, districts, valleyAccess, type ValleyPosition } from "../../domain/valley-map";
 import { worldMapCanvas } from "../render/world-map";
-import { btn, el, setPressed } from "../ui/dom";
+import { btn, el, setPressed, setText } from "../ui/dom";
 
 type MapSnapshot = {
     zone: number;
@@ -29,11 +29,10 @@ const compactNames: Partial<Record<number, string>> = {
     [Zone.FrostpeakPass]: "Pass", [Zone.Coast]: "Coast", [Zone.Shellbank]: "Shell",
 };
 
-let selectedZone: number | undefined;
-
-export function renderValleyMap(
+/** Mount map controls once and update their labels, availability and markers from live room state. */
+export function mountValleyMap(
     container: HTMLElement,
-    snapshot: MapSnapshot,
+    initial: MapSnapshot,
     actions: {
         onTravel: (zone: number) => void;
         onWalkTo: (pos: ValleyPosition) => void;
@@ -41,10 +40,9 @@ export function renderValleyMap(
         onClose: () => void;
     },
 ) {
-    const marketOpen = snapshot.market === Market.Open;
-    const busy = snapshot.training.result === Result.Active;
-    const access = valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.roster);
-    if (selectedZone === undefined || !districts[selectedZone]) selectedZone = snapshot.zone;
+    let snapshot = initial;
+    let zone = initial.zone;
+    let structureKey = "";
 
     const minX = Math.min(...districts.map((d) => d.origin[0]));
     const minZ = Math.min(...districts.map((d) => d.origin[1]));
@@ -98,9 +96,38 @@ export function renderValleyMap(
     }
     board.append(linksSvg);
 
-    const detail = el("div", { className: "valley-map-detail" });
-    const paintDetail = (zone: number) => {
+    const detailName = el("strong");
+    const detailStatus = el("span");
+    const gateList = el("ul", { className: "map-gate-list" });
+    gateList.setAttribute("aria-label", "Ability gates");
+    const go = btn("", () => {
+        const { arrival: [x, z] } = districts[zone]!;
+        if (canTravel(zone, snapshot.discovered)) actions.onTravel(zone);
+        else actions.onWalkTo({ zone, x, z });
+        actions.onClose();
+    });
+    const ping = btn("Ping", () => actions.onPing(zone));
+    const ring = btn("", () => {
+        const venue = districtArena(zone);
+        if (venue) {
+            const [x, z] = venue.tile;
+            actions.onWalkTo({ zone, x, z });
+            actions.onClose();
+        }
+    });
+    const jetty = btn("Walk to jetty", () => {
+        const [x, z] = SALTMARROW_JETTY;
+        actions.onWalkTo({ zone, x, z });
+        actions.onClose();
+    });
+    const detailActions = el("div", { className: "valley-map-detail-actions" }, go, ping, ring, jetty);
+    const detail = el("div", { className: "valley-map-detail" },
+        el("div", { className: "valley-map-detail-head" }, detailName, detailStatus, gateList), detailActions);
+
+    function updateDetail(access = valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.roster)) {
+        const focused = container.ownerDocument.activeElement;
         const district = districts[zone]!;
+        const busy = snapshot.training.result === Result.Active;
         const visitors = snapshot.players
             .filter((p) => p.zone === zone)
             .map((p) => p.slot === snapshot.ownSlot ? "You" : characters[p.appearance]?.name ?? "Friend");
@@ -112,76 +139,58 @@ export function renderValleyMap(
             });
         const discovered = canTravel(zone, snapshot.discovered);
         const offshore = zone === Zone.Shellbank;
-        const go = btn(discovered ? "Fast travel" : offshore ? "Sail there" : "Walk there", () => {
-            if (discovered) actions.onTravel(zone);
-            else actions.onWalkTo({ zone, x: district.arrival[0], z: district.arrival[1] });
-            actions.onClose();
-        }, { disabled: zone === snapshot.zone || busy || (offshore && !access.wake) });
+        setText(go, discovered ? "Fast travel" : offshore ? "Sail there" : "Walk there");
+        go.disabled = zone === snapshot.zone || busy || (offshore && !access.wake);
         const venue = districtArena(zone);
-        const ring = venue ? btn(`Walk to ${venue.name}`, () => {
-            actions.onWalkTo({ zone, x: venue.tile[0], z: venue.tile[1] });
-            actions.onClose();
-        }, { disabled: busy || (venue.rule === "legendary" && !access[venue.gate]) }) : undefined;
-        const jetty = zone === Zone.Coast ? btn("Walk to jetty", () => {
-            const [x, z] = SALTMARROW_JETTY;
-            actions.onWalkTo({ zone, x, z });
-            actions.onClose();
-        }, { disabled: busy }) : undefined;
-        const ping = btn("Ping", () => actions.onPing(zone), { disabled: busy });
+        ring.hidden = !venue;
+        if (venue) setText(ring, `Walk to ${venue.name}`);
+        ring.disabled = busy || (venue?.rule === "legendary" && !access[venue.gate]);
+        jetty.hidden = zone !== Zone.Coast;
+        jetty.disabled = busy;
+        ping.disabled = busy;
         ping.setAttribute("aria-label", `Ping ${district.name}`);
         const status = [
             zone === snapshot.zone ? "Current location" : offshore ? "Offshore from Saltmarrow’s jetty" : discovered ? "Fast travel unlocked" : "Unexplored landmark",
             visitors.length ? `Here: ${visitors.join(", ")}` : "",
             pings.length ? `Ping: ${pings.join(", ")}` : "",
-            zone === Zone.Mistwood && marketOpen ? "Ridge trail open" : "",
+            zone === Zone.Mistwood && snapshot.market === Market.Open ? "Ridge trail open" : "",
         ].filter(Boolean).join(" · ");
-        const head = el("div", { className: "valley-map-detail-head" },
-            el("strong", { text: district.name }), el("span", { text: status }));
+        setText(detailName, district.name);
+        setText(detailStatus, status);
         const gates = new Set(districtGateTiles[zone]?.map(({ key }) => key));
-        if (gates.size) {
-            const list = el("ul", { className: "map-gate-list" }, ...Array.from(gates, (key) => {
-                const { name, ability } = gateInfo[key];
-                return el("li", { text: `${name} · ${access[key] ? "Passable" : "Locked"} · Requires ${ability}` });
-            }));
-            list.setAttribute("aria-label", "Ability gates");
-            head.append(list);
+        gateList.hidden = gates.size === 0;
+        gateList.replaceChildren(...Array.from(gates, (key) => {
+            const { name, ability } = gateInfo[key];
+            return el("li", { text: `${name} · ${access[key] ? "Passable" : "Locked"} · Requires ${ability}` });
+        }));
+        // A live update can disable the selected action while someone is using the map.
+        if (focused instanceof HTMLButtonElement && detailActions.contains(focused) && (focused.hidden || focused.disabled)) {
+            nodes[zone]?.button.focus();
         }
-        detail.replaceChildren(head, el("div", { className: "valley-map-detail-actions" }, go, ping, ...(ring ? [ring] : []), ...(jetty ? [jetty] : [])));
-    };
+    }
 
-    const nodes = districts.map((district, zone) => {
-        const visitors = snapshot.players.filter((p) => p.zone === zone);
-        const hasPing = snapshot.waypoints.some((w) => w.zone === zone);
-        const discovered = canTravel(zone, snapshot.discovered);
-        const badges = [
-            zone === snapshot.zone ? "You" : "",
-            visitors.some((v) => v.slot !== snapshot.ownSlot) ? `${visitors.filter((v) => v.slot !== snapshot.ownSlot).length}★` : "",
-            discovered && zone !== snapshot.zone ? "✦" : "",
-            hasPing ? "!" : "",
-        ].filter(Boolean).join(" ");
-        const node = btn([
+    const nodes = districts.map((district, index) => {
+        const badges = el("span", { className: "map-node-meta" });
+        const button = btn([
             el("span", { className: "map-node-name", text: district.name }),
-            el("span", { className: "map-node-compact", text: compactNames[zone] ?? district.name }),
-            el("span", { className: "map-node-meta", text: badges }),
+            el("span", { className: "map-node-compact", text: compactNames[index] ?? district.name }),
+            badges,
         ], () => {
-            selectedZone = zone;
-            nodes.forEach((b, i) => setPressed(b, i === zone));
-            paintDetail(zone);
+            zone = index;
+            nodes.forEach(({ button }, i) => setPressed(button, i === zone));
+            updateDetail();
         }, {
             className: "map-region-node", title: district.name,
-            pressed: zone === selectedZone,
+            pressed: index === zone,
         });
-        node.setAttribute("aria-label", badges ? `${district.name} ${badges}` : district.name);
-        node.style.setProperty("--mx", `${((district.origin[0] - minX) / spanX) * 100}%`);
-        node.style.setProperty("--my", `${((district.origin[1] - minZ) / spanZ) * 100}%`);
-        node.style.setProperty("--mw", `${(district.size / spanX) * 100}%`);
-        node.style.setProperty("--mh", `${(district.size / spanZ) * 100}%`);
-        if (zone === snapshot.zone) node.dataset.current = "true";
-        if (discovered) node.dataset.discovered = "true";
-        return node;
+        button.style.setProperty("--mx", `${((district.origin[0] - minX) / spanX) * 100}%`);
+        button.style.setProperty("--my", `${((district.origin[1] - minZ) / spanZ) * 100}%`);
+        button.style.setProperty("--mw", `${(district.size / spanX) * 100}%`);
+        button.style.setProperty("--mh", `${(district.size / spanZ) * 100}%`);
+        return { button, badges };
     });
 
-    board.append(...nodes);
+    board.append(...nodes.map(({ button }) => button));
 
     for (const { zone, tile: [x, z], name } of regionLandmarks) pinAt("map-landmark-pin", zone, x!, z!, name);
     for (const [zone] of districts.entries()) {
@@ -189,41 +198,81 @@ export function renderValleyMap(
         if (venue) pinAt(`map-landmark-pin map-arena-pin${venue.rule === "legendary" ? " is-legendary" : ""}`,
             zone, ...venue.tile, venue.name);
     }
-    districtGateTiles.forEach((gates, zone) => {
-        for (const { key, tile } of gates) {
-            if (key === "wake" && zone === Zone.Shellbank) continue; // Mark boarding once, on the mainland.
-            const pin = pinAt("map-gate-pin", zone, ...tile, gateInfo[key].name);
-            pin.dataset.passable = String(access[key]);
-            pin.setAttribute("aria-hidden", "true");
-        }
-    });
-    const playerPins = new Map<number, { element: HTMLElement; x: number; z: number }>();
-    for (const player of snapshot.players) {
-        const d = districts[player.zone];
-        if (!d) continue;
-        const self = player.slot === snapshot.ownSlot;
-        const x = player.x ?? d.arrival[0];
-        const z = player.z ?? d.arrival[1];
-        const element = pinAt(self ? "map-player-pin is-self" : "map-player-pin", player.zone,
-            x, z, self ? "You" : characters[player.appearance]?.name ?? "Friend");
-        playerPins.set(player.slot, { element, x, z });
-    }
-
-    paintDetail(selectedZone);
+    const gatePins = districtGateTiles.flatMap((gates, zone) => gates
+        .filter(({ key }) => key !== "wake" || zone !== Zone.Shellbank) // Mark boarding once, on the mainland.
+        .map(({ key, tile }) => {
+            const element = pinAt("map-gate-pin", zone, ...tile, gateInfo[key].name);
+            element.setAttribute("aria-hidden", "true");
+            return { element, key };
+        }));
+    const playerPins = new Map<number, { element: HTMLElement; zone: number; x: number; z: number }>();
     const legend = el("p", { className: "map-gate-legend", text: "◇ Locked gate · ◆ Passable gate" });
     container.replaceChildren(board, legend, detail);
 
-    return (players: MapSnapshot["players"]) => {
-        for (const player of players) {
-            const pin = playerPins.get(player.slot);
+    function updateStructure() {
+        const access = valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.roster);
+        for (const [index, { button, badges }] of nodes.entries()) {
+            const friends = snapshot.players.filter((player) => player.zone === index && player.slot !== snapshot.ownSlot).length;
+            const discovered = canTravel(index, snapshot.discovered);
+            const current = index === snapshot.zone;
+            const label = [
+                current ? "You" : "",
+                friends ? `${friends}★` : "",
+                discovered && !current ? "✦" : "",
+                snapshot.waypoints.some((waypoint) => waypoint.zone === index) ? "!" : "",
+            ].filter(Boolean).join(" ");
+            setText(badges, label);
+            const name = districts[index]!.name;
+            const accessibleName = label ? `${name} ${label}` : name;
+            if (button.getAttribute("aria-label") !== accessibleName) button.setAttribute("aria-label", accessibleName);
+            button.dataset.current = String(current);
+        }
+        for (const { element, key } of gatePins) element.dataset.passable = String(access[key]);
+        updateDetail(access);
+    }
+
+    function update(next: MapSnapshot) {
+        snapshot = next;
+        const key = JSON.stringify([snapshot.zone, snapshot.ownSlot, snapshot.discovered, snapshot.market,
+            snapshot.players.map(({ slot, zone, appearance }) => [slot, zone, appearance]), snapshot.waypoints,
+            snapshot.training.result, snapshot.training.roster.entries.map(({ species }) => species),
+            snapshot.story.stage, snapshot.story.form, snapshot.ferry]);
+        const structureChanged = key !== structureKey;
+        if (structureChanged) {
+            structureKey = key;
+            updateStructure();
+            for (const [slot, pin] of playerPins) {
+                if (snapshot.players.some((player) => player.slot === slot && districts[player.zone])) continue;
+                pin.element.remove();
+                playerPins.delete(slot);
+            }
+        }
+        for (const player of snapshot.players) {
             const d = districts[player.zone];
-            if (!pin || !d) continue;
+            if (!d) continue;
             const x = player.x ?? d.arrival[0];
             const z = player.z ?? d.arrival[1];
-            if (pin.x === x && pin.z === z) continue;
-            placePin(pin.element, player.zone, x, z);
-            pin.x = x;
-            pin.z = z;
+            let pin = playerPins.get(player.slot);
+            if (!pin) {
+                const element = el("span", { className: "map-player-pin" });
+                board.append(element);
+                pin = { element, zone: -1, x, z };
+                playerPins.set(player.slot, pin);
+            }
+            if (structureChanged) {
+                const self = player.slot === snapshot.ownSlot;
+                pin.element.classList.toggle("is-self", self);
+                pin.element.title = self ? "You" : characters[player.appearance]?.name ?? "Friend";
+            }
+            if (pin.zone !== player.zone || pin.x !== x || pin.z !== z) {
+                placePin(pin.element, player.zone, x, z);
+                pin.zone = player.zone;
+                pin.x = x;
+                pin.z = z;
+            }
         }
-    };
+    }
+
+    update(initial);
+    return update;
 }
