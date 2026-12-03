@@ -69,14 +69,14 @@ fablefurrow/
     │   └── regions/              # One authored terrain grid per district, plus the registry
     ├── game/                     # Shallot room: ECS schema, validation, handlers, snapshot, homestead persistence
     ├── server/                   # Bun HTTP/WS server, SQLite, cloud-save API, Gemini adapter, dev watcher
-    ├── client/                   # Browser runtime: bootstrap, audio, shortcuts, movement timing, perf marks
-    │   ├── net/                  # Shallot client, movement intent & preview
+    ├── client/                   # Browser composition (main.ts), farm session lifecycle, play input, audio, movement timing, perf marks
+    │   ├── net/                  # Shallot sessions, room admission, movement intent & preview
     │   ├── storage/              # Typed localStorage & profile/cloud helpers
     │   ├── render/               # Shared mesh & projection, creatures, valley-map pictures
     │   │   ├── avatar/           # Avatar models, rig, gait, sprites, bake worker, WebGL2 preview
     │   │   └── scene/            # Storybook 2.5D, Retro 2D (frozen beta), GPU terrain, terrain cache & bake worker
     │   ├── ui/                   # Unified reusable UI components (`dom`, `keyed-list`, `list-row`, `focus`, `status`, `modal`, `disclosure`, `portrait`)
-    │   ├── views/                # One feature panel per file
+    │   ├── views/                # Startup entry, play shell, and individual feature panels
     │   └── styles/               # Extracted CSS (`main.css`, `play.css`)
     └── tests/                    # Bun unit & integration tests (`domain/`, `game/`, `server/`, `render/`)
 ```
