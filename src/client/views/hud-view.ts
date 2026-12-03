@@ -112,7 +112,7 @@ export function mountHudView(options: {
     let lastTrainingResult: number | undefined;
     let soldCrops = 0;
     let fedCrops = 0;
-    let mapKey = "";
+    let renderedMap: { key: string; updatePlayers: ReturnType<typeof renderValleyMap> } | undefined;
 
     return {
         fieldCrownsEl: fieldCrowns,
@@ -121,7 +121,7 @@ export function mountHudView(options: {
         context: () => Number(mapDialog.open) + 2 * Number(valleyHub.dialog.open) + 4 * Number(bondVisit.isOpen()),
         enterRoom(newChapter: boolean) {
             rewardFeed = newRewardFeed();
-            mapKey = "";
+            renderedMap = undefined;
             valleyHub.enterRoom();
             renderTraining();
             dishBoostLine.hidden = true;
@@ -189,14 +189,15 @@ export function mountHudView(options: {
                     snapshot.players.map(({ slot, zone, appearance }) => [slot, zone, appearance]),
                     snapshot.waypoints, snapshot.training.result, snapshot.training.roster.entries.map(({ species }) => species), snapshot.story.stage,
                     snapshot.story.form, snapshot.ferry]);
-                if (key !== mapKey) {
-                    mapKey = key;
-                    renderValleyMap(mapDistricts, snapshot, {
+                if (renderedMap?.key === key) renderedMap.updatePlayers(snapshot.players);
+                else {
+                    const updatePlayers = renderValleyMap(mapDistricts, snapshot, {
                         onTravel: (zone) => { options.onWalkTo(); client.travel(zone); },
                         onWalkTo: (pos) => options.onWalkTo(pos),
                         onPing: (zone) => client.ping(zone),
                         onClose: () => mapDialog.close(),
                     });
+                    renderedMap = { key, updatePlayers };
                 }
             }
 

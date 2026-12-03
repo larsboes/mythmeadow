@@ -143,6 +143,18 @@ test("LAN mode serves the invite address and a guest can join at that address", 
         await friend.getByRole("button", { name: "Join farm", exact: true }).click();
         await friend.getByRole("button", { name: "Valley map", exact: true }).click();
         await expect(friend.locator(".map-player-pin")).toHaveCount(2);
+
+        const map = friend.locator("#valley-map");
+        const board = await map.locator(".valley-map-board").elementHandle();
+        const home = map.getByRole("button", { name: /^Home Farm/ });
+        await home.focus();
+        const ownerPin = map.locator(".map-player-pin:not(.is-self)");
+        const before = await ownerPin.evaluate((pin) => pin.style.getPropertyValue("--py"));
+        await page.keyboard.press("ArrowDown");
+        await waitForTile(page, { zone: Zone.Farm, x: 3, z: 5 }, 2500);
+        await expect(ownerPin).not.toHaveCSS("--py", before);
+        await expect(home).toBeFocused();
+        expect(await board.evaluate((element) => element.isConnected)).toBe(true);
     } finally {
         await context.close();
         await server.close();

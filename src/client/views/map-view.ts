@@ -60,12 +60,16 @@ export function renderValleyMap(
     board.append(worldCanvas);
 
     // Pins and the canvas use the same stretched world rect, including the center of each tile.
-    function pinAt(className: string, zone: number, x: number, z: number, title: string) {
+    function placePin(pin: HTMLElement, zone: number, x: number, z: number) {
         const { origin: [ox, oz] } = districts[zone]!;
-        const pin = el("span", { className });
-        pin.title = title;
         pin.style.setProperty("--px", `${((ox + x + 0.5 - minX) / spanX) * 100}%`);
         pin.style.setProperty("--py", `${((oz + z + 0.5 - minZ) / spanZ) * 100}%`);
+    }
+
+    function pinAt(className: string, zone: number, x: number, z: number, title: string) {
+        const pin = el("span", { className });
+        pin.title = title;
+        placePin(pin, zone, x, z);
         board.append(pin);
         return pin;
     }
@@ -193,15 +197,33 @@ export function renderValleyMap(
             pin.setAttribute("aria-hidden", "true");
         }
     });
+    const playerPins = new Map<number, { element: HTMLElement; x: number; z: number }>();
     for (const player of snapshot.players) {
         const d = districts[player.zone];
         if (!d) continue;
         const self = player.slot === snapshot.ownSlot;
-        pinAt(self ? "map-player-pin is-self" : "map-player-pin", player.zone,
-            player.x ?? d.arrival[0], player.z ?? d.arrival[1], self ? "You" : characters[player.appearance]?.name ?? "Friend");
+        const x = player.x ?? d.arrival[0];
+        const z = player.z ?? d.arrival[1];
+        const element = pinAt(self ? "map-player-pin is-self" : "map-player-pin", player.zone,
+            x, z, self ? "You" : characters[player.appearance]?.name ?? "Friend");
+        playerPins.set(player.slot, { element, x, z });
     }
 
     paintDetail(selectedZone);
     const legend = el("p", { className: "map-gate-legend", text: "◇ Locked gate · ◆ Passable gate" });
     container.replaceChildren(board, legend, detail);
+
+    return (players: MapSnapshot["players"]) => {
+        for (const player of players) {
+            const pin = playerPins.get(player.slot);
+            const d = districts[player.zone];
+            if (!pin || !d) continue;
+            const x = player.x ?? d.arrival[0];
+            const z = player.z ?? d.arrival[1];
+            if (pin.x === x && pin.z === z) continue;
+            placePin(pin.element, player.zone, x, z);
+            pin.x = x;
+            pin.z = z;
+        }
+    };
 }
