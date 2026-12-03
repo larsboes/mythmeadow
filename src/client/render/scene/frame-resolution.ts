@@ -38,7 +38,9 @@ export function createFrameResolution(canvas: HTMLCanvasElement, state: SceneSta
         canvas.height = HEIGHT * scale;
         state.context.setTransform(scale, 0, 0, scale, 0, 0);
         state.context.imageSmoothingEnabled = true;
-        state.context.imageSmoothingQuality = "high";
+        // "high" resamples every scaled sprite and terrain blit with a cubic filter. On a 2x backing it dropped
+        // about 15% of frames on an M4 Pro GPU while "medium" held 60 fps (`bun run bench:first-play --dpr 2`, 2026-12-03).
+        state.context.imageSmoothingQuality = "medium";
         renderScale = scale;
         state.dirty = true;
     };

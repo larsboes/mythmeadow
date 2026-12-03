@@ -1,6 +1,7 @@
 import { measureFirstPlay } from "../scripts/benchmark-first-play";
 import type { Page } from "@playwright/test";
 import { expect } from "./browser-test";
+import { firstPlayDisplay } from "./first-play-display";
 import { startFarmServer } from "./farm-server";
 
 // Shared-runner regression limits on in-page work. GitHub's GPU-less Linux runners stretch frame
@@ -48,6 +49,7 @@ export async function checkFirstPlayBudget(page: Page, chromium: string, trace: 
     try {
         const sample = await measureFirstPlay(page, farm.url, "skip");
         console.info("Skip intro performance:", JSON.stringify({ trace, chromium, ...sample }));
+        expect(sample.devicePixelRatio, "first-play display density").toBe(firstPlayDisplay.deviceScaleFactor);
         expect.soft(sample.firstMoveMs, "navigation to first painted move").toBeLessThanOrEqual(firstPlayBudget.firstMoveMs);
         const p95 = (name: string) => {
             const work = sample.heldMeasures[name];
