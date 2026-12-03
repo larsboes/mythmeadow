@@ -87,7 +87,11 @@ export async function connectFarmSession(options: {
     });
     const deadline = roomDeadline();
     const onTimeout = () => rejectReady?.(roomUnavailable());
-    deadline.addEventListener("abort", onTimeout, { once: true });
+    deadline.signal.addEventListener("abort", onTimeout, { once: true });
+    const stopDeadline = () => {
+        deadline.cancel();
+        deadline.signal.removeEventListener("abort", onTimeout);
+    };
     if (admissionError) rejectReady?.(admissionError);
     let lastMove = -Infinity;
     let nextManualMoveAt = -Infinity;
@@ -216,7 +220,7 @@ export async function connectFarmSession(options: {
             }
             if (!snapshot.selected) return;
             if (!entered) {
-                deadline.removeEventListener("abort", onTimeout);
+                stopDeadline();
                 // Only the first visible district needs to be ready before we reveal the play shell.
                 if (options.prepareEntryTerrain(options.retroMode() ? undefined : snapshot.zone)) resolveReady();
                 return;
@@ -270,7 +274,7 @@ export async function connectFarmSession(options: {
         dispose();
         throw error;
     } finally {
-        deadline.removeEventListener("abort", onTimeout);
+        stopDeadline();
         rejectReady = undefined;
     }
     return {

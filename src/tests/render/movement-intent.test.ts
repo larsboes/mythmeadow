@@ -63,6 +63,16 @@ test("confirmed animation covers click-route cadence without shortening run pred
     expect(confirmedStepAnimationMs(true)).toBe(keyboardStepAnimationMs(true));
 });
 
+test("a delayed held key keeps its press time for the first sent step only", () => {
+    const intent = createMovementIntent();
+    const pressedAt = 25;
+    const firstSendAt = pressedAt + 2 * manualStepInterval(false);
+    intent.press("arrowdown", false, pressedAt);
+    expect(intent.step(firstSendAt, true)).toEqual({ dx: 0, dz: 1, running: true, pressedAt });
+    intent.discardTap();
+    expect(intent.step(firstSendAt + manualStepInterval(true), true)).toEqual({ dx: 0, dz: 1, running: true });
+});
+
 test("stale taps expire and blur clears both taps and held keys", () => {
     const intent = createMovementIntent();
     intent.press("arrowright", false, 0);

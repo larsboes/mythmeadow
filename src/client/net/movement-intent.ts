@@ -35,17 +35,20 @@ export function createMovementIntent() {
     return {
         press(key: Direction, running: boolean, pressedAt: number, source = String(key)) {
             release(source);
-            held.push({ key, source });
             tap = { key, source, running, pressedAt };
+            held.push(tap);
         },
         release,
         step(now: number, running: boolean): Step | undefined {
-            if (tap && now - tap.pressedAt >= tapBufferMs) tap = undefined;
-            const hold = tap ?? held.at(-1);
+            const active = held.at(-1);
+            // Only released taps expire. A held key still sends its first step after a stalled frame;
+            // keep the original timestamp until that step consumes the press.
+            if (tap && tap !== active && now - tap.pressedAt >= tapBufferMs) tap = undefined;
+            const hold = tap ?? active;
             if (!hold) return;
             const [dx, dz] = directions[hold.key];
             if (!tap) return { dx, dz, running };
-            return { dx, dz, running: held.some(({ source }) => source === hold.source) ? running : tap.running, pressedAt: tap.pressedAt };
+            return { dx, dz, running: tap === active ? running : tap.running, pressedAt: tap.pressedAt };
         },
         discardTap() { tap = undefined; },
         clear() { tap = undefined; held.length = 0; },

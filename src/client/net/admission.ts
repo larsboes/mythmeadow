@@ -7,23 +7,52 @@ export class RoomError extends Error {}
 
 export const roomUnavailable = () => new RoomError("Could not reach the room server. Please try again.");
 
-/** Bound the WebSocket handshake as well as the wait for a confirmed seat. */
-export function roomDeadline(): AbortSignal {
-    return AbortSignal.timeout(admissionTimeoutMs);
+/** Count only visible time: a hidden tab can stop drawing while its socket is still open. */
+export function roomDeadline() {
+    const controller = new AbortController();
+    let remaining = admissionTimeoutMs;
+    let started: number;
+    let timer: number | undefined;
+
+    function update() {
+        if (document.hidden) {
+            if (timer !== undefined) {
+                window.clearTimeout(timer);
+                timer = undefined;
+                remaining = Math.max(0, remaining - (performance.now() - started));
+            }
+        } else if (timer === undefined) {
+            started = performance.now();
+            timer = window.setTimeout(() => {
+                // The visibility event and the timer can both be queued when the tab is hidden.
+                if (document.hidden) return update();
+                cancel();
+                controller.abort();
+            }, remaining);
+        }
+    }
+
+    function cancel() {
+        window.clearTimeout(timer);
+        timer = undefined;
+        document.removeEventListener("visibilitychange", update);
+    }
+
+    document.addEventListener("visibilitychange", update);
+    update();
+    return { signal: controller.signal, cancel };
 }
 
 /** Reject a hanging WebSocket initialization so Shallot disposes its socket and allows retry. */
 export async function waitForRoom<T>(pending: Promise<T>): Promise<T> {
     const deadline = roomDeadline();
-    let onTimeout!: () => void;
     const timedOut = new Promise<never>((_, reject) => {
-        onTimeout = () => reject(roomUnavailable());
-        deadline.addEventListener("abort", onTimeout, { once: true });
+        deadline.signal.addEventListener("abort", () => reject(roomUnavailable()), { once: true });
     });
     try {
         return await Promise.race([pending, timedOut]);
     } finally {
-        deadline.removeEventListener("abort", onTimeout);
+        deadline.cancel();
     }
 }
 
@@ -42,8 +71,9 @@ export function roomRefusal(error: unknown): RoomError {
 
 /** Reserve a private Shallot code; only the creator token can open it. */
 export async function reserveFarmRoom(): Promise<{ code: string; creator: string }> {
+    const deadline = roomDeadline();
     try {
-        const response = await fetch("/rooms", { method: "POST", signal: roomDeadline() });
+        const response = await fetch("/rooms", { method: "POST", signal: deadline.signal });
         if (response.status === 503) {
             if (await response.text() === "Room limit reached") throw new RoomError("The server is full (room limit reached). Try again later.");
             throw new RoomError("The server cannot open another farm right now. Try again later.");
@@ -54,5 +84,7 @@ export async function reserveFarmRoom(): Promise<{ code: string; creator: string
         return { code: data.code, creator: data.creator };
     } catch (error) {
         throw error instanceof RoomError ? error : roomUnavailable();
+    } finally {
+        deadline.cancel();
     }
 }

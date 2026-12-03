@@ -4,6 +4,15 @@ import { mountDialog } from "../ui/modal";
 import { statusText } from "../ui/status";
 
 const revisionStorage = "fablefurrow:cloud-revision";
+const startupSaveTimeoutMs = 10_000;
+
+/** A damaged checkpoint exists but cannot be used to enter an owned room. */
+export type CloudHomestead = "missing" | "ready" | "damaged";
+
+export function cloudHomesteadState(remote: { homestead?: boolean; homesteadError?: string }): CloudHomestead {
+    if (remote.homestead !== true) return "missing";
+    return remote.homesteadError ? "damaged" : "ready";
+}
 
 export function accountKey(create = false) {
     const existing = readStorage(accountKeyStorage);
@@ -16,7 +25,7 @@ export function accountKey(create = false) {
 export function mountCloudSave(options: {
     root: HTMLElement;
     read: () => CloudSave;
-    restore: (profile: CloudSave | undefined, hasHomestead: boolean, preserveLocalWorld: boolean, homesteadError?: string) => void;
+    restore: (profile: CloudSave | undefined, homestead: CloudHomestead, preserveLocalWorld: boolean) => void;
     canRestore: () => boolean;
     canSync: () => boolean;
 }) {
@@ -40,7 +49,7 @@ export function mountCloudSave(options: {
         writeStorage(revisionStorage, String(value));
     }
 
-    async function request(key: string, upload?: CloudSave, match?: number) {
+    async function request(key: string, { upload, match, signal }: { upload?: CloudSave; match?: number; signal?: AbortSignal } = {}) {
         const headers: Record<string, string> = { Authorization: `Bearer ${key}` };
         if (upload) {
             headers["If-Match"] = `"${match}"`;
@@ -50,6 +59,7 @@ export function mountCloudSave(options: {
             method: upload ? "PUT" : "GET",
             headers,
             body: upload ? JSON.stringify(upload) : undefined,
+            signal,
         });
         const data = await result.json() as {
             save?: unknown; revision?: number; homestead?: boolean; homesteadError?: string; message?: string;
@@ -79,7 +89,7 @@ export function mountCloudSave(options: {
                 if (remote.save) throw new Error("This account has a saved profile. Restore it before uploading.");
                 current = remote.revision;
             }
-            const result = await request(key, profile, current);
+            const result = await request(key, { upload: profile, match: current });
             setRevision(result.revision);
             button.textContent = "Cloud save";
             show("Your profile is synced. Use the save key to open it on another device.");
@@ -113,20 +123,20 @@ export function mountCloudSave(options: {
         try {
             const remote = await request(key);
             const profile = readCloudSave(remote.save);
-            if (!profile && !remote.homestead) throw new Error("There is no save for that key on this server.");
+            const homestead = cloudHomesteadState(remote);
+            if (!profile && homestead === "missing") throw new Error("There is no save for that key on this server.");
             const current = accountKey();
             if (!writeStorage(accountKeyStorage, key)) throw new Error("This browser could not remember the save key.");
             setRevision(remote.revision);
-            const preserveLocalWorld = current === key && (!remote.homestead || Boolean(remote.homesteadError));
-            options.restore(profile ?? (current === key ? options.read() : undefined), Boolean(remote.homestead), preserveLocalWorld,
-                remote.homesteadError);
+            const preserveLocalWorld = current === key && homestead !== "ready";
+            options.restore(profile ?? (current === key ? options.read() : undefined), homestead, preserveLocalWorld);
             keyField.value = "";
             button.textContent = "Cloud save";
             if (remote.homesteadError) {
                 show(profile ? `Profile restored. ${remote.homesteadError}` : remote.homesteadError);
                 return;
             }
-            show(remote.homestead ? "Save restored. Choose Continue to reopen the homestead." : "Profile restored.");
+            show(homestead === "ready" ? "Save restored. Choose Continue to reopen the homestead." : "Profile restored.");
         } catch (error) {
             show(error instanceof Error ? error.message : "Could not restore the save.");
         } finally {
@@ -157,5 +167,15 @@ export function mountCloudSave(options: {
         },
         onClose: () => { keyField.value = ""; },
     });
-    return { queue };
+    return {
+        queue,
+        async checkHomestead(key: string): Promise<CloudHomestead | undefined> {
+            try {
+                return cloudHomesteadState(await request(key, { signal: AbortSignal.timeout(startupSaveTimeoutMs) }));
+            } catch {
+                // An unavailable cloud service must not prevent continuing the browser's own save.
+                return undefined;
+            }
+        },
+    };
 }
