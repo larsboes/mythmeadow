@@ -1,5 +1,20 @@
+import type { Page } from "@playwright/test";
+import { Zone } from "../src/domain/map";
+import { personalFixture } from "../src/tests/fixtures/personal";
 import { expect, test } from "./browser-test";
 import { startFarmServer } from "./farm-server";
+import { holdUntil, reachDistrict, waitForTile } from "./map-route";
+
+const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: true });
+const farmSummary = (page: Page, id: string) => page.locator(`#${id} > summary`);
+
+async function enterFarm(page: Page, url: string, personal = personalFixture()) {
+    await page.addInitScript((personal) => localStorage.setItem("fablefurrow:profile", JSON.stringify({ personal })), personal);
+    await page.goto(url);
+    await page.keyboard.press("Enter");
+    await button(page, "Create farm").click();
+    await waitForTile(page, { zone: Zone.Farm, x: 3, z: 4 });
+}
 
 test("keyboard entry focuses the farm and Q opens the first task", async ({ page }) => {
     const farm = await startFarmServer();
@@ -56,6 +71,42 @@ test("trying on Boutique items keeps the keyboard in catalog order", async ({ pa
 
         await page.getByRole("button", { name: /^Buy selected/ }).click();
         await expect(next).toContainText("Owned · Try on");
+    } finally {
+        await farm.close();
+    }
+});
+
+test("the Quest returns focus to its summary when the next choice is unavailable", async ({ page }) => {
+    const farm = await startFarmServer();
+    try {
+        await enterFarm(page, farm.url);
+        await page.keyboard.press("ArrowLeft");
+        await waitForTile(page, { zone: Zone.Farm, x: 2, z: 4 });
+        const quest = farmSummary(page, "chapter");
+        await quest.click();
+        await button(page, "Talk to Iona").focus();
+        await page.keyboard.press("Enter");
+        await expect(button(page, "Examine tracks")).toBeDisabled();
+        await expect(quest).toBeFocused();
+    } finally {
+        await farm.close();
+    }
+});
+
+test("a confirmed favorite dish moves focus to Leave in a bond visit", async ({ page }) => {
+    const farm = await startFarmServer();
+    try {
+        await enterFarm(page, farm.url, personalFixture({ dishBag: 1 }));
+        await reachDistrict(page, Zone.Willowbank, 20_000);
+        await holdUntil(page, "ArrowDown", { zone: Zone.Willowbank, x: 6, z: 4 });
+        await page.keyboard.press("ArrowLeft");
+        await waitForTile(page, { zone: Zone.Willowbank, x: 5, z: 4 });
+        await button(page, "Talk to Ellis").click();
+        const dialog = page.locator("#bond-visit");
+        await dialog.getByRole("button", { name: "Share a Moonberry Tart" }).focus();
+        await page.keyboard.press("Enter");
+        await expect(dialog.getByRole("status")).toHaveText("Favorite discovered · In Town & Bonds");
+        await expect(dialog.getByRole("button", { name: "Leave" })).toBeFocused();
     } finally {
         await farm.close();
     }

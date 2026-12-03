@@ -8,8 +8,8 @@ import {
 } from "../../domain/map";
 import { Result, wildNear } from "../../domain/progression";
 import { CATCH_CHARMS } from "../../domain/valley-items";
-import { dominantPathName, Market, TICKS_PER_SECOND, valleyRank } from "../../domain/valley-events";
-import { districts, nearMarket, valleyShopNear, type ValleyPosition } from "../../domain/valley-map";
+import { dominantPathName, TICKS_PER_SECOND, valleyRank } from "../../domain/valley-events";
+import { districts, valleyShopNear, type ValleyPosition } from "../../domain/valley-map";
 import type { FarmClient, FarmSnapshot } from "../../game/schema";
 import { playChime } from "../audio";
 import { badge, btn, el, setSelectOptions, setText } from "../ui/dom";
@@ -52,7 +52,6 @@ export function mountHudView(options: {
     const fieldCrowns = root.querySelector<HTMLOutputElement>("#field-crowns")!;
     const playerPath = root.querySelector<HTMLElement>("#player-path")!;
     const timeWeather = root.querySelector<HTMLElement>("#time-weather")!;
-    const donateMarket = root.querySelector<HTMLButtonElement>("#donate-market")!;
     const visitShop = root.querySelector<HTMLButtonElement>("#visit-style-shop")!;
     const placeName = root.querySelector<HTMLElement>("#place-name")!;
     const showRegion = mountRegionBanner(root.querySelector<HTMLElement>("#region-banner")!);
@@ -139,7 +138,6 @@ export function mountHudView(options: {
         },
         bindClient(activeClient: () => FarmClient | undefined) {
             getClient = activeClient;
-            donateMarket.onclick = () => getClient()?.donate();
             explore.onclick = () => { void playChime("soft"); getClient()?.explore(); };
             harvest.onclick = () => { void playChime("reward"); getClient()?.harvest(); };
             forageAction.onclick = () => { void playChime("reward"); getClient()?.forage(); };
@@ -182,8 +180,6 @@ export function mountHudView(options: {
             const boost = snapshot.dishBoost;
             dishBoostLine.hidden = !boost;
             if (boost) setText(dishBoostBadge, `${boost.dish.name}: ${dishEffect(boost.dish)} · ${Math.ceil(boost.remainingTicks / TICKS_PER_SECOND)}s`);
-            donateMarket.hidden = !own || !nearMarket(own) || Boolean(snapshot.market & Market.Produce);
-            donateMarket.disabled = snapshot.crops < 2 || snapshot.training.result === Result.Active;
 
             if (mapDialog.open) {
                 if (updateMap) updateMap(snapshot);

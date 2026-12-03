@@ -9,6 +9,8 @@ import { districtGateTiles, gateInfo } from "../../domain/valley-gates";
 import { canTravel, connectedDistricts, districts, valleyAccess, type ValleyPosition } from "../../domain/valley-map";
 import { worldMapCanvas } from "../render/world-map";
 import { btn, el, setPressed, setText } from "../ui/dom";
+import { retainFocus } from "../ui/focus";
+import { textList } from "../ui/keyed-list";
 
 type MapSnapshot = {
     zone: number;
@@ -100,6 +102,7 @@ export function mountValleyMap(
     const detailStatus = el("span");
     const gateList = el("ul", { className: "map-gate-list" });
     gateList.setAttribute("aria-label", "Ability gates");
+    const updateGates = textList(gateList);
     const go = btn("", () => {
         const { arrival: [x, z] } = districts[zone]!;
         if (canTravel(zone, snapshot.discovered)) actions.onTravel(zone);
@@ -125,7 +128,6 @@ export function mountValleyMap(
         el("div", { className: "valley-map-detail-head" }, detailName, detailStatus, gateList), detailActions);
 
     function updateDetail(access = valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.roster)) {
-        const focused = container.ownerDocument.activeElement;
         const district = districts[zone]!;
         const busy = snapshot.training.result === Result.Active;
         const visitors = snapshot.players
@@ -139,16 +141,19 @@ export function mountValleyMap(
             });
         const discovered = canTravel(zone, snapshot.discovered);
         const offshore = zone === Zone.Shellbank;
-        setText(go, discovered ? "Fast travel" : offshore ? "Sail there" : "Walk there");
-        go.disabled = zone === snapshot.zone || busy || (offshore && !access.wake);
-        const venue = districtArena(zone);
-        ring.hidden = !venue;
-        if (venue) setText(ring, `Walk to ${venue.name}`);
-        ring.disabled = busy || (venue?.rule === "legendary" && !access[venue.gate]);
-        jetty.hidden = zone !== Zone.Coast;
-        jetty.disabled = busy;
-        ping.disabled = busy;
-        ping.setAttribute("aria-label", `Ping ${district.name}`);
+        retainFocus(detailActions, () => {
+            setText(go, discovered ? "Fast travel" : offshore ? "Sail there" : "Walk there");
+            go.disabled = zone === snapshot.zone || busy || (offshore && !access.wake);
+            const venue = districtArena(zone);
+            ring.hidden = !venue;
+            if (venue) setText(ring, `Walk to ${venue.name}`);
+            ring.disabled = busy || (venue?.rule === "legendary" && !access[venue.gate]);
+            jetty.hidden = zone !== Zone.Coast;
+            jetty.disabled = busy;
+            ping.disabled = busy;
+            const label = `Ping ${district.name}`;
+            if (ping.getAttribute("aria-label") !== label) ping.setAttribute("aria-label", label);
+        }, () => nodes[zone]?.button);
         const status = [
             zone === snapshot.zone ? "Current location" : offshore ? "Offshore from Saltmarrow’s jetty" : discovered ? "Fast travel unlocked" : "Unexplored landmark",
             visitors.length ? `Here: ${visitors.join(", ")}` : "",
@@ -159,14 +164,10 @@ export function mountValleyMap(
         setText(detailStatus, status);
         const gates = new Set(districtGateTiles[zone]?.map(({ key }) => key));
         gateList.hidden = gates.size === 0;
-        gateList.replaceChildren(...Array.from(gates, (key) => {
+        updateGates(Array.from(gates, (key) => {
             const { name, ability } = gateInfo[key];
-            return el("li", { text: `${name} · ${access[key] ? "Passable" : "Locked"} · Requires ${ability}` });
+            return { key, label: `${name} · ${access[key] ? "Passable" : "Locked"} · Requires ${ability}` };
         }));
-        // A live update can disable the selected action while someone is using the map.
-        if (focused instanceof HTMLButtonElement && detailActions.contains(focused) && (focused.hidden || focused.disabled)) {
-            nodes[zone]?.button.focus();
-        }
     }
 
     const nodes = districts.map((district, index) => {
