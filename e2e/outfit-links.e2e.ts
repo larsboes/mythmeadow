@@ -5,7 +5,7 @@ import { startFarmServer } from "./farm-server";
 test("legacy and canonical look links select the same wardrobe presets", async ({ page }) => {
     const farm = await startFarmServer();
     try {
-        expect(legacyStyleCollectionIds.size).toBe(6);
+        expect(legacyStyleCollectionIds.size).toBe(8);
         for (const [legacy, canonical] of legacyStyleCollectionIds) {
             const preset = styleCollections.find(({ id }) => id === canonical)!;
             for (const id of [legacy, canonical]) {

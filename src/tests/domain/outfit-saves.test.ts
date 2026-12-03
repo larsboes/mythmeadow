@@ -11,6 +11,8 @@ const savedLooks = [
     { id: "garden-brim", slots: [1, 0, 0, 5, 1, 0, 0, 0, 11, 3, 1, 8] },
     { id: "ivory-evening", slots: [3, 0, 0, 1, 1, 0, 0, 0, 12, 3, 1, 9] },
     { id: "polka-evening", slots: [8, 0, 0, 6, 1, 0, 0, 0, 13, 2, 3, 2] },
+    { id: "ridge-tweed", slots: [5, 0, 0, 1, 4, 0, 0, 2, 8, 2, 2, 10] },
+    { id: "fair-isle-vest", slots: [5, 0, 0, 1, 4, 0, 0, 2, 9, 2, 2, 10] },
 ];
 
 // The checkpoint that accompanies a profile is independently stored and has no wardrobe fields.

@@ -128,7 +128,7 @@ export const styleCollections = [
         hair: { hairStyle: 1 } },
     { id: "ridge-tweed", name: "Ridge Tweed", clothes: { top: 8, coat: 5, trousers: 2, footwear: 2, headwear: 1, accessory: 10, marks: 2 },
         hair: { hairStyle: 4 } },
-    { id: "ridge-fairisle", name: "Fair Isle Vest", clothes: { top: 9, coat: 5, trousers: 2, footwear: 2, headwear: 1, accessory: 10, marks: 2 },
+    { id: "fair-isle-vest", name: "Fair Isle Vest", clothes: { top: 9, coat: 5, trousers: 2, footwear: 2, headwear: 1, accessory: 10, marks: 2 },
         hair: { hairStyle: 4 } },
     { id: "country-man", name: "Countryman Casual", clothes: { top: 14, coat: 8, trousers: 6, footwear: 1, headwear: 1, accessory: 1, marks: 3 },
         hair: { hairStyle: 4 } },
@@ -228,6 +228,8 @@ export const legacyStyleCollectionIds: ReadonlyMap<string, StyleCollection["id"]
     ["tailored-garden", "garden-brim"],
     ["tailored-corset", "ivory-evening"],
     ["tailored-cocktail", "polka-evening"],
+    ["ridge-tweed", "ridge-tweed"],
+    ["ridge-fairisle", "fair-isle-vest"],
 ]);
 
 /** Resolve a canonical preset ID or its legacy URL alias. */
