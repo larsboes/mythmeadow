@@ -1,0 +1,13 @@
+# Feature ideas
+
+Try the shared delivery board first if friends understand their personal Quest steps but get in each other’s way at the market. Ask them to narrate what they are trying to do during the current loop. [First friends playtest](../playtest.md)
+
+| Idea | Player problem | First playtest |
+| --- | --- | --- |
+| Shared delivery board | Friends collect the same thing twice because each sees their own inventory and the market target lives elsewhere. | At Willowbank, show the existing market checklist and let a player volunteer for the full two-crop delivery from their own view. Check whether a pair avoids repeated trips without relying on voice chat. |
+| Trailhead preparation | Friends reach a gate without the ability it needs and have to retrace the trail. | Extend one trail sign with the destination and the creature ability it requires. Give the group a chance to check who owns the needed species or take another trail. See whether a first-time group picks a route it can finish and can explain why. |
+| Arena rematch note | The first defeat shows the outcome, but a player may have missed which turn cost them the bout. | After a Moss Court loss, show one fact about the bout from the existing action state, such as the rival’s closing reply or whether the signature was spent. See whether players name and try a different tactic on the rematch. |
+| Farm showcase marker | A guest returning to the homestead can see it changed but may miss a small addition the group wanted to show them. | Let one placed furnishing carry a temporary show-and-tell marker. See whether a returning friend finds and notices the new piece without a spoken direction. |
+| Field specimen card | Discovering a species gives a name, but a player may struggle to remember where to take a returning friend to see it. | Give one discovered species a card with its observed district and landmark silhouette. See whether players find it again without using the full map or an external guide. |
+
+Use the existing crops, room roles, and companion rules in each test. [The Waking Valley](waking-valley.md)
