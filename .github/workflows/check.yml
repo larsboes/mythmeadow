@@ -31,13 +31,18 @@ jobs:
       - run: bun run check
 
   browser-functional:
-    name: Chromium functional suite
+    name: Chromium functional suite ${{ matrix.shard }}
     if: ${{ !inputs.first_play_baseline }}
     runs-on: ubuntu-24.04
-    # 28 cases took 9 min 15 s on run 47050166302.
+    # The suite runs one worker. 48 cases exceeded 15 min on one runner (run 47184649168), so two shards share it.
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/2, 2/2]
     env:
       PLAYWRIGHT_PROJECT: functional
+      PLAYWRIGHT_SHARD: ${{ matrix.shard }}
     steps: &chromium-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,7 +70,7 @@ jobs:
           exit "$result"
       - name: Run Chromium tests
         if: ${{ !inputs.first_play_baseline }}
-        run: bun run test:e2e --project "$PLAYWRIGHT_PROJECT"
+        run: bun run test:e2e --project "$PLAYWRIGHT_PROJECT" ${PLAYWRIGHT_SHARD:+--shard "$PLAYWRIGHT_SHARD"}
 
   browser-first-play:
     name: ${{ inputs.first_play_baseline && 'First-play baseline comparison' || 'Chromium first-play suite' }}
