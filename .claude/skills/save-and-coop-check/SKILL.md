@@ -17,7 +17,7 @@ Fablefurrow persists player checkpoints, discoveries, and homesteads by numeric 
 ## Verify
 
 ```sh
-bun test src/tests/domain/save-layout.test.ts src/tests/game/continue-save.test.ts src/tests/game/farm.test.ts src/tests/server/expansion.test.ts
+bun test src/tests/domain/save-layout.test.ts src/tests/game/checkpoint-resume.test.ts src/tests/game/homestead-import.test.ts src/tests/game/farm.test.ts src/tests/server/expansion.test.ts
 bun run test:e2e
 ```
 
