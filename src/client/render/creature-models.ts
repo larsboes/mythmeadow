@@ -1,4 +1,5 @@
 import { ellipsoid, faceNormal, type Mesh, type Part, type Vec3 } from "./mesh";
+import { valleyCreatureModels } from "./creature-valley-models";
 export { ellipsoid, faceNormal, type Mesh, type Vec3 };
 
 const rillkin: Part[] = [
@@ -260,21 +261,13 @@ const tidequorum: Part[] = [
     ["#392d47", [.21, .57, .74], [.078, .074, .052]],
 ];
 
+const ellipsoidCreatures = {
+    rillkin, reedwake, rainmantle, mosskip, glowmoth, cindernewt, dewfin, bramblefox, starowl,
+    siltwhorl, vesperloom, kilntruffle, kettleskate, graftcairn, rimefulcrum, tidequorum,
+};
+
 export const creatures: Readonly<Record<string, Mesh[]>> = {
-    rillkin: rillkin.map((part) => ellipsoid(part)),
-    reedwake: reedwake.map((part) => ellipsoid(part)),
-    rainmantle: rainmantle.map((part) => ellipsoid(part)),
-    mosskip: mosskip.map((part) => ellipsoid(part)),
-    glowmoth: glowmoth.map((part) => ellipsoid(part)),
-    cindernewt: cindernewt.map((part) => ellipsoid(part)),
-    dewfin: dewfin.map((part) => ellipsoid(part)),
-    bramblefox: bramblefox.map((part) => ellipsoid(part)),
-    starowl: starowl.map((part) => ellipsoid(part)),
-    siltwhorl: siltwhorl.map((part) => ellipsoid(part)),
-    vesperloom: vesperloom.map((part) => ellipsoid(part)),
-    kilntruffle: kilntruffle.map((part) => ellipsoid(part)),
-    kettleskate: kettleskate.map((part) => ellipsoid(part)),
-    graftcairn: graftcairn.map((part) => ellipsoid(part)),
-    rimefulcrum: rimefulcrum.map((part) => ellipsoid(part)),
-    tidequorum: tidequorum.map((part) => ellipsoid(part)),
+    ...Object.fromEntries(Object.entries(ellipsoidCreatures)
+        .map(([key, parts]) => [key, parts.map((part) => ellipsoid(part))])),
+    ...valleyCreatureModels,
 };

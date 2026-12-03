@@ -18,6 +18,7 @@ KillSignal=SIGTERM
 Restart=on-failure
 RestartSec=2
 StateDirectory=fablefurrow
+StateDirectoryMode=0700
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true

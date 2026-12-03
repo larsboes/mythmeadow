@@ -22,7 +22,7 @@ canvas { display: block; width: 100%; height: auto; background: #b4cbb0; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
 .intro-card { position: relative; overflow: hidden; margin: 14px 0; padding: clamp(140px, 19vw, 210px) 26px 26px; border-radius: 20px;
     background: #182c23; border: 1px solid #6a8e76;
-    box-shadow: 0 22px 65px #06130d80; animation: introFadeUp .55s ease-out both; }
+    box-shadow: 0 22px 65px #06130d80; animation: introCardFadeIn .55s ease-out both; }
 .intro-card.is-cinema { min-height: clamp(340px, 44vw, 470px); padding: 24px 26px; display: flex; flex-direction: column; justify-content: flex-end; }
 .intro-card.is-cinema::before { background: linear-gradient(to bottom, transparent 55%, #0e1e17b8 100%); }
 .intro-card.is-cinema :is(.intro-content, .intro-controls) { display: none; }
@@ -46,8 +46,9 @@ canvas { display: block; width: 100%; height: auto; background: #b4cbb0; }
     text-shadow: 0 2px 14px #0c1f16cc; }
 .intro-sub { margin: 0 0 14px; color: #eef3e1; max-width: 62ch; text-shadow: 0 1px 8px #0c1f16cc; }
 .intro-story-dots { display: flex; align-items: center; gap: 6px; }
-.intro-story-dot { width: 9px; height: 9px; padding: 0; border-radius: 999px; background: #6a8e7688; }
-.intro-story-dot[aria-pressed="true"] { background: #f6d992; transform: scale(1.22); }
+.intro-story-dot { width: 24px; height: 24px; padding: 0; display: grid; place-items: center; background: transparent; }
+.intro-story-dot::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: #9ab69e; }
+.intro-story-dot[aria-pressed="true"]::before { background: #f6d992; box-shadow: 0 0 0 2px #f6d99280; }
 .intro-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .intro-pill { padding: 14px; border-radius: 12px; background: #142820cf; backdrop-filter: blur(8px);
     border: 1px solid #6a8e7666; transition: transform .18s ease, border-color .18s ease, background .18s ease;
@@ -64,6 +65,7 @@ canvas { display: block; width: 100%; height: auto; background: #b4cbb0; }
     transition: transform .15s ease, box-shadow .15s ease; }
 #enter-valley:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 26px #ebc37d66; }
 main:has(#continue-farm:not([hidden])) #enter-valley { background: #d8dfc7; box-shadow: none; }
+@keyframes introCardFadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes introFadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .intro-card, .intro-pill { animation: none; } }
 @media (max-width: 720px) {
@@ -140,6 +142,7 @@ button:disabled { cursor: default; opacity: .55; }
 .wardrobe-actions select, .wardrobe-actions input { font: inherit; color: #fcf2d5; background: #28473a;
     border: 1px solid #6c8c73; border-radius: 6px; padding: .45rem; min-width: 0; }
 .wardrobe-actions input { width: min(12rem, 100%); }
+.wardrobe-actions input::placeholder { color: #c7d4bd; opacity: 1; }
 .style-collections { display: flex; flex-wrap: wrap; gap: .45rem; }
 .style-collections button { background: #634f3d; color: #f6e8ca; }
 .style-collections button[aria-pressed="true"] { background: #ebc37d; color: #25382c; }
@@ -155,7 +158,7 @@ button:disabled { cursor: default; opacity: .55; }
 #bond-visit footer { margin-top: .8rem; }
 .dialog-note { color: #c6d2b2; font-size: .9rem; }
 #valley-map h2 { margin: 0 0 .35rem; }
-#valley-map > p { margin: 0; font-size: .9rem; }
+.valley-map-content > p { margin: 0; font-size: .9rem; }
 #map-districts { display: grid; gap: .6rem; margin: .6rem 0 .8rem; }
 .valley-map-board { position: relative; width: 100%; aspect-ratio: 96 / 146; max-height: 54vh;
     background: radial-gradient(circle at 35% 32%, #2c4b3c, #1a3026);
@@ -166,23 +169,15 @@ button:disabled { cursor: default; opacity: .55; }
     width: calc(var(--mw) - 6px); height: calc(var(--mh) - 6px);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
     padding: 3px; border-radius: 8px; border: 1px solid #9cb49880;
-    color: #f9f0d4; font-size: 11px; line-height: 1.15; text-align: center; cursor: pointer; }
+    color: #fff8e6; font-size: 11px; line-height: 1.15; text-align: center; cursor: pointer; }
 .map-region-node[aria-pressed="true"] { outline: 2px solid #ffe494; outline-offset: 1px; z-index: 2; }
 .map-region-node[data-current="true"] { border-color: #ffe292; box-shadow: 0 0 0 1px #ffe29266; }
-.map-node-name { font-weight: 700; text-shadow: 0 1px 2px #14221b; }
-.map-node-meta { font-size: 10px; color: #ffe59e; font-weight: 700; }
-.biome-farm { background: #4a6f4d; }
-.biome-willow { background: #5a7852; }
-.biome-reach { background: #4c6c5d; }
-.biome-mist { background: #3e5b54; }
-.biome-orchard { background: #6f7045; }
-.biome-clover { background: #4d7553; }
-.biome-pine { background: #3d5d51; }
-.biome-ridge { background: #6b6e49; }
-.biome-fen { background: #3c655c; }
-.biome-briar { background: #4f6948; }
-.biome-frost { background: #4c656c; }
-.biome-coast { background: #4f6f78; }
+.map-node-name, .map-node-compact, .map-node-meta {
+    max-inline-size: 100%; overflow-wrap: anywhere; padding-inline: 2px;
+    border-radius: 2px; background: #18291e; font-weight: 700;
+}
+.map-node-meta { font-size: 10px; }
+.map-node-compact, .map-node-meta:empty { display: none; }
 .valley-map-detail { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
     padding: 10px 12px; background: #2b4539; border: 1px solid #6c8872; border-radius: 8px; }
 .valley-map-detail-head strong { display: block; font-family: Georgia, serif; color: #fff4d2; }
@@ -190,7 +185,17 @@ button:disabled { cursor: default; opacity: .55; }
 .valley-map-detail-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 @media (max-width: 520px) {
     .valley-map-board { max-height: 40dvh; }
-    .map-region-node { font-size: 10px; }
+    .map-region-node {
+        --button-width: max(32px, calc(var(--mw) - 6px));
+        --button-height: max(24px, calc(var(--mh) - 6px));
+        left: clamp(2px, calc(var(--mx) + (var(--mw) - var(--button-width)) / 2), calc(100% - var(--button-width) - 2px));
+        top: clamp(2px, calc(var(--my) + (var(--mh) - var(--button-height)) / 2), calc(100% - var(--button-height) - 2px));
+        width: var(--button-width); height: var(--button-height);
+        font-size: 10px; padding: 1px; gap: 0;
+    }
+    .map-node-name { display: none; }
+    .map-node-compact { display: block; padding-inline: 1px; }
+    .map-node-compact, .map-node-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 .region-banner { position: absolute; left: 50%; top: 14px; transform: translateX(-50%);
     display: flex; flex-direction: column; align-items: center; gap: 2px;
@@ -246,10 +251,10 @@ button:disabled { cursor: default; opacity: .55; }
 .training-vs { font-weight: 700; font-size: .85rem; padding: .2em .55em; border-radius: 999px;
     background: #264331; color: #fff5ca; }
 .affinity-badge { font-size: .72rem; font-weight: 650; padding: .1em .45em; border-radius: 999px; color: #fffdf5; }
-.affinity-meadow { background: #5a874f; }
+.affinity-meadow { background: #3e6840; }
 .affinity-water { background: #3b7c92; }
 .affinity-ember { background: #b5533c; }
-.affinity-light { background: #b89138; }
+.affinity-light { background: #8b671d; }
 .affinity-dusk { background: #554c78; }
 #invite-home { color: #f0dc9b; display: inline-block; margin-top: .6rem; }
 @media (max-width: 540px) { .looks { grid-template-columns: repeat(2,minmax(0,1fr)); } }
@@ -268,4 +273,13 @@ button:disabled { cursor: default; opacity: .55; }
 #story-actions { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .65rem; }
 #journal { margin-top: .75rem; }
 #journal summary { cursor: pointer; }
-:focus-visible { outline: 3px solid #a96f32; outline-offset: 3px; }
+:root :focus-visible, #enter-valley:focus-visible {
+    outline: 2px solid #fff3d4; outline-offset: 2px; box-shadow: 0 0 0 6px #18291e;
+}
+@media (forced-colors: active) {
+    :root :focus-visible, #enter-valley:focus-visible { outline-color: Highlight; box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .intro-pill, #enter-valley, .look { transition: none; }
+    .intro-pill:hover, #enter-valley:hover:not(:disabled), .look:hover { transform: none; }
+}

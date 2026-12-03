@@ -1,4 +1,9 @@
 import { cleanIonaLine, type IonaWriter } from "../domain/iona";
+import { readBoundedBody } from "./request-body";
+
+const storyMemoryBytes = 4_096;
+const providerResponseBytes = 65_536;
+const utf8 = new TextEncoder();
 
 export function geminiIonaWriter(
     key: string,
@@ -10,13 +15,16 @@ export function geminiIonaWriter(
 
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
     let active = 0;
-    return async (memory, signal) => {
+    return async ({ scene, facts }, signal) => {
         if (active >= 2 || signal.aborted) return undefined;
         active++;
         try {
+            const memory = JSON.stringify({ scene, facts });
+            if (utf8.encode(memory).byteLength > storyMemoryBytes) return undefined;
             const response = await request(endpoint, {
                 method: "POST",
                 signal,
+                redirect: "error",
                 headers: { "Content-Type": "application/json", "x-goog-api-key": key },
                 body: JSON.stringify({
                     systemInstruction: {
@@ -27,7 +35,7 @@ export function geminiIonaWriter(
                             "Use plain English. Do not prefix the line with a name or quotation marks.",
                         ].join(" ") }],
                     },
-                    contents: [{ role: "user", parts: [{ text: JSON.stringify(memory) }] }],
+                    contents: [{ role: "user", parts: [{ text: memory }] }],
                     generationConfig: {
                         maxOutputTokens: 256,
                         responseMimeType: "application/json",
@@ -39,8 +47,14 @@ export function geminiIonaWriter(
                     },
                 }),
             });
-            if (!response.ok) return undefined;
-            const payload = await response.json() as {
+            if (!response.ok || signal.aborted) {
+                void response.body?.cancel().catch(() => {});
+                return undefined;
+            }
+            if (!response.body) return undefined;
+            const text = await readBoundedBody(response.body, providerResponseBytes);
+            if (text === undefined || signal.aborted) return undefined;
+            const payload = JSON.parse(text) as {
                 candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[];
             };
             const candidate = payload.candidates?.[0];

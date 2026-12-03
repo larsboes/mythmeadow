@@ -107,10 +107,12 @@ test.describe("opening film", () => {
             const skip = page.getByRole("button", { name: "Skip intro" });
             const replay = page.getByRole("button", { name: "Replay story" });
             const dawn = page.getByRole("button", { name: "Scene 1: Dawn" });
+            const intro = page.locator("#intro-guide");
             await expect(dawn).toHaveAttribute("aria-pressed", "true");
             await expect(enter).toBeInViewport({ ratio: 1 });
             await expect(skip).toBeInViewport({ ratio: 1 });
-            await expect(page.locator("#intro-guide")).toHaveCSS("opacity", "1");
+            await expect(intro).toHaveCSS("transform", "none");
+            await expect(intro).toHaveCSS("opacity", "1");
             await page.screenshot({ path: info.outputPath("fresh-intro.png") });
             await expect(skip).toBeVisible();
             await skip.click();

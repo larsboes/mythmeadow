@@ -113,7 +113,7 @@
                 </div>
                 <div class="hud-top">
                     <div class="controls" id="field" hidden>
-                        <strong id="place-name">Home Farm</strong>
+                        <strong id="place-name" tabindex="-1">Home Farm</strong>
                         <p class="inventory">Crops <output id="inventory">0</output> · Crowns <output id="field-crowns">600</output></p>
                         <div class="actions">
                             <button id="harvest" type="button" hidden disabled>Harvest</button>
@@ -237,10 +237,12 @@
             <p id="cloud-status" role="status"></p>
         </dialog>
         <dialog id="valley-map" aria-labelledby="valley-map-title">
-            <h2 id="valley-map-title">Valley map</h2>
-            <p>Inspect a landmark in a district to unlock fast travel there.</p>
-            <div id="map-districts"></div>
-            <button id="close-map" type="button">Close map</button>
+            <div class="valley-map-content">
+                <h2 id="valley-map-title">Valley map</h2>
+                <p>Inspect a landmark in a district to unlock fast travel there.</p>
+                <div id="map-districts"></div>
+            </div>
+            <footer><button id="close-map" type="button">Close map</button></footer>
         </dialog>
         <dialog id="valley-hub" aria-labelledby="valley-hub-title">
             <h2 id="valley-hub-title">Valley Charter, Workshop &amp; Field Journal</h2>

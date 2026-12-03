@@ -43,6 +43,8 @@ async function withRoom(run: (room: Room) => void) {
         };
         step();
         const client = apps[0]!.world.resource(FarmSession).client!;
+        client.chooseAppearance(0);
+        step();
         const seat = [...server.query([Avatar])].find((eid) => server.get(eid, Avatar)!.slot === 0)!;
         run({ world: server, seat, client, peerWorld: apps[1]!.world, step });
     } finally {

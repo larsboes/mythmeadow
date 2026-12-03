@@ -20,6 +20,7 @@ function isInteractiveFocused(target: EventTarget | null) {
 function toggleDisclosure(panel: HTMLDetailsElement | null) {
     if (!panel || panel.hidden) return false;
     panel.open = !panel.open;
+    panel.querySelector("summary")?.focus();
     void playChime("soft");
     return true;
 }

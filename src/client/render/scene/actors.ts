@@ -199,12 +199,12 @@ export function paintDistrictActors(state: SceneState, now: number, drawables: D
                     context.fillStyle = color;
                     context.fill();
                 }
-                drawCreature(context, state.sprites, form, cx, cy, bob);
+                drawCreature(context, form, cx, cy, bob);
             },
             atlasPaint: (atlas) => {
                 const shadow = wildShadowSprite();
                 atlas.add(shadow, [cx - 19, cy - 6, shadow.width, 0, 0, shadow.height]);
-                drawCreature(state.context, state.sprites, form, cx, cy, bob,
+                drawCreature(state.context, form, cx, cy, bob,
                     (sprite, left, top, size) => atlas.add(sprite, [left, top, size, 0, 0, size]));
             },
         });
@@ -254,7 +254,7 @@ export function paintDistrictActors(state: SceneState, now: number, drawables: D
                     const { context } = state;
                     if (bank) ellipse(context, cx - 9, cy + 3, 5 + sniff * 4, 1.2, "#cce9d2a6", -.2);
                     ellipse(context, cx + offset, cy + 2, 16, 5, "#35524f65");
-                    drawCreature(context, state.sprites, form, cx + offset, cy, bob);
+                    drawCreature(context, form, cx + offset, cy, bob);
                     if (form === Form.Rillkin && influence) {
                         if (influence & 1) ellipse(context, cx + offset - 6, cy - 45 - bob, 3, 8, "#a4b96a", -.35);
                         if (influence & 2) ellipse(context, cx + offset + 5, cy - 44 - bob, 4, 7, "#b3dfdf", .35);

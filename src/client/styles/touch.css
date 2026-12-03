@@ -3,6 +3,7 @@
 @media (pointer: coarse) {
     .intro-keyboard-help { display: none; }
     .intro-touch-help { display: inline; }
+    .intro-story-dot, .intro-cinema-skip, .intro-cinema-replay { min-inline-size: 44px; min-block-size: 44px; }
     .playing { width: min(calc(100% - 12px), 60rem); }
     .playing .farm {
         display: grid;
@@ -59,7 +60,14 @@
     .touch-pad button[data-held], .touch-actions button[aria-pressed="true"] {
         background: #264331; color: #fff5ca;
     }
-    #valley-map { max-height: calc(100dvh - 16px); }
+    #valley-map[open] {
+        display: flex; flex-direction: column; max-height: calc(100dvh - 16px);
+        overflow: hidden;
+    }
+    .valley-map-content { min-height: 0; overflow-y: auto; }
+    #valley-map > footer {
+        flex: none; display: flex; justify-content: flex-end; padding-block-start: .35rem;
+    }
 }
 
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 550px) {

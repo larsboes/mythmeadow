@@ -14,7 +14,7 @@ export function accountKey(create = false) {
 
 export function mountCloudSave(options: {
     read: () => CloudSave;
-    restore: (profile: CloudSave | undefined, hasHomestead: boolean, preserveLocalWorld: boolean) => void;
+    restore: (profile: CloudSave | undefined, hasHomestead: boolean, preserveLocalWorld: boolean, homesteadError?: string) => void;
     canRestore: () => boolean;
     canSync: () => boolean;
 }) {
@@ -48,7 +48,9 @@ export function mountCloudSave(options: {
             headers,
             body: upload ? JSON.stringify(upload) : undefined,
         });
-        const data = await result.json() as { save?: unknown; revision?: number; homestead?: boolean; message?: string };
+        const data = await result.json() as {
+            save?: unknown; revision?: number; homestead?: boolean; homesteadError?: string; message?: string;
+        };
         if (!result.ok || !Number.isSafeInteger(data.revision)) throw new Error(data.message ?? "Save service unavailable.");
         return { ...data, revision: data.revision! };
     }
@@ -116,9 +118,15 @@ export function mountCloudSave(options: {
             const current = accountKey();
             if (!writeStorage(accountKeyStorage, key)) throw new Error("This browser could not remember the save key.");
             setRevision(remote.revision);
-            options.restore(profile ?? (current === key ? options.read() : undefined), Boolean(remote.homestead), current === key && !remote.homestead);
+            const preserveLocalWorld = current === key && (!remote.homestead || Boolean(remote.homesteadError));
+            options.restore(profile ?? (current === key ? options.read() : undefined), Boolean(remote.homestead), preserveLocalWorld,
+                remote.homesteadError);
             keyField.value = "";
             button.textContent = "Cloud save";
+            if (remote.homesteadError) {
+                show(profile ? `Profile restored. ${remote.homesteadError}` : remote.homesteadError);
+                return;
+            }
             show(remote.homestead ? "Save restored. Choose Continue to reopen the homestead." : "Profile restored.");
         } catch (error) {
             show(error instanceof Error ? error.message : "Could not restore the save.");

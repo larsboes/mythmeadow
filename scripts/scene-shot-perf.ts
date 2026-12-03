@@ -67,12 +67,12 @@ export async function printShotPerf(page: Page) {
             `consecutive-frame downgrades: ${peak((s) => s.visibleDowngrades ?? 0)} · ` +
             `active district missing: ${peak((s) => s.missingActiveFrames ?? 0)} frames`);
     }
-    const groups = new Map<string, number[]>([["terrain-demand", []], ["terrain-slice", []], ["scene-frame", []],
+    const groups = new Map<string, number[]>([["terrain-slice", []], ["scene-frame", []],
         ["scene-frame with reduced", []], ["scene-frame without reduced", []]]);
     for (const { name, ms, detail } of samples) {
         if (name === "terrain-residency") continue;
         const keys = [name];
-        if ((name === "terrain-demand" || name === "scene-frame") && detail?.district !== undefined) {
+        if (name === "scene-frame" && detail?.district !== undefined) {
             keys.push(`${name} district=${detail.district}`);
         }
         if (name === "scene-frame" && !detail?.retro && detail?.reduced !== undefined) {

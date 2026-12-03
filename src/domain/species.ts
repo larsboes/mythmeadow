@@ -69,6 +69,10 @@ export const species: readonly [Species, ...Species[]] = [
         technique: "Strike for 3 extra damage.", tacticNote: "Inflict Burn (3 dmg/turn)." },
     { name: "Tidequorum", key: "tidequorum", signature: "guard", move: "Sounding Accord", tactic: "Siphon Quorum", rank: 5, affinity: "Water",
         technique: "Strike and blunt the rival’s reply.", tacticNote: "Inflict Soak (-2 attack)." },
+    { name: "Cobblecoil", key: "cobblecoil", signature: "guard", move: "Stacked Guard", tactic: "Grit Screen", rank: 2, affinity: "Meadow",
+        technique: "Strike and blunt the rival’s reply.", tacticNote: "Soak/daze rival (-2 attack).", zone: Zone.CloverHollow, tile: [20, 11] },
+    { name: "Bellstilt", key: "bellstilt", signature: "restore", move: "Clear Chime", tactic: "Reed Spray", rank: 2, affinity: "Water",
+        technique: "Strike and restore 3 stamina.", tacticNote: "Inflict Soak (-2 attack).", zone: Zone.LanternReach, tile: [10, 12] },
 ];
 
 /** Only species with a valley spawn can join through a wild encounter. */

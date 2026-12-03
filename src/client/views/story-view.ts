@@ -5,7 +5,7 @@ import { Result } from "../../domain/progression";
 import { journalEntries, Stage, storyBeat, storyChoices, type StoryChoice } from "../../domain/story";
 import { Market } from "../../domain/valley-events";
 import type { ValleyPosition } from "../../domain/valley-map";
-import { willowbankGuidance } from "../../domain/willowbank-guidance";
+import { hasFerryLead, valleyGuidance } from "../../domain/valley-guidance";
 import type { FarmClient, FarmSnapshot, PlayerPosition } from "../../game/schema";
 import { btn, el, setText } from "../ui/dom";
 
@@ -27,7 +27,7 @@ function renderStoryChoices(
 
 /** Own the quest disclosure and only regenerate journal entries when story facts change. */
 export function mountStoryView(root: HTMLDetailsElement, navigation: {
-    openMap: () => void; openCompanions: () => void; walkTo: (target: ValleyPosition) => void;
+    openMap: () => void; openCompanions: () => void; openTown: () => void; openTools: () => void; walkTo: (target: ValleyPosition) => void;
 }) {
     const speaker = root.querySelector<HTMLElement>("#speaker")!;
     const dialogue = root.querySelector<HTMLElement>("#dialogue")!;
@@ -45,6 +45,12 @@ export function mountStoryView(root: HTMLDetailsElement, navigation: {
     marketStatus.after(nextStep);
     const journal = root.querySelector<HTMLElement>("#journal")!;
     const entries = root.querySelector<HTMLUListElement>("#journal-entries")!;
+    const handoffs = {
+        map: ["Open Valley map", navigation.openMap],
+        companions: ["Open Companions", navigation.openCompanions],
+        town: ["Open Town & Bonds", navigation.openTown],
+        tools: ["Open Tools", navigation.openTools],
+    } as const;
     let lastJournal = "";
 
     function enterRoom() {
@@ -65,7 +71,8 @@ export function mountStoryView(root: HTMLDetailsElement, navigation: {
             landmark.zone === snapshot.zone && !(snapshot.discovered & (1 << index)));
         const ferryTarget = ferryObjective(snapshot.ferry);
         const inQuestDistrict = snapshot.zone === ferryTarget.zone || snapshot.zone === Zone.LanternReach || snapshot.zone === Zone.Mistwood;
-        const questInView = inQuestDistrict && (snapshot.ferry > Ferry.Waiting || snapshot.zone === Zone.LanternReach);
+        const questInView = hasFerryLead(snapshot) && (onTrail || snapshot.story.stage === Stage.Complete) ||
+            inQuestDistrict && (snapshot.ferry > Ferry.Waiting || inReach);
         const quest = questInView ? ferryDialogue(snapshot.ferry) : undefined;
         const beat = quest ? {
             ...quest,
@@ -98,19 +105,23 @@ export function mountStoryView(root: HTMLDetailsElement, navigation: {
         ionaAside.hidden = !greeting;
         setText(ionaLine, greeting ?? "");
         setText(objective, quest && snapshot.story.stage === Stage.Complete ? `The Ferry Light — ${beat.objective}` : beat.objective);
-        const guide = willowbankGuidance(snapshot, wild);
+        const guide = valleyGuidance(snapshot, wild, own);
         marketStatus.hidden = !guide;
         setText(marketStatus, guide?.text ?? "");
         const action = guide?.action;
         nextStep.hidden = !action || !own;
-        if (action) {
-            setText(nextStep, action.kind === "walk" ? action.label : action.kind === "map" ? "Open Valley map" : "Open Companions");
-            nextStep.onclick = action.kind === "walk" ? () => navigation.walkTo(action.target)
-                : action.kind === "map" ? navigation.openMap : (event) => {
-                    // The shell closes disclosures on outside clicks; this is an intentional handoff.
-                    event.stopPropagation();
-                    navigation.openCompanions();
-                };
+        if (!action) nextStep.onclick = null;
+        else if (action.kind === "walk") {
+            setText(nextStep, action.label);
+            nextStep.onclick = () => navigation.walkTo(action.target);
+        } else {
+            const [label, open] = handoffs[action.kind];
+            setText(nextStep, label);
+            nextStep.onclick = (event) => {
+                // Keep the outside-click handler from closing the newly opened disclosure.
+                event.stopPropagation();
+                open();
+            };
         }
         renderStoryChoices(storyActions, !onTrail && own ? storyChoices(snapshot.story, own.x, own.z, snapshot.crops) : [],
             (id) => client.storyAction(id));

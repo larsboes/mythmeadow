@@ -1,34 +1,36 @@
-import { downsampleBox, paintSilhouetteOutline } from "./sprite-pixels";
-import { creatures, faceNormal, type Mesh, type Vec3 } from "./creature-models";
+import { downsampleBox, outlinePixels } from "./sprite-pixels";
+import { creatures, faceNormal, type Vec3 } from "./creature-models";
 import { species } from "../../domain/species";
 import { Form } from "../../domain/story";
 import { drawingCanvas } from "./canvas";
+import { sceneMeasure, traceScene } from "../scene-performance";
 
 const formKeys = ["rillkin", "reedwake", "rainmantle"] as const;
-let sprites: HTMLCanvasElement[] | undefined;
+const spriteKeys = [...formKeys, ...species.map(({ key }) => key)];
+const sprites: Partial<Record<string, HTMLCanvasElement>> = Object.create(null);
 const shinySprites = new Map<number, HTMLCanvasElement>();
 
-// World sprites occupy at most 94 pixels at 1× zoom. Bake 2× supersampled into 176×192 for crisp edges and atlas fit.
-export function creatureAtlasSprite(source: HTMLCanvasElement) {
-    return source;
-}
-
-export function creatureSprites() {
-    return sprites ??= [...formKeys, ...species.map(({ key }) => key)].map((key) => bakeCreature(creatures[key]!));
+/** Share each baked species or story form across the film, scene, and companion panels. */
+export function creatureSprite(form: number) {
+    const key = spriteKeys[form] ?? formKeys[Form.Rillkin];
+    return sprites[key] ??= bakeCreature(key);
 }
 
 /** Use the usual silhouette with a cached shiny palette for a roster individual. */
 export function companionSprite(index: number, shiny = false): HTMLCanvasElement {
-    if (!shiny) return creatureSprites()[wildSprite(index)]!;
+    if (!shiny) return creatureSprite(wildSprite(index));
     let sprite = shinySprites.get(index);
     if (!sprite) {
-        sprite = bakeCreature(creatures[species[index]!.key]!, true);
+        sprite = bakeCreature(species[index]!.key, true);
         shinySprites.set(index, sprite);
     }
     return sprite;
 }
 
-function bakeCreature(meshes: readonly Mesh[], shiny = false) {
+function bakeCreature(key: string, shiny = false) {
+    const started = traceScene ? performance.now() : 0;
+    const meshes = creatures[key]!;
+    // Supersample the sprite for crisp edges at scene scale and keep it small enough for the atlas.
     const width = 176, height = 192, ss = 2;
     const { canvas: ssCanvas, context: ssCtx } = drawingCanvas(width * ss, height * ss);
     const faces = meshes.flatMap(({ vertices, faces, color }) => {
@@ -63,25 +65,26 @@ function bakeCreature(meshes: readonly Mesh[], shiny = false) {
         ssCtx.fill();
         ssCtx.stroke();
     }
-    paintSilhouetteOutline(ssCtx, [38, 29, 25], 225);
-    const ssData = ssCtx.getImageData(0, 0, ssCanvas.width, ssCanvas.height).data;
+    const supersampled = ssCtx.getImageData(0, 0, ssCanvas.width, ssCanvas.height);
+    outlinePixels(supersampled.data, supersampled.width, supersampled.height, [38, 29, 25], 225);
     const { canvas: sprite, context: outCtx } = drawingCanvas(width, height);
     const outImage = outCtx.createImageData(width, height);
-    downsampleBox(ssData, width, height, ss, outImage.data);
+    downsampleBox(supersampled.data, width, height, ss, outImage.data);
     outCtx.putImageData(outImage, 0, 0);
+    if (traceScene) sceneMeasure("creature-bake", started, { key, shiny });
     return sprite;
 }
 
 export function drawCreature(
-    ctx: CanvasRenderingContext2D, sprites: HTMLCanvasElement[], form: number,
+    ctx: CanvasRenderingContext2D, form: number,
     x: number, y: number, lift: number,
     emit?: (source: HTMLCanvasElement, x: number, y: number, size: number) => void,
 ) {
     const size = form === Form.Rillkin ? 50 : 62;
-    const source = sprites[form] ?? sprites[0]!;
+    const source = creatureSprite(form);
     const left = x - size / 2;
     const top = y - size * .91 - lift;
-    if (emit) emit(creatureAtlasSprite(source), left, top, size);
+    if (emit) emit(source, left, top, size);
     else ctx.drawImage(source, left, top, size, size);
 }
 

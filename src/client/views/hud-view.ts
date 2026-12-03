@@ -18,7 +18,7 @@ import { mountBondVisit } from "./bond-visit-view";
 import { mountValleyHub } from "./hub-view";
 import { mountFieldActions } from "./hud-field-actions";
 import { createRewardFeed, type LootTone } from "./hud-rewards";
-import { renderValleyMap } from "./map-view";
+import { mountValleyMap } from "./map-view";
 import { mountRegionBanner } from "./region-banner";
 import { mountShinyOdds } from "./shiny-odds-view";
 import { mountStoryView } from "./story-view";
@@ -87,15 +87,19 @@ export function mountHudView(options: {
     const companions = root.querySelector<HTMLElement>("#companions")!;
     const companionPanel = root.querySelector<HTMLDetailsElement>("#companion-panel")!;
     const companionTitle = companionPanel.querySelector("summary")!;
+    const toolsPanel = root.querySelector<HTMLDetailsElement>("#tools-panel")!;
+    const openDisclosure = (panel: HTMLDetailsElement) => {
+        panel.open = true;
+        panel.querySelector("summary")?.focus();
+    };
     const quest = mountStoryView(root.querySelector<HTMLDetailsElement>("#chapter")!, {
         openMap: map.open,
-        openCompanions: () => {
-            companionPanel.open = true;
-            companionTitle.focus();
-        },
+        openCompanions: () => openDisclosure(companionPanel),
+        openTools: () => openDisclosure(toolsPanel),
+        openTown: valleyHub.open,
         walkTo: options.onWalkTo,
     });
-    const renderTraining = mountTraining(companions.querySelector<HTMLElement>("#companion-training")!);
+    const renderTraining = mountTraining(companions.querySelector<HTMLElement>("#companion-training")!, companionTitle);
     const updateShinyOdds = mountShinyOdds(companions);
     const updateFieldActions = mountFieldActions({ seedSelect, gardenAction, forageAction, craftCharm });
     const newRewardFeed = () => createRewardFeed({
@@ -108,27 +112,33 @@ export function mountHudView(options: {
     let lastTrainingResult: number | undefined;
     let soldCrops = 0;
     let fedCrops = 0;
-    let mapKey = "";
+    let updateMap: ReturnType<typeof mountValleyMap> | undefined;
+    let getClient: () => FarmClient | undefined = () => undefined;
 
     return {
         fieldCrownsEl: fieldCrowns,
         harvestEl: harvest,
         isModalOpen: () => mapDialog.open || valleyHub.dialog.open || bondVisit.isOpen(),
         context: () => Number(mapDialog.open) + 2 * Number(valleyHub.dialog.open) + 4 * Number(bondVisit.isOpen()),
-        enterRoom() {
+        enterRoom(newChapter: boolean) {
             rewardFeed = newRewardFeed();
-            mapKey = "";
             valleyHub.enterRoom();
             renderTraining();
             dishBoostLine.hidden = true;
             field.hidden = false;
             quest.enterRoom();
             setText(fieldCrowns, String(options.wardrobeView.getCrowns()));
-            options.statusEl.textContent = matchMedia("(pointer: coarse)").matches
+            const touch = matchMedia("(pointer: coarse)").matches;
+            const controls = touch
                 ? "Tap a tile or use the arrows · Run · Interact"
                 : "WASD/arrows walk · Shift run · Enter dialog · E interact · ? shortcuts";
+            setText(options.statusEl, newChapter
+                ? (touch ? "Tap Quest to find Iona. Tap a tile or an arrow to walk." : "Open Quest (Q) to find Iona. Walk with WASD or the arrow keys.")
+                : controls);
+            if (newChapter) placeName.focus({ preventScroll: true });
         },
-        bindClient(getClient: () => FarmClient | undefined) {
+        bindClient(activeClient: () => FarmClient | undefined) {
+            getClient = activeClient;
             donateMarket.onclick = () => getClient()?.donate();
             explore.onclick = () => { void playChime("soft"); getClient()?.explore(); };
             harvest.onclick = () => { void playChime("reward"); getClient()?.harvest(); };
@@ -176,19 +186,13 @@ export function mountHudView(options: {
             donateMarket.disabled = snapshot.crops < 2 || snapshot.training.result === Result.Active;
 
             if (mapDialog.open) {
-                const key = JSON.stringify([snapshot.zone, snapshot.discovered, snapshot.market,
-                    snapshot.players.map(({ slot, zone, appearance }) => [slot, zone, appearance]),
-                    snapshot.waypoints, snapshot.training.result, snapshot.training.roster.entries.map(({ species }) => species), snapshot.story.stage,
-                    snapshot.story.form, snapshot.ferry]);
-                if (key !== mapKey) {
-                    mapKey = key;
-                    renderValleyMap(mapDistricts, snapshot, {
-                        onTravel: (zone) => { options.onWalkTo(); client.travel(zone); },
-                        onWalkTo: (pos) => options.onWalkTo(pos),
-                        onPing: (zone) => client.ping(zone),
-                        onClose: () => mapDialog.close(),
-                    });
-                }
+                if (updateMap) updateMap(snapshot);
+                else updateMap = mountValleyMap(mapDistricts, snapshot, {
+                    onTravel: (zone) => { options.onWalkTo(); getClient()?.travel(zone); },
+                    onWalkTo: (pos) => options.onWalkTo(pos),
+                    onPing: (zone) => getClient()?.ping(zone),
+                    onClose: () => mapDialog.close(),
+                });
             }
 
             const nearbyShop = own && snapshot.training.result !== Result.Active

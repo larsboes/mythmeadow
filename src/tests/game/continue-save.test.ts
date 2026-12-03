@@ -3,30 +3,42 @@ import { createApp } from "@dylanebert/shallot/app";
 import { Time } from "@dylanebert/shallot/ecs";
 import { local, type Game } from "@dylanebert/shallot/multiplayer";
 import { knowsHomestead } from "../../client/storage/profile";
-import { saveHomestead } from "../../domain/homestead-save";
-import { SPAWN_TILES, TRAIL_GATE, Zone } from "../../domain/map";
+import { homesteadIntent, isHomesteadProgress, saveHomestead } from "../../domain/homestead-save";
+import { FORAGE_SPOTS, regionLandmarks, SPAWN_TILES, TRAIL_GATE, Zone } from "../../domain/map";
 import { CROSSING, Stage } from "../../domain/story";
 import { Market } from "../../domain/valley-events";
 import { checkpointPayload, readCheckpoint } from "../../game/checkpoint";
 import { farm, FarmSession } from "../../game/farm";
 import { withHomesteadPersistence } from "../../game/persistence";
+import { legacyPersonal, personalFixture } from "../fixtures/personal";
 
 const worldSave = saveHomestead({ garden: [0, 0, 0, 0, 0], decor: [0, 0, 0, 0],
     town: { bistro: 0, atelier: 0, greenhouse: 0, pavilion: 0 }, discovered: 1, collectedForage: 0,
     market: 0, ferry: 0, story: { stage: Stage.Waiting, channel: 0, form: 0, experience: 0, proposal: 0 }, harvested: true });
 const home = { zone: Zone.Farm, x: SPAWN_TILES[0][0], z: SPAWN_TILES[0][1] };
 const willow = { zone: Zone.Willowbank, x: TRAIL_GATE[0], z: TRAIL_GATE[1] };
+const graftCircle = { zone: 9, x: 21, z: 4 } as const; // Persisted Briarwood Vale zone ID.
+const legacyGarden = [13, 0, 0, 0, 0];
+const legacySave = [...legacyGarden, ...Array<number>(10).fill(0)];
 
-async function openRoom(saved: unknown, owner: boolean) {
+const openRoom = (saved: unknown, owner: boolean) =>
+    openStoredRoom({ saved: JSON.stringify(saved) ?? null }, owner);
+
+async function openStoredRoom(record: { saved: string | null }, owner: boolean) {
     const writes: string[] = [];
     let claims = 0;
     const wrapper = withHomesteadPersistence(farm, () => {
         claims++;
-        return { saved, write: (data) => writes.push(data) };
+        return { saved: record.saved, write: (data) => { record.saved = data; writes.push(data); } };
     }, () => 12345);
+    let firstSeat = true;
     const game: Game = { ...wrapper, onAuth: undefined,
         // Exercise real room replication and persistence with a disposable identity, not credentials.
-        onJoin: (world, seat, connection, clientId) => wrapper.onJoin?.(world, seat, connection, clientId, owner ? "owner:fixture" : undefined) };
+        onJoin(world, seat, connection, clientId) {
+            wrapper.onJoin?.(world, seat, connection, clientId, owner && firstSeat ? "owner:fixture" : undefined);
+            firstSeat = false;
+        },
+    };
     const host = await local(game, { rooms: true, seed: 31, faults: { minDelay: 0, maxDelay: 0, loss: 0, duplication: 0 } });
     const room = host.create()!;
     const apps: Awaited<ReturnType<typeof createApp>>[] = [];
@@ -34,9 +46,12 @@ async function openRoom(saved: unknown, owner: boolean) {
         const seat = await host.join(room.code, creator);
         const app = await createApp({ defaults: false, plugins: [seat.plugin] });
         apps.push(app);
-        return () => app.world.resource(FarmSession).client!;
+        return Object.assign(() => app.world.resource(FarmSession).client!, { leave: () => seat.leave() });
     }
-    const player = await join(room.creator);
+    const player = await join(room.creator).catch((error) => {
+        host.dispose();
+        throw error;
+    });
     function tick() {
         for (let i = 0; i < 20; i++) {
             host.pump(Time.FIXED_DT);
@@ -59,6 +74,82 @@ test("Continue recognizes imported and legacy homesteads, not personal-only prog
     expect(knowsHomestead({ homestead: worldSave })).toBe(true);
     expect(knowsHomestead({ homestead: Array(15).fill(0) })).toBe(true);
     expect(knowsHomestead({ personal: Array(21).fill(0), homestead: { version: 2 } })).toBe(false);
+});
+
+test("stored checkpoints and room intents enforce the same homestead field ranges", () => {
+    const malformed = { ...worldSave, story: { ...worldSave.story, stage: Stage.Complete + 1 } };
+    expect(isHomesteadProgress(homesteadIntent(malformed)!)).toBe(false);
+    expect(readCheckpoint(malformed)).toBeUndefined();
+    expect(isHomesteadProgress([0x1_0000_0000, ...legacySave.slice(1)])).toBe(false);
+    expect(readCheckpoint({ ...worldSave, pickups: false })).toBeUndefined();
+    expect(readCheckpoint({ ...worldSave, town: { ...worldSave.town, cottage: null } })).toBeUndefined();
+    expect(readCheckpoint({ ...worldSave, ferry: null, pickups: 1 })).toBeUndefined();
+});
+
+test.each([
+    { type: "truncated JSON", raw: '{"version":2, "garden":[' },
+    { type: "JSON null", raw: "null" },
+    { type: "out-of-range world progress", raw: JSON.stringify({ ...worldSave, market: Market.Open + 1 }) },
+])("an owner cannot replace a stored record with $type by opening an empty farm", async ({ raw }) => {
+    const record = { saved: raw };
+    await expect(openStoredRoom(record, true)).rejects.toThrow("Local client refused");
+    expect(record.saved).toBe(raw);
+    const temporary = await openStoredRoom(record, false);
+    try {
+        temporary.tick();
+        temporary.player().chooseAppearance(0);
+        temporary.tick();
+        expect(temporary.player().snapshot()?.selected).toBe(true);
+        expect(temporary.claims()).toBe(0);
+        expect(record.saved).toBe(raw);
+    } finally { temporary.close(); }
+});
+
+test.each([{ type: "owned", owner: true }, { type: "temporary", owner: false }])(
+    "$type rooms accept a legacy import during the original seat's hydration", async ({ owner }) => {
+        const room = await openRoom(undefined, owner);
+        try {
+            room.tick();
+            room.player().loadHomestead(legacySave);
+            room.player().chooseAppearance(0);
+            room.tick();
+            expect(room.player().snapshot()?.garden).toEqual(legacyGarden);
+            expect(room.claims()).toBe(Number(owner));
+        } finally { room.close(); }
+    },
+);
+
+test("appearance selection closes the legacy import window", async () => {
+    const room = await openRoom(undefined, true);
+    try {
+        room.tick();
+        room.player().chooseAppearance(0);
+        room.player().loadHomestead(legacySave);
+        room.tick();
+        expect(room.player().snapshot()?.garden).toEqual(worldSave.garden);
+    } finally { room.close(); }
+});
+
+test("the legacy import window stays closed when slot zero is reused", async () => {
+    const room = await openRoom(undefined, true);
+    try {
+        const guest = await room.join();
+        room.tick();
+        room.player().chooseAppearance(0);
+        guest().chooseAppearance(1);
+        room.tick();
+        room.player.leave();
+        const replacement = await room.join();
+        room.tick();
+        expect(replacement().snapshot()?.ownSlot).toBe(0);
+        const writes = room.writes.length;
+        expect(writes).toBeGreaterThan(0);
+        replacement().loadHomestead(legacySave);
+        replacement().chooseAppearance(2);
+        room.tick();
+        expect(guest().snapshot()?.garden).toEqual(worldSave.garden);
+        expect(room.writes).toHaveLength(writes);
+    } finally { room.close(); }
 });
 
 test("an owned room restores the exact safe tile and saves the owner's confirmed next step", async () => {
@@ -84,6 +175,83 @@ test("an owned room restores the exact safe tile and saves the owner's confirmed
     } finally { room.close(); }
 });
 
+test("Continue checks the saved tile against the owner's restored creature roster", async () => {
+    expect(Zone.BriarwoodVale).toBe(graftCircle.zone);
+    const room = await openRoom({ ...worldSave, resume: graftCircle, writtenAt: 1 }, true);
+    try {
+        const guest = await room.join();
+        room.tick();
+        expect(room.position()).toMatchObject(home);
+        guest().loadProfile([...legacyPersonal]);
+        guest().chooseAppearance(1);
+        room.tick();
+        expect(room.position()).toMatchObject(home);
+
+        room.player().loadProfile([...legacyPersonal]); // The older profile owns a Bramblefox.
+        room.player().chooseAppearance(0);
+        room.tick();
+        expect(room.position()).toMatchObject(graftCircle);
+        expect(room.writes).toEqual([]);
+    } finally { room.close(); }
+});
+
+test.each([
+    { timing: "without the gate ability", late: false }, { timing: "loaded after selection", late: true },
+])("a profile $timing cannot restore a locked tile", async ({ late }) => {
+    const room = await openRoom({ ...worldSave, resume: graftCircle }, true);
+    try {
+        room.tick();
+        if (!late) room.player().loadProfile(personalFixture());
+        room.player().chooseAppearance(0);
+        room.tick();
+        if (late) room.player().loadProfile([...legacyPersonal]);
+        room.tick();
+        expect(room.position()).toMatchObject(home);
+    } finally { room.close(); }
+});
+
+test("a legacy homestead resaves and reloads with the same indexed garden, town, and trail progress", async () => {
+    // Bits 0, 3 and 6 are discoveries; bits 0, 4 and 8 are collected forage.
+    const legacy = [13, 21, 0, 33, 11, 134, 244, 356, 0, 1, 0, 1, 0, 0x49, 0x111];
+    expect([0, 3, 6].map((index) => regionLandmarks[index]?.name)).toEqual([
+        "The flood marker", "The lantern cairn", "Mistwood market well",
+    ]);
+    expect([0, 4, 8].map((index) => FORAGE_SPOTS[index]?.name)).toEqual([
+        "Wild Chanterelle", "River Mint", "Starlight Truffle",
+    ]);
+    const progress = {
+        garden: [13, 21, 0, 33, 11], decor: [134, 244, 356, 0],
+        town: { bistro: 1, atelier: 0, greenhouse: 1, pavilion: 0, cottage: 0 },
+        discovered: 0x49, collectedForage: 0x111,
+    };
+    const next = { ...home, x: home.x - 1 };
+    const room = await openRoom(legacy, true);
+    let written: string;
+    try {
+        room.tick();
+        expect(room.player().snapshot()).toMatchObject(progress);
+        expect(room.writes).toEqual([]);
+        room.player().chooseAppearance(0);
+        room.player().move(-1, 0);
+        room.tick();
+        expect(room.position()).toMatchObject(next);
+        written = room.writes.at(-1)!;
+        const checkpoint: unknown = JSON.parse(written);
+        expect(checkpoint).toMatchObject({ ...progress, version: 2, resume: next, writtenAt: 12345 });
+        expect(homesteadIntent(checkpoint)?.slice(0, legacy.length)).toEqual(legacy);
+    } finally { room.close(); }
+
+    const reloaded = await openStoredRoom({ saved: written }, true);
+    try {
+        reloaded.tick();
+        expect(reloaded.player().snapshot()).toMatchObject(progress);
+        expect(reloaded.position()).toMatchObject(next);
+        reloaded.player().chooseAppearance(0);
+        reloaded.tick();
+        expect(reloaded.writes).toEqual([]);
+    } finally { reloaded.close(); }
+});
+
 test.each([
     { name: "solo newer", solo: 2, server: 1, takesSolo: true },
     { name: "server newer", solo: 1, server: 2, takesSolo: false },
@@ -92,15 +260,16 @@ test.each([
     { name: "untimed server", solo: 1, server: undefined, takesSolo: true },
     { name: "both untimed", solo: undefined, server: undefined, takesSolo: false },
 ] as const)("$name: the owner restores the winning checkpoint through LoadHomestead", async ({ solo, server, takesSolo }) => {
-    const room = await openRoom({ ...worldSave, resume: willow, writtenAt: server }, true);
+    const room = await openRoom({ ...worldSave, resume: graftCircle, writtenAt: server }, true);
     try {
         room.tick();
         const player = room.player();
         const local = readCheckpoint({ ...worldSave, harvested: false, town: { ...worldSave.town, cottage: 1 }, resume: home, writtenAt: solo })!;
+        player.loadProfile([...legacyPersonal]);
         player.loadHomestead(checkpointPayload(local)!);
         player.chooseAppearance(0);
         room.tick();
-        expect(room.position()).toMatchObject(takesSolo ? home : willow);
+        expect(room.position()).toMatchObject(takesSolo ? home : graftCircle);
         expect(player.snapshot()).toMatchObject({ harvested: !takesSolo, town: { cottage: Number(takesSolo) } });
         if (takesSolo) expect(JSON.parse(room.writes.at(-1)!)).toMatchObject({ writtenAt: 12345, resume: home, harvested: false });
         else expect(room.writes).toEqual([]); // Restore alone must not make the server checkpoint newer.

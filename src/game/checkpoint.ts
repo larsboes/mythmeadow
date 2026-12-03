@@ -4,8 +4,17 @@ import type { ValleyPosition } from "../domain/valley-map";
 /** Normalized checkpoint metadata; older saves have no write time or resume tile. */
 export type Checkpoint = { homestead: number[]; writtenAt?: number; resume?: ValleyPosition };
 
-/** Only a persistence host can install the owner-only transfer handler. */
-export const CheckpointLoader = { create: () => ({ load: undefined as undefined | ((seat: number, checkpoint: Checkpoint) => void) }) };
+/** Public admission refusal for a present but unreadable homestead. */
+export const invalidCheckpointReason = "This homestead save is damaged. The original save was kept.";
+
+/** A persistence host can coordinate checkpoint restoration with the initial room intents. */
+export const CheckpointLoader = {
+    create: () => ({
+        allowsLegacy: undefined as undefined | ((seat: number) => boolean),
+        load: undefined as undefined | ((seat: number, checkpoint: Checkpoint) => void),
+        profileLoaded: undefined as undefined | ((seat: number) => void),
+    }),
+};
 
 const transferTag = -1; // Ordinary LoadHomestead values are all nonnegative.
 const nonnegativeInteger = (value: unknown): value is number =>
@@ -18,10 +27,20 @@ function position(zone: unknown, x: unknown, z: unknown): ValleyPosition | undef
 /** Read both the legacy array and the versioned checkpoint stored by either host. */
 export function readCheckpoint(saved: unknown): Checkpoint | undefined {
     const homestead = homesteadIntent(saved);
-    if (!homestead) return;
+    if (!homestead || !isHomesteadProgress(homestead)) return;
     const { writtenAt, resume } = saved as { writtenAt?: unknown; resume?: Partial<ValleyPosition> };
     return { homestead, writtenAt: nonnegativeInteger(writtenAt) ? writtenAt : undefined,
         resume: position(resume?.zone, resume?.x, resume?.z) };
+}
+
+/** Decode the checkpoint bytes used by both hosts. Null means the owner has no stored record. */
+export function readStoredCheckpoint(data: string | null): Checkpoint | undefined {
+    if (data === null) return;
+    try {
+        return readCheckpoint(JSON.parse(data));
+    } catch {
+        return undefined;
+    }
 }
 
 /** A missing time is oldest, a missing checkpoint never wins, and equal times keep the server copy. */

@@ -21,6 +21,7 @@ async function createDishRoom() {
     const [plot] = world.query([Plot]);
     const seat = world.create();
     farm.onJoin?.(world, seat, transport, 1 as ClientId);
+    world.storage(Inventory).selected.set(seat, 1);
     let id = 0;
     function act(tick: number, ...values: number[]) {
         const record = { kind: "operation" as const, id: ++id, tick, values };
@@ -138,6 +139,8 @@ test("an old profile loads its tart, and only the serving guest receives its tim
         const legacy = Array<number>(25).fill(0);
         legacy[1] = 1;
         second!.loadProfile(legacy);
+        first!.chooseAppearance(0);
+        second!.chooseAppearance(1);
         advance();
         expect(second!.snapshot()!.dishBag).toBe(addPacked(0, 0, 1));
         expect(second!.snapshot()!.dishBoost).toBeUndefined();

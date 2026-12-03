@@ -4,11 +4,10 @@ import { isLegendarySpecies } from "../../../domain/legendary";
 import { dewfinIndex, onCompanionWater } from "../../../domain/offshore";
 import { districtTile } from "../../../domain/valley-map";
 import { Zone } from "../../../domain/zone";
-import { gaitFrame, gaitPhase } from "../avatar/avatar-gait";
 import { paintAvatarModelSprite } from "../avatar/avatar-sprites";
-import { companionSprite, creatureAtlasSprite } from "../creature-view";
+import { companionSprite } from "../creature-view";
 import { projectedHeading, SX, SY } from "./heading";
-import { ellipse, projectWorld, TOOL_ANIMATION_MS, type AvatarTrack, type SceneState } from "./projection";
+import { avatarHeading, avatarStride, ellipse, projectWorld, TOOL_ANIMATION_MS, type AvatarTrack, type SceneState } from "./projection";
 import { bakeSceneSprite } from "./scenery";
 
 /** Paint one interpolated avatar and its local footing or guest nameplate. */
@@ -21,25 +20,26 @@ export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack,
     const size = own ? 74 : 66;
     const tile = (track.zone === Zone.Coast || track.zone === Zone.Shellbank) && districtTile(Math.round(x), Math.round(z));
     const riding = Boolean(tile && onCompanionWater(tile));
-    const walking = !riding && !state.motion.matches && (x !== track.x || z !== track.z);
-    const phase = walking ? gaitPhase(track, x, z) : 0;
+    const moving = x !== track.x || z !== track.z;
+    const direction = state.motion.matches ? track.direction : avatarHeading(track, now);
+    const stride = !riding && !state.motion.matches ? avatarStride(track, x, z, lift, now, own && !state.reducedEffects) : undefined;
     const toolTime = Math.max(0, (now - track.toolStartedAt) / TOOL_ANIMATION_MS);
     const showTool = !state.motion.matches && track.toolUse > 0 && toolTime < 1;
-    const [dx, dy] = projectedHeading(track.direction);
+    const [dx, dy] = projectedHeading(direction);
 
     const { atlasImage } = state;
     if (riding) {
         ellipse(context, px - dx / SX * 9, py - dy / SY * 5 + 6, 23, 5, "#d6f4e39c");
         state.atlasPrimitives?.();
         const mount = companionSprite(dewfinIndex, track.activeCompanion === dewfinIndex + 1 && Boolean(track.companionShiny));
-        if (atlasImage) atlasImage(creatureAtlasSprite(mount), px - 24, py - 35, 48, 48, 1);
+        if (atlasImage) atlasImage(mount, px - 24, py - 35, 48, 48, 1);
         else context.drawImage(mount, px - 24, py - 35, 48, 48);
     } else if (atlasImage) {
         const footprint = actorFootprint(own ? "local" : "guest");
         atlasImage(footprint, px - footprint.width / 2, py + 2 - footprint.height / 2, footprint.width, footprint.height, 1);
     } else paintFootprint(context, px, py + 2, own ? "local" : "guest");
-    const contact = phase * 2 % 1;
-    if (walking && track.running && !state.reducedEffects && contact < .35) {
+    const contact = (stride?.phase ?? 0) * 2 % 1;
+    if (stride && moving && track.running && !state.reducedEffects && contact < .35) {
         ellipse(context, px - dx / SX * 9, py - dy / SY * 4 + 2, 2 + contact * 6, 1.3, "#e8dec273");
         state.atlasPrimitives?.();
     }
@@ -57,7 +57,7 @@ export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack,
         if (atlasImage) {
             const shadow = actorFootprint(footing);
             atlasImage(shadow, shadowX - shadow.width / 2, shadowY - shadow.height / 2, shadow.width, shadow.height, 1);
-            atlasImage(creatureAtlasSprite(sprite), left, top, size, size, 1);
+            atlasImage(sprite, left, top, size, size, 1);
         } else {
             paintFootprint(context, shadowX, shadowY, footing);
             context.drawImage(sprite, left, top, size, size);
@@ -65,10 +65,9 @@ export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack,
     }
     context.save();
     context.translate(px, py - (riding ? 13 : 0));
-    if (showTool && !walking) context.rotate(Math.sin(toolTime * Math.PI) * .13);
-    const spriteReady = paintAvatarModelSprite(context, track.appearance, track.style, 0, 0, size, track.direction, state.invalidate,
-        walking ? { gait: track.running ? "run" : "walk", frame: gaitFrame(phase), prefetch: own && !state.reducedEffects } : undefined,
-        atlasImage);
+    if (showTool && (!stride || !moving)) context.rotate(Math.sin(toolTime * Math.PI) * .13);
+    const spriteReady = paintAvatarModelSprite(context, track.appearance, track.style, 0, 0, size, direction, state.invalidate,
+        stride, atlasImage);
     if (showTool) {
         const tool = track.toolUse % 4;
         ellipse(context, 13, -26, 8, 5, tool === 2 ? "#6598a9" : tool === 1 ? "#a97546" : "#dca34d", -.25);

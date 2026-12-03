@@ -12,7 +12,7 @@ import { readTraining } from "../../game/creature-state";
 import { farm } from "../../game/farm";
 import { PLOT_KEYS } from "../../game/garden-state";
 import { applyFarmIntent, validateFarmIntent } from "../../game/handlers";
-import { Action, Avatar, GardenPlots, Incubation, PlayerStats, Plot } from "../../game/schema";
+import { Action, Avatar, GardenPlots, Incubation, Inventory, PlayerStats, Plot } from "../../game/schema";
 import { speciesId } from "../fixtures/breeding";
 import { personalFixture } from "../fixtures/personal";
 
@@ -68,6 +68,7 @@ test.each([
             };
             const egg = source === "hatch" ? { parents: [mosskip, dewfin] as const, ticksLeft: 1 } : undefined;
             act(Action.LoadProfile, ...personalFixture({ [path.key]: row.points, egg }));
+            world.storage(Inventory).selected.set(seat, 1);
             // Even the baseline has an unwatered Starbloom; its roll must not be boosted.
             PLOT_KEYS.forEach((key, idx) => world.storage(GardenPlots)[key].set(plot!,
                 idx < row.ripe ? gardenValue(garden.seed, GardenStage.Ripe) : idx === row.ripe ? gardenValue(garden.seed, GardenStage.Planted) : 0));

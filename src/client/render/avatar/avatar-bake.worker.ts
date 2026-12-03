@@ -38,8 +38,8 @@ const workerScope = globalThis as unknown as {
     postMessage(result: SpriteReply, transfer?: Transferable[]): void;
 };
 workerScope.addEventListener("message", ({ data }) => {
-    void bakeAvatarSprite(context, data, loadTexture).then(() => {
+    void bakeAvatarSprite(context, data, loadTexture).then((contacts) => {
         const bitmap = surface.transferToImageBitmap();
-        workerScope.postMessage({ key: data.key, bitmap }, [bitmap]);
+        workerScope.postMessage({ key: data.key, bitmap, contacts }, [bitmap]);
     }).catch(() => workerScope.postMessage({ key: data.key }));
 });

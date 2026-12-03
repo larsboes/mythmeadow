@@ -42,9 +42,15 @@ export function saveHomestead(state: Omit<Homestead, "version">): Homestead {
     return { version: 2, garden, decor, town, discovered, collectedForage, market, ferry, pickups, story, harvested };
 }
 
+const isSaveWord = (value: unknown): value is number =>
+    typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 0xffffffff;
+
 /** Check plain or checkpoint-wrapped LoadHomestead progress before the room applies it. */
 export function isHomesteadProgress(values: readonly number[]): boolean {
-    if (values.some((v) => !Number.isInteger(v) || v < 0)) return false;
+    if (values.length !== 15 && (values.length < 22 || values.length > homesteadFields.length)) return false;
+    for (const value of values) {
+        if (!isSaveWord(value)) return false;
+    }
     if (values.length === 15) return true;
     const [market, stage, channel, form, experience, proposal, harvested, ferry, pickups, cottage] = values.slice(15);
     return (values.length === 22 || (values.length === 23 && ferry! <= Ferry.Ridge) ||
@@ -57,8 +63,7 @@ export function isHomesteadProgress(values: readonly number[]): boolean {
 
 export function homesteadIntent(value: unknown): number[] | undefined {
     const numberArray = (entries: unknown, count: number): entries is number[] =>
-        Array.isArray(entries) && entries.length === count &&
-        entries.every((entry) => Number.isInteger(entry) && entry >= 0 && entry <= 0xffffffff);
+        Array.isArray(entries) && entries.length === count && entries.every(isSaveWord);
     if (numberArray(value, 15)) return value;
     if (!value || typeof value !== "object") return;
     const save = value as Partial<Homestead>;
@@ -66,13 +71,15 @@ export function homesteadIntent(value: unknown): number[] | undefined {
         !save.town || !save.story || typeof save.harvested !== "boolean") return;
     const { bistro, atelier, greenhouse, pavilion, cottage } = save.town;
     const { stage, channel, form, experience, proposal } = save.story;
+    const { ferry, pickups } = save;
+    if ((ferry !== undefined && !isSaveWord(ferry)) || (pickups !== undefined && !isPickupMask(pickups)) ||
+        (cottage !== undefined && !isSaveWord(cottage))) return;
     const base = [...save.garden, ...save.decor, bistro, atelier, greenhouse, pavilion, save.discovered,
         save.collectedForage, save.market, stage, channel, form, experience, proposal, Number(save.harvested)];
     // Ferry, pickups, and meadow cottage are optional tails so old saves still read cleanly.
-    const tail = cottage ? [save.ferry ?? 0, save.pickups ?? 0, cottage]
-        : save.pickups ? [save.ferry ?? 0, save.pickups]
-        : save.ferry !== undefined ? [save.ferry] : [];
+    const tail = cottage ? [ferry ?? 0, pickups ?? 0, cottage]
+        : pickups ? [ferry ?? 0, pickups]
+        : ferry !== undefined ? [ferry] : [];
     const entries = [...base, ...tail];
-    if (!numberArray(entries, base.length + tail.length)) return;
-    return tail.length < 2 || isPickupMask(save.pickups ?? 0) ? entries : undefined;
+    return numberArray(entries, base.length + tail.length) ? entries : undefined;
 }

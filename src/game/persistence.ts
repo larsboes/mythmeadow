@@ -5,13 +5,13 @@ import { SPAWN_TILES, Zone } from "../domain/map";
 import { offshoreCheckpoint } from "../domain/offshore";
 import { Result } from "../domain/progression";
 import { routeTo, valleyAccess, type ValleyPosition } from "../domain/valley-map";
-import { CheckpointLoader, prefersSoloCheckpoint, readCheckpoint } from "./checkpoint";
+import { CheckpointLoader, invalidCheckpointReason, prefersSoloCheckpoint, readStoredCheckpoint } from "./checkpoint";
 import { readRoster } from "./creature-state";
 import { loadHomestead, readHomestead } from "./homestead";
 import { Avatar, CreatureTraining, Inventory, Plot, Story, Trail } from "./schema";
 
-/** One owner's durable checkpoint: SQLite on the server, localStorage in a solo tab. */
-export type FarmStore = { saved: unknown; write(data: string): void };
+/** One owner's durable checkpoint bytes. Null indicates a missing record. */
+export type FarmStore = { saved: string | null; write(data: string): void };
 const saveInterval = 15;
 const [homeX, homeZ] = SPAWN_TILES[0];
 const home = { zone: Zone.Farm, x: homeX, z: homeZ };
@@ -19,6 +19,7 @@ const home = { zone: Zone.Farm, x: homeX, z: homeZ };
 const FarmPersistence = {
     create: () => ({
         bound: false,
+        initialSeat: undefined as number | undefined,
         ownerSeat: undefined as number | undefined,
         store: undefined as FarmStore | undefined,
         now: undefined as undefined | (() => number),
@@ -83,32 +84,51 @@ export function withHomesteadPersistence(game: Game, claim: (owner: string) => F
             game.onJoin?.(world, seat, transport, clientId, playerId);
             const state = world.resource(FarmPersistence);
             if (state.bound || world.get(seat, Avatar)?.slot !== 0) return;
+            const store = playerId?.startsWith("owner:") ? claim(playerId.slice(6)) : undefined;
+            const saved = store && readStoredCheckpoint(store.saved);
+            if (store && store.saved !== null && !saved) {
+                transport.close(1008, invalidCheckpointReason);
+                throw new Error(invalidCheckpointReason); // Let Shallot clean up the unadmitted seat.
+            }
             state.bound = true;
-            if (!playerId?.startsWith("owner:")) return;
+            state.initialSeat = seat;
+            const transfer = world.resource(CheckpointLoader);
+            // A legacy import belongs to the original seat's hydration, even in a temporary room.
+            transfer.allowsLegacy = (sender) => sender === state.initialSeat && world.get(sender, Inventory)?.selected === 0;
+            if (!store) return;
             const [plot] = world.query([Plot, Story]);
             if (plot === undefined) return;
             state.ownerSeat = seat;
             state.now = now;
-            state.store = claim(playerId.slice(6));
-            const saved = readCheckpoint(state.store.saved);
+            state.store = store;
+            const restoreSavedResume = () => {
+                state.resume = restoreCheckpoint(world, plot, seat, saved?.resume);
+                state.serialized = JSON.stringify(readWorldCheckpoint(world, plot, state.resume));
+            };
             if (saved) {
                 loadHomestead(world, plot, saved.homestead);
-                state.resume = restoreCheckpoint(world, plot, seat, saved.resume);
-                state.serialized = JSON.stringify(readWorldCheckpoint(world, plot, state.resume));
+                restoreSavedResume();
+                if (saved.resume && !state.resume) {
+                    // A creature gate may open once the owner loads their personal roster.
+                    transfer.profileLoaded = (sender) => {
+                        if (sender !== seat) return;
+                        transfer.profileLoaded = undefined;
+                        if (!world.get(seat, Inventory)?.selected) restoreSavedResume();
+                    };
+                }
             }
 
-            const transfer = world.resource(CheckpointLoader);
             transfer.load = (sender, solo) => {
                 // Accept only during the authenticated owner's initial hydration, after LoadProfile.
                 if (sender !== state.ownerSeat || world.get(sender, Inventory)?.selected) return;
                 transfer.load = undefined;
+                transfer.profileLoaded = undefined;
                 if (prefersSoloCheckpoint(solo, saved)) {
                     loadHomestead(world, plot, solo.homestead);
                     state.resume = restoreCheckpoint(world, plot, seat, solo.resume);
                     state.serialized = ""; // Even identical world data may be replacing an older checkpoint.
                 } else {
-                    state.resume = restoreCheckpoint(world, plot, seat, saved?.resume);
-                    state.serialized = JSON.stringify(readWorldCheckpoint(world, plot, state.resume));
+                    restoreSavedResume();
                 }
             };
         },
@@ -120,9 +140,12 @@ export function withHomesteadPersistence(game: Game, claim: (owner: string) => F
             game.onLeave?.(world, seat, ...args);
             persistCheckpoint(world);
             const state = world.resource(FarmPersistence);
+            if (state.initialSeat === seat) state.initialSeat = undefined;
             if (state.ownerSeat === seat) {
                 state.ownerSeat = undefined;
-                world.resource(CheckpointLoader).load = undefined;
+                const transfer = world.resource(CheckpointLoader);
+                transfer.load = undefined;
+                transfer.profileLoaded = undefined;
             }
         },
     };

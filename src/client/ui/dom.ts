@@ -11,18 +11,20 @@ export function el<K extends keyof HTMLElementTagNameMap>(
     return node;
 }
 
-/** Create a typed `<button type="button">` with optional disabled state and tooltip. */
+/** Create a native button with text or child nodes and an optional initial pressed state. */
 export function btn(
-    label: string,
+    content: string | readonly Node[],
     onClick: () => void,
-    options?: { disabled?: boolean; className?: string; title?: string },
+    options?: { disabled?: boolean; className?: string; title?: string; pressed?: boolean },
 ): HTMLButtonElement {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = label;
+    if (typeof content === "string") button.textContent = content;
+    else button.append(...content);
     button.disabled = Boolean(options?.disabled);
     if (options?.className) button.className = options.className;
     if (options?.title) button.title = options.title;
+    if (options?.pressed !== undefined) setPressed(button, options.pressed);
     button.onclick = onClick;
     return button;
 }

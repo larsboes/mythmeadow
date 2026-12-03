@@ -1,6 +1,5 @@
 import { Zone } from "../../../domain/map";
 import { nearbyCrossingDistricts, surroundingDistricts, type ValleyPosition, worldTile } from "../../../domain/valley-map";
-import { creatureSprites } from "../creature-view";
 import { warmAvatarFacings } from "../avatar/avatar-sprites";
 import type { MovePreview, PreviewEnd } from "../../net/movement-preview";
 import { movementPainted, sceneMeasure, traceScene } from "../../scene-performance";
@@ -34,7 +33,6 @@ export function mountFarmScene(
     const state: SceneState = {
         context,
         motion,
-        sprites: creatureSprites(),
         avatars: new Map(),
         zone: Zone.Farm,
         localProjection: false,

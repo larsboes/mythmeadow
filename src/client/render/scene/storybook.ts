@@ -11,7 +11,7 @@ import { createGpuTerrain, type TerrainMode } from "./gpu-terrain";
 import { ionaStageOffsetX } from "./npc-actor";
 import { paintFloatingPopups } from "./popups";
 import {
-    atGround, avatarLift, avatarPosition, displayAvatar, ellipse, groundHeight, HEIGHT, projectWorld, tileCenter, TOOL_ANIMATION_MS, WIDTH,
+    atGround, avatarLift, avatarPosition, avatarStrideActive, displayAvatar, ellipse, groundHeight, HEIGHT, projectWorld, tileCenter, TOOL_ANIMATION_MS, WIDTH,
     type DistrictDraw, type Draw, type Point, type SceneState,
 } from "./projection";
 import { paintDistrictLighting } from "./lighting";
@@ -34,7 +34,7 @@ export function createStorybookRenderer(
     const { context, motion, invalidate } = state;
     const terrain = createTerrainCache(state);
     const selectLayers = createVisibleLayers();
-    const stageForeground = createForegroundStaging();
+    let stageForeground: ReturnType<typeof createForegroundStaging> | undefined;
     let spritesOnGpu = false;
     const markKeys = new Map<string, object>();
     let gpu: ReturnType<typeof createGpuTerrain> | undefined;
@@ -56,9 +56,18 @@ export function createStorybookRenderer(
         } });
     }
 
+    function setGpuSprites(active: boolean) {
+        spritesOnGpu = active;
+        if (!active) {
+            gpu?.clearForeground();
+            stageForeground = undefined;
+            markKeys.clear();
+        }
+        reportSprites(active);
+    }
+
     function gpuFallback() {
-        spritesOnGpu = false;
-        reportSprites(false);
+        setGpuSprites(false);
         gpu?.dispose();
         gpu = undefined;
         gpuCanvas.hidden = true;
@@ -69,8 +78,7 @@ export function createStorybookRenderer(
 
     function toggleGpuTerrain() {
         if (gpu) {
-            spritesOnGpu = false;
-            reportSprites(false);
+            setGpuSprites(false);
             gpu.dispose();
             gpu = undefined;
             gpuCanvas.hidden = true;
@@ -88,9 +96,7 @@ export function createStorybookRenderer(
 
     function toggleGpuSprites() {
         if (!gpu) return;
-        spritesOnGpu = !spritesOnGpu;
-        if (!spritesOnGpu) gpu.clearForeground();
-        reportSprites(spritesOnGpu);
+        setGpuSprites(!spritesOnGpu);
         state.paintedAt = -Infinity;
         invalidate();
     }
@@ -145,7 +151,7 @@ export function createStorybookRenderer(
             const [baseX, baseZ] = districts[district]!.origin;
             state.zone = district;
             const emitMark = (tile: Tile, paint: () => void, key?: string, revision = 0, rasterSize?: number) => {
-                const markKey = key && `${district}:${key}`;
+                const markKey = spritesOnGpu && key ? `${district}:${key}` : undefined;
                 const anchor = tileCenter(state, tile, groundHeight(district, ...tile));
                 if (!visible(anchor, 55, 55)) return;
                 if (markKey && !markKeys.has(markKey)) markKeys.set(markKey, {});
@@ -186,8 +192,8 @@ export function createStorybookRenderer(
                 depth: x + z + 1, order: 2, anchor, sprites: true,
                 paint: () => paintAvatar(state, slot, track, x, z, now, lift),
             });
-            moving ||= x !== track.x || z !== track.z ||
-                !motion.matches && track.toolUse > 0 && now - track.toolStartedAt < TOOL_ANIMATION_MS;
+            moving ||= !motion.matches && (avatarStrideActive(track, now) ||
+                track.toolUse > 0 && now - track.toolStartedAt < TOOL_ANIMATION_MS);
         }
         const layers = selectLayers(chunks, camX, camY, halfWidth, halfHeight);
         const felledKeys = state.felled.length ? new Set(state.felled.map((t) => (t.zone << 12) | t.index)) : undefined;
@@ -195,12 +201,11 @@ export function createStorybookRenderer(
             visible(layer.anchor, layerPadX, layerPadY) && (!felledKeys || layer.treeKey === undefined || !felledKeys.has(layer.treeKey)));
         if (gpu && spritesOnGpu) {
             try {
+                const stage = stageForeground ??= createForegroundStaging();
                 gpu.drawForeground(camX, camY, zoom, (atlas) =>
-                    stageForeground(atlas, state, [...marks, ...drawables], camX, camY, zoom));
+                    stage(atlas, state, [...marks, ...drawables], camX, camY, zoom));
             } catch {
-                spritesOnGpu = false;
-                gpu.clearForeground();
-                reportSprites(false);
+                setGpuSprites(false);
             }
         }
         if (!spritesOnGpu) {

@@ -2,7 +2,7 @@ import { characters, styleCollections, type Wardrobe } from "../../domain/charac
 import { playChime } from "../audio";
 import { mountAvatarPreview, paintAvatarPortrait } from "../render/avatar/avatar-render";
 import { signatureFor } from "../render/avatar/avatar-signatures";
-import { el, setPressed, setText } from "../ui/dom";
+import { btn, el, setPressed, setText } from "../ui/dom";
 
 const POSES = [
     { id: "calm", label: "Pose: Calm" },
@@ -58,19 +58,15 @@ export function mountTurntableView(options: {
         portrait.height = 144;
         portrait.setAttribute("aria-hidden", "true");
         portrait.dataset.appearance = String(id);
-        const button = el("button", { className: "look" },
+        return btn([
             portrait,
             el("strong", { text: character.name }),
             el("small", { text: character.role }),
-        );
-        button.type = "button";
-        setPressed(button, id === options.initialLook);
-        button.onclick = () => {
+        ], () => {
             void playChime("soft");
             onSelectCharacter(id);
             lookButtons.forEach((option, index) => setPressed(option, index === id));
-        };
-        return button;
+        }, { className: "look", pressed: id === options.initialLook });
     });
     looks.replaceChildren(...lookButtons);
 

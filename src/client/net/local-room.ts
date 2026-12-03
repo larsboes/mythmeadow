@@ -1,8 +1,9 @@
 import type { Plugin } from "@dylanebert/shallot/app";
 import type { World } from "@dylanebert/shallot/ecs";
-import { readCheckpoint, type Checkpoint } from "../../game/checkpoint";
+import { invalidCheckpointReason, readStoredCheckpoint, type Checkpoint } from "../../game/checkpoint";
 import type { FarmStore } from "../../game/persistence";
 import { readStorage, writeStorage } from "../storage/local";
+import { RoomError } from "./admission";
 
 /** Keyed by the hashed owner id that `withHomesteadPersistence` passes to `claim`. */
 const storeKey = (owner: string) => `fablefurrow:solo-homestead:${owner}`;
@@ -10,18 +11,11 @@ const storeKey = (owner: string) => `fablefurrow:solo-homestead:${owner}`;
 const perfectLink = { minDelay: 0, maxDelay: 0, loss: 0, duplication: 0 };
 
 function claimLocal(owner: string, canWrite: () => boolean): FarmStore {
-    const raw = readStorage(storeKey(owner));
-    let saved: unknown;
-    try {
-        saved = raw ? JSON.parse(raw) : undefined;
-    } catch {
-        saved = undefined;
-    }
     return {
-        saved,
+        saved: readStorage(storeKey(owner)),
         write(data) {
             if (!canWrite()) return;
-            this.saved = JSON.parse(data);
+            this.saved = data;
             writeStorage(storeKey(owner), data);
         },
     };
@@ -93,12 +87,13 @@ export async function openLocalRoom(credential: string | undefined): Promise<Loc
                 if (authority) persistCheckpoint(authority);
                 // Leaving the old room must not write a newer local copy after a successful handoff.
                 paused = true;
-                return readCheckpoint(store?.saved);
+                return readStoredCheckpoint(store?.saved ?? null);
             },
             resume() { paused = false; },
         };
     } catch (error) {
         dispose();
+        if (store && store.saved !== null && !readStoredCheckpoint(store.saved)) throw new RoomError(invalidCheckpointReason);
         throw error;
     }
 }

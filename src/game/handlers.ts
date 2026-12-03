@@ -32,8 +32,10 @@ export function applyFarmIntent(world: World, seat: number, tick: number, operat
         if (action === Action.LoadHomestead) { applyLoadHomestead(world, seat, plot, operation.values); continue; }
         if (action === Action.Appearance) { applyAppearance(world, seat, operation.values); continue; }
 
-        const battle = world.get(seat, CreatureTraining)!;
         const inventory = world.get(seat, Inventory)!;
+        // Hydration runs first. An appearance in this tick admits later operations in order.
+        if (!inventory.selected) continue;
+        const battle = world.get(seat, CreatureTraining)!;
         if (action === Action.BattleSnack) {
             if (battle.result === Result.Active && inventory.crops > 0) {
                 const training = readTraining(world, seat);
@@ -56,7 +58,7 @@ export function applyFarmIntent(world: World, seat: number, tick: number, operat
             let target = dx;
             if (action === TrainingAction.DistrictArena || action === TrainingAction.ClaimLegendary) {
                 const venue = nearbyArena({ zone, x, z });
-                if (!inventory.selected || !venue || (venue.pavilion && !world.get(plot, TownState)!.pavilion)) continue;
+                if (!venue || (venue.pavilion && !world.get(plot, TownState)!.pavilion)) continue;
                 if (venue.rule === "legendary") {
                     const { market, ferry } = world.get(plot, Trail)!;
                     if (!valleyAccess(world.get(plot, Story)!, market, ferry, training.roster)[venue.gate]) continue;

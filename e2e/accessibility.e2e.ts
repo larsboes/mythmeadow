@@ -1,0 +1,130 @@
+import { expect, test } from "./browser-test";
+import { startFarmServer } from "./farm-server";
+
+test("keyboard entry focuses the farm and Q opens the first task", async ({ page }) => {
+    const farm = await startFarmServer();
+    try {
+        await page.goto(farm.url);
+        await expect(page.getByRole("button", { name: "Skip intro" })).toBeHidden();
+        await page.keyboard.press("Enter");
+        await expect(page.getByRole("heading", { name: "Choose your character" })).toBeFocused();
+        await page.keyboard.press("Enter");
+
+        const place = page.locator("#place-name");
+        await expect(place).toHaveAttribute("data-tile", "0:3:4");
+        await expect(place).toBeFocused();
+        await expect(page.locator("#status")).toContainText("Open Quest (Q) to find Iona");
+        await page.keyboard.press("q");
+        const quest = page.locator("#chapter > summary");
+        await expect(quest).toBeFocused();
+        await expect(quest).toHaveCSS("outline-width", "2px");
+        await expect(page.locator("#objective")).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(page.locator("#objective")).toBeHidden();
+        await expect(quest).toBeFocused();
+        await page.keyboard.press("ArrowDown");
+        await expect(place).toHaveAttribute("data-tile", "0:3:5");
+    } finally {
+        await farm.close();
+    }
+});
+
+test("trying on Boutique items keeps the keyboard in catalog order", async ({ page }) => {
+    const farm = await startFarmServer();
+    try {
+        await page.goto(farm.url);
+        await expect(page.getByRole("button", { name: "Skip intro" })).toBeHidden();
+        await page.keyboard.press("Enter");
+        const boutique = page.getByRole("button", { name: "Boutique", exact: true });
+        await boutique.focus();
+        await page.keyboard.press("Enter");
+
+        const items = page.locator("#boutique-catalog").getByRole("button");
+        const first = items.nth(0);
+        const next = items.nth(1);
+        await page.keyboard.press("Tab");
+        await expect(first).toBeFocused();
+        await expect(first).toHaveAttribute("aria-pressed", "false");
+        await page.keyboard.press("Enter");
+        await expect(first).toHaveAttribute("aria-pressed", "true");
+        await expect(first).toBeFocused();
+        await page.keyboard.press("Tab");
+        await expect(next).toBeFocused();
+        await page.keyboard.press("Enter");
+        await expect(next).toHaveAttribute("aria-pressed", "true");
+        await expect(next).toBeFocused();
+
+        await page.getByRole("button", { name: /^Buy selected/ }).click();
+        await expect(next).toContainText("Owned · Try on");
+    } finally {
+        await farm.close();
+    }
+});
+
+test("an HTTP LAN link offers a working temporary chapter", async ({ page }) => {
+    const farm = await startFarmServer({ lan: { address: process.env.E2E_LAN_ADDRESS } });
+    try {
+        if (!farm.lanUrl) throw new Error("LAN test server did not advertise its address");
+        await page.goto(farm.lanUrl);
+        expect(await page.evaluate(() => window.isSecureContext)).toBe(false);
+        await page.getByRole("button", { name: /^Enter the Valley/ }).click();
+        await expect(page.getByRole("button", { name: "Create farm", exact: true })).toBeHidden();
+        await page.getByRole("button", { name: "Fresh chapter (temporary)", exact: true }).click();
+        await expect(page.locator("#place-name")).toHaveAttribute("data-tile", "0:3:4");
+        await expect(page.locator("#open-cloud")).toBeHidden();
+    } finally {
+        await farm.close();
+    }
+});
+
+test.describe("phone entry", () => {
+    test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 700 }, reducedMotion: "no-preference" });
+
+    test("touch scene controls are large and remain usable after reducing motion", async ({ page }) => {
+        const farm = await startFarmServer();
+        try {
+            await page.goto(farm.url);
+            const dawn = page.getByRole("button", { name: "Scene 1: Dawn" });
+            const home = page.getByRole("button", { name: "Scene 4: Home" });
+            await expect(dawn).toHaveAttribute("aria-pressed", "true");
+            const area = await home.boundingBox();
+            expect(area?.width).toBeGreaterThanOrEqual(44);
+            expect(area?.height).toBeGreaterThanOrEqual(44);
+            await page.emulateMedia({ reducedMotion: "reduce" });
+            // Wait through a film scene change. The setting should take effect while viewing the film.
+            await page.waitForTimeout(4_600);
+            await expect(dawn).toHaveAttribute("aria-pressed", "true");
+            await home.tap();
+            await expect(home).toHaveAttribute("aria-pressed", "true");
+            await page.getByRole("button", { name: /^Enter the Valley/ }).tap();
+            await page.getByRole("button", { name: "Create farm", exact: true }).tap();
+            const place = page.locator("#place-name");
+            await expect(place).toHaveAttribute("data-tile", "0:3:4");
+            await expect(page.locator("#status")).toContainText("Tap Quest to find Iona");
+            await page.getByRole("button", { name: "Walk south" }).tap();
+            await expect(place).toHaveAttribute("data-tile", "0:3:5");
+            await page.setViewportSize({ width: 320, height: 568 });
+            await page.getByRole("button", { name: "Valley map", exact: true }).tap();
+            const map = page.getByRole("dialog", { name: "Valley map" });
+            const close = map.getByRole("button", { name: "Close map", exact: true });
+            const island = map.getByRole("button", { name: "Shellbank", exact: true });
+            await expect(island.locator(".map-node-compact")).toHaveText("Shell");
+            await expect(close).toBeInViewport({ ratio: 1 });
+            await island.tap();
+            await expect(map.locator(".valley-map-detail-head strong")).toHaveText("Shellbank");
+            const content = map.locator(".valley-map-content");
+            await content.evaluate((element) => { element.scrollTop = 0; });
+            await expect(close).toBeInViewport({ ratio: 1 });
+            const scrollTop = await content.evaluate((element) => {
+                element.scrollTop = element.scrollHeight;
+                return element.scrollTop;
+            });
+            expect(scrollTop).toBeGreaterThan(0);
+            await expect(close).toBeInViewport({ ratio: 1 });
+            await close.tap();
+            await expect(map).toBeHidden();
+        } finally {
+            await farm.close();
+        }
+    });
+});

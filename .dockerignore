@@ -2,20 +2,17 @@
 **
 !package.json
 !bun.lock
+!patches/
+!patches/shallot-request-guard.patch
 !index.html
 !tsconfig.json
 !src/
 !src/**
 src/tests/
-!art/
-!art/characters/
-!art/characters/concepts/
+# Allow files directly. Allowing an entire parent directory also includes its descendants.
 !art/characters/concepts/*.webp
-!art/characters/meshes/
 !art/characters/meshes/*.ts
-!art/characters/ui/
 !art/characters/ui/*.webp
-!art/dialogue/
 !art/dialogue/*.webp
 
 # Never send ignored runtime files, even inside the allowlist.

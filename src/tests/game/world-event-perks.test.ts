@@ -20,6 +20,7 @@ async function room() {
     const [plot] = world.query([Plot]);
     const seat = world.create();
     farm.onJoin?.(world, seat, transport, 1 as ClientId);
+    world.storage(Inventory).selected.set(seat, 1);
     const act = (...values: number[]) => applyFarmIntent(world, seat, 0, [{ tick: 0, values }]);
     const reach = (path: PathKey) => world.storage(PlayerStats)[path].set(seat, WORLD_EVENT_THRESHOLD);
     return { app, world, plot: plot!, seat, act, reach };
@@ -74,6 +75,7 @@ test("the Explorer event adds wild seeds only for the player who unlocked it", a
     try {
         const guest = world.create();
         farm.onJoin?.(world, guest, transport, 2 as ClientId);
+        world.storage(Inventory).selected.set(guest, 1);
         reach("explorer");
         const position = world.storage(Avatar);
         const seed = biomeSeed(Zone.Farm);
