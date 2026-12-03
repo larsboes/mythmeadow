@@ -63,6 +63,7 @@ export async function startFarmServer(options: FarmServerOptions = {}) {
         return {
             url,
             lanUrl,
+            databasePath: join(cwd, "fablefurrow.sqlite"),
             async restart() {
                 await server.stop();
                 // Keep the origin stable so Continue reads the same browser-local profile.

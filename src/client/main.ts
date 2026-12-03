@@ -7,7 +7,7 @@ import { openLocalRoom, type LocalRoom } from "./net/local-room";
 import { connectFarmSession } from "./net/session";
 import { warmAvatarFacings } from "./render/avatar/avatar-sprites";
 import { mountFarmScene } from "./render/scene/mount";
-import { knowsHomestead, loadLook, loadSavedProfile } from "./storage/profile";
+import { loadLook, loadSavedProfile } from "./storage/profile";
 import { setText } from "./ui/dom";
 import { isDialogOpen } from "./ui/modal";
 import { statusText } from "./ui/status";
@@ -17,6 +17,7 @@ import { mountHudView } from "./views/hud-view";
 import { mountIntroScene } from "./views/intro-view";
 import { mountInviteButton } from "./views/invite-button";
 import { mountPlayShell } from "./views/play-shell";
+import { mountStartEntry } from "./views/start-entry";
 import { mountTouchControls } from "./views/touch-controls";
 import { mountViewControls } from "./views/view-mode";
 import { mountWardrobeView } from "./views/wardrobe-view";
@@ -70,14 +71,8 @@ let activeSession: Awaited<ReturnType<typeof connectFarmSession>> | undefined;
 let soloRoom: LocalRoom | undefined;
 const canSave = () => entry !== "replay";
 
-function updateEntryButtons(homesteadError?: string) {
-    const returning = canUseSaveKey && !invitedRoom && knowsHomestead(savedProfile);
-    continueFarm.hidden = !returning || !picker.hidden;
-    if (invitedRoom) announceStatus("You've been invited to a friend's farm.");
-    else announceStatus(homesteadError ?? (returning ? "Choose Continue to open your homestead." : initialStatus));
-    create.textContent = invitedRoom ? "Join farm" : returning ? "Continue" : canUseSaveKey ? "Create farm" : "Fresh chapter (temporary)";
-    enterValley.textContent = invitedRoom ? "Choose your character to join →" : returning ? "Choose your look" : "Enter the Valley →";
-}
+const startEntry = mountStartEntry({ root: document.body, profile: savedProfile, canUseSaveKey, invitedRoom,
+    status: announceStatus, initialStatus, canUpdate: () => entry === undefined });
 
 const fieldCrowns = document.querySelector<HTMLOutputElement>("#field-crowns")!;
 const wardrobeView = mountWardrobeView({
@@ -115,15 +110,17 @@ viewControls.bindRenderers(toggleGpuTerrain, toggleGpuSprites);
 const cloud = mountCloudSave({
     root: document.body,
     read: wardrobeView.readCloudData,
-    restore(remote, hasHomestead, preserveLocalWorld, homesteadError) {
-        wardrobeView.restoreCloudData(remote, hasHomestead, preserveLocalWorld);
-        updateEntryButtons(homesteadError);
+    restore(remote, homestead, preserveLocalWorld) {
+        wardrobeView.restoreCloudData(remote, homestead === "ready", preserveLocalWorld);
+        startEntry.setHomestead(homestead);
     },
     canRestore: () => canUseSaveKey && entry === undefined,
     canSync: () => canUseSaveKey && canSave(),
 });
 document.querySelector<HTMLElement>("#open-cloud")!.hidden = !canUseSaveKey;
-updateEntryButtons();
+const startupKey = canUseSaveKey && !invitedRoom && !soloRequested ? accountKey() : undefined;
+if (startupKey) void startEntry.check(cloud.checkHomestead(startupKey));
+else startEntry.update();
 
 soundToggle.onclick = () => {
     setSoundEnabled(!isSoundEnabled());
@@ -134,10 +131,8 @@ soundToggle.onclick = () => {
 function showPickerScreen() {
     closeIntro();
     picker.hidden = false;
-    continueFarm.hidden = true;
     farmSection.hidden = false;
-    create.hidden = false;
-    freshRoom.hidden = Boolean(invitedRoom) || !canUseSaveKey;
+    startEntry.update(false);
     toggleIntro.hidden = false;
     toggleIntro.textContent = "Valley guide";
     wardrobeView.paintPortraits();
@@ -170,6 +165,7 @@ const movementInput = mountMovementInput(canMove, () => { walkTarget = undefined
 function showError(message: string) {
     announceStatus(message);
     entry = undefined;
+    startEntry.update(false);
     setEntryBusy(false);
 }
 
@@ -200,7 +196,7 @@ async function openSession(target: SessionEntry, { appearance, style }: ReturnTy
             setMovePreview(undefined, "reset");
             playShell.enter();
             const newChapter = target.entry === "replay" ||
-                (target.entry === "homestead" && !target.handoff && !knowsHomestead(savedProfile));
+                (target.entry === "homestead" && !target.handoff && !startEntry.returning());
             hud.enterRoom(newChapter);
             showInvite(shared ? code : undefined);
             goOnline.hidden = shared;
@@ -308,7 +304,7 @@ joinForm.onsubmit = (event) => {
 };
 
 continueFarm.onclick = () => void startRoom("homestead", true);
-create.onclick = () => void startRoom(invitedRoom ? "invite" : canUseSaveKey ? "homestead" : "replay");
+create.onclick = () => void startRoom(startEntry.mode());
 freshRoom.onclick = () => void startRoom("replay");
 
 const shortcuts = mountKeyboardShortcuts({
