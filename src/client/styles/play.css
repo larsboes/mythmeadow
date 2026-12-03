@@ -88,5 +88,5 @@
 .map-landmark-pin { width: 6px; height: 6px; background: #fff3d1cc; border: 1px solid #26362a; }
 .map-arena-pin { width: 9px; height: 9px; background: #d3b080; }
 .map-arena-pin.is-legendary { background: #f3c46e; border: 2px solid #743f2d; }
-.map-player-pin { width: 9px; height: 9px; background: #a8e6cf; border: 1.5px solid #162b23; box-shadow: 0 0 6px #00000088; }
+.map-player-pin { z-index: 5; width: 9px; height: 9px; background: #a8e6cf; border: 1.5px solid #162b23; box-shadow: 0 0 6px #00000088; }
 .map-player-pin.is-self { width: 11px; height: 11px; background: #f6d992; border: 2px solid #1b3126; box-shadow: 0 0 0 3px #f6d99244, 0 0 8px #000000aa; }
