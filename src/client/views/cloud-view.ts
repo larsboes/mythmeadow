@@ -1,6 +1,7 @@
 import { accountKeyStorage, readCloudSave, validAccountKey, type CloudSave } from "../../domain/cloud-save";
 import { readStorage, writeStorage } from "../storage/local";
 import { bindModal } from "../ui/modal";
+import { statusText } from "../ui/status";
 
 const revisionStorage = "fablefurrow:cloud-revision";
 
@@ -21,7 +22,7 @@ export function mountCloudSave(options: {
     const button = document.querySelector<HTMLButtonElement>("#open-cloud")!;
     const dialog = document.querySelector<HTMLDialogElement>("#cloud-save")!;
     const keyField = document.querySelector<HTMLInputElement>("#cloud-key")!;
-    const status = document.querySelector<HTMLElement>("#cloud-status")!;
+    const show = statusText(document.querySelector<HTMLElement>("#cloud-status")!);
     const save = document.querySelector<HTMLButtonElement>("#cloud-upload")!;
     const load = document.querySelector<HTMLButtonElement>("#cloud-restore")!;
     const reveal = document.querySelector<HTMLButtonElement>("#cloud-reveal")!;
@@ -53,10 +54,6 @@ export function mountCloudSave(options: {
         };
         if (!result.ok || !Number.isSafeInteger(data.revision)) throw new Error(data.message ?? "Save service unavailable.");
         return { ...data, revision: data.revision! };
-    }
-
-    function show(message: string) {
-        status.textContent = message;
     }
 
     function setBusy(value: boolean) {

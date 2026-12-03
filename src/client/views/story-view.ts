@@ -2,28 +2,15 @@ import { Ferry, ferryDialogue, ferryObjective, ferryOptions } from "../../domain
 import { ionaWelcome } from "../../domain/iona";
 import { regionLandmarks, Zone } from "../../domain/map";
 import { Result } from "../../domain/progression";
-import { journalEntries, Stage, storyBeat, storyChoices, type StoryChoice } from "../../domain/story";
+import { journalEntries, Stage, storyBeat, storyChoices } from "../../domain/story";
 import { Market } from "../../domain/valley-events";
-import type { ValleyPosition } from "../../domain/valley-map";
+import { nearMarket, type ValleyPosition } from "../../domain/valley-map";
 import { hasFerryLead, valleyGuidance } from "../../domain/valley-guidance";
 import type { FarmClient, FarmSnapshot, PlayerPosition } from "../../game/schema";
-import { btn, el, setText } from "../ui/dom";
-
-function renderStoryChoices(
-    container: HTMLElement,
-    choices: StoryChoice[],
-    send: (id: number) => void,
-) {
-    const ids = choices.map(({ id }) => id).join(",");
-    if (container.dataset.actions !== ids) {
-        container.dataset.actions = ids;
-        container.replaceChildren(...choices.map(({ id, label }) => btn(label, () => send(id))));
-    }
-    choices.forEach(({ enabled }, index) => {
-        const button = container.children[index] as HTMLButtonElement;
-        button.disabled = !enabled;
-    });
-}
+import { btn, setText } from "../ui/dom";
+import { retainFocus } from "../ui/focus";
+import { buttonList, textList } from "../ui/keyed-list";
+import { statusText } from "../ui/status";
 
 /** Own the quest disclosure and only regenerate journal entries when story facts change. */
 export function mountStoryView(root: HTMLDetailsElement, navigation: {
@@ -34,17 +21,20 @@ export function mountStoryView(root: HTMLDetailsElement, navigation: {
     const dialoguePortrait = root.querySelector<HTMLElement>("#dialogue-portrait")!;
     const portraitAtlas = new URL("../../../art/dialogue/ferry-portraits.webp", import.meta.url).href;
     dialoguePortrait.style.setProperty("--portrait-atlas", `url("${portraitAtlas}")`);
-    const ferryButtons = root.querySelector<HTMLElement>("#ferry-actions")!;
+    const summary = root.querySelector<HTMLElement>(":scope > summary")!;
+    const fallback = () => summary;
+    const updateFerry = buttonList(root.querySelector<HTMLElement>("#ferry-actions")!, fallback);
+    const updateChoices = buttonList(root.querySelector<HTMLElement>("#story-actions")!, fallback);
     const ionaAside = root.querySelector<HTMLElement>("#iona-aside")!;
     const ionaLine = root.querySelector<HTMLElement>("#iona-line")!;
-    const objective = root.querySelector<HTMLElement>("#objective")!;
-    const storyActions = root.querySelector<HTMLElement>("#story-actions")!;
+    const announceObjective = statusText(root.querySelector<HTMLElement>("#objective")!);
     const marketStatus = root.querySelector<HTMLElement>("#market-status")!;
-    marketStatus.setAttribute("role", "status");
+    const announceMarket = statusText(marketStatus);
     const nextStep = btn("", () => {});
     marketStatus.after(nextStep);
+    const donate = root.querySelector<HTMLButtonElement>("#donate-market")!;
     const journal = root.querySelector<HTMLElement>("#journal")!;
-    const entries = root.querySelector<HTMLUListElement>("#journal-entries")!;
+    const updateJournal = textList(root.querySelector<HTMLUListElement>("#journal-entries")!);
     const handoffs = {
         map: ["Open Valley map", navigation.openMap],
         companions: ["Open Companions", navigation.openCompanions],
@@ -55,8 +45,6 @@ export function mountStoryView(root: HTMLDetailsElement, navigation: {
 
     function enterRoom() {
         root.hidden = false;
-        delete storyActions.dataset.actions;
-        delete ferryButtons.dataset.actions;
         marketStatus.hidden = nextStep.hidden = true;
         lastJournal = "";
     }
@@ -92,11 +80,11 @@ export function mountStoryView(root: HTMLDetailsElement, navigation: {
         if (dialoguePortrait.dataset.portrait !== portrait) dialoguePortrait.dataset.portrait = portrait;
 
         const fOptions = own && snapshot.training.result !== Result.Active ? ferryOptions(snapshot.ferry, own) : [];
-        const ferryKey = fOptions.map(({ action }) => action).join(",");
-        if (ferryButtons.dataset.actions !== ferryKey) {
-            ferryButtons.dataset.actions = ferryKey;
-            ferryButtons.replaceChildren(...fOptions.map(({ action, label }) => btn(label, () => client.ferryAction(action))));
-        }
+        updateFerry(fOptions.map(({ action, label }) => ({ key: action, label, onClick: () => client.ferryAction(action) })));
+        const choices = !onTrail && own ? storyChoices(snapshot.story, own.x, own.z, snapshot.crops) : [];
+        updateChoices(choices.map(({ id, label, enabled }) => ({
+            key: id, label, disabled: !enabled, onClick: () => client.storyAction(id),
+        })));
         setText(speaker, beat.speaker);
         setText(dialogue, beat.line);
         const greeting = onTrail ? undefined : ionaWelcome(snapshot.story, {
@@ -104,27 +92,32 @@ export function mountStoryView(root: HTMLDetailsElement, navigation: {
         }) ?? snapshot.ionaAside;
         ionaAside.hidden = !greeting;
         setText(ionaLine, greeting ?? "");
-        setText(objective, quest && snapshot.story.stage === Stage.Complete ? `The Ferry Light — ${beat.objective}` : beat.objective);
+        announceObjective(quest && snapshot.story.stage === Stage.Complete ? `The Ferry Light — ${beat.objective}` : beat.objective);
         const guide = valleyGuidance(snapshot, wild, own);
         marketStatus.hidden = !guide;
-        setText(marketStatus, guide?.text ?? "");
+        announceMarket(guide?.text ?? "");
         const action = guide?.action;
-        nextStep.hidden = !action || !own;
-        if (!action) nextStep.onclick = null;
-        else if (action.kind === "walk") {
-            setText(nextStep, action.label);
-            nextStep.onclick = () => navigation.walkTo(action.target);
-        } else {
-            const [label, open] = handoffs[action.kind];
-            setText(nextStep, label);
-            nextStep.onclick = (event) => {
-                // Keep the outside-click handler from closing the newly opened disclosure.
-                event.stopPropagation();
-                open();
-            };
-        }
-        renderStoryChoices(storyActions, !onTrail && own ? storyChoices(snapshot.story, own.x, own.z, snapshot.crops) : [],
-            (id) => client.storyAction(id));
+        retainFocus(nextStep, () => {
+            nextStep.hidden = !action || !own;
+            if (!action) nextStep.onclick = null;
+            else if (action.kind === "walk") {
+                setText(nextStep, action.label);
+                nextStep.onclick = () => navigation.walkTo(action.target);
+            } else {
+                const [label, open] = handoffs[action.kind];
+                setText(nextStep, label);
+                nextStep.onclick = (event) => {
+                    // Keep the outside-click handler from closing the newly opened disclosure.
+                    event.stopPropagation();
+                    open();
+                };
+            }
+        }, fallback);
+        retainFocus(donate, () => {
+            donate.hidden = !own || !nearMarket(own) || Boolean(snapshot.market & Market.Produce);
+            donate.disabled = snapshot.crops < 2 || snapshot.training.result === Result.Active;
+            donate.onclick = () => client.donate();
+        }, fallback);
 
         const journalKey = `${snapshot.story.stage}:${snapshot.story.channel}:${snapshot.story.form}:${snapshot.ferry}:${snapshot.discovered}`;
         if (journalKey === lastJournal) return beat.marker;
@@ -136,7 +129,7 @@ export function mountStoryView(root: HTMLDetailsElement, navigation: {
                 snapshot.discovered & (1 << index) ? [`${name}. ${detail}`] : []),
         ];
         journal.hidden = log.length === 0;
-        entries.replaceChildren(...log.map((entry) => el("li", { text: entry })));
+        updateJournal(log.map((label) => ({ key: label, label })));
         return beat.marker;
     }
 

@@ -2,8 +2,10 @@ import { dishCount, DISHES } from "../../domain/dishes";
 import { bondOptions, eventsFor, willowbankGreeting, willowVisits, type VisitFacts } from "../../domain/willowbank-visits";
 import type { FarmClient, FarmSnapshot } from "../../game/schema";
 import { playChime } from "../audio";
-import { btn, setText } from "../ui/dom";
+import { setText } from "../ui/dom";
+import { buttonList } from "../ui/keyed-list";
 import { bindModal } from "../ui/modal";
+import { statusText } from "../ui/status";
 
 /** The next snapshot, not the click, awards a memory or confirms that a dish was shared. */
 export function mountBondVisit(root: HTMLElement) {
@@ -12,15 +14,15 @@ export function mountBondVisit(root: HTMLElement) {
     const title = root.querySelector<HTMLElement>("#bond-visit-title")!;
     const line = root.querySelector<HTMLElement>("#bond-visit-line")!;
     const hint = root.querySelector<HTMLElement>("#bond-visit-hint")!;
-    const outcome = root.querySelector<HTMLElement>("#bond-visit-outcome")!;
-    const actions = root.querySelector<HTMLElement>("#bond-visit-actions")!;
+    const closeButton = root.querySelector<HTMLButtonElement>("#close-bond-visit")!;
+    const announce = statusText(root.querySelector<HTMLElement>("#bond-visit-outcome")!);
+    const updateActions = buttonList(root.querySelector<HTMLElement>("#bond-visit-actions")!, () => closeButton);
     let latest: { snapshot: FarmSnapshot; near: number; client: FarmClient } | undefined;
     let visiting = -1;
-    let lastActions = "";
     let pending: number | undefined;
     let confirmed: number | undefined;
     const modal = bindModal(dialog, {
-        closeButton: root.querySelector<HTMLButtonElement>("#close-bond-visit")!,
+        closeButton,
         onClose: () => { visiting = -1; pending = confirmed = undefined; },
     });
 
@@ -52,15 +54,13 @@ export function mountBondVisit(root: HTMLElement) {
         const food = visitingHere && !dishCount(dishBag, dish) && !(bonds.notes & (1 << id))
             ? `You can cook ${DISHES[dish]!.name} to share in Town & Bonds.` : "";
         setText(hint, [guidance, food].filter(Boolean).join(" "));
-        setText(outcome, memory && "title" in memory ? `Keepsake: ${memory.title} · In Town & Bonds` : memory ? "Favorite discovered · In Town & Bonds" : "");
-        const key = available.map(({ id }) => id).join(",");
-        if (lastActions !== key) {
-            lastActions = key;
-            actions.replaceChildren(...available.map(({ id, label }) => btn(label, () => {
+        announce(memory && "title" in memory ? `Keepsake: ${memory.title} · In Town & Bonds` : memory ? "Favorite discovered · In Town & Bonds" : "");
+        updateActions(available.map(({ id, label }) => ({
+            key: id, label, onClick: () => {
                 pending = id;
                 latest?.client.bondMoment(id);
-            })));
-        }
+            },
+        })));
     }
 
     open.onclick = () => {

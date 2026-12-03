@@ -8,12 +8,13 @@ import {
 } from "../../domain/map";
 import { Result, wildNear } from "../../domain/progression";
 import { CATCH_CHARMS } from "../../domain/valley-items";
-import { dominantPathName, Market, TICKS_PER_SECOND, valleyRank } from "../../domain/valley-events";
-import { districts, nearMarket, valleyShopNear, type ValleyPosition } from "../../domain/valley-map";
+import { dominantPathName, TICKS_PER_SECOND, valleyRank } from "../../domain/valley-events";
+import { districts, valleyShopNear, type ValleyPosition } from "../../domain/valley-map";
 import type { FarmClient, FarmSnapshot } from "../../game/schema";
 import { playChime } from "../audio";
 import { badge, btn, el, setSelectOptions, setText } from "../ui/dom";
 import { bindModal } from "../ui/modal";
+import { statusText } from "../ui/status";
 import { mountBondVisit } from "./bond-visit-view";
 import { mountValleyHub } from "./hub-view";
 import { mountFieldActions } from "./hud-field-actions";
@@ -35,7 +36,7 @@ type WardrobeApi = {
 
 export function mountHudView(options: {
     root: HTMLElement;
-    statusEl: HTMLElement;
+    status: (text: string) => void;
     wardrobeView: WardrobeApi;
     onWalkTo: (tile?: ValleyPosition) => void;
     onLootPopup?: (text: string, tone: LootTone) => void;
@@ -47,12 +48,11 @@ export function mountHudView(options: {
     dishBoostLine.hidden = true;
     field.append(dishBoostLine);
     const plot = root.querySelector<HTMLParagraphElement>("#plot")!;
-    const walkStatus = root.querySelector<HTMLElement>("#walk-feedback")!;
+    const announceWalk = statusText(root.querySelector<HTMLElement>("#walk-feedback")!);
     const inventory = root.querySelector<HTMLOutputElement>("#inventory")!;
     const fieldCrowns = root.querySelector<HTMLOutputElement>("#field-crowns")!;
     const playerPath = root.querySelector<HTMLElement>("#player-path")!;
     const timeWeather = root.querySelector<HTMLElement>("#time-weather")!;
-    const donateMarket = root.querySelector<HTMLButtonElement>("#donate-market")!;
     const visitShop = root.querySelector<HTMLButtonElement>("#visit-style-shop")!;
     const placeName = root.querySelector<HTMLElement>("#place-name")!;
     const showRegion = mountRegionBanner(root.querySelector<HTMLElement>("#region-banner")!);
@@ -103,7 +103,7 @@ export function mountHudView(options: {
     const updateShinyOdds = mountShinyOdds(companions);
     const updateFieldActions = mountFieldActions({ seedSelect, gardenAction, forageAction, craftCharm });
     const newRewardFeed = () => createRewardFeed({
-        awardCrowns: options.wardrobeView.awardCrowns, status: (text) => setText(options.statusEl, text),
+        awardCrowns: options.wardrobeView.awardCrowns, status: options.status,
         popup: options.onLootPopup,
     });
     let rewardFeed = newRewardFeed();
@@ -132,14 +132,13 @@ export function mountHudView(options: {
             const controls = touch
                 ? "Tap a tile or use the arrows · Run · Interact"
                 : "WASD/arrows walk · Shift run · Enter dialog · E interact · ? shortcuts";
-            setText(options.statusEl, newChapter
+            options.status(newChapter
                 ? (touch ? "Tap Quest to find Iona. Tap a tile or an arrow to walk." : "Open Quest (Q) to find Iona. Walk with WASD or the arrow keys.")
                 : controls);
             if (newChapter) placeName.focus({ preventScroll: true });
         },
         bindClient(activeClient: () => FarmClient | undefined) {
             getClient = activeClient;
-            donateMarket.onclick = () => getClient()?.donate();
             explore.onclick = () => { void playChime("soft"); getClient()?.explore(); };
             harvest.onclick = () => { void playChime("reward"); getClient()?.harvest(); };
             forageAction.onclick = () => { void playChime("reward"); getClient()?.forage(); };
@@ -154,7 +153,7 @@ export function mountHudView(options: {
                 if (crops <= 0) return;
                 fedCrops++;
                 void playChime("fanfare");
-                options.statusEl.textContent = `Companion loved the treat! (+20 XP · #${fedCrops})`;
+                options.status(`Companion loved the treat! (+20 XP · #${fedCrops})`);
                 getClient()?.feedCompanion();
             };
             shopRequest.onclick = () => {
@@ -166,7 +165,7 @@ export function mountHudView(options: {
                 const idx = Number(decorSelect.value);
                 const item = DECOR_ITEMS[idx];
                 if (!item || !options.wardrobeView.spendCrowns(item.price)) return;
-                options.statusEl.textContent = `Placed ${item.name} on the farm!`;
+                options.status(`Placed ${item.name} on the farm!`);
                 getClient()?.placeDecor(idx);
             };
         },
@@ -182,8 +181,6 @@ export function mountHudView(options: {
             const boost = snapshot.dishBoost;
             dishBoostLine.hidden = !boost;
             if (boost) setText(dishBoostBadge, `${boost.dish.name}: ${dishEffect(boost.dish)} · ${Math.ceil(boost.remainingTicks / TICKS_PER_SECOND)}s`);
-            donateMarket.hidden = !own || !nearMarket(own) || Boolean(snapshot.market & Market.Produce);
-            donateMarket.disabled = snapshot.crops < 2 || snapshot.training.result === Result.Active;
 
             if (mapDialog.open) {
                 if (updateMap) updateMap(snapshot);
@@ -215,7 +212,7 @@ export function mountHudView(options: {
             const tile = own ? `${own.zone}:${own.x}:${own.z}` : "";
             if (placeName.dataset.tile !== tile) placeName.dataset.tile = tile;
             setText(plot, nextPlot);
-            setText(walkStatus, walkFeedback);
+            announceWalk(walkFeedback);
             explore.hidden = landmark === -1;
             if (landmark >= 0) setText(explore, `Inspect ${regionLandmarks[landmark]!.name}`);
             if (inventory.value !== String(snapshot.crops)) inventory.value = String(snapshot.crops);

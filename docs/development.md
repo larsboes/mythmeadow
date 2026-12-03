@@ -76,9 +76,12 @@ See [Room architecture](room-architecture.md) for intents, replication, solo hos
 
 The chapter uses authored dialogue by default. Set `FABLEFURROW_GEMINI_API_KEY` and `FABLEFURROW_GEMINI_MODEL` in the server environment and restart Bun to enable short shared Iona asides at dawn, evolution, and the chapter ending. Choose a [Gemini model](https://ai.google.dev/gemini-api/docs/models) with structured-output support. The room sends the current scene and journal facts; game rules still determine outcomes. The authored line shows immediately and remains if the optional request fails or arrives late.
 
-## Shared client helpers
+## UI components
 
-Use [`btn`](../src/client/ui/dom.ts) for native buttons that contain text or child elements. The character picker, boutique, and valley map use it for the initial pressed state. Each view manages its own selection and focus.
+- Use [`btn`](../src/client/ui/dom.ts) for standalone native buttons. Use [`buttonList`, `textList`, or `keyedList`](../src/client/ui/keyed-list.ts) for live collections. Key items by identity, not current label or display order. Mount item markup once, then update it in place. If the focused item becomes unavailable, focus moves to an available control in the same row or a neighbouring row; supply a panel fallback for an empty list.
+- Use [`rowList`](../src/client/ui/list-row.ts) for labelled rows with optional actions. Both the rows and their buttons have their own keys. Use [`setSelectOptions`](../src/client/ui/dom.ts) for native select options: it retains the current value while available, otherwise uses the supplied default index.
+- Use [`retainFocus`](../src/client/ui/focus.ts) around synchronous updates to fixed controls that may become unavailable. Pass a fallback that still makes sense in the updated panel; the helper does not take focus from outside its scope.
+- Use [`statusText`](../src/client/ui/status.ts) for a mounted, text-only polite status. It updates the whole message without writing unchanged text. Keep formatted or interactive content out of these regions.
 
 The avatar preview, GPU terrain, and sprite atlas share [WebGL program creation](../src/client/render/gpu-program.ts). Each renderer owns its shader sources and its Canvas fallback.
 

@@ -8,33 +8,30 @@ import {
 } from "../../domain/progression";
 import { CATCH_CHARMS, getPacked } from "../../domain/valley-items";
 import { companionSprite } from "../render/creature-view";
-import { badge, btn, el, setText } from "../ui/dom";
-import { listRow } from "../ui/list-row";
+import { badge, el, setText } from "../ui/dom";
+import { firstTabStop, retainFocus } from "../ui/focus";
+import { buttonList, type ButtonItem } from "../ui/keyed-list";
+import { rowList } from "../ui/list-row";
 import { spriteThumbnail } from "../ui/portrait";
+import { statusText } from "../ui/status";
 import { mountBreeding, type BreedingControls } from "./breeding-view";
 import { companionLabel } from "./companion-label";
 
 /** Keep the current move and the live battle announcement available across confirmed turns. */
 export function mountTraining(panel: HTMLElement, summary: HTMLElement) {
     const breeding = mountBreeding();
-    const roster = el("div", { className: "training-roster" });
+    const rosterTitle = el("strong");
+    const party = el("div", { className: "training-party" });
+    const roster = el("div", { className: "training-roster" }, rosterTitle, party);
     const notice = el("p");
-    notice.setAttribute("role", "status");
-    notice.setAttribute("aria-atomic", "true");
+    const announce = statusText(notice);
     const actions = el("div", { className: "training-actions" });
     panel.append(roster, breeding.panel, notice, actions);
-    let controls = new Map<string, HTMLButtonElement>();
+    const updateParty = rowList(party);
+    const updateMoves = buttonList(actions, () => summary);
+    const fallback = () => firstTabStop(actions) ?? summary;
     let previous = "";
-
-    function keepFocus(focused: HTMLElement | undefined) {
-        if (!focused) return;
-        if (panel.contains(focused) && !focused.closest("[hidden]") && !focused.matches(":disabled")) {
-            if (panel.ownerDocument.activeElement !== focused) focused.focus();
-            return;
-        }
-        const next = panel.hidden ? null : actions.querySelector<HTMLButtonElement>("button:enabled");
-        (next ?? summary).focus();
-    }
+    let activeProfile: HTMLElement | undefined;
 
     function profile(index: number, label: string, affinity: string, hp?: number, max?: number, shiny = false) {
         const sprite = companionSprite(index, shiny);
@@ -55,45 +52,31 @@ export function mountTraining(panel: HTMLElement, summary: HTMLElement) {
         return unit;
     }
 
-    return (
+    function update(
         state?: Training, rival = -1, send?: (action: number, target?: number) => void,
         crops = 0, onSnack?: () => void, venue?: DistrictArena, pavilion = false, charmBag = 0, boost?: ActiveDishBoost,
         breedingControls?: BreedingControls,
-    ) => {
-        const activeElement = panel.ownerDocument.activeElement;
-        const focused = activeElement instanceof HTMLElement && panel.contains(activeElement) ? activeElement : undefined;
+    ) {
         panel.hidden = !state || (!state.roster.entries.length && rival < 0 && !venue && !breedingControls?.egg);
         if (panel.hidden || !state || !send) {
             previous = "";
-            setText(notice, "");
-            keepFocus(focused);
+            announce("");
             return;
         }
         const inBout = state.result === Result.Active;
         if (inBout) breeding.panel.hidden = true;
         else breeding.update(state.roster, breedingControls);
         const key = JSON.stringify([state, rival, crops, venue?.mode, pavilion, charmBag, boost?.dish.kind]);
-        if (key === previous) {
-            keepFocus(focused);
-            return;
-        }
+        if (key === previous) return;
         previous = key;
-        const nextControls = new Map<string, HTMLButtonElement>();
         const nextRoster: HTMLElement[] = [];
-        const nextActions: HTMLButtonElement[] = [];
+        const nextActions: ButtonItem[] = [];
         let message = "";
-        function control(action: number, label: string, onClick: () => void, disabled = false, hint = "", target?: number) {
-            const id = target === undefined ? String(action) : `${action}:${target}`;
-            const button = controls.get(id) ?? btn(label, onClick);
-            setText(button, label);
-            button.disabled = disabled;
-            button.title = hint;
-            button.onclick = onClick;
-            nextControls.set(id, button);
-            return button;
-        }
-        const add = (label: string, action: number, disabled = false, hint?: string, target?: number) => {
-            nextActions.push(control(action, label, () => send(action, target), disabled, hint, target));
+        const add = (label: string, action: number, disabled = false, title?: string, target?: number) => {
+            nextActions.push({
+                key: target === undefined ? action : `${action}:${target}`,
+                label, disabled, title, onClick: () => send(action, target),
+            });
         };
 
         const { entries, activeSlot } = state.roster;
@@ -104,22 +87,23 @@ export function mountTraining(panel: HTMLElement, summary: HTMLElement) {
         const level = levelFor(xp);
         const displayName = companionName(partnerId, level);
         const full = entries.length >= ROSTER_CAP;
-        if (active) {
-            const target = nextLevelXp(xp);
-            nextRoster.push(el("strong", { text: `Roster ${entries.length}/${ROSTER_CAP} · Caught: ${state.caughtTotal}` }),
-                el("div", { className: "training-party" }, ...entries.map((creature, slot) => {
-                    const affinity = species[creature.species]!.affinity;
-                    const label = `${companionLabel(creature, slot)} · ${affinity}`;
-                    if (slot === activeSlot) {
-                        return listRow(`${label} · Active · ${target === undefined ? "Max level" : `Next level at ${target} XP`}`, [], "warm");
-                    }
-                    const counter = inBout && typeMultiplier(affinity, species[state.opponent]!.affinity) > 1;
-                    return listRow(label, [control(TrainingAction.Switch,
-                        counter ? `Counter with #${slot + 1} (1.5× +Focus)` : `Switch to #${slot + 1}`,
-                        () => send(TrainingAction.Switch, slot), false, "", slot,
-                    )]);
-                })));
-        }
+        rosterTitle.hidden = party.hidden = !active;
+        setText(rosterTitle, `Roster ${entries.length}/${ROSTER_CAP} · Caught: ${state.caughtTotal}`);
+        const target = nextLevelXp(xp);
+        updateParty(entries.map((creature, slot) => {
+            const affinity = species[creature.species]!.affinity;
+            const label = `${companionLabel(creature, slot)} · ${affinity}`;
+            if (slot === activeSlot) {
+                return { key: slot, tone: "warm",
+                    label: `${label} · Active · ${target === undefined ? "Max level" : `Next level at ${target} XP`}` };
+            }
+            const counter = inBout && typeMultiplier(affinity, species[state.opponent]!.affinity) > 1;
+            return { key: slot, label, actions: [{
+                key: TrainingAction.Switch,
+                label: counter ? `Counter with #${slot + 1} (1.5× +Focus)` : `Switch to #${slot + 1}`,
+                onClick: () => send(TrainingAction.Switch, slot),
+            }] };
+        }));
 
         if (active && inBout) {
             const wild = species[state.opponent]!;
@@ -164,7 +148,7 @@ export function mountTraining(panel: HTMLElement, summary: HTMLElement) {
                 });
             }
             if (onSnack) {
-                nextActions.push(control(TrainingAction.Snack, "Crop snack (+6 HP)", onSnack, crops <= 0));
+                nextActions.push({ key: TrainingAction.Snack, label: "Crop snack (+6 HP)", onClick: onSnack, disabled: crops <= 0 });
             }
             add("Leave practice", TrainingAction.Leave);
         } else if (state.result === Result.Won || state.result === Result.Lost) {
@@ -208,20 +192,16 @@ export function mountTraining(panel: HTMLElement, summary: HTMLElement) {
             else if (locked) message = "Build the Battle Pavilion in Town & Bonds to enter this trial.";
             add(`Enter ${venue.name}`, TrainingAction.DistrictArena, !active || locked);
         }
-        if (active && !inBout) {
-            nextRoster.unshift(profile(partnerId, `${displayName} · Active`, partner.affinity, undefined, undefined, active.shiny));
-        }
-        roster.replaceChildren(...nextRoster);
-        const remaining = new Set<Element>(nextActions);
-        for (const child of Array.from(actions.children)) {
-            if (!remaining.has(child)) child.remove();
-        }
-        nextActions.forEach((button, index) => {
-            const current = actions.children[index];
-            if (button !== current) actions.insertBefore(button, current ?? null);
-        });
-        controls = nextControls;
-        setText(notice, message);
-        keepFocus(focused);
-    };
+        // Profiles have no controls. Refresh them without moving the scrollable party or its rows.
+        activeProfile?.remove();
+        activeProfile = active && !inBout
+            ? profile(partnerId, `${displayName} · Active`, partner.affinity, undefined, undefined, active.shiny) : undefined;
+        if (activeProfile) roster.prepend(activeProfile);
+        while (party.nextElementSibling) party.nextElementSibling.remove();
+        roster.append(...nextRoster);
+        updateMoves(nextActions);
+        announce(message);
+    }
+
+    return (...args: Parameters<typeof update>) => retainFocus(panel, () => update(...args), fallback);
 }
