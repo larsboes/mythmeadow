@@ -2,7 +2,7 @@
 
 A browser co-op game about tending a shared farm, befriending creatures, and shaping what happens in the valley. Play solo or open your farm to friends.
 
-![Willowbank's market court at dusk in Fablefurrow](docs/images/willowbank-dusk.webp)
+![Home Farm in Fablefurrow: the farmhouse, crop beds and stream, with the player, a villager and a creature](docs/images/home-farm.webp)
 
 ## Views
 
@@ -47,6 +47,8 @@ The browser checks start their own server and disposable save. They never touch 
 - [Architecture](docs/): Room and world design notes.
 - [TODO.md](TODO.md): What's next.
 - [CONTRIBUTING.md](CONTRIBUTING.md): Branches, checks, and pull requests.
+- [Project notes](docs/project/README.md): Design direction, playtest plan, and release clearance.
+- [SECURITY.md](SECURITY.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): Reporting vulnerabilities and conduct problems.
 
 ## License
 

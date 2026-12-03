@@ -17,6 +17,7 @@
  *   --perf            Print terrain and frame timings from the ?perf=1 marks.
  *   --worker-terrain  Opt in to worker terrain and wait for the arrival bake (except with --perf).
  *   --reduced-terrain Capture the active district at reduced detail for comparison with a default shot.
+ *   --dpr <n>         Device pixel ratio (default 1). Use 2 for HiDPI captures such as README images.
  *
  * Districts are reached on foot, or by fast travel once discovered, in the order given.
  */
@@ -57,6 +58,8 @@ const dishBoost = flag("dish-boost");
 const workerTerrain = flag("worker-terrain");
 const requireWorkerTerrain = workerTerrain && !perf;
 const reducedTerrain = flag("reduced-terrain");
+const dpr = Number(option("dpr") ?? 1);
+if (!(dpr > 0)) throw new Error("--dpr needs a positive number.");
 if (reducedTerrain && (workerTerrain || perf)) throw new Error("--reduced-terrain is a visual comparison, not a worker or perf run.");
 const stops = args.map((name) => {
     const zone = districts.findIndex((district) => district.name === name);
@@ -123,7 +126,7 @@ const farm = await startFarmServer();
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 try {
     browser = await chromium.launch();
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: dpr });
     const page = await context.newPage();
     if (perf) await collectShotPerf(page);
     if (dewfin || dishBoost || captureRoster || breeding) {

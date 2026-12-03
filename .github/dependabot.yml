@@ -1,0 +1,21 @@
+# Monthly grouped updates keep review load low. Shallot is a pinned Git fork and updates by hand
+# (docs/project/owner-decisions.md, "Engine migration").
+version: 2
+updates:
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    groups:
+      dependencies:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "@dylanebert/shallot"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

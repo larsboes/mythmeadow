@@ -57,9 +57,10 @@ fablefurrow/
 ├── index.html                    # Lean shell HTML; styles & templates in src/client/
 ├── art/                          # Binary assets (GLBs, concept art, portraits, textures)
 ├── .claude/skills/               # Agent skills (Codex reads the same set from .agents/skills/)
-├── .github/                      # CI workflow and the Feature issue template
+├── .github/                      # CI workflows, issue and PR templates, CODEOWNERS, Dependabot
 ├── deploy/                       # systemd unit and Caddyfile for a self-hosted server
 ├── docs/                         # Playing, development, room and world architecture
+│   └── project/                  # Design direction, playtest plan, owner decisions, release clearance
 ├── e2e/                          # Playwright browser tests and the disposable room server
 ├── scripts/                      # Asset export, benchmark, scene-shot, and terrain-report CLIs
 └── src/

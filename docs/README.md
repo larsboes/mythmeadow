@@ -6,4 +6,5 @@
 - [Development](development.md) — Dependencies, browser tests, rendering, and benchmarks.
 - [Room architecture](room-architecture.md) — Intents, replication, solo and server hosts, and saves.
 - [World & terrain architecture](world-architecture.md) — Authored terrain, rendering, caching, and the valley map.
+- [Project notes](project/README.md) — Design direction, playtest plan, owner decisions, and release clearance.
 - [Project backlog](../TODO.md), [engineering guide](../AGENTS.md), and [contributing](../CONTRIBUTING.md).
