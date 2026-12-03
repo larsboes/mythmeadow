@@ -96,13 +96,15 @@ test("co-op ferry quest authorizes proximity, saves its outcome and opens the ch
     }
 });
 
-test("cloud profiles are isolated by save key and reject writes from stale devices", async () => {
+test("cloud restore isolates profiles and reports damaged homesteads", async () => {
     using db = new Database(":memory:");
     db.run("CREATE TABLE homesteads (owner TEXT PRIMARY KEY, data TEXT)");
     const handle = cloudApi(db);
     const owner = `home:${crypto.randomUUID()}`;
     const stranger = `home:${crypto.randomUUID()}`;
-    db.run("INSERT INTO homesteads (owner, data) VALUES (?, '{}')", [hashAccountKey(owner)]);
+    const account = hashAccountKey(owner);
+    const legacy = JSON.stringify(Array<number>(15).fill(0));
+    db.run("INSERT INTO homesteads (owner, data) VALUES (?, ?)", [account, legacy]);
     const personal = personalFixture({ roster: {
         activeSlot: ROSTER_CAP - 1,
         entries: Array.from({ length: ROSTER_CAP }, (_, i) => ({ species: 0, xp: i ? TRAINING_XP_CAP : 0, shiny: i > 0 })),
@@ -117,11 +119,20 @@ test("cloud profiles are isolated by save key and reject writes from stale devic
         method: "PUT", headers: { Authorization: `Bearer ${key}`, "If-Match": `"${revision}"` }, body: JSON.stringify(value),
     }));
     expect((await get()).status).toBe(401);
-    expect(await (await get(owner)).json()).toMatchObject({ save: null, revision: 0, homestead: true });
+    expect(await (await get(owner)).json()).toEqual({ save: null, revision: 0, homestead: true });
     expect((await write(owner, 0, { ...save, appearance: 99 })).status).toBe(400);
     expect((await write(owner, 0, { ...save, personal: personal.slice(0, -1) })).status).toBe(400);
     expect(await (await write(owner, 0, save)).json()).toEqual({ revision: 1 });
     expect((await write(owner, 0, save)).status).toBe(409);
-    expect(await (await get(stranger)).json()).toMatchObject({ save: null, revision: 0, homestead: false });
-    expect(await (await get(owner)).json()).toMatchObject({ save, revision: 1, homestead: true });
+    expect(await (await get(stranger)).json()).toEqual({ save: null, revision: 0, homestead: false });
+    expect(await (await get(owner)).json()).toEqual({ save, revision: 1, homestead: true });
+
+    const damaged = '{"version":2';
+    db.run("UPDATE homesteads SET data = ? WHERE owner = ?", [damaged, account]);
+    expect(await (await get(owner)).json()).toEqual({
+        save, revision: 1, homestead: true,
+        homesteadError: "This homestead save is damaged. The original save was kept.",
+    });
+    expect(db.query("SELECT data FROM homesteads WHERE owner = ?").get(account)).toEqual({ data: damaged });
+    expect(await (await get(stranger)).json()).toEqual({ save: null, revision: 0, homestead: false });
 });

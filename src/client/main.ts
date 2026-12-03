@@ -43,6 +43,8 @@ const showInvite = mountInviteButton(copyInvite, roomCode);
 const pageParams = new URL(location.href).searchParams;
 const invitedRoom = pageParams.get("room");
 const canUseSaveKey = window.isSecureContext;
+const initialStatus = canUseSaveKey ? status.textContent ?? ""
+    : "Play a temporary chapter or join a friend. Use HTTPS or the host’s local URL to save a farm.";
 /** `?solo=1` hosts the room in this tab even when a room server is reachable. */
 const soloRequested = pageParams.get("solo") === "1";
 const playShell = mountPlayShell(document.querySelector<HTMLElement>("main")!);
@@ -65,10 +67,11 @@ let activeSession: Awaited<ReturnType<typeof connectFarmSession>> | undefined;
 let soloRoom: LocalRoom | undefined;
 const canSave = () => entry !== "replay";
 
-function updateEntryButtons() {
+function updateEntryButtons(homesteadError?: string) {
     const returning = canUseSaveKey && !invitedRoom && knowsHomestead(savedProfile);
     continueFarm.hidden = !returning || !picker.hidden;
-    if (returning) setText(status, "Your homestead is ready to continue.");
+    if (invitedRoom) setText(status, "You've been invited to a friend's farm.");
+    else setText(status, homesteadError ?? (returning ? "Choose Continue to open your homestead." : initialStatus));
     create.textContent = invitedRoom ? "Join farm" : returning ? "Continue" : canUseSaveKey ? "Create farm" : "Fresh chapter (temporary)";
     enterValley.textContent = invitedRoom ? "Choose your character to join →" : returning ? "Choose your look" : "Enter the Valley →";
 }
@@ -108,16 +111,15 @@ viewControls.bindRenderers(toggleGpuTerrain, toggleGpuSprites);
 
 const cloud = mountCloudSave({
     read: wardrobeView.readCloudData,
-    restore(remote, hasHomestead, preserveLocalWorld) {
+    restore(remote, hasHomestead, preserveLocalWorld, homesteadError) {
         wardrobeView.restoreCloudData(remote, hasHomestead, preserveLocalWorld);
-        updateEntryButtons();
+        updateEntryButtons(homesteadError);
     },
     canRestore: () => canUseSaveKey && entry === undefined,
     canSync: () => canUseSaveKey && canSave(),
 });
 document.querySelector<HTMLElement>("#open-cloud")!.hidden = !canUseSaveKey;
 updateEntryButtons();
-if (!canUseSaveKey) setText(status, "Play a temporary chapter or join a friend. Use HTTPS or the host’s local URL to save a farm.");
 
 soundToggle.onclick = () => {
     setSoundEnabled(!isSoundEnabled());
@@ -156,10 +158,7 @@ toggleIntro.onclick = () => {
     toggleIntro.textContent = introGuide.hidden ? "Valley guide" : "Hide guide";
 };
 
-if (invitedRoom) {
-    status.textContent = "You've been invited to a friend's farm.";
-    inviteHome.hidden = false;
-}
+if (invitedRoom) inviteHome.hidden = false;
 
 const isModalOpen = () => wardrobeView.isShopOpen() || hud.isModalOpen() || cloud.isOpen();
 const canMove = () => roomActive && !isModalOpen();

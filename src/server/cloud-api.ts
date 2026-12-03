@@ -1,5 +1,6 @@
 import type { Database } from "bun:sqlite";
 import { readCloudSave, validAccountKey } from "../domain/cloud-save";
+import { invalidCheckpointReason, readStoredCheckpoint } from "../game/checkpoint";
 import { readBoundedBody } from "./request-body";
 
 export const cloudSaveBodyLimit = 24_000;
@@ -11,7 +12,7 @@ export function hashAccountKey(key: string) {
 export function cloudApi(db: Database) {
     db.run("CREATE TABLE IF NOT EXISTS cloud_profiles (owner TEXT PRIMARY KEY, data TEXT NOT NULL, revision INTEGER NOT NULL)");
     const get = db.query<{ data: string; revision: number }, [string]>("SELECT data, revision FROM cloud_profiles WHERE owner = ?");
-    const hasWorld = db.query("SELECT 1 FROM homesteads WHERE owner = ? AND data IS NOT NULL");
+    const world = db.query<{ data: string | null }, [string]>("SELECT data FROM homesteads WHERE owner = ?");
     const write = db.transaction((owner: string, expected: number, data: string) => {
         const revision = get.get(owner)?.revision ?? 0;
         if (revision !== expected) return;
@@ -29,8 +30,11 @@ export function cloudApi(db: Database) {
         const owner = hashAccountKey(key);
         if (request.method === "GET") {
             const row = get.get(owner);
+            const checkpoint = world.get(owner)?.data ?? null;
+            const homestead = checkpoint !== null;
+            const homesteadError = homestead && !readStoredCheckpoint(checkpoint) ? invalidCheckpointReason : undefined;
             return response({ save: row ? JSON.parse(row.data) : null, revision: row?.revision ?? 0,
-                homestead: Boolean(hasWorld.get(owner)) });
+                homestead, homesteadError });
         }
         if (request.method !== "PUT") return response({ message: "Method unavailable." }, 405);
         const length = Number(request.headers.get("Content-Length"));

@@ -89,7 +89,9 @@ Keep the same public URL across releases so browsers retain their own profiles. 
     docker compose start --wait game
   ```
 
-Fetch and check out the desired [release tag](releases.md) (or set its exact registry image tag). For Compose, repeat the build or pull command above. For systemd, run `bun install --frozen-lockfile && sudo systemctl restart fablefurrow` from the checkout. Verify `/healthz` and **Continue**. A code rollback doesn’t roll back data: if the older release can’t read the current save format, keep the newer database and use a matching backup.
+Rehearse the rollback at a separate origin with a fresh browser profile. An older build can reject newer progress, such as a roster that includes a species introduced in a later release. Preserve the newer database and give the older build its matching pre-upgrade backup. Keep browser-only progress with a build that can read it.
+
+Fetch and check out the desired [release tag](releases.md) (or set its exact registry image tag). For Compose, repeat the build or pull command above. For systemd, run `bun install --frozen-lockfile && sudo systemctl restart fablefurrow` from the checkout. Check `/healthz`, restore a cloud profile, and verify **Continue** in the rehearsal before switching the game service.
 
 To restore a Compose archive, make the intended image available locally and stop the active game. Extract the archive into a **fresh project** instead of overwriting the existing volume. Replace the backup path and use an unused project name:
 
