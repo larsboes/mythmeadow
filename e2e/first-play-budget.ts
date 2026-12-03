@@ -3,11 +3,14 @@ import type { Page } from "@playwright/test";
 import { expect } from "./browser-test";
 import { startFarmServer } from "./farm-server";
 
-// Shared-runner regression limits. Record the Mac product targets with the standalone benchmark.
+// Shared-runner regression limits on in-page work. GitHub's GPU-less Linux runners stretch frame
+// intervals to 50-167 ms while the scene itself takes under 36 ms (Checks runs 47009984640-47038484293,
+// 2026-12-02/03), so frame cadence is a Mac target measured with the standalone benchmark.
 const firstPlayBudget = {
     firstMoveMs: 5_500,
-    heldP95Ms: 34,
-    crossingMaxMs: 120,
+    sceneFrameP95Ms: 50,
+    terrainSliceP95Ms: 25,
+    districtPaintMs: 120,
     startupBytes: 2 * 1024 ** 2,
 } as const;
 
@@ -46,9 +49,16 @@ export async function checkFirstPlayBudget(page: Page, chromium: string, trace: 
         const sample = await measureFirstPlay(page, farm.url, "skip");
         console.info("Skip intro performance:", JSON.stringify({ trace, chromium, ...sample }));
         expect.soft(sample.firstMoveMs, "navigation to first painted move").toBeLessThanOrEqual(firstPlayBudget.firstMoveMs);
-        expect.soft(sample.held.p95Ms, "p95 frame interval while walking").toBeLessThanOrEqual(firstPlayBudget.heldP95Ms);
-        expect.soft(sample.aroundCrossing.maxMs, "longest frame interval around the confirmed seam")
-            .toBeLessThanOrEqual(firstPlayBudget.crossingMaxMs);
+        const p95 = (name: string) => {
+            const work = sample.heldMeasures[name];
+            return work && "p95Ms" in work ? work.p95Ms : Infinity; // No samples means the measure stopped reporting.
+        };
+        expect.soft(p95("scene-frame"), "p95 scene draw while walking")
+            .toBeLessThanOrEqual(firstPlayBudget.sceneFrameP95Ms);
+        expect.soft(p95("terrain-slice"), "p95 terrain slice while walking")
+            .toBeLessThanOrEqual(firstPlayBudget.terrainSliceP95Ms);
+        expect.soft(sample.districtPaintMs, "first paint of the district across the confirmed seam")
+            .toBeLessThanOrEqual(firstPlayBudget.districtPaintMs);
         expect.soft(sample.startupPayload.encodedBytes, "encoded bytes of completed same-origin responses").toBeGreaterThan(0);
         expect.soft(sample.startupPayload.encodedBytes, "encoded bytes of completed same-origin responses")
             .toBeLessThanOrEqual(firstPlayBudget.startupBytes);
