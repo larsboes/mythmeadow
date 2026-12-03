@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { firstPlayDisplay } from "./e2e/first-play-display";
 
 const firstPlayTests = /[/\\]first-play-(?:budget|trace-control)\.e2e\.ts$/;
 
@@ -7,7 +8,7 @@ export default defineConfig({
     testMatch: "**/*.e2e.ts",
     projects: [
         { name: "functional", testIgnore: firstPlayTests },
-        { name: "first-play", testMatch: firstPlayTests },
+        { name: "first-play", testMatch: firstPlayTests, use: firstPlayDisplay },
     ],
     forbidOnly: Boolean(process.env.CI),
     timeout: 45_000,

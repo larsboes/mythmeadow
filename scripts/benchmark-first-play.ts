@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import { chromium, type Page } from "@playwright/test";
 import { startFarmServer } from "../e2e/farm-server";
+import { firstPlayDisplay } from "../e2e/first-play-display";
 
 const entryModes = ["enter", "skip", "watch"] as const;
 type EntryMode = (typeof entryModes)[number];
@@ -194,9 +195,16 @@ export async function measureFirstPlay(page: Page, url: string, mode: EntryMode)
             over50Ms: sorted.filter((ms) => ms > 50).length,
         };
     };
+    // Name the display and GPU path in every sample; SwiftShader and a real GPU differ by an order of magnitude.
+    const display = await page.evaluate(() => {
+        const gl = document.createElement("canvas").getContext("webgl2");
+        const info = gl?.getExtension("WEBGL_debug_renderer_info");
+        return { devicePixelRatio, gpu: gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "unavailable" };
+    });
     return {
         mode,
         roomMode,
+        ...display,
         introReadyMs: roundMs(introReady.startMs),
         opening: {
             awaitClock: runnerPerformance ? "monotonic" : "wall",
@@ -227,10 +235,14 @@ export async function measureFirstPlay(page: Page, url: string, mode: EntryMode)
     };
 }
 
-async function run(url: string, mode: EntryMode, repeat: number, server: "fresh" | "exercised") {
-    const browser = await chromium.launch({ chromiumSandbox: true });
+// Headless Chromium draws through SwiftShader unless told to use the GPU. Only macOS has a GPU path here.
+const gpuArgs = { hardware: ["--use-angle=metal", "--enable-gpu"], software: [] } as const;
+type GpuMode = keyof typeof gpuArgs;
+
+async function run(url: string, mode: EntryMode, repeat: number, server: "fresh" | "exercised", gpu: GpuMode, dpr: number) {
+    const browser = await chromium.launch({ chromiumSandbox: true, args: [...gpuArgs[gpu]] });
     try {
-        const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "no-preference" });
+        const context = await browser.newContext({ ...firstPlayDisplay, deviceScaleFactor: dpr, reducedMotion: "no-preference" });
         const page = await context.newPage();
         const sample = await measureFirstPlay(page, url, mode);
         console.log(JSON.stringify({ repeat, server, chromium: browser.version(), ...sample }));
@@ -244,6 +256,8 @@ if (import.meta.main) {
         mode: { type: "string" },
         "compare-solo": { type: "boolean" },
         "compare-warm": { type: "boolean" },
+        dpr: { type: "string" },
+        gpu: { type: "string" },
         function: { type: "boolean" },
     } });
     if (values.function) {
@@ -251,6 +265,10 @@ if (import.meta.main) {
     } else {
         const selected = entryModes.find((mode) => mode === values.mode);
         if (values.mode !== undefined && !selected) throw new Error("Choose --mode enter, skip or watch.");
+        const dpr = Number(values.dpr ?? firstPlayDisplay.deviceScaleFactor);
+        if (!(dpr >= 1 && dpr <= 4)) throw new Error("Choose --dpr between 1 and 4.");
+        const gpu = values.gpu ?? (process.platform === "darwin" ? "hardware" : "software");
+        if (gpu !== "hardware" && gpu !== "software") throw new Error("Choose --gpu hardware or software.");
         const roomModes = values["compare-solo"] ? ["online", "solo"] : ["online"];
         for (const mode of selected ? [selected] : entryModes) {
             for (const repeat of [1, 2]) {
@@ -259,8 +277,8 @@ if (import.meta.main) {
                     try {
                         const url = new URL(farm.url);
                         if (roomMode === "solo") url.searchParams.set("solo", "1");
-                        await run(url.href, mode, repeat, "fresh");
-                        if (values["compare-warm"]) await run(url.href, mode, repeat, "exercised");
+                        await run(url.href, mode, repeat, "fresh", gpu, dpr);
+                        if (values["compare-warm"]) await run(url.href, mode, repeat, "exercised", gpu, dpr);
                     } finally {
                         await farm.close();
                     }
