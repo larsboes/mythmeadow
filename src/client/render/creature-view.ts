@@ -1,4 +1,4 @@
-import { downsampleBox, paintSilhouetteOutline } from "./sprite-pixels";
+import { downsampleBox, outlinePixels } from "./sprite-pixels";
 import { creatures, faceNormal, type Vec3 } from "./creature-models";
 import { species } from "../../domain/species";
 import { Form } from "../../domain/story";
@@ -65,11 +65,11 @@ function bakeCreature(key: string, shiny = false) {
         ssCtx.fill();
         ssCtx.stroke();
     }
-    paintSilhouetteOutline(ssCtx, [38, 29, 25], 225);
-    const ssData = ssCtx.getImageData(0, 0, ssCanvas.width, ssCanvas.height).data;
+    const supersampled = ssCtx.getImageData(0, 0, ssCanvas.width, ssCanvas.height);
+    outlinePixels(supersampled.data, supersampled.width, supersampled.height, [38, 29, 25], 225);
     const { canvas: sprite, context: outCtx } = drawingCanvas(width, height);
     const outImage = outCtx.createImageData(width, height);
-    downsampleBox(ssData, width, height, ss, outImage.data);
+    downsampleBox(supersampled.data, width, height, ss, outImage.data);
     outCtx.putImageData(outImage, 0, 0);
     if (traceScene) sceneMeasure("creature-bake", started, { key, shiny });
     return sprite;

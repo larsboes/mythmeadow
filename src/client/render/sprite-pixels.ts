@@ -62,14 +62,3 @@ export function downsampleBox(source: Uint8ClampedArray, width: number, height: 
         }
     }
 }
-
-/** Outline everything already painted on `ctx`. Avatars and creatures share this ink. */
-export function paintSilhouetteOutline(
-    ctx: RasterContext,
-    ink: readonly [number, number, number] = [36, 27, 23],
-    alpha = 210,
-) {
-    const image = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
-    outlinePixels(image.data, image.width, image.height, ink, alpha);
-    ctx.putImageData(image, 0, 0);
-}
