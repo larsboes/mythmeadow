@@ -18,6 +18,7 @@ import { paintDistrictLighting } from "./lighting";
 import { paintDistrictSigns } from "./props";
 import { createTerrainCache, terrainOverlaps } from "./terrain-cache";
 import { paintVisibleTerrain, type SceneChunk } from "./terrain-chunk";
+import { createCoverageQueue } from "./terrain-coverage";
 import { fullTierDistricts, type TerrainApproach } from "./terrain-residency";
 import { createVisibleLayers, layerPadX, layerPadY, mergeVisibleLayers } from "./visible-layers";
 import { districtsForCamera } from "./world-chunk-grid";
@@ -37,12 +38,14 @@ export function createStorybookRenderer(
     const { context, motion, invalidate } = state;
     const terrain = createTerrainCache(state);
     const selectLayers = createVisibleLayers();
+    const scanCoverage = createCoverageQueue();
     let stageForeground: ReturnType<typeof createForegroundStaging> | undefined;
     let spritesOnGpu = false;
     const markKeys = new Map<string, object>();
     let gpu: ReturnType<typeof createGpuTerrain> | undefined;
     let lastShotTier = "";
     let drewReduced = false;
+    let clippedTerrainTexels = 0;
 
     function recordPaintedTerrain(painted: readonly SceneChunk[]) {
         drewReduced = terrain.recordFrame(painted);
@@ -145,9 +148,15 @@ export function createStorybookRenderer(
         context.translate(WIDTH / 2, HEIGHT / 2);
         context.scale(zoom, zoom);
         context.translate(-camX, -camY);
+        clippedTerrainTexels = 0;
         if (!gpu) {
-            painted = chunks.filter((chunk) => paintVisibleTerrain(context, chunk, camX, camY, halfWidth, halfHeight));
+            for (const chunk of chunks) {
+                const result = paintVisibleTerrain(context, chunk, camX, camY, halfWidth, halfHeight);
+                if (result.painted) painted.push(chunk);
+                clippedTerrainTexels += result.clippedTexels;
+            }
         }
+        scanCoverage(gpu ? [] : painted);
         recordPaintedTerrain(painted);
         const actors: Draw[] = [];
         const marks: Draw[] = [];
@@ -261,7 +270,10 @@ export function createStorybookRenderer(
         return moving || popupsActive;
     }
 
-    return { draw, drewReduced: () => drewReduced, prepareEntry: terrain.prepareEntry,
-        clearCamera: () => terrain.updateTargets([], new Set()),
+    return { draw, drewReduced: () => drewReduced, clippedTerrainTexels: () => clippedTerrainTexels, prepareEntry: terrain.prepareEntry,
+        clearCamera() {
+            scanCoverage([]);
+            terrain.updateTargets([], new Set());
+        },
         toggleGpuTerrain, toggleGpuSprites };
 }

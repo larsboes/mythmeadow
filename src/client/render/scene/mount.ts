@@ -92,6 +92,7 @@ export function mountFarmScene(
         if (focus) movementPainted(focus[0]!, focus[1]!);
         sceneMeasure("scene-frame", start, {
             district: state.zone, retro: state.retroMode, reduced: !state.retroMode && storybook.drewReduced(),
+            clippedTerrainTexels: state.retroMode ? 0 : storybook.clippedTerrainTexels(),
         });
     }
 

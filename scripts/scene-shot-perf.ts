@@ -17,7 +17,7 @@ type Residency = {
 
 type BakeTarget = { district: number; tier: "reduced" | "full"; urgent: boolean };
 type Sample = { name: string; ms: number; detail?: {
-    district?: number; reduced?: boolean; retro?: boolean; first?: BakeTarget; last?: BakeTarget;
+    district?: number; reduced?: boolean; retro?: boolean; clippedTerrainTexels?: number; first?: BakeTarget; last?: BakeTarget;
 } & Partial<Residency> };
 type Profile = { samples: Sample[]; observer: PerformanceObserver };
 type ProfileWindow = Window & { terrainProfile?: Profile };
@@ -67,13 +67,19 @@ export async function printShotPerf(page: Page) {
             `consecutive-frame downgrades: ${peak((s) => s.visibleDowngrades ?? 0)} · ` +
             `active district missing: ${peak((s) => s.missingActiveFrames ?? 0)} frames`);
     }
+    let clippedTexels = 0;
+    let clippingFrames = 0;
     const groups = new Map<string, number[]>([["terrain-slice", []], ["scene-frame", []],
         ["scene-frame with reduced", []], ["scene-frame without reduced", []]]);
     for (const { name, ms, detail } of samples) {
         if (name === "terrain-residency") continue;
         const keys = [name];
-        if (name === "scene-frame" && detail?.district !== undefined) {
-            keys.push(`${name} district=${detail.district}`);
+        if (name === "scene-frame") {
+            if (detail?.district !== undefined) keys.push(`${name} district=${detail.district}`);
+            if (detail?.clippedTerrainTexels) {
+                clippedTexels += detail.clippedTerrainTexels;
+                clippingFrames++;
+            }
         }
         if (name === "scene-frame" && !detail?.retro && detail?.reduced !== undefined) {
             keys.push(detail.reduced ? "scene-frame with reduced" : "scene-frame without reduced");
@@ -89,6 +95,7 @@ export async function printShotPerf(page: Page) {
             groups.set(key, values);
         }
     }
+    console.log(`Transparent terrain source texels outside submitted crops: ${clippedTexels} in ${clippingFrames} frames`);
     for (const [key, values] of [...groups].sort()) {
         values.sort((a, b) => a - b);
         const p95 = values[Math.ceil(values.length * .95) - 1];

@@ -1,23 +1,31 @@
 import { districts } from "../../../domain/valley-map";
 import { groundHeight, projectWorld, type Draw, type SceneState } from "./projection";
 import { worldRaster, type TerrainLayer } from "./scenery";
+import { cropTerrainCoverage, terrainFilterGuard } from "./terrain-coverage";
 
 /** A district image whose world extent is its raster size divided by `scale`. */
 export type TerrainChunk = { district: number; canvas: HTMLCanvasElement; x: number; y: number; scale: number };
-export type SceneChunk = TerrainChunk & { layers: Draw[] };
+export type SceneChunk = TerrainChunk & { layers: Draw[]; coverage?: Uint16Array };
 
-/** Crop in source texels, but composite at the same world size at either tier. */
-export function paintVisibleTerrain(ctx: CanvasRenderingContext2D, chunk: TerrainChunk,
+/** Crop in source texels against both the view and real alpha coverage, then use the same world transform. */
+export function paintVisibleTerrain(ctx: CanvasRenderingContext2D, chunk: SceneChunk,
     cameraX: number, cameraY: number, halfWidth: number, halfHeight: number) {
-    const { canvas, x, y, scale } = chunk;
-    const left = Math.max(0, Math.floor((cameraX - halfWidth - x) * scale) - 2);
-    const top = Math.max(0, Math.floor((cameraY - halfHeight - y) * scale) - 2);
-    const right = Math.min(canvas.width, Math.ceil((cameraX + halfWidth - x) * scale) + 2);
-    const bottom = Math.min(canvas.height, Math.ceil((cameraY + halfHeight - y) * scale) + 2);
-    if (right <= left || bottom <= top) return false;
+    const { canvas, x, y, scale, coverage } = chunk;
+    const guard = terrainFilterGuard;
+    const view = {
+        left: Math.max(0, Math.floor((cameraX - halfWidth - x) * scale) - guard),
+        top: Math.max(0, Math.floor((cameraY - halfHeight - y) * scale) - guard),
+        right: Math.min(canvas.width, Math.ceil((cameraX + halfWidth - x) * scale) + guard),
+        bottom: Math.min(canvas.height, Math.ceil((cameraY + halfHeight - y) * scale) + guard),
+    };
+    if (view.right <= view.left || view.bottom <= view.top) return { painted: false, clippedTexels: 0 };
+    const area = (view.right - view.left) * (view.bottom - view.top);
+    const crop = coverage ? cropTerrainCoverage(view, coverage) : view;
+    if (!crop) return { painted: false, clippedTexels: area };
+    const { left, top, right, bottom } = crop;
     ctx.drawImage(canvas, left, top, right - left, bottom - top,
         x + left / scale, y + top / scale, (right - left) / scale, (bottom - top) / scale);
-    return true;
+    return { painted: true, clippedTexels: area - (right - left) * (bottom - top) };
 }
 
 /** Place a district raster and its scenery in world coordinates for either renderer. */
