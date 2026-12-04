@@ -125,16 +125,7 @@ export function mountAvatarPreview(
         setPose(next: "calm" | "poised" | "heroic") {
             pose = next === "calm" ? "rest" : next;
             uploadPose();
-            if (next === "poised") {
-                view.yaw = -.38;
-                view.tilt = .02;
-            } else if (next === "heroic") {
-                view.yaw = .56;
-                view.tilt = .12;
-            } else {
-                view.yaw = bodyView.yaw;
-                view.tilt = closeUp ? 0 : bodyView.tilt;
-            }
+            view.tilt = closeUp ? 0 : next === "poised" ? .02 : next === "heroic" ? .12 : bodyView.tilt;
             draw();
         },
     };

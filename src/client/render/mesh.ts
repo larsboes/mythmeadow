@@ -191,3 +191,23 @@ export function rgb(hex: string): Vec3 {
     const channel = (offset: number) => parseInt(hex.slice(offset, offset + 2), 16) / 255;
     return [channel(1), channel(3), channel(5)];
 }
+
+/** Populate smooth area-weighted vertex normals on a procedural mesh in-place. */
+export function smoothNormals(mesh: Mesh): Mesh {
+    const accum: [number, number, number][] = mesh.vertices.map(() => [0, 0, 0]);
+    for (const [ai, bi, ci] of mesh.faces) {
+        const a = mesh.vertices[ai]!, b = mesh.vertices[bi]!, c = mesh.vertices[ci]!;
+        const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+        const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        for (const idx of [ai, bi, ci]) {
+            const dst = accum[idx]!;
+            dst[0] += nx; dst[1] += ny; dst[2] += nz;
+        }
+    }
+    mesh.normals = accum.map(([x, y, z]): Vec3 => {
+        const len = Math.hypot(x, y, z) || 1;
+        return [x / len, y / len, z / len];
+    });
+    return mesh;
+}

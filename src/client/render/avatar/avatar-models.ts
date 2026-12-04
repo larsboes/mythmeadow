@@ -106,29 +106,36 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
             // Keep the fitted arms, hands and neck. Draw the tailored torso in
             // its own layer and use matching cloth on the original sleeve shape.
             const core = 1 - smooth(.26, .36, Math.abs(x));
-            const torso = (style.top === 1 || style.top === 6 || style.top >= 11 && style.top <= 13
+            const gownOrSkirt = style.top === 6 || style.top >= 11 && style.top <= 13;
+            const torso = (style.top === 1 || gownOrSkirt
                 ? smooth(1.34, 1.53, y) : smooth(1.54, 1.75, y)) *
-                (1 - smooth(2.48, 2.66, y));
+                (1 - smooth(2.50, 2.66, y));
             nextX *= 1 - core * torso * .22;
             nextZ *= 1 - core * torso * .56;
-            const shortTop = style.top >= 15 || style.top === 7;
+            const shortTop = style.top >= 15 || style.top === 7 || style.top === 9 || style.top === 10 || style.top === 14;
             if (shortTop) {
                 const oldHem = core * smooth(.52, .86, coatMask) * smooth(1.17, 1.35, y) * (1 - smooth(1.53, 1.76, y));
-                nextX *= 1 - oldHem * .32;
-                nextZ *= 1 - oldHem * .68;
+                nextX *= 1 - oldHem * .14;
+                nextZ *= 1 - oldHem * .28;
                 paint(lower, oldHem * .91, light);
             }
             const sleeveless = style.top === 11 || style.top === 13;
-            const sleeveEnd = 1.97 + Math.max(0, Math.abs(x) - .42) * .18;
-            const sleeve = sleeveless ? 0 : smooth(sleeveEnd - .02, sleeveEnd + .045, y) * (1 - smooth(2.53, 2.68, y));
+            const sleeveEnd = sleeveless || style.top === 9 || style.top === 10 || style.top === 12
+                ? 1.66 + Math.max(0, Math.abs(x) - .42) * .12
+                : 1.97 + Math.max(0, Math.abs(x) - .42) * .18;
+            const sleeveTop = style.top === 9 || style.top === 10 || style.top === 12 ? 2.71 : 2.66;
+            const sleeve = smooth(sleeveEnd - .02, sleeveEnd + .045, y) * (1 - smooth(sleeveTop - .10, sleeveTop, y));
             const clothLight = .82 + .17 * Math.max(0, -.38 * normal[0] + .61 * normal[1] + .65 * normal[2]);
             const sleeveColor =
+                sleeveless ? rgb(skin) :
                 style.top === 6 ? rgb("#292a32") :
                 style.top === 9 ? rgb("#b7cee2") :
                 style.top === 10 ? rgb("#465d7a") :
-                style.top === 12 || style.top === 16 ? rgb("#dfd4bf") :
+                style.top === 12 ? rgb("#ece6dc") :
+                style.top === 16 ? rgb("#dfd4bf") :
                 style.top === 17 ? rgb("#b5ab88") : coatTone;
-            paint(sleeveColor, sleeve * (style.top === 12 ? .42 : .995), clothLight);
+            const sleeveMask = sleeveless || sleeveEnd < 1.9 ? smooth(.25, .65, coatMask) : 1;
+            paint(sleeveColor, sleeve * sleeveMask * (sleeveless ? .96 : .995), clothLight);
             paint(lower, core * smooth(1.31, 1.49, y) * (1 - smooth(1.72, 1.87, y)), light);
         }
         if (style.trousers || style.footwear || style.bottom || style.shoeDye || style.onePiece) {
@@ -176,6 +183,24 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
     // Find the front surface of the fitted character to place small details
     // against the artwork, including after a face or shoe adjustment.
     const front = (x: number, y: number) => surfaceDepth(x, y, parts[0]!);
+    const armBand = (y: number, sign: -1 | 1) => {
+        let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        for (const [vx, vy, vz] of parts[0]!.vertices) {
+            if (Math.abs(vy - y) <= .055 && vx * sign >= .25) {
+                if (vx < minX) minX = vx;
+                if (vx > maxX) maxX = vx;
+                if (vz < minZ) minZ = vz;
+                if (vz > maxZ) maxZ = vz;
+            }
+        }
+        if (!Number.isFinite(minX)) return { x: sign * .42, z: -.01, rx: .064, rz: .064 };
+        return {
+            x: (minX + maxX) / 2,
+            z: (minZ + maxZ) / 2,
+            rx: Math.max(.048, (maxX - minX) / 2 + .007),
+            rz: Math.max(.048, (maxZ - minZ) / 2 + .007),
+        };
+    };
 
     if (style.marks === 1) {
         for (const sign of [-1, 1]) {
@@ -217,7 +242,8 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
         }
     }
 
-    appendAvatarClothing(parts, style, { coat, coatTone, accent, lower, shoeHex, front });
-    appendAvatarAccessories(parts, style, fit, name, front, headDepth);
+    appendAvatarClothing(parts, style, { coat, coatTone, accent, lower, shoeHex, front, armBand });
+    const clothedFront = (x: number, y: number) => Math.max(...parts.map((part) => surfaceDepth(x, y, part)));
+    appendAvatarAccessories(parts, style, fit, name, clothedFront, headDepth, armBand);
     return parts;
 }

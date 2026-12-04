@@ -1,5 +1,5 @@
 import {
-    characters, collectionClothes, collectionHair, collectionName,
+    characters, chooseWardrobeItem, collectionClothes, collectionHair, collectionName,
     decodeWardrobe, defaultWardrobe, encodeWardrobe, HOME_WARDROBE, isCharacter,
     shopFields, styleCollections, wardrobe, wardrobeFields,
     type Wardrobe, type WardrobeField,
@@ -107,9 +107,12 @@ export function mountWardrobeView(options: {
     const collectionButtons = styleCollections.map((collection) => {
         const button = btn(collection.name, () => {
             if (openShop?.kind !== "salon") {
-                Object.assign(style, { outerwear: 0, outerDye: 0, bottom: 0, onePiece: 0,
-                    shoeDye: 0, hatDye: 0, eyewear: 0, earrings: 0, neckwear: 0, bag: 0 },
-                    collectionClothes(collection, selectedLook));
+                const outfit: Partial<Wardrobe> = {
+                    outerwear: 0, outerDye: 0, bottom: 0, onePiece: 0,
+                    shoeDye: 0, hatDye: 0, eyewear: 0, earrings: 0, neckwear: 0, bag: 0, marks: 0,
+                    ...collectionClothes(collection, selectedLook),
+                };
+                for (const field of availableFields()) style[field] = outfit[field] ?? style[field];
             }
             if (openShop?.kind !== "tailor") Object.assign(style, collectionHair(collection, selectedLook));
             void playChime("soft");
@@ -156,7 +159,12 @@ export function mountWardrobeView(options: {
         updateLook();
     };
     root.querySelector<HTMLButtonElement>("#surprise-look")!.onclick = () => {
-        for (const field of availableFields()) style[field] = Math.floor(Math.random() * wardrobe[field].length);
+        const available = availableFields();
+        for (const field of available) style[field] = Math.floor(Math.random() * wardrobe[field].length);
+        // Avoid conflicting layered slots (one-piece vs separates, or duplicate glasses/neckwear/bags).
+        for (const field of ["onePiece", "accessory"] as const) {
+            if (available.includes(field)) chooseWardrobeItem(style, field, style[field]);
+        }
         updateLook();
     };
 

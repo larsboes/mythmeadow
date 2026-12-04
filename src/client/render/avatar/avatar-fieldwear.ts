@@ -1,5 +1,5 @@
 import { wardrobe, type Wardrobe } from "../../../domain/characters";
-import { ellipsoid, rgb, rings, smooth, thread, tint, type Mesh, type Ring, type Vec3 } from "../mesh";
+import { ellipsoid, rgb, rings, smooth, smoothNormals, thread, tint, type Mesh, type Ring, type Vec3 } from "../mesh";
 
 /** Distinct drapes with real folded hems; a rain cape is not the same shell as a shoulder wrap. */
 export function appendAvatarMantle(parts: Mesh[], { outerwear, outerDye }: Wardrobe, accent: string) {
@@ -34,9 +34,9 @@ export function appendAvatarMantle(parts: Mesh[], { outerwear, outerDye }: Wardr
         mesh.vertexColors!.push([tone[0] * shade, tone[1] * shade, tone[2] * shade]);
         if (!row || !column) continue;
         const d = mesh.vertices.length - 1, c = d - 1, b = d - columns - 1, a = b - 1;
-        mesh.faces.push([a, c, b], [b, c, d]);
+        mesh.faces.push([a, b, c], [b, d, c]);
     }
-    parts.push(mesh);
+    parts.push(smoothNormals(mesh));
     const seam = tint(fabric, rain ? .62 : .79);
     const path = (fn: (u: number) => Vec3, points = 18) => Array.from({ length: points + 1 }, (_, i) => fn(i / points));
     parts.push(thread(seam, path((u) => at(.015, u, .012), 40), rain ? .007 : .010));

@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { wardrobe } from "../src/domain/characters";
 import { Zone } from "../src/domain/map";
 import { speciesId } from "../src/tests/fixtures/breeding";
 import { personalFixture } from "../src/tests/fixtures/personal";
@@ -81,6 +82,28 @@ test("trying on Boutique items keeps the keyboard in catalog order", async ({ pa
 
         await page.getByRole("button", { name: /^Buy selected/ }).click();
         await expect(next).toContainText("Owned · Try on");
+    } finally {
+        await farm.close();
+    }
+});
+
+test("trying on a Boutique top replaces the one-piece shown in the clothing controls", async ({ page }) => {
+    const farm = await startFarmServer();
+    try {
+        await page.goto(farm.url);
+        await page.keyboard.press("Enter");
+        await button(page, "Clothing").click();
+        const top = page.locator("#style-top");
+        const onePiece = page.locator("#style-onePiece");
+        await top.selectOption("2");
+        await onePiece.selectOption("1");
+        await expect(top).toHaveValue("0");
+
+        await button(page, "Boutique").click();
+        await page.locator("#boutique-catalog").getByRole("button").filter({ hasText: wardrobe.top[2] }).click();
+        await button(page, "Clothing").click();
+        await expect(onePiece).toHaveValue("0");
+        await expect(top).toHaveValue("2");
     } finally {
         await farm.close();
     }

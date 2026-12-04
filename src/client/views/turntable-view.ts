@@ -79,7 +79,9 @@ export function mountTurntableView(options: {
         updatePreview(selectedLook: number, style: Wardrobe, active: boolean) {
             if (active) dressingPreview().setLook(selectedLook, style);
             const character = characters[selectedLook]!;
-            lookArtwork.hidden = signatureFor(selectedLook, style) !== "mira-autumn";
+            const autumn = styleCollections[0].clothes;
+            lookArtwork.hidden = !(signatureFor(selectedLook, style) === "mira-autumn" &&
+                style.top === autumn.top && !style.onePiece && !style.bottom);
             turntable.setAttribute("aria-label", `${character.name} in your chosen wardrobe`);
         },
         paintPortraits() {

@@ -1,5 +1,5 @@
 import {
-    boutiquePrices, wardrobe, type Wardrobe, type WardrobeField,
+    boutiquePrices, chooseWardrobeItem, wardrobe, type Wardrobe, type WardrobeField,
 } from "../../domain/characters";
 import { playChime } from "../audio";
 import { loadBoutique, saveBoutiqueState, type BoutiqueState } from "../storage/profile";
@@ -118,7 +118,7 @@ export function createBoutiqueController(options: {
                     priceLabel: isOwned(field, index) ? "Owned · Try on" : `${info.price} Crowns · Try on`,
                     pressed: style[field] === index,
                     onTry() {
-                        style[field] = index;
+                        chooseWardrobeItem(style, field, index);
                         options.onStyleChanged();
                     },
                 });

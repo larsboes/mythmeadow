@@ -106,6 +106,24 @@ test("personal outfits have their own fitted mesh and keep it through face and h
     }
 });
 
+test("procedural garment shells have outward normals on both the front and back", () => {
+    const outfits = [{ top: 6 }, { top: 9 }, { top: 10 }, { top: 12 }, { top: 13 }, { top: 1, outerwear: 1 }];
+    const band = .035;
+    for (const outfit of outfits) {
+        const [, ...parts] = avatarModel(0, { ...defaultWardrobe, ...outfit });
+        const shell = parts.find((part) => part.vertexColors && part.vertices.length > 500);
+        expect(shell).toBeDefined();
+        const { vertices, normals } = shell!;
+        expect(normals?.length).toBe(vertices.length);
+        for (const side of [-1, 1]) {
+            const facing = vertices.flatMap(([x, y, z], i) =>
+                Math.abs(x) < band && y > 1.8 && y < 2.4 && z * side > .16 ? [normals![i]![2] * side] : []);
+            expect(facing.length).toBeGreaterThan(0);
+            expect(facing.reduce((sum, normal) => sum + normal, 0) / facing.length).toBeGreaterThan(0);
+        }
+    }
+});
+
 // Builds every collection for every character, which took 6.4 s on a CI runner.
 test("all curated style collections use fitted hatless meshes with bounded geometry", () => {
     for (const collection of styleCollections) {

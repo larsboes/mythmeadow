@@ -12,7 +12,7 @@ Walk with **WASD** or the **arrow keys**, hold **Shift** to run, or click a tile
 
 On a phone or tablet, tap a tile to walk there, tap an arrow to step once, or hold an arrow to keep walking. **Run** toggles sprinting; **Interact** advances available dialogue or performs a nearby action. **Valley map**, **Quest**, and **Tools** are still available on screen. In short landscape viewports, the movement pad sits beside the scene.
 
-In the dressing room, apply a preset or mix garments, hairstyles, and accessories. Drag the preview to turn it, use the view controls to zoom, and save a named look to reuse it later. **Menu** opens the wardrobe or a nearby shop, plus invite and display settings.
+In the dressing room, apply a preset or mix garments, hairstyles, and accessories. A one-piece replaces your top and bottom, and a signature accessory replaces only an accessory in the same slot. This also applies when trying on Boutique items. Drag the preview to turn it, use the view controls to zoom, and save a named look to reuse it later. **Menu** opens the wardrobe or a nearby shop, plus invite and display settings.
 
 In **Boutique**, press **Enter** to try on a focused item, then press **Tab** to move to the next item.
 

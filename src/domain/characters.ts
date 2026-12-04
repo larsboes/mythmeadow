@@ -80,6 +80,27 @@ export const wardrobe = {
 export type WardrobeField = keyof typeof wardrobe;
 export type Wardrobe = Record<WardrobeField, number>;
 
+const signatureAccessorySlot: Readonly<Partial<Record<number, WardrobeField>>> = {
+    2: "neckwear", 3: "bag", 4: "eyewear", 5: "neckwear", 6: "eyewear", 8: "earrings", 9: "neckwear",
+};
+
+/** Apply an interactive choice, replacing only the pieces it conflicts with. Saved slots are not rewritten. */
+export function chooseWardrobeItem(style: Wardrobe, field: WardrobeField, index: number) {
+    style[field] = index;
+    if (!index) return;
+    if (field === "onePiece") {
+        style.top = 0;
+        style.bottom = 0;
+    } else if (field === "top" || field === "bottom") {
+        style.onePiece = 0;
+    } else if (field === "accessory") {
+        const slot = signatureAccessorySlot[index];
+        if (slot) style[slot] = 0;
+    } else if (field === signatureAccessorySlot[style.accessory]) {
+        style.accessory = 0;
+    }
+}
+
 /** Also defines the order of the wardrobe values in the multiplayer intent. */
 export const wardrobeFields = Object.keys(wardrobe) as WardrobeField[];
 export const defaultWardrobe = Object.fromEntries(
@@ -138,7 +159,7 @@ export const styleCollections = [
     { id: "orchard-work", name: "Orchard Work", clothes: { top: 16, coat: 5, trousers: 1,
         footwear: 6, headwear: 4, accessory: 1, bag: 2 },
         hair: { hairStyle: 9 } },
-    { id: "lantern-evening", name: "Lantern Evening", clothes: { top: 16, onePiece: 2, coat: 7, outerwear: 2, outerDye: 5,
+    { id: "lantern-evening", name: "Lantern Evening", clothes: { top: 0, onePiece: 2, coat: 7, outerwear: 2, outerDye: 5,
         footwear: 4, shoeDye: 3, headwear: 1, accessory: 1, earrings: 2, neckwear: 3 },
         hair: { hairStyle: 12 } },
 ] as const;

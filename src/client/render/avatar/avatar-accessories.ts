@@ -1,4 +1,5 @@
 import type { Wardrobe } from "../../../domain/characters";
+import type { ArmBand } from "./avatar-clothing";
 import type { AvatarFitting } from "./avatar-hair";
 import { ellipsoid, lensRim, rings, thread, type Mesh, type Ring, type Vec3 } from "../mesh";
 
@@ -9,6 +10,7 @@ export function appendAvatarAccessories(
     name: string,
     front: (x: number, y: number) => number,
     headDepth: (x: number, y: number) => number,
+    armBand: (y: number, sign: -1 | 1) => ArmBand,
 ) {
     const soft = (color: string, center: Vec3, radii: Vec3) =>
         parts.push(ellipsoid([color, center, radii], { rings: 9, sides: 16 }));
@@ -82,7 +84,8 @@ export function appendAvatarAccessories(
         }
     }
     if (style.accessory === 10) {
-        fitRing("#b8c0c8", [[1.87, .056, .054, .012, .455], [1.91, .056, .054, .012, .455]]);
-        soft("#242a34", [.475, 1.89, .062], [.018, .022, .010]);
+        const wrist = armBand(1.89, 1);
+        fitRing("#b8c0c8", [[1.87, wrist.rx, wrist.rz, wrist.z, wrist.x], [1.91, wrist.rx, wrist.rz, wrist.z, wrist.x]]);
+        soft("#242a34", [wrist.x + wrist.rx * .3, 1.89, wrist.z + wrist.rz + .004], [.018, .022, .010]);
     }
 }

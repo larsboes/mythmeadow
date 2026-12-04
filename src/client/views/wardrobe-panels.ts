@@ -1,4 +1,4 @@
-import { styleCollections, wardrobe, type Wardrobe, type WardrobeField } from "../../domain/characters";
+import { chooseWardrobeItem, styleCollections, wardrobe, type Wardrobe, type WardrobeField } from "../../domain/characters";
 import { btn, el, setPressed, setSelectOptions } from "../ui/dom";
 
 /** Wardrobe tabs in order. The Boutique tab follows them. */
@@ -17,7 +17,7 @@ export const WARDROBE_SECTIONS: readonly { name: string; fields: readonly [Wardr
 ];
 
 /** Fields that also show color swatches next to their select. */
-const SWATCH_FIELDS: ReadonlySet<WardrobeField> = new Set(["skin", "hair", "coat"]);
+const SWATCH_FIELDS: ReadonlySet<WardrobeField> = new Set(["skin", "hair", "eyes", "coat", "outerDye", "shoeDye", "hatDye"]);
 
 /** One select per field, plus swatches for colors. Changes write into `style` and call `onChange`. */
 export function buildWardrobePanels(options: {
@@ -31,7 +31,7 @@ export function buildWardrobePanels(options: {
     const controls = new Map<WardrobeField, HTMLSelectElement>();
     const swatchGroups = new Map<WardrobeField, HTMLButtonElement[]>();
     const choose = (field: WardrobeField, index: number) => {
-        style[field] = index;
+        chooseWardrobeItem(style, field, index);
         options.onChange();
     };
 

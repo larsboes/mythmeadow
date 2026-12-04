@@ -1,6 +1,8 @@
 import { wardrobe, type Wardrobe } from "../../../domain/characters";
 import { appendAvatarFieldwear, appendAvatarMantle } from "./avatar-fieldwear";
-import { ellipsoid, faceNormal, rgb, rings, smooth, thread, tint, type Mesh, type Ring, type Vec3 } from "../mesh";
+import { ellipsoid, faceNormal, rgb, rings, smooth, smoothNormals, thread, tint, type Mesh, type Ring, type Vec3 } from "../mesh";
+
+export type ArmBand = { x: number; z: number; rx: number; rz: number };
 
 export function appendAvatarClothing(
     parts: Mesh[],
@@ -12,9 +14,10 @@ export function appendAvatarClothing(
         lower: Vec3;
         shoeHex: string;
         front: (x: number, y: number) => number;
+        armBand: (y: number, sign: -1 | 1) => ArmBand;
     },
 ) {
-    const { coat, coatTone, accent, lower, shoeHex, front } = options;
+    const { coat, coatTone, accent, lower, shoeHex, front, armBand } = options;
     const soft = (color: string, center: Vec3, radii: Vec3) =>
         parts.push(ellipsoid([color, center, radii], { rings: 9, sides: 16 }));
     const fitRing = (color: string, profile: Ring[]) => parts.push(rings(color, profile, 24));
@@ -55,11 +58,11 @@ export function appendAvatarClothing(
                 if (h > 0 && s > 0) {
                     const d = h * (around + 1) + s;
                     const c = d - 1, b = d - around - 1, a = b - 1;
-                    pleats.faces.push([a, c, b], [b, c, d]);
+                    pleats.faces.push([a, b, c], [b, d, c]);
                 }
             }
         }
-        parts.push(pleats);
+        parts.push(smoothNormals(pleats));
         fitRing(tint(skirt, .75), [[1.91, .276, .222, .010], [1.99, .272, .218, .010]]);
         soft("#e0b96d", [-.055, 1.95, .232], [.013, .013, .008]);
         soft("#e0b96d", [.055, 1.95, .232], [.013, .013, .008]);
@@ -71,7 +74,7 @@ export function appendAvatarClothing(
         fitRing(tint(coat, .88), [[2.65, .118, .116, -.006], [2.74, .110, .110, -.006]]);
     } else if (style.top === 9) {
         const shirt = "#b7cee2";
-        fitRing(shirt, [[1.72, .278, .212, .008], [2.46, .290, .202, -.006], [2.63, .122, .118, -.008]]);
+        fitRing(shirt, [[1.72, .272, .206, .008], [2.46, .282, .196, -.006], [2.63, .122, .118, -.008]]);
         fitRing(tint(shirt, .92), [[2.59, .126, .122, -.008], [2.66, .114, .112, -.008]]);
         line("#6b2732", [[0, 2.58, .135], [0, 2.38, .210], [0, 2.16, .235]], .020);
         const vestRows = 22, vestAround = 48;
@@ -80,14 +83,15 @@ export function appendAvatarClothing(
         for (let h = 0; h <= vestRows; h++) {
             const t = h / vestRows;
             const y = 1.78 + t * .76;
-            const w = .286 + Math.sin(t * Math.PI) * .022;
-            const d = .222 + Math.sin(t * Math.PI) * .018;
+            const shoulderTaper = smooth(.68, 1, t);
+            const w = (.286 + Math.sin(t * Math.PI) * .020) * (1 - shoulderTaper * .22);
+            const d = (.218 + Math.sin(t * Math.PI) * .016) * (1 - shoulderTaper * .26);
             const gap = t > .62 ? (t - .62) * .28 : .004;
-            const start = Math.asin(gap / w);
+            const start = Math.asin(Math.min(.95, gap / w));
             for (let s = 0; s <= vestAround; s++) {
                 const angle = start + (2 * Math.PI - 2 * start) * s / vestAround;
                 const x = Math.sin(angle) * w;
-                const z = .008 + Math.cos(angle) * d;
+                const z = .008 - shoulderTaper * .014 + Math.cos(angle) * d;
                 vest.vertices.push([x, y, z]);
                 const band = Math.floor(t * 10);
                 const motif = Math.abs(((s + band * 2) % 6) - 3) < 1.5;
@@ -97,12 +101,12 @@ export function appendAvatarClothing(
                 if (h > 0 && s > 0) {
                     const dd = h * (vestAround + 1) + s;
                     const c = dd - 1, b = dd - vestAround - 1, a = b - 1;
-                    vest.faces.push([a, c, b], [b, c, dd]);
+                    vest.faces.push([a, b, c], [b, dd, c]);
                 }
             }
         }
-        parts.push(vest);
-        fitRing("#4e5940", [[1.76, .289, .225, .008], [1.83, .288, .224, .008]]);
+        parts.push(smoothNormals(vest));
+        fitRing("#4e5940", [[1.76, .289, .222, .008], [1.83, .288, .221, .008]]);
     } else if (style.top === 11 || style.top === 12 || style.top === 13) {
         const ivory = style.top === 11 || style.top === 12;
         const baseCloth = style.top === 13 ? "#1e1d22" : ivory ? "#ece6dc" : coat;
@@ -133,11 +137,11 @@ export function appendAvatarClothing(
                 if (h > 0 && s > 0) {
                     const dd = h * (around + 1) + s;
                     const c = dd - 1, b = dd - around - 1, a = b - 1;
-                    gown.faces.push([a, c, b], [b, c, dd]);
+                    gown.faces.push([a, b, c], [b, dd, c]);
                 }
             }
         }
-        parts.push(gown);
+        parts.push(smoothNormals(gown));
         if (style.top === 11) {
             for (let k = 0; k < 5; k++) {
                 const f = k / 4;
@@ -145,10 +149,10 @@ export function appendAvatarClothing(
                 soft(k % 2 === 0 ? "#8e2226" : "#c89d4c", [fx, fy, fz], [.046, .042, .024]);
             }
         } else if (style.top === 12) {
-            fitRing("#d8cfc2", [[2.35, .282, .225, .010], [2.40, .280, .222, .010]]);
+            fitRing("#d8cfc2", [[2.35, .276, .212, .012], [2.40, .274, .210, .012]]);
             soft("#c89d4c", [0, 2.22, .236], [.014, .014, .008]);
         } else if (style.top === 13) {
-            fitRing("#33313a", [[1.95, .270, .218, .010], [2.03, .268, .216, .010]]);
+            fitRing("#33313a", [[1.95, .264, .206, .012], [2.03, .262, .204, .012]]);
         }
     } else if (style.top === 1 || style.top === 2 || style.top === 3 || style.top === 5 ||
         style.top === 8 || style.top === 10 || style.top === 14) {
@@ -206,11 +210,11 @@ export function appendAvatarClothing(
                 if (h > 0 && side > 0) {
                     const d = h * (around + 1) + side;
                     const c = d - 1, b = d - around - 1, a = b - 1;
-                    shell.faces.push([a, c, b], [b, c, d]);
+                    shell.faces.push([a, b, c], [b, d, c]);
                 }
             }
         }
-        parts.push(shell);
+        parts.push(smoothNormals(shell));
         const facingPoint = (x: number, y: number, lift = .009): Vec3 => {
             const { width, depth, center } = dimensions(y);
             return [x, y, center + depth * Math.sqrt(Math.max(0, 1 - (x / width) ** 2)) + lift];
@@ -266,9 +270,10 @@ export function appendAvatarClothing(
             soft("#584033", [0, 1.988, .289], [.022, .016, .006]);
         }
         fitRing(collar, [[2.58, .134, .130, -.010], [2.65, .122, .122, -.012]]);
-        for (const sign of [-1, 1]) {
-            fitRing(tint(jacketHex, .84), [[1.95, .062, .062, .008, sign * .455], [2.01, .064, .064, .008, sign * .450]]);
-            soft(evening ? "#bd9a66" : "#966743", [sign * .485, 1.98, .042], [.008, .008, .006]);
+        for (const sign of [-1, 1] as const) {
+            const arm = armBand(1.98, sign);
+            fitRing(tint(jacketHex, .84), [[1.95, arm.rx, arm.rz, arm.z, arm.x], [2.01, arm.rx + .002, arm.rz + .002, arm.z, arm.x]]);
+            soft(evening ? "#bd9a66" : "#966743", [arm.x + sign * (arm.rx + .002), 1.98, arm.z + arm.rz * .45], [.008, .008, .006]);
         }
         for (const y of long ? [1.69, 1.82, 2.10] : [1.83, 1.96, 2.09]) {
             const buttons = (long || doubleBreasted) ? [-.073, .073] : [.031];

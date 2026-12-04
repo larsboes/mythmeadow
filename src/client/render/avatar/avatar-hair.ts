@@ -34,13 +34,13 @@ export function appendAvatarHairAndHats(
     const tucked = hat >= 2;
     const crownRoom = hat === 3 ? .61 : .39;
     const crownY = (y: number) => tucked && y > scalp ? scalp + (y - scalp) * crownRoom : y;
-    const layeredCollar = style.outerwear || style.top === 1 || style.top === 2 || style.top === 3;
-    const shoulderRoom = layeredCollar ? .046 : 0;
+    // Clear the back of procedural tops, gowns, coats, and capes so long hair drapes over them.
+    const shoulderRoom = style.outerwear ? .105 : style.top ? .078 : .022;
     const trim = tint(hair, 1.32);
 
     const hairLock = (profile: Ring[], segments = 20) => {
         const fitted = profile.map(([y, xRadius, zRadius, z = 0, x = 0]): Ring => {
-            const collar = (1 - smooth(scalp - .47, scalp - .23, y)) * shoulderRoom;
+            const collar = (1 - smooth(scalp - .48, scalp - .08, y)) * shoulderRoom;
             const side = x < 0 ? -1 : 1;
             const crownTuck = tucked && y > scalp ? (hat === 3 ? .92 : .80) : 1;
             return [crownY(y), xRadius * crownTuck, zRadius * crownTuck, z < -.06 ? z - collar : z,
@@ -77,10 +77,10 @@ export function appendAvatarHairAndHats(
                 ], 16);
             }
             hairLock([
-                [scalp - drop * .92, .115, .042, -.125],
-                [scalp - drop * .50, .148, .058, -.135],
-                [scalp - drop * .15, .155, .064, -.128],
-                [scalp + .05, .130, .058, -.095],
+                [scalp - drop * .96, .118, .042, -.142],
+                [scalp - drop * .50, .150, .058, -.152],
+                [scalp - drop * .15, .156, .064, -.142],
+                [scalp + .05, .132, .058, -.104],
             ], 22);
         } else if (hairstyle === 3) {
             for (const sign of [-1, 1]) {
@@ -149,8 +149,18 @@ export function appendAvatarHairAndHats(
                 [crownY(y) === y ? x : x * .94, crownY(y) - tuck, z - shoulderRoom * (1 - smooth(scalp - .45, scalp - .18, y))]), .0034);
         }
         if (hairstyle >= 9) {
-            hairLock([[scalp - .09, .15, .133, -.025], [scalp + .015, .16, .143],
-                [scalp + .06, .122, .11], [scalp + .084, .035, .040]]);
+            // Keep the crown cap above cheek/ear level and cover the back of the head with a separate nape shell.
+            hairLock([
+                [scalp - .015, .138, .124, -.028],
+                [scalp + .022, .154, .136, -.016],
+                [scalp + .062, .122, .110, -.010],
+                [scalp + .086, .038, .042, -.008],
+            ]);
+            hairLock([
+                [scalp - .105, .106, .044, -.108],
+                [scalp - .040, .132, .056, -.104],
+                [scalp + .025, .136, .058, -.084],
+            ], 18);
             if (hairstyle === 9) {
                 const puffTuck = tucked ? .82 : 1;
                 for (let i = 0; i < 13; i++) {
