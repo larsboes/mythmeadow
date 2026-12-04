@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { chromium, type Page } from "@playwright/test";
+import { chromium, webkit, type Page } from "@playwright/test";
 import { startFarmServer } from "../e2e/farm-server";
 import { firstPlayDisplay } from "../e2e/first-play-display";
 
@@ -239,13 +239,17 @@ export async function measureFirstPlay(page: Page, url: string, mode: EntryMode)
 const gpuArgs = { hardware: ["--use-angle=metal", "--enable-gpu"], software: [] } as const;
 type GpuMode = keyof typeof gpuArgs;
 
-async function run(url: string, mode: EntryMode, repeat: number, server: "fresh" | "exercised", gpu: GpuMode, dpr: number) {
-    const browser = await chromium.launch({ chromiumSandbox: true, args: [...gpuArgs[gpu]] });
+type BrowserName = "chromium" | "webkit";
+
+async function run(url: string, mode: EntryMode, repeat: number, server: "fresh" | "exercised",
+    browserName: BrowserName, gpu: GpuMode, dpr: number) {
+    const browser = browserName === "webkit" ? await webkit.launch() :
+        await chromium.launch({ chromiumSandbox: true, args: [...gpuArgs[gpu]] });
     try {
         const context = await browser.newContext({ ...firstPlayDisplay, deviceScaleFactor: dpr, reducedMotion: "no-preference" });
         const page = await context.newPage();
         const sample = await measureFirstPlay(page, url, mode);
-        console.log(JSON.stringify({ repeat, server, chromium: browser.version(), ...sample }));
+        console.log(JSON.stringify({ repeat, server, [browserName]: browser.version(), ...sample }));
     } finally {
         await browser.close();
     }
@@ -253,6 +257,7 @@ async function run(url: string, mode: EntryMode, repeat: number, server: "fresh"
 
 if (import.meta.main) {
     const { values } = parseArgs({ options: {
+        browser: { type: "string" },
         mode: { type: "string" },
         "compare-solo": { type: "boolean" },
         "compare-warm": { type: "boolean" },
@@ -267,6 +272,9 @@ if (import.meta.main) {
         if (values.mode !== undefined && !selected) throw new Error("Choose --mode enter, skip or watch.");
         const dpr = Number(values.dpr ?? firstPlayDisplay.deviceScaleFactor);
         if (!(dpr >= 1 && dpr <= 4)) throw new Error("Choose --dpr between 1 and 4.");
+        const browser = values.browser ?? "chromium";
+        if (browser !== "chromium" && browser !== "webkit") throw new Error("Choose --browser chromium or webkit.");
+        if (browser === "webkit" && values.gpu !== undefined) throw new Error("--gpu only applies to Chromium.");
         const gpu = values.gpu ?? (process.platform === "darwin" ? "hardware" : "software");
         if (gpu !== "hardware" && gpu !== "software") throw new Error("Choose --gpu hardware or software.");
         const roomModes = values["compare-solo"] ? ["online", "solo"] : ["online"];
@@ -277,8 +285,8 @@ if (import.meta.main) {
                     try {
                         const url = new URL(farm.url);
                         if (roomMode === "solo") url.searchParams.set("solo", "1");
-                        await run(url.href, mode, repeat, "fresh", gpu, dpr);
-                        if (values["compare-warm"]) await run(url.href, mode, repeat, "exercised", gpu, dpr);
+                        await run(url.href, mode, repeat, "fresh", browser, gpu, dpr);
+                        if (values["compare-warm"]) await run(url.href, mode, repeat, "exercised", browser, gpu, dpr);
                     } finally {
                         await farm.close();
                     }
