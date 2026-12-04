@@ -38,7 +38,11 @@ export function avatarPoseTransform(pose: RigPose): (point: Vec3, normal?: Vec3)
         const [x, y] = point;
         const side = x < 0 ? -1 : 1;
         const stride = side < 0 ? left : right;
-        const legWeight = (1 - smooth(1.15, 1.61, y)) * smooth(.02, .14, Math.abs(x));
+        // Below the knee every shoe vertex follows its leg rigidly; a wide ramp there stretched the
+        // inner half of each shoe. Only a skirt seam on the midline stays put. The hips keep the wide ramp.
+        const split = smooth(.02, .05, Math.abs(x));
+        const sideWeight = split + (smooth(.02, .14, Math.abs(x)) - split) * smooth(.6, .95, y);
+        const legWeight = (1 - smooth(1.15, 1.61, y)) * sideWeight;
         const armWeight = smooth(.30, .48, Math.abs(x)) * smooth(1.5, 1.9, y) * (1 - smooth(2.36, 2.66, y));
         if (legWeight) {
             const leg = deform(point, { y: 1.49, angle: stance ? .045 * side : stride.pitch,

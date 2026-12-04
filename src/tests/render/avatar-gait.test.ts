@@ -28,6 +28,24 @@ test.each(["walk", "run"] satisfies Gait[])("%s stance retreats evenly at ground
     }
 });
 
+test.each(["walk", "run"] satisfies Gait[])("%s keeps each shoe rigid, including its inner edge near the midline", (gait) => {
+    for (const side of [-1, 1] as const) {
+        // Inner sole edge, outer sole edge, toe and heel of one foot below the knee.
+        const shoe: Mesh = { color: "#000000", faces: [], vertices: [
+            [side * .07, .02, .02], [side * .27, .02, .02], [side * .18, .03, .26], [side * .18, .05, -.08],
+        ] };
+        const rest = shoe.vertices;
+        const span = (a: number, b: number, points: readonly (readonly number[])[]) =>
+            Math.hypot(points[a]![0]! - points[b]![0]!, points[a]![1]! - points[b]![1]!, points[a]![2]! - points[b]![2]!);
+        for (const frame of [0, 1, 2, 3, 4, 5, 6, 7] as const) {
+            const posed = poseAvatar([shoe], gaitPose(gait, frame))[0]!.vertices;
+            for (const [a, b] of [[0, 1], [0, 2], [1, 3], [2, 3]] as const) {
+                expect(span(a, b, posed)).toBeCloseTo(span(a, b, rest), 3);
+            }
+        }
+    }
+});
+
 test("passing separates planted and swing legs, and running has a longer reach", () => {
     const planted = strideAt(.25, -1, false);
     const swing = strideAt(.25, 1, false);
