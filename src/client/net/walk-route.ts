@@ -9,7 +9,7 @@ type Plan = {
     at: ValleyPosition;
     steps: Tile[];
     index: number;
-    pending?: { to: ValleyPosition; sentAt: number };
+    pending?: { to: ValleyPosition; sentAt: number; cooldownRejected: () => boolean };
 };
 type NextStep = { direction: Tile; to: ValleyPosition };
 
@@ -33,7 +33,9 @@ export function createWalkRoute(findRoute = routeTo) {
                 } else if (!sameTile(plan.at, at) || (plan.pending && now - plan.pending.sentAt >= confirmTimeoutMs)) {
                     plan = undefined;
                 } else if (plan.pending) {
-                    return; // Don't send a second command from the same tile before its step is confirmed.
+                    // A known refusal releases this step without waiting for the missing-confirmation timeout.
+                    if (!plan.pending.cooldownRejected()) return;
+                    plan.pending = undefined;
                 }
             } else {
                 plan = undefined;
@@ -48,8 +50,8 @@ export function createWalkRoute(findRoute = routeTo) {
             const to = direction && valleyStep(at, ...direction, access);
             return direction && to ? { direction, to } : "unreachable";
         },
-        sent({ to }: NextStep, now: number) {
-            if (plan) plan.pending = { to, sentAt: now };
+        sent({ to }: NextStep, now: number, cooldownRejected: () => boolean) {
+            if (plan) plan.pending = { to, sentAt: now, cooldownRejected };
         },
     };
 }

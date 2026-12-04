@@ -60,12 +60,13 @@ export const EncounterWins = component("EncounterWins",
     Object.fromEntries(encounterFields.map((field) => [field, u32])) as Record<(typeof encounterFields)[number], typeof u32>,
 );
 
-export const MoveClock = component("FarmMoveClock", { nextTick: u32 });
+/** The owner-only movement clock and most recent request refused by cooldown. Never saved. */
+export const MoveClock = component("FarmMoveClock", { nextTick: u32, cooldownRejectedId: u32 });
 
 export const slots = SPAWN_TILES.map((_, slot) => slot);
 export const schema = [
     Plot, Avatar, Inventory, Story, IonaAside, Trail, CreatureTraining, Roster, EncounterWins,
-    GardenPlots, ForageState, DecorState, TownState, PlayerStats, Bonds, Waypoint, Grove, DishBoost, Incubation, LegendaryRecord,
+    GardenPlots, ForageState, DecorState, TownState, PlayerStats, Bonds, Waypoint, Grove, DishBoost, Incubation, LegendaryRecord, MoveClock,
 ];
 
 export const Action = {
@@ -133,9 +134,15 @@ export type FarmSnapshot = {
     egg?: EggProgress;
 };
 
+/** Identify a submitted move on the current room link, including a confirmed cooldown refusal. */
+export type MoveRequest = {
+    connectionCurrent(): boolean;
+    cooldownRejected(): boolean;
+};
+
 export type FarmClient = {
     update(): void;
-    move(dx: number, dz: number, running?: boolean): (() => boolean) | undefined;
+    move(dx: number, dz: number, running?: boolean): MoveRequest | undefined;
     harvest(): void;
     chooseAppearance(appearance: number, style?: Partial<Wardrobe>): void;
     restyle(shop: number, style: Wardrobe): void;

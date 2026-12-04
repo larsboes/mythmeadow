@@ -24,7 +24,7 @@ function sameReplicatedRows(previous: ReplicatedRows | undefined, next: Replicat
 }
 
 export const farm: Game = {
-    plugins: [{ name: "Farm", components: [...schema, MoveClock, Restore] }],
+    plugins: [{ name: "Farm", components: [...schema, Restore] }],
     schema,
     maxClients: slots.length,
     reconnectMs: 10_000,
@@ -73,7 +73,7 @@ export const farm: Game = {
     rules(world, seat) {
         const slot = world.get(seat, Avatar)!.slot;
         const publicSeat = [Avatar, Waypoint];
-        const ownSeat = [...publicSeat, Inventory, CreatureTraining, Roster, EncounterWins, PlayerStats, Bonds, DishBoost, Incubation, LegendaryRecord];
+        const ownSeat = [...publicSeat, Inventory, CreatureTraining, Roster, EncounterWins, PlayerStats, Bonds, DishBoost, Incubation, LegendaryRecord, MoveClock];
         return [
             new Map([[seat, [Plot, Story, IonaAside, Trail, GardenPlots, ForageState, DecorState, TownState, Grove]]]),
             ...slots.map((owner) => new Map([[seat, owner === slot ? ownSeat : publicSeat]])),
@@ -102,18 +102,31 @@ export const farm: Game = {
             appliedGeneration = connection.generation;
         });
         const sender = new IntentSender(connection);
-        const send = (values: number[]) => {
-            if (receiver.confirmed < 0 || connection.closed || appliedGeneration !== connection.generation) return false;
-            sender.record(receiver.confirmed + 2, "operation", values);
+        const moveClock = () => {
+            const [seat] = world.query([MoveClock]);
+            return seat === undefined ? undefined : world.get(seat, MoveClock);
+        };
+        let futureMove: { tick: number; generation: typeof connection.generation } | undefined;
+        const send = (values: number[], tick = receiver.confirmed + 2) => {
+            if (receiver.confirmed < 0 || connection.closed || appliedGeneration !== connection.generation) return;
+            const op = sender.record(tick, "operation", values);
             sender.flush();
-            return true;
+            return op.id;
         };
         world.resource(FarmSession).client = {
             update() { sender.flush(receiver.flush()); },
             move(dx, dz, running = false) {
-                if (!send([running ? Action.Run : Action.Move, dx, dz])) return;
                 const generation = connection.generation;
-                return () => !connection.closed && connection.generation === generation && receiver.confirmed >= 0;
+                // Slow solo frames and packet bunching can make wall-clock pacing run ahead of the room.
+                // Target the first legal tick, but don't pile requests behind a future step.
+                if (futureMove && futureMove.generation === generation && receiver.confirmed < futureMove.tick) return;
+                const earliest = receiver.confirmed + 2;
+                const tick = Math.max(earliest, moveClock()?.nextTick ?? 0);
+                const id = send([running ? Action.Run : Action.Move, dx, dz], tick);
+                if (id === undefined) return;
+                if (tick > earliest) futureMove = { tick, generation };
+                const connectionCurrent = () => !connection.closed && connection.generation === generation && receiver.confirmed >= 0;
+                return { connectionCurrent, cooldownRejected: () => connectionCurrent() && moveClock()?.cooldownRejectedId === id };
             },
             harvest() { send([Action.Harvest]); },
             chooseAppearance(appearance, selection = {}) {

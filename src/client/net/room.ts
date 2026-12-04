@@ -41,6 +41,8 @@ export function mountMovementInput(
         intent.clear();
     }
 
+    // A modifier or layout change can change `key` between down and up (e.g. Numpad2).
+    const keySource = ({ code, key }: KeyboardEvent) => `keyboard:${code && code !== "Unidentified" ? code : key.toLowerCase()}`;
     window.addEventListener("keydown", (event) => {
         if (!canMove() || event.metaKey || event.ctrlKey || event.altKey ||
             event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return;
@@ -48,11 +50,10 @@ export function mountMovementInput(
         shift = event.shiftKey;
         if (!isMovementKey(key)) return;
         event.preventDefault();
-        if (!event.repeat) press(key, event.timeStamp);
+        if (!event.repeat) press(key, event.timeStamp, keySource(event));
     });
     window.addEventListener("keyup", (event) => {
-        const key = event.key.toLowerCase();
-        if (isMovementKey(key)) intent.release(key);
+        intent.release(keySource(event));
         shift = event.shiftKey;
     });
     window.addEventListener("blur", clear);
@@ -67,6 +68,7 @@ export function mountMovementInput(
             if (canMove()) return intent.step(now, shift || touchRun);
             clear();
         },
+        consumeTap: intent.consumeTap,
         discardTap: intent.discardTap,
         clear,
     };

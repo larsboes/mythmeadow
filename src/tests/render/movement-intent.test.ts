@@ -48,6 +48,31 @@ test("canceling a touch removes its buffered step without releasing the same dir
     expect(intent.step(25, false)).toBeUndefined();
 });
 
+test("a consumed tap can be restored once without counting a second press", () => {
+    const intent = createMovementIntent();
+    intent.press("arrowdown", false, 0);
+    expect(intent.step(15, true)).toMatchObject({ running: true });
+    const retry = intent.consumeTap(true)!;
+    intent.release("arrowdown");
+    expect(intent.step(200, false)).toBeUndefined();
+    expect(retry(250)).toBe(true);
+    expect(intent.step(250, false)).toEqual({ dx: 0, dz: 1, running: true });
+    expect(intent.consumeTap(true)).toBeUndefined();
+    expect(retry(300)).toBe(false);
+});
+
+test("a newer press, blur, or pointer cancel prevents a refused tap from replaying", () => {
+    const intent = createMovementIntent();
+    const source = "pointer:1";
+    for (const interrupt of [() => intent.press("w", false, 40), intent.clear, () => intent.release(source, true)]) {
+        intent.clear();
+        intent.press("arrowdown", false, 0, source);
+        const retry = intent.consumeTap(false)!;
+        interrupt();
+        expect(retry(50)).toBe(false);
+    }
+});
+
 test("the local interpolation is still moving at the next keyboard send boundary", () => {
     for (const running of [false, true]) {
         const cadence = manualStepInterval(running);

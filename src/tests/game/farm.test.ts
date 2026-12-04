@@ -5,6 +5,7 @@ import { Time } from "@dylanebert/shallot/ecs";
 import { client } from "@dylanebert/shallot/multiplayer";
 import { serveRooms } from "@dylanebert/shallot/multiplayer/bun";
 import { farm, FarmSession } from "../../game/farm";
+import { Avatar, MoveClock } from "../../game/schema";
 import { FARM_GATE, Zone } from "../../domain/map";
 
 test("invited players share positions and can harvest once from beside the crop", async () => {
@@ -82,6 +83,10 @@ test("invited players share positions and can harvest once from beside the crop"
         expect(firstPlayer.ownSlot).not.toBe(secondPlayer.ownSlot);
         expect(firstPlayer.players).toEqual(expect.arrayContaining(secondPlayer.players));
         expect(firstPlayer.canReachCrop).toBe(false);
+        for (const [app, own] of [[apps[0]!, firstPlayer], [apps[1]!, secondPlayer]] as const) {
+            expect(Array.from(app.world.query([Avatar, MoveClock]), (seat) => app.world.get(seat, Avatar)!.slot))
+                .toEqual([own.ownSlot]);
+        }
 
         const stillAtSpawn = firstPlayer.players.find((player) => player.slot === firstPlayer.ownSlot);
         first()!.harvest();

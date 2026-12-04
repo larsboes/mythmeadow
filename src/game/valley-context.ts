@@ -10,6 +10,7 @@ export type ValleyContext = {
     readonly seat: number;
     readonly plot: number;
     readonly tick: number;
+    readonly requestId: number;
     readonly action: number;
     /** Operation arguments after the action id; their meaning depends on the action. */
     readonly dx: number;
@@ -30,11 +31,11 @@ const readInventory = (world: World, seat: number) => world.get(seat, Inventory)
 const readStory = (world: World, plot: number) => world.get(plot, Story)!;
 
 /** Read the seat and plot after validation; omitted arguments belong to actions that do not use them. */
-export function valleyContext(world: World, seat: number, plot: number, tick: number, values: readonly number[]): ValleyContext {
+export function valleyContext(world: World, seat: number, plot: number, tick: number, values: readonly number[], requestId: number): ValleyContext {
     const [action = -1, dx = 0, dz = 0] = values;
     const { x, z, zone } = world.get(seat, Avatar)!;
     return {
-        world, seat, plot, tick, action, dx, dz, values, x, z, zone,
+        world, seat, plot, tick, requestId, action, dx, dz, values, x, z, zone,
         inventory: readInventory(world, seat),
         roster: readRoster(world, seat),
         story: readStory(world, plot),

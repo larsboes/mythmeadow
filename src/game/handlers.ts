@@ -22,7 +22,7 @@ export { buildFarmSnapshot } from "./snapshot";
 export { validateFarmIntent } from "./validation";
 
 /** Dispatch validated client operations for a seat on the current simulation tick. */
-export function applyFarmIntent(world: World, seat: number, tick: number, operations: readonly { tick: number; values: number[] }[]) {
+export function applyFarmIntent(world: World, seat: number, tick: number, operations: readonly { tick: number; values: number[]; id?: number }[]) {
     const [plot] = world.query([Plot, Story]);
     if (plot === undefined) return;
     for (const operation of operations) {
@@ -87,7 +87,7 @@ export function applyFarmIntent(world: World, seat: number, tick: number, operat
         if (battle.result === Result.Active) continue;
         if (action === Action.Breed) { applyBreed(world, seat, tick, dx!, dz!); continue; }
         if (action === Action.BondMoment) { applyBondMoment(world, seat, plot, tick, dx!); continue; }
-        applyValleyAction(world, seat, plot, tick, operation.values);
+        applyValleyAction(world, seat, plot, tick, operation.values, operation.id);
     }
 }
 

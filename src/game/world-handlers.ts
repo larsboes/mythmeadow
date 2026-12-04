@@ -11,8 +11,12 @@ import { Action, Avatar, MOVE_INTERVAL, MoveClock, RUN_INTERVAL, Story, Trail, W
 import { townHandlers } from "./town-handlers";
 import { grantPath, valleyContext, type ValleyHandler } from "./valley-context";
 
-const move: ValleyHandler = ({ world, seat, plot, tick, action, x, z, zone, dx, dz, story, roster }) => {
-    if (tick < world.get(seat, MoveClock)!.nextTick) return;
+const move: ValleyHandler = ({ world, seat, plot, tick, requestId, action, x, z, zone, dx, dz, story, roster }) => {
+    const clock = world.storage(MoveClock);
+    if (tick < clock.nextTick.get(seat)) {
+        clock.cooldownRejectedId.set(seat, requestId);
+        return;
+    }
     const { market, ferry } = world.get(plot, Trail)!;
     const next = valleyStep({ zone, x, z }, dx, dz, valleyAccess(story, market, ferry, roster));
     if (!next) return;
@@ -22,7 +26,7 @@ const move: ValleyHandler = ({ world, seat, plot, tick, action, x, z, zone, dx, 
     if (next.zone !== zone) positions.zone.set(seat, next.zone);
     const running = action === Action.Run;
     positions.running.set(seat, Number(running));
-    world.storage(MoveClock).nextTick.set(seat, tick + (running ? RUN_INTERVAL : MOVE_INTERVAL));
+    clock.nextTick.set(seat, tick + (running ? RUN_INTERVAL : MOVE_INTERVAL));
     if (story.stage !== Stage.Waiting) return;
     const tooClose = Array.from(world.query([Avatar])).some((peer) => {
         const player = world.get(peer, Avatar)!;
@@ -78,8 +82,8 @@ const worldHandlers: Partial<Record<number, ValleyHandler>> = {
 };
 
 /** Dispatch a validated valley action outside active creature battles. */
-export function applyValleyAction(world: World, seat: number, plot: number, tick: number, values: readonly number[]) {
-    const ctx = valleyContext(world, seat, plot, tick, values);
+export function applyValleyAction(world: World, seat: number, plot: number, tick: number, values: readonly number[], requestId = 0) {
+    const ctx = valleyContext(world, seat, plot, tick, values, requestId);
     const handler = worldHandlers[ctx.action] ?? gatherHandlers[ctx.action] ?? townHandlers[ctx.action];
     if (handler) return handler(ctx);
     if (ctx.zone !== Zone.Farm) return;

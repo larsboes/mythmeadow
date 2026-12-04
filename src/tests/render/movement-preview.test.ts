@@ -26,11 +26,15 @@ test("an unlocked story shortcut that jumps across the world is not predicted", 
 test("a preview ends on confirmation, correction, timeout, or connection replacement", () => {
     const step = predictStep(from, 0, 1, false, access)!;
     let connectionCurrent = true;
-    const pending = { ...step, expiresAt: 220, connectionCurrent: () => connectionCurrent };
+    let cooldownRejected = false;
+    const request = { connectionCurrent: () => connectionCurrent, cooldownRejected: () => cooldownRejected };
+    const pending = { ...step, expiresAt: 220, request };
     expect(previewResolved(pending, from, 100)).toBeUndefined();
     expect(previewResolved(pending, step.to, 100)).toBe("confirmed");
     expect(previewResolved(pending, { ...from, x: 4 }, 100)).toBe("confirmed");
     expect(previewResolved(pending, from, 220)).toBe("expired");
+    cooldownRejected = true;
+    expect(previewResolved(pending, from, 110)).toBe("cooldown");
     expect(previewResolved(pending, undefined, 100)).toBe("reset");
     connectionCurrent = false;
     expect(previewResolved(pending, from, 100)).toBe("reset");
