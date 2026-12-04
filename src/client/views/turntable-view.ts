@@ -86,7 +86,8 @@ export function mountTurntableView(options: {
         },
         paintPortraits() {
             for (const portrait of looks.querySelectorAll<HTMLCanvasElement>("canvas[data-appearance]")) {
-                paintAvatarPortrait(portrait.getContext("2d")!, Number(portrait.dataset.appearance));
+                // Sharpening reads pixels back; keep the small portraits off the GPU path.
+                paintAvatarPortrait(portrait.getContext("2d", { willReadFrequently: true })!, Number(portrait.dataset.appearance));
                 delete portrait.dataset.appearance;
             }
         },
