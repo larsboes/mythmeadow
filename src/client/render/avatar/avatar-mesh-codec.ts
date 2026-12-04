@@ -1,0 +1,45 @@
+import type { Mesh, Vec3 } from "../creature-models";
+
+/** Decode one mesh from `scripts/export-avatar-mesh.py`: positions, normals, paint, dye masks, faces, optional projection weights. */
+export function decodeMesh(data: string): Mesh {
+    const bytes = Uint8Array.from(atob(data), (byte) => byte.charCodeAt(0));
+    const view = new DataView(bytes.buffer);
+    const count = view.getUint32(0, true);
+    const triangles = view.getUint32(4, true);
+    const vertices: Vec3[] = [];
+    const normals: Vec3[] = [];
+    const vertexColors: Vec3[] = [];
+    const paintMasks: Vec3[] = [];
+    const faces: Mesh["faces"] = [];
+    let offset = 8;
+    for (let i = 0; i < count; i++) {
+        vertices.push([view.getInt16(offset, true) / 8192, view.getInt16(offset + 2, true) / 8192,
+            view.getInt16(offset + 4, true) / 8192]);
+        offset += 6;
+    }
+    for (let i = 0; i < count; i++) {
+        const x = view.getInt8(offset), y = view.getInt8(offset + 1), z = view.getInt8(offset + 2);
+        const length = Math.hypot(x, y, z);
+        normals.push([x / length, y / length, z / length]);
+        offset += 3;
+    }
+    const readRgb = (target: Vec3[]) => {
+        for (let i = 0; i < count; i++) {
+            target.push([bytes[offset]! / 255, bytes[offset + 1]! / 255, bytes[offset + 2]! / 255]);
+            offset += 3;
+        }
+    };
+    readRgb(vertexColors);
+    readRgb(paintMasks);
+    for (let i = 0; i < triangles; i++) {
+        faces.push([view.getUint16(offset, true), view.getUint16(offset + 2, true), view.getUint16(offset + 4, true)]);
+        offset += 6;
+    }
+    // Authored paint can replace atlas sampling on individual vertices. Older meshes omit the optional weight stream.
+    const textureWeights = offset === bytes.length ? undefined :
+        Array.from(bytes.subarray(offset, offset + count), (weight) => weight / 255);
+    if (textureWeights && (textureWeights.length !== count || offset + count !== bytes.length)) {
+        throw new Error("Invalid projection weight stream");
+    }
+    return { vertices, normals, vertexColors, paintMasks, faces, textureWeights, color: "#ffffff" };
+}

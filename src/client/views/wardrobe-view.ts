@@ -1,5 +1,5 @@
 import {
-    characters, chooseWardrobeItem, collectionClothes, collectionHair, collectionName,
+    characters, chooseWardrobeItem, collectionClothes, collectionHair, collectionName, collectionWardrobe,
     decodeWardrobe, defaultWardrobe, encodeWardrobe, HOME_WARDROBE, isCharacter,
     shopFields, styleCollections, wardrobe, wardrobeFields,
     type Wardrobe, type WardrobeField,
@@ -51,7 +51,7 @@ export function mountWardrobeView(options: {
     let selectedLook = isCharacter(requestedLook) ? requestedLook : remembered.appearance;
     const requestedCollection = styleCollections.find(({ id }) => id === options.pageParams.get("look"));
     const style: Wardrobe = requestedCollection
-        ? { ...defaultWardrobe, ...collectionClothes(requestedCollection, selectedLook), ...collectionHair(requestedCollection, selectedLook) }
+        ? collectionWardrobe(requestedCollection, selectedLook)
         : isCharacter(requestedLook) ? { ...defaultWardrobe } : remembered.style;
 
     const boutique = createBoutiqueController({

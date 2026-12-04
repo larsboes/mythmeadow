@@ -17,6 +17,7 @@
         "typecheck": "tsc --project tsconfig.json",
         "check": "bun run typecheck && bun test",
         "shot": "bun scripts/scene-shot.ts",
+        "review:avatar": "bun scripts/avatar-review.ts",
         "bench:first-play": "bun scripts/benchmark-first-play.ts",
         "terrain": "bun scripts/terrain-report.ts"
     },

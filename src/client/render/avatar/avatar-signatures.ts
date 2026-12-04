@@ -1,5 +1,7 @@
 import { characters, collectionClothes, collectionHair, styleCollections, wardrobe, type Wardrobe } from "../../../domain/characters";
 import type { Mesh, Vec3 } from "../creature-models";
+import { decodeMesh } from "./avatar-mesh-codec";
+import { standardJoints, type RigJoints } from "./avatar-rig";
 
 export const signatures = {
     rowan: { load: () => import("../../../../art/characters/meshes/rowan"), center: 2.81, zoom: 2.26, base: [[154, 83, 49], [68, 51, 38], [186, 131, 87]] },
@@ -24,6 +26,14 @@ export const signatures = {
 } as const;
 
 export type SignatureName = keyof typeof signatures;
+
+const signatureJoints: Partial<Record<SignatureName, RigJoints>> = {};
+
+/** Return the look's authored joints, or the shared rig's default joints. */
+export function rigJoints(name: SignatureName): RigJoints {
+    return signatureJoints[name] ?? standardJoints;
+}
+
 export type AvatarDyes = readonly [coat: Vec3, hair: Vec3, skin: Vec3];
 const natural: Vec3 = [1, 1, 1];
 const meshes = new Map<SignatureName, Mesh>();
@@ -43,43 +53,6 @@ export function loadSignatureMesh(name: SignatureName): Promise<void> {
         .finally(() => pending.delete(name));
     pending.set(name, request);
     return request;
-}
-
-function decodeMesh(data: string): Mesh {
-    const bytes = Uint8Array.from(atob(data), (byte) => byte.charCodeAt(0));
-    const view = new DataView(bytes.buffer);
-    const count = view.getUint32(0, true);
-    const triangles = view.getUint32(4, true);
-    const vertices: Vec3[] = [];
-    const normals: Vec3[] = [];
-    const vertexColors: Vec3[] = [];
-    const paintMasks: Vec3[] = [];
-    const faces: Mesh["faces"] = [];
-    let offset = 8;
-    for (let i = 0; i < count; i++) {
-        vertices.push([view.getInt16(offset, true) / 8192, view.getInt16(offset + 2, true) / 8192,
-            view.getInt16(offset + 4, true) / 8192]);
-        offset += 6;
-    }
-    for (let i = 0; i < count; i++) {
-        const x = view.getInt8(offset), y = view.getInt8(offset + 1), z = view.getInt8(offset + 2);
-        const length = Math.hypot(x, y, z);
-        normals.push([x / length, y / length, z / length]);
-        offset += 3;
-    }
-    const readRgb = (target: Vec3[]) => {
-        for (let i = 0; i < count; i++) {
-            target.push([bytes[offset]! / 255, bytes[offset + 1]! / 255, bytes[offset + 2]! / 255]);
-            offset += 3;
-        }
-    };
-    readRgb(vertexColors);
-    readRgb(paintMasks);
-    for (let i = 0; i < triangles; i++) {
-        faces.push([view.getUint16(offset, true), view.getUint16(offset + 2, true), view.getUint16(offset + 4, true)]);
-        offset += 6;
-    }
-    return { vertices, normals, vertexColors, paintMasks, faces, color: "#ffffff" };
 }
 
 function palette(hex: string | undefined, reference: Vec3): Vec3 {

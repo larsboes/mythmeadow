@@ -97,7 +97,7 @@ GPU terrain uploads textures at the size of each district's current raster and e
 
 The opening film bakes its cast. Storybook and companion panels reuse those sprites and bake other creatures the first time they draw them. The silhouette outline and downsampling share the same supersampled pixel buffer. With `?perf=1`, `creature-bake` measures each cache miss by species or story form and palette.
 
-Avatar facings follow the leg of the tile route being drawn. The walk and sprint cycles carry their phase across predicted and confirmed steps. The raster cache stores the heel positions for each pose. Storybook uses those positions and the elevation at first contact to hold the heel during support while the body follows the terrain. The elevation correction eases out as support transfers to the next foot. Starts, changes of heading and stops ease the placement correction. Under load, lower effects and backing resolution before reducing active movement cadence. Keep the scene context's `imageSmoothingQuality` at `medium`. `high` filters every scaled blit with a cubic filter and dropped frames at a 2x backing on the Mac GPU ([`frame-resolution.ts`](../src/client/render/scene/frame-resolution.ts)). Evaluate foot contact and input feel at normal zoom on a physical display.
+Avatar facings follow the leg of the tile route being drawn. The walk and sprint cycles carry their phase across predicted and confirmed steps. The raster cache stores heel positions from the faces it draws. Storybook uses heel position and elevation at first contact to adjust the lower sprite while the upper sprite stays upright. The elevation correction eases out as support transfers to the next foot. Starts, changes of heading and stops ease the placement correction. Under load, lower effects and backing resolution before reducing active movement cadence. Keep the scene context's `imageSmoothingQuality` at `medium`. `high` filters every scaled blit with a cubic filter and dropped frames at a 2x backing on the Mac GPU ([`frame-resolution.ts`](../src/client/render/scene/frame-resolution.ts)). Evaluate foot contact and input feel at normal zoom on a physical display.
 
 The dressing room uses WebGL 2 with a Canvas fallback. The character chooser portraits use readback-friendly Canvas 2D contexts for sharpening; this does not change the turntable or world canvas. In-game characters use cached projections of the same models. Regenerate the [avatar GLBs](../art/characters) with `bun scripts/export-avatars.ts` or the [creature GLBs](../art/creatures) with `bun scripts/export-creatures.ts`. Pass creature keys to export only those models. To rebuild an illustrated mesh and its projection texture from a turnaround sheet, run `uv run scripts/reconstruct-avatars.py <character>`.
 
@@ -108,6 +108,39 @@ Try `?fireflies=webgpu` or `?fireflies=canvas` to compare the optional night-fir
 ## Screenshots and terrain reports
 
 `bun run shot "Frostpeak Pass"` starts a disposable room in headless Chromium, waits for each named district's server-confirmed arrival tile, and writes PNGs under `test-results/`. Use `bun run shot --breeding` to lay an egg at Home Farm and capture the companion panel and hybrid portraits. Add `--keys`, `--zoom`, `--map`, `--map-district`, `--dpr 2` (HiDPI, as for the README image), or `--perf`; the options are listed at the top of [scene-shot.ts](../scripts/scene-shot.ts). `bun run terrain` summarizes every district's levels, waterfalls, and border crossings; `bun run terrain <district>` prints its grid with pins and lists authoring problems. Agents use the same tools through the skills in `.claude/skills/`; `.agents/skills/` links to the same folder for Codex.
+
+### Review a character look
+
+Install the matching Playwright WebKit browser. Run `bun run review:avatar mira` for Mira's default look or `bun run review:avatar kit polka-evening` for a named outfit. Run `bun run review:avatar --catalog` to review the roster. Each run starts a loopback server with a disposable save. It saves PNGs and a draw trace under `avatar-review/` only after Storybook draws the requested sprite. Use the stills to compare looks. Review the character in motion in the game before you approve art.
+
+#### Export one authored look offline
+
+Export from a packed Blender master and a JSON manifest. Use an ignored output directory to keep the export separate from the current assets. The exporter does not save to the master or register the look in the game.
+
+```sh
+blender -b --factory-startup --offline-mode --disable-autoexec --python-exit-code 1 \
+  --python scripts/export-avatar-mesh.py -- "$PACKED_BLEND" "$MANIFEST" avatar-review/authored-look
+```
+
+A manifest lists mesh rules in `parts` and shared settings in `roles`. Each rule picks its Blender meshes with `match` and names a `role`. For a projection atlas, use a packed `atlas` image and set `projection` on the parts that sample it. The exporter writes the mesh module and copies the packed atlas. All rules can specify a `piece` slug to export a map of separate meshes. Keep piece maps for offline tests. The game loads complete look modules.
+
+Run the synthetic fixture before changing production art:
+
+```sh
+(
+  set -e
+  mkdir -p avatar-review
+  fixture=$(mktemp -d avatar-review/export-fixture-XXXXXX)
+  blender -b --factory-startup --offline-mode --disable-autoexec --python-exit-code 1 \
+    --python scripts/avatar-export-fixture.py -- create "$fixture"
+  for run in a b; do
+    blender -b --factory-startup --offline-mode --disable-autoexec --python-exit-code 1 \
+      --python scripts/export-avatar-mesh.py -- "$fixture/fixture.blend" "$fixture/fixture.json" "$fixture/$run"
+  done
+  blender -b --factory-startup --offline-mode --disable-autoexec --python-exit-code 1 \
+    --python scripts/avatar-export-fixture.py -- verify "$fixture" "$fixture/a" "$fixture/b"
+)
+```
 
 ## Benchmark the valley
 

@@ -7,7 +7,8 @@ const maxLevel = Math.max(...districts.map(({ terrain }) => terrain.maxLevel));
 /** World-space center and extents of the painted Storybook viewport. */
 export type StorybookView = { x: number; y: number; zoom: number; halfWidth: number; halfHeight: number };
 
-const DEFAULT_ZOOM = 1.38;
+/** Initial Storybook zoom before wheel input. */
+export const DEFAULT_ZOOM = 1.38;
 const MIN_ZOOM = 0.95;
 const MAX_ZOOM = 2.25;
 

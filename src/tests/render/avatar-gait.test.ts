@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { gaitContactTravel, gaitFrame, gaitPhase, gaitPose, gaitRiseWeight, gaitStrideTiles, type Gait, strideAt } from "../../client/render/avatar/avatar-gait";
-import { poseAvatar } from "../../client/render/avatar/avatar-rig";
+import { poseAvatar, standardJoints, type RigJoints } from "../../client/render/avatar/avatar-rig";
 import type { Mesh } from "../../client/render/mesh";
 
 test("gait samples follow rendered distance through partial segments and a support change", () => {
@@ -13,11 +13,15 @@ test("gait samples follow rendered distance through partial segments and a suppo
     expect(gaitFrame(gaitPhase(next, stride, "walk"))).toBe(0);
 });
 
-test.each(["walk", "run"] satisfies Gait[])("%s stance retreats evenly at ground height on either foot", (gait) => {
+// A storybook body with a shorter leg and a lower shoulder line.
+const shortLegs: RigJoints = { hip: 1.395, knee: .807, shoulder: 2.389, elbow: 1.956 };
+const rigs = [["walk", standardJoints], ["run", standardJoints], ["walk", shortLegs], ["run", shortLegs]] as const;
+
+test.each(rigs)("%s stance retreats evenly at ground height on either foot (hip %#)", (gait, joints) => {
     for (const [side, frames] of [[-1, [0, 1, 2, 3, 4]], [1, [4, 5, 6, 7, 0]]] as const) {
         // A fully weighted heel under the pivot is the rig's reference contact, not a fitted shoe mesh.
         const heel: Mesh = { color: "#000000", faces: [], vertices: [[side * .18, .05, 0]] };
-        const points = frames.map((frame) => poseAvatar([heel], gaitPose(gait, frame))[0]!.vertices[0]!);
+        const points = frames.map((frame) => poseAvatar([heel], gaitPose(gait, frame), joints)[0]!.vertices[0]!);
         const start = points[0]![2], end = points[4]![2];
         expect(start).toBeGreaterThan(end);
         for (const [i, [x, y, z]] of points.entries()) {

@@ -10,6 +10,9 @@ import { projectedHeading, SX, SY } from "./heading";
 import { avatarHeading, avatarStride, ellipse, projectWorld, TOOL_ANIMATION_MS, type AvatarTrack, type SceneState } from "./projection";
 import { bakeSceneSprite } from "./scenery";
 
+/** Sprite height in Storybook world units before camera zoom. */
+export const localAvatarSize = 74;
+
 /** Paint one interpolated avatar and its local footing or guest nameplate. */
 export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack, x: number, z: number, now: number, lift = 0) {
     const { context } = state;
@@ -17,7 +20,7 @@ export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack,
     const own = slot === state.ownSlot;
     // Keep the guest offset within the same visual spread as seat capacity changes.
     const px = own ? tileX : tileX + (slot / (SPAWN_TILES.length - 1) - .5) * 21;
-    const size = own ? 74 : 66;
+    const size = own ? localAvatarSize : 66;
     const tile = (track.zone === Zone.Coast || track.zone === Zone.Shellbank) && districtTile(Math.round(x), Math.round(z));
     const riding = Boolean(tile && onCompanionWater(tile));
     const moving = x !== track.x || z !== track.z;

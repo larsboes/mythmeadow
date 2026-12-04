@@ -36,10 +36,9 @@ const gaitShape = {
     walk: { stanceTiles: .72, reach: .60, arm: .38, knee: .49, lift: .075 },
     run: { stanceTiles: .86, reach: .72, arm: .52, knee: .76, lift: .18 },
 } as const;
-const contactRadius = 1.44;
 
 /** Contact at the start of each half-cycle; the swing leg flexes and clears the ground at passing. */
-export function strideAt(phase: number, side: number, running: boolean) {
+export function strideAt(phase: number, side: number, running: boolean, contactRadius = 1.44) {
     const shape = gaitShape[running ? "run" : "walk"];
     const cycle = (phase + (side > 0 ? .5 : 0)) % 1;
     const wave = Math.cos(cycle * Math.PI * 2);

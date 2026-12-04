@@ -1,30 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import { readWardrobe } from "../../domain/characters";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
-import type { RasterContext } from "../../client/render/sprite-pixels";
 import { avatarFaces, paintFaces } from "../../client/render/avatar/avatar-raster";
 import { loadSignatureMesh, signatures, type SignatureName } from "../../client/render/avatar/avatar-signatures";
+import { createTestRasterContext } from "./raster-fixture";
 
 // Models build from loaded meshes. Load them here, so this file does not depend on test order.
 await Promise.all((Object.keys(signatures) as SignatureName[]).map(loadSignatureMesh));
-
-function createTestRasterContext(width: number, height: number) {
-    let output: ImageData | undefined;
-    const ctx = {
-        canvas: { width, height },
-        clearRect() {},
-        createImageData(w: number, h: number) {
-            return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4), colorSpace: "srgb" } as ImageData;
-        },
-        putImageData(image: ImageData) {
-            output = image;
-        },
-        getImageData() {
-            return output!;
-        },
-    } as unknown as RasterContext;
-    return { ctx, readOutput: () => output };
-}
 
 describe("avatar supersampled rasterization", () => {
     it("produces anti-aliased silhouette edges when supersample is 2", () => {

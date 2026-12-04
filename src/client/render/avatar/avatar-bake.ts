@@ -4,7 +4,8 @@ import type { RasterContext } from "../sprite-pixels";
 import { avatarFaces, avatarRasterProjection, paintFaces, type View } from "./avatar-raster";
 import { avatarPoseTransform, poseAvatar, type RigPose } from "./avatar-rig";
 import { gaitFrames, gaitPose } from "./avatar-gait";
-import { loadSignatureMesh, signatureDyes, signatureFor, surfaceWardrobe, type SignatureName } from "./avatar-signatures";
+import { loadSignatureMesh, rigJoints, signatureDyes, signatureFor, surfaceWardrobe, type SignatureName } from "./avatar-signatures";
+import type { RigJoints } from "./avatar-rig";
 import type { Mesh, Vec3 } from "../mesh";
 import { headingYaw, type Heading } from "../scene/heading";
 
@@ -20,21 +21,28 @@ export type SpriteContacts = {
 };
 export type SpriteReply = { key: string; bitmap?: ImageBitmap; contacts?: SpriteContacts };
 
-type SpriteModel = { parts: Mesh[]; heelIndices?: readonly [number, number] };
+type Heel = readonly [part: number, vertex: number];
+type SpriteModel = { parts: Mesh[]; joints: RigJoints; heels?: readonly [Heel, Heel] };
 const models = new Map<string, SpriteModel>();
 
 export function spriteLook(appearance: number, style: Wardrobe) {
     return [appearance, ...wardrobeFields.map((field) => style[field])].join(":");
 }
 
-function heelIndex(vertices: readonly Vec3[], side: -1 | 1) {
-    let best = 0;
+/** The drawn vertex nearest the rig's reference heel. A vertex no face uses would track an invisible foot. */
+function findHeel(parts: readonly Mesh[], side: -1 | 1): Heel {
+    let best: Heel = [0, 0];
     let nearest = Infinity;
-    for (const [index, [x, y, z]] of vertices.entries()) {
-        const distance = (x - side * .18) ** 2 + (y - .05) ** 2 + z ** 2;
-        if (distance < nearest) {
-            nearest = distance;
-            best = index;
+    for (const [part, { vertices, faces }] of parts.entries()) {
+        for (const face of faces) {
+            for (const index of face) {
+                const [x, y, z] = vertices[index]!;
+                const distance = (x - side * .18) ** 2 + (y - .05) ** 2 + z ** 2;
+                if (distance < nearest) {
+                    nearest = distance;
+                    best = [part, index];
+                }
+            }
         }
     }
     return best;
@@ -43,18 +51,17 @@ function heelIndex(vertices: readonly Vec3[], side: -1 | 1) {
 function spriteContacts(model: SpriteModel, posed: Mesh[], pose: RigPose, view: View, width: number, height: number): SpriteContacts | undefined {
     if (pose === "rest" || pose === "poised" || pose === "heroic") return;
     const gait = pose.startsWith("run") ? "run" : "walk";
-    // The first mesh is the body fitted to the equipped footwear.
-    const base = model.parts[0]!.vertices;
-    const [left, right] = model.heelIndices ??= [heelIndex(base, -1), heelIndex(base, 1)];
-    const feet = posed[0]!.vertices;
+    const [left, right] = model.heels ??= [findHeel(model.parts, -1), findHeel(model.parts, 1)];
+    const rest = ([part, index]: Heel) => model.parts[part]!.vertices[index]!;
+    const now = ([part, index]: Heel) => posed[part]!.vertices[index]!;
     const { transform, unit } = avatarRasterProjection(view, height);
     const toRaster = (point: Vec3): SpritePoint => {
         const [x, y] = transform(point, view.center);
         return [x * unit / width, -y * unit / height];
     };
-    const leftStart = avatarPoseTransform(gaitPose(gait, gaitFrames[0]))(base[left]!);
-    const rightStart = avatarPoseTransform(gaitPose(gait, gaitFrames[gaitFrames.length / 2]!))(base[right]!);
-    return { heels: [toRaster(feet[left]!), toRaster(feet[right]!)], starts: [toRaster(leftStart), toRaster(rightStart)] };
+    const leftStart = avatarPoseTransform(gaitPose(gait, gaitFrames[0]), model.joints)(rest(left));
+    const rightStart = avatarPoseTransform(gaitPose(gait, gaitFrames[gaitFrames.length / 2]!), model.joints)(rest(right));
+    return { heels: [toRaster(now(left)), toRaster(now(right))], starts: [toRaster(leftStart), toRaster(rightStart)] };
 }
 
 export async function bakeAvatarSprite(
@@ -64,7 +71,7 @@ export async function bakeAvatarSprite(
     const [, texture] = await Promise.all([loadSignatureMesh(signature), loadTexture(signature)]);
     let model = models.get(job.look);
     if (!model) {
-        model = { parts: avatarModel(job.appearance, job.style) };
+        model = { parts: avatarModel(job.appearance, job.style), joints: rigJoints(signature) };
         if (models.size >= 6) models.delete(models.keys().next().value!);
         models.set(job.look, model);
     }
@@ -74,7 +81,7 @@ export async function bakeAvatarSprite(
     ctx.clearRect(0, 0, spriteWidth, spriteHeight);
     const tilt = .33;
     const view = { yaw: headingYaw(job.direction, tilt), tilt, center: 1.43, zoom: .61 };
-    const posed = poseAvatar(model.parts, job.pose);
+    const posed = poseAvatar(model.parts, job.pose, model.joints);
     paintFaces(ctx, avatarFaces(posed), view, art, { outline: true, supersample: 2 });
     return spriteContacts(model, posed, job.pose, view, ctx.canvas.width, ctx.canvas.height);
 }

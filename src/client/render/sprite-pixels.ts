@@ -1,6 +1,9 @@
 /** A 2D context on either thread: sprite bakes run on the main thread and in workers. */
 export type RasterContext = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
+/** Vertical source range in bitmap pixels; omitted for a whole-sprite draw. */
+export type SpriteRows = readonly [from: number, to: number];
+
 /** Reused between calls so outlining a sprite does not allocate per frame. */
 let outlineScratch = new Uint8ClampedArray(0);
 

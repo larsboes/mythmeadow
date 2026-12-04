@@ -58,7 +58,7 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
         const source = original.vertexColors![i]!;
         const light = .72 + .28 * Math.max(0, -.36 * normal[0] + .74 * normal[1] + .56 * normal[2]);
         let color = source;
-        let weight = 1;
+        let weight = original.textureWeights?.[i] ?? 1;
         const paint = (target: Vec3, strength: number, shade = light) => {
             if (strength < .001) return;
             color = [

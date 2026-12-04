@@ -239,7 +239,7 @@ export function encodeWardrobe(style: Wardrobe) {
     return { version: 2, slots: readWardrobe(style) };
 }
 
-type StyleCollection = (typeof styleCollections)[number];
+export type StyleCollection = (typeof styleCollections)[number];
 const autumnHairstyles = [4, 2, 7, 7, 4, 7] as const;
 const personalLooks = [
     { name: "Cider Market", hairStyle: 4, footwear: 1 },
@@ -264,4 +264,9 @@ export function collectionHair(collection: StyleCollection, appearance: number) 
     if (collection.id === "autumn") return { hairStyle: autumnHairstyles[appearance] ?? collection.hair.hairStyle };
     if (collection.id === "personal") return { hairStyle: personalLooks[appearance]?.hairStyle ?? collection.hair.hairStyle };
     return collection.hair;
+}
+
+/** A complete preset, including the character-specific versions of shared slots. */
+export function collectionWardrobe(collection: StyleCollection, appearance: number): Wardrobe {
+    return { ...defaultWardrobe, ...collectionClothes(collection, appearance), ...collectionHair(collection, appearance) };
 }

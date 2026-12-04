@@ -1,4 +1,5 @@
 import { createProgram } from "../gpu-program";
+import type { SpriteRows } from "../sprite-pixels";
 import { HEIGHT, WIDTH } from "./projection";
 
 export type AtlasSource = HTMLCanvasElement | ImageBitmap;
@@ -10,13 +11,14 @@ export const atlasCell = 192;
 const retainedLayers = 112;
 const transientLayers = 72;
 const maxInstances = 256;
-const instanceSize = 10;
+const attributes = [2, 2, 2, 3, 2] as const;
+const instanceSize = attributes.reduce<number>((sum, size) => sum + size, 0);
 
 const vertex = `#version 300 es
 layout(location=0) in vec2 a_origin;
 layout(location=1) in vec2 a_right;
 layout(location=2) in vec2 a_down;
-layout(location=3) in vec2 a_uvSize;
+layout(location=3) in vec3 a_uvEdges;
 layout(location=4) in vec2 a_layerAlpha;
 uniform vec3 u_camera;
 out vec2 v_uv;
@@ -26,7 +28,7 @@ void main() {
     vec2 world = a_origin + unit.x * a_right + unit.y * a_down;
     vec2 view = (world - u_camera.xy) * u_camera.z;
     gl_Position = vec4(view * vec2(2.0 / ${WIDTH}.0, -2.0 / ${HEIGHT}.0), 0.0, 1.0);
-    v_uv = mix(vec2(0.5 / ${atlasCell}.0), a_uvSize - 0.5 / ${atlasCell}.0, unit);
+    v_uv = mix(vec2(0.5 / ${atlasCell}.0, a_uvEdges.y), a_uvEdges.xz, unit);
     v_layerAlpha = a_layerAlpha;
 }`;
 
@@ -69,10 +71,12 @@ export function createSpriteAtlas(gl: WebGL2RenderingContext) {
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, maxInstances * instanceSize * 4, gl.DYNAMIC_DRAW);
-    for (let i = 0; i < 5; i++) {
-        gl.enableVertexAttribArray(i);
-        gl.vertexAttribPointer(i, 2, gl.FLOAT, false, instanceSize * 4, i * 8);
-        gl.vertexAttribDivisor(i, 1);
+    let offset = 0;
+    for (const [location, size] of attributes.entries()) {
+        gl.enableVertexAttribArray(location);
+        gl.vertexAttribPointer(location, size, gl.FLOAT, false, instanceSize * 4, offset * 4);
+        gl.vertexAttribDivisor(location, 1);
+        offset += size;
     }
     gl.bindVertexArray(null);
     gl.useProgram(program);
@@ -146,7 +150,7 @@ export function createSpriteAtlas(gl: WebGL2RenderingContext) {
             gl.activeTexture(unit);
             gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
         },
-        add(source: AtlasSource, quad: AtlasQuad, alpha = 1, cache = true) {
+        add(source: AtlasSource, quad: AtlasQuad, alpha = 1, cache = true, rows?: SpriteRows) {
             // Axis-aligned bounds of the affine quad, including rotated poses.
             const [x, y, rx, ry, dx, dy] = quad;
             const centerX = x + (rx + dx) / 2;
@@ -157,8 +161,12 @@ export function createSpriteAtlas(gl: WebGL2RenderingContext) {
                 Math.abs(centerY - cameraY) > (height + HEIGHT / zoom) / 2) return;
             if (index === maxInstances) throw new Error("Foreground atlas instance capacity exceeded.");
             const layer = cache ? retained(source) : temporary(source);
+            const [from, to] = rows ?? [0, source.height];
+            // Use one UV scale for both bands so their shared edge samples the same texel.
+            const rowScale = (source.height - 1) / source.height;
             instances.set(quad, index * instanceSize);
-            instances.set([source.width / atlasCell, source.height / atlasCell, layer, alpha], index * instanceSize + 6);
+            instances.set([(source.width - .5) / atlasCell, (.5 + rowScale * from) / atlasCell,
+                (.5 + rowScale * to) / atlasCell, layer, alpha], index * instanceSize + quad.length);
             index++;
         },
         draw() {

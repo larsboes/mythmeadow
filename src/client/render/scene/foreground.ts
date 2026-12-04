@@ -56,10 +56,10 @@ export function createForegroundStaging() {
                 context.save();
                 context.translate(-x, -y);
                 if (drawable.sprites) {
-                    state.atlasImage = (image, left, top, width, height, alpha) => {
+                    state.atlasImage = (image, left, top, width, height, alpha, rows) => {
                         const { a, b, c, d, e, f } = context.getTransform();
                         atlas.add(image, [a * left + c * top + e + x, b * left + d * top + f + y,
-                            a * width, b * width, c * height, d * height], alpha * context.globalAlpha);
+                            a * width, b * width, c * height, d * height], alpha * context.globalAlpha, true, rows);
                     };
                     // Sprite actors explicitly flush only the Canvas effects they actually draw.
                     state.atlasPrimitives = () => {
