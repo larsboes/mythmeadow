@@ -8,6 +8,12 @@ Add `?solo=1` to host the room in the browser tab instead of on the room server.
 
 To serve the production browser bundle without Vite's dev UI, run `bun run start --port 3011` and open the URL printed by Bun. Both commands use `fablefurrow.sqlite` in the repository when run from there. Stop the dev instance before opening the same homestead on the production server. For an isolated preview, set `FABLEFURROW_DB` to a scratch path.
 
+### Run a standalone bundle
+
+`bun run bundle` writes `dist/fablefurrow` for the build machine’s OS and architecture. The executable contains Bun, the room server, and the same production browser and worker files as `bun run start`. Start it from the directory where you want saves written, or set `FABLEFURROW_DB` to an absolute database path. The default is loopback on port 3010; `--port` and `--lan` work as with the source server. Stop the old host first and keep the same origin and database to continue the existing farm. Running the executable does not need a repository checkout, Bun installation, Vite watcher, or `.env` file. Treat it as a local build; use the [release process](releases.md) for anything shared off this machine.
+
+To verify that exact executable with the disposable server harness, run `FABLEFURROW_TEST_EXECUTABLE="$PWD/dist/fablefurrow" bun run test:e2e`. The harness uses a temporary database and never runs the executable against your play save.
+
 ### Play on your local network
 
 1. On a trusted Wi-Fi or Ethernet network, stop `bun run dev` and run `bun run lan`. This opens the game server on all IPv4 interfaces and prints both a local URL for you and a LAN URL for friends.
@@ -111,7 +117,7 @@ Try `?fireflies=webgpu` or `?fireflies=canvas` to compare the optional night-fir
 
 ### Review a character look
 
-Install the matching Playwright WebKit browser. Run `bun run review:avatar mira` for Mira's default look or `bun run review:avatar kit polka-evening` for a named outfit. Run `bun run review:avatar --catalog` to review the roster. Each run starts a loopback server with a disposable save. It saves PNGs and a draw trace under `avatar-review/` only after Storybook draws the requested sprite. Use the stills to compare looks. Review the character in motion in the game before you approve art.
+Install the matching Playwright WebKit browser. Run `bun run review:avatar mira` for Mira's default look or `bun run review:avatar kit polka-evening` for a named outfit. Run `bun run review:avatar --catalog` to review the roster. Add `--set field=index ...` to apply zero-based wardrobe choices from [`characters.ts`](../src/domain/characters.ts) before the capture. Each run starts a loopback server with a disposable save. It saves PNGs and a draw trace under `avatar-review/` only after Storybook draws the requested sprite. Use the stills to compare looks. Review the character in motion in the game before you approve art.
 
 #### Export one authored look offline
 

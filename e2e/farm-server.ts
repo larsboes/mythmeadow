@@ -12,7 +12,10 @@ type FarmServerOptions = { maxRooms?: number; lan?: { address?: string }; appRoo
 function startProcess(cwd: string, port: string, { maxRooms, lan, appRoot }: FarmServerOptions) {
     const lanArgs = lan ? ["--lan", ...(lan.address ? ["--lan-address", lan.address] : [])] : [];
     const serverEntry = appRoot ? resolve(appRoot, "src/server/server.ts") : entry;
-    const child = spawn("bun", [serverEntry, "--port", port, ...lanArgs], {
+    const executable = !appRoot && process.env.FABLEFURROW_TEST_EXECUTABLE;
+    const child = spawn(executable ? resolve(executable) : "bun", [
+        ...(executable ? [] : [serverEntry]), "--port", port, ...lanArgs,
+    ], {
         cwd,
         stdio: ["ignore", "pipe", "pipe"],
         // Never send dialogue to an external provider from tests, even if enabled locally.
