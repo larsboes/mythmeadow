@@ -26,14 +26,19 @@ export function paintStairs(ctx: CanvasRenderingContext2D, state: SceneState, x:
     const stone = mixHex(rock.lit, "#d1c7ad", .47);
     const riser = mixHex(rock.shade, stone, .30);
 
-    // Follow the road into the step only where there actually is an adjoining trail at that level.
+    // Follow the road into the step where an adjoining trail meets that level (including side entries at the foot).
+    const hasTrailAt = (ox: number, oz: number, level: number) => {
+        const tile = neighborTile({ zone: state.zone, x, z }, ox, oz);
+        const approach = tile && districts[tile.zone]!;
+        return Boolean(tile && approach && approach.isPath(tile.x, tile.z) && approach.terrain.level(tile.x, tile.z) === level);
+    };
     for (const upper of [false, true]) {
         const sign = upper ? 1 : -1;
-        const tile = neighborTile({ zone: state.zone, x, z }, dx * sign, dz * sign);
-        const approach = tile && districts[tile.zone]!;
-        if (!tile || !approach || !approach.isPath(tile.x, tile.z) ||
-            approach.terrain.level(tile.x, tile.z) !== region.terrain.level(x, z) + Number(upper)) continue;
-        const start = Number(upper), far = start + sign * .30, height = upper ? high : base;
+        const level = region.terrain.level(x, z) + Number(upper);
+        const straight = hasTrailAt(dx * sign, dz * sign, level);
+        const side = !upper && !straight && (hasTrailAt(-dz, dx, level) || hasTrailAt(dz, -dx, level));
+        if (!straight && !side) continue;
+        const start = Number(upper), far = start + sign * (straight ? .30 : .14), height = upper ? high : base;
         shape(ctx, [at(start, .10, height), at(far, .20, height), at(far, .80, height), at(start, .90, height)], trail);
         cap(start, start + sign * .08, .14, .86, height, height, mixHex(stone, trail));
     }

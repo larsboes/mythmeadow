@@ -24,6 +24,9 @@ import { districtsForCamera } from "./world-chunk-grid";
 
 const shotDetail = new URLSearchParams(globalThis.location?.search).get("terrainDetail");
 
+// Isometric depth is world x + z. Each center adds half the side on both axes.
+const districtDepth = districts.map(({ origin: [x, z], size }) => x + z + size);
+
 /** Paint the storybook world; Canvas and optional WebGL use the same ordering and camera. */
 export function createStorybookRenderer(
     state: SceneState,
@@ -111,13 +114,15 @@ export function createStorybookRenderer(
         const { x: camX, y: camY, zoom, halfWidth, halfHeight } = view;
         const visible = ([x, y]: Point, horizontal: number, vertical: number) =>
             Math.abs(x - camX) <= halfWidth + horizontal && Math.abs(y - camY) <= halfHeight + vertical;
-        // Warm the active district first, but composite in district order on either side of a seam.
+        // Warm the active district first, then composite back-to-front in isometric depth order.
         const camera = [...new Set([state.zone, ...districtsForCamera(camX, camY, halfWidth, halfHeight), ...nearby])]
             .filter((id) => terrainOverlaps(id, camX, camY, halfWidth, halfHeight));
         const fullTargets = fullTierDistricts(camera, approach?.avatar, approach?.crossings);
         if (shotDetail === "reduced") fullTargets.delete(state.zone);
         terrain.updateTargets(camera, fullTargets);
-        const chunks = [...camera].sort((a, b) => a - b).flatMap((id) => terrain.get(id) ?? []);
+        const chunks = [...camera]
+            .sort((a, b) => districtDepth[a]! - districtDepth[b]! || a - b)
+            .flatMap((id) => terrain.get(id) ?? []);
         let painted: SceneChunk[] = [];
         if (gpu) {
             try {

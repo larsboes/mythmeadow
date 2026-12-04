@@ -2,6 +2,7 @@ import type { RasterContext } from "../sprite-pixels";
 import type { Tile } from "../../../domain/map";
 import { Ground } from "../../../domain/terrain/ground";
 import { districts } from "../../../domain/valley-map";
+import { districtTrackMid } from "./district-themes";
 import { farmArtRandom } from "./farm-scatter";
 import { ellipse, LEVEL_HEIGHT, projectTile, shape, type Point, type Projector } from "./projection";
 import { faceDrops, levelAt, stairsAscent, tracePolygon } from "./terrace-geometry";
@@ -20,9 +21,9 @@ function lerp([ax, ay]: Point, [bx, by]: Point, t: number): Point {
     return [ax + (bx - ax) * t, ay + (by - ay) * t];
 }
 
-/** One cliff face: irregular rock slabs split by fissures, a ledge per level, and a ragged grass lip. */
+/** One cliff face: irregular rock slabs split by fissures, a ledge per level, and a rim matching the top ground. */
 function paintFace(ctx: RasterContext, corners: [Point, Point, Point, Point],
-    levels: number, rock: Rock, tone: string, seed: number) {
+    levels: number, rock: Rock, tone: string, seed: number, lipColor = rock.lip, mossy = true) {
     const [topA, topB, baseB, baseA] = corners;
     const random = farmArtRandom(seed);
     shape(ctx, corners, tone);
@@ -73,21 +74,21 @@ function paintFace(ctx: RasterContext, corners: [Point, Point, Point, Point],
     foot.addColorStop(.55, "#0000");
     foot.addColorStop(1, "#1d241c66");
     shape(ctx, corners, foot);
-    // Grass overhangs the rim, with tufts and the odd strand of moss hanging over the stone.
+    // Rim along the top edge: grass overhangs with moss tufts, while paths/sand keep a clean verge.
     ctx.beginPath();
     ctx.moveTo(...topA);
     for (let i = 1; i <= 8; i++) {
         const [px, py] = lerp(topA, topB, i / 8);
-        ctx.lineTo(px, py + 1.2 + random() * 2.6);
+        ctx.lineTo(px, py + (mossy ? 1.2 + random() * 2.6 : .9 + random() * 1.1));
     }
     ctx.lineTo(...topB);
     ctx.closePath();
-    ctx.fillStyle = rock.lip;
+    ctx.fillStyle = lipColor;
     ctx.fill();
-    for (let i = 0; i < 2; i++) {
+    if (mossy) for (let i = 0; i < 2; i++) {
         if (random() < .45) continue;
         const [px, py] = lerp(topA, topB, .15 + random() * .7);
-        ellipse(ctx, px, py + 4, 1.2, 2.6 + random() * 4, rock.lip + "d0");
+        ellipse(ctx, px, py + 4, 1.2, 2.6 + random() * 4, lipColor + "d0");
     }
 }
 
@@ -113,14 +114,19 @@ export function paintFaces(ctx: RasterContext, state: Projector, x: number, z: n
     const { terrain } = districts[state.zone]!;
     const top = terrain.level(x, z);
     const [dropS, dropE] = faceDrops(state.zone, x, z);
+    const kind = terrain.kind(x, z);
     const deck = terrain.is(x, z, "deck");
-    const water = terrain.kind(x, z) === Ground.Water;
+    const water = kind === Ground.Water;
+    const pathLip = kind === Ground.Path || kind === Ground.Stairs;
+    const sandLip = kind === Ground.Sand;
+    const lipColor = pathLip ? districtTrackMid(state.zone) : sandLip ? "#d8caa2" : rock.lip;
+    const mossy = !pathLip && !sandLip;
     const at = (px: number, pz: number, level: number) => projectTile(state, px, pz, level * LEVEL_HEIGHT);
     const seed = 0x5eed + x * 131 + z * 977 + state.zone * 7919;
     const face = (corners: [Point, Point, Point, Point], drop: number, tone: string, salt: number) => {
         if (deck) paintDeckPosts(ctx, corners);
         else if (water) paintFallSheet(ctx, corners, seed + salt);
-        else paintFace(ctx, corners, drop, rock, tone, seed + salt);
+        else paintFace(ctx, corners, drop, rock, tone, seed + salt, lipColor, mossy);
     };
     if (dropE > 0) face([at(x + 1, z, top), at(x + 1, z + 1, top), at(x + 1, z + 1, top - dropE), at(x + 1, z, top - dropE)],
         dropE, rock.shade, 0);
