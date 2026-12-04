@@ -1,4 +1,6 @@
 /** Drive a disposable Chromium instance with remote debugging enabled. */
+import { Zone } from "../src/domain/zone";
+
 const cdp = process.env.CHROME_DEBUG_URL ?? "http://127.0.0.1:9222";
 const bakeOnMainThread = process.env.FABLEFURROW_BENCH_SPRITES === "main";
 const countUploads = process.env.FABLEFURROW_BENCH_UPLOADS === "1";
@@ -66,18 +68,25 @@ async function browser() {
         await command("Page.addScriptToEvaluateOnNewDocument", { source: `
             (() => {
                 const gl = WebGL2RenderingContext.prototype;
+                function record(context, width, height, layers = 1) {
+                    const sample = window.fablefurrowUploadSample;
+                    if (context.canvas.id !== 'farm-terrain' || !sample) return;
+                    const bytes = width * height * layers * 4;
+                    const size = width + 'x' + height;
+                    sample.calls++;
+                    sample.bytes += bytes;
+                    sample.bytesBySize[size] = (sample.bytesBySize[size] ?? 0) + bytes;
+                }
                 const upload = gl.texSubImage3D;
                 gl.texSubImage3D = function (...args) {
                     const result = upload.apply(this, args);
-                    if (this.canvas.id === "farm-terrain" && window.fablefurrowUploadSample) {
-                        const sample = window.fablefurrowUploadSample;
-                        sample.calls++;
-                        // Storybook uploads RGBA8. Dimensions distinguish large staging uploads from assets.
-                        const bytes = args[5] * args[6] * args[7] * 4;
-                        const size = args[5] + 'x' + args[6];
-                        sample.bytes += bytes;
-                        sample.bytesBySize[size] = (sample.bytesBySize[size] ?? 0) + bytes;
-                    }
+                    record(this, args[5], args[6], args[7]);
+                    return result;
+                };
+                const image = gl.texImage2D;
+                gl.texImage2D = function (...args) {
+                    const result = image.apply(this, args);
+                    if (args.length === 6 && args[5] instanceof HTMLCanvasElement) record(this, args[5].width, args[5].height);
                     return result;
                 };
             })();
@@ -115,6 +124,16 @@ async function benchmark() {
     pages.push(owner);
     const introReady = "performance.getEntriesByName('fablefurrow:intro-ready').length>0";
     const roomReady = "performance.getEntriesByName('fablefurrow:room-join').length>0";
+    const confirmedDistrict = (zone: number) => `document.querySelector('#place-name').dataset.tile?.startsWith('${zone}:')`;
+    const mapDistrict = (name: string) => `.map-region-node[title=${JSON.stringify(name)}]`;
+    const mapGo = "#map-districts .valley-map-detail-actions button:first-child";
+    const walkTo = async (page: typeof owner, name: string) => {
+        const district = mapDistrict(name);
+        await page.click("#open-map");
+        await page.waitFor(`document.querySelector(${JSON.stringify(district)}) !== null`);
+        await page.click(district);
+        await page.click(mapGo);
+    };
     const join = async (page: typeof owner, url: string, color: number) => {
         await page.command("Page.navigate", { url });
         await page.waitFor(introReady);
@@ -122,7 +141,9 @@ async function benchmark() {
         await page.click("#enter-valley");
         await page.click(`#looks button:nth-child(${color + 1})`);
         await page.waitFor("!document.querySelector('#turntable').hasAttribute('aria-busy')");
-        await page.click(color === 0 ? "#fresh-room" : "#create");
+        const entry = color === 0 ? "#fresh-room" : "#create";
+        await page.waitFor(`document.querySelector('${entry}:not([hidden]):not(:disabled)') !== null`);
+        await page.click(entry);
         await page.waitFor(roomReady);
         const joined = await page.evaluate<number>("performance.getEntriesByName('fablefurrow:room-join')[0].duration");
         return { introMs: Math.round(cold), joinMs: Math.round(joined) };
@@ -131,7 +152,7 @@ async function benchmark() {
     if (traceWalk) url.searchParams.set("perf", "1");
     const host = await join(owner, url.href, 0);
     if (traceWalk) {
-        await owner.waitFor("document.querySelector('#place-name').textContent==='Home Farm'");
+        await owner.waitFor(confirmedDistrict(Zone.Farm));
         await owner.evaluate(`(() => {
             window.walkFrames = [];
             let previous;
@@ -145,17 +166,15 @@ async function benchmark() {
             type, key: "ArrowDown", code: "ArrowDown", windowsVirtualKeyCode: 40,
         });
         for (let step = 0; step < 25; step++) {
-            if (await owner.evaluate<boolean>("document.querySelector('#place-name').textContent==='Willowbank Trail'")) break;
+            if (await owner.evaluate<boolean>(confirmedDistrict(Zone.Willowbank))) break;
             await key("keyDown");
             try { await Bun.sleep(60); }
             finally { await key("keyUp"); }
             await Bun.sleep(110);
         }
-        await owner.waitFor("document.querySelector('#place-name').textContent==='Willowbank Trail'");
-        await owner.click("#open-map");
-        await owner.waitFor("document.querySelector('#map-districts li:nth-child(3) button')");
-        await owner.click("#map-districts li:nth-child(3) button:first-of-type");
-        await owner.waitFor("document.querySelector('#place-name').textContent==='Lantern Reach'");
+        await owner.waitFor(confirmedDistrict(Zone.Willowbank));
+        await walkTo(owner, "Lantern Reach");
+        await owner.waitFor(confirmedDistrict(Zone.LanternReach));
         await owner.waitFor("performance.getEntriesByName('fablefurrow:district-paint').length >= 2");
         const timings = await owner.evaluate(`(() => {
             const summarize = (samples) => {
@@ -188,12 +207,10 @@ async function benchmark() {
     for (let i = 0; i < 3; i++) pages.push(await browser());
     const guests = await Promise.all(pages.slice(1).map((page, index) => join(page, invite.href, index + 1)));
     await Promise.all(pages.map(async (page) => {
+        await walkTo(page, "Willowbank");
+        await page.waitFor(confirmedDistrict(Zone.Willowbank));
         await page.click("#open-map");
-        await page.waitFor("document.querySelectorAll('#map-districts li').length===4");
-        await page.click("#map-districts li:nth-child(2) button:first-of-type");
-        await page.waitFor("document.querySelector('#place-name').textContent==='Willowbank Trail'");
-        await page.click("#open-map");
-        await page.waitFor("document.querySelector('#map-districts li:nth-child(2) span').textContent.split(', ').length===4");
+        await page.waitFor("document.querySelectorAll('.map-player-pin').length===4");
         await page.click("#close-map");
     }));
     const profile = async (cpu: number, renderer: "Canvas" | "GPU terrain" | "GPU sprites" | "Retro") => {
@@ -243,11 +260,12 @@ async function benchmark() {
             };
             requestAnimationFrame(step);
         })`)));
-        if (renderer === "GPU sprites") {
-            for (const page of pages) {
-                const active = await page.evaluate<boolean>("document.querySelector('#gpu-sprites').getAttribute('aria-pressed')==='true'");
-                if (!active) throw new Error("GPU sprite batching fell back during the sample.");
-            }
+        if (renderer === "GPU terrain" || renderer === "GPU sprites") {
+            const toggle = renderer === "GPU sprites" ? "#gpu-sprites" : "#gpu-terrain";
+            const active = await Promise.all(pages.map((page) => page.evaluate<boolean>(
+                `document.querySelector('${toggle}').getAttribute('aria-pressed') === 'true'`,
+            )));
+            if (!active.every(Boolean)) throw new Error(`${renderer} fell back during the sample.`);
         }
         const metrics = await owner.command("Performance.getMetrics") as { metrics: { name: string; value: number }[] };
         const heap = metrics.metrics.find(({ name }) => name === "JSHeapUsedSize");

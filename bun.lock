@@ -5,7 +5,7 @@
     "": {
       "name": "fablefurrow",
       "dependencies": {
-        "@dylanebert/shallot": "github:larsboes/shallot#d3db96c4a3eacb96ba9d80cc9d3d755b8a43bc9d",
+        "@dylanebert/shallot": "0.11.0-next.3",
         "@typegpu/kit": "0.1.1",
         "typegpu": "0.12.12",
         "vite": "8.4.1",
@@ -19,7 +19,7 @@
     },
   },
   "patchedDependencies": {
-    "@dylanebert/shallot@github:larsboes/shallot#d3db96c": "patches/shallot-request-guard.patch",
+    "@dylanebert/shallot@0.11.0-next.3": "patches/shallot-room-host.patch",
   },
   "packages": {
     "@babel/code-frame": ["@babel/code-frame@7.29.7", "", { "dependencies": { "@babel/helper-validator-identifier": "^7.29.7", "js-tokens": "^4.0.0", "picocolors": "^1.1.1" } }, "sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw=="],
@@ -40,7 +40,7 @@
 
     "@babel/types": ["@babel/types@7.29.15", "", { "dependencies": { "@babel/helper-string-parser": "^7.29.15", "@babel/helper-validator-identifier": "^7.29.7" } }, "sha512-/XKpKDakL//LZ66bq1XsZOswuqeI5MZqPLDu18o3XdkU1fNJ7bdPtzgnc4ZNS+bBGHV0FJG8jjb8SwcC3nNVQQ=="],
 
-    "@dylanebert/shallot": ["@dylanebert/shallot@github:larsboes/shallot#d3db96c", { "dependencies": { "@types/node": "^26.6.6", "@webgpu/types": "^0.1.74", "unplugin-typegpu": "~0.12.8" }, "peerDependencies": { "playwright": "^1.65.1", "typegpu": "~0.12.8", "vite": "^8.0.0", "webgpu": "^0.6.2", "wrangler": "4.151.3" }, "optionalPeers": ["playwright", "webgpu", "wrangler"], "hasInstallScript": true, "bin": { "shallot": "./dist/cli/shallot.js" } }, "larsboes-shallot-d3db96c", "sha512-o+2m1jdk8wir3kzDKYCVMR1v0Djb384ougcgazz7krL6/Nd2VkN9wA7dCr2P7JLjQhw8mrJ9gMdVlirA4m5L9g=="],
+    "@dylanebert/shallot": ["@dylanebert/shallot@0.11.0-next.3", "", { "dependencies": { "@types/node": "^26.6.6", "@webgpu/types": "^0.1.74", "unplugin-typegpu": "~0.12.8" }, "peerDependencies": { "playwright": "^1.65.1", "typegpu": "~0.12.8", "vite": "^8.0.0", "webgpu": "^0.6.2", "wrangler": "4.151.3" }, "optionalPeers": ["playwright", "webgpu", "wrangler"], "bin": { "shallot": "dist/cli/shallot.js" } }, "sha512-iKJM7q8HKhxm8nfwF9Qhrr/iyrWe0zxSAKy6xvL2fzxk7W9z2klwC45WrYO5VhPTaG0n10NJi4ZvWJCx+Cb6nw=="],
 
     "@jridgewell/gen-mapping": ["@jridgewell/gen-mapping@0.3.13", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.5.0", "@jridgewell/trace-mapping": "^0.3.24" } }, "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA=="],
 

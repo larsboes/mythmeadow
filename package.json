@@ -21,7 +21,7 @@
         "terrain": "bun scripts/terrain-report.ts"
     },
     "dependencies": {
-        "@dylanebert/shallot": "github:larsboes/shallot#d3db96c4a3eacb96ba9d80cc9d3d755b8a43bc9d",
+        "@dylanebert/shallot": "0.11.0-next.3",
         "@typegpu/kit": "0.1.1",
         "typegpu": "0.12.12",
         "vite": "8.4.1"
@@ -33,6 +33,6 @@
         "typescript": "7.0.2"
     },
     "patchedDependencies": {
-        "@dylanebert/shallot@github:larsboes/shallot#d3db96c": "patches/shallot-request-guard.patch"
+        "@dylanebert/shallot@0.11.0-next.3": "patches/shallot-room-host.patch"
     }
 }

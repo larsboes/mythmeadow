@@ -1,0 +1,167 @@
+diff --git a/src/extras/multiplayer/bun.ts b/src/extras/multiplayer/bun.ts
+index 7e7a9ef..bcab808 100644
+--- a/src/extras/multiplayer/bun.ts
++++ b/src/extras/multiplayer/bun.ts
+@@ -18,6 +18,7 @@ const IngressBurst = 500 * 7;
+ const MaxQueued = 64 * MAX_MESSAGE_BYTES;
+ 
+ type SocketData = { url: URL } | ServerWebSocketConnection | undefined;
++type RequestGuard = (request: Request, address: string | undefined) => Response | undefined;
+ 
+ /** A single accepted peer. close releases queued bytes as well as the socket. */
+ export class ServerWebSocketConnection implements Connection {
+@@ -104,11 +105,18 @@ export function serveWebSocket(options: {
+     validate?: (bytes: Uint8Array) => boolean;
+     disconnect: (connection: ServerWebSocketConnection, code: number) => void;
+     fetch?: (request: Request) => Response | undefined;
++    guard?: RequestGuard;
++    maxRequestBodySize?: number;
++    development?: boolean;
+ }) {
+     return Bun.serve<SocketData>({
+         hostname: options.hostname,
+         port: options.port,
++        maxRequestBodySize: options.maxRequestBodySize,
++        development: options.development,
+         fetch(request, server) {
++            const refusal = options.guard?.(request, server.requestIP(request)?.address);
++            if (refusal) return refusal;
+             if (server.upgrade(request, { data: { url: new URL(request.url) } })) return;
+             return (
+                 options.fetch?.(request) ??
+@@ -157,7 +165,9 @@ function startClock(tick: () => void) {
+  * releases the timer, sockets, signal listener and World. The caller chooses address and hosting. */
+ export async function serveGame(
+     game: Game,
+-    options: Omit<RoomHostOptions, "reservationNow"> & { recording?: RecordingOptions },
++    options: Omit<RoomHostOptions, "maxRooms" | "reservationNow"> & {
++        recording?: RecordingOptions;
++    },
+ ) {
+     const recorder = options.recording && new SessionRecorder(game, "server", options.recording);
+     const app = await createServerApp(game, recorder);
+@@ -183,9 +193,12 @@ export async function serveGame(
+  * Crockford Base32 characters (no I, L, O or U). Codes are unique among live
+  * rooms and may be randomly issued again after retirement. The host holds at
+  * most 128 unclaimed codes to allow concurrent invitations without unbounded
+- * idle records. At capacity, POST returns 503 with Retry-After: 60 (seconds).
+- * Claim or expiry frees a slot; expired codes are pruned on admission requests,
+- * not on the game clock.
++ * idle records. At that reservation limit, POST returns 503 with Retry-After: 60 (seconds).
++ * Claim or expiry frees an unclaimed code slot; expired codes are pruned on admission
++ * requests, not on the game clock. `maxRooms` caps rooms plus unclaimed codes. At
++ * that limit, POST returns 503 and a socket that needs a new slot closes with 1013,
++ * both with the reason "Room limit reached". Joining an existing room with a free
++ * seat or claiming a reserved code needs no new slot.
+  * A socket cannot create a private room with a client-supplied code.
+  * `?intent=joinOrCreate` fills an available public room before making another.
+  * Refusals send no game image: 1013 means full, 1008 means unknown/expired code
+@@ -209,8 +222,14 @@ export function serveRooms(game: Game, options: RoomHostOptions) {
+ interface RoomHostOptions {
+     hostname?: string;
+     port: number;
++    /** Positive safe integer limiting open rooms plus unclaimed reservations. Omit for no combined limit. */
++    maxRooms?: number;
+     /** Allowed browser origin for GET and POST /rooms. Omit for same-origin access. */
+     roomsOrigin?: string;
++    /** Refuse an HTTP request before room routes, app handlers, or WebSocket upgrade. */
++    guard?: RequestGuard;
++    maxRequestBodySize?: number;
++    development?: boolean;
+     /** Handles HTTP requests outside /rooms that do not upgrade to WebSocket. */
+     fetch?: (request: Request) => Response | undefined;
+     /** Test-only monotonic time in milliseconds for code expiry; defaults to performance.now. */
+@@ -256,6 +275,8 @@ function hostRooms(
+             }
+             if (request.method !== "POST") return;
+             const reservation = host.reserve();
++            if (typeof reservation === "string")
++                return new Response(reservation, { status: 503, headers });
+             if (reservation) return Response.json(reservation, { status: 201, headers });
+             headers.set("Retry-After", String(ROOM_CODE_CLAIM_MS / 1000));
+             return new Response(null, { status: 503, headers });
+diff --git a/src/extras/multiplayer/game.ts b/src/extras/multiplayer/game.ts
+index 6fc8f7c..7c8ff0d 100644
+--- a/src/extras/multiplayer/game.ts
++++ b/src/extras/multiplayer/game.ts
+@@ -481,6 +481,7 @@ export function client(
+                 url.searchParams.set("credential", options.credential);
+             const publicUrl = new URL(url);
+             publicUrl.searchParams.delete("credential");
++            publicUrl.searchParams.delete("creator");
+             const endpoint = publicUrl.href;
+             let socket: WebSocket;
+             try {
+@@ -734,7 +735,10 @@ function localHost(game: Game, options: LocalOptions, pinned?: App) {
+     }
+     return {
+         join,
+-        create: host.reserve,
++        create() {
++            const reservation = host.reserve();
++            return typeof reservation === "string" ? undefined : reservation;
++        },
+         list: host.list,
+         faults: options.faults,
+         pump(delta: number) {
+diff --git a/src/extras/multiplayer/room-host.ts b/src/extras/multiplayer/room-host.ts
+index 7bc1174..08145c4 100644
+--- a/src/extras/multiplayer/room-host.ts
++++ b/src/extras/multiplayer/room-host.ts
+@@ -103,6 +103,7 @@ const CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+ export const ROOM_CODE_CLAIM_MS = 60_000;
+ const CREATOR_HOLD_MS = 30_000;
+ const MAX_UNCLAIMED_CODES = 128;
++const ROOM_LIMIT_REACHED = "Room limit reached";
+ // Colyseus defaults to a 15 s seat reservation. Bound the time a stalled auth can hold capacity.
+ const AUTH_TIMEOUT_MS = 15_000;
+ const utf8 = new TextEncoder();
+@@ -121,6 +122,7 @@ export function roomHost<
+ >(
+     game: Game,
+     options: {
++        maxRooms?: number;
+         reservationNow?: () => number;
+         reconnectNow?: () => number;
+         botFaults?: LinkFaults;
+@@ -131,6 +133,9 @@ export function roomHost<
+ ) {
+     if (!Number.isSafeInteger(game.maxClients) || game.maxClients < 1)
+         throw new Error("maxClients must be a positive integer");
++    const { maxRooms } = options;
++    if (maxRooms !== undefined && (!Number.isSafeInteger(maxRooms) || maxRooms < 1))
++        throw new Error("maxRooms must be a positive safe integer");
+     const reconnectMs = game.reconnectMs ?? 0;
+     if (!Number.isFinite(reconnectMs) || reconnectMs < 0)
+         throw new Error("reconnectMs must be finite and nonnegative");
+@@ -166,6 +171,10 @@ export function roomHost<
+         }
+     }
+ 
++    function atRoomLimit() {
++        return maxRooms !== undefined && rooms.size + unclaimed.size >= maxRooms;
++    }
++
+     function issueCode(): string {
+         let code: string;
+         do {
+@@ -578,6 +587,11 @@ export function roomHost<
+             for (const room of rooms.values()) {
+                 if (!room.private && count(room) < game.maxClients) return room;
+             }
++            if (maxRooms !== undefined) expireCodes(reservationNow());
++            if (atRoomLimit()) {
++                connection.close(1013, ROOM_LIMIT_REACHED);
++                return null;
++            }
+             return createRoom(issueCode(), false);
+         }
+         if (intent === "join" && code) {
+@@ -620,6 +634,7 @@ export function roomHost<
+         if (stopped) return;
+         const time = reservationNow();
+         expireCodes(time);
++        if (atRoomLimit()) return ROOM_LIMIT_REACHED;
+         if (unclaimed.size >= MAX_UNCLAIMED_CODES) return;
+         const code = issueCode();
+         const creator = crypto.randomUUID();

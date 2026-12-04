@@ -42,7 +42,7 @@ to resume work; keep the session open for manual steering and unanswered prompts
 
 Use Bun’s own commands rather than a project updater. Run `bun outdated` for a report or `bun update --interactive --latest --exact` to pick individual registry upgrades and retain exact pins. Review the chosen versions before accepting; `--latest` makes newer major versions available in the picker, it doesn’t require selecting them.
 
-The [Shallot fork](https://github.com/larsboes/shallot) supplies the `maxRooms` limit used by the Bun host. It counts open rooms and unclaimed invitations together while letting guests join rooms that already exist. The [request guard patch](../patches/shallot-request-guard.patch) runs the app’s policy before room reservations or WebSocket upgrades and redacts the creator token in browser error URLs. Check those contracts when changing the Git pin in [`package.json`](../package.json) and refresh the lockfile and patch with Bun. For a Bun runtime change, keep `packageManager`, `engines.bun` (the supported minimum), and the version and digest in the [Dockerfile](../Dockerfile) consistent with the intended support.
+Fablefurrow pins the published [Shallot prerelease](https://www.npmjs.com/package/@dylanebert/shallot?activeTab=versions). The [room host patch](../patches/shallot-room-host.patch) carries the fork's `maxRooms` limit forward. It counts open rooms and unclaimed invitations together while letting guests join rooms that already exist. The patch also applies the app's request policy before reservations or WebSocket upgrades, passes through Bun's request body limit, and redacts creator tokens from browser error URLs. Check those contracts when updating the exact version in [`package.json`](../package.json), and refresh the lockfile and patch with Bun. For a Bun runtime change, keep `packageManager`, `engines.bun` (the supported minimum), and the version and digest in the [Dockerfile](../Dockerfile) consistent with the intended support.
 
 Review both `package.json` and `bun.lock`, then run `bun install --frozen-lockfile && bun run check && bun run test:e2e`. If Playwright changed, reinstall its matching Chromium shell first (see below). Also run `sh deploy/smoke-compose.sh` when the runtime or production dependencies change; it uses a disposable Compose project and an ephemeral port. Hosts install from the release lockfile; they don’t run dependency upgrades.
 
@@ -91,9 +91,9 @@ The avatar preview, GPU terrain, and sprite atlas share [WebGL program creation]
 
 The game targets iPhone 16 and Android phones at most two years old (owner, 2026-11-28). Measure performance and memory on those devices.
 
-The game uses [Shallot](https://github.com/dylanebert/shallot) for simulation and multiplayer, pinned in `package.json` to a commit of the [engine fork](https://github.com/larsboes/shallot). Canvas 2D is the default, because GPU mode used more memory on an iPhone 14 Pro (609 versus 379 MiB peak WebContent footprint and 16 versus 2 frame intervals over 34 ms on a six-district tour). Opt-in **GPU terrain** and **GPU sprites** use WebGL 2 and fall back to Canvas after context loss. Storybook caches terrain and sprites and rests when idle in clear weather. See [World & terrain architecture](world-architecture.md) for layout, depth, and caching rules.
+The game uses [Shallot](https://github.com/dylanebert/shallot) for simulation and multiplayer. Storybook uses Fablefurrow's own renderer. Canvas 2D is the default, because GPU mode used more memory on an iPhone 14 Pro (609 versus 379 MiB peak WebContent footprint and 16 versus 2 frame intervals over 34 ms on a six-district tour). Opt-in **GPU terrain** and **GPU sprites** use WebGL 2 and fall back to Canvas after context loss. Storybook caches terrain and sprites and rests when idle in clear weather. See [World & terrain architecture](world-architecture.md) for layout, depth, and caching rules.
 
-GPU sprite staging belongs to the active sprite mode. Turning off sprites or terrain, or falling back to Canvas, drops the staging canvases along with the sprite atlas.
+GPU terrain uploads textures at the size of each district's current raster and evicts the least recently used district at its residency limit. GPU sprites rasterize small staging canvases in CPU memory to avoid synchronous GPU readback on upload. Turning off sprites or terrain, or falling back to Canvas, releases the corresponding textures and staging canvases.
 
 The opening film bakes its cast. Storybook and companion panels reuse those sprites and bake other creatures the first time they draw them. The silhouette outline and downsampling share the same supersampled pixel buffer. With `?perf=1`, `creature-bake` measures each cache miss by species or story form and palette.
 
@@ -111,14 +111,7 @@ Try `?fireflies=webgpu` or `?fireflies=canvas` to compare the optional night-fir
 
 ## Benchmark the valley
 
-Start a disposable Chromium with remote debugging enabled. Set `CHROME_DEBUG_URL` to its local debugging endpoint and `FABLEFURROW_URL` to the game, then run `bun scripts/benchmark-valley.ts`. It walks four seats to Willowbank in a temporary room and measures frame intervals in Storybook and Retro.
-
-| Option | Workload |
-| --- | --- |
-| `FABLEFURROW_BENCH_GPU=1` | Include GPU terrain and sprites. |
-| `FABLEFURROW_BENCH_UPLOADS=1` | Count texture uploads and submitted bytes by dimensions. |
-| `FABLEFURROW_BENCH_SPRITES=main` | Exercise the main-thread sprite fallback. |
-| `FABLEFURROW_BENCH_TRACE=1` | Trace a single-client walk from Home Farm to Lantern Reach. |
+Use `bun run bench:first-play` for startup and the first held walk and `bun run shot --perf` for longer terrain tours. For the [four-seat benchmark](../scripts/benchmark-valley.ts), point `CHROME_DEBUG_URL` at a disposable Chromium's local debugging endpoint and `FABLEFURROW_URL` at a disposable game server. Run `bun scripts/benchmark-valley.ts`. Set `FABLEFURROW_BENCH_GPU=1` to include both WebGL modes, `FABLEFURROW_BENCH_UPLOADS=1` to count texture uploads, or `FABLEFURROW_BENCH_TRACE=1` for the single-seat walk to Lantern Reach. Use a browser recording when comparing presentation and raster work.
 
 For a manual Chrome recording, add `?perf=1` and look for the `fablefurrow:` timing marks. Add `prediction=0` to compare confirmed movement with the default local prediction. First draw is not physical presentation; narrow viewports and CPU slowdown approximate device constraints, not real-device behavior. Keep raw captures outside Git and record the result and limits with the change being measured.
 
@@ -141,6 +134,10 @@ When held cadence misses its budget, compare the game’s work and latency measu
 Dispatch the **Checks** workflow with `first_play_baseline` set to a full commit SHA for a hosted comparison. It alternates two baseline and two current builds on one Linux runner using the same pinned browser, route, and thresholds. The ordinary pull request workflow runs the full browser suite.
 
 ### Diagnose walking lag
+
+Reproduce the slowdown on the affected device at its normal viewport and pixel ratio. Record the route, save, input and room mode. Use the same walk and crossing twice to measure run-to-run variation, then compare Canvas, GPU terrain and GPU sprites in the same scene. In Chrome, read the Frames track alongside Main, raster, GPU and `fablefurrow:` timings. Count dropped and partially presented frames during motion and record the longest gap. Check process memory after the same district tour and CPU use during a clear-weather idle period. The short Mac first-play baseline covers the Home Farm–Willowbank walk. Repeat the affected route on the target phone or browser before changing a rendering default. [Chrome Performance reference](https://developer.chrome.com/docs/devtools/performance/reference#analyze-frames-per-second-fps)
+
+If the stalls line up with terrain slices or creature bakes, compare warm and cold passes. If frame callbacks finish quickly and the Frames track still drops frames, compare backing resolution and renderers at the same camera zoom. If co-op movement responds more slowly, compare `send-to-confirm` on a loopback room and the affected host. Explicit solo is also a useful control and runs its authoritative simulation in the tab.
 
 With `?perf=1`, compare `fablefurrow:route-plan` (time to find a path), `fablefurrow:send-to-movement` (time to first painted movement), and actual animation-frame intervals. `send-to-movement` includes held steps and click routes; its `predicted` detail distinguishes motion started before a room confirmation. `key-to-movement` uses the original press time for the first step of a held key, even if a stalled frame delays the send past the released-tap buffer. The room still decides the tile, and the route only advances on confirmation. A `movement-preview-correction` mark records why its preview ended: `elsewhere` (the room confirmed another tile), `expired` (no confirmation within `previewWindowMs`), or `reset`. A confirmation further along the preview's own line is recorded as `movement-preview-overtaken` because held input can land two steps between frames. The visual catch-up preserves known landing heights along that route, and the supporting heel samples the same height path as the body. CI ignores `expired` marks, because its shared vCPUs can confirm correct steps after the window.
 

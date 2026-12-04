@@ -7,7 +7,9 @@ export function createForegroundStaging() {
     const retained = new WeakMap<object, { version: number; canvas: HTMLCanvasElement }>();
 
     function surface(size: number) {
-        return drawingCanvas(size, size).context;
+        // WebGL reads the staging pixels on upload. Keep these small surfaces in CPU memory
+        // to avoid a synchronous readback from an accelerated Canvas 2D surface.
+        return drawingCanvas(size, size, { willReadFrequently: true }).context;
     }
 
     return (atlas: SpriteAtlas, state: SceneState, drawables: readonly Draw[],
