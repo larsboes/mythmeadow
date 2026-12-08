@@ -65,7 +65,7 @@ jobs:
           result=0
           for build in "$baseline" "$GITHUB_WORKSPACE" "$baseline" "$GITHUB_WORKSPACE"; do
             git -C "$build" log -1 --format='First-play build %H'
-            FABLEFURROW_FIRST_PLAY_BUILD="$build" bun run test:e2e e2e/first-play-trace-control.e2e.ts --project first-play || result=1
+            FABLEFURROW_FIRST_PLAY_BUILD="$build" bun run test:e2e --project=first-play e2e/first-play-budget.e2e.ts || result=1
           done
           exit "$result"
       - name: Run Chromium tests
