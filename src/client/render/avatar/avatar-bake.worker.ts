@@ -10,7 +10,9 @@ const textures = new Map<SignatureName, Promise<ImageData | undefined>>();
 function loadTexture(signature: SignatureName) {
     const cached = textures.get(signature);
     if (cached) return cached;
-    const pending = fetch(avatarProjectionUrl(signature))
+    const url = avatarProjectionUrl(signature);
+    if (!url) return Promise.resolve(undefined);
+    const pending = fetch(url)
         .then((response) => {
             if (!response.ok) throw new Error("Avatar texture could not be loaded.");
             return response.blob();

@@ -119,6 +119,28 @@ Try `?fireflies=webgpu` or `?fireflies=canvas` to compare the optional night-fir
 
 Install the matching Playwright WebKit browser. Run `bun run review:avatar mira` for Mira's default look or `bun run review:avatar kit polka-evening` for a named outfit. Run `bun run review:avatar --catalog` to review the roster. Add `--set field=index ...` to apply zero-based wardrobe choices from [`characters.ts`](../src/domain/characters.ts) before the capture. Each run starts a loopback server with a disposable save. It saves PNGs and a draw trace under `avatar-review/` only after Storybook draws the requested sprite. Use the stills to compare looks. Review the character in motion in the game before you approve art.
 
+#### Review generated Mira
+
+Use the [Mira study](project/owner-decisions.md#character-art-direction--2026-12-13) to compare silhouettes without replacing the illustrated cast. The checked-in mesh works without Blender.
+
+```sh
+bun run review:avatar --motion mira   # illustrated reference
+bun run review:study                  # generated morning look
+VITE_AVATAR_STUDY=mira bun run dev     # interactive review
+```
+
+Open <http://127.0.0.1:3010/?character=mira&solo=1> for the interactive review. Use a fresh browser profile. Compare the [same views and movements](project/playtest.md#avatar-profile-finding). The capture commands print separate directories under `avatar-review/`. Each contains `motion.webm`, the face close-up, the usual stills and the draw trace.
+
+The study supports coat, hair and skin dyes. Try `bun run review:study --set coat=1 hair=2 skin=1`. Other wardrobe edits select the original fitted looks. Reset the wardrobe to return to the study. Omit the environment variable for normal builds.
+
+To change the study, edit the [recipe](../art/characters/mira-study.json) or the [Blender geometry](../scripts/character/generate.py). The recipe sets pigments, facial proportions, stance, braid weave, joint heights and framing. The Python modules shape each surface and bake soft shadows into its vertex colors. The study does not sample the turnaround image.
+
+With Blender on `PATH`, run `bun run build:avatar` to regenerate the [study mesh](../art/characters/meshes/mira-study.ts). The command prints the editable Blender file’s path. The manifest sits beside it. Both are disposable outputs. Keep changes in the sources. Run `bun run build:avatar --check` to rebuild in a fresh directory and compare bytes without changing the checked-in mesh. Use the same Blender version for this comparison.
+
+Run `VITE_AVATAR_STUDY=mira bun test src/tests/render/avatar-study.test.ts` to test selection with the study enabled. Run `bun run check` without the flag to check the default build.
+
+Use [Blender’s offline command line](https://docs.blender.org/manual/en/latest/advanced/command_line/arguments.html). The [MCP bridge](https://github.com/ahujasid/mcp-for-blender) adds a Python execution listener and is unnecessary for these exports. Consider [MPFB](https://extensions.blender.org/add-ons/mpfb/) only if fitting a shared body becomes the bottleneck.
+
 #### Export one authored look offline
 
 Export from a packed Blender master and a JSON manifest. Use an ignored output directory to keep the export separate from the current assets. The exporter does not save to the master or register the look in the game.
@@ -128,7 +150,7 @@ blender -b --factory-startup --offline-mode --disable-autoexec --python-exit-cod
   --python scripts/export-avatar-mesh.py -- "$PACKED_BLEND" "$MANIFEST" avatar-review/authored-look
 ```
 
-A manifest lists mesh rules in `parts` and shared settings in `roles`. Each rule picks its Blender meshes with `match` and names a `role`. For a projection atlas, use a packed `atlas` image and set `projection` on the parts that sample it. The exporter writes the mesh module and copies the packed atlas. All rules can specify a `piece` slug to export a map of separate meshes. Keep piece maps for offline tests. The game loads complete look modules.
+A manifest lists mesh rules in `parts` and shared settings in `roles`. Each rule picks its Blender meshes with `match` and names a `role`. For a projection atlas, use a packed `atlas` image and set `projection` on the parts that sample it. The exporter writes the mesh module and copies the packed atlas. For a bound look, give every rule a `piece` from [the rig’s motion groups](../src/client/render/avatar/avatar-rig.ts). The [decoder](../src/client/render/avatar/avatar-mesh-codec.ts) requires every group. A boot moves as one rigid piece, while a sleeve bends with its arm. Omit `piece` on all rules for a single mesh with spatial weights.
 
 Run the synthetic fixture before changing production art:
 

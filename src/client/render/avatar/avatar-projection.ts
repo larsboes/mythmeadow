@@ -5,6 +5,7 @@ import type { Vec3 } from "../creature-models";
 import { dyeChannel, type AvatarDyes, type SignatureName } from "./avatar-signatures";
 
 const urls = {
+    "mira-study": undefined,
     rowan: new URL("../../../../art/characters/concepts/rowan-projection.webp", import.meta.url).href,
     jun: new URL("../../../../art/characters/concepts/jun-projection.webp", import.meta.url).href,
     mira: new URL("../../../../art/characters/concepts/mira-projection.webp", import.meta.url).href,
@@ -33,7 +34,8 @@ export function avatarProjectionUrl(name: SignatureName) {
 const loading = new Map<SignatureName, Promise<HTMLImageElement | undefined>>();
 
 export function loadAvatarProjection(name: SignatureName) {
-    if (typeof Image === "undefined") return Promise.resolve(undefined);
+    const url = avatarProjectionUrl(name);
+    if (!url || typeof Image === "undefined") return Promise.resolve(undefined);
     const cached = loading.get(name);
     if (cached) return cached;
     const pending = new Promise<HTMLImageElement | undefined>((resolve) => {
@@ -43,7 +45,7 @@ export function loadAvatarProjection(name: SignatureName) {
             loading.delete(name);
             resolve(undefined);
         };
-        image.src = urls[name];
+        image.src = url;
     });
     loading.set(name, pending);
     return pending;

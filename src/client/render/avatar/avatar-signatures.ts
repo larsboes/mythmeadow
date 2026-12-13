@@ -1,9 +1,24 @@
-import { characters, collectionClothes, collectionHair, styleCollections, wardrobe, type Wardrobe } from "../../../domain/characters";
-import type { Mesh, Vec3 } from "../creature-models";
-import { decodeMesh } from "./avatar-mesh-codec";
-import { standardJoints, type RigJoints } from "./avatar-rig";
+import { characters, collectionClothes, collectionHair, styleCollections, wardrobe, wardrobeFields, type Wardrobe } from "../../../domain/characters";
+import type { Vec3 } from "../mesh";
+import mira from "../../../../art/characters/mira-study.json";
+import { decodeLook } from "./avatar-mesh-codec";
+import { standardJoints, type RigJoints, type RigMesh } from "./avatar-rig";
+
+function pigment(channels: number[]): Vec3 {
+    if (channels.length !== 3 || channels.some(value => !Number.isInteger(value) || value <= 0 || value > 255)) {
+        throw new Error("A dye reference requires three nonzero sRGB bytes");
+    }
+    return [channels[0]!, channels[1]!, channels[2]!];
+}
+
+// Vite removes the optional import from ordinary builds, including the sprite worker.
+const study = import.meta.env.VITE_AVATAR_STUDY === "mira" ? {
+    "mira-study": { load: () => import("../../../../art/characters/meshes/mira-study"), ...mira.portrait,
+        base: [pigment(mira.pigments.coat), pigment(mira.pigments.hair), pigment(mira.pigments.skin)] },
+} as const : undefined;
 
 export const signatures = {
+    ...study,
     rowan: { load: () => import("../../../../art/characters/meshes/rowan"), center: 2.81, zoom: 2.26, base: [[154, 83, 49], [68, 51, 38], [186, 131, 87]] },
     jun: { load: () => import("../../../../art/characters/meshes/jun"), center: 2.87, zoom: 2.50, base: [[58, 76, 99], [40, 35, 32], [166, 111, 67]] },
     mira: { load: () => import("../../../../art/characters/meshes/mira"), center: 2.88, zoom: 2.55, base: [[119, 119, 87], [77, 57, 48], [177, 119, 79]] },
@@ -27,16 +42,24 @@ export const signatures = {
 
 export type SignatureName = keyof typeof signatures;
 
-const signatureJoints: Partial<Record<SignatureName, RigJoints>> = {};
+type Fit = { joints: RigJoints; sprite: { center: number; zoom: number } };
+const fits: Partial<Record<SignatureName, Fit>> = {
+    "mira-study": { joints: mira.joints, sprite: mira.sprite },
+};
 
 /** Return the look's authored joints, or the shared rig's default joints. */
 export function rigJoints(name: SignatureName): RigJoints {
-    return signatureJoints[name] ?? standardJoints;
+    return fits[name]?.joints ?? standardJoints;
+}
+
+/** Frame the full motion envelope, including the crown and a boot at maximum stride. */
+export function spriteFrame(name: SignatureName) {
+    return fits[name]?.sprite ?? { center: 1.43, zoom: .61 };
 }
 
 export type AvatarDyes = readonly [coat: Vec3, hair: Vec3, skin: Vec3];
 const natural: Vec3 = [1, 1, 1];
-const meshes = new Map<SignatureName, Mesh>();
+const meshes = new Map<SignatureName, RigMesh[]>();
 
 const pending = new Map<SignatureName, Promise<void>>();
 
@@ -44,12 +67,18 @@ export function hasSignatureMesh(name: SignatureName) {
     return meshes.has(name);
 }
 
+function sourceFor(name: SignatureName) {
+    const source = signatures[name];
+    if (!source) throw new Error(`Unavailable avatar signature: ${name}`);
+    return source;
+}
+
 export function loadSignatureMesh(name: SignatureName): Promise<void> {
     if (meshes.has(name)) return Promise.resolve();
     const existing = pending.get(name);
     if (existing) return existing;
-    const request = signatures[name].load()
-        .then(({ default: data }) => { meshes.set(name, decodeMesh(data)); })
+    const request = sourceFor(name).load()
+        .then(({ default: data }) => { meshes.set(name, decodeLook(data)); })
         .finally(() => pending.delete(name));
     pending.set(name, request);
     return request;
@@ -62,7 +91,7 @@ function palette(hex: string | undefined, reference: Vec3): Vec3 {
     return [ratio(0), ratio(1), ratio(2)];
 }
 
-type BaseSignature = Exclude<SignatureName, `${string}-${"autumn" | "personal"}`>;
+type BaseSignature = Lowercase<typeof characters[number]["name"]>;
 const autumn = styleCollections[0];
 const personal = styleCollections[3];
 
@@ -72,6 +101,9 @@ export function signatureFor(appearance: number, style?: Wardrobe): SignatureNam
     const character = characters[appearance];
     if (!character) return undefined;
     const name = character.name.toLowerCase() as BaseSignature;
+    // Only the study's three paint channels fit this silhouette. Never apply old overlays to it.
+    if (study && name === "mira" && style && wardrobeFields.every(field =>
+        field === "coat" || field === "hair" || field === "skin" || !style[field])) return "mira-study";
     if (style?.top === personal.clothes.top && !style.onePiece) return `${name}-personal`;
     if (style && (style.top > 0 || style.headwear > 0 || style.hairStyle > 0 || style.onePiece > 0)) return `${name}-autumn`;
     return name;
@@ -114,7 +146,7 @@ export function surfaceWardrobe(appearance: number, style: Wardrobe, signature: 
 }
 
 export function signatureDyes(name: SignatureName, style: Wardrobe): AvatarDyes {
-    const [coat, hair, skin] = signatures[name].base;
+    const [coat, hair, skin] = sourceFor(name).base;
     return [palette(wardrobe.coat[style.coat]?.color, coat),
         palette(wardrobe.hair[style.hair]?.color, hair),
         palette(wardrobe.skin[style.skin]?.color, skin)];
@@ -127,11 +159,16 @@ export function dyeChannel(value: number, coat: number, hair: number, skin: numb
         hair * (dyes[1][channel] - 1) + skin * (dyes[2][channel] - 1))));
 }
 
-export function signatureMesh(name: SignatureName, style: Wardrobe): Mesh {
-    const mesh = meshes.get(name);
-    if (!mesh) throw new Error(`Avatar mesh ${name} must be loaded before building a model.`);
-    if (!style.coat && !style.hair && !style.skin) return mesh;
+/** Return the complete rest pose; dye each part without changing its rig or geometry. */
+export function signatureParts(name: SignatureName, style: Wardrobe): RigMesh[] {
+    const parts = meshes.get(name);
+    if (!parts) throw new Error(`Avatar mesh ${name} must be loaded before building a model.`);
+    if (!style.coat && !style.hair && !style.skin) return parts;
     const dyes = signatureDyes(name, style);
+    return parts.map(mesh => paintPart(mesh, dyes));
+}
+
+function paintPart(mesh: RigMesh, dyes: AvatarDyes): RigMesh {
     const vertexColors = mesh.vertexColors!.map(([r, g, b], index): Vec3 => {
         const [coat, hair, skin] = mesh.paintMasks![index]!;
         return [dyeChannel(r, coat, hair, skin, dyes, 0),

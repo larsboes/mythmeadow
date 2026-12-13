@@ -2,10 +2,9 @@ import { wardrobeFields, type Wardrobe } from "../../../domain/characters";
 import { avatarModel } from "./avatar-models";
 import type { RasterContext } from "../sprite-pixels";
 import { avatarFaces, avatarRasterProjection, paintFaces, type View } from "./avatar-raster";
-import { avatarPoseTransform, poseAvatar, type RigPose } from "./avatar-rig";
+import { avatarPoseTransform, poseAvatar, type RigPose, type RigMesh, type RigJoints } from "./avatar-rig";
 import { gaitFrames, gaitPose } from "./avatar-gait";
-import { loadSignatureMesh, rigJoints, signatureDyes, signatureFor, surfaceWardrobe, type SignatureName } from "./avatar-signatures";
-import type { RigJoints } from "./avatar-rig";
+import { loadSignatureMesh, rigJoints, signatureDyes, signatureFor, spriteFrame, surfaceWardrobe, type SignatureName } from "./avatar-signatures";
 import type { Mesh, Vec3 } from "../mesh";
 import { headingYaw, type Heading } from "../scene/heading";
 
@@ -22,7 +21,7 @@ export type SpriteContacts = {
 export type SpriteReply = { key: string; bitmap?: ImageBitmap; contacts?: SpriteContacts };
 
 type Heel = readonly [part: number, vertex: number];
-type SpriteModel = { parts: Mesh[]; joints: RigJoints; heels?: readonly [Heel, Heel] };
+type SpriteModel = { parts: RigMesh[]; joints: RigJoints; heels?: readonly [Heel, Heel] };
 const models = new Map<string, SpriteModel>();
 
 export function spriteLook(appearance: number, style: Wardrobe) {
@@ -52,16 +51,25 @@ function spriteContacts(model: SpriteModel, posed: Mesh[], pose: RigPose, view: 
     if (pose === "rest" || pose === "poised" || pose === "heroic") return;
     const gait = pose.startsWith("run") ? "run" : "walk";
     const [left, right] = model.heels ??= [findHeel(model.parts, -1), findHeel(model.parts, 1)];
-    const rest = ([part, index]: Heel) => model.parts[part]!.vertices[index]!;
+    const start = ([part, index]: Heel, frame: typeof gaitFrames[number]) => {
+        const mesh = model.parts[part]!;
+        return avatarPoseTransform(gaitPose(gait, frame), model.joints)(mesh.vertices[index]!, undefined, mesh.binding);
+    };
     const now = ([part, index]: Heel) => posed[part]!.vertices[index]!;
     const { transform, unit } = avatarRasterProjection(view, height);
     const toRaster = (point: Vec3): SpritePoint => {
         const [x, y] = transform(point, view.center);
         return [x * unit / width, -y * unit / height];
     };
-    const leftStart = avatarPoseTransform(gaitPose(gait, gaitFrames[0]), model.joints)(rest(left));
-    const rightStart = avatarPoseTransform(gaitPose(gait, gaitFrames[gaitFrames.length / 2]!), model.joints)(rest(right));
+    const leftStart = start(left, gaitFrames[0]);
+    const rightStart = start(right, gaitFrames[gaitFrames.length / 2]!);
     return { heels: [toRaster(now(left)), toRaster(now(right))], starts: [toRaster(leftStart), toRaster(rightStart)] };
+}
+
+/** Use one raster transform for the mesh, contacts and visual bounds checks. */
+export function spriteView(signature: SignatureName, direction: Heading): View {
+    const tilt = .33;
+    return { yaw: headingYaw(direction, tilt), tilt, ...spriteFrame(signature) };
 }
 
 export async function bakeAvatarSprite(
@@ -79,8 +87,7 @@ export async function bakeAvatarSprite(
         texture, signature, dyes: signatureDyes(signature, surfaceWardrobe(job.appearance, job.style, signature)),
     };
     ctx.clearRect(0, 0, spriteWidth, spriteHeight);
-    const tilt = .33;
-    const view = { yaw: headingYaw(job.direction, tilt), tilt, center: 1.43, zoom: .61 };
+    const view = spriteView(signature, job.direction);
     const posed = poseAvatar(model.parts, job.pose, model.joints);
     paintFaces(ctx, avatarFaces(posed), view, art, { outline: true, supersample: 2 });
     return spriteContacts(model, posed, job.pose, view, ctx.canvas.width, ctx.canvas.height);

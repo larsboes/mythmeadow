@@ -1,9 +1,10 @@
 import { characters, defaultWardrobe, wardrobe, type Wardrobe } from "../../../domain/characters";
+import type { RigMesh } from "./avatar-rig";
 import { appendAvatarAccessories } from "./avatar-accessories";
 import { appendAvatarClothing } from "./avatar-clothing";
 import { appendAvatarHairAndHats } from "./avatar-hair";
 import { fitUnderlyingHair } from "./avatar-hair-fit";
-import { overlaysFor, signatureFor, signatureMesh, surfaceWardrobe } from "./avatar-signatures";
+import { overlaysFor, signatureFor, signatureParts, surfaceWardrobe } from "./avatar-signatures";
 import { ellipsoid, rgb, smooth, thread, tint, type Mesh, type Vec3 } from "../mesh";
 
 const fittings = {
@@ -15,11 +16,11 @@ const fittings = {
     kit: { eyes: [[-.056, 2.861], [.079, 2.867]], boot: .72, scalp: 2.987, neck: 2.63, cut: 2.691, complexion: [241, 183, 143] },
 } as const;
 
-export function avatarModel(appearance: number, selection: Wardrobe = defaultWardrobe): Mesh[] {
+export function avatarModel(appearance: number, selection: Wardrobe = defaultWardrobe): RigMesh[] {
     const base = characters[appearance] ?? characters[0];
     const name = signatureFor(appearance) ?? "rowan";
     const signature = signatureFor(appearance, selection) ?? name;
-    const original = signatureMesh(signature, surfaceWardrobe(appearance, selection, signature));
+    const baseParts = signatureParts(signature, surfaceWardrobe(appearance, selection, signature));
     const style = overlaysFor(appearance, selection, signature);
     if (style.onePiece) {
         style.top = [0, 11, 13, 17][style.onePiece]!;
@@ -28,7 +29,9 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
     }
     if (!(style.top || style.headwear || style.face || style.hairStyle || style.eyes || style.marks ||
         style.trousers || style.footwear || style.accessory > 1 || style.bottom || style.outerwear ||
-        style.eyewear || style.earrings || style.neckwear || style.bag || style.shoeDye || style.brows)) return [original];
+        style.eyewear || style.earrings || style.neckwear || style.bag || style.shoeDye || style.brows)) return baseParts;
+
+    const original = baseParts[0]!;
 
     const fit = fittings[name];
     const coat = wardrobe.coat[style.coat]?.color || base.coat;

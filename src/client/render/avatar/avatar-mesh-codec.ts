@@ -1,7 +1,19 @@
-import type { Mesh, Vec3 } from "../creature-models";
+import type { Mesh, Vec3 } from "../mesh";
+import { bindings, type RigMesh } from "./avatar-rig";
+
+type BoundLook = Record<typeof bindings[number], string>;
+
+/** The exporter writes one encoded mesh or a map grouped by motion, not by garment. */
+export function decodeLook(data: string | BoundLook): RigMesh[] {
+    if (typeof data === "string") return [decodeMesh(data)];
+    if (Object.keys(data).length !== bindings.length || bindings.some(key => !data[key])) {
+        throw new Error("Unexpected avatar motion groups");
+    }
+    return bindings.map(binding => ({ ...decodeMesh(data[binding]), binding }));
+}
 
 /** Decode one mesh from `scripts/export-avatar-mesh.py`: positions, normals, paint, dye masks, faces, optional projection weights. */
-export function decodeMesh(data: string): Mesh {
+function decodeMesh(data: string): Mesh {
     const bytes = Uint8Array.from(atob(data), (byte) => byte.charCodeAt(0));
     const view = new DataView(bytes.buffer);
     const count = view.getUint32(0, true);

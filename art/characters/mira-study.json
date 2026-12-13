@@ -1,0 +1,15 @@
+{
+    "pigments": {
+        "skin": [206, 134, 90],
+        "hair": [75, 47, 42],
+        "iris": [177, 106, 49],
+        "coat": [115, 135, 80],
+        "gold": [255, 195, 88],
+        "trousers": [103, 73, 85],
+        "boots": [147, 81, 53]
+    },
+    "shape": { "jaw": 1, "eye_spacing": 0.108, "smile": 0.017, "stance": 0.17, "weave": 2.25 },
+    "joints": { "hip": 1.38, "knee": 0.79, "shoulder": 2.24, "elbow": 1.91 },
+    "sprite": { "center": 1.39, "zoom": 0.56 },
+    "portrait": { "center": 2.77, "zoom": 1.94 }
+}

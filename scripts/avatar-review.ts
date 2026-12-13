@@ -1,5 +1,5 @@
 import { expect, webkit, type Browser, type Page } from "@playwright/test";
-import { mkdir, mkdtemp } from "node:fs/promises";
+import { mkdir, mkdtemp, rename } from "node:fs/promises";
 import { join } from "node:path";
 import { startFarmServer } from "../e2e/farm-server";
 import { holdUntil, waitForTile } from "../e2e/map-route";
@@ -179,7 +179,9 @@ async function reviewLook(browser: Browser, origin: string, dir: string, choice:
     for (const [field, index] of edits) chooseWardrobeItem(style, field, index);
     const look = spriteLook(appearance, style);
     const signature = signatureFor(appearance, style)!;
-    const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, deviceScaleFactor: 2 });
+    const viewport = { width: 1440, height: 960 };
+    const page = await browser.newPage({ viewport, deviceScaleFactor: 2,
+        recordVideo: motion ? { dir, size: viewport } : undefined });
     console.log(`Captures: ${dir}/`);
     try {
         page.setDefaultTimeout(8000);
@@ -219,7 +221,25 @@ async function reviewLook(browser: Browser, origin: string, dir: string, choice:
             for (; turn < eighths; turn++) await page.locator("#turn-right").click();
             await preview.screenshot({ path: join(dir, `dressing-${view}.png`) });
         }
+        if (motion) {
+            await page.locator("#show-front").click();
+            await page.locator("#face-zoom").click();
+            await preview.screenshot({ path: join(dir, "portrait.png") });
+            await page.locator("#face-zoom").click();
+        }
         const captures = await captureStory(page, dir);
+        if (motion) {
+            // Film warmed cycles in both directions after verifying the first draws.
+            await holdUntil(page, "ArrowUp", spawn);
+            for (const { pose } of strides) {
+                if (pose === "run") await page.keyboard.down("Shift");
+                for (let pass = 0; pass < 2; pass++) {
+                    await holdUntil(page, "ArrowDown", route);
+                    await holdUntil(page, "ArrowUp", spawn);
+                }
+                if (pose === "run") await page.keyboard.up("Shift");
+            }
+        }
         const { replies, draws } = await page.evaluate(() => ({
             replies: window.avatarReview.replies, draws: window.avatarReview.draws,
         }));
@@ -234,10 +254,16 @@ async function reviewLook(browser: Browser, origin: string, dir: string, choice:
             console.log(`Storybook ${phase}: ${pose} captured (${draws[pose]} matching scene draws${banded ? ", banded" : ""}), ` +
                 `${cssSize.join("×")} CSS, ${bitmapSize.join("×")} backing`);
         }
-    } finally { await page.context().close(); }
+    } finally {
+        const video = page.video();
+        await page.context().close();
+        if (video) await rename(await video.path(), join(dir, "motion.webm"));
+    }
 }
 
 const args = process.argv.slice(2);
+const motion = args[0] === "--motion";
+if (motion) args.shift();
 const set = args.indexOf("--set");
 const [first, second, ...extra] = set < 0 ? args : args.slice(0, set);
 const edits = set < 0 ? [] : args.slice(set + 1).map(wardrobeEdit);
@@ -245,9 +271,9 @@ const catalogue = first === "--catalog";
 const character = (catalogue ? second : first)?.toLowerCase();
 const appearance = characters.findIndex((_, index) => characterName(index) === character);
 const preset = catalogue ? undefined : styleCollections.find(({ id }) => id === second);
-if (extra.length || (set >= 0 && (catalogue || !edits.length)) ||
+if (extra.length || (motion && catalogue) || (set >= 0 && (catalogue || !edits.length)) ||
     (character !== undefined && appearance < 0) || (!catalogue && (!character || (second && !preset)))) {
-    console.error(`Usage: bun run review:avatar <character> [preset-id] [--set field=index ...]\n` +
+    console.error(`Usage: bun run review:avatar [--motion] <character> [preset-id] [--set field=index ...]\n` +
         `       bun run review:avatar --catalog [character]\n` +
         `Characters: ${characters.map((_, index) => characterName(index)).join(", ")}\n` +
         `Presets (omit for default): ${styleCollections.map(({ id }) => id).join(", ")}`);

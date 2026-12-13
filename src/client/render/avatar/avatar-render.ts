@@ -1,10 +1,9 @@
-import { poseAvatar, type RigPose } from "./avatar-rig";
+import { poseAvatar, type RigMesh, type RigPose } from "./avatar-rig";
 import { hasSignatureMesh, loadSignatureMesh } from "./avatar-signatures";
 import { avatarModel } from "./avatar-models";
 import { loadAvatarProjection, readProjectionPixels } from "./avatar-projection";
 import { rigJoints, signatureDyes, signatureFor, signatures, surfaceWardrobe, type AvatarDyes, type SignatureName } from "./avatar-signatures";
 import type { Wardrobe } from "../../../domain/characters";
-import type { Mesh } from "../mesh";
 import { avatarFaces, paintFaces, type AvatarFace, type View } from "./avatar-raster";
 import { mountAvatarGl } from "./avatar-webgl";
 export { avatarFaces } from "./avatar-raster";
@@ -17,7 +16,7 @@ export function mountAvatarPreview(
     let graphics: ReturnType<typeof mountAvatarGl>;
     try { graphics = mountAvatarGl(canvas); } catch { graphics = undefined; }
     let faces: AvatarFace[] | undefined;
-    let model: Mesh[] = [];
+    let model: RigMesh[] = [];
     let pose: RigPose = "rest";
     const view = { ...bodyView };
     let signature: SignatureName | undefined;

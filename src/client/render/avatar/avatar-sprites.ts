@@ -1,6 +1,8 @@
-import type { Wardrobe } from "../../../domain/characters";
+import { defaultWardrobe, type Wardrobe } from "../../../domain/characters";
+import { avatarFaces, paintFaces } from "./avatar-raster";
+import { loadSignatureMesh, signatureFor, signatureParts, signatures } from "./avatar-signatures";
 import { bakeAvatarSprite, spriteHeight, spriteLook, spriteWidth, type SpriteContacts, type SpriteJob, type SpriteReply } from "./avatar-bake";
-import { loadAvatarProjection, readProjectionPixels } from "./avatar-projection";
+import { avatarProjectionUrl, loadAvatarProjection, readProjectionPixels } from "./avatar-projection";
 import { gaitFrame, gaitFrames, gaitPose } from "./avatar-gait";
 import { paintAvatarStandIn } from "./avatar-stand-in";
 import { avatarSpriteBox, paintStrideSprite, type AvatarSpriteSink, type Stride } from "./avatar-stride-sprite";
@@ -29,7 +31,22 @@ function sharpenPortrait(ctx: CanvasRenderingContext2D, width: number, height: n
     ctx.putImageData(image, 0, 0);
 }
 
+/** Generated faces share their preview geometry. Illustrated looks keep their original portrait crops. */
 export function paintAvatarPortrait(ctx: CanvasRenderingContext2D, appearance: number) {
+    const name = signatureFor(appearance, defaultWardrobe);
+    const framing = name && signatures[name];
+    if (name && framing && !avatarProjectionUrl(name)) {
+        void loadSignatureMesh(name).then(() => {
+            const faces = avatarFaces(signatureParts(name, defaultWardrobe));
+            paintFaces(ctx, faces, { yaw: .18, tilt: .02, center: framing.center, zoom: framing.zoom },
+                undefined, { supersample: 2 });
+        }).catch(() => sheetPortrait(ctx, appearance));
+        return;
+    }
+    sheetPortrait(ctx, appearance);
+}
+
+function sheetPortrait(ctx: CanvasRenderingContext2D, appearance: number) {
     portraits ??= new Promise((resolve, reject) => {
         const image = new Image();
         image.onload = () => resolve(image);
