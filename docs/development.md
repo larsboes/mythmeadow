@@ -143,7 +143,7 @@ If you change the front drawing, trace each eye separately in `LIDS`. Enter `(x,
 
 If the drawing changes, also check the masks in `face_ink`. They isolate the cheeks and nose, the smile and the brow that the fringe leaves clear. Mira’s eyes and lashes retain their own geometry. The skin dye tints the painted features.
 
-`split_ink` puts a soft copy of the expression in the mesh. It divides the painted color by the mesh color so the renderer applies the ink once. If a brow looks muddy, compare the portrait with and without the detail image before changing the geometry.
+`split_ink` puts a soft copy of the expression in the mesh. It divides the painted color by the mesh color so the renderer applies the ink once. For soft edges, adjust the ink contrast in `face_ink` before you change the geometry. The skin panel borrows space from the flat gray panel in `PANELS` without enlarging the image.
 
 The generator bakes soft shadows into vertex colors. The [paint script](../scripts/character/detail.py) takes fabric folds from isolated strips of [Mira’s turnaround](../art/characters/concepts/mira-turnaround.png). It paints broken highlights across the locks of hair and adds stitching to the leather. The trousers never sample the side view.
 

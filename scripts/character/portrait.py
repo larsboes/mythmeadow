@@ -81,7 +81,9 @@ def eyelids(sheet, side, across, vertical, pupil):
     upper = np.interp(column*side, x*side, top)
     row = lower*(1-v) + upper*v
     # Convert the downward pixel axis to local height and soften the tilt at the corners.
+    # Round off the corners between landmarks without moving the tear duct or outer tip.
     height = (84-row)*.0064 - .002*t*side
+    height[:, 1:-1] = (height[:, :-2] + 2*height[:, 1:-1] + height[:, 2:])/4
     return sample(sheet, column, row)/255, height
 
 
@@ -91,12 +93,12 @@ def iris(paint, x, y, look):
     radius = sqrt(u*u+v*v)
     angle = atan2(v, u)
     amber = look.iris*(.67-.46*v+.135*sin(angle*13))
-    amber = mix(amber, rgb("f4d18c"), .91*exp(-((v+.62+.07*sin(8*u))/.21)**2))
+    amber = mix(amber, rgb("ffce72"), .94*exp(-((v+.62+.07*sin(8*u))/.22)**2))
     amber = mix(amber, rgb("2a1b1a"), (radius-.76)*6)
     pigment = mix(amber, rgb("ecddc7"), (radius-.93)*9)
-    pigment = mix(pigment, paint, .39 + .42*exp(-radius**4))
-    pigment = mix(pigment, rgb("201518"), (.49-radius)*6)
-    for dx, dy, size in [(-.009, .008, .0053), (.009, -.011, .0023)]:
+    pigment = mix(pigment, paint, .43 + .38*exp(-radius**4))
+    pigment = mix(pigment, rgb("201518"), (.48-radius)*6)
+    for dx, dy, size in [(-.009, .008, .0053), (.009, -.011, .0014)]:
         pigment = mix(pigment, rgb("fffae8"), 1.4*exp(-((x-dx)**2+(y-dy)**2)/size**2))
     return pigment
 
@@ -117,7 +119,8 @@ def eye(ink, look, side, sheet):
             delta = heights[j,i]
             x, y = center + width*t, height + delta
             z = plane(x, y, look) + .002 + .006*arch*sin(v*pi)
-            pigment = iris(Vector(paint[j,i]), width*(t-side*pupil), delta, look) * (1-.34*v**4)
+            pigment = iris(Vector(paint[j,i]), width*(t-side*pupil), delta, look) * (1-.4*v**4)
+            pigment = mix(pigment, look.skin, .55*(1-v)**8)
             row.append(((x, y, z), pigment))
         rows.append(row)
     ink.patch(rows)
@@ -130,9 +133,9 @@ def eye(ink, look, side, sheet):
         guide = [(center+side*t*width, height+y, w) for t,y,w in points]
         lash(ink, look, guide, tint)
 
-    lid(-1, lambda u: .003 + .006*sin(2.1*u) + .0013*sin(16*u), rgb("1f1215"),
+    lid(-1, lambda u: .0035 + .0065*sin(2.1*u) + .0011*sin(16*u), rgb("1f1215"),
         [(1.07,.017,.005), (1.13,.02,.003), (1.23,.024,.0003)])
-    lid(0, lambda u: .00035 + .0065*u**3, rgb("422128"))
+    lid(0, lambda u: .00022 + .0055*u**4, rgb("422128"))
 
 
 def face_ink(look, sheet, sections, u, v):
@@ -151,12 +154,14 @@ def face_ink(look, sheet, sections, u, v):
         ink = sample(sheet, column[inside], row[inside]) / [188, 123, 86]
         # Dark ink is nearly neutral in the drawing. Retain warm skin hues under pale dyes.
         ink = np.minimum(ink, ink[..., :1] + .083)
+        # Steepen the soft ink edges without introducing halos in the surrounding skin.
+        ink -= .075*ramp(.28,.65,ink)*ramp(1.,.65,ink)
         color[inside] *= 1 + (np.clip(ink, .06, 1.6)-1)*visible[inside,None]
 
     # Sample the cheeks below the lower lids and the nose above the upper lip.
     col = SHEET_MIDLINE + 188*x
     row = 84 + 184*(EYE_HEIGHT-y)
-    cheeks = ramp(88.7,91,row)*ramp(110,106,row)*ramp(32,26,abs(col-SHEET_MIDLINE))
+    cheeks = ramp(88.7,91,row)*ramp(110,106,row)*ramp(28,24,abs(col-SHEET_MIDLINE))
     wash(col, row, cheeks*(.55 + .45*ramp(.092,.035,abs(x))))
 
     # Align the illustrated smile corners to the recipe, leaving the chin unpainted.
@@ -170,13 +175,13 @@ def face_ink(look, sheet, sections, u, v):
     side = np.sign(x)
     out = (abs(x)-look.eye_spacing)/look.eye_width
     col = 345+8.5*out
-    row = 82.9 + (EYE_HEIGHT-y)*196 + .34*side + .22*np.sin(out*3)
+    row = 82.85 + (EYE_HEIGHT-y)*205 + .46*side + .18*np.sin(out*3)
     upper = np.interp(col, [330,336,342,350,354,359], [83,78,77.5,76,76,78])
     mask = ramp(330,333,col)*ramp(355.5,353.5,col)*ramp(66,69,row)*ramp(upper+2,upper,row)
-    wash(col, row, mask*(.75 + .25*ramp(79,75,row)))
+    wash(col, row, mask*(.72 + .28*ramp(79,75,row)))
     # Turn the jaw with a narrow stroke rather than a gradient across the whole cheek.
-    rim = ramp(.91,.966,abs(np.sin(angle))) * ramp(2.69,2.53,y)
-    return color*(1-.88*rim[...,None])
+    rim = ramp(.932,.977,abs(np.sin(angle))) * ramp(2.657,2.51,y)
+    return color*(1-.83*rim[...,None])
 
 
 def split_ink(look, sheet, sections):
@@ -195,12 +200,7 @@ def split_ink(look, sheet, sections):
         row = np.interp(v, levels[::-1], np.arange(len(levels))[::-1])
         interpolated = sample(base, u*HEAD_SIDES, row)
         paint = face_ink(look, sheet, sections, u, v)
-        # Counter the softness of two bilinear samples on the tiny original marks.
-        # The bottom of the chin is not adjacent to the crown in this island.
-        padded = np.pad(paint, ((1, 1), (1, 1), (0, 0)), mode="edge")
-        neighbors = padded[2:,1:-1] + padded[:-2,1:-1] + padded[1:-1,2:] + padded[1:-1,:-2]
-        sharpen = .18*(4*paint-neighbors)
-        wash = np.minimum(paint+sharpen, np.maximum(1., paint))/interpolated
+        wash = paint/interpolated
         if not (np.isfinite(wash).all() and wash.min() >= 0 and wash.max() <= 255/128):
             raise ValueError(f"Facial ink outside detail range: {wash.min()} to {wash.max()}")
         return wash
