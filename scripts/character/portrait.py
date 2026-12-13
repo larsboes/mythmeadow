@@ -12,19 +12,19 @@ from surface import Part, mix, rgb
 # Height, half-width, depth, centre and light. The chin turns under the lip rather
 # than continuing the slope of the nose down into the neck.
 PROFILE = [
-    (2.477, .009, .021, .14, .08), (2.481, .026, .035, .141, .31),
-    (2.489, .045, .053, .135, .97), (2.5, .066, .076, .12, 1.),
-    (2.521, .101, .118, .08, 1.), (2.545, .138, .151, .046, 1.),
-    (2.568, .164, .171, .032, 1.02), (2.595, .181, .187, .024, 1.03),
-    (2.626, .199, .204, .012, 1.04), (2.668, .216, .215, .002, 1.04),
-    (2.718, .24, .208, .011, 1.02), (2.762, .247, .208, .012, 1.),
+    (2.478, .009, .021, .14, .12), (2.483, .019, .035, .141, .27),
+    (2.49, .032, .053, .135, .9), (2.501, .053, .076, .12, 1.),
+    (2.521, .088, .118, .08, 1.), (2.545, .125, .151, .046, 1.),
+    (2.568, .154, .171, .032, 1.02), (2.595, .177, .187, .024, 1.03),
+    (2.626, .197, .204, .012, 1.04), (2.668, .218, .215, .002, 1.04),
+    (2.718, .238, .208, .011, 1.02), (2.762, .247, .208, .012, 1.),
     (2.812, .252, .225, 0, 1.04), (2.886, .257, .233, -.006, .98),
     (2.966, .224, .21, -.012, .81), (3.05, .156, .161, -.027, .76),
     (3.089, .04, .055, -.03, .67),
 ]
 EYE_HEIGHT = 2.749
 HEAD_SIDES = 84
-SMILE_HEIGHT = 2.588
+SMILE_HEIGHT = 2.59
 SMILE_HALF_WIDTH = .06
 SHEET_MIDLINE = 326.7
 
@@ -53,10 +53,10 @@ def face_plate(path):
 def relief(x, y, spacing):
     def bump(cx, cy, w, h):
         return exp(-((abs(x)-cx)/w)**2 - ((y-cy)/h)**2)
-    cheek = .016*bump(.127, 2.671, .076, .069)
+    cheek = .019*bump(.124, 2.679, .075, .068)
     socket = -.014*bump(spacing, EYE_HEIGHT+.004, .069, .037)
-    bridge = .024*bump(0, 2.692, .031, .063) - .009*bump(0, 2.744, .033, .031)
-    tip = .029*bump(0, 2.657, .03, .025) + .007*bump(.022, 2.641, .016, .012)
+    bridge = .021*bump(0, 2.692, .029, .063) - .009*bump(0, 2.744, .033, .031)
+    tip = .027*bump(0, 2.657, .028, .024) + .007*bump(.022, 2.641, .016, .012)
     lips = (.014*bump(.01, SMILE_HEIGHT+.012, .04, .011) + .012*bump(0, SMILE_HEIGHT-.014, .04, .01)
             - .002*bump(0, 2.62, .014, .012))
     return cheek + socket + bridge + tip + lips
@@ -87,8 +87,8 @@ def lash(part, look, guide, color):
 # Follow the individual lid margins in SVG viewBox units, from inner corner
 # to temple. Only paint between those curves belongs to the eye, never skin or hair.
 LIDS = {
-    -1: [(316,86,86.4), (313,82,87.6), (308,80.8,87.7), (303,80.7,87), (300,81.4,84), (299,82,82.5)],
-     1: [(337,86,86.4), (340,82.5,87.7), (345,80.6,87.8), (350,80,87), (354,80.6,84), (355,81,81.5)],
+    -1: [(316,86,86.4), (313,82.25,87.45), (308,80.5,88), (303,80.6,86.9), (300,81.4,84.6), (299,82,82.5)],
+     1: [(337,86,86.4), (340,82.45,87.4), (345,80.45,88.05), (350,80,86.95), (354,80.6,83.8), (355,81,81.5)],
 }
 
 
@@ -104,7 +104,7 @@ def eyelids(sheet, look, side, across, vertical, pupil):
     row = lower*(1-v) + upper*v
     # Convert the downward pixel axis to local height and soften the tilt at the corners.
     # Round off the corners between landmarks without moving the tear duct or outer tip.
-    height = (84-row)*.00608 - .0021*t*side
+    height = (84-row)*.00625 - .0033*t*side
     height[:, 1:-1] = (height[:, :-2] + 2*height[:, 1:-1] + height[:, 2:])/4
     # Recolor the amber ring without tinting the whites, pupils or glints.
     paint = sheet(column, row)/255
@@ -131,22 +131,26 @@ def eye(ink, look, side, sheet):
             x, y = center + width*t, height + delta
             z = plane(x, y, look) + .002 + .006*arch*sin(v*pi)
             pigment = Vector(paint[j,i]) * (1-.14*v**4)
-            pigment = mix(pigment, look.skin, .73*(1-v)**6)
+            # Keep the whites bright around the pupil, not at the tear ducts.
+            inner = max(0., -side*t)
+            pigment = mix(pigment, look.skin, .74*(1-v)**5)
+            pigment = mix(pigment, look.skin, .54*inner**3)
             row.append(((x, y, z), pigment))
         rows.append(row)
     ink.patch(rows)
 
-    def lid(row, weight, tint, flick=()):
-        # Start at the tear duct on both eyes, then continue past the outer corner.
+    def lid(row, weight, tint, flick=(), start=0):
+        # Measure the start of each stroke from the tear duct toward the temple.
         margin = heights[row, ::side]
-        points = [(2*i/across-1, h, weight(i/across)) for i,h in enumerate(margin)]
+        points = [(2*i/across-1, h, weight(i/across)) for i,h in enumerate(margin) if i/across >= start]
         points.extend(flick)
         guide = [(center+side*t*width, height+y, w) for t,y,w in points]
         lash(ink, look, guide, tint)
 
-    lid(-1, lambda u: .0018 + .0066*sin(2.08*u) + .0014*sin(16*u), rgb("1f1215"),
-        [(1.07,.016,.0054), (1.13,.018,.0032), (1.24,.022,.0003)])
-    lid(0, lambda u: .00024 + .0053*u**5 + .0013*exp(-((u-.73)/.12)**2), rgb("422128"))
+    lid(-1, lambda u: .00125 + .0081*sin(1.91*u) + .00075*sin(15*u), rgb("1f1215"),
+        [(1.062,.016,.0061), (1.14,.02,.0043), (1.27,.028,.0003)])
+    # Let the lower lid fade into the cheek under the iris.
+    lid(0, lambda u: .0055*u**5 + .0024*exp(-((u-.79)/.125)**2), rgb("492525"), start=.61)
 
 
 def face_light(x, y, look):
@@ -167,9 +171,9 @@ def face_light(x, y, look):
     tip = np.exp(-(x/.029)**2 - ((dy+.112)/.009)**2)
     lip = np.exp(-(x/.027)**2 - ((y-SMILE_HEIGHT+.031)/.009)**2)
     dimple = np.exp(-((abs(x)-SMILE_HALF_WIDTH)/.009)**2 - ((y-SMILE_HEIGHT-look.smile)/.008)**2)
-    shadow = (.205*socket + .067*outer + .205*fringe + .155*temple + .12*wisp
-              + .093*bridge + .128*tip + .14*lip + .075*lid + .13*dimple)
-    return 1 - shadow[..., None]*[.84, 1., 1.04] + cheek[..., None]*[.044, .034, .024]
+    shadow = (.18*socket + .058*outer + .205*fringe + .155*temple + .12*wisp
+              + .046*bridge + .087*tip + .12*lip + .048*lid + .085*dimple)
+    return 1 - shadow[..., None]*[.84, 1., 1.04] + cheek[..., None]*[.061, .044, .029]
 
 
 def face_ink(look, sheet, sections, u, v):
@@ -209,11 +213,12 @@ def face_ink(look, sheet, sections, u, v):
     col = np.where(x < 0, LIDS[-1][2][0], LIDS[1][2][0]) + side*8.5*out
     row = 83.3 + (EYE_HEIGHT-y)*205 + .38*side
     upper = np.interp(out, [-1.9,-1.15,-.6,.6,1.3,1.8], [86,83,80,78.5,79,79])
-    mask = ramp(-1.95,-1.62,out)*ramp(1.65,1.31,out)*ramp(66,69,row)*ramp(upper,upper-1,row)
+    mask = ramp(-1.95,-1.62,out)*ramp(1.65,1.31,out)*ramp(65,68,row)*ramp(upper,upper-1,row)
     wash(col, row, mask)
-    # Turn the jaw with a narrow stroke rather than a gradient across the whole cheek.
-    rim = ramp(.973,.998,abs(np.sin(angle))) * ramp(2.676,2.538,y)
-    return color*(1-.58*rim[...,None])
+    # Widen the stroke in UV space as the rings narrow so the outline reaches the chin.
+    edge = .975 - .29*ramp(2.55,2.48,y)**2
+    rim = ramp(edge,.998,abs(np.sin(angle))) * ramp(2.676,2.538,y)
+    return color*(1-.64*rim[...,None])
 
 
 def split_ink(look, sheet, sections):
@@ -251,11 +256,11 @@ def portrait(look, sheet):
         if cos(angle) > 0:
             point.z += relief(x, y, look.eye_spacing)
             rose = exp(-((abs(x)-.136)/.056)**2 - ((y-2.672)/.04)**2)
-            color = mix(color, rgb("bd5944"), .17*rose)
+            color = mix(color, rgb("bd5944"), .205*rose)
             color = mix(color, rgb("f2ad78"), .14*exp(-((y-2.64)/.15)**2 - (x/.085)**2))
         # Turn the ink under the jaw, fading it out before it reaches the ear.
         underside = max(0., min(1., (2.628-y)/.11))
-        color *= 1 - .34*underside*max(0., min(1., 1-cos(angle)*1.8))
+        color *= 1 - .36*underside*max(0., min(1., 1-cos(angle)*1.8))
         column = (round(angle/tau*HEAD_SIDES) + HEAD_SIDES//2) % HEAD_SIDES
         return point, color * Vector(base[ring, column])
 
