@@ -8,7 +8,7 @@
         "trousers": [94, 70, 78],
         "boots": [165, 121, 76]
     },
-    "shape": { "head_scale": 0.596, "jaw": 0.83, "eye_spacing": 0.097, "eye_width": 0.051, "smile": 0.008, "stance": 0.211, "weave": 2.48 },
+    "shape": { "head_scale": 0.596, "jaw": 0.83, "eye_spacing": 0.097, "eye_width": 0.048, "smile": 0.0075, "stance": 0.211, "weave": 2.48 },
     "joints": { "hip": 1.66, "knee": 1.043, "shoulder": 2.536, "elbow": 2.17 },
     "sprite": { "center": 1.36, "zoom": 0.56 },
     "portrait": { "center": 2.874, "zoom": 2.65 }

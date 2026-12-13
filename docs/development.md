@@ -139,7 +139,7 @@ To change the study, edit the [recipe](../art/characters/mira-study.json) or the
 
 To adjust the [eyes](../scripts/character/portrait.py), set the half-width of each eye with `eye_width`. Use `eye_spacing` for the distance from the midline to each eye’s center. Adjust `smile` to raise or lower the corners of the mouth along the skin.
 
-If you change the front drawing, trace each eye separately in `LIDS`. Enter `(x, upper_y, lower_y)` in pixels from the top left, starting at the nose and moving toward the temple. Put the third point on the pupil. The generator uses it to align the sampled colors with the iris before it paints the pupil and highlights on the curved eye. Check the gaze from the front first.
+If you change the front drawing, trace each eye separately in `LIDS`. Enter `(x, upper_y, lower_y)` in pixels from the top left, starting at the nose and moving toward the temple. Put the third point on the pupil. The same trace shapes the eye opening, guides the lashes and bounds the color sample. The generator aligns the sampled iris with the pupil before it paints the highlights. Check the gaze from the front, then turn both ways to make sure the fringe clears the near eye.
 
 The generator bakes soft shadows into vertex colors. The [paint script](../scripts/character/detail.py) takes fabric folds from isolated strips of [Mira’s turnaround](../art/characters/concepts/mira-turnaround.png). It draws the strands in each lock of hair and adds stitching to the leather. The trousers never sample the side view.
 

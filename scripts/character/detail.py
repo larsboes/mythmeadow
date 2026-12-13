@@ -108,10 +108,10 @@ def pattern(panel, source, u, v):
         # Sparse pigment on the bridge and cheeks. Never wrap it round to the back.
         freckles = np.zeros_like(u)
         for cx, cy, width in [(-.65,.628,.016),(-.54,.645,.021),(-.44,.628,.014),
-                              (-.25,.632,.016),(-.15,.608,.013),(.08,.635,.014),
+                              (-.25,.652,.016),(-.15,.627,.013),(.08,.642,.014),
                               (.28,.613,.015),(.47,.637,.018),(.54,.62,.013),(.61,.63,.022)]:
             freckles += stroke(x-cx, width)*stroke(v-cy, .006)
-        value = 1 - .15*shade - .13*freckles*ramp(.4,.6,front)
+        value = 1 - .15*shade - .08*freckles*ramp(.4,.6,front)
         return value[...,None]*[1., 1., 1.]
     if panel in ("leather", "strap", "pocket"):
         scuff = .048*np.sin(67*u+14*np.sin(6*v))*np.cos(21*v+9*x)
