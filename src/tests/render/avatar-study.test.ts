@@ -93,7 +93,7 @@ test("Mira shows both eyes in three-quarter views and only the near eye in profi
     }
 });
 
-test("the portrait keeps its brows, nose and smile without the detail image", () => {
+test("the portrait keeps its expression and chin shadow without the detail image", () => {
     const size = 384;
     const { ctx, readOutput } = createTestRasterContext(size, size);
     paintFaces(ctx, avatarFaces(parts), { ...portrait, yaw: 0, tilt: 0 });
@@ -112,6 +112,13 @@ test("the portrait keeps its brows, nose and smile without the detail image", ()
     const upperLip = tone(mid, 215);
     expect(tone(mid, 207)).toBeLessThan(upperLip * .9);
     expect(tone(mid, 222)).toBeLessThan(upperLip * .85);
+
+    // The chin shadow narrows to a point. Only the center of the neck stays
+    // dark here, and the skin below it must return to the light.
+    const tip = tone(mid, 273);
+    const sides = (tone(mid - 21, 273) + tone(mid + 21, 273)) / 2;
+    expect(tip).toBeLessThan(.75 * sides);
+    expect(tip).toBeLessThan(.75 * tone(mid, 281));
 });
 
 test("posed cloth retains the same UVs in the sprite and WebGL preview", () => {

@@ -146,8 +146,13 @@ def bake(source, complexion):
         v, u = np.indices((height, width))
         u = np.clip((u+.5-PAD)/(width-2*PAD), 0, 1)
         v = np.clip((v+.5-PAD)/(height-2*PAD), 0, 1)
-        wash = complexion(u, v) if key == "skin" else pattern(key, source, u, v)
-        atlas[top:top+height, left:left+width, :3] = np.clip(np.round(wash*32)*4/255, 0, 1)
+        # Broad fabric washes compress well on a coarser scale. Keep the full
+        # channel precision for soft transitions on the cheek and under the brow.
+        if key == "skin":
+            pigment = np.round(complexion(u, v)*128)
+        else:
+            pigment = np.round(pattern(key, source, u, v)*32)*4
+        atlas[top:top+height, left:left+width, :3] = np.clip(pigment/255, 0, 1)
     texture = bpy.data.images.new("Tailored ink", width=WIDTH, height=HEIGHT, alpha=False)
     texture.pixels.foreach_set(atlas[::-1].ravel())
     texture.use_fake_user = True

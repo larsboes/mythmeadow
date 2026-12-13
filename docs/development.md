@@ -151,6 +151,8 @@ If you move a lid, update its trace in `LIDS`. Enter `(x, upper_y, lower_y)` in 
 
 The masks in `face_ink` isolate each brow, the cheeks and nose, and the smile. The skin dye tints these marks. The eyes and lashes have their own geometry. The recipe’s `iris` pigment changes the hazel ring but leaves the highlights alone.
 
+Compare the jaw in profile before you adjust the shading. `PROFILE` sets the shape from chin to crown. `face_light` paints the cheekbones and shadows in head coordinates so they turn with Mira. The skin uses finer color steps than the cloth to avoid visible bands. Adjust the shadow under the chin on the neck mesh.
+
 `split_ink` puts a soft copy of the expression in the mesh. It divides the painted color by the mesh color so the renderer applies the ink once.
 
 The generator bakes soft shadows into vertex colors. The [paint script](../scripts/character/detail.py) takes fabric folds from isolated strips of [Mira’s turnaround](../art/characters/concepts/mira-turnaround.png). It paints broken highlights across the locks of hair and adds stitching to the leather. The trousers never sample the side view.
