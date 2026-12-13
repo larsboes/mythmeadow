@@ -1,6 +1,6 @@
 import { characters, defaultWardrobe, wardrobe, type Wardrobe } from "../../../domain/characters";
 import type { RigMesh } from "./avatar-rig";
-import { appendAvatarAccessories } from "./avatar-accessories";
+import { appendAvatarAccessories, studyJewelry } from "./avatar-accessories";
 import { appendAvatarClothing } from "./avatar-clothing";
 import { appendAvatarHairAndHats } from "./avatar-hair";
 import { fitUnderlyingHair } from "./avatar-hair-fit";
@@ -21,6 +21,8 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
     const name = signatureFor(appearance) ?? "rowan";
     const signature = signatureFor(appearance, selection) ?? name;
     const baseParts = signatureParts(signature, surfaceWardrobe(appearance, selection, signature));
+    // The illustrated overlay path below reshapes a single mesh. Keep all fitted rig groups intact.
+    if (signature === "mira-study") return [...baseParts, ...studyJewelry(selection)];
     const style = overlaysFor(appearance, selection, signature);
     if (style.onePiece) {
         style.top = [0, 11, 13, 17][style.onePiece]!;

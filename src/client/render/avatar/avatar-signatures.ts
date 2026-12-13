@@ -1,6 +1,7 @@
-import { characters, collectionClothes, collectionHair, styleCollections, wardrobe, wardrobeFields, type Wardrobe } from "../../../domain/characters";
+import { characters, collectionClothes, collectionHair, styleCollections, wardrobe, type Wardrobe } from "../../../domain/characters";
 import type { Vec3 } from "../mesh";
 import mira from "../../../../art/characters/mira-study.json";
+import { fitsMiraStudy } from "./avatar-accessories";
 import { decodeLook } from "./avatar-mesh-codec";
 import { standardJoints, type RigJoints, type RigMesh } from "./avatar-rig";
 
@@ -101,9 +102,7 @@ export function signatureFor(appearance: number, style?: Wardrobe): SignatureNam
     const character = characters[appearance];
     if (!character) return undefined;
     const name = character.name.toLowerCase() as BaseSignature;
-    // Only the study's three paint channels fit this silhouette. Never apply old overlays to it.
-    if (study && name === "mira" && style && wardrobeFields.every(field =>
-        field === "coat" || field === "hair" || field === "skin" || !style[field])) return "mira-study";
+    if (study && name === "mira" && style && fitsMiraStudy(style)) return "mira-study";
     if (style?.top === personal.clothes.top && !style.onePiece) return `${name}-personal`;
     if (style && (style.top > 0 || style.headwear > 0 || style.hairStyle > 0 || style.onePiece > 0)) return `${name}-autumn`;
     return name;

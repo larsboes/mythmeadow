@@ -133,7 +133,9 @@ Open <http://127.0.0.1:3010/?character=mira&solo=1> for the interactive review. 
 
 For the close-ups, start with `portrait.png`. Compare it with the left and right three-quarter views and profiles (`portrait-*.png`). The zoom stays fixed through the turn.
 
-The study supports coat, hair and skin dyes. Try `bun run review:study --set coat=1 hair=2 skin=1`. Other wardrobe edits select the original fitted looks. Reset the wardrobe to return to the study. Omit the environment variable for normal builds.
+Generated Mira starts without jewelry. Choose **Earrings** and **Neckwear** separately. The [fittings](../src/client/render/avatar/avatar-accessories.ts) attach to the body without changing the face or shirt. Try `bun run review:study --set earrings=1 neckwear=2` for gold drops and a pendant.
+
+You can still dye the coat, hair and skin. Try `bun run review:study --set coat=1 hair=2 skin=1`. Unsupported choices such as the neckerchief select the original fitted looks. Reset the wardrobe to return to the study. Omit the environment variable for normal builds.
 
 To change the study, edit the [recipe](../art/characters/mira-study.json) or the [Blender geometry](../scripts/character/generate.py). The recipe sets pigments, facial proportions, stance, braid weave, joint heights and framing.
 

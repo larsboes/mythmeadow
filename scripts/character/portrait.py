@@ -12,12 +12,13 @@ from surface import Part, mix, rgb
 # Height, half-width, depth, centre and light. The chin turns under the lip rather
 # than continuing the slope of the nose down into the neck.
 PROFILE = [
-    (2.478, .009, .021, .14, .12), (2.483, .019, .035, .141, .27),
-    (2.49, .032, .053, .135, .9), (2.501, .053, .076, .12, 1.),
-    (2.521, .088, .118, .08, 1.), (2.545, .125, .151, .046, 1.),
-    (2.568, .154, .171, .032, 1.02), (2.595, .177, .187, .024, 1.03),
-    (2.626, .197, .204, .012, 1.04), (2.668, .218, .215, .002, 1.04),
-    (2.718, .238, .208, .011, 1.02), (2.762, .247, .208, .012, 1.),
+    (2.488, .006, .021, .14, .22), (2.49, .021, .033, .142, .46),
+    (2.495, .039, .05, .136, .94), (2.503, .061, .086, .107, 1.),
+    (2.514, .086, .115, .082, 1.), (2.528, .111, .142, .056, 1.),
+    (2.545, .135, .164, .033, 1.), (2.567, .159, .187, .017, 1.02),
+    (2.595, .184, .205, .008, 1.03), (2.626, .206, .215, .001, 1.04),
+    (2.668, .229, .215, .002, 1.04), (2.718, .243, .208, .011, 1.02),
+    (2.762, .247, .208, .012, 1.),
     (2.812, .252, .225, 0, 1.04), (2.886, .257, .233, -.006, .98),
     (2.966, .224, .21, -.012, .81), (3.05, .156, .161, -.027, .76),
     (3.089, .04, .055, -.03, .67),
@@ -25,7 +26,7 @@ PROFILE = [
 EYE_HEIGHT = 2.749
 HEAD_SIDES = 84
 SMILE_HEIGHT = 2.59
-SMILE_HALF_WIDTH = .06
+SMILE_HALF_WIDTH = .056
 SHEET_MIDLINE = 326.7
 
 
@@ -53,11 +54,11 @@ def face_plate(path):
 def relief(x, y, spacing):
     def bump(cx, cy, w, h):
         return exp(-((abs(x)-cx)/w)**2 - ((y-cy)/h)**2)
-    cheek = .019*bump(.124, 2.679, .075, .068)
+    cheek = .028*bump(.116, 2.668, .081, .071)
     socket = -.014*bump(spacing, EYE_HEIGHT+.004, .069, .037)
-    bridge = .021*bump(0, 2.692, .029, .063) - .009*bump(0, 2.744, .033, .031)
-    tip = .027*bump(0, 2.657, .028, .024) + .007*bump(.022, 2.641, .016, .012)
-    lips = (.014*bump(.01, SMILE_HEIGHT+.012, .04, .011) + .012*bump(0, SMILE_HEIGHT-.014, .04, .01)
+    bridge = .018*bump(0, 2.692, .032, .062) - .009*bump(0, 2.744, .033, .031)
+    tip = .024*bump(0, 2.657, .029, .028) + .008*bump(.021, 2.641, .017, .013)
+    lips = (.011*bump(.012, SMILE_HEIGHT+.011, .044, .014) + .013*bump(0, SMILE_HEIGHT-.012, .039, .013)
             - .002*bump(0, 2.62, .014, .012))
     return cheek + socket + bridge + tip + lips
 
@@ -104,7 +105,7 @@ def eyelids(sheet, look, side, across, vertical, pupil):
     row = lower*(1-v) + upper*v
     # Convert the downward pixel axis to local height and soften the tilt at the corners.
     # Round off the corners between landmarks without moving the tear duct or outer tip.
-    height = (84-row)*.00625 - .0033*t*side
+    height = (84-row)*.00644 - .0038*t*side
     height[:, 1:-1] = (height[:, :-2] + 2*height[:, 1:-1] + height[:, 2:])/4
     # Recolor the amber ring without tinting the whites, pupils or glints.
     paint = sheet(column, row)/255
@@ -116,7 +117,7 @@ def eyelids(sheet, look, side, across, vertical, pupil):
 
 def eye(ink, look, side, sheet):
     center = side*look.eye_spacing
-    height, width = EYE_HEIGHT+.001*side, look.eye_width
+    height, width = EYE_HEIGHT+.0017*side, look.eye_width
     rows = []
     across, vertical = 48, 20
     pupil = -.04  # Fraction of the half-width toward the nose, on both eyes.
@@ -134,7 +135,7 @@ def eye(ink, look, side, sheet):
             # Keep the whites bright around the pupil, not at the tear ducts.
             inner = max(0., -side*t)
             pigment = mix(pigment, look.skin, .74*(1-v)**5)
-            pigment = mix(pigment, look.skin, .54*inner**3)
+            pigment = mix(pigment, look.skin, .72*inner**3)
             row.append(((x, y, z), pigment))
         rows.append(row)
     ink.patch(rows)
@@ -147,10 +148,10 @@ def eye(ink, look, side, sheet):
         guide = [(center+side*t*width, height+y, w) for t,y,w in points]
         lash(ink, look, guide, tint)
 
-    lid(-1, lambda u: .00125 + .0081*sin(1.91*u) + .00075*sin(15*u), rgb("1f1215"),
-        [(1.062,.016,.0061), (1.14,.02,.0043), (1.27,.028,.0003)])
+    lid(-1, lambda u: .00085 + .0082*sin(2.42*u)**1.6 + .00051*sin(15*u), rgb("1f1215"),
+        [(1.06,.014,.0043), (1.13,.017,.0025), (1.22,.024,.0003)])
     # Let the lower lid fade into the cheek under the iris.
-    lid(0, lambda u: .0055*u**5 + .0024*exp(-((u-.79)/.125)**2), rgb("492525"), start=.61)
+    lid(0, lambda u: .0045*u**5 + .002*exp(-((u-.79)/.132)**2), rgb("492525"), start=.61)
 
 
 def face_light(x, y, look):
@@ -160,7 +161,7 @@ def face_light(x, y, look):
     # Keep a bright plane over the cheekbone just below the socket.
     socket = np.exp(-(.69*dx)**4 - ((dy-.026-.011*dx)/.031)**2)
     outer = ramp(.135,.18,abs(x))*ramp(2.608,2.733,y)
-    cheek = np.exp(-((abs(x)-.114)/.079)**2 - ((dy+.062-.008*dx)/.033)**2)
+    cheek = np.exp(-((abs(x)-.112)/.067)**2 - ((dy+.071-.011*dx)/.048)**2)
     lid = np.exp(-((dy+.026-.005*dx)/.009)**2 - (dx/.78)**4)
     # Let the fringe and nose cast tapered shapes with a narrow penumbra.
     fringe = ramp(.081,.087,dy-.43*x-.98*x*x)*ramp(.009,-.038,x)
@@ -169,11 +170,14 @@ def face_light(x, y, look):
     bridge = (ramp(.007,.014,x)*ramp(.032,.026,x+.235*(dy+.096))
               * ramp(-.024,-.064,dy)*ramp(-.112,-.104,dy-.33*x))
     tip = np.exp(-(x/.029)**2 - ((dy+.112)/.009)**2)
-    lip = np.exp(-(x/.027)**2 - ((y-SMILE_HEIGHT+.031)/.009)**2)
+    lip = np.exp(-((x+.002)/.022)**2 - ((y-SMILE_HEIGHT+.027)/.007)**2)
     dimple = np.exp(-((abs(x)-SMILE_HALF_WIDTH)/.009)**2 - ((y-SMILE_HEIGHT-look.smile)/.008)**2)
-    shadow = (.18*socket + .058*outer + .205*fringe + .155*temple + .12*wisp
-              + .046*bridge + .087*tip + .12*lip + .048*lid + .085*dimple)
-    return 1 - shadow[..., None]*[.84, 1., 1.04] + cheek[..., None]*[.061, .044, .029]
+    # Turn each cheek into the jaw below the smile. Keep the center of the chin in light.
+    hollow = np.exp(-((abs(x)-.137)/.055)**2 - ((dy+.139-.021*dx)/.037)**2)
+    chin = np.exp(-(x/.05)**2 - ((dy+.22)/.025)**2)
+    shadow = (.164*socket + .067*outer + .205*fringe + .155*temple + .12*wisp
+              + .039*bridge + .098*tip + .165*lip + .052*lid + .09*dimple + .067*hollow - .047*chin)
+    return 1 - shadow[..., None]*[.84, 1., 1.04] + cheek[..., None]*[.079, .062, .046]
 
 
 def face_ink(look, sheet, sections, u, v):
@@ -211,14 +215,14 @@ def face_ink(look, sheet, sections, u, v):
     side = np.sign(x)
     out = (abs(x)-look.eye_spacing)/look.eye_width
     col = np.where(x < 0, LIDS[-1][2][0], LIDS[1][2][0]) + side*8.5*out
-    row = 83.3 + (EYE_HEIGHT-y)*205 + .38*side
+    row = 83.3 + (EYE_HEIGHT-y)*205 + .32*side
     upper = np.interp(out, [-1.9,-1.15,-.6,.6,1.3,1.8], [86,83,80,78.5,79,79])
     mask = ramp(-1.95,-1.62,out)*ramp(1.65,1.31,out)*ramp(65,68,row)*ramp(upper,upper-1,row)
     wash(col, row, mask)
     # Widen the stroke in UV space as the rings narrow so the outline reaches the chin.
-    edge = .975 - .29*ramp(2.55,2.48,y)**2
+    edge = .975 - .27*ramp(2.55,2.49,y)**2
     rim = ramp(edge,.998,abs(np.sin(angle))) * ramp(2.676,2.538,y)
-    return color*(1-.64*rim[...,None])
+    return color*(1-.56*rim[...,None])
 
 
 def split_ink(look, sheet, sections):
@@ -255,12 +259,12 @@ def portrait(look, sheet):
         x, y, _ = point
         if cos(angle) > 0:
             point.z += relief(x, y, look.eye_spacing)
-            rose = exp(-((abs(x)-.136)/.056)**2 - ((y-2.672)/.04)**2)
-            color = mix(color, rgb("bd5944"), .205*rose)
+            rose = exp(-((abs(x)-.121)/.058)**2 - ((y-2.667)/.049)**2)
+            color = mix(color, rgb("bd5944"), .196*rose)
             color = mix(color, rgb("f2ad78"), .14*exp(-((y-2.64)/.15)**2 - (x/.085)**2))
         # Turn the ink under the jaw, fading it out before it reaches the ear.
         underside = max(0., min(1., (2.628-y)/.11))
-        color *= 1 - .36*underside*max(0., min(1., 1-cos(angle)*1.8))
+        color *= 1 - .257*underside*max(0., min(1., 1-cos(angle)*1.8))
         column = (round(angle/tau*HEAD_SIDES) + HEAD_SIDES//2) % HEAD_SIDES
         return point, color * Vector(base[ring, column])
 
@@ -273,14 +277,23 @@ def portrait(look, sheet):
             sections.append((y, w*look.jaw, d, 0, z, value))
     base, detail = split_ink(look, sheet, sections)
     skin.loft(sections, face, HEAD_SIDES, sculpt, panel="skin")
+
+    ear_offset = .227*look.jaw
+
+    def lobe(p, tint, a, i):
+        # Taper both lobes and shade the hollow inside the rim.
+        p.x += (.085 if p.x > 0 else -.085)*(p.y-2.683)
+        hollow = exp(-((p.y-2.685)/.028)**2 - ((abs(p.x)-ear_offset)/.018)**2)*max(0., cos(a))
+        p.z -= .006*hollow
+        return p, tint * (1-.32*hollow)
+
     for s in (-1, 1):
-        ear = s*.227*look.jaw
-        skin.oval((ear, 2.683, .043), (.034, .057, .037), face*.92)
+        ear = s*ear_offset
+        skin.oval((ear, 2.683, .043), (.032, .055, .037), face*.94, sides=18, steps=10, sculpt=lobe)
         fold = [(ear+s*dx, 2.684+dy, z) for dx, dy, z in
                 [(-.006, .008, .08), (.009, .032, .074), (.021, .016, .073),
                  (.012, -.007, .078), (.002, -.016, .079), (.006, -.027, .076)]]
-        skin.stroke(fold, [.001, .003, .0025, .004, .006, .001], face*.47)
-        ink.oval((ear+s*.008, 2.638, .067), (.006, .007, .007), look.gold)
+        skin.stroke(fold, [.001, .0025, .0025, .003, .005, .001], face*.54)
         eye(ink, look, s, sheet)
     for part in (skin, ink):
         part.fit_head(look.head_scale)
@@ -289,11 +302,11 @@ def portrait(look, sheet):
         # Lift the shadow boundary at the sides without folding the next ring
         # back through it. Neck coordinates are already in fitted head space.
         if i in (3, 4, 5):
-            point.y += .046*(sqrt(.01+sin(angle)**2)-.1)
+            point.y += .047*(sqrt(.055+sin(angle)**2)-sqrt(.055))
         return point, pigment
 
-    skin.loft([(2.48, .083, .081, 0, 0, .79), (2.602, .079, .102, 0, .006, .98),
-               (2.652, .066, .085, 0, .004, 1.02), (2.7, .063, .079, 0, .003, 1.02),
-               (2.705, .063, .079, 0, .003, .64), (2.749, .064, .08, 0, .003, .53),
+    skin.loft([(2.48, .083, .081, 0, 0, .79), (2.602, .094, .102, 0, .006, .98),
+               (2.652, .07, .09, 0, .004, 1.02), (2.694, .063, .079, 0, .003, 1.02),
+               (2.712, .063, .079, 0, .003, .59), (2.749, .064, .08, 0, .003, .53),
                (2.799, .068, .083, 0, .005, .42), (2.815, .069, .084, 0, .006, .64)], face, 40, neck)
     return (skin, ink), detail

@@ -10,7 +10,9 @@ import { avatarVertexStride, packAvatarVertices } from "../../client/render/avat
 import { avatarProjectionUrl, avatarTextureUrl } from "../../client/render/avatar/avatar-projection";
 import { avatarFaces, avatarRasterProjection, paintFaces } from "../../client/render/avatar/avatar-raster";
 import { poseAvatar, type RigMesh } from "../../client/render/avatar/avatar-rig";
-import { rigJoints, signatureFor } from "../../client/render/avatar/avatar-signatures";
+import { avatarModel } from "../../client/render/avatar/avatar-models";
+import { studyJewelry } from "../../client/render/avatar/avatar-accessories";
+import { loadSignatureMesh, rigJoints, signatureFor } from "../../client/render/avatar/avatar-signatures";
 import type { Vec3 } from "../../client/render/mesh";
 import { createTestRasterContext } from "./raster-fixture";
 
@@ -19,14 +21,67 @@ const mira = characters.findIndex(({ name }) => name === "Mira");
 const parts = decodeLook(encoded);
 const joints = rigJoints(study);
 
-test("only the study build selects generated Mira, and only with supported paint edits", async () => {
+test("only the study build selects generated Mira, and only with fitted wardrobe choices", async () => {
     const expected = import.meta.env.VITE_AVATAR_STUDY === "mira" ? study : "mira";
     expect((await avatarTextureUrl(study))?.endsWith("/mira-study-detail.png") ?? false).toBe(expected === study);
     expect(signatureFor(mira, defaultWardrobe)).toBe(expected);
     expect(signatureFor(mira, readWardrobe({ coat: 1, hair: 2, skin: 1 }))).toBe(expected);
+    for (const choice of [{ earrings: 1 }, { neckwear: 2 }, { earrings: 2, neckwear: 3, skin: 1 },
+        { accessory: 1 }, { accessory: 2 }, { accessory: 8 }, { accessory: 9 }]) {
+        expect(signatureFor(mira, readWardrobe(choice))).toBe(expected);
+    }
+    expect(signatureFor(mira, readWardrobe({ neckwear: 1, earrings: 2 }))).toBe("mira");
+    expect(signatureFor(mira, readWardrobe({ accessory: 7 }))).toBe("mira");
     expect(signatureFor(mira, readWardrobe({ footwear: 1 }))).toBe("mira");
     expect(signatureFor(mira, readWardrobe({ headwear: 1 }))).toBe("mira-autumn");
     expect(signatureFor(mira, readWardrobe({ eyes: 2 }))).toBe("mira");
+});
+
+test("the fitted earrings and necklaces can be worn separately or together", () => {
+    const jewelry = (earrings = 0, neckwear = 0) => studyJewelry(readWardrobe({ earrings, neckwear }));
+    expect(jewelry()).toHaveLength(0);
+    for (const [earrings, neckwear] of [[1, 2], [2, 3]] as const) {
+        const ears = jewelry(earrings), neck = jewelry(0, neckwear);
+        expect(ears.length).toBeGreaterThan(0);
+        expect(neck.length).toBeGreaterThan(0);
+        expect(ears.every(piece => piece.vertices.every(([, y]) => y > 2.8))).toBe(true);
+        expect(neck.every(piece => piece.vertices.every(([, y]) => y < 2.7))).toBe(true);
+        const both = jewelry(earrings, neckwear);
+        expect(both).toEqual([...ears, ...neck]);
+        expect(both.every(piece => piece.binding === "body" && !piece.paintMasks)).toBe(true);
+    }
+    expect(studyJewelry(readWardrobe({ accessory: 8, earrings: 1 }))).toEqual(jewelry(1));
+    expect(studyJewelry(readWardrobe({ accessory: 2 }))).toEqual(jewelry(0, 2));
+    expect(studyJewelry(readWardrobe({ accessory: 9 }))).toEqual(jewelry(0, 3));
+});
+
+test("Mira has no baked-in gold jewelry and her wardrobe adds it without replacing the fitted rig", async () => {
+    const size = 384;
+    const { ctx, readOutput } = createTestRasterContext(size, size);
+    function gold(model: RigMesh[]) {
+        paintFaces(ctx, avatarFaces(model), { ...portrait, yaw: 0, tilt: 0 });
+        const { data } = readOutput()!;
+        // The small regions around each ear and the pendant exclude the eyes and shirt badge.
+        return [[134, 207], [250, 207], [192, 313]].map(([cx, cy]) => {
+            for (let y = cy - 7; y <= cy + 7; y++) {
+                for (let x = cx - 8; x <= cx + 8; x++) {
+                    const i = (y * size + x) * 4;
+                    // Gold has much less blue than the cream undershirt just below the pendant.
+                    if (data[i] > 178 && data[i + 1] > 146 && data[i + 2] < 130) return true;
+                }
+            }
+            return false;
+        });
+    }
+    expect(gold(parts)).toEqual([false, false, false]);
+    const enabled = import.meta.env.VITE_AVATAR_STUDY === "mira";
+    if (enabled) await loadSignatureMesh(study);
+    for (const [earrings, neckwear] of [[1, 0], [0, 2], [1, 2]]) {
+        const style = readWardrobe({ earrings, neckwear });
+        const model = enabled ? avatarModel(mira, style) : [...parts, ...studyJewelry(style)];
+        expect(model.slice(0, parts.length).map(piece => piece.binding)).toEqual(parts.map(piece => piece.binding));
+        expect(gold(model)).toEqual([!!earrings, !!earrings, !!neckwear]);
+    }
 });
 
 test("Mira uses surface paint, never the hand in the side projection", () => {

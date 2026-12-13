@@ -1,7 +1,57 @@
-import type { Wardrobe } from "../../../domain/characters";
+import { wardrobeFields, type Wardrobe, type WardrobeField } from "../../../domain/characters";
+import type { RigMesh } from "./avatar-rig";
 import type { ArmBand } from "./avatar-clothing";
 import type { AvatarFitting } from "./avatar-hair";
 import { ellipsoid, lensRim, rings, thread, type Mesh, type Ring, type Vec3 } from "../mesh";
+
+// Each entry maps a saved choice to a fitting. The older accessory slot can
+// also select jewelry, so resolve both spellings before adding any meshes.
+type Fittings = Partial<Record<number, "pendant" | "choker" | "drops" | "studs" | "none">>;
+const fittings: Partial<Record<WardrobeField, Fittings>> = {
+    accessory: { 1: "none", 2: "pendant", 8: "drops", 9: "choker" },
+    earrings: { 1: "drops", 2: "studs" },
+    neckwear: { 2: "pendant", 3: "choker" },
+};
+
+/** Reject overlays cut for the illustrated body, including unsupported neckwear. */
+export function fitsMiraStudy(style: Wardrobe): boolean {
+    return wardrobeFields.every(field => !style[field] || field === "coat" || field === "hair" || field === "skin" ||
+        fittings[field]?.[style[field]] !== undefined);
+}
+
+/** Fit separate jewelry to the study's earlobes and open collar, in rest-pose coordinates. */
+export function studyJewelry(style: Wardrobe): RigMesh[] {
+    const pieces: RigMesh[] = [];
+    const bead = (color: string, center: Vec3, radii: Vec3) =>
+        pieces.push({ ...ellipsoid([color, center, radii], { rings: 6, sides: 10 }), binding: "body" });
+    const cord = (color: string, path: Vec3[], radius: number) =>
+        pieces.push({ ...thread(color, path, radius), binding: "body" });
+    const accessory = fittings.accessory?.[style.accessory];
+    const jewel = fittings.earrings?.[style.earrings] ?? accessory;
+    if (jewel === "drops" || jewel === "studs") {
+        for (const sign of [-1, 1]) {
+            const x = sign * .114;
+            bead(jewel === "studs" ? "#f4efe6" : "#e3bc68", [x, 2.846, .041], [.005, .005, .004]);
+            if (jewel === "drops") bead("#f4d88c", [x, 2.837, .042], [.004, .006, .004]);
+        }
+    }
+    const neck = fittings.neckwear?.[style.neckwear] ?? accessory;
+    if (neck === "pendant") {
+        cord("#674029", [[-.069, 2.672, .037], [-.055, 2.656, .069], [-.036, 2.645, .092],
+            [0, 2.638, .106], [.036, 2.645, .092], [.055, 2.656, .069], [.069, 2.672, .037]], .0025);
+        bead("#edb658", [0, 2.63, .108], [.007, .01, .005]);
+    } else if (neck === "choker") {
+        const path: Vec3[] = [];
+        for (let k = -8; k <= 8; k++) {
+            const a = k * .19;
+            const point: Vec3 = [Math.sin(a) * .069, 2.678 - .009 * Math.cos(a), .004 + Math.cos(a) * .092];
+            path.push(point);
+            if (Math.abs(k) <= 4) bead("#f4efe6", point, [.0055, .0055, .0055]);
+        }
+        cord("#e3bc68", path, .0025);
+    }
+    return pieces;
+}
 
 export function appendAvatarAccessories(
     parts: Mesh[],
