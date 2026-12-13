@@ -19,7 +19,9 @@ Pickup is confirmed by the awarded item or crop and its disappearance for both p
 
 ## Avatar profile finding
 
-Compare [generated Mira and the illustrated reference](../development.md#review-generated-mira) at normal Storybook zoom. Judge the moving figure first. Can you recognize Mira by her braid and field clothes? Do her feet meet the ground without sliding or stretching? Watch the arm pass the satchel and the knee bend over the boot. Then compare the front views at the same scale. Check the head against the full standing height and the eyes against the face. Does she still look like illustrated Mira? Inspect both profiles and the three-quarter view for a clear cheek and a continuous braid.
+Compare [generated Mira and the illustrated reference](../development.md#review-generated-mira) at normal Storybook zoom. Judge the moving figure first. Can you recognize Mira by her braid and field clothes? Do her feet meet the ground without sliding or stretching? Watch the arm pass the satchel and the knee bend over the boot. Then compare the front views at the same scale. Check the head against the full standing height and the eyes against the face. Does she still look like illustrated Mira?
+
+Can you see both eyes in each three-quarter view? In profile, only the near eye should show. Look for stray marks on the cheek or a break in the braid. The shadow below the lip should stay on the skin as Mira turns.
 
 Change the coat dye. The folds should stay on the sleeves. As the hand swings past a pocket, check that no second hand appears on the trousers.
 

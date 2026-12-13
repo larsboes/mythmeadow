@@ -129,11 +129,17 @@ bun run review:study                  # generated morning look
 VITE_AVATAR_STUDY=mira bun run dev     # interactive review
 ```
 
-Open <http://127.0.0.1:3010/?character=mira&solo=1> for the interactive review. Use a fresh browser profile. Compare the [same views and movements](project/playtest.md#avatar-profile-finding). The capture commands print separate directories under `avatar-review/`. Each contains `motion.webm`, the face close-up, the usual stills and the draw trace.
+Open <http://127.0.0.1:3010/?character=mira&solo=1> for the interactive review. Use a fresh browser profile. Follow the [playtest checks](project/playtest.md#avatar-profile-finding). Each capture command prints its own directory under `avatar-review/` with stills, a draw trace and `motion.webm`.
+
+For the close-ups, start with `portrait.png`. Compare it with the left and right three-quarter views and profiles (`portrait-*.png`). The zoom stays fixed through the turn.
 
 The study supports coat, hair and skin dyes. Try `bun run review:study --set coat=1 hair=2 skin=1`. Other wardrobe edits select the original fitted looks. Reset the wardrobe to return to the study. Omit the environment variable for normal builds.
 
-To change the study, edit the [recipe](../art/characters/mira-study.json) or the [Blender geometry](../scripts/character/generate.py). The recipe sets pigments, facial proportions, stance, braid weave, joint heights and framing. The generator bakes soft shadows into vertex colors. The [paint script](../scripts/character/detail.py) takes fabric folds from isolated strips of [Mira’s turnaround](../art/characters/concepts/mira-turnaround.png). It draws the strands in each lock of hair and adds stitching to the leather. The trousers never sample the side view.
+To change the study, edit the [recipe](../art/characters/mira-study.json) or the [Blender geometry](../scripts/character/generate.py). The recipe sets pigments, facial proportions, stance, braid weave, joint heights and framing.
+
+To adjust the [eyes](../scripts/character/portrait.py), set the half-width of each eye with `eye_width`. Use `eye_spacing` for the distance from the midline to each eye’s center. The lids bound the surface that carries the iris. The mouth follows the curve of the skin.
+
+The generator bakes soft shadows into vertex colors. The [paint script](../scripts/character/detail.py) takes fabric folds from isolated strips of [Mira’s turnaround](../art/characters/concepts/mira-turnaround.png). It draws the strands in each lock of hair and adds stitching to the leather. The trousers never sample the side view.
 
 Each part has its own texture coordinates (UVs). The sprite renderer and dressing room multiply the dyed vertex colors by the [detail image](../art/characters/meshes/mira-study-detail.png). This keeps the folds in place as the limbs bend. If the image fails to load, the model keeps its base colors and shadows.
 

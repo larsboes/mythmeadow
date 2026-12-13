@@ -226,6 +226,14 @@ async function reviewLook(browser: Browser, origin: string, dir: string, choice:
             await page.locator("#show-front").click();
             await page.locator("#face-zoom").click();
             await preview.screenshot({ path: join(dir, "portrait.png") });
+            // A fringe or eyelid can hide a defect on one side. Keep the same zoom for both.
+            for (const side of ["right", "left"]) {
+                for (const angle of ["three-quarter", "profile"]) {
+                    await page.locator(`#turn-${side}`).click();
+                    await preview.screenshot({ path: join(dir, `portrait-${side}-${angle}.png`) });
+                }
+                await page.locator("#show-front").click();
+            }
             await page.locator("#face-zoom").click();
         }
         const captures = await captureStory(page, dir);

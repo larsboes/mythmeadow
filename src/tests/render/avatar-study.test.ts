@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import encoded from "../../../art/characters/meshes/mira-study";
+import { portrait } from "../../../art/characters/mira-study.json";
 import { defaultWardrobe, characters, readWardrobe } from "../../domain/characters";
 import { spriteHeight, spriteView, spriteWidth } from "../../client/render/avatar/avatar-bake";
 import { headings } from "../../client/render/scene/heading";
@@ -42,6 +43,32 @@ test("Mira uses surface paint, never the hand in the side projection", () => {
     const channels = parts.flatMap(part => part.paintMasks!);
     for (const channel of [0, 1, 2]) expect(channels.some(mask => mask[channel] === 1)).toBe(true);
     expect(channels.every(([r, g, b]) => r + g + b <= 1)).toBe(true);
+});
+
+test("Mira shows both eyes in three-quarter views and only the near eye in profile", () => {
+    const size = 384;
+    const { ctx, readOutput } = createTestRasterContext(size, size);
+    const faces = avatarFaces(parts);
+    for (const turn of [-2, -1, 0, 1, 2]) {
+        paintFaces(ctx, faces, { ...portrait, yaw: turn * Math.PI / 4, tilt: 0 });
+        const { data } = readOutput()!;
+        // In the eye band only the whites and catchlights are this bright. Bridge the dark
+        // pupil within each eye, but not the gap across the nose. Keep the hair in the render.
+        const spans: number[] = [];
+        let last = -size;
+        for (let x = 0; x < size; x++) {
+            for (let y = Math.floor(size * .4); y < size * .5; y++) {
+                const pixel = (y * size + x) * 4;
+                if (data[pixel]! <= 188 || data[pixel + 1]! <= 165 || data[pixel + 2]! <= 130) continue;
+                if (x - last > 12) spans.push(1);
+                else spans[spans.length - 1]!++;
+                last = x;
+                break;
+            }
+        }
+        expect(spans, `visible eyes at ${turn * 45} degrees`).toHaveLength(Math.abs(turn) === 2 ? 1 : 2);
+        expect(spans.every(columns => columns >= 5)).toBe(true);
+    }
 });
 
 test("posed cloth retains the same UVs in the sprite and WebGL preview", () => {

@@ -30,14 +30,17 @@ class Part:
         self.colors = []
         self.faces = []
 
+    def vertex(self, point, color):
+        self.points.append((point[0], -point[2], point[1]))
+        self.colors.append(tuple(max(0., min(1., c)) for c in color) + (1.,))
+
     def rings(self, rows, panel, levels, mirror=False):
         start = len(self.points)
         panel = panel or self.panel
         for i, row in enumerate(rows):
             width = len(row)
             for point, color in row:
-                self.points.append((point[0], -point[2], point[1]))
-                self.colors.append(tuple(max(0., min(1., c)) for c in color) + (1.,))
+                self.vertex(point, color)
             if i:
                 a = start + (i - 1) * width
                 for j in range(width):
@@ -108,6 +111,19 @@ class Part:
                 row.append((point, tint))
             rows.append(row)
         self.rings(rows, panel, [i / (len(rows)-1) for i in range(len(rows))])
+
+    def patch(self, rows):
+        """Lay an open grid of painted quads on a surface, without tube caps or a back seam."""
+        width = len(rows[0])
+        for i, row in enumerate(rows):
+            if len(row) != width:
+                raise ValueError(f"Unequal patch rows: {self.name}")
+            for j, (point, color) in enumerate(row):
+                index = len(self.points)
+                self.vertex(point, color)
+                if i and j:
+                    self.faces.append((index-width-1, index-width, index, index-1))
+                    self.uvs.extend([uv("neutral", .5, .5)]*4)
 
     def fit_head(self, scale):
         """Scale only the portrait and its locks, with the crown fixed at full height."""

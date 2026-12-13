@@ -30,6 +30,7 @@ class Look:
     head_scale: float
     jaw: float
     eye_spacing: float
+    eye_width: float
     smile: float
     stance: float
     weave: float

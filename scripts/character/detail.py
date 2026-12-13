@@ -92,14 +92,14 @@ def pattern(panel, source, u, v):
         return np.ones((*u.shape, 3))
     if panel == "lock":
         flow = a + .055*np.sin(7*v+2*a) + .048*np.sin(11*v+a)
-        filaments = .089*np.sin(23*flow) + .041*np.cos(49*flow+7*v) + .08*np.cos(9*flow-5*v)
+        filaments = .042*np.sin(23*flow) + .021*np.cos(49*flow+7*v) + .048*np.cos(9*flow-5*v)
         ridge = stroke(v-.31-.08*np.sin(3*flow)-.012*np.sin(27*flow), .085)
         ink = .23*stroke(np.sin(5*flow+2*v), .15)
-        value = .93 + filaments + ridge*(.37+.16*np.sin(31*flow)) - ink
+        value = .96 + filaments + ridge**2*(.33+.21*np.sin(31*flow)) - ink
         return value[..., None] * [1.01, .99, .98]
     if panel == "skin":
         glow = stroke(v-.68,.07) * stroke(abs(x)-.54,.21) * ramp(.4,.8,front)
-        return (1 + .014*grain)[..., None] + glow[..., None]*[.04,-.09,-.07]
+        return (1 + .014*grain)[..., None] + glow[..., None]*[.015,-.03,-.02]
     if panel in ("leather", "strap", "pocket"):
         scuff = .048*np.sin(67*u+14*np.sin(6*v))*np.cos(21*v+9*x)
         edge = abs(x) - (.82 if panel == "strap" else .72)
