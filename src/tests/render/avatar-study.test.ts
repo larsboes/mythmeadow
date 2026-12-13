@@ -93,6 +93,27 @@ test("Mira shows both eyes in three-quarter views and only the near eye in profi
     }
 });
 
+test("the portrait keeps its brows, nose and smile without the detail image", () => {
+    const size = 384;
+    const { ctx, readOutput } = createTestRasterContext(size, size);
+    paintFaces(ctx, avatarFaces(parts), { ...portrait, yaw: 0, tilt: 0 });
+    const { data } = readOutput()!;
+    // Compare each ink stroke with nearby bare skin across a strip, not a single texel.
+    function tone(x: number, y: number) {
+        let sum = 0;
+        for (let dx = -6; dx <= 6; dx++) sum += data[4 * (y * size + x + dx) + 1]!;
+        return sum / 13;
+    }
+    const mid = size / 2;
+    const bridge = tone(mid, 196);
+    for (const x of [mid - 29, mid + 29]) {
+        expect(tone(x, 156)).toBeLessThan(bridge * .7);
+    }
+    const upperLip = tone(mid, 215);
+    expect(tone(mid, 207)).toBeLessThan(upperLip * .9);
+    expect(tone(mid, 222)).toBeLessThan(upperLip * .85);
+});
+
 test("posed cloth retains the same UVs in the sprite and WebGL preview", () => {
     const leg = parts.find(part => part.binding === "leg")!;
     const moving = poseAvatar([leg], "run-2", joints)[0]!;

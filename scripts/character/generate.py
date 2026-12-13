@@ -56,12 +56,13 @@ def generate(output, look):
     roles = {key: {"paint": {"attribute": "Pigment"}, "masks": {key: 1} if key != "fixed" else {}}
              for key in ("skin", "hair", "coat", "fixed")}
     sheet = turnaround(Path(__file__).resolve().parents[2] / "art/characters/concepts/mira-turnaround.png")
-    parts = [*portrait(look, sheet), *hair(look), *shirt(look), *sleeves(look),
+    head, complexion = portrait(look, sheet)
+    parts = [*head, *hair(look), *shirt(look), *sleeves(look),
              *trousers(look), *boots(look), *satchel(look)]
     rules = [part.build() for part in parts]
     shade_seams(parts)
     output.mkdir(parents=True, exist_ok=True)
-    manifest = {"name": output.name, "detail": bake(sheet), "roles": roles, "parts": rules}
+    manifest = {"name": output.name, "detail": bake(sheet, complexion), "roles": roles, "parts": rules}
     (output / "look.json").write_text(json.dumps(manifest, indent=2) + "\n")
     bpy.ops.wm.save_as_mainfile(filepath=str(output / "look.blend"), compress=True)
 

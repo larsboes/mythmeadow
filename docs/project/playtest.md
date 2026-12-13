@@ -23,7 +23,7 @@ Compare [generated Mira and the illustrated reference](../development.md#review-
 
 Does Mira look straight at you from the front? Can you see both eyes in each three-quarter view? In profile, only the near eye should show. Look for stray marks on the cheeks. Check that the braid follows the shoulder without cutting through the collar. The shadow below the lip should stay on the skin as Mira turns.
 
-Change the coat dye. The folds should stay on the sleeves. As the hand swings past a pocket, check that no second hand appears on the trousers.
+Try the lightest and darkest skin dyes. Can you still see the brows and the corners of the smile? Change the coat dye. The folds should stay on the sleeves. As the hand swings past a pocket, check that no second hand appears on the trousers.
 
 The illustrated reference has two separate defects. Its [silhouette reconstruction](../../scripts/reconstruct-avatars.py) flattens the profile even without the texture. Its [projection](../../src/client/render/avatar/avatar-projection.ts) also puts the side illustration’s hand on the trousers. Marking that hand cyan colored the same patch on the leg. Neither a wider silhouette nor another layer of clothing fixes both problems.
 

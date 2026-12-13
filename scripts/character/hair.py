@@ -12,10 +12,10 @@ def hair(look):
     brown = look.hair
 
     def brush(u, a, color):
-        light = .92 + .16*sin(u*3.6) + .036*cos(3*a-7*u)
+        light = .96 + .09*sin(u*3.6) + .025*cos(3*a-7*u)
         return color * light
 
-    def lock(points, widths, value=1., depth=.62):
+    def lock(points, widths, value=1., depth=.51):
         # Bend the outer tips inward without moving the roots at the temples.
         path = [(x-.59*x**3, y, z) for x, y, z in points]
         crown.stroke(path, widths, brown * value, depth=depth, sides=12, steps=3, brush=brush)

@@ -32,8 +32,9 @@ def stroke(x, width):
 
 
 def sample(source, x, y):
-    """Bilinear sample of the original front/back sheet, in illustration pixels."""
-    i, j = x.astype(int), y.astype(int)
+    """Bilinear sample in top-left pixel coordinates, including the final row and column."""
+    height, width = source.shape[:2]
+    i, j = np.minimum(x.astype(int), width-2), np.minimum(y.astype(int), height-2)
     a, b = (x-i)[..., None], (y-j)[..., None]
     return (source[j,i]*(1-a) + source[j,i+1]*a)*(1-b) + (source[j+1,i]*(1-a) + source[j+1,i+1]*a)*b
 
@@ -93,26 +94,14 @@ def pattern(panel, source, u, v):
     if panel == "lock":
         flow = a + .055*np.sin(7*v+2*a) + .048*np.sin(11*v+a)
         # Broken highlights cross each lock. Long ink lines trace its edges.
-        glint = v-.335-.055*np.sin(3*flow)-.034*np.sin(12*flow)
-        fleck = ramp(.16, .63, np.sin(12*flow)+.53*np.cos(31*flow+11*v))
-        highlight = stroke(glint, .023+.052*fleck)*fleck
-        edge = stroke(abs(np.cos(flow))-.32, .06)
-        part = stroke(np.sin(3*flow+v), .07)*ramp(.12,.62,v)
-        shadow = ramp(-.12, .02, -np.cos(flow+.4))
-        value = .99 + .03*np.cos(11*flow) - .39*edge - .22*part - .16*shadow
-        return value[...,None] + highlight[...,None]*[.70, .62, .48]
-    if panel == "skin":
-        # A narrow plane at the temple turns inward at the jaw.
-        cheek = abs(x+.04) - .89 + .09*ramp(.68,.84,v)
-        shade = ramp(-.026,.028,cheek)*ramp(.48,.62,v)
-        # Sparse pigment on the bridge and cheeks. Never wrap it round to the back.
-        freckles = np.zeros_like(u)
-        for cx, cy, width in [(-.65,.628,.016),(-.54,.645,.021),(-.44,.628,.014),
-                              (-.25,.652,.016),(-.15,.627,.013),(.08,.642,.014),
-                              (.28,.613,.015),(.47,.637,.018),(.54,.62,.013),(.61,.63,.022)]:
-            freckles += stroke(x-cx, width)*stroke(v-cy, .006)
-        value = 1 - .15*shade - .08*freckles*ramp(.4,.6,front)
-        return value[...,None]*[1., 1., 1.]
+        glint = v-.305-.036*np.sin(4*flow)-.019*np.sin(10*flow)
+        fleck = np.sin(7*flow+.4)+.43*np.sin(18*flow+14*v)
+        highlight = ramp(.024, .012, abs(glint)-.033*fleck) * ramp(-.64,.18,fleck)
+        edge = stroke(abs(np.cos(flow))-.32, .096)
+        part = stroke(np.sin(2*flow+v), .065)*ramp(.3,.72,v)
+        shadow = ramp(-.18, -.07, -np.cos(flow+.4))
+        value = 1.03 + .024*grain - .48*edge - .36*part - .22*shadow
+        return value[...,None] + highlight[...,None]*[.44, .42, .34]
     if panel in ("leather", "strap", "pocket"):
         scuff = .048*np.sin(67*u+14*np.sin(6*v))*np.cos(21*v+9*x)
         edge = abs(x) - (.82 if panel == "strap" else .72)
@@ -147,14 +136,14 @@ def turnaround(sheet):
     return source
 
 
-def bake(source):
+def bake(source, complexion):
     """Pin the UV texture inside the editable blend for the normal offline exporter."""
     atlas = np.ones((HEIGHT, WIDTH, 4), dtype=np.float32)
     for key, (left, top, width, height) in PANELS.items():
         v, u = np.indices((height, width))
         u = np.clip((u+.5-PAD)/(width-2*PAD), 0, 1)
         v = np.clip((v+.5-PAD)/(height-2*PAD), 0, 1)
-        wash = pattern(key, source, u, v)
+        wash = complexion(u, v) if key == "skin" else pattern(key, source, u, v)
         atlas[top:top+height, left:left+width, :3] = np.clip(np.round(wash*32)*4/255, 0, 1)
     texture = bpy.data.images.new("Tailored ink", width=WIDTH, height=HEIGHT, alpha=False)
     texture.pixels.foreach_set(atlas[::-1].ravel())

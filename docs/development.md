@@ -141,7 +141,11 @@ To adjust the [eyes](../scripts/character/portrait.py), set the half-width of ea
 
 If you change the front drawing, trace each eye separately in `LIDS`. Enter `(x, upper_y, lower_y)` in pixels from the top left, starting at the nose and moving toward the temple. Put the third point on the pupil. The same trace shapes the eye opening, guides the lashes and bounds the color sample. The generator aligns the sampled iris with the pupil before it paints the highlights. Check the gaze from the front, then turn both ways to make sure the fringe clears the near eye.
 
-The generator bakes soft shadows into vertex colors. The [paint script](../scripts/character/detail.py) takes fabric folds from isolated strips of [Mira’s turnaround](../art/characters/concepts/mira-turnaround.png). It draws the strands in each lock of hair and adds stitching to the leather. The trousers never sample the side view.
+If the drawing changes, also check the masks in `face_ink`. They isolate the cheeks and nose, the smile and the brow that the fringe leaves clear. Mira’s eyes and lashes retain their own geometry. The skin dye tints the painted features.
+
+`split_ink` puts a soft copy of the expression in the mesh. It divides the painted color by the mesh color so the renderer applies the ink once. If a brow looks muddy, compare the portrait with and without the detail image before changing the geometry.
+
+The generator bakes soft shadows into vertex colors. The [paint script](../scripts/character/detail.py) takes fabric folds from isolated strips of [Mira’s turnaround](../art/characters/concepts/mira-turnaround.png). It paints broken highlights across the locks of hair and adds stitching to the leather. The trousers never sample the side view.
 
 Each part has its own texture coordinates (UVs). The sprite renderer and dressing room multiply the dyed vertex colors by the [detail image](../art/characters/meshes/mira-study-detail.png). This keeps the folds in place as the limbs bend. If the image fails to load, the model keeps its base colors and shadows.
 
