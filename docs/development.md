@@ -155,7 +155,9 @@ Compare the jaw in profile before you adjust the shading. `PROFILE` sets the sha
 
 `split_ink` puts a soft copy of the expression in the mesh. It divides the painted color by the mesh color so the renderer applies the ink once.
 
-The generator bakes soft shadows into vertex colors. The [paint script](../scripts/character/detail.py) takes fabric folds from isolated strips of [Mira’s turnaround](../art/characters/concepts/mira-turnaround.png). It paints broken highlights across the locks of hair and adds stitching to the leather. The trousers never sample the side view.
+Shape the [hair](../scripts/character/hair.py) with the guides in `lock`. Each width belongs to one point on a guide. Keep the cap inside the outer locks. From the back, check that the locks cross at the nape and lead into the braid. From each side, check that the loose curls leave the near eye visible.
+
+The generator bakes soft shadows into vertex colors. The [paint script](../scripts/character/detail.py) adds fine lines along each lock and short highlights across the bend. It takes fabric folds from isolated strips of [Mira’s turnaround](../art/characters/concepts/mira-turnaround.png) and adds stitching to the leather. The trousers never sample the side view.
 
 Each part has its own texture coordinates (UVs). The sprite renderer and dressing room multiply the dyed vertex colors by the [detail image](../art/characters/meshes/mira-study-detail.png). This keeps the folds in place as the limbs bend. If the image fails to load, the model keeps its base colors and shadows.
 

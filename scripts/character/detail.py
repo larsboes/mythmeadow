@@ -92,16 +92,21 @@ def pattern(panel, source, u, v):
     if panel == "neutral":
         return np.ones((*u.shape, 3))
     if panel == "lock":
-        flow = a + .055*np.sin(7*v+2*a) + .048*np.sin(11*v+a)
-        # Broken highlights cross each lock. Long ink lines trace its edges.
-        glint = v-.305-.036*np.sin(4*flow)-.019*np.sin(10*flow)
-        fleck = np.sin(7*flow+.4)+.43*np.sin(18*flow+14*v)
-        highlight = ramp(.024, .012, abs(glint)-.033*fleck) * ramp(-.64,.18,fleck)
-        edge = stroke(abs(np.cos(flow))-.32, .096)
-        part = stroke(np.sin(2*flow+v), .065)*ramp(.3,.72,v)
+        flow = a + .09*np.sin(6*v+2*a) + .038*np.sin(13*v+a)
+        # A broken band of light catches the bend, with short strokes staggered
+        # along the grain. The long ink marks thin out before the tips.
+        glint = v-.305-.032*np.sin(4*flow)-.012*np.sin(11*flow)
+        fleck = np.sin(7*flow+.4)+.48*np.sin(22*flow+9*v)+.26*np.cos(39*flow)
+        highlight = ramp(.024, .012, abs(glint)-.027*fleck) * ramp(-.56,.36,fleck)
+        filament = stroke(np.sin(9*flow+v),.25)*stroke(glint,.096)
+        # Split the ends of the broad glint into fine, tapered points.
+        sparkle = stroke(np.sin(15*flow+.55),.28)*stroke(glint+.045*np.cos(6*flow),.044)
+        edge = stroke(abs(np.cos(flow))-.28, .088)
+        part = stroke(np.sin(2*flow+v), .052)*ramp(.3,.72,v)
+        strands = stroke(np.sin(5*flow+2*v), .105)*ramp(-.5,.4,np.cos(12*v+3*flow))
         shadow = ramp(-.18, -.07, -np.cos(flow+.4))
-        value = 1.03 + .024*grain - .48*edge - .36*part - .22*shadow
-        return value[...,None] + highlight[...,None]*[.44, .42, .34]
+        value = 1.045 + .026*grain - .49*edge - .39*part - .3*strands - .195*shadow
+        return value[...,None] + (.74*highlight+.33*filament+.38*sparkle)[...,None]*[.54, .52, .43]
     if panel in ("leather", "strap", "pocket"):
         scuff = .048*np.sin(67*u+14*np.sin(6*v))*np.cos(21*v+9*x)
         edge = abs(x) - (.82 if panel == "strap" else .72)
