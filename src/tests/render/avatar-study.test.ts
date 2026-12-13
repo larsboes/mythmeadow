@@ -54,20 +54,42 @@ test("Mira shows both eyes in three-quarter views and only the near eye in profi
         const { data } = readOutput()!;
         // In the eye band only the whites and catchlights are this bright. Bridge the dark
         // pupil within each eye, but not the gap across the nose. Keep the hair in the render.
-        const spans: number[] = [];
+        const top = Math.floor(size * .4), bottom = size * .5;
+        const bright = (x: number, y: number) => {
+            const pixel = (y * size + x) * 4;
+            return data[pixel]! > 188 && data[pixel + 1]! > 165 && data[pixel + 2]! > 130;
+        };
+        const spans: { columns: number; left: number; right: number }[] = [];
         let last = -size;
         for (let x = 0; x < size; x++) {
-            for (let y = Math.floor(size * .4); y < size * .5; y++) {
-                const pixel = (y * size + x) * 4;
-                if (data[pixel]! <= 188 || data[pixel + 1]! <= 165 || data[pixel + 2]! <= 130) continue;
-                if (x - last > 12) spans.push(1);
-                else spans[spans.length - 1]!++;
+            for (let y = top; y < bottom; y++) {
+                if (!bright(x, y)) continue;
+                if (x - last > 12) spans.push({ columns: 0, left: x, right: x });
+                const span = spans[spans.length - 1]!;
+                span.columns++;
+                span.right = x;
                 last = x;
                 break;
             }
         }
         expect(spans, `visible eyes at ${turn * 45} degrees`).toHaveLength(Math.abs(turn) === 2 ? 1 : 2);
-        expect(spans.every(columns => columns >= 5)).toBe(true);
+        expect(spans.every(({ columns }) => columns >= 5)).toBe(true);
+        if (turn !== 0) continue;
+        // A visible eye can still look cross-eyed. In the front view the pupil should
+        // sit between the two whites, with a bright catchlight above it.
+        for (const { left, right } of spans) {
+            const middle = Math.round((left + right) / 2);
+            const radius = Math.floor((right - left) / 6);
+            let glint = false, pupil = false;
+            for (let y = top; y < bottom; y++) {
+                if (glint && bright(left + 2, y) && bright(right - 2, y) &&
+                    data[(y * size + middle) * 4]! < 70) pupil = true;
+                for (let x = middle - radius; x <= middle + radius; x++) {
+                    if (bright(x, y)) glint = true;
+                }
+            }
+            expect(pupil).toBe(true);
+        }
     }
 });
 

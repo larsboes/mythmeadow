@@ -10,7 +10,7 @@ from mathutils import Vector
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from detail import bake
+from detail import bake, turnaround
 from fieldwear import satchel, shirt, sleeves
 from hair import hair
 from portrait import portrait
@@ -43,7 +43,7 @@ def recipe(name):
     return Look(**colors, **data["shape"])
 
 
-def generate(output, look, pieces):
+def generate(output, look):
     if bpy.app.online_access:
         raise ValueError("start Blender with --offline-mode")
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -55,11 +55,12 @@ def generate(output, look, pieces):
                 area.spaces.active.shading.color_type = "VERTEX"
     roles = {key: {"paint": {"attribute": "Pigment"}, "masks": {key: 1} if key != "fixed" else {}}
              for key in ("skin", "hair", "coat", "fixed")}
-    parts = [part for piece in pieces for part in piece(look)]
+    sheet = turnaround(Path(__file__).resolve().parents[2] / "art/characters/concepts/mira-turnaround.png")
+    parts = [*portrait(look, sheet), *hair(look), *shirt(look), *sleeves(look),
+             *trousers(look), *boots(look), *satchel(look)]
     rules = [part.build() for part in parts]
     shade_seams(parts)
     output.mkdir(parents=True, exist_ok=True)
-    sheet = Path(__file__).resolve().parents[2] / "art/characters/concepts/mira-turnaround.png"
     manifest = {"name": output.name, "detail": bake(sheet), "roles": roles, "parts": rules}
     (output / "look.json").write_text(json.dumps(manifest, indent=2) + "\n")
     bpy.ops.wm.save_as_mainfile(filepath=str(output / "look.blend"), compress=True)
@@ -67,4 +68,4 @@ def generate(output, look, pieces):
 
 if __name__ == "__main__":
     output = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
-    generate(output, recipe(output.name), (portrait, hair, shirt, sleeves, trousers, boots, satchel))
+    generate(output, recipe(output.name))

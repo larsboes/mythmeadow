@@ -2,13 +2,17 @@
 
 from math import atan2, cos, exp, pi, sin, sqrt
 
+import numpy as np
+from mathutils import Vector
+
+from detail import sample
 from surface import Part, mix, rgb
 
 
 # Height, half-width, depth, centre and light. The chin turns under the lip rather
 # than continuing the slope of the nose down into the neck.
 PROFILE = [
-    (2.471, .015, .034, .144, .48), (2.482, .042, .064, .129, .71),
+    (2.467, .015, .034, .144, .15), (2.482, .042, .064, .129, .84),
     (2.509, .085, .104, .095, 1.), (2.545, .139, .157, .047, 1.),
     (2.572, .172, .178, .032, 1.02), (2.595, .19, .191, .023, 1.03),
     (2.626, .208, .207, .01, 1.04), (2.668, .226, .216, .001, 1.04),
@@ -58,42 +62,62 @@ def brush(part, look, guide, color, lift=.0025):
     part.patch(rows)
 
 
-def iris(x, y, look):
-    """Paint the limbal ring, amber fibres and reflected sky within one lid opening."""
-    u, v = x/.024, (y-.003)/.025
+# Follow the individual lid margins of the front drawing, from inner corner
+# to temple. Only paint between those curves belongs to the eye, never skin or hair.
+LIDS = {
+    -1: [(316,86,86.4), (313,82,87.6), (308,80.8,87.7), (303,80.7,87), (300,81.4,84), (299,82,82.5)],
+     1: [(337,86,86.4), (340,82.5,87.7), (345,80.6,87.8), (350,80,87), (354,80.6,84), (355,81,81.5)],
+}
+
+
+def eye_paint(sheet, side, across, vertical, pupil):
+    x, top, bottom = np.asarray(LIDS[side]).T
+    # Patch columns run left to right. The sample guides run from the nose outward.
+    t = np.linspace(-1, 1, across+1)
+    # Centre each iris before resampling. The source eyelids aren't symmetric.
+    iris_x = x[2]  # The third landmark sits on the pupil.
+    column = np.interp(t*side, [-1, pupil, 1], [x[0], iris_x, x[-1]])
+    v = np.linspace(0, 1, vertical+1)[:, None]
+    row = np.interp(column*side, x*side, bottom)*(1-v) + np.interp(column*side, x*side, top)*v
+    return sample(sheet, column, row)/255
+
+
+def iris(paint, x, y, look):
+    """Retain the illustration's variation but redraw details smaller than a source pixel."""
+    u, v = x/.0255, (y-.002)/.026
     radius = sqrt(u*u+v*v)
     angle = atan2(v, u)
-    shade = .7 - .43*v + .09*sin(19*angle) + .06*cos(31*angle)
-    paint = mix(look.iris*shade, rgb("e9be78"), .4*exp(-((v+.63)/.25)**2))
-    paint = mix(rgb("231818"), paint, (radius-.45)*9)
-    paint = mix(paint, rgb("38211c"), (radius-.74)*6)
-    white = mix(rgb("fff2d6"), rgb("977565"), .34+v*.52)
-    paint = mix(paint, white, (radius-.96)*10)
-    for a, b, size in [(-.009, .009, .0055), (.009, -.009, .003)]:
-        paint = mix(paint, rgb("fffae8"), 1.3*exp(-((x-a)**2+(y-b)**2)/size**2))
-    return paint
+    amber = look.iris*(.77-.42*v+.13*sin(angle*13))
+    amber = mix(amber, rgb("f4d18c"), .5*exp(-((v+.7)/.22)**2))
+    amber = mix(amber, rgb("2a1b1a"), (radius-.73)*5)
+    pigment = mix(amber, rgb("eee2c9"), (radius-.94)*12)
+    pigment = mix(pigment, paint, .51)
+    pigment = mix(pigment, rgb("201518"), (.57-radius)*8)
+    for dx, dy, size in [(-.009, .009, .0052), (.009, -.01, .0026)]:
+        pigment = mix(pigment, rgb("fffae8"), 1.4*exp(-((x-dx)**2+(y-dy)**2)/size**2))
+    return pigment
 
 
-def eye(ink, skin, look, side):
-    # Shape the opening first. Painting the pupil in this grid clips it to both
-    # lids, including at the far eye in the three-quarter view.
+def eye(ink, skin, look, side, sheet):
     center = side*look.eye_spacing
-    height, width = EYE_HEIGHT, look.eye_width
+    height, width = EYE_HEIGHT+.001*side, look.eye_width
     rows = []
     across, vertical = 48, 20
+    pupil = -.04  # Fraction of the half-width toward the nose, on both eyes.
+    paint = eye_paint(sheet, side, across, vertical, pupil)
     for j in range(vertical+1):
         row = []
         v = j/vertical
         for i in range(across+1):
             t = 2*i/across-1
             out = t*side
-            arch = max(.025, 1-t*t)**.66
-            top = .021*arch + .006*out - .001
-            bottom = -.019*arch + .006*out - .001
+            arch = max(.025, 1-t*t)**.59
+            top = (.0255+.001*side)*arch + .0045*out - .001
+            bottom = -.0225*arch + .0045*out - .001
             delta = bottom + (top-bottom)*v
             x, y = center + width*t, height + delta
             z = plane(x, y, look) + .002 + .006*arch*sin(v*pi)
-            pigment = iris(width*t+side*.003, delta, look) * (1-.39*v**4)
+            pigment = iris(Vector(paint[j,i]), width*(t-side*pupil), delta, look) * (1-.36*v**4)
             row.append(((x, y, z), pigment))
         rows.append(row)
     ink.patch(rows)
@@ -101,20 +125,20 @@ def eye(ink, skin, look, side):
     def line(points, color, lift=.004, part=ink):
         brush(part, look, [(center+side*t*width, height+y, w) for t,y,w in points], color, lift)
 
-    dark = rgb("301d1c")
-    line([(-1.06,-.011,.0006),(-.85,.001,.002),(-.55,.012,.0038),(-.19,.018,.0045),
-          (.19,.021,.0055),(.55,.02,.0065),(.81,.015,.006),(1,.009,.004),(1.28,.017,.0004)], dark, .006)
-    line([(.68,.015,.002),(.91,.018,.0025),(1.06,.025,.0004)], dark, .006)
-    line([(-.64,-.021,.0004),(-.1,-.021,.001),(.55,-.014,.0015),(.85,-.005,.002),
-          (1,.006,.003)], rgb("543029"))
-    line([(-1.01,.003,.0004),(-.56,.022,.0015),(.06,.029,.002),(.6,.029,.001),
+    dark = rgb("25171a")
+    line([(-1.06,-.01,.0006),(-.85,.004,.002),(-.55,.015,.003),(-.19,.021,.005),
+          (.19,.024,.007),(.55,.023,.008),(.81,.017,.008),(1,.011,.005),(1.3,.014,.0004)], dark, .006)
+    line([(.68,.017,.002),(.91,.019,.0025),(1.06,.023,.0004)], dark, .006)
+    line([(-.76,-.022,.0004),(-.33,-.024,.001),(.12,-.023,.001),(.57,-.017,.0018),
+          (.85,-.008,.0025),(1,.006,.003)], rgb("543029"))
+    line([(-1.09,.002,.001),(-.56,.026,.002),(.06,.034,.0025),(.6,.034,.001),
           (.94,.02,.0004)], look.skin*.55, part=skin)
     arch = .002*side
-    line([(-1.29,.036,.001),(-1.18,.041,.006),(-.86,.046,.007),(-.23,.056+arch,.008),
-          (.39,.063+arch,.007),(.72,.064+arch,.005),(1.16,.055,.0004)], look.hair*.64)
+    line([(-1.32,.039,.001),(-1.22,.046,.006),(-.86,.05,.009),(-.23,.062+arch,.008),
+          (.39,.067+arch,.009),(.72,.069+arch,.007),(1.16,.059,.0004)], look.hair*.7)
 
 
-def portrait(look):
+def portrait(look, sheet):
     skin = Part("Complexion", "skin")
     ink = Part("Eyes and expression")
     face = look.skin
@@ -123,11 +147,20 @@ def portrait(look):
         x, y, _ = point
         if cos(angle) > 0:
             point.z += relief(x, y, look.eye_spacing)
-            rose = exp(-((abs(x)-.137)/.061)**2 - ((y-2.668)/.04)**2)
+            rose = exp(-((abs(x)-.136)/.056)**2 - ((y-2.672)/.04)**2)
             brow = exp(-((abs(x)-look.eye_spacing)/.075)**2 - ((y-2.776)/.035)**2)
-            color = mix(color, rgb("c06545"), .1*rose)
+            color = mix(color, rgb("bd5944"), .29*rose)
             color = mix(color, rgb("f2ad78"), .14*exp(-((y-2.64)/.15)**2 - (x/.085)**2))
-            color *= 1 - .26*brow - .12*exp(-((y-2.558)/.01)**2 - (x/.036)**2)
+            # The diagonal fringe casts a narrow shadow above her left eye.
+            shade = y > 2.862 + x*.52 and x < -.04
+            warm = .28*brow + .11*exp(-((y-2.558)/.01)**2 - (x/.036)**2)
+            nose = exp(-((x-.017)/.017)**2 - ((y-2.675)/.04)**2)
+            color *= 1 - warm - .11*shade - .08*nose
+        # Turn the ink under the jaw, fading it out before it reaches the ear.
+        underside = max(0., min(1., (2.628-y)/.11))
+        color *= 1 - .58*underside*max(0., min(1., 1-cos(angle)*1.8))
+        rim = max(0., 1-abs(cos(angle))/.39)
+        color *= 1 - .84*rim*min(1., max(0., (2.745-y)/.08))
         return point, color
 
     sections = []
@@ -137,18 +170,21 @@ def portrait(look):
             sections.append((y, w*look.jaw, d, 0, z, value))
     skin.loft(sections, face, 84, sculpt, panel="skin")
     for s in (-1, 1):
-        ear = s * .25 * look.jaw
-        skin.oval((ear, 2.679, -.046), (.043, .066, .035), face)
-        skin.oval((ear+s*.013, 2.682, -.018), (.022, .036, .01), face*.67)
-        ink.oval((ear+s*.017, 2.626, -.02), (.013, .014, .012), look.gold)
-        eye(ink, skin, look, s)
-        brush(skin, look, [(s*.008,2.637,.0005),(s*.014,2.64,.003),(s*.02,2.641,.001)], face*.54)
-    brush(skin, look, [(-.007,2.663,.001),(-.004,2.664,.003),(.001,2.664,.001)], rgb("f3b77f"))
-    arc = [(x, 2.588 + look.smile*abs(x/.062)**4 + .0007*sin(78*x))
-           for x in [-.062,-.056,-.045,-.027,-.012,0.,.012,.027,.045,.056,.062]]
-    brush(skin, look, [(x, y-.004, .001+.007*(1-(x/.062)**2)) for x,y in arc], rgb("b86c53"))
-    brush(skin, look, [(x, y, .0018 if abs(x)<.05 else .0025) for x,y in arc], rgb("68372c"), .004)
-    brush(skin, look, [(-.025,2.561,.0007),(0,2.558,.003),(.025,2.561,.0007)], rgb("93523b"))
+        ear = s*.237*look.jaw
+        skin.oval((ear, 2.683, .016), (.039, .065, .033), face)
+        skin.oval((ear+s*.011, 2.688, .043), (.016, .034, .008), face*.65)
+        ink.oval((ear+s*.013, 2.629, .044), (.008, .009, .008), look.gold)
+        eye(ink, skin, look, s, sheet)
+        brush(skin, look, [(s*.008,2.636,.0005),(s*.013,2.64,.003),(s*.018,2.642,.003),
+                           (s*.022,2.64,.0006)], face*.5)
+    brush(skin, look, [(-.006,2.662,.001),(-.002,2.664,.004),(.002,2.664,.001)], rgb("f3b77f"))
+    half_smile = .058
+    arc = [(half_smile*t, 2.588 + look.smile*abs(t)**5 + .001*cos(8*t) + .0016*t)
+           for t in [-1,-.93,-.77,-.47,-.22,0.,.22,.47,.77,.93,1]]
+    brush(skin, look, [(x, y-.004, .001+.009*(1-(x/half_smile)**2)) for x,y in arc], rgb("b86c53"))
+    brush(skin, look, [(x, y, .0018 if abs(x)<.05 else .0033) for x,y in arc], rgb("68372c"), .004)
+    brush(skin, look, [(-.023,2.561,.0004),(-.012,2.558,.003),(0,2.557,.0035),
+                       (.012,2.558,.003),(.023,2.561,.0004)], rgb("804931"))
     for part in (skin, ink):
         part.fit_head(look.head_scale)
 
@@ -159,7 +195,7 @@ def portrait(look):
         return point, pigment
 
     skin.loft([(2.48, .083, .081, 0, 0, .79), (2.602, .079, .102, 0, .006, .98),
-               (2.652, .066, .085, 0, .004, 1.02), (2.696, .063, .079, 0, .003, 1.02),
-               (2.702, .063, .079, 0, .003, .74), (2.762, .065, .08, 0, .002, .68),
+               (2.652, .066, .085, 0, .004, 1.02), (2.687, .063, .079, 0, .003, 1.02),
+               (2.705, .063, .079, 0, .003, .76), (2.762, .065, .08, 0, .002, .68),
                (2.815, .069, .084, 0, .006, .78)], face, 40, neck)
     return skin, ink

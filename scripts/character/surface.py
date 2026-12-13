@@ -126,8 +126,10 @@ class Part:
                     self.uvs.extend([uv("neutral", .5, .5)]*4)
 
     def fit_head(self, scale):
-        """Scale only the portrait and its locks, with the crown fixed at full height."""
-        self.points = [(x*scale, y*scale, 3.15 + (z-3.15)*scale) for x, y, z in self.points]
+        """Fit the hair and skull together. Lower the crown without shifting the eyes."""
+        def height(z):
+            return 3.15 + (z-3.15 - .14*max(0., z-2.82))*scale
+        self.points = [(x*scale, y*scale, height(z)) for x, y, z in self.points]
 
     def build(self):
         mesh = bpy.data.meshes.new(self.name)

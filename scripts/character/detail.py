@@ -92,14 +92,27 @@ def pattern(panel, source, u, v):
         return np.ones((*u.shape, 3))
     if panel == "lock":
         flow = a + .055*np.sin(7*v+2*a) + .048*np.sin(11*v+a)
-        filaments = .042*np.sin(23*flow) + .021*np.cos(49*flow+7*v) + .048*np.cos(9*flow-5*v)
-        ridge = stroke(v-.31-.08*np.sin(3*flow)-.012*np.sin(27*flow), .085)
-        ink = .23*stroke(np.sin(5*flow+2*v), .15)
-        value = .96 + filaments + ridge**2*(.33+.21*np.sin(31*flow)) - ink
-        return value[..., None] * [1.01, .99, .98]
+        # Broken highlights cross each lock. Long ink lines trace its edges.
+        glint = v-.335-.055*np.sin(3*flow)-.034*np.sin(12*flow)
+        fleck = ramp(.16, .63, np.sin(12*flow)+.53*np.cos(31*flow+11*v))
+        highlight = stroke(glint, .023+.052*fleck)*fleck
+        edge = stroke(abs(np.cos(flow))-.32, .06)
+        part = stroke(np.sin(3*flow+v), .07)*ramp(.12,.62,v)
+        shadow = ramp(-.12, .02, -np.cos(flow+.4))
+        value = .99 + .03*np.cos(11*flow) - .39*edge - .22*part - .16*shadow
+        return value[...,None] + highlight[...,None]*[.70, .62, .48]
     if panel == "skin":
-        glow = stroke(v-.68,.07) * stroke(abs(x)-.54,.21) * ramp(.4,.8,front)
-        return (1 + .014*grain)[..., None] + glow[..., None]*[.015,-.03,-.02]
+        # A narrow plane at the temple turns inward at the jaw.
+        cheek = abs(x+.04) - .89 + .09*ramp(.68,.84,v)
+        shade = ramp(-.026,.028,cheek)*ramp(.48,.62,v)
+        # Sparse pigment on the bridge and cheeks. Never wrap it round to the back.
+        freckles = np.zeros_like(u)
+        for cx, cy, width in [(-.65,.628,.016),(-.54,.645,.021),(-.44,.628,.014),
+                              (-.25,.632,.016),(-.15,.608,.013),(.08,.635,.014),
+                              (.28,.613,.015),(.47,.637,.018),(.54,.62,.013),(.61,.63,.022)]:
+            freckles += stroke(x-cx, width)*stroke(v-cy, .006)
+        value = 1 - .15*shade - .13*freckles*ramp(.4,.6,front)
+        return value[...,None]*[1., 1., 1.]
     if panel in ("leather", "strap", "pocket"):
         scuff = .048*np.sin(67*u+14*np.sin(6*v))*np.cos(21*v+9*x)
         edge = abs(x) - (.82 if panel == "strap" else .72)
@@ -122,8 +135,8 @@ def pattern(panel, source, u, v):
     return (1 + (paint-1)*ramp(.01,.38,abs(front))[...,None])*detail[...,None]
 
 
-def bake(sheet):
-    """Pin the UV texture inside the editable blend for the normal offline exporter."""
+def turnaround(sheet):
+    """Read the front and back artwork once, in top-left pixel coordinates."""
     image = bpy.data.images.load(str(sheet))
     if tuple(image.size) != (WIDTH, HEIGHT):
         raise ValueError("unexpected turnaround layout")
@@ -131,6 +144,11 @@ def bake(sheet):
     image.pixels.foreach_get(pixels)
     source = pixels.reshape(HEIGHT, WIDTH, 4)[::-1, :, :3] * 255
     bpy.data.images.remove(image)
+    return source
+
+
+def bake(source):
+    """Pin the UV texture inside the editable blend for the normal offline exporter."""
     atlas = np.ones((HEIGHT, WIDTH, 4), dtype=np.float32)
     for key, (left, top, width, height) in PANELS.items():
         v, u = np.indices((height, width))
