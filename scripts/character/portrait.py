@@ -1,11 +1,11 @@
 """Draw Mira's expression on the same curved planes that give her a profile."""
 
-from math import atan2, cos, exp, pi, sin, sqrt, tau
+from math import cos, exp, pi, sin, sqrt, tau
 
 import numpy as np
 from mathutils import Vector
 
-from detail import ramp, sample
+from detail import artwork, ramp, sample
 from surface import Part, mix, rgb
 
 
@@ -26,6 +26,27 @@ EYE_HEIGHT = 2.749
 HEAD_SIDES = 84
 SMILE_HEIGHT = 2.588
 SHEET_MIDLINE = 326.7
+
+
+def face_plate(path):
+    """Sample the SVG export in its viewBox coordinates, not in raster pixels."""
+    left, top, width, height = 286, 44, 82, 92
+    scale = 12
+    pixels = artwork(path, width*scale, height*scale)
+
+    # A texel on the face covers several source pixels. Filter across the ink
+    # edge before sampling so fine strokes don't break into isolated flecks.
+    for axis in (0, 1):
+        rows = np.moveaxis(pixels, axis, 0)
+        rows[1:-1] = (rows[:-2] + 2*rows[1:-1] + rows[2:])*.25
+
+    def paint(x, y):
+        col, row = (x-left)*scale-.5, (y-top)*scale-.5
+        if ((col < 0) | (col > pixels.shape[1]-1) | (row < 0) | (row > pixels.shape[0]-1)).any():
+            raise ValueError("Facial mark outside the illustration")
+        return sample(pixels, col, row)
+
+    return paint
 
 
 def relief(x, y, spacing):
@@ -62,7 +83,7 @@ def lash(part, look, guide, color):
     part.patch(rows)
 
 
-# Follow the individual lid margins of the front drawing, from inner corner
+# Follow the individual lid margins in SVG viewBox units, from inner corner
 # to temple. Only paint between those curves belongs to the eye, never skin or hair.
 LIDS = {
     -1: [(316,86,86.4), (313,82,87.6), (308,80.8,87.7), (303,80.7,87), (300,81.4,84), (299,82,82.5)],
@@ -70,7 +91,7 @@ LIDS = {
 }
 
 
-def eyelids(sheet, side, across, vertical, pupil):
+def eyelids(sheet, look, side, across, vertical, pupil):
     """Use the same lid traces to shape the opening and to sample the drawing."""
     x, top, bottom = np.asarray(LIDS[side]).T
     # Patch columns run left to right. The sample guides run from the nose outward.
@@ -82,25 +103,14 @@ def eyelids(sheet, side, across, vertical, pupil):
     row = lower*(1-v) + upper*v
     # Convert the downward pixel axis to local height and soften the tilt at the corners.
     # Round off the corners between landmarks without moving the tear duct or outer tip.
-    height = (84-row)*.0064 - .002*t*side
+    height = (84-row)*.00608 - .0021*t*side
     height[:, 1:-1] = (height[:, :-2] + 2*height[:, 1:-1] + height[:, 2:])/4
-    return sample(sheet, column, row)/255, height
-
-
-def iris(paint, x, y, look):
-    """Retain the illustration's variation but redraw details smaller than a source pixel."""
-    u, v = x/.025, (y-.001)/.025
-    radius = sqrt(u*u+v*v)
-    angle = atan2(v, u)
-    amber = look.iris*(.67-.46*v+.135*sin(angle*13))
-    amber = mix(amber, rgb("ffce72"), .94*exp(-((v+.62+.07*sin(8*u))/.22)**2))
-    amber = mix(amber, rgb("2a1b1a"), (radius-.76)*6)
-    pigment = mix(amber, rgb("ecddc7"), (radius-.93)*9)
-    pigment = mix(pigment, paint, .43 + .38*exp(-radius**4))
-    pigment = mix(pigment, rgb("201518"), (.48-radius)*6)
-    for dx, dy, size in [(-.009, .008, .0053), (.009, -.011, .0014)]:
-        pigment = mix(pigment, rgb("fffae8"), 1.4*exp(-((x-dx)**2+(y-dy)**2)/size**2))
-    return pigment
+    # Recolor the amber ring without tinting the whites, pupils or glints.
+    paint = sheet(column, row)/255
+    radius = np.hypot(column-x[2], row-84)
+    amber = ramp(1.7,2.4,radius)*ramp(4.2,3.6,radius)*ramp(.8,.52,paint.min(axis=2))
+    tint = np.asarray(look.iris)*255 / [166, 112, 55]  # Base hazel pigment in the drawing.
+    return np.minimum(1, paint*(1 + amber[..., None]*(tint-1))), height
 
 
 def eye(ink, look, side, sheet):
@@ -109,7 +119,7 @@ def eye(ink, look, side, sheet):
     rows = []
     across, vertical = 48, 20
     pupil = -.04  # Fraction of the half-width toward the nose, on both eyes.
-    paint, heights = eyelids(sheet, side, across, vertical, pupil)
+    paint, heights = eyelids(sheet, look, side, across, vertical, pupil)
     for j in range(vertical+1):
         row = []
         v = j/vertical
@@ -119,8 +129,8 @@ def eye(ink, look, side, sheet):
             delta = heights[j,i]
             x, y = center + width*t, height + delta
             z = plane(x, y, look) + .002 + .006*arch*sin(v*pi)
-            pigment = iris(Vector(paint[j,i]), width*(t-side*pupil), delta, look) * (1-.4*v**4)
-            pigment = mix(pigment, look.skin, .55*(1-v)**8)
+            pigment = Vector(paint[j,i]) * (1-.14*v**4)
+            pigment = mix(pigment, look.skin, .73*(1-v)**6)
             row.append(((x, y, z), pigment))
         rows.append(row)
     ink.patch(rows)
@@ -133,9 +143,9 @@ def eye(ink, look, side, sheet):
         guide = [(center+side*t*width, height+y, w) for t,y,w in points]
         lash(ink, look, guide, tint)
 
-    lid(-1, lambda u: .0035 + .0065*sin(2.1*u) + .0011*sin(16*u), rgb("1f1215"),
-        [(1.07,.017,.005), (1.13,.02,.003), (1.23,.024,.0003)])
-    lid(0, lambda u: .00022 + .0055*u**4, rgb("422128"))
+    lid(-1, lambda u: .0018 + .0066*sin(2.08*u) + .0014*sin(16*u), rgb("1f1215"),
+        [(1.07,.016,.0054), (1.13,.018,.0032), (1.24,.022,.0003)])
+    lid(0, lambda u: .00024 + .0053*u**5 + .0013*exp(-((u-.73)/.12)**2), rgb("422128"))
 
 
 def face_ink(look, sheet, sections, u, v):
@@ -151,11 +161,9 @@ def face_ink(look, sheet, sections, u, v):
         # The wash is relative to bare skin in the drawing, not Mira's chosen dye.
         visible = mask*front
         inside = visible > 0
-        ink = sample(sheet, column[inside], row[inside]) / [188, 123, 86]
+        ink = sheet(column[inside], row[inside]) / [188, 123, 86]
         # Dark ink is nearly neutral in the drawing. Retain warm skin hues under pale dyes.
         ink = np.minimum(ink, ink[..., :1] + .083)
-        # Steepen the soft ink edges without introducing halos in the surrounding skin.
-        ink -= .075*ramp(.28,.65,ink)*ramp(1.,.65,ink)
         color[inside] *= 1 + (np.clip(ink, .06, 1.6)-1)*visible[inside,None]
 
     # Sample the cheeks below the lower lids and the nose above the upper lip.
@@ -171,14 +179,14 @@ def face_ink(look, sheet, sections, u, v):
     mouth = ramp(1.38,1.05,abs(t))*ramp(108,111,row)*ramp(124,121,row)
     wash(SHEET_MIDLINE+11.7*t, row, mouth)
 
-    # The swept fringe obscures one brow. Use the clear arc, never the hair above it.
+    # Each brow has its own arch. Stop above the upper lash on the plate.
     side = np.sign(x)
     out = (abs(x)-look.eye_spacing)/look.eye_width
-    col = 345+8.5*out
-    row = 82.85 + (EYE_HEIGHT-y)*205 + .46*side + .18*np.sin(out*3)
-    upper = np.interp(col, [330,336,342,350,354,359], [83,78,77.5,76,76,78])
-    mask = ramp(330,333,col)*ramp(355.5,353.5,col)*ramp(66,69,row)*ramp(upper+2,upper,row)
-    wash(col, row, mask*(.72 + .28*ramp(79,75,row)))
+    col = np.where(x < 0, LIDS[-1][2][0], LIDS[1][2][0]) + side*8.5*out
+    row = 83.3 + (EYE_HEIGHT-y)*205 + .38*side
+    upper = np.interp(out, [-1.9,-1.15,-.6,.6,1.3,1.8], [86,83,80,78.5,79,79])
+    mask = ramp(-1.95,-1.62,out)*ramp(1.65,1.31,out)*ramp(66,69,row)*ramp(upper,upper-1,row)
+    wash(col, row, mask)
     # Turn the jaw with a narrow stroke rather than a gradient across the whole cheek.
     rim = ramp(.932,.977,abs(np.sin(angle))) * ramp(2.657,2.51,y)
     return color*(1-.83*rim[...,None])

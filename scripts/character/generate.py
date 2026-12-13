@@ -10,10 +10,10 @@ from mathutils import Vector
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from detail import bake, turnaround
+from detail import artwork, bake
 from fieldwear import satchel, shirt, sleeves
 from hair import hair
-from portrait import portrait
+from portrait import face_plate, portrait
 from surface import shade_seams
 from trail import boots, trousers
 
@@ -36,14 +36,17 @@ class Look:
     weave: float
 
 
+CHARACTERS = Path(__file__).resolve().parents[2] / "art/characters"
+
+
 def recipe(name):
-    source = Path(__file__).resolve().parents[2] / "art" / "characters" / f"{name}.json"
+    source = CHARACTERS / f"{name}.json"
     data = json.loads(source.read_text())
     colors = {key: Vector(value) / 255 for key, value in data["pigments"].items()}
     return Look(**colors, **data["shape"])
 
 
-def generate(output, look):
+def generate(output, look, check=False):
     if bpy.app.online_access:
         raise ValueError("start Blender with --offline-mode")
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -55,8 +58,13 @@ def generate(output, look):
                 area.spaces.active.shading.color_type = "VERTEX"
     roles = {key: {"paint": {"attribute": "Pigment"}, "masks": {key: 1} if key != "fixed" else {}}
              for key in ("skin", "hair", "coat", "fixed")}
-    sheet = turnaround(Path(__file__).resolve().parents[2] / "art/characters/concepts/mira-turnaround.png")
-    head, complexion = portrait(look, sheet)
+    concepts = CHARACTERS / "concepts"
+    sheet = artwork(concepts / "mira-turnaround.png")
+    paint = face_plate(concepts / "mira-study-face.png")
+    if check:
+        from check_portrait import check_portrait
+        check_portrait(look, paint)
+    head, complexion = portrait(look, paint)
     parts = [*head, *hair(look), *shirt(look), *sleeves(look),
              *trousers(look), *boots(look), *satchel(look)]
     rules = [part.build() for part in parts]
@@ -68,5 +76,6 @@ def generate(output, look):
 
 
 if __name__ == "__main__":
-    output = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
-    generate(output, recipe(output.name))
+    directory, *flags = sys.argv[sys.argv.index("--") + 1:]
+    output = Path(directory).resolve()
+    generate(output, recipe(output.name), check="--check" in flags)

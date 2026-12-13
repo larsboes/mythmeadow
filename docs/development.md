@@ -139,17 +139,25 @@ To change the study, edit the [recipe](../art/characters/mira-study.json) or the
 
 To adjust the [eyes](../scripts/character/portrait.py), set the half-width of each eye with `eye_width`. Use `eye_spacing` for the distance from the midline to each eye’s center. Adjust `smile` to raise or lower the corners of the mouth along the skin.
 
-If you change the front drawing, trace each eye separately in `LIDS`. Enter `(x, upper_y, lower_y)` in pixels from the top left, starting at the nose and moving toward the temple. Put the third point on the pupil. The same trace shapes the eye opening, guides the lashes and bounds the color sample. The generator aligns the sampled iris with the pupil before it paints the highlights. Check the gaze from the front, then turn both ways to make sure the fringe clears the near eye.
+Edit the [face drawing](../art/characters/concepts/mira-study-face.svg) to change the brows, irises, highlights or smile. Keep the bare skin color and the SVG `viewBox`. Blender reads the [PNG export](../art/characters/concepts/mira-study-face.png), so you need `rsvg-convert` only when you edit the drawing. Export it before you rebuild:
 
-If the drawing changes, also check the masks in `face_ink`. They isolate the cheeks and nose, the smile and the brow that the fringe leaves clear. Mira’s eyes and lashes retain their own geometry. The skin dye tints the painted features.
+```sh
+face=art/characters/concepts/mira-study-face
+rsvg-convert "$face.svg" -o "$face.png"
+bun run build:avatar
+```
 
-`split_ink` puts a soft copy of the expression in the mesh. It divides the painted color by the mesh color so the renderer applies the ink once. For soft edges, adjust the ink contrast in `face_ink` before you change the geometry. The skin panel borrows space from the flat gray panel in `PANELS` without enlarging the image.
+If you move a lid, update its trace in `LIDS`. Enter `(x, upper_y, lower_y)` in SVG coordinates from nose to temple. Put the third point on the pupil. The trace shapes the eye opening, guides the lashes and bounds the color sample. Check the gaze from the front, then turn both ways to make sure the fringe clears the near eye.
+
+The masks in `face_ink` isolate each brow, the cheeks and nose, and the smile. The skin dye tints these marks. The eyes and lashes have their own geometry. The recipe’s `iris` pigment changes the hazel ring but leaves the highlights alone.
+
+`split_ink` puts a soft copy of the expression in the mesh. It divides the painted color by the mesh color so the renderer applies the ink once.
 
 The generator bakes soft shadows into vertex colors. The [paint script](../scripts/character/detail.py) takes fabric folds from isolated strips of [Mira’s turnaround](../art/characters/concepts/mira-turnaround.png). It paints broken highlights across the locks of hair and adds stitching to the leather. The trousers never sample the side view.
 
 Each part has its own texture coordinates (UVs). The sprite renderer and dressing room multiply the dyed vertex colors by the [detail image](../art/characters/meshes/mira-study-detail.png). This keeps the folds in place as the limbs bend. If the image fails to load, the model keeps its base colors and shadows.
 
-With Blender on `PATH`, run `bun run build:avatar` to regenerate the [study mesh](../art/characters/meshes/mira-study.ts) and detail image. The command prints the editable Blender file’s path. The manifest sits beside it. Both are disposable outputs. Keep changes in the sources. Run `bun run build:avatar --check` to rebuild in a fresh directory and compare both files byte for byte without changing them. Use the same Blender version for this comparison.
+With Blender on `PATH`, run `bun run build:avatar` to regenerate the [study mesh](../art/characters/meshes/mira-study.ts) and detail image. The command prints the editable Blender file’s path. The manifest sits beside it. Both are disposable outputs. Keep changes in the sources. Run `bun run build:avatar --check` to rebuild in a fresh directory and compare both files byte for byte without changing them. Use the same Blender version for this comparison. The check also tests iris colors and the seam behind the head with alternate recipes. It does not export the SVG.
 
 Run `VITE_AVATAR_STUDY=mira bun test src/tests/render/avatar-study.test.ts` to test selection with the study enabled. Run `bun run check` without the flag to check the default build.
 

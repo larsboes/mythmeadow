@@ -15,7 +15,7 @@ if (args.length && (args.length !== 1 || args[0] !== "--check")) throw new Error
 const name = "mira-study";
 await mkdir("avatar-review", { recursive: true });
 const dir = join(await mkdtemp("avatar-review/build-"), name);
-await blender("character/generate.py", dir);
+await blender("character/generate.py", dir, ...args);
 await blender("export-avatar-mesh.py", join(dir, "look.blend"), join(dir, "look.json"), dir);
 for (const file of [`${name}.ts`, `${name}-detail.png`]) {
     const generated = await Bun.file(join(dir, file)).bytes();

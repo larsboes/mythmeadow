@@ -124,16 +124,19 @@ def pattern(panel, source, u, v):
     return (1 + (paint-1)*ramp(.01,.38,abs(front))[...,None])*detail[...,None]
 
 
-def turnaround(sheet):
-    """Read the front and back artwork once, in top-left pixel coordinates."""
-    image = bpy.data.images.load(str(sheet))
-    if tuple(image.size) != (WIDTH, HEIGHT):
-        raise ValueError("unexpected turnaround layout")
-    pixels = np.empty(WIDTH*HEIGHT*4, np.float32)
-    image.pixels.foreach_get(pixels)
-    source = pixels.reshape(HEIGHT, WIDTH, 4)[::-1, :, :3] * 255
-    bpy.data.images.remove(image)
-    return source
+def artwork(path, width=WIDTH, height=HEIGHT):
+    """Read an opaque sRGB illustration once, in top-left pixel coordinates."""
+    image = bpy.data.images.load(str(path))
+    try:
+        if tuple(image.size) != (width, height):
+            raise ValueError(f"{path}: expected {width} by {height} pixels")
+        pixels = np.empty((height, width, 4), np.float32)
+        image.pixels.foreach_get(pixels.ravel())
+        if not (pixels[..., 3] == 1).all():
+            raise ValueError(f"{path}: transparent artwork has no base pigment")
+        return pixels[::-1, :, :3] * 255
+    finally:
+        bpy.data.images.remove(image)
 
 
 def bake(source, complexion):
