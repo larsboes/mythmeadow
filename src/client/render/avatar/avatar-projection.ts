@@ -1,8 +1,9 @@
 import { downsampleBox, outlinePixels, type RasterContext } from "../sprite-pixels";
 import type { AvatarFace } from "./avatar-raster";
-import type { Vec3 } from "../creature-models";
+import type { Vec3 } from "../mesh";
+import { drawingCanvas } from "../canvas";
 
-import { dyeChannel, type AvatarDyes, type SignatureName } from "./avatar-signatures";
+import { dyeChannel, signatures, type AvatarDyes, type SignatureName } from "./avatar-signatures";
 
 const urls = {
     "mira-study": undefined,
@@ -31,11 +32,20 @@ export function avatarProjectionUrl(name: SignatureName) {
     return urls[name];
 }
 
+/** A bound look uses its own UV detail image, never the multi-view projection. */
+export async function avatarTextureUrl(name: SignatureName) {
+    const projection = avatarProjectionUrl(name);
+    if (projection) return projection;
+    const mesh = await signatures[name]?.load();
+    return mesh && "detailUrl" in mesh ? mesh.detailUrl : undefined;
+}
+
 const loading = new Map<SignatureName, Promise<HTMLImageElement | undefined>>();
 
-export function loadAvatarProjection(name: SignatureName) {
-    const url = avatarProjectionUrl(name);
-    if (!url || typeof Image === "undefined") return Promise.resolve(undefined);
+/** Load either paint mode, falling back to vertex colors if the image is unavailable. */
+export async function loadAvatarTexture(name: SignatureName) {
+    const url = await avatarTextureUrl(name).catch(() => undefined);
+    if (!url || typeof Image === "undefined") return;
     const cached = loading.get(name);
     if (cached) return cached;
     const pending = new Promise<HTMLImageElement | undefined>((resolve) => {
@@ -52,17 +62,14 @@ export function loadAvatarProjection(name: SignatureName) {
 }
 
 const texturePixels = new WeakMap<HTMLImageElement, ImageData>();
-export function readProjectionPixels(image: HTMLImageElement): ImageData | undefined {
+/** Share the decoded texture between chooser portraits and software previews. */
+export function readAvatarTexturePixels(image: HTMLImageElement): ImageData | undefined {
     const cached = texturePixels.get(image);
     if (cached) return cached;
     if (image.width !== 1536 || image.height !== 1024) return undefined;
-    const surface = document.createElement("canvas");
-    surface.width = image.width;
-    surface.height = image.height;
-    const ctx = surface.getContext("2d");
-    if (!ctx) return undefined;
+    const { context: ctx } = drawingCanvas(image.width, image.height);
     ctx.drawImage(image, 0, 0);
-    const pixels = ctx.getImageData(0, 0, surface.width, surface.height);
+    const pixels = ctx.getImageData(0, 0, image.width, image.height);
     texturePixels.set(image, pixels);
     return pixels;
 }
@@ -139,7 +146,7 @@ export function paintIllustratedAvatar(ctx: RasterContext, faces: AvatarFace[],
         return [width / 2 + x * scaledUnit, height / 2 - y * scaledUnit, z];
     };
 
-    for (const { vertices, normals, normal, color, vertexColors, paintMasks, textureVertices, textureWeights } of faces) {
+    for (const { vertices, normals, normal, color, vertexColors, paintMasks, textureVertices, textureWeights, detailUVs } of faces) {
         if (transform(normal)[2] <= 0) continue;
         const [p, q, r] = vertices.map(project) as [Vec3, Vec3, Vec3];
         const area = (q[1] - r[1]) * (p[0] - r[0]) + (r[0] - q[0]) * (p[1] - r[1]);
@@ -176,7 +183,22 @@ export function paintIllustratedAvatar(ctx: RasterContext, faces: AvatarFace[],
             const contour = smoothstep(.20, .02, vnz) * .24;
 
             const target = index * 4;
-            if (source && art && paintMasks) {
+            const wrap = .84 + .21 * (directional * .5 + .5);
+            const rimTint = [1.0, .91, .72] as const;
+            const inkColor = [36, 27, 23] as const;
+            if (source && art && detailUVs) {
+                const [a, b, c] = detailUVs;
+                const { width, height } = art.texture;
+                const s = Math.min(width - 1, Math.max(0, (a[0] * u + b[0] * v + c[0] * w) * width - .5));
+                const t = Math.min(height - 1, Math.max(0, (a[1] * u + b[1] * v + c[1] * w) * height - .5));
+                const column = Math.min(width - 2, Math.floor(s)), row = Math.min(height - 2, Math.floor(t));
+                for (const channel of [0, 1, 2] as const) {
+                    const wash = sample(source, row * width, (row + 1) * width, column, s - column, t - row, channel) / 128;
+                    const tint = ca[channel] * u + cb[channel] * v + cc[channel] * w;
+                    const lit = Math.min(1, tint * wash * wrap + rim * rimTint[channel]) * 255;
+                    data[target + channel] = lit * (1 - contour) + inkColor[channel] * contour;
+                }
+            } else if (source && art && paintMasks) {
                 const px = (a[0] * u + b[0] * v + c[0] * w) * scale;
                 const py = 1010 - (a[1] * u + b[1] * v + c[1] * w) * scale;
                 const pz = (a[2] * u + b[2] * v + c[2] * w) * scale;
@@ -219,9 +241,6 @@ export function paintIllustratedAvatar(ctx: RasterContext, faces: AvatarFace[],
                 const coat = ma[0] * u + mb[0] * v + mc[0] * w;
                 const hair = ma[1] * u + mb[1] * v + mc[1] * w;
                 const skin = ma[2] * u + mb[2] * v + mc[2] * w;
-                const wrap = .84 + .21 * (directional * .5 + .5);
-                const rimTint = [1.0, .91, .72] as const;
-                const inkColor = [36, 27, 23] as const;
                 for (const channel of [0, 1, 2] as const) {
                     const base = (sampleSharpened(source, rowStart, nextStart, xf, uf - xf, av, channel) * front +
                         sampleSharpened(source, rowStart, nextStart, xr, ur - xr, av, channel) * (1 - front)) * (1 - side) +
@@ -234,8 +253,6 @@ export function paintIllustratedAvatar(ctx: RasterContext, faces: AvatarFace[],
                 }
             } else {
                 const light = vertexColors ? .88 + .17 * (directional * .5 + .5) : .64 + .36 * Math.max(0, directional);
-                const rimTint = [1.0, .91, .72] as const;
-                const inkColor = [36, 27, 23] as const;
                 for (const channel of [0, 1, 2] as const) {
                     const base = ca[channel] * u + cb[channel] * v + cc[channel] * w;
                     const lit = Math.min(1, base * light + rim * rimTint[channel]) * 255;

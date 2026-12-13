@@ -133,9 +133,11 @@ Open <http://127.0.0.1:3010/?character=mira&solo=1> for the interactive review. 
 
 The study supports coat, hair and skin dyes. Try `bun run review:study --set coat=1 hair=2 skin=1`. Other wardrobe edits select the original fitted looks. Reset the wardrobe to return to the study. Omit the environment variable for normal builds.
 
-To change the study, edit the [recipe](../art/characters/mira-study.json) or the [Blender geometry](../scripts/character/generate.py). The recipe sets pigments, facial proportions, stance, braid weave, joint heights and framing. The Python modules shape each surface and bake soft shadows into its vertex colors. The study does not sample the turnaround image.
+To change the study, edit the [recipe](../art/characters/mira-study.json) or the [Blender geometry](../scripts/character/generate.py). The recipe sets pigments, facial proportions, stance, braid weave, joint heights and framing. The generator bakes soft shadows into vertex colors. The [paint script](../scripts/character/detail.py) takes fabric folds from isolated strips of [Mira’s turnaround](../art/characters/concepts/mira-turnaround.png). It draws the strands in each lock of hair and adds stitching to the leather. The trousers never sample the side view.
 
-With Blender on `PATH`, run `bun run build:avatar` to regenerate the [study mesh](../art/characters/meshes/mira-study.ts). The command prints the editable Blender file’s path. The manifest sits beside it. Both are disposable outputs. Keep changes in the sources. Run `bun run build:avatar --check` to rebuild in a fresh directory and compare bytes without changing the checked-in mesh. Use the same Blender version for this comparison.
+Each part has its own texture coordinates (UVs). The sprite renderer and dressing room multiply the dyed vertex colors by the [detail image](../art/characters/meshes/mira-study-detail.png). This keeps the folds in place as the limbs bend. If the image fails to load, the model keeps its base colors and shadows.
+
+With Blender on `PATH`, run `bun run build:avatar` to regenerate the [study mesh](../art/characters/meshes/mira-study.ts) and detail image. The command prints the editable Blender file’s path. The manifest sits beside it. Both are disposable outputs. Keep changes in the sources. Run `bun run build:avatar --check` to rebuild in a fresh directory and compare both files byte for byte without changing them. Use the same Blender version for this comparison.
 
 Run `VITE_AVATAR_STUDY=mira bun test src/tests/render/avatar-study.test.ts` to test selection with the study enabled. Run `bun run check` without the flag to check the default build.
 
@@ -150,7 +152,9 @@ blender -b --factory-startup --offline-mode --disable-autoexec --python-exit-cod
   --python scripts/export-avatar-mesh.py -- "$PACKED_BLEND" "$MANIFEST" avatar-review/authored-look
 ```
 
-A manifest lists mesh rules in `parts` and shared settings in `roles`. Each rule picks its Blender meshes with `match` and names a `role`. For a projection atlas, use a packed `atlas` image and set `projection` on the parts that sample it. The exporter writes the mesh module and copies the packed atlas. For a bound look, give every rule a `piece` from [the rig’s motion groups](../src/client/render/avatar/avatar-rig.ts). The [decoder](../src/client/render/avatar/avatar-mesh-codec.ts) requires every group. A boot moves as one rigid piece, while a sleeve bends with its arm. Omit `piece` on all rules for a single mesh with spatial weights.
+A manifest lists mesh rules in `parts` and shared settings in `roles`. Each rule picks its Blender meshes with `match` and names a `role`. For a projection atlas, use a packed `atlas` image and set `projection` on the parts that sample it. For UV paint, use a packed `detail` image instead of `atlas`. Each mesh needs an active UV layer. The exporter splits vertices at UV seams and converts Blender’s bottom-left origin to the browser’s top-left origin. It appends the `UV01` coordinates after the projection weights. The [decoder](../src/client/render/avatar/avatar-mesh-codec.ts) also reads older meshes without this section.
+
+For a bound look, give every rule a `piece` from [the rig’s motion groups](../src/client/render/avatar/avatar-rig.ts). The decoder requires every group. A boot moves as one rigid piece, while a sleeve bends with its arm. Omit `piece` on all rules for a single mesh with spatial weights.
 
 Run the synthetic fixture before changing production art:
 
@@ -162,8 +166,10 @@ Run the synthetic fixture before changing production art:
   blender -b --factory-startup --offline-mode --disable-autoexec --python-exit-code 1 \
     --python scripts/avatar-export-fixture.py -- create "$fixture"
   for run in a b; do
-    blender -b --factory-startup --offline-mode --disable-autoexec --python-exit-code 1 \
-      --python scripts/export-avatar-mesh.py -- "$fixture/fixture.blend" "$fixture/fixture.json" "$fixture/$run"
+    for look in fixture tailored; do
+      blender -b --factory-startup --offline-mode --disable-autoexec --python-exit-code 1 \
+        --python scripts/export-avatar-mesh.py -- "$fixture/fixture.blend" "$fixture/$look.json" "$fixture/$run"
+    done
   done
   blender -b --factory-startup --offline-mode --disable-autoexec --python-exit-code 1 \
     --python scripts/avatar-export-fixture.py -- verify "$fixture" "$fixture/a" "$fixture/b"

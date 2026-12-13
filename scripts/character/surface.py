@@ -6,6 +6,8 @@ import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
+from detail import uv
+
 
 def rgb(hex_code):
     return Vector(bytes.fromhex(hex_code)) / 255
@@ -18,7 +20,9 @@ def mix(a, b, amount):
 class Part:
     """One editable Blender object. Keep pigment on the surface that owns it."""
 
-    def __init__(self, name, dye=None, binding="body"):
+    def __init__(self, name, dye=None, binding="body", panel="neutral"):
+        self.panel = panel
+        self.uvs = []
         self.binding = binding
         self.name = name
         self.dye = dye
@@ -26,8 +30,9 @@ class Part:
         self.colors = []
         self.faces = []
 
-    def rings(self, rows):
+    def rings(self, rows, panel, levels, mirror=False):
         start = len(self.points)
+        panel = panel or self.panel
         for i, row in enumerate(rows):
             width = len(row)
             for point, color in row:
@@ -38,10 +43,19 @@ class Part:
                 for j in range(width):
                     b, c = a + j, a + (j + 1) % width
                     self.faces.append((b, c, c + width, b + width))
+                    # Split loop UVs down the back. Do not interpolate from U=1 to U=0.
+                    left = ((j + width//2) % width) / width
+                    right = left + 1/width
+                    if mirror:
+                        left, right = 1-left, 1-right
+                    bottom, top = levels[i-1:i+1]
+                    self.uvs.extend([uv(panel, left, bottom), uv(panel, right, bottom),
+                                     uv(panel, right, top), uv(panel, left, top)])
         self.faces.append(tuple(reversed(range(start, start + width))))
         self.faces.append(tuple(range(len(self.points) - width, len(self.points))))
+        self.uvs.extend([uv("neutral", .5, .5)] * (width*2))
 
-    def loft(self, sections, color, sides=20, sculpt=None):
+    def loft(self, sections, color, sides=20, sculpt=None, panel=None, mirror=False):
         """Sections run from feet to crown: height, half-width, depth, center X and Z, pigment value."""
         rows = []
         for i, (y, w, d, x, z, value) in enumerate(sections):
@@ -52,7 +66,8 @@ class Part:
                 pigment = color * (value * (.9 + .1 * cos(a + .45)))
                 row.append(sculpt(point, pigment, a, i) if sculpt else (point, pigment))
             rows.append(row)
-        self.rings(rows)
+        lo, hi = sections[0][0], sections[-1][0]
+        self.rings(rows, panel, [(hi-s[0])/(hi-lo) for s in sections], mirror)
 
     def oval(self, center, radii, color, sides=12, steps=7, sculpt=None):
         x, y, z = center
@@ -62,7 +77,7 @@ class Part:
         self.loft([(y + h * sin(a), w * cos(a), d * cos(a), x, z, .98 + .15 * sin(a))
                    for a in angles], color, sides, sculpt)
 
-    def stroke(self, guide, width, color, *, depth=1., sides=7, steps=2, brush=None):
+    def stroke(self, guide, width, color, *, depth=1., sides=7, steps=2, brush=None, panel=None):
         """Sweep a tapered elliptical nib along a Catmull-Rom guide without twisting at bends."""
         widths = width if isinstance(width, (list, tuple)) else [width] * len(guide)
         controls = [Vector((*p, r)) for p, r in zip(guide, widths, strict=True)]
@@ -92,13 +107,20 @@ class Part:
                     tint = brush(i / (len(samples) - 1), a, tint)
                 row.append((point, tint))
             rows.append(row)
-        self.rings(rows)
+        self.rings(rows, panel, [i / (len(rows)-1) for i in range(len(rows))])
+
+    def fit_head(self, scale):
+        """Scale only the portrait and its locks, with the crown fixed at full height."""
+        self.points = [(x*scale, y*scale, 3.15 + (z-3.15)*scale) for x, y, z in self.points]
 
     def build(self):
         mesh = bpy.data.meshes.new(self.name)
         mesh.from_pydata(self.points, [], self.faces, shade_flat=False)
         if mesh.validate():
             raise ValueError(f"Invalid surface: {self.name}")
+        layer = mesh.uv_layers.new(name="Tailoring", do_init=False)
+        for corner, coord in zip(layer.data, self.uvs, strict=True):
+            corner.uv = coord
         attr = mesh.color_attributes.new(name="Pigment", type="FLOAT_COLOR", domain="POINT")
         for dst, rgba in zip(attr.data, self.colors, strict=True):
             dst.color_srgb = rgba

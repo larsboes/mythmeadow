@@ -6,15 +6,15 @@ from surface import Part, mix, rgb
 
 
 def hair(look):
-    crown = Part("Swept hair", "hair")
-    plait = Part("Braid", "hair")
+    crown = Part("Swept hair", "hair", panel="lock")
+    plait = Part("Braid", "hair", panel="lock")
     ribbon = Part("Marigold bow")
     brown = look.hair
 
     def brush(u, a, color):
         glint = exp(-((u-.34-.06*sin(a))/.095)**2)
         strands = .07*cos(5*a + 3*u) + .05*cos(3*a - 7*u)
-        return mix(color * (.83 + .28*sin(u*3.6) + strands), rgb("ce8e60"), glint * (.26 + .14*cos(4*a)))
+        return mix(color * (.83 + .28*sin(u*3.6) + strands), rgb("ce8e60"), glint * (.11 + .06*cos(4*a)))
 
     def lock(points, widths, value=1., depth=.62):
         crown.stroke(points, widths, brown * value, depth=depth, sides=12, steps=3, brush=brush)
@@ -66,25 +66,36 @@ def hair(look):
                  [.019, .043, .066, .081, .070, .048, .014], 1.0 + .07*((i+side)%3))
     lock([(-.008,3.124,-.082), (.037,3.056,-.228), (.093,2.875,-.316), (.158,2.74,-.307),
           (.19,2.574,-.219)], [.011,.054,.063,.045,.009], 1.11)
+    lock([(.064,3.124,.045), (-.03,3.158,.032), (-.16,3.109,.046),
+          (-.253,3.064,.084), (-.292,3.092,.1)], [.013,.028,.034,.014,.001], 1.1)
+    lock([(-.15,3.018,.16),(-.28,2.915,.169),(-.39,2.816,.113),(-.427,2.714,.055),
+          (-.396,2.686,.031)], [.011,.029,.017,.007,.001])
+    lock([(-.205,2.774,.053),(-.262,2.612,.008),(-.227,2.496,-.029),
+          (-.164,2.445,-.081)], [.032,.052,.029,.001])
+    lock([(-.124,3.073,.143),(-.236,3.035,.112),(-.329,2.957,.079),
+          (-.366,2.966,.028),(-.362,3.005,.014)], [.018,.017,.007,.004,.001])
+    crown.fit_head(look.head_scale)
+
     # Gather behind the right ear, cross the shoulder, then weave in front of the jacket.
-    plait.stroke([(.118, 2.57, -.17), (.182, 2.498, -.097), (.221, 2.448, .03),
-                  (.234, 2.417, .156), (.233, 2.345, .224)], [.10, .093, .084, .081, .061], brown, sides=14, steps=3)
+    plait.stroke([(.085,2.82,-.112),(.13,2.773,-.061),(.142,2.718,.036),
+                  (.163,2.675,.113),(.171,2.615,.18)], [.069,.068,.063,.059,.046], brown, sides=14, steps=3)
     for strand in range(3):
         path, radii = [], []
-        for i in range(28):
-            u = i/27
+        for i in range(36):
+            u = i/35
             phase = tau * (look.weave*u + strand/3)
-            x = .226 + .017*sin(5*u) + .048*(1-.39*u)*sin(phase)
-            path.append((x, 2.408-.477*u, .219+.043*sin(3*u)+.023*sin(2*phase)))
-            radii.append(.043 - .015*u)
-        plait.stroke(path, radii, brown*(.96+.095*strand), sides=9, steps=1, brush=brush)
-    plait.stroke([(.212, 1.952, .236), (.214, 1.892, .24), (.231, 1.83, .219), (.214, 1.765, .217)],
-                 [.03, .05, .035, .002], brown*1.08, sides=10, steps=3, brush=brush)
-    gold = look.gold
+            x = .163 + .036*sin(2*u) + .039*(1-.45*u)*sin(phase)
+            path.append((x, 2.685-.309*u, .111+.117*sin(1.75*u)+.016*sin(2*phase)))
+            radii.append(.033 - .012*u)
+        plait.stroke(path, radii, brown*(.96+.095*strand), sides=10, steps=1, brush=brush)
     for s in (-1, 1):
-        ribbon.stroke([(.21, 1.934, .277), (.21+s*.054, 1.97, .289), (.21+s*.078, 1.963, .273),
-                       (.21+s*.075, 1.931, .272), (.21, 1.934, .283)], [.01,.018,.014,.017,.01], gold, depth=.43)
-        ribbon.stroke([(.21,1.934,.279), (.21+s*.038,1.88,.283), (.212+s*.058,1.80+s*.023,.254)],
-                      [.011,.018,.014], gold, depth=.3)
-    ribbon.oval((.211,1.938,.255), (.044,.023,.052), gold)
+        plait.stroke([(.196,2.39,.24),(.2+s*.014,2.307,.243),(.197+s*.026,2.228,.224),
+                      (.171+s*.035,2.148,.201),(.16+s*.044,2.121,.164)],
+                     [.022,.029,.022,.009,.001], brown*1.08, sides=10, steps=3, brush=brush)
+        ribbon.stroke([(.197,2.382,.266),(.197+s*.043,2.393,.276),(.197+s*.062,2.36,.268),
+                       (.197+s*.047,2.349,.266),(.197,2.382,.27)],
+                      [.009,.014,.013,.012,.008], look.gold, depth=.43)
+        ribbon.stroke([(.197,2.382,.268),(.197+s*.026,2.316,.28),(.197+s*.04,2.259+s*.025,.268)],
+                      [.009,.014,.009], look.gold, depth=.3)
+    ribbon.oval((.197,2.38,.254), (.03,.021,.036), look.gold)
     return crown, plait, ribbon

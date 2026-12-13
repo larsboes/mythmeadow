@@ -82,7 +82,7 @@ def subdivide_outer_shell(obj, cuts):
     obj.data.update()
 
 
-def evaluated_layer(obj, options, paint, atlas):
+def evaluated_layer(obj, options, paint, atlas, detail=None):
     cuts = options.get("outer_cuts", 0)
     ratio = options.get("decimate", 1)
     weight = options.get("projection", 0)
@@ -118,13 +118,25 @@ def evaluated_layer(obj, options, paint, atlas):
         if not np.isfinite(colors).all() or np.any((colors < 0) | (colors > 1)):
             raise ValueError("invalid vertex paint in [0, 1]")
         # Preserve UV/material seams instead of letting the last loop overwrite shared vertex paint.
-        corners, indices = np.unique(np.column_stack((loops, colors)), axis=0, return_inverse=True)
+        columns = [loops, colors]
+        if detail:
+            layer = mesh.uv_layers.active
+            if layer is None:
+                raise ValueError("the detail atlas requires active UVs")
+            uv = np.array([corner.uv[:] for corner in layer.data])
+            if not np.isfinite(uv).all() or np.any((uv < 0) | (uv > 1)):
+                raise ValueError("detail coordinates outside [0, 1]")
+            # The browser samples rows from the top, Blender from the bottom.
+            uv[:, 1] = 1 - uv[:, 1]
+            columns.append(uv)
+        corners, indices = np.unique(np.column_stack(columns), axis=0, return_inverse=True)
         face_indices = indices[faces]
         if np.linalg.det(basis) < 0:
             face_indices = face_indices[:, [0, 2, 1]]
         vertices = corners[:, 0].astype(int)
-        positions, rgb = points[vertices], corners[:, 1:]
-        return positions, normals[vertices], rgb, masks(options.get("masks", {}), positions, rgb), face_indices, np.full(len(positions), weight)
+        positions, rgb = points[vertices], corners[:, 1:4]
+        dyes = masks(options.get("masks", {}), positions, rgb)
+        return positions, normals[vertices], rgb, dyes, face_indices, np.full(len(positions), weight), corners[:, 4:]
     finally:
         evaluated.to_mesh_clear()
 
@@ -135,7 +147,7 @@ def require_indices(indices, count):
 
 
 def quantize_layer(layer):
-    positions, normals, rgb, dyes, faces, projection = layer
+    positions, normals, rgb, dyes, faces, projection, uv = layer
     q = np.rint(positions * POSITION_SCALE)
     if not np.isfinite(q).all() or np.any((q < -32768) | (q > 32767)):
         raise ValueError("position exceeds signed 16-bit range after quantization")
@@ -150,7 +162,8 @@ def quantize_layer(layer):
     n = np.rint(normals[used] * 127).astype(np.int8)
     if not np.all(np.any(n, axis=1)):
         raise ValueError("zero normal after quantization")
-    return q[used], n, to_bytes(rgb[used]), to_bytes(dyes[used]), remapped.reshape(faces.shape), to_bytes(projection[used])
+    coords = np.rint(uv[used] * 65535).astype("<u2")
+    return q[used], n, to_bytes(rgb[used]), to_bytes(dyes[used]), remapped.reshape(faces.shape), to_bytes(projection[used]), coords
 
 
 def to_bytes(unit):
@@ -166,15 +179,17 @@ def pack(layers):
         raise ValueError(f"invalid signature count: {vertices} vertices, {triangles} triangles")
     faces = []
     cursor = 0
-    for xyz, _, _, _, local, _ in layers:
+    for xyz, _, _, _, local, _, _ in layers:
         require_indices(local, len(xyz))
         faces.append((local + cursor).astype("<u2"))
         cursor += len(xyz)
     def block(i):
         return b"".join(layer[i].tobytes() for layer in layers)
-    # avatar-signatures.ts reads the legacy prefix. The pilot appends one u8 per vertex.
+    # Preserve the legacy prefix and one-byte projection weights for non-UV looks.
     data = struct.pack("<II", vertices, triangles) + b"".join(block(i) for i in range(4))
     data += b"".join(face.tobytes() for face in faces) + block(5)
+    if layers[0][6].size:
+        data += b"UV01" + block(6)
     return base64.b64encode(data).decode("ascii"), vertices, triangles
 
 
@@ -194,7 +209,7 @@ def main():
     parser.add_argument("output", type=Path, help="output directory")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
     config = json.loads(args.manifest.read_text())
-    keys(config, {"name", "atlas", "roles", "parts"})
+    keys(config, {"name", "atlas", "detail", "roles", "parts"})
     name = config["name"]
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name):
         raise ValueError("output name must be a lowercase, hyphen-separated slug")
@@ -206,12 +221,15 @@ def main():
     if any(lib.packed_file is None for lib in bpy.data.libraries):
         raise ValueError("input has unpacked Blender libraries")
     atlas = config.get("atlas")
+    detail = config.get("detail")
+    if atlas and detail:
+        raise ValueError("choose a projection atlas or a UV detail atlas")
     paint = Paint()
-    image = packed_atlas(paint, atlas) if atlas is not None else None
+    image = packed_atlas(paint, atlas or detail) if atlas or detail else None
     pieces = {}
     for obj, options, piece in selected_parts(config):
         try:
-            pieces.setdefault(piece, []).append(quantize_layer(evaluated_layer(obj, options, paint, atlas)))
+            pieces.setdefault(piece, []).append(quantize_layer(evaluated_layer(obj, options, paint, atlas, detail)))
         except (ValueError, KeyError, TypeError, np.linalg.LinAlgError) as error:
             raise ValueError(f"{obj.name}: {error}") from error
     if None in pieces and len(pieces) > 1:
@@ -230,10 +248,14 @@ def main():
         body = f"export default {{\n{entries}}} as const;\n"
         summary = ", ".join(f"{piece} {v}/{t}" for piece, (_, v, t) in packed.items()) + " (vertices/triangles)"
         layers = [layer for group in pieces.values() for layer in group]
+    if detail:
+        # Keep the asset reference in the lazy mesh module so disabled looks ship neither file.
+        body += f'export const detailUrl = new URL("./{name}-detail.{image[0]}", import.meta.url).href;\n'
     (args.output / f"{name}.ts").write_text(header + body, encoding="ascii")
     if image:
         suffix, data = image
-        (args.output / f"{name}-projection.{suffix}").write_bytes(data)
+        kind = "detail" if detail else "projection"
+        (args.output / f"{name}-{kind}.{suffix}").write_bytes(data)
     projected = sum(np.count_nonzero(layer[5]) for layer in layers)
     print(f"{name}: {summary}; {projected} projected vertices")
 

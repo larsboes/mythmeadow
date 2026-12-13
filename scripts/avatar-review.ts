@@ -10,7 +10,7 @@ import {
 import { SPAWN_TILES, Zone } from "../src/domain/map";
 import type { ValleyPosition } from "../src/domain/valley-map";
 import { spriteLook, type SpriteJob, type SpriteReply } from "../src/client/render/avatar/avatar-bake";
-import { avatarProjectionUrl } from "../src/client/render/avatar/avatar-projection";
+import { avatarTextureUrl } from "../src/client/render/avatar/avatar-projection";
 import { signatureFor } from "../src/client/render/avatar/avatar-signatures";
 import { stepHeading } from "../src/client/render/scene/heading";
 import { WARDROBE_SECTIONS } from "../src/client/views/wardrobe-panels";
@@ -193,10 +193,11 @@ async function reviewLook(browser: Browser, origin: string, dir: string, choice:
         url.searchParams.set("solo", "1");
         if (lookId) url.searchParams.set("look", lookId);
         const meshChunk = new RegExp(`/${signature}-[\\w-]{8}\\.js$`);
-        const projection = avatarProjectionUrl(signature) && new RegExp(`/${signature}-projection(?:-[^/]+)?\\.webp$`);
+        const urlForTexture = await avatarTextureUrl(signature);
+        const texturePattern = urlForTexture && new RegExp(`/${urlForTexture.split("/").at(-1)!.replace(".", "(?:-[^/]+)?\\.")}$`);
         const [mesh, texture] = await Promise.all([
             page.waitForResponse(response => response.ok() && meshChunk.test(response.url())),
-            projection && page.waitForResponse(response => response.ok() && projection.test(response.url())),
+            texturePattern && page.waitForResponse(response => response.ok() && texturePattern.test(response.url())),
             (async () => {
                 await page.goto(url.href);
                 await page.getByRole("button", { name: /^Enter the Valley/ }).click();

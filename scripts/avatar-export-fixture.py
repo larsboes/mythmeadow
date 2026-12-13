@@ -68,7 +68,7 @@ def create(root):
     detail.data.materials.append(material)
     uv = detail.data.uv_layers.new()
     for i, loop in enumerate(uv.data):
-        loop.uv = (.25 if i < 3 else .75, .5)
+        loop.uv = (.25, .75) if i < 3 else (.75, .25)
 
     point = mesh("PointPaint", PAINT_POINTS, PAINT_FACES)
     paint_attribute(point, POINT_ATTRIBUTE, "POINT", (rgba for rgba, _ in POINT_PAINT))
@@ -101,6 +101,12 @@ def create(root):
     def write(name):
         (root / f"{name}.json").write_text(json.dumps(manifest, indent=2) + "\n")
 
+    # Same pigment on both triangles: only the UV discontinuity can split their shared corners.
+    detail_manifest = {
+        "name": "tailored", "detail": atlas.name, "roles": {"flat": {"paint": {"color": [1, 1, 1]}}},
+        "parts": [{"match": "Detail", "role": "flat"}],
+    }
+    (root / "tailored.json").write_text(json.dumps(detail_manifest) + "\n")
     write("fixture")
     manifest["parts"][-1]["decimate"] = 1
     write("undecimated")
@@ -113,13 +119,26 @@ def create(root):
     write("missing-color")
 
 
-def payload(directory):
-    return base64.b64decode((directory / "fixture.ts").read_bytes().split(b'"')[1], validate=True)
+def payload(directory, name="fixture"):
+    return base64.b64decode((directory / f"{name}.ts").read_bytes().split(b'"')[1], validate=True)
 
 
 def verify(root, a, b):
     assert (a / "fixture-projection.png").read_bytes() == (b / "fixture-projection.png").read_bytes() == (root / "expected-atlas.png").read_bytes()
     assert (a / "fixture.ts").read_bytes() == (b / "fixture.ts").read_bytes()
+    assert (a / "tailored-detail.png").read_bytes() == (b / "tailored-detail.png").read_bytes() == (root / "expected-atlas.png").read_bytes()
+    tailored = payload(a, "tailored")
+    assert tailored == payload(b, "tailored")
+    count, triangles = struct.unpack_from("<II", tailored)
+    assert (count, triangles) == (6, 2)
+    start = 8 + count * 15
+    end = start + triangles * 6
+    assert tailored[end:end+count] == bytes(count)
+    assert tailored[end+count:end+count+4] == b"UV01"
+    uv = list(struct.iter_unpack("<HH", tailored[end+count+4:]))
+    islands = [{uv[i] for i in face} for face in struct.iter_unpack("<HHH", tailored[start:end])]
+    assert islands == [{(16384, 16384)}, {(49151, 49151)}]
+    print("Verified UV-only seam split and top-left detail coordinates")
     raw = payload(a)
     n, t = struct.unpack_from("<II", raw)
     assert len(raw) == 8 + n * 16 + t * 6 and 9 < n <= 65536 and 3 < t
@@ -186,8 +205,8 @@ def verify_guards():
     too_many = np.zeros((65537, 3))
     tri = np.array([[0, 1, 4]])
     for function, argument, detail in [
-        ("quantize_layer", (xyz, xyz, xyz, xyz, tri, np.zeros(3)), "index outside"),
-        ("pack", [(too_many, xyz, xyz, xyz, tri, np.zeros(3))], "invalid signature count"),
+        ("quantize_layer", (xyz, xyz, xyz, xyz, tri, np.zeros(3), np.empty((3, 0))), "index outside"),
+        ("pack", [(too_many, xyz, xyz, xyz, tri, np.zeros(3), np.empty((3, 0)))], "invalid signature count"),
     ]:
         try:
             funcs[function](argument)

@@ -19,7 +19,9 @@ Pickup is confirmed by the awarded item or crop and its disappearance for both p
 
 ## Avatar profile finding
 
-Compare [generated Mira and the illustrated reference](../development.md#review-generated-mira) at normal Storybook zoom. Judge the moving figure first. Can you recognize Mira by her braid and field clothes? Do her feet meet the ground without sliding or stretching? Watch the arm pass the satchel and the knee bend over the boot. Then check both profiles and the three-quarter view. Look for an unobstructed eye and cheek, a continuous braid and clean trouser paint.
+Compare [generated Mira and the illustrated reference](../development.md#review-generated-mira) at normal Storybook zoom. Judge the moving figure first. Can you recognize Mira by her braid and field clothes? Do her feet meet the ground without sliding or stretching? Watch the arm pass the satchel and the knee bend over the boot. Then compare the front views at the same scale. Check the head against the full standing height and the eyes against the face. Does she still look like illustrated Mira? Inspect both profiles and the three-quarter view for a clear cheek and a continuous braid.
+
+Change the coat dye. The folds should stay on the sleeves. As the hand swings past a pocket, check that no second hand appears on the trousers.
 
 The illustrated reference has two separate defects. Its [silhouette reconstruction](../../scripts/reconstruct-avatars.py) flattens the profile even without the texture. Its [projection](../../src/client/render/avatar/avatar-projection.ts) also puts the side illustration’s hand on the trousers. Marking that hand cyan colored the same patch on the leg. Neither a wider silhouette nor another layer of clothing fixes both problems.
 

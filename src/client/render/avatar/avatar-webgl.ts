@@ -76,6 +76,11 @@ export function mountAvatarGl(canvas: HTMLCanvasElement) {
         }
         void main() {
             vec3 n = normalize(viewNormal);
+            if (useProjection && modelPosition.w < 0.) {
+                vec3 wash = texture(projection, modelPosition.xy).rgb * (255. / 128.);
+                pixel = vec4(shadeStorybook(color * wash, n), 1.);
+                return;
+            }
             if (!useProjection || modelPosition.w <= .001) {
                 pixel = vec4(shadeStorybook(color, n), 1.);
                 return;

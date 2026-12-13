@@ -27,8 +27,11 @@ export function packAvatarVertices(parts: readonly Mesh[]) {
             vertices.set(vertexColors?.[index] ?? tint, at + 6);
             if (paintMasks) vertices.set(paintMasks[index]!, at + 9);
             vertices[at + 12] = vertexColors ? 1 : 0;
-            vertices.set(textureVertices?.[index] ?? position, at + 13);
-            vertices[at + 16] = paintMasks ? textureWeights?.[index] ?? 1 : 0;
+            // UV paint and projected paint are mutually exclusive. Negative W names
+            // the UV mode; nonnegative W remains the original projection weight.
+            const uv = mesh.detailUVs?.[index];
+            vertices.set(uv ?? textureVertices?.[index] ?? position, at + 13);
+            vertices[at + 16] = uv ? -1 : paintMasks ? textureWeights?.[index] ?? 1 : 0;
         };
         if (normals) {
             const base = nextVertex;

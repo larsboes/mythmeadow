@@ -1,4 +1,4 @@
-import type { Mesh, Vec3 } from "../mesh";
+import type { Mesh, UV, Vec3 } from "../mesh";
 import { bindings, type RigMesh } from "./avatar-rig";
 
 type BoundLook = Record<typeof bindings[number], string>;
@@ -12,7 +12,7 @@ export function decodeLook(data: string | BoundLook): RigMesh[] {
     return bindings.map(binding => ({ ...decodeMesh(data[binding]), binding }));
 }
 
-/** Decode one mesh from `scripts/export-avatar-mesh.py`: positions, normals, paint, dye masks, faces, optional projection weights. */
+/** Decode one mesh from `scripts/export-avatar-mesh.py`: positions, normals, paint, dye masks, faces, optional projection weights and UVs. */
 function decodeMesh(data: string): Mesh {
     const bytes = Uint8Array.from(atob(data), (byte) => byte.charCodeAt(0));
     const view = new DataView(bytes.buffer);
@@ -50,8 +50,15 @@ function decodeMesh(data: string): Mesh {
     // Authored paint can replace atlas sampling on individual vertices. Older meshes omit the optional weight stream.
     const textureWeights = offset === bytes.length ? undefined :
         Array.from(bytes.subarray(offset, offset + count), (weight) => weight / 255);
-    if (textureWeights && (textureWeights.length !== count || offset + count !== bytes.length)) {
-        throw new Error("Invalid projection weight stream");
+    if (textureWeights) offset += count;
+    let detailUVs: UV[] | undefined;
+    if (offset !== bytes.length) {
+        if (bytes.length !== offset + 4 + 4 * count || String.fromCharCode(...bytes.subarray(offset, offset + 4)) !== "UV01") {
+            throw new Error("Invalid avatar texture stream");
+        }
+        offset += 4;
+        detailUVs = Array.from({ length: count }, (_, i) =>
+            [view.getUint16(offset + 4 * i, true) / 65535, view.getUint16(offset + 4 * i + 2, true) / 65535]);
     }
-    return { vertices, normals, vertexColors, paintMasks, faces, textureWeights, color: "#ffffff" };
+    return { vertices, normals, vertexColors, paintMasks, faces, textureWeights, detailUVs, color: "#ffffff" };
 }

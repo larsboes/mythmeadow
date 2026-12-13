@@ -17,12 +17,17 @@ await mkdir("avatar-review", { recursive: true });
 const dir = join(await mkdtemp("avatar-review/build-"), name);
 await blender("character/generate.py", dir);
 await blender("export-avatar-mesh.py", join(dir, "look.blend"), join(dir, "look.json"), dir);
-const generated = await Bun.file(join(dir, `${name}.ts`)).text();
-const target = `art/characters/meshes/${name}.ts`;
-if (args.includes("--check")) {
-    if (generated !== await Bun.file(target).text()) throw new Error(`${target} differs from ${dir}. Review before regenerating.`);
-    console.info(`Verified ${target} byte for byte.`);
-} else {
-    await Bun.write(target, generated);
-    console.info(`Built ${target}. Blender source: ${dir}/look.blend`);
+for (const file of [`${name}.ts`, `${name}-detail.png`]) {
+    const generated = await Bun.file(join(dir, file)).bytes();
+    const target = `art/characters/meshes/${file}`;
+    if (args.includes("--check")) {
+        if (!Buffer.from(generated).equals(await Bun.file(target).bytes())) {
+            throw new Error(`${target} differs from ${dir}. Review before regenerating.`);
+        }
+        console.info(`Verified ${target} byte for byte.`);
+    } else {
+        await Bun.write(target, generated);
+        console.info(`Built ${target}`);
+    }
 }
+console.info(`Blender source: ${dir}/look.blend`);

@@ -1,14 +1,14 @@
 import type { RasterContext } from "../sprite-pixels";
 import { paintIllustratedAvatar, type AvatarProjection } from "./avatar-projection";
-import { faceNormal, type Mesh, type Vec3 } from "../mesh";
+import { faceNormal, type Mesh, type UV, type Vec3 } from "../mesh";
 
 export type AvatarFace = { vertices: [Vec3, Vec3, Vec3]; normal: Vec3; normals: [Vec3, Vec3, Vec3]; color: Vec3; vertexColors?: [Vec3, Vec3, Vec3]; paintMasks?: [Vec3, Vec3, Vec3];
-    textureVertices?: [Vec3, Vec3, Vec3]; textureWeights?: Vec3;
+    textureVertices?: [Vec3, Vec3, Vec3]; textureWeights?: Vec3; detailUVs?: [UV, UV, UV];
 };
 export type View = { yaw: number; tilt: number; center: number; zoom: number };
 
 export function avatarFaces(parts: Mesh[]): AvatarFace[] {
-    return parts.flatMap(({ color, vertices, faces, normals, vertexColors, paintMasks, textureVertices, textureWeights }) => {
+    return parts.flatMap(({ color, vertices, faces, normals, vertexColors, paintMasks, textureVertices, textureWeights, detailUVs }) => {
         const channel = (i: number) => parseInt(color.slice(i, i + 2), 16) / 255;
         const rgb: Vec3 = [channel(1), channel(3), channel(5)];
         return faces.map(([a, b, c]) => {
@@ -22,6 +22,7 @@ export function avatarFaces(parts: Mesh[]): AvatarFace[] {
                 [paintMasks[a]!, paintMasks[b]!, paintMasks[c]!] : undefined;
             return {
                 vertices: points, normal, normals: shading, color: rgb, vertexColors: painted, paintMasks: masks,
+                detailUVs: detailUVs ? [detailUVs[a]!, detailUVs[b]!, detailUVs[c]!] : undefined,
                 textureVertices: textureVertices ? [textureVertices[a]!, textureVertices[b]!, textureVertices[c]!] : undefined,
                 textureWeights: textureWeights ? [textureWeights[a]!, textureWeights[b]!, textureWeights[c]!] : undefined,
             };

@@ -10,7 +10,8 @@ from mathutils import Vector
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from fieldwear import satchel, shirt
+from detail import bake
+from fieldwear import satchel, shirt, sleeves
 from hair import hair
 from portrait import portrait
 from surface import shade_seams
@@ -26,6 +27,7 @@ class Look:
     gold: Vector
     trousers: Vector
     boots: Vector
+    head_scale: float
     jaw: float
     eye_spacing: float
     smile: float
@@ -56,11 +58,12 @@ def generate(output, look, pieces):
     rules = [part.build() for part in parts]
     shade_seams(parts)
     output.mkdir(parents=True, exist_ok=True)
-    manifest = {"name": output.name, "roles": roles, "parts": rules}
+    sheet = Path(__file__).resolve().parents[2] / "art/characters/concepts/mira-turnaround.png"
+    manifest = {"name": output.name, "detail": bake(sheet), "roles": roles, "parts": rules}
     (output / "look.json").write_text(json.dumps(manifest, indent=2) + "\n")
     bpy.ops.wm.save_as_mainfile(filepath=str(output / "look.blend"), compress=True)
 
 
 if __name__ == "__main__":
     output = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
-    generate(output, recipe(output.name), (portrait, hair, shirt, trousers, boots, satchel))
+    generate(output, recipe(output.name), (portrait, hair, shirt, sleeves, trousers, boots, satchel))

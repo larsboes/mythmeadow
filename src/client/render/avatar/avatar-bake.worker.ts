@@ -1,5 +1,5 @@
 import { bakeAvatarSprite, spriteHeight, spriteWidth, type SpriteJob, type SpriteReply } from "./avatar-bake";
-import { avatarProjectionUrl } from "./avatar-projection";
+import { avatarTextureUrl } from "./avatar-projection";
 import type { SignatureName } from "./avatar-signatures";
 
 const surface = new OffscreenCanvas(spriteWidth, spriteHeight);
@@ -7,11 +7,11 @@ const context = surface.getContext("2d");
 if (!context) throw new Error("Offscreen avatar rendering is unavailable.");
 const textures = new Map<SignatureName, Promise<ImageData | undefined>>();
 
-function loadTexture(signature: SignatureName) {
+async function loadTexture(signature: SignatureName) {
     const cached = textures.get(signature);
     if (cached) return cached;
-    const url = avatarProjectionUrl(signature);
-    if (!url) return Promise.resolve(undefined);
+    const url = await avatarTextureUrl(signature);
+    if (!url) return;
     const pending = fetch(url)
         .then((response) => {
             if (!response.ok) throw new Error("Avatar texture could not be loaded.");

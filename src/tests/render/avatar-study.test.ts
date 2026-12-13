@@ -5,7 +5,8 @@ import { spriteHeight, spriteView, spriteWidth } from "../../client/render/avata
 import { headings } from "../../client/render/scene/heading";
 import { gaitFrames, gaitPose } from "../../client/render/avatar/avatar-gait";
 import { decodeLook } from "../../client/render/avatar/avatar-mesh-codec";
-import { avatarProjectionUrl } from "../../client/render/avatar/avatar-projection";
+import { avatarVertexStride, packAvatarVertices } from "../../client/render/avatar/avatar-vertex-buffer";
+import { avatarProjectionUrl, avatarTextureUrl } from "../../client/render/avatar/avatar-projection";
 import { avatarFaces, avatarRasterProjection, paintFaces } from "../../client/render/avatar/avatar-raster";
 import { poseAvatar, type RigMesh } from "../../client/render/avatar/avatar-rig";
 import { rigJoints, signatureFor } from "../../client/render/avatar/avatar-signatures";
@@ -17,8 +18,9 @@ const mira = characters.findIndex(({ name }) => name === "Mira");
 const parts = decodeLook(encoded);
 const joints = rigJoints(study);
 
-test("only the study build selects generated Mira, and only with supported paint edits", () => {
+test("only the study build selects generated Mira, and only with supported paint edits", async () => {
     const expected = import.meta.env.VITE_AVATAR_STUDY === "mira" ? study : "mira";
+    expect((await avatarTextureUrl(study))?.endsWith("/mira-study-detail.png") ?? false).toBe(expected === study);
     expect(signatureFor(mira, defaultWardrobe)).toBe(expected);
     expect(signatureFor(mira, readWardrobe({ coat: 1, hair: 2, skin: 1 }))).toBe(expected);
     expect(signatureFor(mira, readWardrobe({ footwear: 1 }))).toBe("mira");
@@ -30,6 +32,8 @@ test("Mira uses surface paint, never the hand in the side projection", () => {
     expect(avatarProjectionUrl(study)).toBeUndefined();
     expect(parts.map(part => part.binding)).toEqual(["body", "arm", "leg", "boot"]);
     for (const part of parts) {
+        expect(part.detailUVs?.length).toBe(part.vertices.length);
+        expect(part.detailUVs?.every(([u, v]) => u > 0 && u < 1 && v > 0 && v < 1)).toBe(true);
         expect(part.textureWeights?.length).toBe(part.vertices.length);
         expect(part.textureWeights?.every(weight => weight === 0)).toBe(true);
         expect(part.vertexColors?.every(color => color.every(c => c >= 0 && c <= 1))).toBe(true);
@@ -38,6 +42,50 @@ test("Mira uses surface paint, never the hand in the side projection", () => {
     const channels = parts.flatMap(part => part.paintMasks!);
     for (const channel of [0, 1, 2]) expect(channels.some(mask => mask[channel] === 1)).toBe(true);
     expect(channels.every(([r, g, b]) => r + g + b <= 1)).toBe(true);
+});
+
+test("posed cloth retains the same UVs in the sprite and WebGL preview", () => {
+    const leg = parts.find(part => part.binding === "leg")!;
+    const moving = poseAvatar([leg], "run-2", joints)[0]!;
+    expect(moving.detailUVs).toBe(leg.detailUVs);
+    const { vertices } = packAvatarVertices([moving]);
+    const faces = avatarFaces([moving]);
+    expect(faces.every((face, i) => face.detailUVs?.every((uv, j) => {
+        const index = moving.faces[i]![j]!;
+        const at = index * avatarVertexStride;
+        return uv === leg.detailUVs![index] && vertices[at + 16] === -1 &&
+            vertices[at + 13] === Math.fround(uv[0]) && vertices[at + 14] === Math.fround(uv[1]);
+    }))).toBe(true);
+});
+
+test("UV paint samples from the top left and modulates the vertex dye only once", () => {
+    const { ctx, readOutput } = createTestRasterContext(12, 12);
+    const face = avatarFaces([{
+        color: "#ffffff", vertices: [[-1,-1,0], [1,-1,0], [0,1,0]], faces: [[0,1,2]],
+        vertexColors: [[.4,.4,.4], [.4,.4,.4], [.4,.4,.4]],
+        paintMasks: [[1,0,0], [1,0,0], [1,0,0]],
+        detailUVs: [[.25,.25], [.25,.25], [.25,.25]],
+    }]);
+    const texture = ctx.createImageData(2, 2);
+    texture.data.set([128, 64, 32, 255]);
+    paintFaces(ctx, face, { yaw: 0, tilt: 0, center: 0, zoom: 1 }, {
+        texture, signature: study, dyes: [[0,1,1], [1,1,1], [1,1,1]],
+    });
+    const center = 4 * (6 * 12 + 6);
+    const [r, g, b, alpha] = readOutput()!.data.subarray(center, center + 4);
+    expect(alpha).toBe(255);
+    expect(r).toBeGreaterThan(95);
+    expect(Math.abs(r! - g! * 2)).toBeLessThanOrEqual(1);
+    expect(Math.abs(r! - b! * 4)).toBeLessThanOrEqual(2);
+});
+
+test("the decoder rejects truncated detail streams and unknown UV versions", () => {
+    const raw = atob(encoded.leg);
+    const marker = raw.length - 4 - 4 * parts.find(part => part.binding === "leg")!.vertices.length;
+    expect(raw.slice(marker, marker + 4)).toBe("UV01");
+    for (const bad of [raw.slice(0, -1), raw.slice(0, marker) + "UV02" + raw.slice(marker + 4)]) {
+        expect(() => decodeLook(btoa(bad))).toThrow("Invalid avatar texture stream");
+    }
 });
 
 function spans(boots: RigMesh, side: number) {

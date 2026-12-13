@@ -7,7 +7,7 @@ Fablefurrow, copyright (c) 2026 Lars Boes and the Fablefurrow contributors. Code
 - **Character turnarounds and the dialogue portraits** were generated with OpenAI's image generator from written prompts. [Prompts.md](art/characters/concepts/Prompts.md) records the prompts. The base turnarounds and the dialogue portraits used text only. Later outfit sheets used earlier Fablefurrow sheets, or a screenshot of the game's own 3D dressing-room preview, as the only reference images. Some jurisdictions give weak or no copyright protection to generated images. The art license applies to the extent that rights exist.
 - **Illustrated avatar meshes and projection textures** were made from those turnarounds by the scripts in `scripts/` (`reconstruct-avatars.py`, `export-avatars.ts`).
 - **The character chooser portraits** are crops of the projection textures in the standard game.
-- **The optional [Mira study](docs/development.md#review-generated-mira)** uses original procedural geometry and vertex colors from [Blender scripts](scripts/character/). Its chooser portrait comes from the same mesh.
+- **The optional [Mira study](docs/development.md#review-generated-mira)** uses procedural geometry and vertex colors from [Blender scripts](scripts/character/). Its [detail image](art/characters/meshes/mira-study-detail.png) combines fabric samples from [Mira’s turnaround](art/characters/concepts/mira-turnaround.png) with procedural textures. Its chooser portrait comes from the same mesh.
 - **Creatures, terrain, scenery, the opening film, and the map** are drawn by code in `src/`. The GLB files under `art/creatures/` are exports of those code models.
 - **Sound** is synthesized at runtime with Web Audio. Fablefurrow ships no sampled audio, video, or font files.
 

@@ -1,7 +1,7 @@
 import { poseAvatar, type RigMesh, type RigPose } from "./avatar-rig";
 import { hasSignatureMesh, loadSignatureMesh } from "./avatar-signatures";
 import { avatarModel } from "./avatar-models";
-import { loadAvatarProjection, readProjectionPixels } from "./avatar-projection";
+import { loadAvatarTexture, readAvatarTexturePixels } from "./avatar-projection";
 import { rigJoints, signatureDyes, signatureFor, signatures, surfaceWardrobe, type AvatarDyes, type SignatureName } from "./avatar-signatures";
 import type { Wardrobe } from "../../../domain/characters";
 import { avatarFaces, paintFaces, type AvatarFace, type View } from "./avatar-raster";
@@ -28,7 +28,7 @@ export function mountAvatarPreview(
         if (graphics) graphics.draw(view, projection, dyes, signature);
         else {
             const ctx = fallback.getContext("2d");
-            const texture = projection ? readProjectionPixels(projection) : undefined;
+            const texture = projection && readAvatarTexturePixels(projection);
             if (ctx) {
                 faces ??= avatarFaces(poseAvatar(model, pose, signature && rigJoints(signature)));
                 paintFaces(ctx, faces, view, texture && dyes && signature ? { texture, dyes, signature } : undefined);
@@ -99,7 +99,7 @@ export function mountAvatarPreview(
                 upload();
             }
             if (next && !projection) {
-                void loadAvatarProjection(next).then((image) => {
+                void loadAvatarTexture(next).then((image) => {
                     if (id !== generation || !image) return;
                     projection = image;
                     graphics?.setProjection(image);

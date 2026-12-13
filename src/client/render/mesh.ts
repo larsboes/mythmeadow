@@ -1,3 +1,5 @@
+/** Normalized texture coordinates, origin at the top left. */
+export type UV = readonly [u: number, v: number];
 export type Vec3 = readonly [number, number, number];
 
 export type Mesh = {
@@ -8,6 +10,7 @@ export type Mesh = {
     paintMasks?: Vec3[];
     textureVertices?: Vec3[];
     textureWeights?: number[];
+    detailUVs?: UV[];
     faces: [number, number, number][];
 };
 

@@ -1,8 +1,8 @@
 import { defaultWardrobe, type Wardrobe } from "../../../domain/characters";
 import { avatarFaces, paintFaces } from "./avatar-raster";
-import { loadSignatureMesh, signatureFor, signatureParts, signatures } from "./avatar-signatures";
+import { loadSignatureMesh, signatureDyes, signatureFor, signatureParts, signatures } from "./avatar-signatures";
 import { bakeAvatarSprite, spriteHeight, spriteLook, spriteWidth, type SpriteContacts, type SpriteJob, type SpriteReply } from "./avatar-bake";
-import { avatarProjectionUrl, loadAvatarProjection, readProjectionPixels } from "./avatar-projection";
+import { avatarProjectionUrl, loadAvatarTexture, readAvatarTexturePixels } from "./avatar-projection";
 import { gaitFrame, gaitFrames, gaitPose } from "./avatar-gait";
 import { paintAvatarStandIn } from "./avatar-stand-in";
 import { avatarSpriteBox, paintStrideSprite, type AvatarSpriteSink, type Stride } from "./avatar-stride-sprite";
@@ -36,10 +36,12 @@ export function paintAvatarPortrait(ctx: CanvasRenderingContext2D, appearance: n
     const name = signatureFor(appearance, defaultWardrobe);
     const framing = name && signatures[name];
     if (name && framing && !avatarProjectionUrl(name)) {
-        void loadSignatureMesh(name).then(() => {
+        void Promise.all([loadSignatureMesh(name), loadAvatarTexture(name)]).then(([, image]) => {
             const faces = avatarFaces(signatureParts(name, defaultWardrobe));
+            const texture = image && readAvatarTexturePixels(image);
+            const art = texture && { texture, signature: name, dyes: signatureDyes(name, defaultWardrobe) };
             paintFaces(ctx, faces, { yaw: .18, tilt: .02, center: framing.center, zoom: framing.zoom },
-                undefined, { supersample: 2 });
+                art, { supersample: 2 });
         }).catch(() => sheetPortrait(ctx, appearance));
         return;
     }
@@ -157,8 +159,8 @@ function runNext() {
     const bake = () => {
         const { canvas: sprite, context } = drawingCanvas(spriteWidth, spriteHeight);
         void bakeAvatarSprite(context, request.job, async (name) => {
-            const image = await loadAvatarProjection(name);
-            return image ? readProjectionPixels(image) : undefined;
+            const image = await loadAvatarTexture(name);
+            return image && readAvatarTexturePixels(image);
         }).then((contacts) => complete({ image: sprite, contacts })).catch(() => complete());
     };
     if ("requestIdleCallback" in window) requestIdleCallback(bake, { timeout: 180 });
