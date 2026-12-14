@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
 import { chromium, firefox, webkit, type Page } from "@playwright/test";
 import { startFarmServer } from "../e2e/farm-server";
-import { traceReturns } from "./benchmark-returns";
+import { traceReturns, type ReturnWalk } from "./benchmark-returns";
 import { firstPlayDisplay } from "../e2e/first-play-display";
 
 const entryModes = ["enter", "skip", "watch"] as const;
@@ -243,15 +243,15 @@ type GpuMode = keyof typeof gpuArgs;
 type BrowserName = "chromium" | "webkit" | "firefox";
 
 async function run(url: string, mode: EntryMode, repeat: number, server: "fresh" | "exercised",
-    browserName: BrowserName, gpu: GpuMode, dpr: number, returns: number, zoom: boolean) {
+    browserName: BrowserName, gpu: GpuMode, dpr: number, walk: ReturnWalk) {
     const browser = browserName === "firefox" ? await firefox.launch() : browserName === "webkit" ? await webkit.launch() :
         await chromium.launch({ chromiumSandbox: true, args: [...gpuArgs[gpu]] });
     try {
         const context = await browser.newContext({ ...firstPlayDisplay, deviceScaleFactor: dpr, reducedMotion: "no-preference" });
         const page = await context.newPage();
-        const tour = returns ? await traceReturns(page) : undefined;
+        const tour = walk.legs ? await traceReturns(page) : undefined;
         const sample = await measureFirstPlay(page, url, mode);
-        const crossings = await tour?.(returns, zoom);
+        const crossings = await tour?.(walk);
         console.log(JSON.stringify({ repeat, server, [browserName]: browser.version(), ...sample, crossings }));
     } finally {
         await browser.close();
@@ -267,6 +267,7 @@ if (import.meta.main) {
         dpr: { type: "string" },
         returns: { type: "string" },
         "zoom-returns": { type: "boolean" },
+        "sprint-returns": { type: "boolean" },
         "worker-terrain": { type: "boolean" },
         gpu: { type: "string" },
         function: { type: "boolean" },
@@ -278,8 +279,8 @@ if (import.meta.main) {
         if (values.mode !== undefined && !selected) throw new Error("Choose --mode enter, skip or watch.");
         const returns = Number(values.returns ?? 0);
         if (!Number.isSafeInteger(returns) || returns < 0) throw new Error("Choose a nonnegative integer for --returns.");
-        const zoom = Boolean(values["zoom-returns"]);
-        if (zoom && !returns) throw new Error("--zoom-returns requires --returns.");
+        const walk = { legs: returns, zoom: Boolean(values["zoom-returns"]), sprint: Boolean(values["sprint-returns"]) };
+        if ((walk.zoom || walk.sprint) && !returns) throw new Error("Zoom and sprint comparisons require --returns.");
         const dpr = Number(values.dpr ?? firstPlayDisplay.deviceScaleFactor);
         if (!(dpr >= 1 && dpr <= 4)) throw new Error("Choose --dpr between 1 and 4.");
         const browser = values.browser ?? "chromium";
@@ -298,8 +299,8 @@ if (import.meta.main) {
                         const url = new URL(farm.url);
                         if (values["worker-terrain"]) url.searchParams.set("terrainWorker", "1");
                         if (roomMode === "solo") url.searchParams.set("solo", "1");
-                        await run(url.href, mode, repeat, "fresh", browser, gpu, dpr, returns, zoom);
-                        if (values["compare-warm"]) await run(url.href, mode, repeat, "exercised", browser, gpu, dpr, returns, zoom);
+                        await run(url.href, mode, repeat, "fresh", browser, gpu, dpr, walk);
+                        if (values["compare-warm"]) await run(url.href, mode, repeat, "exercised", browser, gpu, dpr, walk);
                     } finally {
                         await farm.close();
                     }

@@ -6,14 +6,18 @@ export function manualStepInterval(running: boolean) {
 /** Minimum interval after sending a click-route step. */
 export const routeStepIntervalMs = 155;
 
-/** Give a local step enough animation time to reach the next refresh after the cooldown. */
+// A sprint cooldown can miss the next refresh by almost a frame at 60 Hz.
+// Bridge that gap visually without delaying input or changing the room cadence.
+const walkOverlapMs = 8;
+const sprintOverlapMs = 16;
+
 export function keyboardStepAnimationMs(running: boolean) {
-    return manualStepInterval(running) + 8;
+    return manualStepInterval(running) + (running ? sprintOverlapMs : walkOverlapMs);
 }
 
 /** Interpolate confirmed moves through the longest normal step interval, including click routes. */
 export function confirmedStepAnimationMs(running: boolean) {
-    return running ? keyboardStepAnimationMs(true) : routeStepIntervalMs + 8;
+    return running ? keyboardStepAnimationMs(true) : routeStepIntervalMs + walkOverlapMs;
 }
 
 /**

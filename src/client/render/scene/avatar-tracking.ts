@@ -104,9 +104,8 @@ function beginStep(
 }
 
 /** Start or cancel the local visual prediction without moving the confirmed snapshot. */
-export function setMovePreview(state: TrackingState, step?: MovePreview, end: PreviewEnd = "reset") {
+export function setMovePreview(state: TrackingState, step?: MovePreview, end: PreviewEnd = "reset", now = performance.now()) {
     const track = state.ownSlot === undefined ? undefined : state.avatars.get(state.ownSlot);
-    const now = performance.now();
     if (!step) {
         const preview = state.movePreview;
         if (!preview) return;
@@ -139,7 +138,7 @@ export function setMovePreview(state: TrackingState, step?: MovePreview, end: Pr
 }
 
 /** Reconcile visual avatar tracks with the latest authoritative room snapshot. */
-export function syncAvatarTracks(state: TrackingState, players: readonly PlayerPosition[]) {
+export function syncAvatarTracks(state: TrackingState, players: readonly PlayerPosition[], now = performance.now()) {
     for (const slot of state.avatars.keys()) {
         if (!players.some((player) => player.slot === slot)) {
             state.avatars.delete(slot);
@@ -156,7 +155,7 @@ export function syncAvatarTracks(state: TrackingState, players: readonly PlayerP
             const previous = track.style;
             if (track.toolUse !== toolUse) {
                 track.toolUse = toolUse;
-                track.toolStartedAt = performance.now();
+                track.toolStartedAt = now;
                 if (preview) {
                     preview.toolUse = toolUse;
                     preview.toolStartedAt = track.toolStartedAt;
@@ -174,7 +173,6 @@ export function syncAvatarTracks(state: TrackingState, players: readonly PlayerP
             }
             continue;
         }
-        const now = performance.now();
         if (traceScene && track && slot === state.ownSlot) {
             movementConfirmed(track.x, track.z, x, z, track.zone !== player.zone);
         }

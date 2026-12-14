@@ -47,6 +47,30 @@ test("a confirmed preview retains the exact visual origin, start, and step durat
     expect(overtaken.durationMs).toBeUndefined();
 });
 
+test("a late input callback splices the next step at the painted frame, not at wall time", () => {
+    const clock = spyOn(performance, "now").mockReturnValue(1000);
+    try {
+        const from = { x: 3, z: 4, zone: Zone.Farm };
+        const player = { ...from, ...readWardrobe({}), slot: 1, appearance: 0, activeCompanion: 0,
+            companionShiny: 0, running: 0, toolUse: 0 };
+        const state: Parameters<typeof syncAvatarTracks>[0] = { avatars: new Map(), ownSlot: player.slot,
+            motion: { matches: false }, invalidate() {} };
+        syncAvatarTracks(state, [player]);
+        const to = { ...from, z: 5 };
+        setMovePreview(state, { from, to, running: false });
+        syncAvatarTracks(state, [{ ...player, ...to }]);
+        const frame = 1150;
+        const prior = state.avatars.get(player.slot)!;
+        const position = avatarPosition(prior, frame, false);
+        clock.mockReturnValue(frame + 5);
+        setMovePreview(state, { from: to, to: { ...to, z: 6 }, running: false }, undefined, frame);
+        expect(avatarPosition(state.movePreview!, frame, false)).toEqual(position);
+        const before = position[1] - avatarPosition(prior, frame - 16, false)[1];
+        const after = avatarPosition(state.movePreview!, frame + 16, false)[1] - position[1];
+        expect(after / before).toBeCloseTo(1, 1);
+    } finally { clock.mockRestore(); }
+});
+
 test("a second step follows the drawn corner before turning into the new direction", () => {
     const from = { x: 3, z: 4, zone: Zone.Farm };
     const east = { ...from, x: 4 };

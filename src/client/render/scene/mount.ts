@@ -20,6 +20,13 @@ import type { TerrainApproach } from "./terrain-residency";
 const crossingWarmReach = 7;
 const idlePaintInterval = 1000 / 30 - 1;
 
+// A frame's callbacks share this timestamp. Using wall time to splice a step
+// advances the camera past the frame that is about to draw, then stalls it.
+function animationTime() {
+    const time = document.timeline.currentTime;
+    return typeof time === "number" ? time : performance.now();
+}
+
 export function mountFarmScene(
     canvas: HTMLCanvasElement,
     harvest: () => void,
@@ -223,7 +230,7 @@ export function mountFarmScene(
         if (applied.changed) invalidate();
         if (applied.clearHover) setHover(false);
 
-        syncAvatarTracks(state, players);
+        syncAvatarTracks(state, players, animationTime());
         const local = players.find(({ slot }) => slot === localSlot);
         if (!local || retro) {
             approach = undefined;
@@ -248,7 +255,8 @@ export function mountFarmScene(
     }
 
     return {
-        setScene, prepareEntryTerrain: storybook.prepareEntry, setMovePreview: (step?: MovePreview, end?: PreviewEnd) => setMovePreview(state, step, end),
+        setScene, prepareEntryTerrain: storybook.prepareEntry,
+        setMovePreview: (step?: MovePreview, end?: PreviewEnd) => setMovePreview(state, step, end, animationTime()),
         pushPopup, toggleGpuTerrain: storybook.toggleGpuTerrain, toggleGpuSprites: storybook.toggleGpuSprites,
     };
 }
