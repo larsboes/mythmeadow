@@ -23,6 +23,9 @@ from waves import waves
 from archivist import expression, irises
 from seed_faire import faire
 from survey import survey, checks
+from scout import scout
+from apprentice import orchard
+from keeper import keeper
 
 
 @dataclass(frozen=True)
@@ -84,10 +87,22 @@ def face_art(outfit):
     if outfit is survey:
         import mapmaker
         return FacePlate(mapmaker.expression, mapmaker.irises)
+    if outfit is scout:
+        import scout as scout_mod
+        return FacePlate(scout_mod.expression, scout_mod.irises)
+    if outfit is orchard:
+        import apprentice
+        return FacePlate(apprentice.expression, apprentice.irises)
+    if outfit is keeper:
+        import keeper as keeper_mod
+        return FacePlate(keeper_mod.expression, keeper_mod.irises)
     return face_plate(CHARACTERS / "concepts" / "mira-study-face.png")
 
 
-OUTFITS = {"mira-study": field, "mira-promenade": promenade, "mei-faire": faire, "kit-survey": survey}
+OUTFITS = {
+    "mira-study": field, "mira-promenade": promenade, "mei-faire": faire,
+    "kit-survey": survey, "jun-scout": scout, "ren-orchard": orchard, "rowan-keeper": keeper,
+}
 
 
 def generate(output, look, check=False):
@@ -120,7 +135,8 @@ def generate(output, look, check=False):
         rules.extend(part.build() for part in group)
         shade_seams(group, parts)
     output.mkdir(parents=True, exist_ok=True)
-    texture = bake(sheet, complexion, faire_folds=look.pleat_count if outfit is faire else 0,
+    texture = bake(sheet, complexion, summer=outfit is promenade,
+                   faire_folds=look.pleat_count if outfit is faire else 0,
                    plaid=checks if outfit is survey else None)
     manifest = {"name": output.name, "detail": texture, "roles": roles, "parts": rules}
     (output / "look.json").write_text(json.dumps(manifest, indent=2) + "\n")

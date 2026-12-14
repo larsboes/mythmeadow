@@ -142,7 +142,7 @@ The side drawing includes an arm across the hip. Never project that strip onto t
 
 #### Review the Blender cast
 
-`bun run dev` enables the fitted Blender outfits automatically (Mira’s Creek Guide and Summer Promenade, Mei’s Seed Faire, and Kit’s Field Survey). Set `VITE_AVATAR_STUDY=off` in dev to view the illustrated defaults, or set `VITE_AVATAR_STUDY=cast` for production builds and test runs. Kit’s [recipe](../art/characters/kit-survey.json), [portrait and cap](../scripts/character/mapmaker.py), [waistcoat and map case](../scripts/character/survey.py), and [regression tests](../src/tests/render/avatar-survey.test.ts) follow the same offline pipeline as Mira and Mei. The [archive](../art/characters/archive/illustrated/README.md) holds the original sheets.
+`bun run dev` enables the full fitted Blender cast automatically: Mira’s Creek Guide and Summer Promenade, Mei’s Seed Faire, Kit’s Field Survey, Jun’s Trail Scout, Ren’s Orchard Chore, and Rowan’s Orchard Keeper. Set `VITE_AVATAR_STUDY=off` in dev to view the illustrated defaults, or set `VITE_AVATAR_STUDY=cast` for production builds and test runs. Each character has its own JSON recipe under `art/characters/`, Blender geometry module under `scripts/character/` (`mapmaker.py` and `survey.py` for Kit, `scout.py` for Jun, `apprentice.py` for Ren, `keeper.py` for Rowan), and regression tests ([`avatar-survey.test.ts`](../src/tests/render/avatar-survey.test.ts), [`avatar-cast.test.ts`](../src/tests/render/avatar-cast.test.ts)). The [archive](../art/characters/archive/illustrated/README.md) holds the original sheets.
 
 ```sh
 VITE_AVATAR_STUDY=cast bun test src/tests/render/avatar-*.test.ts

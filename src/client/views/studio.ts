@@ -1,6 +1,6 @@
 import { characters, type Wardrobe } from "../../domain/characters";
 import { fitFields, limit, steps, tailoring, type FitField } from "../../domain/tailoring";
-import { dressKit, dressMei, dressMira, kitStudyFor, meiStudyFor, miraStudyFor } from "../render/avatar/avatar-study";
+import { dressJun, dressKit, dressMei, dressMira, dressRen, dressRowan, junStudyFor, kitStudyFor, meiStudyFor, miraStudyFor, renStudyFor, rowanStudyFor } from "../render/avatar/avatar-study";
 import { signatures } from "../render/avatar/avatar-signatures";
 import { btn, el, setPressed, setSelectOptions, setText } from "../ui/dom";
 
@@ -22,6 +22,28 @@ export const studioGroups = [
 
 const skirtOnly = new Set<FitField>(["hem", "flare", "pleats", "skirtFinish"]);
 const detailOnly = new Set<FitField>(["blouseDye", "trim", "buttons"]);
+const singleStudies = [
+    { character: "Mei", key: "mei-faire", label: "Seed Faire", study: meiStudyFor, dress: dressMei,
+        prompt: "Adjust the cardigan, sleeves and pleated skirt.",
+        activeHelp: "Keep the Seed Faire haircut for the fitted outfit. Top dye colors the skirt.",
+        idleHelp: "Choose Seed Faire for the fitted blouse, long hair and skirt." },
+    { character: "Kit", key: "kit-survey", label: "Field Survey", study: kitStudyFor, dress: dressKit,
+        prompt: "Adjust the waistcoat, linen sleeves, trim and boots.",
+        activeHelp: "Top dye colors the waistcoat and cap. Change shirt sleeves and boots here.",
+        idleHelp: "Choose Field Survey for the fitted waistcoat, curls, cap and map case." },
+    { character: "Jun", key: "jun-scout", label: "Trail Scout", study: junStudyFor, dress: dressJun,
+        prompt: "Adjust the wrap tunic, sleeves, piping and trail boots.",
+        activeHelp: "Top dye colors the tunic. Change sleeves, trim and boots here.",
+        idleHelp: "Choose Trail Scout for the fitted wrap tunic, bandana and compass." },
+    { character: "Ren", key: "ren-orchard", label: "Orchard Chore", study: renStudyFor, dress: dressRen,
+        prompt: "Adjust the denim jacket, sleeves, stitching and work boots.",
+        activeHelp: "Top dye colors the chore jacket. Change sleeves, stitching and boots here.",
+        idleHelp: "Choose Orchard Chore for the fitted denim jacket and cable-knit sweater." },
+    { character: "Rowan", key: "rowan-keeper", label: "Orchard Keeper", study: rowanStudyFor, dress: dressRowan,
+        prompt: "Adjust the work shirt, sleeves, embroidery and boots.",
+        activeHelp: "Top dye colors the shirt. Change sleeves, embroidery and boots here.",
+        idleHelp: "Choose Orchard Keeper for the straw hat, overalls and tool holster." },
+] as const;
 
 /** A fitted look is a starting point, not a second wardrobe or a free boutique purchase. */
 export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void, closeUp: (enabled: boolean) => void) {
@@ -34,9 +56,8 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
         dressMira(style, Boolean(i));
         onChange();
     }));
-    const faire = btn("Seed Faire", () => { dressMei(style); onChange(); });
-    const survey = btn("Field Survey", () => { dressKit(style); onChange(); });
-    presets.append(...starts, faire, survey);
+    const singleButtons = singleStudies.map(item => btn(item.label, () => { item.dress(style); onChange(); }));
+    presets.append(...starts, ...singleButtons);
     const tabs = el("div", { className: "studio-choices" });
     const controls = el("div", { className: "style-panel" });
     const reset = btn("Reset fit", () => {
@@ -81,15 +102,15 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
         appearance = id;
         const character = characters[id]!;
         const study = "mira-study" in signatures && character.name === "Mira";
-        const mei = "mei-faire" in signatures && character.name === "Mei";
-        const kit = "kit-survey" in signatures && character.name === "Kit";
-        const signature = mei ? meiStudyFor(style) : kit ? kitStudyFor(style) : study && miraStudyFor(style);
+        const singleIndex = singleStudies.findIndex(item => item.key in signatures && item.character === character.name);
+        const single = singleIndex >= 0 ? singleStudies[singleIndex]! : undefined;
+        const signature = single ? single.study(style) : study && miraStudyFor(style);
         const promenade = signature === "mira-promenade";
-        presets.hidden = !study && !mei && !kit;
-        faire.hidden = !mei;
-        setPressed(faire, signature === "mei-faire");
-        survey.hidden = !kit;
-        setPressed(survey, signature === "kit-survey");
+        presets.hidden = !study && !single;
+        singleButtons.forEach((button, i) => {
+            button.hidden = i !== singleIndex;
+            setPressed(button, i === singleIndex && Boolean(signature));
+        });
         for (const start of starts) start.hidden = !study;
         setPressed(starts[0]!, signature === "mira-study");
         setPressed(starts[1]!, promenade);
@@ -97,15 +118,11 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
         setText(prompt, [
             `Adjust ${character.name}’s proportions. Zero is the original fit.`,
             "Pick a clip to choose its side and color. Change the cut and color in Hair.",
-            signature === "mei-faire" ? "Adjust the cardigan, sleeves and pleated skirt." :
-            signature === "kit-survey" ? "Adjust the waistcoat, linen sleeves, trim and boots." :
+            single && signature ? single.prompt :
             signature ? "Switch outfits above to try different fabrics and cuts." : "Try a fabric and adjust the cut. Choose pieces and colors in Clothing.",
         ][selected]!);
-        help.hidden = (!study && !mei && !kit) || selected === 0;
-        setText(help, mei ? (signature ? "Keep the Seed Faire haircut for the fitted outfit. Top dye colors the skirt." :
-            "Choose Seed Faire for the fitted blouse, long hair and skirt.") : kit ?
-            (signature ? "Top dye colors the waistcoat and cap. Change shirt sleeves and boots here." :
-            "Choose Field Survey for the fitted waistcoat, curls, cap and map case.") :
+        help.hidden = (!study && !single) || selected === 0;
+        setText(help, single ? (signature ? single.activeHelp : single.idleHelp) :
             !signature ? "Choose Creek Guide or Summer Promenade for the fitted pieces." :
             selected === 1 ? "Summer Promenade has adjustable loose waves." :
             promenade ? "Top dye colors the skirt. Change boots and shoe dye in Clothing." : "Change shirt and shoe dyes in Clothing.");
@@ -113,7 +130,7 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
             setPressed(button, selected === i);
             for (const { field, row, input, value } of entries) {
                 row.hidden = i !== selected || (skirtOnly.has(field) && !promenade && signature !== "mei-faire") ||
-                    (detailOnly.has(field) && !promenade && signature !== "mei-faire" && signature !== "kit-survey") ||
+                    (detailOnly.has(field) && !promenade && !single) ||
                     (field === "sleeve" && promenade) ||
                     ((field === "hairLength" || field === "volume") && signature && !style.hairStyle) ||
                     ((field === "ornamentSide" || field === "ornamentDye") && !style.ornament);

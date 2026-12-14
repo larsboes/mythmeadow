@@ -24,15 +24,16 @@ test("each wardrobe control changes actual avatar geometry or materials", () => 
 
 test("all wardrobe options keep the illustrated base and its original texture coordinates", () => {
     for (const [i, preset] of characters.entries()) {
-        const signature = avatarModel(i, defaultWardrobe)[0]!;
+        const baseModel = avatarModel(i, defaultWardrobe);
+        const signature = baseModel[0]!;
         expect(signature.vertexColors?.length, preset.name).toBe(signature.vertices.length);
         expect(signature.paintMasks?.length, preset.name).toBe(signature.vertices.length);
         for (const [field, value] of [["coat", 2], ["hair", 2], ["skin", 2]] as const) {
-            const dyed = avatarModel(i, { ...defaultWardrobe, [field]: value })[0]!;
-            expect(dyed.vertices === signature.vertices).toBe(true);
-            expect(dyed.vertexColors?.some((rgb, index) =>
-                rgb.some((channel, j) => channel !== signature.vertexColors?.[index]?.[j]),
-            ), `${preset.name} ${field}`).toBe(true);
+            const dyedModel = avatarModel(i, { ...defaultWardrobe, [field]: value });
+            expect(dyedModel[0]!.vertices === signature.vertices).toBe(true);
+            expect(dyedModel.some((part, p) => part.vertexColors?.some((rgb, index) =>
+                rgb.some((channel, j) => channel !== baseModel[p]?.vertexColors?.[index]?.[j]),
+            )), `${preset.name} ${field}`).toBe(true);
         }
         // The study can replace the default. Overlay paint must still refer to the illustration.
         const drawing = signatureParts(signatureFor(i)!, defaultWardrobe)[0]!;
@@ -80,9 +81,14 @@ test("each character has a fitted Autumn Edit and can restore their signature me
         const original = avatarModel(index, defaultWardrobe)[0]!;
         expect(mesh!.vertices).not.toBe(original.vertices);
         const mode = import.meta.env.VITE_AVATAR_STUDY ?? "";
-        const expected = name === "mira" && ["mira", "cast"].includes(mode) ? "mira-study" :
-            name === "kit" && ["kit", "cast"].includes(mode) ? "kit-survey" : name;
-        expect(signatureFor(index, defaultWardrobe)).toBe(expected);
+        const studyMap: Partial<Record<typeof name, SignatureName>> = {
+            mira: ["mira", "cast"].includes(mode) ? "mira-study" : undefined,
+            kit: ["kit", "cast"].includes(mode) ? "kit-survey" : undefined,
+            jun: ["jun", "cast"].includes(mode) ? "jun-scout" : undefined,
+            ren: ["ren", "cast"].includes(mode) ? "ren-orchard" : undefined,
+            rowan: ["rowan", "cast"].includes(mode) ? "rowan-keeper" : undefined,
+        };
+        expect(signatureFor(index, defaultWardrobe)).toBe(studyMap[name] ?? name);
         expect(avatarModel(index, defaultWardrobe)[0]).toBe(original);
         const dyed = { ...look, coat: 6, hair: 2 };
         expect(avatarModel(index, dyed)[0]!.vertices).toBe(mesh!.vertices);

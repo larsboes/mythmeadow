@@ -1,6 +1,9 @@
+import scout from "../../../../art/characters/jun-scout.json";
 import survey from "../../../../art/characters/kit-survey.json";
 import mei from "../../../../art/characters/mei-faire.json";
 import mira from "../../../../art/characters/mira-study.json";
+import orchard from "../../../../art/characters/ren-orchard.json";
+import keeper from "../../../../art/characters/rowan-keeper.json";
 import type { Wardrobe } from "../../../domain/characters";
 import { adjustment, dyes } from "../../../domain/tailoring";
 import { rgb, smooth, type Vec3 } from "../mesh";
@@ -22,7 +25,9 @@ export function fitJoints(joints: RigJoints, style: Wardrobe): RigJoints {
     return { hip: at(joints.hip), knee: at(joints.knee), shoulder: at(joints.shoulder), elbow: at(joints.elbow) };
 }
 
-function shape(style: Wardrobe, mesh: FittedMesh, recipe: typeof mira | typeof mei | typeof survey) {
+type Recipe = { joints: RigJoints; shape: { pleat_count: number } };
+
+function shape(style: Wardrobe, mesh: FittedMesh, recipe: Recipe) {
     const arm = mesh.binding === "arm";
     const skirt = mesh.binding === "skirt";
     const boot = mesh.binding === "boot";
@@ -125,7 +130,7 @@ function paint(style: Wardrobe, mesh: FittedMesh, shirtLight: number) {
         const facing = panel === "collar";
         const stud = panel === "clasp" || panel === "studs" || (facing && Math.abs(x) < .016 && r > b);
         const piping = embroidery || (facing && !stud && r > b);
-        const shirt = blouse || panel === "vest" || (!style.top && cloth);
+        const shirt = blouse || panel === "vest" || panel === "tunic" || panel === "jacket" || panel === "overalls" || (!style.top && cloth);
         const finish = boots ? style.bootFinish : skirt ? style.skirtFinish : shirt ? style.topFinish : 0;
         const tint = stud && style.buttons ? button : piping && style.trim ? trim :
             (boots && style.shoeDye) || (blouse && !piping && !stud && style.blouseDye) ? color : undefined;
@@ -143,8 +148,14 @@ function paint(style: Wardrobe, mesh: FittedMesh, shirtLight: number) {
 
 /** Tailor a copy of the decoded kit. The shared rest pose and UVs remain reusable. */
 export function tailorFigure(kit: FittedMesh[], style: Wardrobe): RigMesh[] {
-    const recipe = kit.some(mesh => mesh.panel === "tresses") ? mei : kit.some(mesh => mesh.panel === "vest") ? survey : mira;
-    const clips = recipe === mei ? fittedClip(kit, style, 3.002) : recipe === survey ? fittedClip(kit, style, 2.92) :
+    const recipe = kit.some(mesh => mesh.panel === "tresses") ? mei :
+        kit.some(mesh => mesh.panel === "vest") ? survey :
+        kit.some(mesh => mesh.panel === "tunic") ? scout :
+        kit.some(mesh => mesh.panel === "jacket") ? orchard :
+        kit.some(mesh => mesh.panel === "overalls") ? keeper : mira;
+    const scalp = recipe === mei ? 3.002 : recipe === survey ? 2.92 : recipe === keeper ? 2.88 :
+        recipe === scout || recipe === orchard ? 2.96 : 0;
+    const clips = scalp ? fittedClip(kit, style, scalp) :
         hairOrnament(style.ornament, dye(style.ornamentDye, "#e89357"), style.ornamentSide ? 1 : -1);
     const pieces = [...kit, ...studyJewelry(style), ...clips];
     const reshape = style.stature || style.legs || style.build || style.shoulders || style.waist || style.hips ||
@@ -152,9 +163,13 @@ export function tailorFigure(kit: FittedMesh[], style: Wardrobe): RigMesh[] {
     const recolor = style.highlights || style.shoeDye || style.bootFinish || style.topFinish || style.blouseDye ||
         style.trim || style.buttons || style.skirtFinish;
     if (!reshape && !recolor) return pieces;
-    // Normalize to the actual base pigment. Coral knit and linen are brighter than Mira’s navy blouse.
-    const shirtLight = recipe === mei ? mei.pigments.coat.reduce((sum, c) => sum + c, 0) / 765 :
-        recipe === survey ? survey.pigments.skirt.reduce((sum, c) => sum + c, 0) / 765 : .27;
+    // Normalize to the actual base pigment of each outfit's sleeved layer.
+    const sleevePigment = recipe === mei ? mei.pigments.coat :
+        recipe === survey ? survey.pigments.skirt :
+        recipe === scout ? scout.pigments.coat :
+        recipe === orchard ? orchard.pigments.coat :
+        recipe === keeper ? keeper.pigments.coat : undefined;
+    const shirtLight = sleevePigment ? sleevePigment.reduce((sum, c) => sum + c, 0) / 765 : .27;
     return pieces.map(piece => {
         const mesh = reshape ? shape(style, piece, recipe) : piece;
         return recolor ? { ...mesh, vertexColors: paint(style, mesh, shirtLight) } : mesh;

@@ -1,4 +1,4 @@
-import { fairePieces, summerPieces, surveyPieces, type FittedMesh } from "./avatar-study";
+import { fairePieces, keeperPieces, orchardPieces, scoutPieces, summerPieces, surveyPieces, type FittedMesh } from "./avatar-study";
 import type { Mesh, UV, Vec3 } from "../mesh";
 import type { Wardrobe } from "../../../domain/characters";
 import { bindings, type RigMesh } from "./avatar-rig";
@@ -8,12 +8,17 @@ type BoundLook = Record<typeof bindings[number], string>;
 type SummerLook = BoundLook & Record<"skirt" | keyof typeof summerPieces, string>;
 type FaireLook = BoundLook & Record<"skirt" | keyof typeof fairePieces, string>;
 type SurveyLook = BoundLook & Record<keyof typeof surveyPieces, string>;
+type ScoutLook = BoundLook & Record<keyof typeof scoutPieces, string>;
+type OrchardLook = BoundLook & Record<keyof typeof orchardPieces, string>;
+type KeeperLook = BoundLook & Record<keyof typeof keeperPieces, string>;
 type PanelSpec = { binding: RigMesh["binding"]; wear?: (style: Wardrobe) => boolean };
 
 /** Validate each complete kit before decoding any of its motion groups. */
-export function decodeLook(data: string | BoundLook | SummerLook | FaireLook | SurveyLook): FittedMesh[] {
+export function decodeLook(data: string | BoundLook | SummerLook | FaireLook | SurveyLook | ScoutLook | OrchardLook | KeeperLook): FittedMesh[] {
     if (typeof data === "string") return [decodeMesh(data)];
-    const panels: Record<string, PanelSpec> = "tresses" in data ? fairePieces : "vest" in data ? surveyPieces : "skirt" in data ? summerPieces : {};
+    const panels: Record<string, PanelSpec> = "tresses" in data ? fairePieces : "vest" in data ? surveyPieces :
+        "tunic" in data ? scoutPieces : "jacket" in data ? orchardPieces : "overalls" in data ? keeperPieces :
+        "skirt" in data ? summerPieces : {};
     const pieces = [...bindings, ...("skirt" in data ? ["skirt"] : []), ...Object.keys(panels)];
     const entries: Record<string, string> = data;
     if (Object.keys(data).length !== pieces.length || pieces.some(key => !Object.hasOwn(entries, key) || !entries[key])) {

@@ -67,7 +67,7 @@ if (args.includes("--fit")) {
     await checkFit(root, "mei-faire");
     process.exit(0);
 }
-for (const name of ["mira-study", "mira-promenade", "mei-faire", "kit-survey"] as const) {
+for (const name of ["mira-study", "mira-promenade", "mei-faire", "kit-survey", "jun-scout", "ren-orchard", "rowan-keeper"] as const) {
     const dir = join(root, name);
     await blender("character/generate.py", dir, ...args);
     await blender("export-avatar-mesh.py", join(dir, "look.blend"), join(dir, "look.json"), dir);

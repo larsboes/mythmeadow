@@ -4,7 +4,10 @@ import { rgb, type Vec3 } from "../mesh";
 import mira from "../../../../art/characters/mira-study.json";
 import mei from "../../../../art/characters/mei-faire.json";
 import survey from "../../../../art/characters/kit-survey.json";
-import { kitStudyFor, meiStudyFor, miraStudyFor, type FittedMesh } from "./avatar-study";
+import scout from "../../../../art/characters/jun-scout.json";
+import orchard from "../../../../art/characters/ren-orchard.json";
+import keeper from "../../../../art/characters/rowan-keeper.json";
+import { junStudyFor, kitStudyFor, meiStudyFor, miraStudyFor, renStudyFor, rowanStudyFor, type FittedMesh } from "./avatar-study";
 import { fitJoints } from "./avatar-tailoring";
 import { decodeLook } from "./avatar-mesh-codec";
 import { standardJoints, type RigJoints } from "./avatar-rig";
@@ -36,8 +39,23 @@ const mapmaker = devCast || import.meta.env.VITE_AVATAR_STUDY === "kit" || impor
         base: [pigment(survey.pigments.coat), pigment(survey.pigments.hair), pigment(survey.pigments.skin)] },
 } as const : undefined;
 
+const trailScout = devCast || import.meta.env.VITE_AVATAR_STUDY === "jun" || import.meta.env.VITE_AVATAR_STUDY === "cast" ? {
+    "jun-scout": { load: () => import("../../../../art/characters/meshes/jun-scout"), ...scout.portrait,
+        base: [pigment(scout.pigments.coat), pigment(scout.pigments.hair), pigment(scout.pigments.skin)] },
+} as const : undefined;
+
+const apprentice = devCast || import.meta.env.VITE_AVATAR_STUDY === "ren" || import.meta.env.VITE_AVATAR_STUDY === "cast" ? {
+    "ren-orchard": { load: () => import("../../../../art/characters/meshes/ren-orchard"), ...orchard.portrait,
+        base: [pigment(orchard.pigments.coat), pigment(orchard.pigments.hair), pigment(orchard.pigments.skin)] },
+} as const : undefined;
+
+const orchardKeeper = devCast || import.meta.env.VITE_AVATAR_STUDY === "rowan" || import.meta.env.VITE_AVATAR_STUDY === "cast" ? {
+    "rowan-keeper": { load: () => import("../../../../art/characters/meshes/rowan-keeper"), ...keeper.portrait,
+        base: [pigment(keeper.pigments.coat), pigment(keeper.pigments.hair), pigment(keeper.pigments.skin)] },
+} as const : undefined;
+
 export const signatures = {
-    ...study, ...faire, ...mapmaker,
+    ...study, ...faire, ...mapmaker, ...trailScout, ...apprentice, ...orchardKeeper,
     rowan: { load: () => import("../../../../art/characters/meshes/rowan"), center: 2.81, zoom: 2.26, base: [[154, 83, 49], [68, 51, 38], [186, 131, 87]] },
     jun: { load: () => import("../../../../art/characters/meshes/jun"), center: 2.87, zoom: 2.50, base: [[58, 76, 99], [40, 35, 32], [166, 111, 67]] },
     mira: { load: () => import("../../../../art/characters/meshes/mira"), center: 2.88, zoom: 2.55, base: [[119, 119, 87], [77, 57, 48], [177, 119, 79]] },
@@ -67,6 +85,9 @@ const fits: Partial<Record<SignatureName, Fit>> = {
     "mira-promenade": mira,
     "mei-faire": mei,
     "kit-survey": survey,
+    "jun-scout": scout,
+    "ren-orchard": orchard,
+    "rowan-keeper": keeper,
 };
 
 /** Return the look's authored joints, or the shared rig's default joints. */
@@ -133,6 +154,9 @@ export function signatureFor(appearance: number, style?: Wardrobe): SignatureNam
         if (fitted) return fitted;
     }
     if (mapmaker && name === "kit" && style && kitStudyFor(style)) return "kit-survey";
+    if (trailScout && name === "jun" && style && junStudyFor(style)) return "jun-scout";
+    if (apprentice && name === "ren" && style && renStudyFor(style)) return "ren-orchard";
+    if (orchardKeeper && name === "rowan" && style && rowanStudyFor(style)) return "rowan-keeper";
     if (faire && name === "mei" && style && meiStudyFor(style)) return "mei-faire";
     if (style?.top === personal.clothes.top && !style.onePiece) return `${name}-personal`;
     if (style && (style.top > 0 || style.headwear > 0 || style.hairStyle > 0 || style.onePiece > 0)) return `${name}-autumn`;
