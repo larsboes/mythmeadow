@@ -4,6 +4,7 @@ import { districts, neighborTile } from "../../../domain/valley-map";
 import type { DistrictTheme } from "./district-themes";
 import { farmArtRandom } from "./farm-scatter";
 import { paintMeadowSeams } from "./landscape-verge";
+import { createMarkBatch } from "./mark-batch";
 import { clipToTileSpace, paintGrassGrain, paintMeadowBase, paintWash, strokeTrack } from "./ground-brush";
 import { ellipse, projectTile, shape, SY, type Projector } from "./projection";
 import { paintShoreline } from "./shoreline";
@@ -63,6 +64,8 @@ function paintTracks(ctx: RasterContext, state: Projector, theme: DistrictTheme)
     }
     strokeTrack(ctx, [[1.02, track[0]], [.84, track[1]], [.64, track[2]], [.36, track[3] + "52"]]);
     paintTrackSeams(ctx, state.zone);
+    // Gravel stays under the tile-space transform and clip, so flush before restore.
+    const marks = createMarkBatch(ctx);
     for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) {
         if (!hasTrack(x, z) || bridge(x, z)) continue;
         const alongZ = hasTrack(x, z - 1) || hasTrack(x, z + 1);
@@ -72,13 +75,14 @@ function paintTracks(ctx: RasterContext, state: Projector, theme: DistrictTheme)
             const pz = z + .5 + (alongZ ? along : scatter);
             if (theme.paving && i % 2 === 0 && z > 1) {
                 const width = .04 + random() * .105, height = width * .67;
-                shape(ctx, [[px - width, pz - height * .4], [px - width * .74, pz - height],
+                marks.shape([[px - width, pz - height * .4], [px - width * .74, pz - height],
                     [px + width * .5, pz - height * .82], [px + width, pz + height * .25],
                     [px + width * .68, pz + height], [px - width * .58, pz + height]],
                 i % 3 ? track[1] + "85" : track[3] + "a2");
-            } else ellipse(ctx, px, pz, .012 + random() * .037, .014 + random() * .020, i % 3 ? track[1] + "88" : track[3]);
+            } else marks.ellipse(px, pz, .012 + random() * .037, .014 + random() * .020, i % 3 ? track[1] + "88" : track[3]);
         }
     }
+    marks.flush();
     ctx.restore();
 }
 

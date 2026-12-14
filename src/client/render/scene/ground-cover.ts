@@ -4,7 +4,8 @@ import { clumps, isNear, isRocky } from "../../../domain/terrain/analysis";
 import { Ground } from "../../../domain/terrain/ground";
 import type { DistrictTheme } from "./district-themes";
 import { farmArtRandom } from "./farm-scatter";
-import { ellipse, projectTile, shape, type Projector } from "./projection";
+import { createMarkBatch, type MarkBatch } from "./mark-batch";
+import { projectTile, type Projector } from "./projection";
 
 /**
  * Low ground cover baked into the terrain image: no sprites, no collision. Biome plants grow in
@@ -14,61 +15,62 @@ import { ellipse, projectTile, shape, type Projector } from "./projection";
 export type CoverKind = "clover" | "tallgrass" | "fern" | "moss" | "mushrooms" | "heather" | "alpine" | "reeds"
     | "dunegrass" | "shells" | "scree" | "wildflowers" | "leaf_litter";
 
-type Painter = (ctx: RasterContext, x: number, y: number, random: () => number) => void;
+/** Small marks go to `marks`; strokes and stems paint on `ctx` immediately, under that batch. */
+type Painter = (ctx: RasterContext, marks: MarkBatch, x: number, y: number, random: () => number) => void;
 
-const blades = (ctx: RasterContext, x: number, y: number, random: () => number, colors: readonly string[], height: number) => {
+const blades = (marks: MarkBatch, x: number, y: number, random: () => number, colors: readonly string[], height: number) => {
     for (let i = 0; i < 5; i++) {
         const dx = (i - 2) * 1.6 + (random() - .5), h = height * (.6 + random() * .5), lean = (random() - .5) * 4;
-        shape(ctx, [[x + dx - .9, y], [x + dx + lean, y - h], [x + dx + .9, y]], colors[i % colors.length]!);
+        marks.shape([[x + dx - .9, y], [x + dx + lean, y - h], [x + dx + .9, y]], colors[i % colors.length]!);
     }
 };
 
 const painters: Readonly<Record<CoverKind, Painter>> = {
-    clover(ctx, x, y, random) {
+    clover(ctx, marks, x, y, random) {
         for (let i = 0; i < 4; i++) {
             const px = x + (random() - .5) * 10, py = y + (random() - .5) * 4;
-            for (const [dx, dy] of [[-1.3, 0], [1.3, 0], [0, -1.2]] as const) ellipse(ctx, px + dx, py + dy, 1.5, 1.1, "#5f8f4f");
-            if (random() < .3) ellipse(ctx, px, py - 2.6, 1.2, 1.2, random() < .5 ? "#f4eedd" : "#e7b6c8");
+            for (const [dx, dy] of [[-1.3, 0], [1.3, 0], [0, -1.2]] as const) marks.ellipse(px + dx, py + dy, 1.5, 1.1, "#5f8f4f");
+            if (random() < .3) marks.ellipse(px, py - 2.6, 1.2, 1.2, random() < .5 ? "#f4eedd" : "#e7b6c8");
         }
     },
-    tallgrass(ctx, x, y, random) {
+    tallgrass(ctx, marks, x, y, random) {
         // Lush, darker-emerald wild grass bed (clear visual contrast against short meadow lawn).
-        ellipse(ctx, x, y + 1.5, 13 + random() * 4, 5.2 + random() * 1.4, "#385a3a66");
-        blades(ctx, x - 4, y + 1, random, ["#3e6943", "#52824c", "#74a159"], 13);
-        blades(ctx, x + 4, y + 2, random, ["#477547", "#679654", "#8bb567"], 15);
-        blades(ctx, x, y - 1, random, ["#54844e", "#7aa65d", "#9ec173"], 12);
+        marks.ellipse(x, y + 1.5, 13 + random() * 4, 5.2 + random() * 1.4, "#385a3a66");
+        blades(marks, x - 4, y + 1, random, ["#3e6943", "#52824c", "#74a159"], 13);
+        blades(marks, x + 4, y + 2, random, ["#477547", "#679654", "#8bb567"], 15);
+        blades(marks, x, y - 1, random, ["#54844e", "#7aa65d", "#9ec173"], 12);
     },
-    fern(ctx, x, y, random) {
+    fern(ctx, marks, x, y, random) {
         for (const [rot, color] of [[-.7, "#3f6b45"], [.7, "#4f7d4c"], [-.25, "#5f8f55"], [.25, "#6e9d5c"]] as const) {
-            ellipse(ctx, x + rot * 7, y - 3 - random(), 6, 2, color, rot);
+            marks.ellipse(x + rot * 7, y - 3 - random(), 6, 2, color, rot);
         }
     },
-    moss(ctx, x, y, random) {
-        ellipse(ctx, x, y, 7 + random() * 4, 2.6, "#4f7448a8");
-        for (let i = 0; i < 4; i++) ellipse(ctx, x + (random() - .5) * 10, y + (random() - .5) * 3, 1, .8, "#a9c784");
+    moss(ctx, marks, x, y, random) {
+        marks.ellipse(x, y, 7 + random() * 4, 2.6, "#4f7448a8");
+        for (let i = 0; i < 4; i++) marks.ellipse(x + (random() - .5) * 10, y + (random() - .5) * 3, 1, .8, "#a9c784");
     },
-    mushrooms(ctx, x, y, random) {
+    mushrooms(ctx, marks, x, y, random) {
         for (let i = 0; i < 2 + Math.floor(random() * 2); i++) {
             const px = x + (random() - .5) * 9, py = y + (random() - .5) * 3, cap = random() < .5 ? "#c9674f" : "#d8b48a";
             ctx.fillStyle = "#efe4cf";
             ctx.fillRect(px - .6, py - 3.5, 1.2, 3.5);
-            ellipse(ctx, px, py - 3.8, 2.6, 1.5, cap);
-            if (cap === "#c9674f") ellipse(ctx, px - .7, py - 4.2, .5, .4, "#f7efe2");
+            marks.ellipse(px, py - 3.8, 2.6, 1.5, cap);
+            if (cap === "#c9674f") marks.ellipse(px - .7, py - 4.2, .5, .4, "#f7efe2");
         }
     },
-    heather(ctx, x, y, random) {
-        ellipse(ctx, x, y - 1.5, 7, 3.4, "#6f6a4c");
-        for (let i = 0; i < 9; i++) ellipse(ctx, x + (random() - .5) * 12, y - 2 - random() * 3, 1.1, 1.1, random() < .5 ? "#b07ab0" : "#9a6aa6");
+    heather(ctx, marks, x, y, random) {
+        marks.ellipse(x, y - 1.5, 7, 3.4, "#6f6a4c");
+        for (let i = 0; i < 9; i++) marks.ellipse(x + (random() - .5) * 12, y - 2 - random() * 3, 1.1, 1.1, random() < .5 ? "#b07ab0" : "#9a6aa6");
     },
-    alpine(ctx, x, y, random) {
+    alpine(ctx, marks, x, y, random) {
         for (let i = 0; i < 4; i++) {
             const px = x + (random() - .5) * 12, py = y + (random() - .5) * 4;
             ctx.fillStyle = "#5d7a55";
             ctx.fillRect(px - .4, py - 3, .8, 3);
-            ellipse(ctx, px, py - 3.4, 1.4, 1.3, random() < .5 ? "#f3f5f6" : "#8fa9d8");
+            marks.ellipse(px, py - 3.4, 1.4, 1.3, random() < .5 ? "#f3f5f6" : "#8fa9d8");
         }
     },
-    reeds(ctx, x, y, random) {
+    reeds(ctx, marks, x, y, random) {
         for (let i = 0; i < 4; i++) {
             const px = x + (i - 1.5) * 2.4 + (random() - .5), h = 9 + random() * 6;
             ctx.strokeStyle = i % 2 ? "#6f8a4f" : "#88a35e";
@@ -77,37 +79,37 @@ const painters: Readonly<Record<CoverKind, Painter>> = {
             ctx.moveTo(px, y);
             ctx.lineTo(px + (random() - .5) * 2, y - h);
             ctx.stroke();
-            if (random() < .6) ellipse(ctx, px, y - h + 1.5, .9, 2.2, "#7a5537");
+            if (random() < .6) marks.ellipse(px, y - h + 1.5, .9, 2.2, "#7a5537");
         }
     },
-    dunegrass(ctx, x, y, random) {
-        blades(ctx, x, y, random, ["#a6a66a", "#c2bd80", "#8c9258"], 8);
+    dunegrass(ctx, marks, x, y, random) {
+        blades(marks, x, y, random, ["#a6a66a", "#c2bd80", "#8c9258"], 8);
     },
-    shells(ctx, x, y, random) {
+    shells(ctx, marks, x, y, random) {
         for (let i = 0; i < 3; i++) {
-            ellipse(ctx, x + (random() - .5) * 12, y + (random() - .5) * 4, 1.4, 1, random() < .5 ? "#f7efe0" : "#e8c6b6", random());
+            marks.ellipse(x + (random() - .5) * 12, y + (random() - .5) * 4, 1.4, 1, random() < .5 ? "#f7efe0" : "#e8c6b6", random());
         }
     },
-    scree(ctx, x, y, random) {
+    scree(ctx, marks, x, y, random) {
         for (let i = 0; i < 5; i++) {
             const px = x + (random() - .5) * 14, py = y + (random() - .5) * 5, r = 1 + random() * 2.2;
-            ellipse(ctx, px + .6, py + .6, r, r * .6, "#3f463f55");
-            ellipse(ctx, px, py, r, r * .65, random() < .5 ? "#9a9b90" : "#7f8279");
+            marks.ellipse(px + .6, py + .6, r, r * .6, "#3f463f55");
+            marks.ellipse(px, py, r, r * .65, random() < .5 ? "#9a9b90" : "#7f8279");
         }
     },
-    wildflowers(ctx, x, y, random) {
-        blades(ctx, x, y, random, ["#6b8e53", "#88a764", "#5a7c48"], 7);
+    wildflowers(ctx, marks, x, y, random) {
+        blades(marks, x, y, random, ["#6b8e53", "#88a764", "#5a7c48"], 7);
         const petals = ["#f6e28e", "#f7f1de", "#e7b2c6", "#c6b5e2"];
         for (let i = 0; i < 5; i++) {
             const px = x + (random() - .5) * 13, py = y - 2 - random() * 5;
-            ellipse(ctx, px, py, 1.5, 1.3, petals[Math.floor(random() * petals.length)]!);
+            marks.ellipse(px, py, 1.5, 1.3, petals[Math.floor(random() * petals.length)]!);
         }
     },
-    leaf_litter(ctx, x, y, random) {
+    leaf_litter(ctx, marks, x, y, random) {
         const colors = ["#b87c4b99", "#cfa15c99", "#8c5f3f88", "#6d845288"];
         for (let i = 0; i < 5; i++) {
             const px = x + (random() - .5) * 14, py = y + (random() - .5) * 5;
-            ellipse(ctx, px, py, 1.8 + random(), .9 + random() * .5, colors[i % colors.length]!, random() * 2);
+            marks.ellipse(px, py, 1.8 + random(), .9 + random() * .5, colors[i % colors.length]!, random() * 2);
         }
     },
 };
@@ -142,6 +144,7 @@ export function* paintGroundCover(state: Projector, ctx: RasterContext, theme: D
     const keep = new Set([...FORAGE_SPOTS, ...regionLandmarks].filter(({ zone }) => zone === state.zone)
         .map(({ tile: [x, z] }) => x + z * size));
     const random = farmArtRandom(theme.seed ^ 0xc0fe);
+    const marks = createMarkBatch(ctx);
     for (let z = 0; z < size; z++) {
         for (let x = 0; x < size; x++) {
             const kind = keep.has(x + z * size) ? undefined : coverFor(theme, x, z, primary, secondary);
@@ -149,9 +152,12 @@ export function* paintGroundCover(state: Projector, ctx: RasterContext, theme: D
             const count = kind === "reeds" || kind === "scree" ? 2 : 1 + Math.floor(random() * 2);
             for (let i = 0; i < count; i++) {
                 const [px, py] = projectTile(state, x + .2 + random() * .6, z + .2 + random() * .6);
-                painters[kind](ctx, px, py, random);
+                painters[kind](ctx, marks, px, py, random);
             }
         }
-        if (z % 6 === 5) yield;
+        if (z % 6 !== 5) continue;
+        marks.flush();
+        yield;
     }
+    marks.flush();
 }

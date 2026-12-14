@@ -5,7 +5,8 @@ import type { DistrictTheme } from "./district-themes";
 import { addPlant } from "./foliage";
 import { farmArtRandom } from "./farm-scatter";
 import { paintGladeFeatures } from "./glade-props";
-import { ellipse, projectTile, shape, type SceneState } from "./projection";
+import { createMarkBatch } from "./mark-batch";
+import { projectTile, type SceneState } from "./projection";
 
 /** Keep the readable low foliage along banks and routes, never in their center or on interactions. */
 export function* addDistrictPlanting(state: SceneState, ctx: CanvasRenderingContext2D, layers: TerrainLayer[], theme: DistrictTheme) {
@@ -21,6 +22,7 @@ export function* addDistrictPlanting(state: SceneState, ctx: CanvasRenderingCont
         if (i % 3 === 2) yield;
     }
     paintGladeFeatures(state, ctx, layers, meadowFeatures(state.zone));
+    const marks = createMarkBatch(ctx);
     for (let z = 0; z < theme.size; z++) {
         for (let x = 0; x < theme.size; x++) {
             if (theme.water(x, z) || theme.path(x, z) || theme.bridge(x, z) || occupied.has(x + z * theme.size)) continue;
@@ -32,24 +34,27 @@ export function* addDistrictPlanting(state: SceneState, ctx: CanvasRenderingCont
             if (chance > (bank ? .63 : .23 + patch * .21)) continue;
             const [px, py] = projectTile(state, x + .19 + u * .62, z + .19 + v * .62);
             const height = (bank ? 7 : 4) + patch * 5;
-            ellipse(ctx, px + 2, py + 1, 4 + patch * 4, 1.8 + patch * 1.5, "#39574870", .22);
+            marks.ellipse(px + 2, py + 1, 4 + patch * 4, 1.8 + patch * 1.5, "#39574870", .22);
             for (const [dx, lean, power] of [[-4, -4, .63], [-2, -2, .83], [0, 1, 1], [2, 3, .70], [4, 5, .48]] as const) {
                 const dy = height * power * (.86 + random() * .28);
-                shape(ctx, [[px + dx - 1, py], [px + dx - .5, py - dy * .55], [px + lean, py - dy],
+                marks.shape([[px + dx - 1, py], [px + dx - .5, py - dy * .55], [px + lean, py - dy],
                     [px + dx + 1.3, py - dy * .49], [px + dx + 1, py + .4]],
                 dx < 0 ? "#506e4c" : dx > 1 ? "#adc080" : "#77935d");
-                if (bank && dx === 0 && patch > .6) ellipse(ctx, px + lean, py - dy * .88, 1.65, 3.05, "#8a694f", .12);
+                if (bank && dx === 0 && patch > .6) marks.ellipse(px + lean, py - dy * .88, 1.65, 3.05, "#8a694f", .12);
             }
             if (chance < (patch > .52 && !bank ? .28 : .17) && (!bank || patch < .42)) {
                 for (let i = 0; i < 5; i++) {
                     const dx = i * 2.3 - 4.6, dy = random() * 5;
                     const color = theme.flowers[i % theme.flowers.length]!;
-                    ellipse(ctx, px + dx - 1, py - 3 - dy, 1.45, 1.5, color);
-                    ellipse(ctx, px + dx + .7, py - 3.7 - dy, 1.25, 1.2, color);
-                    ellipse(ctx, px + dx, py - 3.25 - dy, .78, .55, "#8d6d57");
+                    marks.ellipse(px + dx - 1, py - 3 - dy, 1.45, 1.5, color);
+                    marks.ellipse(px + dx + .7, py - 3.7 - dy, 1.25, 1.2, color);
+                    marks.ellipse(px + dx, py - 3.25 - dy, .78, .55, "#8d6d57");
                 }
             }
         }
-        if (z % 3 === 2) yield;
+        if (z % 3 !== 2) continue;
+        marks.flush();
+        yield;
     }
+    marks.flush();
 }
