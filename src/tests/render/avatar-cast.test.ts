@@ -14,21 +14,21 @@ import { headings } from "../../client/render/scene/heading";
 import { avatarFaces, avatarRasterProjection } from "../../client/render/avatar/avatar-raster";
 import { poseAvatar } from "../../client/render/avatar/avatar-rig";
 import { signatureFor } from "../../client/render/avatar/avatar-signatures";
-import { dressJun, dressRen, dressRowan, junStudyFor, renStudyFor, rowanStudyFor } from "../../client/render/avatar/avatar-study";
+import { castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
 import { fitJoints, tailorFigure } from "../../client/render/avatar/avatar-tailoring";
 
 const castSpecs = [
     {
         character: "Jun", base: "jun", key: "jun-scout", flag: "jun", sentinel: "tunic",
-        encoded: scout, joints: scoutRecipe.joints, studyFor: junStudyFor, dress: dressJun,
+        encoded: scout, joints: scoutRecipe.joints,
     },
     {
         character: "Ren", base: "ren", key: "ren-orchard", flag: "ren", sentinel: "jacket",
-        encoded: orchard, joints: orchardRecipe.joints, studyFor: renStudyFor, dress: dressRen,
+        encoded: orchard, joints: orchardRecipe.joints,
     },
     {
         character: "Rowan", base: "rowan", key: "rowan-keeper", flag: "rowan", sentinel: "overalls",
-        encoded: keeper, joints: keeperRecipe.joints, studyFor: rowanStudyFor, dress: dressRowan,
+        encoded: keeper, joints: keeperRecipe.joints,
     },
 ] as const;
 
@@ -40,12 +40,12 @@ for (const spec of castSpecs) {
         const enabled = [spec.flag, "cast"].includes(import.meta.env.VITE_AVATAR_STUDY ?? "");
         expect((await avatarTextureUrl(spec.key))?.endsWith(`${spec.key}-detail.png`) ?? false).toBe(enabled);
         const style = readWardrobe({ ...defaultWardrobe, hair: 5, skin: 2, coat: 2, sleeve: 6, bootHeight: 4, ornament: 2 });
-        expect(spec.studyFor(style)).toBe(spec.key);
+        expect(fittedLook(spec.character, style)).toBe(spec.key);
         expect(signatureFor(id, style)).toBe(enabled ? spec.key : spec.base);
         for (const edit of [{ eyes: 2 }, { hairStyle: 2 }, { headwear: 3 }, { neckwear: 2 }, { bag: 1 }]) {
             const mixed = { ...style, ...edit };
             expect(signatureFor(id, mixed)).toBe(edit.hairStyle || edit.headwear ? `${spec.base}-autumn` : spec.base);
-            spec.dress(mixed);
+            castStudy(spec.key)!.dress(mixed);
             expect(mixed).toEqual(style);
         }
         expect(signatureFor(id, collectionWardrobe(styleCollections[0], id))).toBe(`${spec.base}-autumn`);

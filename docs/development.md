@@ -144,6 +144,8 @@ The side drawing includes an arm across the hip. Never project that strip onto t
 
 `bun run dev` enables the full fitted Blender cast automatically: Mira’s Creek Guide and Summer Promenade, Mei’s Seed Faire, Kit’s Field Survey, Jun’s Trail Scout, Ren’s Orchard Chore, and Rowan’s Orchard Keeper. Set `VITE_AVATAR_STUDY=off` in dev to view the illustrated defaults, or set `VITE_AVATAR_STUDY=cast` for production builds and test runs. Each character has its own JSON recipe under `art/characters/`, Blender geometry module under `scripts/character/` (`mapmaker.py` and `survey.py` for Kit, `scout.py` for Jun, `apprentice.py` for Ren, `keeper.py` for Rowan), and regression tests ([`avatar-survey.test.ts`](../src/tests/render/avatar-survey.test.ts), [`avatar-cast.test.ts`](../src/tests/render/avatar-cast.test.ts)). The [archive](../art/characters/archive/illustrated/README.md) holds the original sheets.
 
+The [cast table](../src/client/render/avatar/avatar-cast.ts) lists every fitted look once: its character, recipe, optional pieces, the wardrobe it accepts, and its mesh. To add a look, add a row there, give it a label in [the studio](../src/client/views/studio.ts), and add its name to the Blender build in `scripts/character/`.
+
 ```sh
 VITE_AVATAR_STUDY=cast bun test src/tests/render/avatar-*.test.ts
 VITE_AVATAR_STUDY=cast bun run test:e2e wardrobe mira-studio
@@ -227,7 +229,7 @@ The generator bakes soft shadows into vertex colors. It shades each optional pie
 
 Each part has its own texture coordinates (UVs). The sprite renderer and dressing room multiply the dyed vertex colors by the detail image for [Creek Guide](../art/characters/meshes/mira-study-detail.png) or [Summer Promenade](../art/characters/meshes/mira-promenade-detail.png). This keeps the folds in place as the limbs bend. If the image fails to load, the model keeps its base colors and shadows.
 
-With Blender on `PATH`, run `bun run build:avatar` to regenerate the fitted meshes and their detail images. The command prints the path to each editable Blender file. The manifest sits beside it. Both are disposable outputs. Keep changes in the sources.
+With Blender on `PATH`, run `bun run build:avatar` to regenerate the fitted meshes and their detail images. The command prints the path to each editable Blender file. The manifest sits beside it. Both are disposable outputs. Keep changes in the sources. Each export rewrites whole meshes of more than a megabyte in `art/characters/meshes/`, and Git keeps every committed version. Iterate in the dev server, then commit a regenerated mesh once, when its look is ready for review. Commit the recipe and Blender script changes as often as you like.
 
 Run `bun run build:avatar --check` with the same Blender version. It rebuilds in a fresh directory and compares each asset byte for byte. It checks iris colors and the seam behind the head with alternate recipes. It does not export the SVG.
 

@@ -6,7 +6,7 @@ import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { avatarTextureUrl } from "../../client/render/avatar/avatar-projection";
 import { poseAvatar } from "../../client/render/avatar/avatar-rig";
 import { loadSignatureMesh, rigJoints, signatureFor } from "../../client/render/avatar/avatar-signatures";
-import { miraStudyFor } from "../../client/render/avatar/avatar-study";
+import { fittedLook } from "../../client/render/avatar/avatar-cast";
 
 const id = "mira-promenade";
 const mira = characters.findIndex(({ name }) => name === "Mira");
@@ -24,7 +24,7 @@ function fitted(style: typeof market) {
 test("Promenade uses the opt-in model for both the preset and the standalone outfit", async () => {
     for (const style of [market, simple, { ...simple, hairStyle: 0 }, { ...simple, headwear: 1, footwear: 1 },
         { ...simple, bag: 1, earrings: 1, neckwear: 2 }]) {
-        expect(miraStudyFor(style)).toBe(id);
+        expect(fittedLook("Mira", style)).toBe(id);
         expect(signatureFor(mira, style)).toBe(enabled ? id : "mira-autumn");
     }
     expect((await avatarTextureUrl(id))?.endsWith("/mira-promenade-detail.png") ?? false).toBe(enabled);

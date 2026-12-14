@@ -1,31 +1,24 @@
-import { fairePieces, keeperPieces, orchardPieces, scoutPieces, summerPieces, surveyPieces, type FittedMesh } from "./avatar-study";
+import { studyWithPieces } from "./avatar-cast";
+import type { FittedMesh, PieceTable } from "./avatar-study";
 import type { Mesh, UV, Vec3 } from "../mesh";
 import type { Wardrobe } from "../../../domain/characters";
 import { bindings, type RigMesh } from "./avatar-rig";
 
-type BoundLook = Record<typeof bindings[number], string>;
-
-type SummerLook = BoundLook & Record<"skirt" | keyof typeof summerPieces, string>;
-type FaireLook = BoundLook & Record<"skirt" | keyof typeof fairePieces, string>;
-type SurveyLook = BoundLook & Record<keyof typeof surveyPieces, string>;
-type ScoutLook = BoundLook & Record<keyof typeof scoutPieces, string>;
-type OrchardLook = BoundLook & Record<keyof typeof orchardPieces, string>;
-type KeeperLook = BoundLook & Record<keyof typeof keeperPieces, string>;
-type PanelSpec = { binding: RigMesh["binding"]; wear?: (style: Wardrobe) => boolean };
+/** A bound look: one mesh per rig binding, an optional skirt, and the optional pieces of its cast row. */
+type BoundLook = Readonly<Record<string, string>>;
 
 /** Validate each complete kit before decoding any of its motion groups. */
-export function decodeLook(data: string | BoundLook | SummerLook | FaireLook | SurveyLook | ScoutLook | OrchardLook | KeeperLook): FittedMesh[] {
+export function decodeLook(data: string | BoundLook): FittedMesh[] {
     if (typeof data === "string") return [decodeMesh(data)];
-    const panels: Record<string, PanelSpec> = "tresses" in data ? fairePieces : "vest" in data ? surveyPieces :
-        "tunic" in data ? scoutPieces : "jacket" in data ? orchardPieces : "overalls" in data ? keeperPieces :
-        "skirt" in data ? summerPieces : {};
+    const extra = Object.keys(data).filter(key => key !== "skirt" && !(bindings as readonly string[]).includes(key));
+    const panels: PieceTable = extra.length ? studyWithPieces(extra)?.pieces ?? {} : {};
     const pieces = [...bindings, ...("skirt" in data ? ["skirt"] : []), ...Object.keys(panels)];
     const entries: Record<string, string> = data;
     if (Object.keys(data).length !== pieces.length || pieces.some(key => !Object.hasOwn(entries, key) || !entries[key])) {
         throw new Error("Unexpected avatar motion groups");
     }
-    const parts: FittedMesh[] = bindings.map(binding => ({ ...decodeMesh(data[binding]), binding }));
-    if ("skirt" in data) parts.push({ ...decodeMesh(data.skirt), binding: "skirt" });
+    const parts: FittedMesh[] = bindings.map(binding => ({ ...decodeMesh(entries[binding]!), binding }));
+    if (entries.skirt) parts.push({ ...decodeMesh(entries.skirt), binding: "skirt" });
     for (const [key, spec] of Object.entries(panels)) {
         parts.push({ ...decodeMesh(entries[key]!), panel: key as FittedMesh["panel"], ...spec });
     }

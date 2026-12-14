@@ -1,0 +1,73 @@
+import mira from "../../../../art/characters/mira-study.json";
+import mei from "../../../../art/characters/mei-faire.json";
+import survey from "../../../../art/characters/kit-survey.json";
+import scout from "../../../../art/characters/jun-scout.json";
+import orchard from "../../../../art/characters/ren-orchard.json";
+import keeper from "../../../../art/characters/rowan-keeper.json";
+import type { Wardrobe } from "../../../domain/characters";
+import type { RigJoints } from "./avatar-rig";
+import {
+    dressMei, dressMira, dressSignature, fairePieces, fitsFaire, keeperPieces, miraLook, orchardPieces, scoutPieces,
+    summerPieces, surveyPieces, wearsSignature, type PieceTable,
+} from "./avatar-study";
+
+type Pigment = keyof typeof mira.pigments;
+/** A Blender recipe from `art/characters/<study>.json`: pigments, joints, sprite and portrait framing. */
+export type Recipe = {
+    pigments: Record<Pigment, number[]>; joints: RigJoints; shape: { pleat_count: number };
+    sprite: { center: number; zoom: number }; portrait: { center: number; zoom: number };
+};
+
+/**
+ * One row per fitted Blender look. `outfit` names the pigment that the coat dye recolors, `scalp` the
+ * height where fitted hair clips sit (0 keeps the illustrated clip), and `sleeve` the pigment of the
+ * sleeved layer that fabric finishes are normalized to. A look applies when `fits` accepts the wardrobe;
+ * other wardrobes fall back to the illustrated base.
+ */
+/** An exported mesh module from `scripts/export-avatar-mesh.py`; bound looks also export their UV detail image. */
+export type MeshModule = { default: string | Readonly<Record<string, string>>; detailUrl?: string };
+
+export const cast = [
+    { key: "mira-study", character: "Mira", recipe: mira, outfit: "coat", pieces: summerPieces, scalp: 0, sleeve: undefined,
+        fits: (style: Wardrobe) => miraLook(style) === "study", dress: (style: Wardrobe) => dressMira(style, false),
+        load: () => import("../../../../art/characters/meshes/mira-study") },
+    { key: "mira-promenade", character: "Mira", recipe: mira, outfit: "skirt", pieces: summerPieces, scalp: 0, sleeve: undefined,
+        fits: (style: Wardrobe) => miraLook(style) === "promenade", dress: (style: Wardrobe) => dressMira(style, true),
+        load: () => import("../../../../art/characters/meshes/mira-promenade") },
+    { key: "mei-faire", character: "Mei", recipe: mei, outfit: "skirt", pieces: fairePieces, scalp: 3.002, sleeve: "coat",
+        fits: fitsFaire, dress: dressMei, load: () => import("../../../../art/characters/meshes/mei-faire") },
+    { key: "kit-survey", character: "Kit", recipe: survey, outfit: "coat", pieces: surveyPieces, scalp: 2.92, sleeve: "skirt",
+        fits: wearsSignature, dress: dressSignature, load: () => import("../../../../art/characters/meshes/kit-survey") },
+    { key: "jun-scout", character: "Jun", recipe: scout, outfit: "coat", pieces: scoutPieces, scalp: 2.96, sleeve: "coat",
+        fits: wearsSignature, dress: dressSignature, load: () => import("../../../../art/characters/meshes/jun-scout") },
+    { key: "ren-orchard", character: "Ren", recipe: orchard, outfit: "coat", pieces: orchardPieces, scalp: 2.96, sleeve: "coat",
+        fits: wearsSignature, dress: dressSignature, load: () => import("../../../../art/characters/meshes/ren-orchard") },
+    { key: "rowan-keeper", character: "Rowan", recipe: keeper, outfit: "coat", pieces: keeperPieces, scalp: 2.88, sleeve: "coat",
+        fits: wearsSignature, dress: dressSignature, load: () => import("../../../../art/characters/meshes/rowan-keeper") },
+] as const satisfies readonly {
+    key: string; character: string; recipe: Recipe; outfit: Pigment; pieces: PieceTable; scalp: number; sleeve?: Pigment;
+    fits: (style: Wardrobe) => boolean; dress: (style: Wardrobe) => void; load: () => Promise<MeshModule>;
+}[];
+
+export type Study = typeof cast[number];
+export type StudyName = Study["key"];
+
+const studies = new Map<string, Study>(cast.map(study => [study.key, study]));
+
+/** The fitted look with this signature name, if it is one. */
+export function castStudy(name: string): Study | undefined {
+    return studies.get(name);
+}
+
+/** The fitted look this character wears in this wardrobe, whether or not the build enables it. */
+export function fittedLook(character: string, style: Wardrobe): StudyName | undefined {
+    return cast.find(study => study.character === character && study.fits(style))?.key;
+}
+
+/** The fitted look whose optional pieces are exactly these keys. Looks that share a piece table share a recipe. */
+export function studyWithPieces(keys: readonly string[]): Study | undefined {
+    return cast.find(study => {
+        const own = Object.keys(study.pieces);
+        return own.length === keys.length && own.every(key => keys.includes(key));
+    });
+}

@@ -10,7 +10,7 @@ import { headings } from "../../client/render/scene/heading";
 import { avatarFaces, avatarRasterProjection } from "../../client/render/avatar/avatar-raster";
 import { poseAvatar } from "../../client/render/avatar/avatar-rig";
 import { signatureFor } from "../../client/render/avatar/avatar-signatures";
-import { dressKit, kitStudyFor } from "../../client/render/avatar/avatar-study";
+import { castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
 import { fitJoints, tailorFigure } from "../../client/render/avatar/avatar-tailoring";
 
 const id = characters.findIndex(character => character.name === "Kit");
@@ -20,12 +20,12 @@ test("only Field Survey uses the optional Kit figure, including fitted and dyed 
     const enabled = ["kit", "cast"].includes(import.meta.env.VITE_AVATAR_STUDY ?? "");
     expect((await avatarTextureUrl("kit-survey"))?.endsWith("kit-survey-detail.png") ?? false).toBe(enabled);
     const style = readWardrobe({ ...defaultWardrobe, hair: 5, skin: 2, coat: 2, sleeve: 6, bootHeight: 4, ornament: 2 });
-    expect(kitStudyFor(style)).toBe("kit-survey");
+    expect(fittedLook("Kit", style)).toBe("kit-survey");
     expect(signatureFor(id, style)).toBe(enabled ? "kit-survey" : "kit");
     for (const edit of [{ eyes: 2 }, { hairStyle: 2 }, { headwear: 3 }, { neckwear: 2 }, { bag: 1 }]) {
         const mixed = { ...style, ...edit };
         expect(signatureFor(id, mixed)).toBe(edit.hairStyle || edit.headwear ? "kit-autumn" : "kit");
-        dressKit(mixed);
+        castStudy("kit-survey")!.dress(mixed);
         expect(mixed).toEqual(style);
     }
     expect(signatureFor(id, collectionWardrobe(styleCollections[0], id))).toBe("kit-autumn");

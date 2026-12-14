@@ -5,14 +5,8 @@ import { drawingCanvas } from "../canvas";
 
 import { dyePixel, signatures, type AvatarDyes, type SignatureName } from "./avatar-signatures";
 
-const urls = {
-    "mei-faire": undefined,
-    "kit-survey": undefined,
-    "jun-scout": undefined,
-    "ren-orchard": undefined,
-    "rowan-keeper": undefined,
-    "mira-study": undefined,
-    "mira-promenade": undefined,
+// Illustrated looks share a multi-view projection. Fitted Blender looks have their own UV detail image instead.
+const urls: Partial<Record<SignatureName, string>> = {
     rowan: new URL("../../../../art/characters/concepts/rowan-projection.webp", import.meta.url).href,
     jun: new URL("../../../../art/characters/concepts/jun-projection.webp", import.meta.url).href,
     mira: new URL("../../../../art/characters/concepts/mira-projection.webp", import.meta.url).href,

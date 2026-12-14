@@ -11,7 +11,8 @@ import { createTestRasterContext } from "./raster-fixture";
 import { avatarFaces, avatarRasterProjection, paintFaces } from "../../client/render/avatar/avatar-raster";
 import { poseAvatar } from "../../client/render/avatar/avatar-rig";
 import { signatureFor } from "../../client/render/avatar/avatar-signatures";
-import { dressMei, meiStudyFor } from "../../client/render/avatar/avatar-study";
+import { dressMei } from "../../client/render/avatar/avatar-study";
+import { fittedLook } from "../../client/render/avatar/avatar-cast";
 import { fitJoints, tailorFigure } from "../../client/render/avatar/avatar-tailoring";
 
 const id = characters.findIndex(character => character.name === "Mei");
@@ -22,7 +23,7 @@ test("only Seed Faire uses the optional Mei figure, including fitted and dyed lo
     const enabled = ["mei", "cast"].includes(import.meta.env.VITE_AVATAR_STUDY ?? "");
     expect((await avatarTextureUrl("mei-faire"))?.endsWith("mei-faire-detail.png") ?? false).toBe(enabled);
     const style = { ...personal, hair: 5, skin: 2, earrings: 1, hem: 4, sleeve: 6, ornament: 2 };
-    expect(meiStudyFor(style)).toBe("mei-faire");
+    expect(fittedLook("Mei", style)).toBe("mei-faire");
     expect(signatureFor(id, style)).toBe(enabled ? "mei-faire" : "mei-personal");
     for (const edit of [{ eyes: 2 }, { hairStyle: 2 }, { headwear: 3 }, { neckwear: 2 }, { bag: 1 }]) {
         const mixed = { ...style, ...edit };

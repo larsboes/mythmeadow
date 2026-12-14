@@ -1,9 +1,5 @@
-import scout from "../../../../art/characters/jun-scout.json";
-import survey from "../../../../art/characters/kit-survey.json";
-import mei from "../../../../art/characters/mei-faire.json";
 import mira from "../../../../art/characters/mira-study.json";
-import orchard from "../../../../art/characters/ren-orchard.json";
-import keeper from "../../../../art/characters/rowan-keeper.json";
+import { castStudy, studyWithPieces, type Recipe } from "./avatar-cast";
 import type { Wardrobe } from "../../../domain/characters";
 import { adjustment, dyes } from "../../../domain/tailoring";
 import { rgb, smooth, type Vec3 } from "../mesh";
@@ -24,8 +20,6 @@ export function fitJoints(joints: RigJoints, style: Wardrobe): RigJoints {
     const at = (y: number) => fitHeight(style, y, joints.hip);
     return { hip: at(joints.hip), knee: at(joints.knee), shoulder: at(joints.shoulder), elbow: at(joints.elbow) };
 }
-
-type Recipe = { joints: RigJoints; shape: { pleat_count: number } };
 
 function shape(style: Wardrobe, mesh: FittedMesh, recipe: Recipe) {
     const arm = mesh.binding === "arm";
@@ -59,7 +53,7 @@ function shape(style: Wardrobe, mesh: FittedMesh, recipe: Recipe) {
         let sx = 1 + width + loosen, sz = 1 + .68 * width + loosen;
         let dx = 0, dz = 0;
         let v = fitHeight(style, y, recipe.joints.hip);
-        if (arm && (!summer || recipe === mei)) {
+        if (arm && (!summer || recipe === castStudy("mei-faire")!.recipe)) {
             const drop = sleeve * smooth(1.77, 2.04, y) * smooth(2.45, 2.16, y);
             v -= drop;
             dx = Math.sign(x) * drop * .38;
@@ -148,13 +142,10 @@ function paint(style: Wardrobe, mesh: FittedMesh, shirtLight: number) {
 
 /** Tailor a copy of the decoded kit. The shared rest pose and UVs remain reusable. */
 export function tailorFigure(kit: FittedMesh[], style: Wardrobe): RigMesh[] {
-    const recipe = kit.some(mesh => mesh.panel === "tresses") ? mei :
-        kit.some(mesh => mesh.panel === "vest") ? survey :
-        kit.some(mesh => mesh.panel === "tunic") ? scout :
-        kit.some(mesh => mesh.panel === "jacket") ? orchard :
-        kit.some(mesh => mesh.panel === "overalls") ? keeper : mira;
-    const scalp = recipe === mei ? 3.002 : recipe === survey ? 2.92 : recipe === keeper ? 2.88 :
-        recipe === scout || recipe === orchard ? 2.96 : 0;
+    // Every fitted look is decoded with all of its pieces, so the piece set names its cast row.
+    const study = studyWithPieces([...new Set(kit.flatMap(mesh => mesh.panel ? [mesh.panel] : []))]);
+    const recipe = study?.recipe ?? mira;
+    const scalp = study?.scalp ?? 0;
     const clips = scalp ? fittedClip(kit, style, scalp) :
         hairOrnament(style.ornament, dye(style.ornamentDye, "#e89357"), style.ornamentSide ? 1 : -1);
     const pieces = [...kit, ...studyJewelry(style), ...clips];
@@ -164,11 +155,7 @@ export function tailorFigure(kit: FittedMesh[], style: Wardrobe): RigMesh[] {
         style.trim || style.buttons || style.skirtFinish;
     if (!reshape && !recolor) return pieces;
     // Normalize to the actual base pigment of each outfit's sleeved layer.
-    const sleevePigment = recipe === mei ? mei.pigments.coat :
-        recipe === survey ? survey.pigments.skirt :
-        recipe === scout ? scout.pigments.coat :
-        recipe === orchard ? orchard.pigments.coat :
-        recipe === keeper ? keeper.pigments.coat : undefined;
+    const sleevePigment = study?.sleeve ? recipe.pigments[study.sleeve] : undefined;
     const shirtLight = sleevePigment ? sleevePigment.reduce((sum, c) => sum + c, 0) / 765 : .27;
     return pieces.map(piece => {
         const mesh = reshape ? shape(style, piece, recipe) : piece;

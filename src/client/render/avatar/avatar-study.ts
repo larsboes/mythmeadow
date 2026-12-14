@@ -25,11 +25,11 @@ function supported(field: WardrobeField, value: number, promenade: boolean) {
         fittings[field]?.[value] !== undefined || (promenade && summer[field]?.includes(value));
 }
 
-/** Leave unsupported combinations to the original illustrated wardrobe. */
-export function miraStudyFor(style: Wardrobe) {
+/** Mira's fitted look for this wardrobe; unsupported combinations keep the illustrated wardrobe. */
+export function miraLook(style: Wardrobe): "study" | "promenade" | undefined {
     const promenade = style.top === clothes.top;
     const fits = wardrobeFields.every(field => supported(field, style[field], promenade));
-    if (fits) return promenade ? "mira-promenade" : "mira-study";
+    if (fits) return promenade ? "promenade" : "study";
 }
 
 /** Preserve compatible dyes, jewelry and accessories when switching fitted outfits. */
@@ -43,7 +43,7 @@ export function dressMira(style: Wardrobe, promenade: boolean) {
 const mei = characters.findIndex(character => character.name === "Mei");
 const seedFaire = collectionWardrobe(styleCollections[3], mei);
 
-function fitsFaire(field: WardrobeField, value: number) {
+function faireField(field: WardrobeField, value: number) {
     if (value === seedFaire[field]) return true;
     if (field === "accessory") return fittings.accessory?.[value] === "drops";
     return field === "hair" || field === "skin" || field === "coat" || field === "shoeDye" ||
@@ -51,14 +51,14 @@ function fitsFaire(field: WardrobeField, value: number) {
 }
 
 /** Seed Faire has its own hair and collar. Other haircuts or neckwear need the illustrated base. */
-export function meiStudyFor(style: Wardrobe) {
-    if (wardrobeFields.every(field => fitsFaire(field, style[field]))) return "mei-faire";
+export function fitsFaire(style: Wardrobe) {
+    return wardrobeFields.every(field => faireField(field, style[field]));
 }
 
 /** Restore the complete cut while keeping compatible pigments and jewelry. */
 export function dressMei(style: Wardrobe) {
     for (const field of wardrobeFields) {
-        if (!fitsFaire(field, style[field])) style[field] = seedFaire[field];
+        if (!faireField(field, style[field])) style[field] = seedFaire[field];
     }
 }
 
@@ -66,43 +66,23 @@ function signatureField(field: WardrobeField, value: number) {
     return !value || field === "coat" || field === "skin" || field === "hair" || field === "shoeDye";
 }
 
-function dressDefault(style: Wardrobe) {
+/**
+ * Kit, Jun, Ren and Rowan each have one signature outfit: the character's default wardrobe.
+ * Only dyes may change; any other garment needs the illustrated base.
+ */
+export function wearsSignature(style: Wardrobe) {
+    return wardrobeFields.every(field => signatureField(field, style[field]));
+}
+
+/** Restore the signature outfit without clearing dyes or measurements. */
+export function dressSignature(style: Wardrobe) {
     for (const field of wardrobeFields) {
         if (!signatureField(field, style[field])) style[field] = defaultWardrobe[field];
     }
 }
 
-/** Kit’s cap, glasses and map case form one signature outfit. */
-export function kitStudyFor(style: Wardrobe) {
-    if (wardrobeFields.every(field => signatureField(field, style[field]))) return "kit-survey";
-}
-
-/** Restore Kit’s survey outfit without clearing dyes or measurements. */
-export const dressKit = dressDefault;
-
-/** Jun’s bandana, wrap tunic and compass form one signature outfit. */
-export function junStudyFor(style: Wardrobe) {
-    if (wardrobeFields.every(field => signatureField(field, style[field]))) return "jun-scout";
-}
-
-/** Restore Jun’s trail scout outfit without clearing dyes or measurements. */
-export const dressJun = dressDefault;
-
-/** Ren’s denim chore jacket and cable-knit sweater form one signature outfit. */
-export function renStudyFor(style: Wardrobe) {
-    if (wardrobeFields.every(field => signatureField(field, style[field]))) return "ren-orchard";
-}
-
-/** Restore Ren’s orchard apprentice outfit without clearing dyes or measurements. */
-export const dressRen = dressDefault;
-
-/** Rowan’s straw sun hat, overalls and tool holster form one signature outfit. */
-export function rowanStudyFor(style: Wardrobe) {
-    if (wardrobeFields.every(field => signatureField(field, style[field]))) return "rowan-keeper";
-}
-
-/** Restore Rowan’s orchard keeper outfit without clearing dyes or measurements. */
-export const dressRowan = dressDefault;
+/** Optional Blender pieces: the rig binding each follows and, if optional, the wardrobe that shows it. */
+export type PieceTable = Readonly<Record<string, { binding: RigMesh["binding"]; wear?: (style: Wardrobe) => boolean }>>;
 
 /** Decode all alternatives once. Wardrobe changes only filter and recolor them. */
 export type FittedMesh = RigMesh & {

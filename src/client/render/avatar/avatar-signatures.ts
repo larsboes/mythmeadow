@@ -1,13 +1,8 @@
 import { characters, collectionClothes, collectionHair, styleCollections, wardrobe, type Wardrobe } from "../../../domain/characters";
 import { adjustment } from "../../../domain/tailoring";
 import { rgb, type Vec3 } from "../mesh";
-import mira from "../../../../art/characters/mira-study.json";
-import mei from "../../../../art/characters/mei-faire.json";
-import survey from "../../../../art/characters/kit-survey.json";
-import scout from "../../../../art/characters/jun-scout.json";
-import orchard from "../../../../art/characters/ren-orchard.json";
-import keeper from "../../../../art/characters/rowan-keeper.json";
-import { junStudyFor, kitStudyFor, meiStudyFor, miraStudyFor, renStudyFor, rowanStudyFor, type FittedMesh } from "./avatar-study";
+import { cast, castStudy, fittedLook, type MeshModule, type Study, type StudyName } from "./avatar-cast";
+import type { FittedMesh } from "./avatar-study";
 import { fitJoints } from "./avatar-tailoring";
 import { decodeLook } from "./avatar-mesh-codec";
 import { standardJoints, type RigJoints } from "./avatar-rig";
@@ -19,43 +14,19 @@ function pigment(channels: number[]): Vec3 {
     return [channels[0]!, channels[1]!, channels[2]!];
 }
 
-// Vite removes the optional imports from ordinary production builds, including the sprite worker.
-// Local `bun run dev` enables the Blender cast automatically unless VITE_AVATAR_STUDY overrides it.
-const devCast = import.meta.env.DEV && !import.meta.env.VITE_AVATAR_STUDY;
-const study = devCast || import.meta.env.VITE_AVATAR_STUDY === "mira" || import.meta.env.VITE_AVATAR_STUDY === "cast" ? {
-    "mira-study": { load: () => import("../../../../art/characters/meshes/mira-study"), ...mira.portrait,
-        base: [pigment(mira.pigments.coat), pigment(mira.pigments.hair), pigment(mira.pigments.skin)] },
-    "mira-promenade": { load: () => import("../../../../art/characters/meshes/mira-promenade"), ...mira.portrait,
-        base: [pigment(mira.pigments.skirt), pigment(mira.pigments.hair), pigment(mira.pigments.skin)] },
-} as const : undefined;
+type Source = { load: () => Promise<MeshModule>; center: number; zoom: number; base: readonly Vec3[] };
 
-const faire = devCast || import.meta.env.VITE_AVATAR_STUDY === "mei" || import.meta.env.VITE_AVATAR_STUDY === "cast" ? {
-    "mei-faire": { load: () => import("../../../../art/characters/meshes/mei-faire"), ...mei.portrait,
-        base: [pigment(mei.pigments.skirt), pigment(mei.pigments.hair), pigment(mei.pigments.skin)] },
-} as const : undefined;
-
-const mapmaker = devCast || import.meta.env.VITE_AVATAR_STUDY === "kit" || import.meta.env.VITE_AVATAR_STUDY === "cast" ? {
-    "kit-survey": { load: () => import("../../../../art/characters/meshes/kit-survey"), ...survey.portrait,
-        base: [pigment(survey.pigments.coat), pigment(survey.pigments.hair), pigment(survey.pigments.skin)] },
-} as const : undefined;
-
-const trailScout = devCast || import.meta.env.VITE_AVATAR_STUDY === "jun" || import.meta.env.VITE_AVATAR_STUDY === "cast" ? {
-    "jun-scout": { load: () => import("../../../../art/characters/meshes/jun-scout"), ...scout.portrait,
-        base: [pigment(scout.pigments.coat), pigment(scout.pigments.hair), pigment(scout.pigments.skin)] },
-} as const : undefined;
-
-const apprentice = devCast || import.meta.env.VITE_AVATAR_STUDY === "ren" || import.meta.env.VITE_AVATAR_STUDY === "cast" ? {
-    "ren-orchard": { load: () => import("../../../../art/characters/meshes/ren-orchard"), ...orchard.portrait,
-        base: [pigment(orchard.pigments.coat), pigment(orchard.pigments.hair), pigment(orchard.pigments.skin)] },
-} as const : undefined;
-
-const orchardKeeper = devCast || import.meta.env.VITE_AVATAR_STUDY === "rowan" || import.meta.env.VITE_AVATAR_STUDY === "cast" ? {
-    "rowan-keeper": { load: () => import("../../../../art/characters/meshes/rowan-keeper"), ...keeper.portrait,
-        base: [pigment(keeper.pigments.coat), pigment(keeper.pigments.hair), pigment(keeper.pigments.skin)] },
-} as const : undefined;
+// Local `bun run dev` enables the Blender cast unless VITE_AVATAR_STUDY names one character or "cast".
+const flag = import.meta.env.VITE_AVATAR_STUDY;
+const enabled = (study: Study) => (import.meta.env.DEV && !flag) || flag === "cast" || flag === study.character.toLowerCase();
+const fitted: Partial<Record<StudyName, Source>> = Object.fromEntries(cast.filter(enabled).map(study => {
+    const { pigments, portrait } = study.recipe;
+    return [study.key, { load: study.load, ...portrait,
+        base: [pigment(pigments[study.outfit]), pigment(pigments.hair), pigment(pigments.skin)] }];
+}));
 
 export const signatures = {
-    ...study, ...faire, ...mapmaker, ...trailScout, ...apprentice, ...orchardKeeper,
+    ...fitted,
     rowan: { load: () => import("../../../../art/characters/meshes/rowan"), center: 2.81, zoom: 2.26, base: [[154, 83, 49], [68, 51, 38], [186, 131, 87]] },
     jun: { load: () => import("../../../../art/characters/meshes/jun"), center: 2.87, zoom: 2.50, base: [[58, 76, 99], [40, 35, 32], [166, 111, 67]] },
     mira: { load: () => import("../../../../art/characters/meshes/mira"), center: 2.88, zoom: 2.55, base: [[119, 119, 87], [77, 57, 48], [177, 119, 79]] },
@@ -79,20 +50,12 @@ export const signatures = {
 
 export type SignatureName = keyof typeof signatures;
 
-type Fit = { joints: RigJoints; sprite: { center: number; zoom: number } };
-const fits: Partial<Record<SignatureName, Fit>> = {
-    "mira-study": mira,
-    "mira-promenade": mira,
-    "mei-faire": mei,
-    "kit-survey": survey,
-    "jun-scout": scout,
-    "ren-orchard": orchard,
-    "rowan-keeper": keeper,
-};
+/** A Blender look carries its own joints and sprite framing; illustrated bases use the shared rig. */
+const fitFor = (name: SignatureName) => castStudy(name)?.recipe;
 
 /** Return the look's authored joints, or the shared rig's default joints. */
 export function rigJoints(name: SignatureName, style?: Wardrobe): RigJoints {
-    const joints = fits[name]?.joints ?? standardJoints;
+    const joints = fitFor(name)?.joints ?? standardJoints;
     return style && (style.stature || style.legs) ? fitJoints(joints, style) : joints;
 }
 
@@ -102,7 +65,8 @@ const padding = 1.16;
 const illustratedFrame = { center: 1.43, zoom: .61 / padding, padding };
 /** The generated outfits already include clearance in their sprite framing. */
 export function spriteFrame(name: SignatureName) {
-    return fits[name] ? { ...fits[name].sprite, padding: 1 } : illustratedFrame;
+    const fit = fitFor(name);
+    return fit ? { ...fit.sprite, padding: 1 } : illustratedFrame;
 }
 
 export type AvatarDyes = { coat: Vec3; skin: Vec3; hair?: Vec3; copper?: boolean; light: number; highlights: number };
@@ -149,15 +113,8 @@ export function signatureFor(appearance: number, style?: Wardrobe): SignatureNam
     const character = characters[appearance];
     if (!character) return undefined;
     const name = character.name.toLowerCase() as BaseSignature;
-    if (study && name === "mira" && style) {
-        const fitted = miraStudyFor(style);
-        if (fitted) return fitted;
-    }
-    if (mapmaker && name === "kit" && style && kitStudyFor(style)) return "kit-survey";
-    if (trailScout && name === "jun" && style && junStudyFor(style)) return "jun-scout";
-    if (apprentice && name === "ren" && style && renStudyFor(style)) return "ren-orchard";
-    if (orchardKeeper && name === "rowan" && style && rowanStudyFor(style)) return "rowan-keeper";
-    if (faire && name === "mei" && style && meiStudyFor(style)) return "mei-faire";
+    const fitted = style && fittedLook(character.name, style);
+    if (fitted && fitted in signatures) return fitted;
     if (style?.top === personal.clothes.top && !style.onePiece) return `${name}-personal`;
     if (style && (style.top > 0 || style.headwear > 0 || style.hairStyle > 0 || style.onePiece > 0)) return `${name}-autumn`;
     return name;
@@ -216,7 +173,7 @@ export function signatureDyes(name: SignatureName, style: Wardrobe): AvatarDyes 
         skin: palette(wardrobe.skin[style.skin]?.color, skin),
         hair: hair ? rgb(hair) : undefined, light: hair ? hairMidtone(name) : 1,
         copper: source[0] > 1.65 * source[1],
-        highlights: fits[name] ? 0 : adjustment(style.highlights) };
+        highlights: fitFor(name) ? 0 : adjustment(style.highlights) };
 }
 
 /** Keep in sync with the preview shader. Preserve ink and compress highlights instead of clipping bright dyes. */
@@ -242,7 +199,7 @@ export function signatureParts(name: SignatureName, style: Wardrobe): FittedMesh
     const kit = meshes.get(name);
     if (!kit) throw new Error(`Avatar mesh ${name} must be loaded before building a model.`);
     const parts = kit.some(part => part.wear) ? kit.filter(part => !part.wear || part.wear(style)) : kit;
-    if (!style.coat && !style.hair && !style.skin && (!style.highlights || fits[name])) return parts;
+    if (!style.coat && !style.hair && !style.skin && (!style.highlights || fitFor(name))) return parts;
     const dyes = signatureDyes(name, style);
     return parts.map(mesh => paintPart(mesh, dyes));
 }

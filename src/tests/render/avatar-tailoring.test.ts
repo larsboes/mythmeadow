@@ -5,7 +5,8 @@ import { readWardrobe, type Wardrobe } from "../../domain/characters";
 import { fitFields, limit, steps, tailoring } from "../../domain/tailoring";
 import { spriteLook } from "../../client/render/avatar/avatar-bake";
 import { decodeLook } from "../../client/render/avatar/avatar-mesh-codec";
-import { dressMira, miraStudyFor } from "../../client/render/avatar/avatar-study";
+import { dressMira } from "../../client/render/avatar/avatar-study";
+import { fittedLook } from "../../client/render/avatar/avatar-cast";
 import { tailorFigure } from "../../client/render/avatar/avatar-tailoring";
 import { avatarFaces } from "../../client/render/avatar/avatar-raster";
 import type { RigMesh } from "../../client/render/avatar/avatar-rig";
@@ -23,10 +24,10 @@ test("fitted outfits preserve compatible choices, not unsupported layers", () =>
     const keep = { ornament: 2, waist: 3, coat: 1, shoeDye: 2, hair: 1, skin: 1, earrings: 1, neckwear: 3 };
     const style = readWardrobe({ ...keep, onePiece: 2, face: 1, headwear: 2, bag: 1 });
     dressMira(style, true);
-    expect(miraStudyFor(style)).toBe("mira-promenade");
+    expect(fittedLook("Mira", style)).toBe("mira-promenade");
     expect(style).toMatchObject({ ...keep, onePiece: 0, face: 0, headwear: 2, bag: 1 });
     dressMira(style, false);
-    expect(miraStudyFor(style)).toBe("mira-study");
+    expect(fittedLook("Mira", style)).toBe("mira-study");
     expect(style).toEqual(readWardrobe(keep));
 });
 
