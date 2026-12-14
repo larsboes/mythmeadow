@@ -180,6 +180,7 @@ export function* paintDistrictGround(ctx: RasterContext, state: Projector, theme
         paintTracks(ctx, state, theme);
         yield;
         yield* paintShoreline(ctx, state, theme);
+        yield;
         paintDecks(ctx, state, theme);
     } finally { ctx.restore(); }
 }

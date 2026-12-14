@@ -33,14 +33,23 @@ export function clipTerrace(ctx: RasterContext, state: Projector, { level, colum
     ctx.clip();
 }
 
-/** Paint the art that sits over a level's ground and ground-baked scenery. */
-export function paintTerraceOverlay(ctx: RasterContext, state: Projector, { level, lift, columns }: TerraceLevel, rock: Rock) {
+/** Columns whose cliff faces paint between two yields. A level's faces can outlast a frame in Safari. */
+const facesPerSlice = 24;
+
+/**
+ * Paint the art that sits over a level's ground and ground-baked scenery, in resumable slices.
+ * The caller may change `groundLift` between slices, so each slice sets it again.
+ */
+export function* paintTerraceOverlay(ctx: RasterContext, state: Projector, { level, lift, columns }: TerraceLevel, rock: Rock) {
     if (!columns) return;
     state.groundLift = lift;
     if (level >= (rock.snowline ?? Infinity)) paintSnow(ctx, state, columns, level - rock.snowline! + 1);
     paintFootShadows(ctx, state, level);
     paintFallFoam(ctx, state, level);
     if (level > 0) paintBackRims(ctx, state, columns, level);
-    state.groundLift = 0;
-    for (const [x, z] of columns) paintFaces(ctx, state, x, z, rock);
+    for (let i = 0; i < columns.length; i++) {
+        if (i % facesPerSlice === 0) yield;
+        state.groundLift = 0;
+        paintFaces(ctx, state, columns[i]![0], columns[i]![1], rock);
+    }
 }

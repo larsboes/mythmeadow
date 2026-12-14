@@ -48,7 +48,7 @@ export function* paintTerraces(state: SceneState, ctx: CanvasRenderingContext2D,
                 if (job.next().done) break;
                 yield;
             }
-            if (!bitmaps) paintTerraceOverlay(ctx, state, tier, rock);
+            if (!bitmaps) yield* paintTerraceOverlay(ctx, state, tier, rock);
         } finally {
             ctx.restore();
             state.groundLift = undefined;
@@ -70,7 +70,11 @@ export function* paintTerraces(state: SceneState, ctx: CanvasRenderingContext2D,
     }
     // Both landings must already exist so the stair apron joins the higher trail.
     stairs.sort(([ax, az], [bx, bz]) => ax + az - bx - bz);
-    for (const [x, z] of stairs) paintStairs(ctx, state, x, z, rock);
+    for (const [i, [x, z]] of stairs.entries()) {
+        // Each flight is several layered polygons; keep a district's stairs from filling one slice.
+        if (i % 4 === 3) yield;
+        paintStairs(ctx, state, x, z, rock);
+    }
 }
 
 /**

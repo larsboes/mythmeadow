@@ -39,7 +39,9 @@ workerScope.addEventListener("message", ({ data: { district } }) => {
             const ground = bake(bounds.ground, (ctx) => {
                 for (const _ of paintGroundPass(state, ctx)) { /* No time slicing in the worker. */ }
             });
-            const overlay = bounds.overlay && bake(bounds.overlay, (ctx) => paintTerraceOverlay(ctx, state, tier, rock));
+            const overlay = bounds.overlay && bake(bounds.overlay, (ctx) => {
+                for (const _ of paintTerraceOverlay(ctx, state, tier, rock)) { /* No time slicing in the worker. */ }
+            });
             levels.set(tier.level, { ground, overlay });
         }
         workerScope.postMessage({ district, levels }, transfer);
