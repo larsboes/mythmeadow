@@ -10,15 +10,15 @@ import { headings } from "../../client/render/scene/heading";
 import { avatarFaces, avatarRasterProjection } from "../../client/render/avatar/avatar-raster";
 import { poseAvatar } from "../../client/render/avatar/avatar-rig";
 import { signatureFor } from "../../client/render/avatar/avatar-signatures";
-import { castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
+import { castEnabled, castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
 import { fitJoints, tailorFigure } from "../../client/render/avatar/avatar-tailoring";
 
 const id = characters.findIndex(character => character.name === "Kit");
 const kit = decodeLook(survey);
 
 test("only Field Survey uses the optional Kit figure, including fitted and dyed looks", async () => {
-    const enabled = ["kit", "cast"].includes(import.meta.env.VITE_AVATAR_STUDY ?? "");
-    expect((await avatarTextureUrl("kit-survey"))?.endsWith("kit-survey-detail.png") ?? false).toBe(enabled);
+    const enabled = castEnabled("Kit");
+    expect((await avatarTextureUrl("kit-survey"))?.endsWith("kit-survey-detail.webp") ?? false).toBe(enabled);
     const style = readWardrobe({ ...defaultWardrobe, hair: 5, skin: 2, coat: 2, sleeve: 6, bootHeight: 4, ornament: 2 });
     expect(fittedLook("Kit", style)).toBe("kit-survey");
     expect(signatureFor(id, style)).toBe(enabled ? "kit-survey" : "kit");

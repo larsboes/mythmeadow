@@ -1,7 +1,7 @@
 import { characters, collectionClothes, collectionHair, styleCollections, wardrobe, type Wardrobe } from "../../../domain/characters";
 import { adjustment } from "../../../domain/tailoring";
 import { rgb, type Vec3 } from "../mesh";
-import { cast, castStudy, fittedLook, type MeshModule, type Study, type StudyName } from "./avatar-cast";
+import { cast, castEnabled, castStudy, fittedLook, type MeshModule, type StudyName } from "./avatar-cast";
 import type { FittedMesh } from "./avatar-study";
 import { fitJoints } from "./avatar-tailoring";
 import { decodeLook } from "./avatar-mesh-codec";
@@ -16,10 +16,7 @@ function pigment(channels: number[]): Vec3 {
 
 type Source = { load: () => Promise<MeshModule>; center: number; zoom: number; base: readonly Vec3[] };
 
-// Local `bun run dev` enables the Blender cast unless VITE_AVATAR_STUDY names one character or "cast".
-const flag = import.meta.env.VITE_AVATAR_STUDY;
-const enabled = (study: Study) => (import.meta.env.DEV && !flag) || flag === "cast" || flag === study.character.toLowerCase();
-const fitted: Partial<Record<StudyName, Source>> = Object.fromEntries(cast.filter(enabled).map(study => {
+const fitted: Partial<Record<StudyName, Source>> = Object.fromEntries(cast.filter(study => castEnabled(study.character)).map(study => {
     const { pigments, portrait } = study.recipe;
     return [study.key, { load: study.load, ...portrait,
         base: [pigment(pigments[study.outfit]), pigment(pigments.hair), pigment(pigments.skin)] }];

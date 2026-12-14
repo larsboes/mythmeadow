@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { castEnabled, fittedLook } from "../../client/render/avatar/avatar-cast";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { avatarFaces } from "../../client/render/avatar/avatar-render";
 import { signatureFor, signatureParts } from "../../client/render/avatar/avatar-signatures";
@@ -80,15 +81,8 @@ test("each character has a fitted Autumn Edit and can restore their signature me
         const [mesh] = avatarModel(index, look);
         const original = avatarModel(index, defaultWardrobe)[0]!;
         expect(mesh!.vertices).not.toBe(original.vertices);
-        const mode = import.meta.env.VITE_AVATAR_STUDY ?? "";
-        const studyMap: Partial<Record<typeof name, SignatureName>> = {
-            mira: ["mira", "cast"].includes(mode) ? "mira-study" : undefined,
-            kit: ["kit", "cast"].includes(mode) ? "kit-survey" : undefined,
-            jun: ["jun", "cast"].includes(mode) ? "jun-scout" : undefined,
-            ren: ["ren", "cast"].includes(mode) ? "ren-orchard" : undefined,
-            rowan: ["rowan", "cast"].includes(mode) ? "rowan-keeper" : undefined,
-        };
-        expect(signatureFor(index, defaultWardrobe)).toBe(studyMap[name] ?? name);
+        const fitted = castEnabled(name) ? fittedLook(characters[index]!.name, defaultWardrobe) : undefined;
+        expect(signatureFor(index, defaultWardrobe)).toBe(fitted ?? name);
         expect(avatarModel(index, defaultWardrobe)[0]).toBe(original);
         const dyed = { ...look, coat: 6, hair: 2 };
         expect(avatarModel(index, dyed)[0]!.vertices).toBe(mesh!.vertices);
@@ -143,9 +137,9 @@ test("all curated style collections use fitted hatless meshes with bounded geome
         for (const [index, character] of characters.entries()) {
             const look = { ...defaultWardrobe, ...collectionClothes(collection, index), ...collectionHair(collection, index) };
             const sig = signatureFor(index, look);
-            if (character.name === "Mei" && collection.id === "personal" && ["mei", "cast"].includes(import.meta.env.VITE_AVATAR_STUDY ?? "")) {
+            if (character.name === "Mei" && collection.id === "personal" && castEnabled("Mei")) {
                 expect(sig).toBe("mei-faire");
-            } else if (character.name === "Mira" && collection.id === "market-promenade" && ["mira", "cast"].includes(import.meta.env.VITE_AVATAR_STUDY ?? "")) {
+            } else if (character.name === "Mira" && collection.id === "market-promenade" && castEnabled("Mira")) {
                 expect(sig).toBe("mira-promenade");
             } else {
                 expect(sig === `${character.name.toLowerCase()}-autumn` || sig === `${character.name.toLowerCase()}-personal`).toBe(true);

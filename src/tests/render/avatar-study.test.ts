@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { castEnabled } from "../../client/render/avatar/avatar-cast";
 import encoded from "../../../art/characters/meshes/mira-study";
 import summer from "../../../art/characters/meshes/mira-promenade";
 import { portrait } from "../../../art/characters/mira-study.json";
@@ -33,8 +34,8 @@ const outfits = [
 ] as const;
 
 test("only the study build selects generated Mira, and only with fitted wardrobe choices", async () => {
-    const expected = ["mira", "cast"].includes(import.meta.env.VITE_AVATAR_STUDY ?? "") ? study : "mira";
-    expect((await avatarTextureUrl(study))?.endsWith("/mira-study-detail.png") ?? false).toBe(expected === study);
+    const expected = castEnabled("Mira") ? study : "mira";
+    expect((await avatarTextureUrl(study))?.endsWith("/mira-study-detail.webp") ?? false).toBe(expected === study);
     expect(signatureFor(mira, defaultWardrobe)).toBe(expected);
     expect(signatureFor(mira, readWardrobe({ coat: 1, hair: 2, skin: 1 }))).toBe(expected);
     for (const choice of [{ earrings: 1 }, { neckwear: 2 }, { earrings: 2, neckwear: 3, skin: 1 },
@@ -85,7 +86,7 @@ test("Mira has no baked-in gold jewelry and her wardrobe adds it without replaci
         });
     }
     expect(gold(parts)).toEqual([false, false, false]);
-    const enabled = ["mira", "cast"].includes(import.meta.env.VITE_AVATAR_STUDY ?? "");
+    const enabled = castEnabled("Mira");
     if (enabled) await loadSignatureMesh(study);
     for (const [earrings, neckwear] of [[1, 0], [0, 2], [1, 2]]) {
         const style = readWardrobe({ earrings, neckwear });

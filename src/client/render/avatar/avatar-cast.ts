@@ -49,6 +49,15 @@ export const cast = [
     fits: (style: Wardrobe) => boolean; dress: (style: Wardrobe) => void; load: () => Promise<MeshModule>;
 }[];
 
+const flag = import.meta.env.VITE_AVATAR_STUDY;
+/**
+ * Every build draws the fitted cast. `VITE_AVATAR_STUDY=off` draws only the illustrated cast, and a lowercase
+ * character name (`mira`, `kit`) keeps only that character's fitted looks, for reviews and comparisons.
+ */
+export function castEnabled(character: string) {
+    return !flag || flag === "cast" || flag === character.toLowerCase();
+}
+
 export type Study = typeof cast[number];
 export type StudyName = Study["key"];
 

@@ -1,4 +1,5 @@
 import { characters } from "../src/domain/characters";
+import { castEnabled } from "./cast";
 import { expect, test } from "./browser-test";
 import { startFarmServer } from "./farm-server";
 
@@ -37,14 +38,14 @@ test("the lookbook keeps each character's draft and undoes fit and palette chang
         await expect(page.locator("#style-ease")).toHaveValue("2");
         await expect(page.locator("#style-sleeve")).toHaveValue("-2");
         const faire = page.locator(".fit-studio").getByRole("button", { name: "Seed Faire" });
-        if (["mei", "cast"].includes(process.env.VITE_AVATAR_STUDY ?? "")) {
+        if (castEnabled("Mei")) {
             await expect(faire).toHaveAttribute("aria-pressed", "true");
             await page.locator(".fit-studio").getByRole("button", { name: "Outfit" }).click();
             await page.locator("#style-hem").fill("3");
             await page.locator("#style-sleeve").fill("1");
             await ready();
             await picker.screenshot({ path: info.outputPath("seed-faire.png") });
-            if (process.env.VITE_AVATAR_STUDY === "cast") {
+            if (castEnabled("Mira")) {
                 const creek = page.locator(".fit-studio").getByRole("button", { name: "Creek Guide" });
                 await choose("Mira");
                 await tab("Studio").click();

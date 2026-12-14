@@ -12,7 +12,7 @@ import { avatarFaces, avatarRasterProjection, paintFaces } from "../../client/re
 import { poseAvatar } from "../../client/render/avatar/avatar-rig";
 import { signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { dressMei } from "../../client/render/avatar/avatar-study";
-import { fittedLook } from "../../client/render/avatar/avatar-cast";
+import { castEnabled, fittedLook } from "../../client/render/avatar/avatar-cast";
 import { fitJoints, tailorFigure } from "../../client/render/avatar/avatar-tailoring";
 
 const id = characters.findIndex(character => character.name === "Mei");
@@ -20,8 +20,8 @@ const personal = collectionWardrobe(styleCollections[3], id);
 const kit = decodeLook(faire);
 
 test("only Seed Faire uses the optional Mei figure, including fitted and dyed looks", async () => {
-    const enabled = ["mei", "cast"].includes(import.meta.env.VITE_AVATAR_STUDY ?? "");
-    expect((await avatarTextureUrl("mei-faire"))?.endsWith("mei-faire-detail.png") ?? false).toBe(enabled);
+    const enabled = castEnabled("Mei");
+    expect((await avatarTextureUrl("mei-faire"))?.endsWith("mei-faire-detail.webp") ?? false).toBe(enabled);
     const style = { ...personal, hair: 5, skin: 2, earrings: 1, hem: 4, sleeve: 6, ornament: 2 };
     expect(fittedLook("Mei", style)).toBe("mei-faire");
     expect(signatureFor(id, style)).toBe(enabled ? "mei-faire" : "mei-personal");

@@ -77,7 +77,7 @@ for (const { key: name } of cast) {
     const dir = join(root, name);
     await blender("character/generate.py", dir, ...args);
     await blender("export-avatar-mesh.py", join(dir, "look.blend"), join(dir, "look.json"), dir);
-    for (const file of [`${name}.ts`, `${name}-detail.png`]) {
+    for (const file of [`${name}.ts`, `${name}-detail.webp`]) {
         const generated = await Bun.file(join(dir, file)).bytes();
         const target = `art/characters/meshes/${file}`;
         if (args.includes("--check")) {

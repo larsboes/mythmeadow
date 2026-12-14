@@ -14,7 +14,7 @@ import { headings } from "../../client/render/scene/heading";
 import { avatarFaces, avatarRasterProjection } from "../../client/render/avatar/avatar-raster";
 import { poseAvatar } from "../../client/render/avatar/avatar-rig";
 import { signatureFor } from "../../client/render/avatar/avatar-signatures";
-import { castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
+import { castEnabled, castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
 import { fitJoints, tailorFigure } from "../../client/render/avatar/avatar-tailoring";
 
 const castSpecs = [
@@ -37,8 +37,8 @@ for (const spec of castSpecs) {
     const kit = decodeLook(spec.encoded);
 
     test(`${spec.character} selects ${spec.key} only when enabled and preserves compatible dyes`, async () => {
-        const enabled = [spec.flag, "cast"].includes(import.meta.env.VITE_AVATAR_STUDY ?? "");
-        expect((await avatarTextureUrl(spec.key))?.endsWith(`${spec.key}-detail.png`) ?? false).toBe(enabled);
+        const enabled = castEnabled(spec.character);
+        expect((await avatarTextureUrl(spec.key))?.endsWith(`${spec.key}-detail.webp`) ?? false).toBe(enabled);
         const style = readWardrobe({ ...defaultWardrobe, hair: 5, skin: 2, coat: 2, sleeve: 6, bootHeight: 4, ornament: 2 });
         expect(fittedLook(spec.character, style)).toBe(spec.key);
         expect(signatureFor(id, style)).toBe(enabled ? spec.key : spec.base);

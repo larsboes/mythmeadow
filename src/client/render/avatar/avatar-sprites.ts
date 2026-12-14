@@ -1,69 +1,12 @@
-import { defaultWardrobe, type Wardrobe } from "../../../domain/characters";
-import { avatarFaces, paintFaces } from "./avatar-raster";
-import { loadSignatureMesh, signatureDyes, signatureFor, signatureParts, signatures, spriteFrame } from "./avatar-signatures";
+import type { Wardrobe } from "../../../domain/characters";
+import { signatureFor, spriteFrame } from "./avatar-signatures";
 import { bakeAvatarSprite, spriteHeight, spriteLook, spriteWidth, type SpriteContacts, type SpriteJob, type SpriteReply } from "./avatar-bake";
-import { avatarProjectionUrl, loadAvatarTexture, readAvatarTexturePixels } from "./avatar-projection";
+import { loadAvatarTexture, readAvatarTexturePixels } from "./avatar-projection";
 import { gaitFrame, gaitFrames, gaitPose } from "./avatar-gait";
 import { paintAvatarStandIn } from "./avatar-stand-in";
 import { avatarSpriteBox, paintStrideSprite, type AvatarSpriteSink, type Stride } from "./avatar-stride-sprite";
 import { headings, type Heading } from "../scene/heading";
 import { drawingCanvas } from "../canvas";
-
-const chooserSheet = new URL("../../../../art/characters/ui/chooser-portraits.webp", import.meta.url).href;
-let portraits: Promise<HTMLImageElement> | undefined;
-
-function sharpenPortrait(ctx: CanvasRenderingContext2D, width: number, height: number) {
-    const image = ctx.getImageData(0, 0, width, height);
-    const { data } = image;
-    const copy = new Uint8ClampedArray(data);
-    for (let y = 1; y < height - 1; y++) {
-        for (let x = 1; x < width - 1; x++) {
-            const idx = (y * width + x) * 4;
-            if (copy[idx + 3]! < 16) continue;
-            for (let c = 0; c < 3; c++) {
-                const center = copy[idx + c]!;
-                const blur = (copy[idx - 4 + c]! + copy[idx + 4 + c]! +
-                    copy[idx - width * 4 + c]! + copy[idx + width * 4 + c]!) * .25;
-                data[idx + c] = Math.max(0, Math.min(255, center + (center - blur) * .35));
-            }
-        }
-    }
-    ctx.putImageData(image, 0, 0);
-}
-
-/** Generated faces share their preview geometry. Illustrated looks keep their original portrait crops. */
-export function paintAvatarPortrait(ctx: CanvasRenderingContext2D, appearance: number) {
-    const name = signatureFor(appearance, defaultWardrobe);
-    const framing = name && signatures[name];
-    if (name && framing && !avatarProjectionUrl(name)) {
-        void Promise.all([loadSignatureMesh(name), loadAvatarTexture(name)]).then(([, image]) => {
-            const faces = avatarFaces(signatureParts(name, defaultWardrobe));
-            const texture = image && readAvatarTexturePixels(image);
-            const art = texture && { texture, signature: name, dyes: signatureDyes(name, defaultWardrobe) };
-            paintFaces(ctx, faces, { yaw: .18, tilt: .02, center: framing.center, zoom: framing.zoom },
-                art, { supersample: 2 });
-        }).catch(() => sheetPortrait(ctx, appearance));
-        return;
-    }
-    sheetPortrait(ctx, appearance);
-}
-
-function sheetPortrait(ctx: CanvasRenderingContext2D, appearance: number) {
-    portraits ??= new Promise((resolve, reject) => {
-        const image = new Image();
-        image.onload = () => resolve(image);
-        image.onerror = reject;
-        image.src = chooserSheet;
-    });
-    void portraits.then((image) => {
-        const { width, height } = ctx.canvas;
-        ctx.clearRect(0, 0, width, height);
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = "high";
-        ctx.drawImage(image, appearance * 100, 0, 100, 90, 0, 0, width, height);
-        sharpenPortrait(ctx, width, height);
-    }).catch(() => { portraits = undefined; });
-}
 
 type Sprite = HTMLCanvasElement | ImageBitmap;
 type SpriteEntry = { image: Sprite; contacts?: SpriteContacts };

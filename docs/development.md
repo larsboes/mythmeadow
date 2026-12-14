@@ -142,18 +142,21 @@ The side drawing includes an arm across the hip. Never project that strip onto t
 
 #### Review the Blender cast
 
-`bun run dev` enables the full fitted Blender cast automatically: Mira’s Creek Guide and Summer Promenade, Mei’s Seed Faire, Kit’s Field Survey, Jun’s Trail Scout, Ren’s Orchard Chore, and Rowan’s Orchard Keeper. Set `VITE_AVATAR_STUDY=off` in dev to view the illustrated defaults, or set `VITE_AVATAR_STUDY=cast` for production builds and test runs. Each character has its own JSON recipe under `art/characters/`, Blender geometry module under `scripts/character/` (`mapmaker.py` and `survey.py` for Kit, `scout.py` for Jun, `apprentice.py` for Ren, `keeper.py` for Rowan), and regression tests ([`avatar-survey.test.ts`](../src/tests/render/avatar-survey.test.ts), [`avatar-cast.test.ts`](../src/tests/render/avatar-cast.test.ts)). The [archive](../art/characters/archive/illustrated/README.md) holds the original sheets.
+Every build draws the fitted Blender cast ([owner decision](project/owner-decisions.md#character-art-direction--2026-12-13)): Mira’s Creek Guide and Summer Promenade, Mei’s Seed Faire, Kit’s Field Survey, Jun’s Trail Scout, Ren’s Orchard Chore, and Rowan’s Orchard Keeper. A fitted look applies only to the wardrobe it was fitted for. Other clothing falls back to the illustrated character. Set `VITE_AVATAR_STUDY=off` to draw only the illustrated cast, or a lowercase character name such as `mira` to keep only that character’s fitted looks. Each character has its own JSON recipe under `art/characters/`, Blender geometry module under `scripts/character/` (`mapmaker.py` and `survey.py` for Kit, `scout.py` for Jun, `apprentice.py` for Ren, `keeper.py` for Rowan), and regression tests ([`avatar-survey.test.ts`](../src/tests/render/avatar-survey.test.ts), [`avatar-cast.test.ts`](../src/tests/render/avatar-cast.test.ts)). The [archive](../art/characters/archive/illustrated/README.md) holds the original sheets.
 
 The [cast table](../src/client/render/avatar/avatar-cast.ts) lists every fitted look once: its character, recipe, optional pieces, the wardrobe it accepts, and its mesh. To add a look, add a row there, give it a label in [the studio](../src/client/views/studio.ts), and add its name to the Blender build in `scripts/character/`.
 
+The character chooser shows each fitted look from a [portrait sheet](../art/characters/ui/fitted-portraits.webp), so it does not download every mesh before play. After a mesh or recipe changes, run `bun run bake:portraits` and review the sheet. `bun run bake:portraits --check` fails when the sheet is out of date.
+
 ```sh
-VITE_AVATAR_STUDY=cast bun test src/tests/render/avatar-*.test.ts
-VITE_AVATAR_STUDY=cast bun run test:e2e wardrobe mira-studio
+bun test src/tests/render/avatar-*.test.ts
+VITE_AVATAR_STUDY=off bun test src/tests/render/avatar-*.test.ts
+bun run test:e2e wardrobe mira-studio
 ```
 
 #### Review generated Mei
 
-Run `VITE_AVATAR_STUDY=mei bun run dev` and open [Seed Faire](http://127.0.0.1:3010/?character=mei&look=personal&solo=1). Or choose Mei, then **Légère**. **Studio → Seed Faire** restores the fitted outfit without changing compatible dyes or measurements. The character, outfit and hairstyle use existing saved choices. A different haircut, collar or unsupported accessory returns to the illustration. An ordinary build shows the illustrated personal outfit for the same save.
+Run `VITE_AVATAR_STUDY=mei bun run dev` and open [Seed Faire](http://127.0.0.1:3010/?character=mei&look=personal&solo=1). Or choose Mei, then **Légère**. **Studio → Seed Faire** restores the fitted outfit without changing compatible dyes or measurements. The character, outfit and hairstyle use existing saved choices. A different haircut, collar or unsupported accessory returns to the illustration. With `VITE_AVATAR_STUDY=off`, the same save shows the illustrated personal outfit.
 
 The [recipe](../art/characters/mei-faire.json) controls Mei’s proportions and pigments. The [portrait and hair](../scripts/character/archivist.py) share the face rig with Mira but use their own eye and facial paint. The [cardigan and skirt](../scripts/character/seed_faire.py) have separate sleeves, pleats and embroidery. The game moves the cheek locks and the free hair below the knot. The long hem follows the trailing calf and lifts over the bent knee.
 
@@ -172,7 +175,7 @@ Keep the cardigan and linen on opposite sides of `OPENING`. They share the same 
 Use the [Mira study](project/owner-decisions.md#character-art-direction--2026-12-13) to compare silhouettes without replacing the illustrated cast. Both outfits run without Blender.
 
 ```sh
-bun run review:avatar --motion mira   # illustrated reference
+VITE_AVATAR_STUDY=off bun run review:avatar --motion mira   # illustrated reference
 bun run review:study                  # Creek Guide
 bun run review:study --set top=6 hairStyle=2  # Summer Promenade
 bun run review:study --set top=6 hairStyle=2 headwear=2 bag=1
@@ -227,7 +230,7 @@ Shape the [hair](../scripts/character/hair.py) with the guides in `lock`. Each w
 
 The generator bakes soft shadows into vertex colors. It shades each optional piece separately so removing the boater leaves no shadow on the hair. The [paint script](../scripts/character/detail.py) adds fine lines along each lock and short highlights across the bend. It takes fabric folds from isolated strips of [Mira’s turnaround](../art/characters/archive/illustrated/mira-turnaround.png) and adds stitching to the leather. The trousers never sample the side view.
 
-Each part has its own texture coordinates (UVs). The sprite renderer and dressing room multiply the dyed vertex colors by the detail image for [Creek Guide](../art/characters/meshes/mira-study-detail.png) or [Summer Promenade](../art/characters/meshes/mira-promenade-detail.png). This keeps the folds in place as the limbs bend. If the image fails to load, the model keeps its base colors and shadows.
+Each part has its own texture coordinates (UVs). The sprite renderer and dressing room multiply the dyed vertex colors by the detail image for [Creek Guide](../art/characters/meshes/mira-study-detail.webp) or [Summer Promenade](../art/characters/meshes/mira-promenade-detail.webp). This keeps the folds in place as the limbs bend. If the image fails to load, the model keeps its base colors and shadows.
 
 With Blender on `PATH`, run `bun run build:avatar` to regenerate the fitted meshes and their detail images. The command prints the path to each editable Blender file. The manifest sits beside it. Both are disposable outputs. Keep changes in the sources. Each export rewrites whole meshes of more than a megabyte in `art/characters/meshes/`, and Git keeps every committed version. Iterate in the dev server, then commit a regenerated mesh once, when its look is ready for review. Commit the recipe and Blender script changes as often as you like.
 
@@ -235,7 +238,7 @@ Run `bun run build:avatar --check` with the same Blender version. It rebuilds in
 
 Run `bun run build:avatar --fit` to check Summer Promenade and Seed Faire without regenerating them. The game rig poses the original and [boundary fits](../scripts/build-avatar.ts). [Blender checks for intersections](../scripts/character/check_fit.py) at rest, in the dressing poses and through each walk and sprint frame. It checks the skirt against both leg options, the arms and the bag. It also checks the arms against the waves and the bag. For Mei, both sleeve caps must meet the cardigan. The hair must clear the sleeves and skirt. The skirt must clear the arms, legs and boots. Judge the drape and movement by eye.
 
-Run `VITE_AVATAR_STUDY=mira bun test src/tests/render/avatar-study.test.ts` to test selection with the study enabled. Run `bun run check` without the flag to check the default build.
+Run `bun test src/tests/render/avatar-study.test.ts` to test selection in the default build, and again with `VITE_AVATAR_STUDY=off` to test the illustrated fallback.
 
 Use [Blender’s offline command line](https://docs.blender.org/manual/en/latest/advanced/command_line/arguments.html). The [MCP bridge](https://github.com/ahujasid/mcp-for-blender) adds a Python execution listener and is unnecessary for these exports. Consider [MPFB](https://extensions.blender.org/add-ons/mpfb/) only if fitting a shared body becomes the bottleneck.
 

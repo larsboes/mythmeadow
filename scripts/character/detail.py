@@ -1,6 +1,8 @@
 """Bake garment-local ink washes. Mid-grey leaves the dyed vertex pigment unchanged."""
 
 from math import tau
+import os
+import tempfile
 
 import bpy
 import numpy as np
@@ -245,5 +247,14 @@ def bake(source, complexion, *, summer=False, faire_folds=0, plaid=None):
     texture = bpy.data.images.new("Tailored ink", width=WIDTH, height=HEIGHT, alpha=False)
     texture.pixels.foreach_set(atlas[::-1].ravel())
     texture.use_fake_user = True
+    # Pack lossless WebP: Blender writes WebP at quality 100 without loss, at about 40% of the PNG size.
+    # `pack()` keeps a generated image as PNG, so save the file first and pack that.
+    path = os.path.join(tempfile.mkdtemp(), "detail.webp")
+    texture.file_format = "WEBP"
+    texture.filepath_raw = path
+    texture.save(quality=100)
+    texture.source = "FILE"
+    texture.filepath = path
+    texture.reload()
     texture.pack()
     return texture.name

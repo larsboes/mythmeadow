@@ -21,6 +21,7 @@
         "build:avatar": "bun scripts/build-avatar.ts",
         "review:study": "VITE_AVATAR_STUDY=mira bun scripts/avatar-review.ts --motion mira",
         "review:avatar": "bun scripts/avatar-review.ts",
+        "bake:portraits": "bun scripts/bake-portraits.ts",
         "bench:first-play": "bun scripts/benchmark-first-play.ts",
         "terrain": "bun scripts/terrain-report.ts"
     },

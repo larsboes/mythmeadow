@@ -1,7 +1,8 @@
 import { expect, test } from "./browser-test";
 import { startFarmServer } from "./farm-server";
+import { castEnabled } from "./cast";
 
-const study = ["mira", "cast"].includes(process.env.VITE_AVATAR_STUDY ?? "");
+const study = castEnabled("Mira");
 
 test("Mira's fitted studio stays experimental and restores a custom look", async ({ page }, info) => {
     const farm = await startFarmServer();
