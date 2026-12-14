@@ -70,10 +70,11 @@ def relief(x, y, spacing, feminine=0.):
     lips = (.011*bump(.012, SMILE_HEIGHT+.011, .044, .014) + .013*bump(0, SMILE_HEIGHT-.012, .039, .013)
             - .002*bump(0, 2.62, .014, .012))
     if feminine:
-        cheek += .004*feminine*bump(.116, 2.668, .081, .071)
-        tip -= .002*feminine*bump(0, 2.657, .029, .028)
-        lips += (.0045*feminine*bump(.012, SMILE_HEIGHT+.011, .044, .014)
-                 + .0055*feminine*bump(0, SMILE_HEIGHT-.012, .039, .014))
+        cheek += .0048*feminine*bump(.116, 2.670, .082, .072)
+        bridge -= .0016*feminine*bump(0, 2.695, .030, .055)
+        tip -= .0024*feminine*bump(0, 2.657, .029, .028)
+        lips += (.0052*feminine*bump(.012, SMILE_HEIGHT+.011, .042, .014)
+                 + .0062*feminine*bump(0, SMILE_HEIGHT-.012, .038, .014))
     return cheek + socket + bridge + tip + lips
 
 

@@ -40,6 +40,7 @@ export const lookCopy: Record<StudyName, { label: string; copy?: Copy }> = {
         activeHelp: "Top dye colors the waistcoat and cap. Change shirt sleeves and boots here.",
         idleHelp: "Choose Field Survey for the fitted waistcoat, curls, cap and map case." } },
     "kit-chic": { label: "Autumn Edit" },
+    "kit-evening": { label: "Archive Evening" },
     "jun-scout": { label: "Trail Scout", copy: {
         prompt: "Adjust the wrap tunic, sleeves, piping and trail boots.",
         activeHelp: "Top dye colors the tunic. Change sleeves, trim and boots here.",

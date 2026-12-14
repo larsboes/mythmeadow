@@ -99,6 +99,24 @@ export function dressFestival(style: Wardrobe) {
     }
 }
 
+const kitIdx = characters.findIndex(character => character.name === "Kit");
+const archiveEvening = collectionWardrobe(styleCollections[3], kitIdx);
+
+/** Kit's Archive Evening (Légère) cut: curly bob with pins, tweed waistcoat, bishop sleeves and brogues. */
+export function fitsEvening(style: Wardrobe) {
+    return wardrobeFields.every(field => style[field] === archiveEvening[field] ||
+        field === "coat" || field === "hair" || field === "skin" || field === "shoeDye");
+}
+
+/** Restore Kit's Archive Evening look without clearing dyes or measurements. */
+export function dressEvening(style: Wardrobe) {
+    for (const field of wardrobeFields) {
+        if (field !== "coat" && field !== "hair" && field !== "skin" && field !== "shoeDye") {
+            style[field] = archiveEvening[field];
+        }
+    }
+}
+
 /** Chic (Autumn edit) uses the belted camel trench coat while preserving dyes. */
 export function fitsAutumn(characterIndex: number, style: Wardrobe) {
     const chic = collectionWardrobe(styleCollections[0], characterIndex);
@@ -122,9 +140,9 @@ export type PieceTable = Readonly<Record<string, { binding: RigMesh["binding"]; 
 /** Decode all alternatives once. Wardrobe changes only filter and recolor them. */
 export type FittedMesh = RigMesh & {
     panel?: keyof typeof summerPieces | keyof typeof fairePieces | keyof typeof surveyPieces |
-        keyof typeof scoutPieces | keyof typeof orchardPieces | keyof typeof keeperPieces |
-        keyof typeof archivistPieces | keyof typeof meiChicPieces | keyof typeof trenchPieces |
-        keyof typeof festivalPieces;
+        keyof typeof eveningPieces | keyof typeof scoutPieces | keyof typeof orchardPieces |
+        keyof typeof keeperPieces | keyof typeof archivistPieces | keyof typeof meiChicPieces |
+        keyof typeof trenchPieces | keyof typeof festivalPieces;
     wear?: (style: Wardrobe) => boolean;
 };
 /** Match the optional Blender pieces to rig bindings and saved wardrobe slots. */
@@ -153,6 +171,11 @@ export const fairePieces = {
 export const surveyPieces = {
     vest: { binding: "body" }, case: { binding: "body" }, sleeves: fairePieces.sleeves,
     studs: fairePieces.studs, clasp: fairePieces.clasp, sprigs: fairePieces.sprigs,
+} as const;
+
+/** Kit’s Archive Evening look adds removable temple hairpins to her waistcoat kit. */
+export const eveningPieces = {
+    ...surveyPieces, pins: fairePieces.pins,
 } as const;
 
 /** Jun’s wrap tunic, rolled sleeves, belt pouch and brass compass. */

@@ -52,7 +52,7 @@ def back(x, y, lift=0):
     return x, y, z - d * sqrt(max(0., 1. - (x / w) ** 2)) - lift
 
 
-def vest(look):
+def vest(look, *, bow=False):
     wool = Part("Checked waistcoat", "coat", "vest")
     braid = Part("Wine piping", binding="sprigs")
     brass = Part("Vest buttons", binding="clasp")
@@ -117,18 +117,38 @@ def vest(look):
     # Shirt collar band.
     silk.loft([(2.605, .079, .097, 0, .006, .84), (2.652, .072, .090, 0, .005, 1.00),
                (2.677, .069, .087, 0, .006, 1.13)], look.skirt, 36)
-    # Sculpted folded claret silk cravat (flat tucked knot + overlapping pleated blades, never a protruding ball).
-    knot_pos = front(0., 2.586, .012)
-    silk.oval(knot_pos, (.020, .017, .010), claret * 1.14, 12, 6)
-    silk.stroke([front(-.018, 2.596, .011), front(0., 2.582, .016), front(.018, 2.596, .011)],
-                [.006, .010, .006], claret * .88, depth=.45, sides=8)
-    for s, shade, lift in ((-1, 1.06, .014), (1, .94, .011)):
-        silk.stroke([
-            front(s * .004, 2.580, lift),
-            front(s * .014, 2.528, lift + .004),
-            front(s * .020, 2.456, lift + .003),
-            front(s * .010, 2.382, .007),
-        ], [.010, .022, .026, .006], claret * shade, depth=.24, sides=8, steps=4)
+    if bow:
+        # Sculpted claret silk ribbon bow at the collar (matching kit-personal-turnaround).
+        knot_pos = front(0., 2.592, .013)
+        silk.oval(knot_pos, (.016, .014, .010), claret * 1.12, 12, 6)
+        for s in (-1, 1):
+            loop = [
+                front(0., 2.594, .012),
+                front(s * .034, 2.608, .018),
+                front(s * .060, 2.586, .019),
+                front(s * .038, 2.562, .015),
+                front(0., 2.590, .011),
+            ]
+            silk.stroke(loop, [.007, .014, .016, .012, .007], claret * (1.06 if s < 0 else .98), depth=.38, sides=8, steps=3)
+            silk.stroke([
+                front(s * .006, 2.584, .013),
+                front(s * .018, 2.526, .015),
+                front(s * .026, 2.456, .013),
+                front(s * .022, 2.412, .009),
+            ], [.008, .015, .018, .006], claret * (.96 if s < 0 else .88), depth=.24, sides=8, steps=3)
+    else:
+        # Sculpted folded claret silk cravat (flat tucked knot + overlapping pleated blades, never a protruding ball).
+        knot_pos = front(0., 2.586, .012)
+        silk.oval(knot_pos, (.020, .017, .010), claret * 1.14, 12, 6)
+        silk.stroke([front(-.018, 2.596, .011), front(0., 2.582, .016), front(.018, 2.596, .011)],
+                    [.006, .010, .006], claret * .88, depth=.45, sides=8)
+        for s, shade, lift in ((-1, 1.06, .014), (1, .94, .011)):
+            silk.stroke([
+                front(s * .004, 2.580, lift),
+                front(s * .014, 2.528, lift + .004),
+                front(s * .020, 2.456, lift + .003),
+                front(s * .010, 2.382, .007),
+            ], [.010, .022, .026, .006], claret * shade, depth=.24, sides=8, steps=4)
     return wool, braid, brass, silk
 
 
@@ -203,6 +223,44 @@ def laced(pair, trim, x, s, look, dark):
                 guide.append((x + dx, h, .103 + .068 * (h - .32) - .009 * abs(1 - 2 * t)))
             trim.stroke(guide, .0036, look.gold * .79, steps=2)
             trim.oval(guide[0], (.006, .006, .004), look.gold, 7, 4)
+
+
+def oxford_low(pair, trim, x, s, look, dark):
+    """Low laced leather brogue oxford collar sitting neatly below the ankle."""
+    pair.loft([
+        (.206, .073, .092, x, .002, .84),
+        (.224, .075, .094, x, .002, 1.08),
+        (.242, .072, .090, x, .001, .92),
+        (.246, .064, .082, x, .000, .70),
+    ], dark, 24, panel="leather")
+    pair.stroke([(x + .074 * sin(tau * j / 24), .238, .001 + .092 * cos(tau * j / 24)) for j in range(25)],
+                .0024, dark * .60, sides=5, steps=1)
+
+
+def evening(look):
+    """Build Kit's Archive Evening (Légère) look: curly bob with gold pins, tweed waistcoat, ribbon bow and brogues."""
+    from mapmaker import evening_hair
+    head_parts, choices = evening_hair(look)
+    linen = replace(look, coat=look.skirt)
+    pants, _, _ = trousers(look, knee_pads=False, cargo_pockets=True, slim=True)
+    # Bare ankles peeking cleanly between the cuffed trousers (y = 0.34) and low brogue oxfords (y = 0.22).
+    ankles = Part("Bare ankles", "skin", "leg")
+    for s in (-1, 1):
+        x = s * look.stance
+        ankles.loft([
+            (.224, .056, .066, x, -.004, .90),
+            (.285, .058, .068, x, -.006, 1.00),
+            (.355, .062, .072, x, -.008, .96),
+            (.410, .066, .076, x, -.008, .82),
+        ], look.skin, 20, panel="neutral", mirror=s < 0)
+        # Rolled trouser cuffs resting above the bare ankles with outer brass buttons.
+        pants.loft([
+            (.336, .088, .098, x, -.004, .76), (.348, .096, .105, x, -.004, 1.08),
+            (.384, .096, .105, x, -.004, 1.04), (.396, .090, .099, x, -.004, .80),
+        ], look.trousers * 1.06, 28, panel="leg", mirror=s < 0)
+        pants.oval((x + s * .097, .366, .006), (.006, .011, .011), look.gold, 9, 4)
+    return [*head_parts, *vest(look, bow=True), *sleeves(linen, look.skirt, lace=False), arms(look, rolled=True),
+            *map_case(look), pants, ankles, *boots(look, oxford_low, "6e3628", style="oxford")], choices
 
 
 def survey(look):

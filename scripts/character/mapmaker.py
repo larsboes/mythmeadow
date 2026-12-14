@@ -85,35 +85,34 @@ def _tilt(x, y, z):
             CAP_PIVOT_Z - dy * CAP_SIN + dz * CAP_COS)
 
 
-# Ringlet proportions applied to every helix call: spiral radius, turn count and strand width factors.
-RINGLET_SPREAD, RINGLET_TURNS, RINGLET_STRAND = 1.55, 1.6, .78
+# Organic curl proportions: fuller, softer S-waves and loose curls instead of tight mechanical springs.
+RINGLET_SPREAD, RINGLET_TURNS, RINGLET_STRAND = 1.08, 1.02, 1.05
 
 
-def _hair(look, *, cap=True):
-    """Build Kit's head-fitted layered curly crown and world-space cascading 3D copper spirals."""
+def _hair(look, *, cap=True, bob=False):
+    """Build Kit's head-fitted layered curly crown and world-space cascading 3D copper curls (or chin-length bob)."""
     hair = Part("Auburn curls", "hair", panel="lock")
     auburn = look.hair
 
     def curl(points, widths, value=1., *, depth=.56, sides=None, steps=None, phase=0.):
         tapered_lock(hair, points, widths, auburn * value, depth=depth, sides=sides, steps=steps,
-                     brush=hair_sheen(phase=phase, wave_amp=.16, wave_freq=15., wave_offset=2.0,
-                                      ripple=.45, sheen_amp=.075, sheen_freq=6., sheen_phase=.5))
+                     brush=hair_sheen(phase=phase, wave_amp=.14, wave_freq=12., wave_offset=2.0,
+                                      ripple=.38, sheen_amp=.08, sheen_freq=5., sheen_phase=.5))
 
     def helix(start, end, rx, rz, turns, phase, w_peak, light=1.10, *,
-              depth=.56, flare_x=0., flare_z=0., n=15, sides=8, steps=2, w_root=.010):
-        """True 3D corkscrew spiral ringlet rooted cleanly at start with full curl volume and tapered tip."""
+              depth=.56, flare_x=0., flare_z=0., n=15, sides=8, steps=2, w_root=.012):
+        """Soft organic 3D curl ribbon rooted cleanly at start with varied wave swell and tapered tip."""
         x0, y0, z0 = start
         x1, y1, z1 = end
-        # A ringlet reads as a curl only when its spiral is wider than the strand. Widen and tighten every
-        # spiral, slim the strand, and sample about nine points per turn so each coil stays round.
         rx, rz, turns, w_peak = rx * RINGLET_SPREAD, rz * RINGLET_SPREAD, turns * RINGLET_TURNS, w_peak * RINGLET_STRAND
         n = max(n, round(turns * 9))
         pts, widths = [], []
         for k in range(n):
             t = k / (n - 1)
             # Zero radial offset at t=0 so the root sits strictly inside the skull/crown mass.
-            env = sin(min(1., t * 1.35) * pi * .5) * (1. - .22 * t**3)
-            ang = t * tau * turns + phase
+            swell = 1. + .22 * sin(t * pi * 2.4 + phase)
+            env = sin(min(1., t * 1.35) * pi * .5) * (1. - .18 * t**3) * swell
+            ang = t * tau * turns + phase + .28 * sin(t * pi * 2. + phase)
             arch = sin(t * pi)
             bx = x0 + (x1 - x0) * t + flare_x * arch
             by = y0 + (y1 - y0) * t
@@ -123,10 +122,10 @@ def _hair(look, *, cap=True):
             if k == 0:
                 widths.append(w_root)
             elif k == n - 1:
-                widths.append(.0016)
+                widths.append(.0018)
             else:
                 belly = sin((t ** .68) * pi) ** .72
-                widths.append(max(.004, w_peak * (.28 + .72 * belly)))
+                widths.append(max(.0045, w_peak * (.30 + .70 * belly)))
         curl(pts, widths, light, depth=depth, sides=sides, steps=steps, phase=phase)
 
     def scalp(p, color, a, i):
@@ -184,8 +183,8 @@ def _hair(look, *, cap=True):
         hair.loft([
             (2.50, .068, .062, 0, -.088, .62), (2.60, .196, .196, 0, -.072, .74),
             (2.75, .250, .234, 0, -.054, .84), (2.89, .260, .246, 0, -.040, .94),
-            (2.99, .236, .232, .006, -.032, 1.04), (3.072, .176, .180, .010, -.026, 1.08),
-            (3.124, .086, .100, .014, -.026, 1.00), (3.136, .022, .028, .014, -.026, .92),
+            (2.99, .240, .236, .006, -.032, 1.04), (3.080, .188, .194, .010, -.026, 1.08),
+            (3.132, .104, .116, .014, -.026, 1.00), (3.144, .026, .032, .014, -.026, .92),
         ], auburn, 36, scalp)
 
         # Smooth, plush layered crown waves fanning out from the off-center part (hx = +0.044) hugging the skull.
@@ -290,6 +289,40 @@ def _hair(look, *, cap=True):
                 helix((x0 * 1.05, 2.930, -.128), (x1 * 1.04, y_end - .015, z1 - .016),
                       .020, .018, 3.0, i * 1.6 + 1.4, .014, 1.32 + .04 * sin(i),
                       depth=.50, flare_z=-.024, n=16, sides=6)
+    elif bob:
+        # Archive Evening: bouncy chin-length curly auburn bob framing the cheeks, jaw and nape (kit-personal-turnaround).
+        for s in (-1, 1):
+            ph = .5 if s > 0 else -.6
+            # Cheek- and jaw-hugging bouncy bob curls flipping gently at the chin.
+            helix((s * .108, 2.968, .072), (s * .156, 2.662, .084),
+                  s * .018, .016, 1.45, ph + .2, .026, 1.18, flare_x=s * .026, flare_z=.018, n=14)
+            helix((s * .124, 2.952, .030), (s * .178, 2.632, .042),
+                  s * .022, .019, 1.65, ph + 1.4, .030, 1.12, flare_x=s * .034, flare_z=.012, n=15)
+            helix((s * .128, 2.942, -.020), (s * .176, 2.616, -.024),
+                  s * .024, .020, 1.75, ph + 2.6, .032, 1.04, flare_x=s * .036, n=15)
+            helix((s * .122, 2.934, -.068), (s * .164, 2.618, -.086),
+                  s * .024, .022, 1.80, ph + 3.8, .032, .94, flare_x=s * .030, flare_z=-.018, n=15)
+            # Fine sunlit curl flips framing the jaw.
+            helix((s * .114, 2.950, .054), (s * .170, 2.648, .092),
+                  s * .018, .015, 1.55, ph + 2.1, .014, 1.32, depth=.50, flare_x=s * .032, flare_z=.020, n=14, sides=6)
+
+        # Full rounded back-of-head bob curls ending cleanly at the nape (y = 2.61..2.67).
+        for i in range(-4, 5):
+            u = i / 4.
+            x0 = .090 * u
+            x1 = .152 * u + .010 * sin(i * 1.4)
+            y_end = 2.615 + .035 * u * u + .018 * sin(i * 2.1 + .4)
+            z1 = -.188 + .034 * u * u - .012 * cos(2 * i)
+            helix((x0 * .85, 2.922, -.104), (x1 * .92, y_end + .022, z1 + .024),
+                  .020 * (1 if i % 2 else -1), .018, 1.65, i * 1.1, .032,
+                  .88 + .08 * cos(i * 1.5), flare_z=-.018, n=14)
+            helix((x0, 2.938, -.124), (x1, y_end, z1),
+                  .025 * (-1 if i % 2 else 1), .022, 1.85 + .10 * abs(u), i * 1.3 + .5, .030,
+                  1.08 + .14 * cos(i * 2.0 + .4), flare_x=.014 * u, flare_z=-.026, n=16)
+            if i % 2:
+                helix((x0 * 1.05, 2.930, -.130), (x1 * 1.04, y_end - .010, z1 - .016),
+                      .020, .018, 1.95, i * 1.55 + 1.3, .014, 1.32 + .04 * sin(i),
+                      depth=.50, flare_x=.012 * u, flare_z=-.024, n=14, sides=6)
     else:
         # Chic (bare head, half-up with barrettes): LONG, lush, voluminous waterfall of defined copper spiral
         # ringlets cascading past her shoulders down to her waist belt (y = 1.94..2.22), matching kit-autumn-turnaround.
@@ -465,3 +498,20 @@ def millinery(look):
     for part in headgear:
         part.fit_head(look.head_scale)
     return (hair, *headgear)
+
+
+def evening_hair(look):
+    """Build Kit's Archive Evening chin-length curly auburn bob, bronze spectacles and twin gold temple pins."""
+    hair = _hair(look, cap=False, bob=True)
+    glasses = _glasses(look)
+    glasses.fit_head(look.head_scale)
+    pins = Part("Gold barrettes", binding="pins")
+    # Two parallel gold hairpins seated flush on her right temple (-x, viewer's left, matching kit-personal-turnaround).
+    for dy, dx, dz in ((0., 0., 0.), (.026, .008, .005)):
+        pins.stroke([(-.244 + dx, 2.922 + dy, .162 + dz), (-.266 + dx, 2.934 + dy, .142 + dz),
+                     (-.278 + dx, 2.944 + dy, .118 + dz), (-.278 + dx, 2.952 + dy, .094 + dz),
+                     (-.268 + dx, 2.958 + dy, .072 + dz)],
+                    [.0032, .0076, .0080, .0076, .0032], look.gold,
+                    depth=.48, sides=6, steps=2)
+    pins.fit_head(look.head_scale)
+    return (hair, glasses), [(pins,)]

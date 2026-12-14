@@ -6,14 +6,15 @@ import meiArchivist from "../../../../art/characters/mei-archivist.json";
 import meiChic from "../../../../art/characters/mei-chic.json";
 import survey from "../../../../art/characters/kit-survey.json";
 import kitChic from "../../../../art/characters/kit-chic.json";
+import kitEvening from "../../../../art/characters/kit-evening.json";
 import scout from "../../../../art/characters/jun-scout.json";
 import orchard from "../../../../art/characters/ren-orchard.json";
 import keeper from "../../../../art/characters/rowan-keeper.json";
 import type { Wardrobe } from "../../../domain/characters";
 import type { RigJoints } from "./avatar-rig";
 import {
-    archivistPieces, dressAutumn, dressFestival, dressMei, dressMira, dressSignature, fairePieces,
-    festivalPieces, fitsAutumn, fitsFaire, fitsFestival,
+    archivistPieces, dressAutumn, dressEvening, dressFestival, dressMei, dressMira, dressSignature,
+    eveningPieces, fairePieces, festivalPieces, fitsAutumn, fitsEvening, fitsFaire, fitsFestival,
     keeperPieces, meiChicPieces, miraLook, orchardPieces, scoutPieces, summerPieces, surveyPieces,
     trenchPieces, wearsSignature, type PieceTable,
 } from "./avatar-study";
@@ -59,6 +60,8 @@ export const cast = [
     { key: "kit-chic", character: "Kit", recipe: kitChic, outfit: "coat", pieces: trenchPieces, scalp: 2.96, sleeve: "coat",
         fits: (style: Wardrobe) => fitsAutumn(3, style), dress: (style: Wardrobe) => dressAutumn(3, style),
         load: () => import("../../../../art/characters/meshes/kit-chic") },
+    { key: "kit-evening", character: "Kit", recipe: kitEvening, outfit: "coat", pieces: eveningPieces, scalp: 2.96, sleeve: "skirt",
+        fits: fitsEvening, dress: dressEvening, load: () => import("../../../../art/characters/meshes/kit-evening") },
     { key: "jun-scout", character: "Jun", recipe: scout, outfit: "coat", pieces: scoutPieces, scalp: 2.96, sleeve: "coat",
         fits: wearsSignature, dress: dressSignature, load: () => import("../../../../art/characters/meshes/jun-scout") },
     { key: "ren-orchard", character: "Ren", recipe: orchard, outfit: "coat", pieces: orchardPieces, scalp: 2.96, sleeve: "coat",

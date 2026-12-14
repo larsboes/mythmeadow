@@ -26,7 +26,7 @@ from archivist_vest import archivist_vest
 from autumn_coat import kit_chic, mei_chic, mira_chic
 from river_festival import river_festival
 from seed_faire import faire
-from survey import survey, checks
+from survey import checks, evening, survey
 from scout import scout
 from apprentice import orchard
 from keeper import keeper
@@ -96,7 +96,7 @@ def promenade(look):
 def face_art(outfit):
     if outfit in (faire, archivist_vest, mei_chic):
         return FacePlate(expression, irises)
-    if outfit in (survey, kit_chic):
+    if outfit in (survey, kit_chic, evening):
         import mapmaker
         return FacePlate(mapmaker.expression, mapmaker.irises)
     if outfit is scout:
@@ -114,7 +114,7 @@ def face_art(outfit):
 OUTFITS = {
     "mira-study": field, "mira-promenade": promenade, "mira-chic": mira_chic, "mira-festival": river_festival,
     "mei-faire": faire, "mei-archivist": archivist_vest, "mei-chic": mei_chic,
-    "kit-chic": kit_chic, "kit-survey": survey, "jun-scout": scout, "ren-orchard": orchard, "rowan-keeper": keeper,
+    "kit-chic": kit_chic, "kit-survey": survey, "kit-evening": evening, "jun-scout": scout, "ren-orchard": orchard, "rowan-keeper": keeper,
 }
 
 
@@ -155,7 +155,7 @@ def generate(output, look, check=False):
     output.mkdir(parents=True, exist_ok=True)
     texture = bake(sheet, complexion, summer=outfit is promenade,
                    faire_folds=look.pleat_count if outfit is faire else 0,
-                   plaid=checks if outfit is survey else None,
+                   plaid=checks if outfit in (survey, evening) else None,
                    festival=outfit is river_festival,
                    polished=look.polished_detail)
     manifest = {"name": output.name, "detail": texture, "roles": roles, "parts": rules}
