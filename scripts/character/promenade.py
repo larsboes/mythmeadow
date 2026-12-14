@@ -3,6 +3,7 @@
 from math import cos, sin, tau
 
 from figure import TORSO, arms
+from garment_templates import open_hem_skirt
 from surface import Part, rgb
 
 
@@ -138,18 +139,16 @@ def skirt(look):
         (-.024, .0115, 1.15), (.16, .013, 1.13), (.46, .0112, 1.07),
         (.75, .0075, 1.01), (.95, .002, .93), (.99, -.004, .69),
     ]
-    rows, levels = [], []
     sections = [
         (1.468,.389,.297,.42),(1.416,.409,.307,.44),(1.406,.421,.318,.57),
         (1.413,.422,.319,.86),(1.427,.42,.316,1.11),(1.438,.417,.314,.96),
         (1.456,.414,.311,1.),(1.512,.391,.297,1.05),(1.603,.374,.274,1.1),(1.733,.341,.234,1.01),
         (1.816,.31,.208,1.),(1.915,.257,.18,.94),(1.985,.223,.159,.68),
     ]
-    waist = sections[-1][0]
-    length = waist - min(row[0] for row in sections)
-    for y, width, depth, value in sections:
+
+    def pleat_ring(section, t):
+        y, width, depth, value = section
         row = []
-        t = (waist-y)/length
         press = .20 + .86*(t**1.08)
         for k in range(folds):
             sway = .0035*sin(k*2.3 + .4) + .002*cos(k*3.7 - .8)
@@ -163,9 +162,9 @@ def skirt(look):
                 p = ((width+radius)*sin(a), h, (depth+radius)*cos(a)-.01*t)
                 light = (.96+.09*cos(a+.56))*(1+.078*sin(3*a+4*t)+.054*cos(5*a-3*t))
                 row.append((p, rust*(ink*light*value)))
-        rows.append(row)
-        levels.append(t)
-    pleats.rings(rows, "leg", levels, capped=False)
+        return row
+
+    rows, _ = open_hem_skirt(pleats, sections, pleat_ring)
     # Softened wrap tab and enamel centre.
     band.stroke([(.118,2.054,.143),(.121,2.022,.146),(.125,1.988,.151),
                  (.133,1.942,.161),(.145,1.898,.168)],

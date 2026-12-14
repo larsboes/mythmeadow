@@ -8,7 +8,7 @@ type Gate = readonly [keyof typeof scripts, ...string[]];
 /** The full browser suite includes the focused tests. Blender also runs the fit checks under --check. */
 export function gates(full: boolean): Gate[] {
     const checks: Gate[] = [["check"], ["bake:portraits", "--check"]];
-    if (full) checks.push(["build:avatar", "--check"], ["test:e2e"]);
+    if (full) checks.push(["test:avatar-tools"], ["build:avatar", "--check"], ["test:e2e"]);
     else checks.push(["test:e2e", "wardrobe", "mira-studio", "accessibility", "first-play-budget"]);
     return checks;
 }
@@ -18,7 +18,7 @@ if (import.meta.main) {
         full: { type: "boolean" }, plan: { type: "boolean" }, help: { type: "boolean" },
     } });
     if (values.help) {
-        console.info("Usage: bun run doctor [--full] [--plan]\n--full adds Blender and runs all browser tests, including LAN. --plan lists commands only.");
+        console.info("Usage: bun run doctor [--full] [--plan]\n--full adds uv, Blender and all browser tests, including LAN. --plan lists commands only.");
         process.exit(0);
     }
     const checks = gates(Boolean(values.full));

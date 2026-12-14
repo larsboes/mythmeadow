@@ -47,7 +47,7 @@ By default the skill hints cover staged, unstaged and untracked files. A rename 
 
 Run `bun run doctor --plan` to list the checks or `bun run doctor` to execute them. The [plan](../scripts/doctor.ts) checks the default build, not an avatar override or a prebuilt executable. It runs the code checks, compares the chooser sheet with a fresh Chromium bake and exercises the editor, accessibility and first-play budget. Install [headless Chromium](#tests) first.
 
-`bun run doctor --full --plan` previews the extended checks. `bun run doctor --full` needs Blender and a working LAN interface. It checks generated assets byte for byte and runs the complete browser suite. Both modes keep failures visible, continue with the other checks and exit nonzero if any command fails. Neither mode repairs files. Wait for parallel asset writers to finish before checking freshness. Inspect the [cast gallery](#cast-gallery), default renderer and physical devices separately.
+`bun run doctor --full --plan` previews the extended checks. `bun run doctor --full` needs uv, Blender and a working LAN interface. It runs the offline scoring tests, checks generated assets byte for byte and runs the complete browser suite. Both modes keep failures visible, continue with the other checks and exit nonzero if any command fails. Neither mode repairs files. Wait for parallel asset writers to finish before checking freshness. Inspect the [cast gallery](#cast-gallery), default renderer and physical devices separately.
 
 ## Stage parallel work
 
@@ -147,6 +147,27 @@ Try `?fireflies=webgpu` or `?fireflies=canvas` to compare the optional night-fir
 3. A trial builds under `avatar-review/` only. It checks the newly exported mesh against the Studio selection and panel list, decodes its geometry, normals and UVs, then tests [motion pairs](#diagnose-a-fit-failure) where available. Inspect the printed `look.blend` and fix the source, not the generated file. No independent skirt or hair means no clearance result, not a clean bill of health.
 4. After the trial passes, coordinate with other asset writers. Run `bun run build:avatar --only mei-faire` to regenerate the runtime files, then `bun run bake:portraits`. Inspect the sheet. Use `bun run build:avatar --check` for reproducibility and [the health checks](#project-health) for the shipped build.
 5. The [gallery](#cast-gallery) reads the runtime files, **not** a trial. Compare both profiles, face, back, walk and sprint against the baseline. Verify the fresh card as well as the Studio preset. Test the default renderer and illustrated fallback. A passing intersection test says nothing about likeness, fabric detail or whether a curl looks natural.
+
+### Compare candidate fits
+
+Start with `bun run optimize:avatar --help`. Choose a fitted card with a matching [registered sheet](../scripts/turnarounds.py). The command excludes Studio-only outfits because a signature sheet is not a reference for a different cut. Use the [trial](#trial-a-fitted-look) and [gallery](#cast-gallery) for those.
+
+```sh
+bun run optimize:avatar mei-faire
+```
+
+This needs Blender and uv. The first run may download Python packages. Images and training stay local. The [search](../scripts/optimize-avatar.ts) generates separate Blender files, textures and quantized exports under `avatar-review/`. It does not replace runtime assets. It tests the current controls, the base recipe when different, and each applicable control at both bounds. It changes one control at a time, not every combination. See [controlLimits](../scripts/build-avatar.ts) for the ranges.
+
+- `jaw` scales the recipe’s jaw width. `width` and `depth` scale the lower skirt, including its stitches. Values are fractional changes. `sweep` moves the loose hair ends in model units, positive toward the back. The [adjuster](../scripts/character/fit_controls.py) pins the top of each moving group.
+- Open `index.html` in the printed directory. Compare front, profile and back. The game raster shows vertex colors without the detail texture. Rust marks the reference outside the model. Blue marks the model outside the reference. The [score](../scripts/score-avatars.py) combines silhouette overlap, torso and lower garment outlines, hair overlap and visible face width. Hair and face estimates use the painted palette and material masks, not facial landmarks. A hat, lighting or a different pose can change the score.
+- Read the limits and measurements in `scores.json` and the linked clearance reports. Failed variants cannot win. A near tie retains the original. With no independent motion pair, the tool shows alternatives but does not recommend a change. If every candidate fails, inspect the [diagnostic](#diagnose-a-fit-failure) and correct the generator.
+- Only a change produces a settings file. To adopt a reviewed change, put the contents of `recommended.fit.json` in `art/characters/<look>.fit.json` for that look only. An empty object restores the base recipe. Review the diff, rerun the trial and follow the runtime and portrait checks above. The score does not approve an edit.
+
+Use [the garment templates](../scripts/character/garment_templates.py) for new cuts. `open_hem_skirt` leaves the hem open and returns the sampled rings for trim. `section_surface` seats details on a centered loft. `tapered_lock` and `hair_sheen` share strand construction and highlighting. Keep the actual sections, curls and colors in the outfit generator.
+
+### Evaluate the reference matcher
+
+`bun run optimize:avatar --evaluate` compares the fitted cards with the archive and writes `retrieval.json`. The [ridge model](../scripts/avatar_rank.py) learns from shape and color measurements. For each query it excludes that character’s renders and sheets from training, then ranks all sheets. Compare the correct first matches with both simple baselines. Ties count against the matcher. Finding an outfit is not judging its quality: this experiment does not select variants or load a model in the game. Run `bun run test:avatar-tools` for scoring, holdout and anchor tests.
 
 ### Diagnose a fit failure
 

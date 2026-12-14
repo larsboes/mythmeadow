@@ -1,13 +1,14 @@
 """Autumn Edit (Chic): belted camel trench coat, burgundy knit scarf, slim trousers and oxblood ankle boots."""
 
-from math import cos, exp, pi, sin, sqrt, tau
+from math import cos, exp, pi, sin, tau
 
 import archivist
 from figure import ARM, arms
 from footwear import ankle, boots
+from garment_templates import section_surface
 import hair
 import mapmaker
-from surface import Part, rgb, section_at
+from surface import Part, rgb
 from trail import trousers
 import waves
 
@@ -34,15 +35,11 @@ _COAT_SECTIONS = (
 
 
 def _coat_front(x, y, lift=0.):
-    w, d, _, z, _ = section_at(_COAT_SECTIONS, y)
-    ratio = min(.99, abs(x) / max(w, 1e-4))
-    return (x, y, z + d * sqrt(max(0., 1. - ratio * ratio)) + lift)
+    return section_surface(_COAT_SECTIONS, x, y, side=1, lift=lift)
 
 
 def _coat_back(x, y, lift=0.):
-    w, d, _, z, _ = section_at(_COAT_SECTIONS, y)
-    ratio = min(.99, abs(x) / max(w, 1e-4))
-    return (x, y, z - d * sqrt(max(0., 1. - ratio * ratio)) - lift)
+    return section_surface(_COAT_SECTIONS, x, y, side=-1, lift=lift)
 
 
 def _trench_coat(look):

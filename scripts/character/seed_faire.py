@@ -5,6 +5,7 @@ from math import asin, cos, sin, sqrt, tau
 from archivist import locks
 from figure import TORSO, arms
 from footwear import ankle, boots
+from garment_templates import open_hem_skirt
 from surface import Part, rgb, section_at
 
 
@@ -149,14 +150,15 @@ def skirt(look):
     # A narrow woven band seats the knot without dyeing the loose ribbons gold.
     waistband.loft([(1.951,.249,.186,0,0,.63),(1.963,.248,.185,0,0,1.3),
                     (1.997,.239,.181,0,0,1.14),(2.003,.236,.178,0,0,.75)],look.skirt,56,panel="strap")
-    rows, levels = [], []
     folds = look.pleat_count
-    for y,w,d,light in [(.688,.465,.362,.48),(.642,.483,.383,.63),(.648,.49,.39,1.),
-                        (.674,.488,.389,1.1),(.72,.481,.382,.96),(.8,.47,.369,1.),
-                        (.91,.454,.355,1.09),(1.06,.432,.337,1.02),(1.22,.412,.311,1.),
-                        (1.39,.389,.286,1.08),(1.53,.371,.267,1.05),(1.68,.343,.239,1.),
-                        (1.795,.312,.219,1.),(1.904,.273,.197,.96),(1.984,.219,.156,.68)]:
-        t = (1.984-y)/1.342
+    sections = [(.688,.465,.362,.48),(.642,.483,.383,.63),(.648,.49,.39,1.),
+                (.674,.488,.389,1.1),(.72,.481,.382,.96),(.8,.47,.369,1.),
+                (.91,.454,.355,1.09),(1.06,.432,.337,1.02),(1.22,.412,.311,1.),
+                (1.39,.389,.286,1.08),(1.53,.371,.267,1.05),(1.68,.343,.239,1.),
+                (1.795,.312,.219,1.),(1.904,.273,.197,.96),(1.984,.219,.156,.68)]
+
+    def flute_ring(section, t):
+        y, w, d, light = section
         row = []
         for j in range(folds*10):
             a = tau*j/(folds*10)
@@ -166,9 +168,9 @@ def skirt(look):
             h = y + t*t*(.016*cos(5*a+.5)+.011*sin(2*a))
             shade = light*(1+.11*ridge+.075*sin(7*a+.5*t)-.043*cos(2*folds*a))
             row.append((((w+r)*sin(a),h,(d+r)*cos(a)-.008*t),look.skirt*shade))
-        rows.append(row)
-        levels.append(t)
-    pleats.rings(rows, "leg", levels, capped=False)
+        return row
+
+    rows, _ = open_hem_skirt(pleats, sections, flute_ring)
     # Pin both tails along an actual pleat so the hem motion cannot
     # leave them behind when the player starts running.
     knot = (.146,1.989,.164)

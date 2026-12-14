@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { candidateFit, hasClearancePair } from "../../scripts/build-avatar";
+import { targets, variations } from "../../scripts/optimize-avatar";
+import { buildLook, candidateFit, controlLimits, hasClearancePair, readControls } from "../../scripts/build-avatar";
 import { decodeLook } from "../client/render/avatar/avatar-mesh-codec";
 import { gallery } from "../../scripts/cast-gallery";
 import { castPlan } from "../../scripts/cast-review";
@@ -68,12 +69,42 @@ test("Blender checks independent hair and skirts using the intended Studio cut a
     }
 });
 
+test("the optimizer rejects invalid controls and cannot substitute a signature for a Studio outfit", async () => {
+    await expect(buildLook("unused", cast[0]!, "write", { jaw: Infinity })).rejects.toThrow("trial-only");
+    const sheets = targets();
+    expect(sheets.map(row => row.mesh)).toEqual(castPlan([])
+        .filter(row => row.fitted && row.choice.select.source === "card").map(row => row.mesh));
+    expect(sheets.some(({ mesh }) => mesh === "mira-promenade")).toBeFalse();
+    for (const invalid of [{ sweep: Infinity }, { jaw: -1 }, { unknown: 0 }, [], null, { depth: "1" }]) {
+        expect(() => readControls(invalid)).toThrow();
+    }
+    for (const study of cast) {
+        const fit = candidateFit(study, (await study.load()).default);
+        const plan = variations(fit, {});
+        expect(plan[0]).toEqual({ id: "original", controls: {} });
+        expect(new Set(plan.map(row => row.id)).size).toBe(plan.length);
+        for (const { controls } of plan.slice(1)) {
+            expect(Object.keys(readControls(controls))).toHaveLength(1);
+            const binding = controls.sweep ? "waves" : controls.jaw ? "body" : "skirt";
+            expect(fit.kit.some(part => part.binding === binding)).toBeTrue();
+        }
+        const baseline = { jaw: controlLimits.jaw };
+        const revised = variations(fit, baseline);
+        expect(revised[0]!.controls).toEqual(baseline);
+        expect(revised[1]).toEqual({ id: "reset", controls: {} });
+        expect(revised.some(row => row.id === "jaw-high")).toBeFalse();
+    }
+});
+
 test("doctor checks generated assets without rewriting them and keeps the budget in both plans", () => {
     for (const full of [false, true]) {
         const steps = gates(full);
         expect(steps).toContainEqual(["check"]);
         expect(steps).toContainEqual(["bake:portraits", "--check"]);
-        if (full) expect(steps).toContainEqual(["build:avatar", "--check"]);
+        if (full) {
+            expect(steps).toContainEqual(["test:avatar-tools"]);
+            expect(steps).toContainEqual(["build:avatar", "--check"]);
+        }
         const browser = steps.filter(([name]) => name === "test:e2e");
         expect(browser).toHaveLength(1);
         if (full) expect(browser[0]).toEqual(["test:e2e"]);

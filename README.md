@@ -38,6 +38,7 @@ Start with `bun run status` to see what changed, which outfits use Blender and w
 | What should I read before editing? | [`bun run status --for src/domain/map.ts`](docs/development.md#project-status) |
 | Which mesh does a collection select? | `bun run status --json` |
 | How do I test a new model without replacing assets? | [`bun run build:avatar --trial --only mei-faire`](docs/development.md#trial-a-fitted-look) |
+| Which changes fit the original sheet? | [`bun run optimize:avatar mei-faire`](docs/development.md#compare-candidate-fits) |
 | How do I compare outfits and movement? | [`bun run review:cast kit mei`](docs/development.md#cast-gallery) or omit the names for everyone |
 | Which symbols can I use in a map? | `bun run terrain --legend` |
 | What would a health check run? | [`bun run doctor --plan`](docs/development.md#project-health) |

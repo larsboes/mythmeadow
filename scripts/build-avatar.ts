@@ -19,7 +19,8 @@ async function blender(script: string, ...args: string[]) {
     if (await process.exited !== 0) throw new Error(`Blender failed in ${script}`);
 }
 
-type PoseFit = { study: Study; style: Wardrobe; kit: FittedMesh[] };
+/** A validated Studio selection and its complete decoded panel set. */
+export type PoseFit = { study: Study; style: Wardrobe; kit: FittedMesh[] };
 
 /** Verify the candidate against its own Studio row, even before a runtime mesh exists. */
 export function candidateFit(study: Study, encoded: MeshModule["default"]): PoseFit {
@@ -53,7 +54,7 @@ export function hasClearancePair({ kit }: PoseFit) {
 }
 
 /** Pose the verified export with the actual game rig, then check triangle intersections in Blender. */
-async function checkFit(dir: string, { study, kit: parts, style: base }: PoseFit) {
+export async function checkFit(dir: string, { study, kit: parts, style: base }: PoseFit) {
     // Keep both leg options, even when only one is visible. The blouse anchors the sleeve attachment check.
     const kit = parts.filter(({ binding, panel }) => binding !== "body" || panel === "blouse");
     const { key: name, recipe: { joints } } = study;
@@ -115,7 +116,7 @@ async function main() {
     const failures: string[] = [];
     for (const study of studies) {
         const dir = join(root, study.key);
-        if (mode !== "fit") await buildLook(dir, study.key, mode);
+        if (mode !== "fit") await buildLook(dir, study, mode);
         if (mode === "write") continue;
         // A trial uses this run's quantized output, never the old module in art/characters/meshes.
         const candidate: MeshModule = mode === "trial" ? await import(resolve(dir, study.key + ".ts")) : await study.load();
@@ -138,7 +139,36 @@ async function main() {
     if (failures.length) throw new Error(`Garment clearance failed: ${failures.join(", ")}`);
 }
 
-async function buildLook(dir: string, name: string, mode: "trial" | "check" | "write") {
+/** Maximum change from the original recipe. Sweep is in model units; other controls are fractions. */
+export const controlLimits = { jaw: .03, width: .06, depth: .08, sweep: .06 } as const;
+export type Controls = Partial<Record<keyof typeof controlLimits, number>>;
+
+/** Reject typos and absolute overrides outside the authoring range. */
+export function readControls(raw: unknown): Controls {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("Expected an object of fit controls");
+    for (const [field, value] of Object.entries(raw)) {
+        if (!Object.hasOwn(controlLimits, field) || typeof value !== "number" || !Number.isFinite(value) ||
+            Math.abs(value) > controlLimits[field as keyof Controls]) throw new Error(`Invalid fit control: ${field}`);
+    }
+    return raw as Controls;
+}
+
+/** Only a reviewed per-look file affects normal exports. Trial overrides stay in a private build directory. */
+export async function savedControls(name: string) {
+    const file = Bun.file(`art/characters/${name}.fit.json`);
+    return await file.exists() ? readControls(await file.json()) : {};
+}
+
+/** Generate from source, never patch a runtime mesh. An explicit control override is trial-only. */
+export async function buildLook(dir: string, study: Study, mode: "trial" | "check" | "write", override?: Controls) {
+    const name = study.key;
+    if (override && mode !== "trial") throw new Error("Candidate controls are trial-only");
+    const values = override ? readControls(override) : await savedControls(name);
+    if (Object.keys(values).length) {
+        const bindings = Object.fromEntries(Object.entries(study.pieces).map(([panel, spec]) => [panel, spec.binding]));
+        await mkdir(dir, { recursive: true });
+        await Bun.write(join(dir, "controls.json"), JSON.stringify({ name, bindings, limits: controlLimits, values }));
+    }
     await blender("character/generate.py", dir, ...(mode === "write" ? [] : ["--check"]));
     await blender("export-avatar-mesh.py", join(dir, "look.blend"), join(dir, "look.json"), dir);
     for (const file of [`${name}.ts`, `${name}-detail.webp`]) {

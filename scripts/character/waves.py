@@ -1,6 +1,7 @@
 """Loose shoulder waves. The rooted crown is common to both hairstyles."""
 
 from math import cos, sin
+from garment_templates import hair_sheen, tapered_lock
 from surface import Part
 
 
@@ -8,13 +9,12 @@ def waves(look):
     hair = Part("Loose waves", "hair", "waves", "lock")
 
     def lock(path, widths, light=1., depth=.58, phase=0.):
-        def brush(t, a, pigment):
-            wash = 1.02 + .16*cos(t*13 - 2.4 + phase + .43*sin(a)) + .068*cos(3*a + 5*t + phase*.5)
-            return pigment*wash
-        peak = max(widths)
-        sides = 10 if peak > .034 else (8 if peak > .02 else 6)
-        steps = 3 if peak <= .016 else 4
-        hair.stroke(path, widths, look.hair*light, depth=depth, sides=sides, steps=steps, brush=brush)
+        tapered_lock(
+            hair, path, widths, look.hair * light, depth=depth,
+            brush=hair_sheen(phase=phase, wave_amp=.16, wave_freq=13., wave_offset=2.4,
+                             ripple=.43, sheen_amp=.068, sheen_freq=5., sheen_phase=.5),
+            wide_threshold=.034, mid_threshold=.02, fine_steps_threshold=.016,
+        )
 
     # Stagger finer waves down the back with a gentle left-to-right cascade.
     # Counter-phased ribbons weave over and under rather than cutting a straight hem.

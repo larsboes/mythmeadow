@@ -16,6 +16,9 @@ test("path hints include overlapping skills, not just the first owner", () => {
     expect(names("./src/domain/regions/home-farm.ts")).toEqual(expect.arrayContaining([
         "terrain-authoring", "save-and-coop-check", "visual-check",
     ]));
+    for (const file of ["optimize-avatar.ts", "turnarounds.py", "score-avatars.py", "avatar_rank.py"]) {
+        expect(names(`scripts/${file}`)).toEqual(expect.arrayContaining(["avatar-creature-art", "visual-check"]));
+    }
     expect(names("scripts/character/footwear.py")).toContain("avatar-creature-art");
     expect(names("src/client/render/scene/gpu-atlas.ts")).toContain("scene-perf-check");
     expect(names("src/domain/characters.ts")).toContain("save-and-coop-check");

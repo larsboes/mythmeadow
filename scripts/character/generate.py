@@ -124,11 +124,15 @@ def generate(output, look, check=False):
     originals = CHARACTERS / "archive" / "illustrated"
     sheet = artwork(originals / "mira-turnaround.png") if outfit is field else None
     paint = face_art(outfit)
+    from fit_controls import controls_for, fit_parts
+    look, controls = controls_for(output, look)
     if check:
         from check_portrait import check_portrait
         check_portrait(look, paint)
     head, complexion = portrait(look, paint)
     fixed, choices = outfit(look)
+    if controls:
+        fit_parts([*fixed, *(part for group in choices for part in group)], controls)
     parts = [*head, *fixed]
     rules = [part.build() for part in parts]
     shade_seams(parts)

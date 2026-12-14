@@ -4,7 +4,7 @@ description: Inspect actual browser screenshots after rendering, scenery, terrai
 metadata:
   paths: >-
     src/client/render/** src/client/styles/** src/client/views/** src/domain/{regions,terrain}/** index.html
-    scripts/character/** scripts/{scene-shot*,cast*,avatar*,bake-portraits}.ts art/characters/** art/creatures/**
+    scripts/character/** scripts/{scene-shot*,cast*,*avatar*,bake-portraits}.ts scripts/{*avatar*,turnarounds}.py art/characters/** art/creatures/**
 ---
 
 # Visual checks
