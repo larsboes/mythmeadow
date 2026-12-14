@@ -24,7 +24,7 @@ export const studioGroups = [
 const skirtOnly = new Set<FitField>(["hem", "flare", "pleats", "skirtFinish"]);
 // A character can have several cuts. The selected cut owns the guidance and controls.
 type Copy = { prompt: string; activeHelp: string; idleHelp: string };
-const lookCopy: Record<StudyName, { label: string; copy?: Copy }> = {
+export const lookCopy: Record<StudyName, { label: string; copy?: Copy }> = {
     "mira-study": { label: "Creek Guide" },
     "mira-promenade": { label: "Summer Promenade" },
     "mira-chic": { label: "Autumn Edit" },

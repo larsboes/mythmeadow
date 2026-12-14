@@ -2,6 +2,7 @@
  * Preview and check authored district terrain without starting the game.
  *
  *   bun scripts/terrain-report.ts              Summary of every district.
+ *   bun scripts/terrain-report.ts --legend     Authoring symbols, movement and gates.
  *   bun scripts/terrain-report.ts <district>   Grid, levels, pins, and problems for one district (name or zone id).
  *
  * The grid view marks pins with letters: L landmark, F forage, S creature, A arena, @ arrival.
@@ -11,7 +12,7 @@
 import { districtArena } from "../src/domain/district-arenas";
 import { FORAGE_SPOTS, regionLandmarks, regions, type Tile } from "../src/domain/map";
 import { species } from "../src/domain/progression";
-import { Ground, groundLegend } from "../src/domain/terrain/ground";
+import { Ground, groundLegend, groundTraits } from "../src/domain/terrain/ground";
 import { canClimb } from "../src/domain/terrain/grid";
 import { connectedDistricts, neighborTile } from "../src/domain/valley-map";
 import { districtRasters, reducedTerrainBudget } from "../src/client/render/scene/terrain-residency";
@@ -69,7 +70,15 @@ function seams(zone: number) {
 }
 
 const target = process.argv[2];
-if (!target) {
+if (target === "--legend") {
+    console.info("Tile  Ground     Access         Traits");
+    for (const [name, kind] of Object.entries(Ground)) {
+        const { gate, walk, ...traits } = groundTraits[kind];
+        const access = gate ? `gate: ${gate}` : walk ? "walk" : "blocked";
+        const flags = Object.entries(traits).filter(([, on]) => on).map(([trait]) => trait);
+        console.info(`${glyph[kind]}     ${name.padEnd(10)} ${access.padEnd(14)} ${flags.join(", ")}`.trimEnd());
+    }
+} else if (!target) {
     for (const [zone, region] of regions.entries()) {
         const issues = problems(zone);
         console.log(`${String(zone).padStart(2)} ${region.name.padEnd(18)} levels 0-${region.terrain.maxLevel}  falls ${region.falls.length}  ` +

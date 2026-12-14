@@ -1,22 +1,19 @@
 ---
 name: scene-perf-check
-description: Profile Fablefurrow walking, camera panning, and region-crossing performance using ?perf=1 marks in headless Chromium. Use after changes to terrain-cache, terrain-bake.worker, gpu-terrain, storybook, or visible-layers.
+description: Measure scene, first-play, sprite, terrain, camera and region-crossing performance. Use when changing caching, renderer selection, workers or performance budgets.
+metadata:
+  paths: >-
+    src/client/render/scene/{terrain*,*gpu*,*atlas*,storybook,visible*,foreground,camera,scene-frame,frame-resolution,avatar-tracking}.ts
+    src/client/render/avatar/{*bake*,*sprite*}.ts src/client/scene-performance.ts scripts/{benchmark*,scene-shot*}.ts
+    e2e/first-play* src/server/build-browser.ts
 ---
 
-# Scene performance check
+# Scene performance
 
-Use the [movement profiling procedure](../../../docs/development.md#measure-first-play-separately-from-the-terrain-tour) for baseline runs and interpretation. Use the same browser, route, and options before and after a change.
+Use [the profiling procedure](../../../docs/development.md#measure-first-play-separately-from-the-terrain-tour). Run one measurement at a time. Stop concurrent builds or wait for them to finish. Run the unchanged baseline twice with the same browser, viewport, route, flags and input. Record the difference alongside the effect.
 
-## Run
+- **First play:** `bun run bench:first-play --mode skip`. Compare animation-frame intervals, input latency, confirmed tiles and held and crossing samples. Use `bun run test:e2e first-play-budget` for the enforced budget. Never relax a threshold to pass.
+- **Walking and baking:** `bun run shot --perf --out test-results/perf "Willowbank" "Clover Hollow"`. Check `terrain-slice` for the district and raster tier. A scheduling budget does not preempt a running work unit. Compare `terrain-residency` and `scene-frame` across tiers. For the worker path, add `--worker-terrain` and check the worker-backed district count.
+- **GPU:** verify actual GPU draws on the same route. A Canvas avatar trace, a successful upload or a renderer preference is not proof of a GPU draw. Keep headless timings separate from [device measurements](../../../docs/development.md#check-the-terrain-cache-on-iphone).
 
-```sh
-bun run shot --perf --out test-results/perf "Willowbank" "Clover Hollow"
-bun run bench:first-play --mode skip
-```
-
-## What to check
-
-1. Use `terrain-slice` to identify the district and raster tier that ran. `sliceBudgetMs` and `reducedSliceBudgetMs` are scheduling budgets. Once started, a unit of terrain work can extend beyond the budget.
-2. Compare `terrain-residency` and the `scene-frame` groups with and without a reduced raster. Add `--worker-terrain` for the opt-in worker and check the reported worker-backed district count.
-3. Use the first-play benchmark's real animation-frame intervals for held cadence and seam stalls. Check its confirmed tiles and compare its held and crossing samples with both baseline runs.
-4. For a GPU change, verify real GPU draws and confirm the same route. Record headless results and physical-device measurements separately.
+Run the [visual checks](../visual-check/SKILL.md) and `bun run check`. Report the command, path evidence and remaining uncertainty. A run that missed the changed path measures nothing.

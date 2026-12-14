@@ -1,5 +1,6 @@
 import { mkdir, mkdtemp } from "node:fs/promises";
 import { join } from "node:path";
+import { parseArgs } from "node:util";
 import { gaitFrames, gaitPose } from "../src/client/render/avatar/avatar-gait";
 import { readWardrobe } from "../src/domain/characters";
 import { limit, steps } from "../src/domain/tailoring";
@@ -63,24 +64,33 @@ async function checkFit(dir: string, name: keyof typeof skirtFits) {
     await blender("character/check_fit.py", dir);
 }
 
-const args = process.argv.slice(2);
-if (args.length && (args.length !== 1 || !["--check", "--fit"].includes(args[0]!))) {
-    throw new Error("Usage: bun run build:avatar [--check | --fit]");
+const { values } = parseArgs({ args: process.argv.slice(2), options: {
+    only: { type: "string", multiple: true }, check: { type: "boolean" }, fit: { type: "boolean" }, help: { type: "boolean" },
+} });
+const usage = "Usage: bun run build:avatar [--check] [--only look ...] or bun run build:avatar --fit";
+if (values.help) {
+    console.info(usage + "\nRepeat --only for each look: " + cast.map(row => row.key).join(", "));
+    process.exit(0);
 }
+if (values.fit && (values.check || values.only)) throw new Error(usage);
+// Validate the entire selection before opening Blender or overwriting a runtime file.
+const selected = new Set(values.only);
+for (const name of selected) if (!castStudy(name)) throw new Error(`Unknown fitted look: ${name}. Use --help for the list.`);
 await mkdir("avatar-review", { recursive: true });
 const root = await mkdtemp("avatar-review/build-");
-if (args.includes("--fit")) {
+if (values.fit) {
     for (const name of Object.keys(skirtFits) as (keyof typeof skirtFits)[]) await checkFit(root, name);
     process.exit(0);
 }
 for (const { key: name } of cast) {
+    if (selected.size && !selected.has(name)) continue;
     const dir = join(root, name);
-    await blender("character/generate.py", dir, ...args);
+    await blender("character/generate.py", dir, ...(values.check ? ["--check"] : []));
     await blender("export-avatar-mesh.py", join(dir, "look.blend"), join(dir, "look.json"), dir);
     for (const file of [`${name}.ts`, `${name}-detail.webp`]) {
         const generated = await Bun.file(join(dir, file)).bytes();
         const target = `art/characters/meshes/${file}`;
-        if (args.includes("--check")) {
+        if (values.check) {
             if (!Buffer.from(generated).equals(await Bun.file(target).bytes())) {
                 throw new Error(`${target} differs from ${dir}. Review before regenerating.`);
             }
@@ -91,5 +101,5 @@ for (const { key: name } of cast) {
         }
     }
     console.info(`Blender source: ${dir}/look.blend`);
-    if (args.includes("--check") && name in skirtFits) await checkFit(dir, name as keyof typeof skirtFits);
+    if (values.check && name in skirtFits) await checkFit(dir, name as keyof typeof skirtFits);
 }

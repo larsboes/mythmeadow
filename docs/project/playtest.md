@@ -19,7 +19,7 @@ Pickup is confirmed by the awarded item or crop and its disappearance for both p
 
 ## Wardrobe review
 
-Use [the status command](../development.md#project-status) to identify the expected model for each fresh outfit. In Chrome, compare Signature, Chic and Légère, then the remaining Studio buttons. Turn, zoom, pan and reset. Check whether each outfit offers the correct garment controls. Change a haircut to trigger an illustrated fallback, then select the fitted outfit again. Verify the saved look in Storybook.
+Use [the status command](../development.md#project-status) to identify the expected model for each fresh outfit. Open the [cast gallery](../development.md#cast-gallery) to compare the original sheets, profiles and movement. In Chrome, compare Signature, Chic and Légère, then the remaining Studio buttons. Turn, zoom, pan and reset. Check whether each outfit offers the correct garment controls. Change a haircut to trigger an illustrated fallback, then select the fitted outfit again. Verify the saved look in Storybook.
 
 For Kit, check the hair below the cap from the side and back. Watch the curls, cuffs, waistcoat and strap while walking and running. For Mei, switch between the archivist’s waistcoat, the trench and Seed Faire. Check that the selected garment, not the previous one, determines the help text and dye controls.
 

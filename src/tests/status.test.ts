@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { currentWork, wardrobeStatus } from "../../scripts/status";
+import { currentWork, matchingSkills, wardrobeStatus } from "../../scripts/status";
 import { cast, castEnabled, fittedLook } from "../client/render/avatar/avatar-cast";
 import { signatureFor } from "../client/render/avatar/avatar-signatures";
 import { characters, defaultWardrobe, styleCollections } from "../domain/characters";
@@ -9,6 +9,17 @@ test("the handoff lists open Now items in order, not completed or future work", 
     expect(currentWork(doc)).toEqual(["Try this", "Verify"]);
     expect(currentWork(doc.replaceAll("\n", "\r\n"))).toEqual(["Try this", "Verify"]);
     expect(() => currentWork("# Missing section")).toThrow("## Now");
+});
+
+test("path hints include overlapping skills, not just the first owner", () => {
+    const names = (file: string) => matchingSkills([file]).map(skill => skill.name);
+    expect(names("./src/domain/regions/home-farm.ts")).toEqual(expect.arrayContaining([
+        "terrain-authoring", "save-and-coop-check", "visual-check",
+    ]));
+    expect(names("scripts/character/footwear.py")).toContain("avatar-creature-art");
+    expect(names("src/client/render/scene/gpu-atlas.ts")).toContain("scene-perf-check");
+    expect(names("src/domain/characters.ts")).toContain("save-and-coop-check");
+    expect(names("unrelated.txt")).toEqual([]);
 });
 
 test("each fresh signature has a fitted default and each Studio button selects its own registered look", () => {

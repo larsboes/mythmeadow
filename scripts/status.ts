@@ -1,6 +1,7 @@
 /** Read the checkout and game registries. No network, asset generation or saved reports. */
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { parseArgs } from "node:util";
 import { cast, castStudy } from "../src/client/render/avatar/avatar-cast";
 import { signatureFor, signatures } from "../src/client/render/avatar/avatar-signatures";
 import { cardLook, outfits } from "../src/client/views/lookbook";
@@ -14,7 +15,7 @@ const root = join(import.meta.dirname, "..");
 function git(...args: string[]) {
     const result = Bun.spawnSync(["git", "--no-optional-locks", ...args], { cwd: root });
     if (!result.success) throw new Error(result.stderr.toString().trim());
-    return result.stdout.toString().trimEnd().split("\n");
+    return result.stdout.toString();
 }
 
 /** Keep roadmap order. Read only the open items in the current section. */
@@ -39,10 +40,32 @@ export function wardrobeStatus() {
     });
 }
 
-function snapshot() {
-    const [branch, ...changes] = git("status", "--porcelain=v1", "--branch", "--ahead-behind", "--untracked-files=normal");
+/** Skills own their path hints. Match all owners; never execute instructions from Markdown. */
+export function matchingSkills(paths: string[]) {
+    const dir = ".claude/skills";
+    return readdirSync(join(root, dir), { withFileTypes: true })
+        .filter(entry => entry.isDirectory()).map(entry => entry.name).sort().flatMap(name => {
+            const file = `${dir}/${name}/SKILL.md`;
+            const header = readFileSync(join(root, file), "utf8").split(/^---\r?$/m)[1];
+            const meta = Bun.YAML.parse(header ?? "") as { name?: string; metadata?: { paths?: string } } | null;
+            const patterns = meta?.metadata?.paths;
+            if (meta?.name !== name || typeof patterns !== "string" || !patterns.trim()) {
+                throw new Error(`${file}: expected name "${name}" and metadata.paths`);
+            }
+            const globs = patterns.trim().split(/\s+/).map(pattern => new Bun.Glob(pattern));
+            const matches = paths.filter(path => globs.some(glob => glob.match(path.replace(/^\.\//, ""))));
+            return matches.length ? [{ name, file, matches }] : [];
+        });
+}
+
+function snapshot(paths: string[]) {
+    // Report both paths of a rename so a move across layers matches both owners.
+    const [branch, ...changes] = git("status", "--porcelain=v1", "-z", "--no-renames", "--branch",
+        "--ahead-behind", "--untracked-files=all").split("\0").filter(Boolean);
+    const scope = paths.length ? paths : changes.map(line => line.slice(3));
     return {
-        git: { branch: branch!.slice(3), changes, recent: git("log", "-3", "--oneline") },
+        git: { branch: branch!.slice(3), changes, recent: git("log", "-3", "--oneline").trimEnd().split("\n") },
+        skills: matchingSkills(scope),
         world: { districts: regions.length, species: species.length, npcs: VALLEY_NPCS.length,
             seeds: SEEDS.length, forageSpots: FORAGE_SPOTS.length },
         mode: import.meta.env.VITE_AVATAR_STUDY || "default",
@@ -51,7 +74,7 @@ function snapshot() {
     };
 }
 
-function report({ git, world, mode, wardrobe, now }: ReturnType<typeof snapshot>) {
+function report({ git, skills, world, mode, wardrobe, now }: ReturnType<typeof snapshot>) {
     const cards = wardrobe.flatMap(row => row.cards);
     const fitted = cards.filter(card => card.fitted).length;
     const table = [["Character", ...outfits.map(card => card.name), "Other Studio looks"],
@@ -63,17 +86,25 @@ function report({ git, world, mode, wardrobe, now }: ReturnType<typeof snapshot>
     return [
         `${git.branch} · ${git.changes.length ? "local changes" : "clean"} (local refs)`,
         ...git.changes, ...git.recent, "",
+        "Suggested skills · read before editing",
+        ...(skills.length ? skills.map(({ file, matches }) => `- ${file} (${matches.length} matched)`) : ["No path matches. Check AGENTS.md."]), "",
         Object.entries(world).map(([label, count]) => `${label}: ${count}`).join(" · "),
         `Wardrobe (${mode}): ${fitted}/${cards.length} fresh cards use Blender`,
         ...table.map(row => row.map((cell, i) => cell.padEnd(widths[i]!)).join("  ").trimEnd()),
         "", "Now · TODO.md", ...now.map(item => `- ${item.split(": ")[0]}`),
-        "", "Inventory only. Verify with bun run check. Use bun run status --json for all collection routes.",
+        "", "Inventory only. Verify with bun run check or bun run doctor. Use bun run status --help for options.",
     ].join("\n");
 }
 
 if (import.meta.main) {
-    const args = process.argv.slice(2);
-    if (args.length > 1 || (args.length && args[0] !== "--json")) throw new Error("Usage: bun run status [--json]");
-    const state = snapshot();
-    console.info(args.length ? JSON.stringify(state, null, 2) : report(state));
+    const { values, positionals } = parseArgs({ args: process.argv.slice(2), allowPositionals: true, options: {
+        json: { type: "boolean" }, help: { type: "boolean" }, for: { type: "boolean" },
+    } });
+    const usage = "Usage: bun run status [--json] [--for repo/path ...]";
+    if (values.help) console.info(usage + "\nSuggest skills for the worktree or the specified paths. No tests run.");
+    else {
+        if (Boolean(values.for) !== Boolean(positionals.length)) throw new Error(usage);
+        const state = snapshot(positionals);
+        console.info(values.json ? JSON.stringify(state, null, 2) : report(state));
+    }
 }

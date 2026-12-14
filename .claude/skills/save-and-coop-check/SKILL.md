@@ -1,24 +1,19 @@
 ---
 name: save-and-coop-check
-description: Verify save compatibility, bitmask safety, and co-op sync when editing Zone, regionLandmarks, FORAGE_SPOTS, homestead-save.ts, cloud-save.ts, or src/game/ handlers.
+description: Check save indices, migration, room authority, solo handoff, replication and cloud restore when changing persistent game or wardrobe data.
+metadata:
+  paths: >-
+    src/game/** src/domain/{*save*,characters,tailoring,zone,map,regions/*,species,progression,story}.ts
+    src/client/{storage,net}/** src/client/*session*.ts src/server/{*save*,*storage*,*room*,*sqlite*}.ts
+    src/tests/{game,server}/** src/tests/domain/*save*.ts e2e/{*save*,*coop*,*handoff*,*room*}.ts
 ---
 
-# Save & co-op compatibility check
+# Save and co-op compatibility
 
-Fablefurrow persists player checkpoints, discoveries, and homesteads by numeric indices and bitmasks. Breaking ordering or coordinates strands returning players.
+Trace a real older fixture through [saves](../../../docs/room-architecture.md#saves), [intent validation](../../../src/game/validation.ts) and [replication](../../../docs/room-architecture.md#replication). Use disposable data only.
 
-## Rules
+- Append to `Zone`, `regionLandmarks` and `FORAGE_SPOTS`. Never reorder existing indices. Grow a district east or south. Move neighboring origins without changing their local coordinates. Derive gates from existing progress.
+- Preserve the order of [wardrobe slots and choices](../../../src/domain/characters.ts). Check defaults for old saves, named looks, cloud restore, shop permissions, replicated styles and sprite cache keys. Reject invalid indices without mutating the equipped look.
+- Verify who may import a checkpoint before and after the original seat leaves. Temporary rooms must not write durable checkpoints. Test guest rejection and owner success, not just the happy path.
 
-1. **Append-only bitmasks & enums**: Never reorder or remove entries in `Zone` (`src/domain/zone.ts`), `regionLandmarks`, or `FORAGE_SPOTS` (`src/domain/map.ts`). Append only at the end.
-2. **Save-safe region expansion**: When expanding an existing district, grow only east (`+x`) and south (`+z`) so existing `(zone, x, z)` coordinates stay valid. Shift neighboring region `origin`s without changing their local `(0, 0)` coordinates.
-3. **Gates use existing progress**: Derive gated-tile access from existing story/creature/market/ferry state in `valleyAccess`—never add a dedicated save field for a gate.
-4. **Co-op authority**: Keep room intent validation in `src/game/validation.ts`. Check import authority in `src/game/persistence.ts` and `src/game/homestead.ts`. A temporary room cannot write a durable checkpoint. Test who can hydrate the room before and after the original seat leaves.
-
-## Verify
-
-```sh
-bun test src/tests/domain/save-layout.test.ts src/tests/game/checkpoint-resume.test.ts src/tests/game/homestead-import.test.ts src/tests/game/farm.test.ts src/tests/server/expansion.test.ts
-bun run test:e2e
-```
-
-Use the [room architecture](../../../docs/room-architecture.md) to trace packed layouts, solo handoff, and owner versus guest authority. For a changed hydration flow, check Continue and Go online with an existing save as well as a fresh room.
+Run `bun run check` and `bun run test:e2e`. For hydration changes, test Continue and Go online from an existing fixture and a fresh room. Confirm the restored positions, ownership and inventory on both clients after reconnecting. Use the [test setup](../../../docs/development.md#tests) if a LAN adapter is ambiguous.

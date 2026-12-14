@@ -14,14 +14,14 @@ bun run dev
 
 ## Pick up work
 
-- Take the next item from [TODO.md](TODO.md). Each line is one item and usually fits one session.
+- Run `bun run status` and check [TODO.md](TODO.md) before picking up work. Check other sessions’ changes before choosing files.
 - Owner decisions and physical-device checks go to the standing issues ([#7](https://github.com/larsboes/fablefurrow/issues/7), [#8](https://github.com/larsboes/fablefurrow/issues/8)). Open a new issue only for work that spans several sessions or waits on a decision. Use the **Feature** template. The **Bug** template is for players and outside reporters; fix a bug you find yourself, or add a TODO line.
 
 ## Make a change
 
 1. Branch from `main`. Never push to `main` directly.
 2. Keep each commit green: run `bun run check` before you commit.
-3. Run the extra checks for the area you touched (AGENTS.md, section 1). For example, run `bun run shot "<district>"` for rendering and `bun run test:e2e` for movement, saves, and co-op. Run `bun run bench:first-play` for performance.
+3. Follow the [verification table](AGENTS.md#verification) for each affected behavior. `bun run doctor --plan` lists the automated health checks.
 4. Stage only your own files. Other sessions can edit the same tree.
 5. Write commit subjects in the imperative, as one sentence about the change ("Keep keyboard focus through companion training"). No prefixes.
 6. When the work ships, remove its `TODO.md` line and record the result in [docs/](docs/README.md).

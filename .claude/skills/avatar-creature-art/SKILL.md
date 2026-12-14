@@ -1,22 +1,27 @@
 ---
 name: avatar-creature-art
-description: Edit or export Fablefurrow's 3D avatars, wardrobe garments, creature meshes, and portraits. Use when modifying src/client/render/avatar/, src/client/render/creature-*.ts, or scripts/export-*.ts.
+description: Edit, export and review Blender and illustrated avatars, wardrobe fits, portraits and creature art. Use for character generators, the dressing room, sprite baking and mesh assets.
+metadata:
+  paths: >-
+    art/characters/** art/creatures/** scripts/character/** scripts/*avatar* scripts/*cast* scripts/bake-portraits.ts scripts/*creature*
+    src/client/render/avatar/** src/client/render/creature* src/client/views/{studio,lookbook,wardrobe*,turntable*,boutique*}.ts
+    src/domain/{characters,tailoring}.ts src/tests/render/{avatar*,creature*}.ts e2e/{wardrobe,mira-studio}.e2e.ts
 ---
 
-# Avatar & creature art
+# Character and creature art
 
-Avatars and creatures share 3D mesh projection (`src/client/render/mesh.ts`), 2x supersampled rasterization, and silhouette outlining.
+**Which model is actually on screen?** Start with `bun run status`. For collections, use `bun run status --json`. A card image is not proof of a mesh. Check the captured `signature`, selected wardrobe and draw trace before changing geometry.
 
-## Rules
+## Find the owner
 
-1. **Preserve base UVs & silhouettes**: Wardrobe edits must keep the illustrated base mesh's original texture coordinates and finite, nondegenerate shaded faces.
-2. **Hat & hair fit**: Voluminous hair must tuck cleanly under hats without exceeding crown bounds (`avatar-hair-fit.ts`).
-3. **Export scripts**: If updating exported GLB/asset snapshots, run `scripts/export-avatars.ts` or `scripts/export-creatures.ts`.
-4. **Fitted Blender looks**: Add or change a look through its row in `src/client/render/avatar/avatar-cast.ts`, not with a per-character `if`. Commit a regenerated mesh from `bun run build:avatar` once per look that is ready for review, not after every Blender pass ([development guide](../../../docs/development.md#review-the-blender-cast)).
+- **Fitted look:** trace the [cast row](../../../src/client/render/avatar/avatar-cast.ts), [selection rules](../../../src/client/render/avatar/avatar-study.ts) and [offline generator](../../../scripts/character/generate.py). Add variants there, not in the draw loop. Pass the selected row to tailoring. A clip can replace pins; visible panels cannot identify the recipe.
+- **Illustrated fallback:** keep the [original sheets](../../../art/characters/archive/illustrated/README.md) unchanged. Preserve projection coordinates, shaded faces and silhouette. Keep CPU, GPU and offline masks consistent. Test hats over the widest hair.
+- **Editor:** use the active garment’s bindings for controls. Keep the saved indices, dyes and measurements. Follow [save checks](../save-and-coop-check/SKILL.md) for storage or replication changes.
+- **Creature or GLB:** inspect [creature export](../../../scripts/export-creatures.ts) or [avatar export](../../../scripts/export-avatars.ts). Only regenerate requested snapshots. Use `bun run shot --breeding` for the companion panel and hybrid portraits.
 
-## Verify
+## Verify the change
 
-```sh
-bun test src/tests/render/avatar-models.test.ts src/tests/render/avatar-raster.test.ts src/tests/render/avatar-heading.test.ts src/tests/render/avatar-gait.test.ts
-bun run check
-```
+1. Capture the old look first: `bun run review:cast kit` (replace the name). For one custom combination, use [review:avatar](../../../docs/development.md#review-a-character-look).
+2. For generator edits, coordinate ownership first. `bun run build:avatar --help` lists the fitted keys. Use `bun run build:avatar --only kit-survey` for an isolated change. Omit `--only` for shared code: this writes the entire cast. Rebuild the chooser with `bun run bake:portraits`. Verify with `bun run build:avatar --check` and `bun run bake:portraits --check`. The [fit checks](../../../docs/development.md#review-generated-mira) do not cover every garment.
+3. Run `bun run check` and `VITE_AVATAR_STUDY=off bun test src/tests/render/avatar-*.test.ts`. After shared changes run `bun run review:cast`. Inspect the new gallery beside the old one. Check both profiles, hair roots, shoulder seams, toe and heel contact, dye isolation and the full sprint cycle. Check the fallback by changing a haircut, then restore the fitted look.
+4. Use [visual checks](../visual-check/SKILL.md) for the default renderer. Run `bun run doctor` after art or editor changes. Record the gallery path, actual model and unresolved defects. Keep captures local; commit only reviewed runtime assets.

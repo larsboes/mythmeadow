@@ -1,0 +1,54 @@
+import { expect, test } from "bun:test";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { gallery } from "../../scripts/cast-gallery";
+import { castPlan } from "../../scripts/cast-review";
+import { gates } from "../../scripts/doctor";
+import { cast, castEnabled } from "../client/render/avatar/avatar-cast";
+import { signatureFor } from "../client/render/avatar/avatar-signatures";
+import { outfits } from "../client/views/lookbook";
+import { characters } from "../domain/characters";
+
+test("the cast book covers every card and every enabled Studio mesh without duplicating Studio rows", () => {
+    const plan = castPlan([]);
+    expect(new Set(plan.map(row => row.id)).size).toBe(plan.length);
+    for (const { name } of characters) {
+        const rows = plan.filter(row => row.character === name);
+        expect(rows.filter(row => row.choice.select?.source === "card").map(row => row.title))
+            .toEqual(outfits.map(card => card.name));
+        const meshes = rows.filter(row => row.fitted).map(row => row.mesh);
+        const enabled = cast.filter(row => row.character === name && castEnabled(name)).map(row => row.key);
+        expect([...new Set(meshes)].sort()).toEqual(enabled.sort());
+        for (const row of rows) {
+            const { appearance, select } = row.choice;
+            expect(signatureFor(appearance, select.style)).toBe(row.mesh);
+            expect(existsSync(join(import.meta.dirname, "../../art/characters/archive/illustrated", row.sheet))).toBeTrue();
+            if (select.source === "studio") expect(meshes.filter(key => key === row.mesh)).toHaveLength(1);
+        }
+    }
+});
+
+test("a focused gallery rejects unknown names and identifies failed rows without broken evidence links", () => {
+    expect(() => castPlan(["unknown"])).toThrow("Unknown character");
+    const plan = castPlan(["KIT", "kit"]);
+    expect(plan.every(row => row.character === "Kit")).toBeTrue();
+    const { choice, ...row } = plan[0]!;
+    const html = gallery([{ ...row, source: choice.select.source, error: "bad <img>" }], plan.length);
+    expect(html).toContain("bad &lt;img&gt;");
+    expect(html).toContain(`0 of ${plan.length} captured`);
+    expect(html).not.toContain("motion.webm");
+    expect(html).not.toContain("evidence.json");
+});
+
+test("doctor checks generated assets without rewriting them and keeps the budget in both plans", () => {
+    for (const full of [false, true]) {
+        const steps = gates(full);
+        expect(steps).toContainEqual(["check"]);
+        expect(steps).toContainEqual(["bake:portraits", "--check"]);
+        if (full) expect(steps).toContainEqual(["build:avatar", "--check"]);
+        const browser = steps.filter(([name]) => name === "test:e2e");
+        expect(browser).toHaveLength(1);
+        if (full) expect(browser[0]).toEqual(["test:e2e"]);
+        else expect(browser[0]).toContain("first-play-budget");
+    }
+});

@@ -34,11 +34,20 @@ The table reports the mesh selected for each [outfit card](../src/client/views/l
 
 ```sh
 bun run status
-bun run status --json          # includes mesh IDs for all character × collection pairs
+bun run status --for src/domain/map.ts src/client/render/scene/storybook.ts
+bun run status --json          # collection mesh IDs and paths matched by each skill
 VITE_AVATAR_STUDY=off bun run status  # compare the illustrated selection
 ```
 
 Keep priorities in the roadmap and configuration in the code. Do not copy the command’s counts into a separate progress table. [Repository checks](../src/tests/repo-rules.test.ts) catch stale command names and broken links. [Selection checks](../src/tests/status.test.ts) exercise each Studio preset against its registered mesh.
+
+By default the skill hints cover staged, unstaged and untracked files. A rename checks both paths. `--for` changes the hint scope only. Supply repository-relative filenames, not directories. The command reads each `.claude/skills/<name>/SKILL.md` header. Keep `name` equal to the folder name and set `metadata.paths` to a space-separated string of [Bun glob patterns](https://bun.sh/docs/api/glob). Use `**` for subtrees. The command reports every match and never runs skill instructions. [Skill routing tests](../src/tests/status.test.ts) exercise overlapping cases. [Verification rules](../AGENTS.md#verification) apply even when no path matches.
+
+## Project health
+
+Run `bun run doctor --plan` to list the checks or `bun run doctor` to execute them. The [plan](../scripts/doctor.ts) checks the default build, not an avatar override or a prebuilt executable. It runs the code checks, compares the chooser sheet with a fresh Chromium bake and exercises the editor, accessibility and first-play budget. Install [headless Chromium](#tests) first.
+
+`bun run doctor --full --plan` previews the extended checks. `bun run doctor --full` needs Blender and a working LAN interface. It checks generated assets byte for byte and runs the complete browser suite. Both modes keep failures visible, continue with the other checks and exit nonzero if any command fails. Neither mode repairs files. Wait for parallel asset writers to finish before checking freshness. Inspect the [cast gallery](#cast-gallery), default renderer and physical devices separately.
 
 ## Stage parallel work
 
@@ -128,6 +137,14 @@ Try `?fireflies=webgpu` or `?fireflies=canvas` to compare the optional night-fir
 ## Screenshots and terrain reports
 
 `bun run shot "Frostpeak Pass"` starts a disposable room in headless Chromium, waits for each named district's server-confirmed arrival tile, and writes PNGs under `test-results/`. Use `bun run shot --breeding` to lay an egg at Home Farm and capture the companion panel and hybrid portraits. Add `--keys`, `--zoom`, `--map`, `--map-district`, `--dpr 2` (HiDPI, as for the README image), or `--perf`; the options are listed at the top of [scene-shot.ts](../scripts/scene-shot.ts). `bun run terrain` summarizes every district's levels, waterfalls, and border crossings; `bun run terrain <district>` prints its grid with pins and lists authoring problems. Agents use the same tools through the skills in `.claude/skills/`; `.agents/skills/` links to the same folder for Codex.
+
+### Cast gallery
+
+Run `bun run review:cast` for the roster or `bun run review:cast kit mei` to focus on named characters. Open `index.html` in the printed directory. Each run gets a new directory under `avatar-review/`. Keep the whole directory together and local. Compare the same angle in two runs before accepting a change.
+
+The [gallery command](../scripts/cast-review.ts) clicks each fresh card and any additional enabled Studio looks. It shows the original sheet, front, portrait, profiles and back. Expand a look for video, side views, gameplay stills and the draw trace. An extra Studio look uses the signature sheet as a character reference, not a matching outfit. Check `summary.json` for failures. A partial book is not a pass. Missing sheets or failed captures make the command exit nonzero.
+
+The [capture code](../scripts/avatar-capture.ts) shares the custom-look command’s disposable server, isolated browser contexts and [bitmap trace](../scripts/avatar-trace.ts). Review the default renderer separately with `bun run shot "Frostpeak Pass"`. Do not run a performance benchmark during capture.
 
 ### Review a character look
 
@@ -248,7 +265,7 @@ The generator bakes soft shadows into vertex colors. It shades each optional pie
 
 Each part has its own texture coordinates (UVs). The sprite renderer and dressing room multiply the dyed vertex colors by the detail image for [Creek Guide](../art/characters/meshes/mira-study-detail.webp) or [Summer Promenade](../art/characters/meshes/mira-promenade-detail.webp). This keeps the folds in place as the limbs bend. If the image fails to load, the model keeps its base colors and shadows.
 
-With Blender on `PATH`, run `bun run build:avatar` to regenerate the fitted meshes and their detail images. The command prints the path to each editable Blender file. The manifest sits beside it. Both are disposable outputs. Keep changes in the sources. Each export rewrites whole meshes of more than a megabyte in `art/characters/meshes/`, and Git keeps every committed version. Iterate in the dev server, then commit a regenerated mesh once, when its look is ready for review. Commit the recipe and Blender script changes as often as you like.
+With Blender on `PATH`, run `bun run build:avatar --help` for current look IDs. Use `bun run build:avatar --only kit-survey` for an isolated change. Repeat `--only` to select more looks. Add `--check` to compare instead of replacing files. For shared generators, run `bun run build:avatar` to regenerate the entire cast. Rebuild the chooser sheet after accepting a mesh change. The command prints the path to each editable Blender file. The manifest sits beside it. Both are disposable outputs. Keep changes in the sources. Each export rewrites whole meshes of more than a megabyte in `art/characters/meshes/`, and Git keeps every committed version. Iterate in the dev server, then commit a regenerated mesh once, when its look is ready for review. Commit the recipe and Blender script changes as often as you like.
 
 Run `bun run build:avatar --check` with the same Blender version. It rebuilds in a fresh directory and compares each asset byte for byte. It checks iris colors and the seam behind the head with alternate recipes. It does not export the SVG.
 

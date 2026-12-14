@@ -10,7 +10,7 @@ Storybook (2.5D) is the game's look and gets all new art. Retro 2D is a beta vie
 
 ## Quick start
 
-You need access to this private repository, Git, and [Bun 1.4.5 or newer](https://bun.com/docs/installation).
+You need repository access, Git and [Bun](https://bun.com/docs/installation). Use the version in [package.json](package.json).
 
 ```sh
 git clone https://github.com/larsboes/fablefurrow.git
@@ -31,7 +31,17 @@ For friends on other networks, see [Host Fablefurrow](docs/hosting.md). Use Dock
 
 ## Project status
 
-Run `bun run status` for the checkout, recent commits, game content, outfit coverage and current [roadmap](TODO.md). Use [`bun run status --json`](docs/development.md#project-status) to inspect individual collection and character combinations.
+Start with `bun run status` to see what changed, which outfits use Blender and what’s next in [the roadmap](TODO.md). It suggests project skills for the changed files. For planned work, pass your own paths.
+
+| Question | Command |
+| --- | --- |
+| What should I read before editing? | [`bun run status --for src/domain/map.ts`](docs/development.md#project-status) |
+| Which mesh does a collection select? | `bun run status --json` |
+| How do I compare outfits and movement? | [`bun run review:cast kit mei`](docs/development.md#cast-gallery) or omit the names for everyone |
+| Which symbols can I use in a map? | `bun run terrain --legend` |
+| What would a health check run? | [`bun run doctor --plan`](docs/development.md#project-health) |
+
+Read [AGENTS.md](AGENTS.md) before changing code. Use `bun run` for the complete script list.
 
 ## Verify
 
@@ -46,7 +56,7 @@ bun x --bun --no-install playwright install --only-shell chromium
 bun run test:e2e
 ```
 
-The browser checks start their own server and disposable save. They never touch your local homestead. `bun run shot "<district>"` saves screenshots the same way, and `bun run terrain` checks the district maps; see [Development](docs/development.md).
+Run `bun run doctor` for code, portraits, editor and first-play checks. The browser checks start their own server and disposable save. They never touch your local homestead. `bun run shot "<district>"` saves screenshots the same way, and `bun run terrain` checks the district maps; see [Development](docs/development.md).
 
 - [Playing guide](docs/playing.md): Chapters, co-op, outfits, and saves.
 - [Development](docs/development.md): Running the server, test setup, rendering, and benchmarks.

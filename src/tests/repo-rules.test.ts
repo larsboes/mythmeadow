@@ -6,7 +6,9 @@ import { scripts } from "../../package.json";
 // Enforces AGENTS.md rules that a reviewer would otherwise check by hand.
 const root = join(import.meta.dirname, "../..");
 const markdown = ["README.md", "AGENTS.md", "TODO.md", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md", "LICENSE-ART.md", "NOTICE.md", "TRADEMARKS.md", ".github/pull_request_template.md",
-    ...readdirSync(join(root, "docs"), { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".md")).map((file) => `docs/${file}`)];
+    "art/characters/archive/illustrated/README.md",
+    ...["docs", ".claude/skills"].flatMap(dir => readdirSync(join(root, dir), { recursive: true, encoding: "utf8" })
+        .filter(file => file.endsWith(".md")).map(file => `${dir}/${file}`))];
 
 /** GitHub's heading anchor: lowercase, punctuation removed, spaces as hyphens. */
 const anchor = (heading: string) => heading.trim().toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, "").replace(/ /g, "-");

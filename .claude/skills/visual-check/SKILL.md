@@ -1,32 +1,16 @@
 ---
 name: visual-check
-description: Screenshot Fablefurrow districts in headless Chromium and review them. Use after any change to rendering, terrain, scenery, or the valley map, before you report the change as done. Not for gameplay rules; those have unit tests.
+description: Inspect actual browser screenshots after rendering, scenery, terrain, character or map changes. Use Chromium with a disposable room and compare at normal play scale.
+metadata:
+  paths: >-
+    src/client/render/** src/client/styles/** src/client/views/** src/domain/{regions,terrain}/** index.html
+    scripts/character/** scripts/{scene-shot*,cast*,avatar*,bake-portraits}.ts art/characters/** art/creatures/**
 ---
 
-# Visual check
+# Visual checks
 
-`bun run check` cannot see art. Look at the result before you report a rendering change.
-
-## Take screenshots
-
-```sh
-bun run shot --out test-results/shot "Frostpeak Pass" "Saltmarrow Coast"
-```
-
-The script starts a disposable room server, creates a farm, and walks to each district in the given order. It writes `<out>-farm.png` and one PNG per district. `test-results/` is ignored by Git.
-
-Options:
-
-- `--keys "ArrowUp*9,ArrowRight*2"`: key presses after each arrival. `ArrowUp` is north (-z), `ArrowRight` is east (+x).
-- `--zoom 6`: zoom out to see district edges and the cloud sea.
-- `--map`: also capture the valley map dialog.
-- `--perf`: print terrain-bake and frame timings from the `?perf=1` marks.
-
-Walking is slow. Name the nearest districts first and keep to two or three per run. A walk to Frostpeak Pass takes about one minute.
-
-## Review
-
-1. Read each PNG with the Read tool.
-2. To look closer, copy the file and crop it: `sips -c <height> <width> --cropOffset <y> <x> copy.png`.
-3. Check: cliffs hide what stands behind them, stairs meet their landings, waterfalls land in water, no cloud or ground spills over a neighbor district, and labels stay readable.
-4. Report what you saw. Headless Chromium is not device performance; say so when you quote timings.
+1. Reproduce the issue at the same camera angle, viewport, outfit and location before and after. Use a unique output prefix so parallel runs do not overwrite evidence.
+2. Run `bun run shot --out test-results/review "Frostpeak Pass"` with the affected district. Inspect the farm PNG and every district PNG. For UI, also run the matching Playwright test and inspect its screenshots on wide and narrow layouts.
+3. Use the [shot options](../../../scripts/scene-shot.ts) for a map, district selection, zoom, keys, high pixel density or performance marks. Check the confirmed arrival and painted tier. Inspect labels, cliff occlusion, stairs, landings, waterfalls and seams at the actual play zoom.
+4. For avatars, follow [character review](../avatar-creature-art/SKILL.md). Check the default renderer separately from the Canvas motion trace. For walking and map dialogs run `bun run test:e2e`. For timing claims use [scene profiling](../scene-perf-check/SKILL.md).
+5. Run `bun run check`. Report what the images show, where they are, what failed and which views or devices you did not check. Browser emulation is not a physical phone test.
