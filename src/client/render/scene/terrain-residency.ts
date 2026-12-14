@@ -64,6 +64,16 @@ export const districtRasters = districts.map(({ size }) => {
     return { width, height, bytes: rasterBytes({ width, height }) };
 });
 
+const allDistricts = districts.map((_, district) => district);
+
+/** Keep crossing preloads active, but pause unrelated base bakes until the local stride ends. */
+export function nextReducedTarget(
+    priorities: readonly number[], ready: Pick<ReadonlySet<number>, "has">, pending: number | undefined, moving: boolean,
+) {
+    const missing = (id: number) => !ready.has(id);
+    return priorities.find(missing) ?? (moving ? undefined : pending ?? allDistricts.find(missing));
+}
+
 /** Select the next warm job without racing the worker for its current district. */
 export function nextMainTarget(
     urgent: readonly number[],

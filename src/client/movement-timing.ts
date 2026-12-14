@@ -11,8 +11,13 @@ export const routeStepIntervalMs = 155;
 const walkOverlapMs = 8;
 const sprintOverlapMs = 16;
 
-export function keyboardStepAnimationMs(running: boolean) {
-    return manualStepInterval(running) + (running ? sprintOverlapMs : walkOverlapMs);
+/** Budget one tile plus part of the unfinished motion on a continuous sprint. */
+export function keyboardStepAnimationMs(running: boolean, remainingMs = 0) {
+    if (!running) return manualStepInterval(false) + walkOverlapMs;
+    // Paying all the leftover time accumulates lag. Paying none accelerates
+    // the camera each time the next send arrives a refresh earlier.
+    const carry = Math.min(sprintOverlapMs, Math.max(0, remainingMs)) / 2;
+    return manualStepInterval(true) + sprintOverlapMs + carry;
 }
 
 /** Interpolate confirmed moves through the longest normal step interval, including click routes. */

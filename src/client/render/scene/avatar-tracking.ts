@@ -129,9 +129,12 @@ export function setMovePreview(state: TrackingState, step?: MovePreview, end: Pr
         toLift: groundHeight(step.to.zone, step.to.x, step.to.z),
     };
     const next = beginStep(track, target, now, state.motion.matches);
+    const remaining = track.running && track.durationMs !== undefined &&
+        track.direction === target.direction && !next.corner && !state.motion.matches
+        ? track.startedAt + track.durationMs - now : 0;
     state.movePreview = {
         ...track, ...next, ...target, zone: step.to.zone,
-        durationMs: step.durationMs ?? keyboardStepAnimationMs(step.running),
+        durationMs: step.durationMs ?? keyboardStepAnimationMs(step.running, remaining),
     };
     movementPreviewed(next.fromX, next.fromZ);
     state.invalidate();

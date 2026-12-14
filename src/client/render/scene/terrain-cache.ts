@@ -1,14 +1,13 @@
 import { sceneMeasure, terrainWorkerReadyMark, traceScene } from "../../scene-performance";
-import { HEIGHT, WIDTH, type SceneState } from "./projection";
+import { avatarStrideActive, cameraAvatar, HEIGHT, WIDTH, type SceneState } from "./projection";
 import { prepareTerrain, terrainMetrics, type TerrainTier } from "./terrain-bake";
 import type { TerraceBitmaps, TerrainBakeJob, TerrainBakeReply } from "./terrain-bake.worker";
 import type { SceneChunk } from "./terrain-chunk";
-import { nextMainTarget, rasterBytes, reducedTerrainBudget, terrainBudget } from "./terrain-residency";
+import { nextMainTarget, nextReducedTarget, rasterBytes, reducedTerrainBudget, terrainBudget } from "./terrain-residency";
 
 const sliceBudgetMs = 3;
 const reducedSliceBudgetMs = sliceBudgetMs / 2;
 const idleReserveMs = 1.5;
-const allDistricts = terrainMetrics.map((_, district) => district);
 const workerMode = new URLSearchParams(globalThis.location?.search).get("terrainWorker");
 
 /** Broad-phase raster bounds, including room for scenery outside the tile diamond. */
@@ -141,8 +140,9 @@ export function createTerrainCache(state: SceneState) {
         // Never restart a bake just because another wanted district moved ahead of it.
         if (pending.full) return { district: pending.full.district, tier: "full", urgent: urgent === state.zone };
         if (urgent !== undefined) return { district: urgent, tier: "full", urgent: urgent === state.zone };
-        const background = priorities.find((id) => !reduced.has(id)) ??
-            pending.reduced?.district ?? allDistricts.find((id) => !reduced.has(id));
+        const local = cameraAvatar(state);
+        const moving = !!local && !state.motion.matches && avatarStrideActive(local, state.paintedAt);
+        const background = nextReducedTarget(priorities, reduced, pending.reduced?.district, moving);
         if (background !== undefined) return { district: background, tier: "reduced", urgent: false };
         const ahead = nextMainTarget([], priorities, full, activeWorker, waitingForGround);
         return ahead === undefined ? undefined : { district: ahead, tier: "full", urgent: false };
