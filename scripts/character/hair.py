@@ -15,12 +15,21 @@ def hair(look):
         light = .96 + .09*sin(u*3.6) + .025*cos(3*a-7*u)
         return color * light
 
+    grooves = [0]
+
     def lock(points, widths, value=1.):
         # Bend the outer tips inward without moving the roots at the temples.
         path = [(x-.59*x**3, y, z) for x, y, z in points]
         # Fine flyaways need the same curve resolution but fewer sides.
         sides = 6 if max(widths) < .02 else 10
         crown.stroke(path, widths, brown * value, depth=.51, sides=sides, steps=4, brush=brush)
+        if max(widths) >= .04:
+            # A wide lock reads as one sculpted slab. A thin line just above it, alternating dark gap
+            # and light sheen, splits it into visible strands.
+            grooves[0] += 1
+            lifted = [(x*1.014, 2.85 + (y-2.85)*1.014, -.06 + (z+.06)*1.014) for x, y, z in path[1:-1]]
+            thin = [.0012] + [.0036]*(len(lifted)-2) + [.0012]
+            crown.stroke(lifted, thin, brown * (.62 if grooves[0] % 2 else 1.30), depth=.40, sides=5, steps=4)
 
     # The hairline climbs at the temples. The cap covers only the crown and nape.
     def cap(p, tint, a, i):
