@@ -163,8 +163,8 @@ export const archivistPieces = {
 
 /** Shared belted Autumn trench coat with burgundy scarf and buttons. */
 export const trenchPieces = {
-    trench: { binding: "body" }, scarf: { binding: "body" },
-    sleeves: fairePieces.sleeves, clasp: fairePieces.clasp,
+    trench: { binding: "coat" }, scarf: { binding: "body" },
+    sleeves: fairePieces.sleeves, clasp: { binding: "coat" },
 } as const;
 
 /** Mei’s Autumn trench coat with her moving back hair and temple barrettes. */

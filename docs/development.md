@@ -144,7 +144,7 @@ Try `?fireflies=webgpu` or `?fireflies=canvas` to compare the optional night-fir
 
 1. Choose the saved outfit and its compatible edits. Register the [Studio preset](../src/client/views/studio.ts), [cast row](../src/client/render/avatar/avatar-cast.ts), recipe and [generator](../scripts/character/generate.py). Select the character’s face explicitly. Keep unsupported combinations on the illustration. Use separate panels for independently dyed or moving parts. Keep the waistband and hair roots attached. Leave skirt hems and lining open around the legs.
 2. With Blender on `PATH`, run `bun run build:avatar --help` for current IDs. Substitute your ID in `bun run build:avatar --trial --only mei-faire`. Repeat `--only` for several looks. Omit it for a shared generator. **Without a mode flag, the build replaces runtime assets.**
-3. A trial builds under `avatar-review/` only. It checks the newly exported mesh against the Studio selection and panel list, decodes its geometry, normals and UVs, then tests [motion pairs](#diagnose-a-fit-failure) where available. Inspect the printed `look.blend` and fix the source, not the generated file. No independent skirt or hair means no clearance result, not a clean bill of health.
+3. A trial builds under `avatar-review/` only. It checks the newly exported mesh against the Studio selection and panel list, decodes its geometry, normals and UVs, then tests [motion pairs](#diagnose-a-fit-failure) where available. Inspect the printed `look.blend` and fix the source, not the generated file. No independent skirt, coat or hair means no clearance result, not a clean bill of health.
 4. After the trial passes, coordinate with other asset writers. Run `bun run build:avatar --only mei-faire` to regenerate the runtime files, then `bun run bake:portraits`. Inspect the sheet. Use `bun run build:avatar --check` for reproducibility and [the health checks](#project-health) for the shipped build.
 5. The [gallery](#cast-gallery) reads the runtime files, **not** a trial. Compare both profiles, face, back, walk and sprint against the baseline. Verify the fresh card as well as the Studio preset. Test the default renderer and illustrated fallback. A passing intersection test says nothing about likeness, fabric detail or whether a curl looks natural.
 
@@ -165,17 +165,19 @@ This needs Blender and uv. The first run may download Python packages. Images an
 
 Use [the garment templates](../scripts/character/garment_templates.py) for new cuts. `open_hem_skirt` leaves the hem open and returns the sampled rings for trim. `section_surface` seats details on a centered loft. `tapered_lock` and `hair_sheen` share strand construction and highlighting. Keep the actual sections, curls and colors in the outfit generator.
 
+For a belted coat, use the [trench generator](../scripts/character/autumn_coat.py) as a reference. Use `open_hem=True` on the shell loft and turn the lining back inside the opening. Bind the wool and its fasteners to `coat`, not `body`. The [rig](../src/client/render/avatar/avatar-rig.ts) lifts the front over the rising thigh and keeps the upper coat with the torso. Check both legs with `bun run build:avatar --fit --only kit-chic`. Inspect the underside in profile as well as the front during a sprint.
+
 ### Evaluate the reference matcher
 
 `bun run optimize:avatar --evaluate` compares the fitted cards with the archive and writes `retrieval.json`. The [ridge model](../scripts/avatar_rank.py) learns from shape and color measurements. For each query it excludes that character’s renders and sheets from training, then ranks all sheets. Compare the correct first matches with both simple baselines. Ties count against the matcher. Finding an outfit is not judging its quality: this experiment does not select variants or load a model in the game. Run `bun run test:avatar-tools` for scoring, holdout and anchor tests.
 
 ### Diagnose a fit failure
 
-Run `bun run build:avatar --fit` on existing meshes, or add `--only mei-faire` to isolate a look. The [game rig](../scripts/build-avatar.ts) samples the Studio preset and boundary fits at rest, in dressing poses, walking and sprinting. The [checker](../scripts/character/check_fit.py) compares independent hair against arms, skirts against legs, boots, arms and hair, and moving bags against skirts and arms. Seed Faire also requires both sleeve caps to meet the cardigan.
+Run `bun run build:avatar --fit` on existing meshes, or add `--only mei-faire` to isolate a look. The [game rig](../scripts/build-avatar.ts) samples the Studio preset and boundary fits at rest, in dressing poses, walking and sprinting. The [checker](../scripts/character/check_fit.py) compares independent hair against arms, coats and their hardware against legs, skirts against legs, boots, arms and hair, and moving bags against skirts and arms. Seed Faire also requires both sleeve caps to meet the cardigan.
 
 Open `clearance.json` in the printed look directory. `errors` lists every failed check. Each contact names the panels, affected sample count and pose with the most triangle pairs. `restBounds` locates those triangles on the moving piece in the original rest pose (X across, Y up, Z forward). The triangle count is not penetration depth or a measure of visible damage.
 
-- If long triangles span the skirt, inspect the hem and lining for closed caps before widening it.
+- If long triangles span the skirt or coat, inspect the hem and lining for closed caps before widening it.
 - A `probe` is the smallest **tested** offset that cleared that pair across all samples. The checker holds the upper quarter fixed and tapers the displacement toward the free end. It moves copies of posed vertices, not generator controls. Offsets use model units. A missing solution means the tested moves did not work or the pair has no probe.
 - Apply the idea in the source only if it preserves the design. Regenerate and test again. A suggestion never changes a failed verdict. It cannot certify other contacts, seams, silhouette or untested poses. The [diagnostic tests](../scripts/character/test_fit.py) run under `bun run build:avatar --check`.
 

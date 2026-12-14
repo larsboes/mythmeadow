@@ -44,6 +44,26 @@ class ClearanceTests(unittest.TestCase):
             self.assertTrue(clean["passed"])
             self.assertEqual(clean["contacts"], [])
 
+    def test_a_clear_standing_coat_can_fail_in_mid_stride(self):
+        with TemporaryDirectory() as root:
+            directory = Path(root)
+            coat = dict(self.groups[0], binding="coat", panel="trench")
+            leg = {"binding": "leg", "count": 3, "faces": [[0, 1, 2]]}
+            poses = ["original-rest", "original-run-2"]
+            manifest = {"name": "fixture", "poses": poses, "topology": [coat, leg]}
+            (directory / "fit.json").write_text(json.dumps(manifest))
+            points = np.array(self.hair + self.sleeve, dtype=np.float32)
+            points.tofile(directory / "original-run-2.bin")
+            points[-3:, 2] += 1
+            points.tofile(directory / "original-rest.bin")
+            with self.assertRaisesRegex(ValueError, "original-run-2: coat crosses leg"):
+                check(directory)
+            report = json.loads((directory / "clearance.json").read_text())
+            self.assertEqual(report["checks"], len(poses))
+            self.assertEqual(len(report["errors"]), 1)
+            self.assertEqual(report["contacts"][0]["panels"], ["trench", "leg"])
+            self.assertIn("hem and lining", report["contacts"][0]["hint"])
+
     def test_reject_a_move_that_only_works_at_rest(self):
         def load(pose):
             sleeve = np.array(self.sleeve)

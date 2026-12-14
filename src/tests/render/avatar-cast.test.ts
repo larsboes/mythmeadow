@@ -27,6 +27,35 @@ test("each cast row lists the optional panels in its own export", async () => {
     }
 });
 
+test("the Chic hem follows each rising knee while the belt and fasteners stay with the torso", async () => {
+    const coats = cast.filter(study => "trench" in study.pieces);
+    expect(coats.length).toBeGreaterThan(0);
+    for (const { key, load, recipe } of coats) {
+        const parts = decodeLook((await load()).default);
+        const shell = parts.find(part => part.panel === "trench")!;
+        const clasp = parts.find(part => part.panel === "clasp")!;
+        expect([shell.binding, clasp.binding], key).toEqual(["coat", "coat"]);
+        const hem = Math.min(...shell.vertices.map(v => v[1]));
+        for (const gait of ["walk", "run"] as const) {
+            for (const [frame, side] of [[2, 1], [6, -1]] as const) {
+                const pose = gaitPose(gait, frame);
+                const [raised, torso, hardware, fixed] = poseAvatar([
+                    shell, { ...shell, binding: "body" }, clasp, { ...clasp, binding: "body" },
+                ], pose, recipe.joints);
+                const lift = (leg: number) => Math.max(...shell.vertices.map(([x, y, z], i) =>
+                    y < hem + .04 && x * leg > .1 && z > 0 ? raised!.vertices[i]![1] - y : 0));
+                expect(lift(side), key + pose).toBeGreaterThan(.03);
+                expect(lift(side), key + pose).toBeGreaterThan(lift(-side));
+                for (const [rest, moving, rigid] of [[shell, raised!, torso!], [clasp, hardware!, fixed!]] as const) {
+                    const attached = rest.vertices.every(([, y], i) => y < recipe.joints.hip + .2 ||
+                        moving.vertices[i]!.every((value, axis) => value === rigid.vertices[i]![axis]));
+                    expect(attached, key + pose).toBeTrue();
+                }
+            }
+        }
+    }
+});
+
 test("replacing pins with a clip keeps the selected garment’s sleeve fit and dye", async () => {
     for (const { key, character, dress, pieces } of cast) {
         if (!castEnabled(character) || !("pins" in pieces) || !("sleeves" in pieces)) continue;

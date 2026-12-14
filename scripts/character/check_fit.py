@@ -62,8 +62,8 @@ def diagnose(worst, groups, load, poses):
         # A long cross-section edge is a clue, not proof: inspect the topology before editing.
         span = np.ptp(rest[a][:, [0, 2]], axis=0)
         across = np.ptp(triangles[:, :, [0, 2]], axis=1)
-        if first["binding"] == "skirt" and np.any((span > 0) & (across > .5 * span)):
-            record["hint"] = "Long triangles span the skirt. Inspect hem and lining caps before changing flare."
+        if first["binding"] in ("skirt", "coat") and np.any((span > 0) & (across > .5 * span)):
+            record["hint"] = f"Long triangles span the {first['binding']}. Inspect hem and lining caps before changing flare."
         else:
             record["probe"] = probe(a, b, groups, load, poses, record["worstPose"])
         print(f"{' / '.join(record['panels'])}: {record['samples']} samples; worst {record['worstPose']}, "
@@ -88,6 +88,8 @@ def check(directory):
     # Check only pairs that must move freely past one another.
     bindings = {group["binding"] for group in groups}
     pairs = [("waves", "arm")] if "waves" in bindings else []
+    if "coat" in bindings:
+        pairs.append(("coat", "leg"))
     if "skirt" in bindings:
         pairs.extend([("skirt", "leg"), ("skirt", "arm"), ("skirt", "boot")])
         if "waves" in bindings:

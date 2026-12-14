@@ -1,5 +1,5 @@
 import { gaitFrames, strideAt, type GaitPose } from "./avatar-gait";
-import type { Mesh, Vec3 } from "../mesh";
+import { smooth, type Mesh, type Vec3 } from "../mesh";
 
 export type RigPose = "rest" | "poised" | "heroic" | GaitPose;
 
@@ -10,14 +10,9 @@ export const standardJoints: RigJoints = { hip: 1.49, knee: .85, shoulder: 2.51,
 /** Motion groups emitted by the offline model generator. */
 export const bindings = ["body", "arm", "leg", "boot"] as const;
 /** A fitted piece names its moving region. Older one-piece meshes use spatial weights. */
-export type RigMesh = Mesh & { binding?: typeof bindings[number] | "skirt" | "waves" | "bag" };
+export type RigMesh = Mesh & { binding?: typeof bindings[number] | "skirt" | "coat" | "waves" | "bag" };
 
 type Joint = { y: number; flex: number; angle: number; bend: readonly [from: number, to: number, pivot: number] };
-
-function smooth(from: number, to: number, value: number) {
-    const amount = Math.max(0, Math.min(1, (value - from) / (to - from)));
-    return amount * amount * (3 - 2 * amount);
-}
 
 function rotatePitch([x, y, z]: Vec3, radians: number, pivot: number): Vec3 {
     const height = y - pivot;
@@ -58,6 +53,10 @@ export function avatarPoseTransform(pose: RigPose, joints = standardJoints): (po
     const recovery = -returning.knee * smooth(-.25, .48, returning.pitch);
     const strideWidth = stance ? 0 : Math.abs(left.pitch);
     const leadingKnee = -returning.knee * smooth(.05, -.47, returning.pitch);
+    // The short coat rides over the rising thigh, then settles as the boot lands.
+    const coatFold = hip + .12;
+    const coatPitch = (stride: typeof left) => stance ? 0 : stride.knee * smooth(.48, 0, stride.pitch) * .5;
+    const leftCoat = coatPitch(left), rightCoat = coatPitch(right);
     const swing = stance ? 0 : (running ? .085 : .038) * Math.sin(phase * 2 * Math.PI - .7);
     return (point, normal, binding) => {
         const [x, y] = point;
@@ -70,6 +69,15 @@ export function avatarPoseTransform(pose: RigPose, joints = standardJoints): (po
             const advance = Math.max(0, -rightPitch);
             if (normal) return normal;
             return [x, y, point[2] + (.012 + .15 * advance) * smooth(hip + .24, hip + .14, y)];
+        }
+        if (binding === "coat" && y < coatFold) {
+            // Blend across the placket, not across the rear vent. The belt and lapels
+            // above the fold follow the same torso lean as the scarf.
+            const across = smooth(-.16, .16, x);
+            const angle = leftCoat + (rightCoat - leftCoat) * across;
+            const weight = smooth(coatFold, hip - .08, y) * smooth(-.04, .16, point[2]);
+            if (!weight || !angle) return normal ?? point;
+            return rotatePitch(normal ?? point, angle * weight, normal ? 0 : coatFold);
         }
         if (binding === "skirt") {
             // A continuous hem spans both thighs. Follow the leading knee on the
@@ -118,9 +126,9 @@ export function avatarPoseTransform(pose: RigPose, joints = standardJoints): (po
             return deform(point, { y: shoulder, angle: stance ? (pose === "heroic" ? .44 : .22) * side : -stride.armDrive * .70,
                 flex: binding ? -curl : curl, bend: elbows }, armWeight, normal);
         }
-        if (y >= hip + .12 && y < shoulder + .14 && running) {
+        if (y >= coatFold && y < shoulder + .14 && running) {
             return deform(point, { y: hip + .15, angle: .07, flex: 0, bend: knees },
-                smooth(hip + .12, hip + .39, y) * (1 - smooth(shoulder - .07, shoulder + .14, y)), normal);
+                smooth(coatFold, hip + .39, y) * (1 - smooth(shoulder - .07, shoulder + .14, y)), normal);
         }
         return normal ?? point;
     };

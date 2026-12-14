@@ -44,7 +44,7 @@ class Part:
         self.points.append((point[0], -point[2], point[1]))
         self.colors.append(tuple(max(0., min(1., c)) for c in color) + (1.,))
 
-    def rings(self, rows, panel, levels, mirror=False, *, capped=True):
+    def rings(self, rows, panel, levels, mirror=False, *, capped=True, open_hem=False):
         start = len(self.points)
         panel = panel or self.panel
         for i, row in enumerate(rows):
@@ -66,11 +66,14 @@ class Part:
                                      uv(panel, right, top), uv(panel, left, top)])
         if not capped:
             return
-        self.faces.append(tuple(reversed(range(start, start + width))))
+        # A turned hem has an inner lip, not a disk through the legs. Keep the neck closed.
+        if not open_hem:
+            self.faces.append(tuple(reversed(range(start, start + width))))
+            self.uvs.extend([uv("neutral", .5, .5)] * width)
         self.faces.append(tuple(range(len(self.points) - width, len(self.points))))
-        self.uvs.extend([uv("neutral", .5, .5)] * (width*2))
+        self.uvs.extend([uv("neutral", .5, .5)] * width)
 
-    def loft(self, sections, color, sides=20, sculpt=None, panel=None, mirror=False):
+    def loft(self, sections, color, sides=20, sculpt=None, panel=None, mirror=False, *, open_hem=False):
         """Sections run from feet to crown: height, half-width, depth, center X and Z, pigment value."""
         rows = []
         for i, (y, w, d, x, z, value) in enumerate(sections):
@@ -81,8 +84,9 @@ class Part:
                 pigment = color * (value * (.9 + .1 * cos(a + .45)))
                 row.append(sculpt(point, pigment, a, i) if sculpt else (point, pigment))
             rows.append(row)
-        lo, hi = sections[0][0], sections[-1][0]
-        self.rings(rows, panel, [(hi-s[0])/(hi-lo) for s in sections], mirror)
+        lo = min(s[0] for s in sections) if open_hem else sections[0][0]
+        hi = sections[-1][0]
+        self.rings(rows, panel, [(hi-s[0])/(hi-lo) for s in sections], mirror, open_hem=open_hem)
 
     def oval(self, center, radii, color, sides=12, steps=7, sculpt=None):
         x, y, z = center

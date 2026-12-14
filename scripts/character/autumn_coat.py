@@ -13,7 +13,7 @@ from trail import trousers
 import waves
 
 
-# Monotonic trench-coat profile from mid-thigh hem (above y = 1.38 for clean leg clearance) to collar base.
+# Wool shell from the turned hem to the collar base. The rig lifts the hem over each thigh.
 _COAT_SECTIONS = (
     (1.392, .384, .268, 0., -.006, .92),
     (1.418, .386, .270, 0., -.006, 1.06),
@@ -52,7 +52,13 @@ def _trench_coat(look):
     tortoise = rgb("4e331e")
 
     # Main tailored wool shell with a turned-under bottom hem edge, waist cinch and soft A-line drape.
-    shell_sections = ((1.408, .368, .256, 0., -.006, .62), *_COAT_SECTIONS)
+    # Turn the wool back far enough to show lining, not sky, under a raised front edge.
+    shell_sections = (
+        (1.580, .348, .239, 0., -.004, .43),
+        (1.500, .362, .249, 0., -.005, .51),
+        (1.408, .368, .256, 0., -.006, .62),
+        *_COAT_SECTIONS,
+    )
 
     def wool_sculpt(p, color, a, i):
         front = max(0., cos(a))
@@ -70,7 +76,7 @@ def _trench_coat(look):
         shade = 1. + .045 * sin(6. * a + .3) * flare - .09 * cinch
         return p, color * shade
 
-    trench.loft(shell_sections, camel, 56, wool_sculpt, panel="shirt")
+    trench.loft(shell_sections, camel, 56, wool_sculpt, panel="shirt", open_hem=True)
 
     # Fold-over wool collar around the back and sides of the neck, opening cleanly into the notched lapels.
     collar_rows = []

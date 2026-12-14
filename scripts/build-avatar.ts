@@ -48,9 +48,9 @@ export function candidateFit(study: Study, encoded: MeshModule["default"]): Pose
     return { study, style, kit };
 }
 
-/** An embedded hair or skirt surface cannot be isolated by the pair checker. */
+/** An embedded hair or garment surface cannot be isolated by the pair checker. */
 export function hasClearancePair({ kit }: PoseFit) {
-    return kit.some(part => part.binding === "skirt" || part.binding === "waves");
+    return kit.some(part => part.binding === "skirt" || part.binding === "coat" || part.binding === "waves");
 }
 
 /** Pose the verified export with the actual game rig, then check triangle intersections in Blender. */
@@ -131,9 +131,9 @@ async function main() {
                 failures.push(study.key);
             }
         } else if (mode === "fit" && selected.size) {
-            throw new Error(`${study.key} has no independent skirt or waves binding to check.`);
+            throw new Error(`${study.key} has no independent skirt, coat or waves binding to check.`);
         } else if (mode === "trial") {
-            console.info("No independent skirt or waves binding. No clearance test ran. Inspect in motion.");
+            console.info("No independent skirt, coat or waves binding. No clearance test ran. Inspect in motion.");
         }
     }
     if (failures.length) throw new Error(`Garment clearance failed: ${failures.join(", ")}`);
