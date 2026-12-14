@@ -23,7 +23,10 @@ import { fullTierDistricts, type TerrainApproach } from "./terrain-residency";
 import { createVisibleLayers, layerPadX, layerPadY, mergeVisibleLayers } from "./visible-layers";
 import { districtsForCamera } from "./world-chunk-grid";
 
-const shotDetail = new URLSearchParams(globalThis.location?.search).get("terrainDetail");
+const query = new URLSearchParams(globalThis.location?.search);
+const shotDetail = query.get("terrainDetail");
+/** `?renderer=canvas` keeps the Canvas 2D path, for comparisons and devices that lack the memory for WebGL. */
+const startOnGpu = query.get("renderer") !== "canvas";
 
 // Isometric depth is world x + z. Each center adds half the side on both axes.
 const districtDepth = districts.map(({ origin: [x, z], size }) => x + z + size);
@@ -112,6 +115,20 @@ export function createStorybookRenderer(
         gpuFallback();
     });
     gpuCanvas.addEventListener("webglcontextrestored", () => reportTerrain("canvas"));
+
+    // WebGL draws terrain and sprites in a few calls. Canvas 2D needs one call per sprite, and Safari
+    // pays a fixed cost for each. Without WebGL 2, the toggle falls back to Canvas.
+    // Start without `invalidate`: the mount is still constructing this renderer, and the first frame draws anyway.
+    if (startOnGpu) {
+        try {
+            gpu = createGpuTerrain(gpuCanvas);
+            reportTerrain("gpu");
+            setGpuSprites(true);
+        } catch {
+            gpu = undefined;
+            reportTerrain("unavailable");
+        }
+    }
 
     function draw(now: number, view: StorybookView, nearby: readonly number[], paintParticles: boolean, approach?: TerrainApproach) {
         const { x: camX, y: camY, zoom, halfWidth, halfHeight } = view;
