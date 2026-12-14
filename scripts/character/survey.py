@@ -24,13 +24,22 @@ VEST = [
 ]
 
 
-def checks(u,v):
-    """Warp and weft follow the cut of the vest rather than the camera."""
-    x, y = 18*tau*u, 12*tau*v
-    window = stroke(np.sin(.5*x),.134)+stroke(np.sin(.5*y),.142)
-    stripe = stroke(np.sin(x-.36),.12)+stroke(np.sin(y-.34),.14)
-    cloth = 1+.067*np.sin(x)*np.sin(y)+.025*np.sin(92*x+15*y)-.19*window
-    return cloth[...,None] + stripe[...,None]*[.13,.14,.12]
+def checks(u, v):
+    """Warp, weft, pinstripe weave, princess seams and contrast topstitching on Kit's waistcoat."""
+    a = tau * (u - .5)
+    x_dir = np.sin(a)
+    x, y = 18 * tau * u, 12 * tau * v
+    window = stroke(np.sin(.5 * x), .134) + stroke(np.sin(.5 * y), .142)
+    stripe = stroke(np.sin(x - .36), .12) + stroke(np.sin(y - .34), .14)
+    pinstripe = .034 * np.cos(u * tau * 44)
+    princess = stroke(abs(x_dir) - .44, .016)
+    p_stitch = stroke(abs(x_dir) - .405, .009) * np.clip(np.cos(v * tau * 48) * 2.5, 0., 1.)
+    hem_stitch = stroke(v - .915, .008) * np.clip(np.cos(u * tau * 54) * 2.5, 0., 1.)
+    waist_cinch = .16 * stroke(v - .54, .036)
+    cloth = (1 + .062 * np.sin(x) * np.sin(y) + .025 * np.sin(92 * x + 15 * y) + pinstripe
+             - .19 * window - .26 * princess - waist_cinch)
+    return cloth[..., None] + (stripe[..., None] * [.13, .14, .12]
+                               + (p_stitch + hem_stitch)[..., None] * [.28, .26, .22])
 
 
 def front(x, y, lift=0):
@@ -77,15 +86,23 @@ def vest(look):
         silk.stroke([(s*.065,2.658,.05),(s*.058,2.62,.104),(s*.061,2.538,.157)],
                     [.013,.039,.001],look.skirt*1.08,depth=.29,steps=5)
         braid.stroke([front(s*.014,y,.005) for y in (1.89,1.96,2.046,2.17,2.25,2.35)],.002,trim*.82)
+        # Double-breasted brass waistcoat buttons (two crisp rows matching the tailored vest) + lapel brooch.
+        for k in range(4):
+            y = 2.312 - k * .088
+            bx = s * .054
+            brass.oval(front(bx, y, .011), (.0145, .0145, .0065), look.gold, 12, 6)
+            brass.oval(front(bx - s * .002, y + .003, .017), (.005, .005, .0025), look.gold * 1.36, 8, 4)
+        # Crisp contrast piping along the outer lapel edge and pocket welt.
+        braid.stroke([row[-1 if s == 1 else 0][0] for row in rows], .0024, trim * 1.05, steps=1)
+    # Gold botanical leaf brooch on the left lapel.
+    brass.stroke([front(.092, 2.468, .016), front(.110, 2.495, .017), front(.124, 2.522, .016)],
+                 [.003, .006, .003], look.gold * 1.12, depth=.5, sides=6, steps=2)
+    brass.oval(front(.112, 2.496, .019), (.007, .011, .004), look.gold * 1.24, 8, 4)
     silk.loft([(2.605,.081,.099,0,.006,.84),(2.652,.074,.092,0,.005,1.),
                (2.677,.071,.089,0,.006,1.13)], look.skirt,36)
     silk.stroke([front(0,y,.024) for y in (2.354,2.452,2.53,2.585)],
                 [.003,.041,.024,.012],claret,depth=.34,steps=6)
     silk.oval((0,2.595,.149),(.032,.032,.022),claret*1.16)
-    for k in range(5):
-        y = 2.314-k*.09
-        brass.oval(front(0,y,.009),(.014,.014,.006),look.gold,12,6)
-        brass.oval(front(-.002,y+.003,.015),(.005,.005,.002),look.gold*1.36,8,4)
     return wool, braid, brass, silk
 
 
@@ -133,6 +150,13 @@ def laced(pair,trim,x,s,look,dark):
 def survey(look):
     from mapmaker import millinery
     linen = replace(look,coat=look.skirt)
-    pants, _, _ = trousers(look,knee_pads=False,cargo_pockets=False)
+    pants, _, _ = trousers(look,knee_pads=False,cargo_pockets=True)
+    # Crisp rolled trouser cuff bands resting neatly above her tall laced boots.
+    for s in (-1, 1):
+        x = s * look.stance
+        pants.loft([
+            (.672, .102, .112, x, .001, .78), (.684, .109, .118, x, .001, 1.08),
+            (.714, .108, .117, x, .001, 1.04), (.726, .101, .111, x, .001, .80),
+        ], look.trousers * 1.06, 28, panel="leg", mirror=s < 0)
     return [*millinery(look), *vest(look), *sleeves(linen,look.skirt,lace=False), arms(look,rolled=True),
-            *map_case(look),pants,*boots(look,laced,"773e30")], []
+            *map_case(look),pants,*boots(look,laced,"773e30",style="oxford")], []

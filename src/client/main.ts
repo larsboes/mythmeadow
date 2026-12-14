@@ -29,8 +29,10 @@ const savedProfile = loadSavedProfile();
 const canSave = (): boolean => sessions.canSave();
 const isRoomActive = (): boolean => sessions.active;
 
+const skipIntro = Boolean(import.meta.env.DEV) && pageParams.get("intro") !== "1";
+
 const startEntry = mountStartEntry({
-    root, farmSection, profile: savedProfile, canUseSaveKey, invitedRoom,
+    root, farmSection, profile: savedProfile, canUseSaveKey, invitedRoom, skipIntro,
     status: announceStatus, initialStatus: status.textContent ?? "", canUpdate: () => !sessions.hasEntry,
     paintPortraits: () => wardrobeView.paintPortraits(),
     onStart: (mode, withSavedLook, code) => void sessions.start(mode, withSavedLook, code),
@@ -117,6 +119,7 @@ const sessions = createFarmSessionLifecycle({
     },
 });
 playShell.handoff.bind(() => void sessions.openToFriends());
+if (skipIntro) startEntry.openPicker(false);
 
 const startupKey = canUseSaveKey && !invitedRoom && !soloRequested ? accountKey() : undefined;
 if (startupKey) void startEntry.check(cloud.checkHomestead(startupKey));

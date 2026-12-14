@@ -5,6 +5,7 @@ from math import cos, exp, pi, sin, tau
 import numpy as np
 
 from detail import ramp, stroke
+from garment_templates import hair_sheen, tapered_lock
 from portrait import EYE_HEIGHT, LIDS, SHEET_MIDLINE, plane
 from surface import Part, rgb
 
@@ -71,101 +72,183 @@ def _tilt(x, y, z):
             CAP_PIVOT_Z - dy * CAP_SIN + dz * CAP_COS)
 
 
-def _hair(look):
+def _hair(look, *, cap=True):
     hair = Part("Auburn curls", "hair", panel="lock")
     auburn = look.hair
 
-    def sheen(t, a, pigment):
-        glow = exp(-((t - .42 - .05 * sin(3 * a)) / .14)**2)
-        return pigment * (1. + .05 * cos(4 * a + t * 8) + glow * (.16 + .08 * cos(6 * a)))
+    def curl(points, widths, value=1., *, depth=.58, sides=None, steps=None, phase=0.):
+        tapered_lock(hair, points, widths, auburn * value, depth=depth, sides=sides, steps=steps,
+                     brush=hair_sheen(phase=phase))
 
-    def curl(points, widths, value=1., *, depth=.66, sides=8, steps=3):
-        hair.stroke(points, widths, auburn * value, depth=depth, sides=sides, steps=steps, brush=sheen)
+    def ringlet(start, end, amp_x, amp_z, turns, phase, widths, light=1.10, depth=.58, *, flare=0.):
+        """Generate a true 3D corkscrew/S-wave curl between start and end with soft shoulder flare."""
+        x0, y0, z0 = start
+        x1, y1, z1 = end
+        n = len(widths)
+        pts = []
+        for k in range(n):
+            t = k / (n - 1)
+            # Smooth envelope: rooted cleanly at start, full bounce through mid-length & tips.
+            env = sin(min(1., t * 1.15) * pi * .5)
+            ang = t * tau * turns + phase
+            bx = x0 + (x1 - x0) * t + flare * sin(t * pi)
+            by = y0 + (y1 - y0) * t
+            bz = z0 + (z1 - z0) * t
+            pts.append((bx + amp_x * env * sin(ang), by, bz + amp_z * env * cos(ang)))
+        curl(pts, widths, light, depth=depth, phase=phase)
 
     def scalp(p, color, a, i):
-        # Recess the hairline in front so the under-cap base never pokes through the brow.
         front = max(0., cos(a))
-        if i < 5:
-            p.y += front**2 * (.28, .20, .12, .05, .01)[i]
-            p.z -= front * (.048, .038, .028, .018, .009)[i]
-        return p, color * (1 + .04 * sin(9 * a + 4.2 * (3.05 - p.y)) - .16 * front)
+        if cap:
+            if i < 5:
+                p.y += front**2 * (.28, .20, .12, .05, .01)[i]
+                p.z -= front * (.048, .038, .028, .018, .009)[i]
+            return p, color * (1 + .04 * sin(9 * a + 4.2 * (3.05 - p.y)) - .16 * front)
+        hairline = front**2
+        p.y += hairline * (.42, .30, .15, .05, 0, 0, 0, 0)[i]
+        p.z -= .022 * hairline
+        if p.z < 0:
+            p.z *= .82
+            p.x *= .92
+            p.y += .04 * max(0., (2.78 - p.y) / .26)
+        return p, color * (.98 + .05 * cos(13 * a + p.y * 6) - .32 * hairline)
 
-    hair.loft([
-        (2.51, .112, .092, 0, -.110, .72), (2.59, .178, .144, 0, -.092, .82),
-        (2.68, .216, .176, 0, -.064, .92), (2.78, .228, .196, 0, -.036, .98),
-        (2.88, .226, .206, 0, -.026, 1.04), (2.97, .202, .198, 0, -.022, 1.06),
-        (3.04, .145, .148, 0, -.022, 1.00), (3.08, .060, .068, 0, -.022, .92),
-    ], auburn, 32, scalp)
+    if cap:
+        hair.loft([
+            (2.51, .112, .092, 0, -.110, .72), (2.59, .178, .144, 0, -.092, .82),
+            (2.68, .216, .176, 0, -.064, .92), (2.78, .228, .196, 0, -.036, .98),
+            (2.88, .226, .206, 0, -.026, 1.04), (2.97, .202, .198, 0, -.022, 1.06),
+            (3.04, .145, .148, 0, -.022, 1.00), (3.08, .060, .068, 0, -.022, .92),
+        ], auburn, 32, scalp)
+        # Layered feathery bangs & soft curly temple puffs emerging under the plum cap band.
+        for path, widths, light, ph in (
+            ([(.044, 2.955, .196), (-.014, 2.926, .228), (-.076, 2.882, .236),
+              (-.136, 2.842, .222), (-.182, 2.812, .190)], [.010, .028, .030, .022, .003], 1.12, .2),
+            ([(.032, 2.952, .200), (-.006, 2.908, .232), (-.044, 2.856, .238),
+              (-.086, 2.820, .228)], [.008, .022, .022, .003], 1.06, .9),
+            ([(.022, 2.948, .204), (.014, 2.894, .234), (-.008, 2.838, .236),
+              (-.028, 2.804, .230)], [.007, .018, .016, .002], 1.16, 1.5),
+            ([(.038, 2.952, .200), (.074, 2.918, .230), (.118, 2.872, .228),
+              (.164, 2.832, .206), (.196, 2.804, .178)], [.010, .028, .030, .020, .003], 1.10, 2.1),
+            ([(.046, 2.948, .202), (.054, 2.896, .232), (.042, 2.844, .236),
+              (.024, 2.812, .230)], [.006, .016, .014, .002], 1.20, 2.8),
+        ):
+            curl(path, widths, light, depth=.54, phase=ph)
+    else:
+        # Smooth recessed inner skull cap so layered curls build a fluffy, natural silhouette.
+        hair.loft([
+            (2.52, .118, .112, 0, -.088, .70), (2.59, .224, .222, 0, -.072, .80),
+            (2.75, .268, .248, 0, -.054, .88), (2.89, .276, .262, 0, -.040, 1.00),
+            (2.99, .248, .244, .006, -.032, 1.12), (3.075, .186, .188, .010, -.026, 1.16),
+            (3.130, .092, .106, .014, -.026, 1.06), (3.142, .022, .028, .014, -.026, .96),
+        ], auburn, 36, scalp)
 
-    # Rolled bangs emerge from under the cap band and stop cleanly above the spectacles.
-    bangs = [
-        ([(.035, 2.96, .195), (-.018, 2.93, .226), (-.076, 2.885, .232),
-          (-.132, 2.845, .220), (-.168, 2.826, .196)], [.012, .034, .036, .025, .006], 1.12),
-        ([(.025, 2.955, .200), (.002, 2.915, .228), (-.032, 2.865, .231),
-          (-.066, 2.832, .225), (-.092, 2.822, .214)], [.010, .028, .028, .019, .004], 1.06),
-        ([(.032, 2.955, .198), (.072, 2.925, .226), (.118, 2.880, .226),
-          (.158, 2.842, .208), (.182, 2.825, .184)], [.012, .034, .035, .024, .006], 1.10),
-        ([(.018, 2.948, .204), (.030, 2.898, .228), (.014, 2.846, .231),
-          (-.006, 2.805, .228)], [.008, .019, .015, .003], 1.16),
-        ([(-.045, 2.950, .205), (-.106, 2.910, .224), (-.166, 2.860, .204),
-          (-.206, 2.812, .168), (-.222, 2.778, .132)], [.012, .032, .033, .022, .005], 1.02),
-        ([(.058, 2.950, .202), (.114, 2.908, .220), (.172, 2.858, .198),
-          (.210, 2.810, .162), (.224, 2.776, .128)], [.012, .031, .032, .021, .005], 1.04),
-    ]
-    for path, widths, light in bangs:
-        curl(path, widths, light, depth=.56, sides=8, steps=3)
+        # Continuous wavy crown sweeps from an off-center part (x ~ +0.045) with plush curly volume.
+        curl([(.050, 2.958, .176), (.024, 3.038, .206), (-.042, 3.074, .218),
+              (-.124, 3.014, .232), (-.196, 2.918, .208), (-.248, 2.832, .162),
+              (-.276, 2.748, .114), (-.258, 2.668, .088), (-.224, 2.608, .102)],
+             [.012, .036, .052, .062, .054, .042, .030, .018, .002], 1.14, depth=.54, phase=.3)
+        curl([(.046, 2.990, .124), (.024, 3.088, .150), (-.056, 3.102, .170),
+              (-.146, 3.050, .192), (-.220, 2.944, .168), (-.268, 2.848, .096),
+              (-.286, 2.752, .022), (-.268, 2.658, -.044)],
+             [.024, .044, .056, .068, .068, .054, .038, .008], 1.16, depth=.54, phase=.9)
+        curl([(.048, 2.952, .180), (.106, 3.020, .206), (.168, 2.966, .206),
+              (.216, 2.868, .168), (.262, 2.778, .126), (.280, 2.696, .090),
+              (.250, 2.626, .086), (.222, 2.584, .102)],
+             [.010, .044, .058, .046, .036, .024, .014, .002], 1.12, depth=.54, phase=1.4)
+        curl([(.044, 3.056, .124), (.128, 3.070, .144), (.208, 2.998, .158),
+              (.264, 2.922, .104), (.284, 2.824, .028), (.266, 2.724, -.058)],
+             [.022, .054, .064, .056, .042, .008], 1.16, depth=.54, phase=2.0)
 
+        # Full, layered, feathery wavy bangs sweeping across her forehead above the spectacles.
+        for path, widths, light, ph in (
+            ([(.046, 2.958, .180), (.002, 2.976, .226), (-.054, 2.918, .244),
+              (-.114, 2.862, .236), (-.162, 2.824, .210)], [.008, .026, .028, .020, .002], 1.12, .4),
+            ([(.044, 2.954, .180), (.014, 2.958, .228), (-.024, 2.888, .248),
+              (-.066, 2.826, .238), (-.096, 2.806, .224)], [.007, .022, .022, .014, .002], 1.06, 1.1),
+            ([(.042, 2.952, .182), (.028, 2.926, .232), (.002, 2.862, .244),
+              (-.024, 2.814, .234)], [.006, .018, .016, .002], 1.20, 1.8),
+            ([(.048, 2.956, .180), (.068, 2.948, .228), (.062, 2.882, .242),
+              (.038, 2.820, .234)], [.006, .019, .017, .002], 1.16, 2.5),
+            ([(.052, 2.956, .180), (.098, 2.952, .226), (.142, 2.894, .228),
+              (.184, 2.838, .204)], [.008, .024, .024, .002], 1.10, 3.1),
+            ([(.044, 3.040, .180), (-.052, 3.052, .232), (-.152, 2.972, .224),
+              (-.236, 2.900, .184), (-.290, 2.838, .134), (-.304, 2.866, .102)],
+             [.004, .013, .016, .014, .008, .001], 1.32, 2.2),
+            ([(.095, 3.040, .136), (.174, 3.008, .198), (.226, 2.922, .198),
+              (.278, 2.860, .142), (.312, 2.804, .092)], [.006, .016, .015, .010, .001], 1.28, 3.4),
+        ):
+            curl(path, widths, light, depth=.50, phase=ph)
+
+        # Top-back crown locks smoothly bridging the part into the back wavy curtain.
+        curl([(.038, 3.025, .048), (.034, 3.102, -.038), (.008, 3.052, -.162),
+              (-.012, 2.952, -.244), (-.008, 2.842, -.268), (.012, 2.742, -.258)],
+             [.020, .048, .072, .080, .062, .014], 1.04, depth=.56, phase=.4)
+        curl([(.058, 3.038, .018), (.064, 3.086, -.116), (.092, 2.992, -.212),
+              (.112, 2.882, -.252), (.082, 2.768, -.258)],
+             [.018, .044, .064, .068, .014], 1.08, depth=.56, phase=1.6)
+        curl([(-.036, 3.032, .022), (-.068, 3.076, -.110), (-.114, 2.982, -.208),
+              (-.128, 2.874, -.248), (-.096, 2.762, -.254)],
+             [.018, .044, .064, .066, .014], 1.06, depth=.56, phase=2.7)
+
+    # Fluffy, bouncy cheek & ear-level curl clusters eliminating any pinched waist at ear height.
     for s in (-1, 1):
-        # Temple rolls and face-framing curls stay clear of the bronze rims and temple arms.
-        curl([(s * .145, 2.92, .178), (s * .218, 2.875, .165), (s * .258, 2.822, .122),
-              (s * .264, 2.778, .072), (s * .246, 2.748, .032)],
-             [.016, .036, .038, .028, .008], 1.12, depth=.68)
-        curl([(s * .192, 2.87, .162), (s * .244, 2.805, .140), (s * .254, 2.735, .118),
-              (s * .228, 2.668, .106), (s * .196, 2.634, .112)],
-             [.012, .024, .022, .018, .004], 1.04, depth=.62)
-        curl([(s * .212, 2.85, .112), (s * .276, 2.792, .086), (s * .298, 2.740, .048),
-              (s * .284, 2.688, .012), (s * .258, 2.668, .026)],
-             [.012, .028, .030, .019, .004], 1.16, depth=.70)
-        # Bouncy outer flick curls give the signature lively silhouette around temples and jaw.
-        curl([(s * .248, 2.815, .092), (s * .292, 2.772, .062), (s * .314, 2.752, .028),
-              (s * .302, 2.774, -.004)], [.007, .016, .012, .003], 1.20, depth=.60, sides=6)
-        curl([(s * .242, 2.742, .052), (s * .284, 2.695, .018), (s * .292, 2.652, -.022),
-              (s * .272, 2.632, -.044)], [.008, .016, .013, .003], 1.14, depth=.60, sides=6)
-        # Swept side-back locks gather from under the cap band into each low knot.
-        for k, lift in enumerate((.032, .0, -.030)):
-            curl([(s * (.195 + .018 * k), 2.855 - .022 * k, .04 - .055 * k),
-                  (s * (.238 + .010 * k), 2.765 + lift, -.045 - .038 * k),
-                  (s * (.226 - .008 * k), 2.672 + lift * .5, -.128 - .024 * k),
-                  (s * (.182 - .010 * k), 2.600, -.168 - .012 * k),
-                  (s * .152, 2.572, -.170)],
-                 [.016, .036, .038, .028, .010], 1.08 - .06 * k, depth=.64)
+        right = s > 0
+        ph = .7 if right else -.4
+        # Upper temple & cheekbone curls puffing softly around the ears (staying clear of spectacle arms).
+        ringlet((s * .175, 2.90, .148), (s * .258, 2.62, .092),
+                s * .026, .022, 1.55, ph + .2, [.010, .026, .030, .028, .022, .014, .003], 1.16, .58, flare=s * .036)
+        ringlet((s * .202, 2.86, .098), (s * .274, 2.56, .048),
+                s * .030, .024, 1.75, ph + 1.4, [.012, .028, .032, .030, .024, .015, .003], 1.12, .58, flare=s * .038)
+        ringlet((s * .218, 2.82, .032), (s * .288, 2.50, -.016),
+                s * .032, .026, 1.85, ph + 2.5, [.012, .028, .032, .030, .024, .014, .003], 1.08, .58, flare=s * .036)
+        # Playful outer bouncy curl wisps around the cheekbones and jaw (Kit's signature curly frame).
+        if not cap:
+            ringlet((s * .226, 2.86, .112), (s * .294, 2.66, .046),
+                    s * .022, .018, 1.6, ph + .9, [.005, .014, .016, .014, .009, .002], 1.28, .50, flare=s * .022)
+        ringlet((s * .238, 2.74, .052), (s * .292, 2.52, .012),
+                s * .024, .020, 1.8, ph + 2.1, [.005, .013, .015, .013, .008, .002], 1.26, .50, flare=s * .020)
 
-    # Nape locks divide cleanly toward the left and right knots under the back cap band.
-    for j in range(-2, 3):
-        side = -1 if j < 0 else 1
-        x0, tx = .062 * j, side * (.125 + .018 * abs(j))
-        curl([(x0, 2.825, -.212), (x0 * 1.1 + side * .025, 2.745, -.228),
-              (x0 * .6 + tx * .55, 2.660, -.215), (tx, 2.585, -.186)],
-             [.016, .034, .032, .014], 1.04 + .06 * cos(j * 1.7), depth=.58)
+        # Long cascading spiral ringlets draping past the shoulders & collar down to mid-chest (y = 2.16..2.28).
+        h = -.018 if right else .026
+        # Front-collarbone cascading corkscrew curl.
+        ringlet((s * .168, 2.84, .016), (s * .246, 2.24 + h, .158),
+                s * .030, .026, 2.35, ph + .5,
+                [.010, .024, .032, .034, .032, .028, .022, .014, .002], 1.16, .58, flare=s * .048)
+        # Mid-shoulder cascading corkscrew curl (fullest outer silhouette).
+        ringlet((s * .192, 2.82, -.042), (s * .296, 2.18 + h, .044),
+                s * .034, .028, 2.55, ph + 1.8,
+                [.012, .026, .034, .036, .034, .030, .022, .013, .002], 1.12, .58, flare=s * .054)
+        # Rear-shoulder cascading corkscrew curl bridging front and back cleanly.
+        ringlet((s * .186, 2.82, -.104), (s * .298, 2.16 + h, -.092),
+                s * .032, .028, 2.45, ph + 3.0,
+                [.012, .026, .034, .036, .034, .028, .020, .012, .002], 1.06, .58, flare=s * .046)
+        # Fine sunlit corkscrew wisps peeling off the shoulder curls.
+        ringlet((s * .206, 2.72, .054), (s * .266, 2.26 + h, .178),
+                s * .024, .022, 2.4, ph + 1.2,
+                [.004, .010, .014, .015, .013, .009, .005, .001], 1.32, .50, flare=s * .038)
+        ringlet((s * .224, 2.66, -.036), (s * .322, 2.22 + h, -.024),
+                s * .026, .022, 2.5, ph + 2.7,
+                [.004, .010, .014, .014, .011, .007, .004, .001], 1.30, .50, flare=s * .034)
 
-    # Two small low rolled knots at the nape, each wrapped with spiral curls and stray wisps.
-    for s in (-1, 1):
-        kx, ky, kz = s * .155, 2.565, -.165
-        hair.oval((kx, ky, kz), (.054, .050, .052), auburn * .94, sides=16, steps=8)
-        for coil in range(3):
-            phase = coil * tau / 3 + (.35 if s > 0 else -.2)
-            ring = [(kx + s * (.008 + (.052 + .011 * sin(i / 9 * tau)) * cos(phase + i / 9 * tau * .95) * .95),
-                     ky + (.052 + .011 * sin(i / 9 * tau)) * sin(phase + i / 9 * tau * .95) * .92,
-                     kz - .010 + (.032 - .024 * i / 9) * cos((phase + i / 9 * tau * .95) * 1.5))
-                    for i in range(10)]
-            curl(ring, [.010, .022, .026, .028, .026, .025, .023, .019, .014, .006],
-                 1.08 + .07 * cos(coil * 2.1), depth=.76, sides=8, steps=2)
-        for dx, dy, dz, ox, oy, oz in ((.042, -.024, .012, .086, -.042, .024),
-                                       (.032, .022, -.036, .068, .012, -.072),
-                                       (-.012, -.038, -.032, -.030, -.066, -.058)):
-            curl([(kx + s * dx * .4, ky + dy * .4, kz + dz * .4), (kx + s * dx, ky + dy, kz + dz),
-                  (kx + s * ox, ky + oy, kz + oz), (kx + s * (ox + .010), ky + oy + .018, kz + oz + .008)],
-                 [.006, .014, .009, .002], 1.18, depth=.62, sides=6, steps=2)
+    # Full wavy back curtain of 9 staggered corkscrew ringlets cascading down the upper back (y = 2.02..2.18).
+    for i in range(-4, 5):
+        u = i / 4
+        x0 = .090 * u
+        x1 = .240 * u + .012 * sin(i * 1.3)
+        y_end = 2.02 + .11 * u * u + .042 * sin(i * 1.9 + .4)
+        z0 = -.160 if cap else -.090
+        z1 = -.248 + .046 * u * u - .018 * cos(2 * i + .4)
+        ringlet((x0, 2.86 if cap else 3.00, z0), (x1, y_end, z1),
+                .028, .024, 2.3 + .15 * abs(u), i * .95 + .4,
+                [.008, .024, .034, .038, .038, .034, .028, .020, .010, .001],
+                1.04 + .12 * cos(i * 2.0 + .4), .56, flare=.018 * u)
+        if i % 2:
+            ringlet((x0 * 1.1, 2.78, z0 - .04), (x1 * 1.06, y_end - .02, z1 - .028),
+                    .022, .020, 2.5, i * 1.4 + 1.3,
+                    [.004, .011, .014, .014, .012, .009, .005, .001],
+                    1.28 + .04 * sin(i), .50, flare=.016 * u)
+
     return hair
 
 
@@ -228,10 +311,6 @@ def _cap(look):
         drop = -.044 * (reach / .136) - .014 * (1 - cos(a))
         visor_edge.append(_tilt((.242 + reach * .92) * sin(a), 2.854 + drop, -.005 + (.250 + reach) * cos(a)))
     trim.stroke(visor_edge, .0040, piping, depth=1., sides=5, steps=1)
-    for s in (-1, 1):
-        tie = [(s * (.128 + .018 * cos(tau * i / 12)), 2.588 + .042 * sin(tau * i / 12),
-                -.148 + .040 * cos(tau * i / 12)) for i in range(13)]
-        trim.stroke(tie, .0065, tie_plum, depth=.8, sides=6, steps=1)
     return cap, trim
 
 

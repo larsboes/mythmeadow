@@ -14,6 +14,7 @@ export function mountStartEntry(options: {
     profile: SavedProfile;
     canUseSaveKey: boolean;
     invitedRoom: string | null;
+    skipIntro?: boolean;
     status: (text: string) => void;
     initialStatus: string;
     canUpdate: () => boolean;
@@ -34,7 +35,7 @@ export function mountStartEntry(options: {
     const initialStatus = canUseSaveKey ? options.initialStatus
         : "Play a temporary chapter or join a friend. Use HTTPS or the host’s local URL to save a farm.";
 
-    let disposeIntro: (() => void) | undefined = mountIntroScene(introCanvas, introGuide, true);
+    let disposeIntro: (() => void) | undefined = options.skipIntro ? undefined : mountIntroScene(introCanvas, introGuide, true);
     performance.mark("fablefurrow:intro-ready");
     let homestead: CloudHomestead | "checking" | undefined;
     const returning = () => canUseSaveKey && !invitedRoom && homestead !== "damaged" && homestead !== "checking"
@@ -64,8 +65,7 @@ export function mountStartEntry(options: {
         disposeIntro = undefined;
     }
 
-    enterValley.onclick = () => {
-        void playChime("fanfare");
+    function openPicker(focusTitle = true) {
         closeIntro();
         picker.hidden = false;
         farmSection.hidden = false;
@@ -76,7 +76,12 @@ export function mountStartEntry(options: {
         const prewarm = () => { void loadRoomRuntime().catch(() => {}); };
         if ("requestIdleCallback" in window) requestIdleCallback(prewarm);
         else setTimeout(prewarm, 120);
-        picker.querySelector<HTMLElement>("#picker-title")!.focus();
+        if (focusTitle) picker.querySelector<HTMLElement>("#picker-title")!.focus();
+    }
+
+    enterValley.onclick = () => {
+        void playChime("fanfare");
+        openPicker(true);
     };
 
     toggleIntro.onclick = () => {
@@ -102,7 +107,7 @@ export function mountStartEntry(options: {
     freshRoom.onclick = () => options.onStart("replay");
 
     return {
-        update, setHomestead,
+        update, setHomestead, openPicker,
         startsNewChapter({ entry, handoff }: { entry: FarmEntry; handoff: boolean }) {
             return entry === "replay" || (entry === "homestead" && !handoff && !returning());
         },

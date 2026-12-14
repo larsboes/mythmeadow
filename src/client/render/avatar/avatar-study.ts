@@ -81,6 +81,24 @@ export function dressSignature(style: Wardrobe) {
     }
 }
 
+const miraIdx = characters.findIndex(character => character.name === "Mira");
+const riverFestival = collectionWardrobe(styleCollections[3], miraIdx);
+
+/** Mira's River Festival (Légère) cut: slate-teal bolero, crimson sash and golden-wave wrap skirt. */
+export function fitsFestival(style: Wardrobe) {
+    return wardrobeFields.every(field => style[field] === riverFestival[field] ||
+        field === "coat" || field === "hair" || field === "skin" || field === "shoeDye");
+}
+
+/** Restore Mira's River Festival look without clearing dyes or measurements. */
+export function dressFestival(style: Wardrobe) {
+    for (const field of wardrobeFields) {
+        if (field !== "coat" && field !== "hair" && field !== "skin" && field !== "shoeDye") {
+            style[field] = riverFestival[field];
+        }
+    }
+}
+
 /** Chic (Autumn edit) uses the belted camel trench coat while preserving dyes. */
 export function fitsAutumn(characterIndex: number, style: Wardrobe) {
     const chic = collectionWardrobe(styleCollections[0], characterIndex);
@@ -105,7 +123,8 @@ export type PieceTable = Readonly<Record<string, { binding: RigMesh["binding"]; 
 export type FittedMesh = RigMesh & {
     panel?: keyof typeof summerPieces | keyof typeof fairePieces | keyof typeof surveyPieces |
         keyof typeof scoutPieces | keyof typeof orchardPieces | keyof typeof keeperPieces |
-        keyof typeof archivistPieces | keyof typeof meiChicPieces | keyof typeof trenchPieces;
+        keyof typeof archivistPieces | keyof typeof meiChicPieces | keyof typeof trenchPieces |
+        keyof typeof festivalPieces;
     wear?: (style: Wardrobe) => boolean;
 };
 /** Match the optional Blender pieces to rig bindings and saved wardrobe slots. */
@@ -170,6 +189,14 @@ export const trenchPieces = {
 /** Mei’s Autumn trench coat with her moving back hair and temple barrettes. */
 export const meiChicPieces = {
     ...trenchPieces, tresses: fairePieces.tresses, pins: fairePieces.pins,
+} as const;
+
+/** Mira’s River Festival bolero, 3/4 sleeves, crimson sash, wrap skirt and silk-ribbon waves. */
+export const festivalPieces = {
+    bolero: { binding: "body" }, sash: { binding: "body" },
+    sleeves: fairePieces.sleeves, studs: fairePieces.studs,
+    clasp: fairePieces.clasp, sprigs: fairePieces.sprigs,
+    waves: { binding: "waves" },
 } as const;
 
 /** Fit separate jewelry to the study's earlobes and open collar, in rest-pose coordinates. */

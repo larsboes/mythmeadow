@@ -121,9 +121,11 @@ def pattern(panel, source, u, v):
         if panel == "pocket":
             value -= .29*stroke(v-.3+.045*x*x,.013) + .18*stroke(x,.035)
         return value[..., None] * [1.02, 1., .98]
-    weave = .022*grain + .023*np.cos(1100*u+208*v)
+    weave = .024*grain + .026*np.cos(1100*u+208*v) + .018*np.cos(620*u-620*v)
     if panel == "canvas":
-        return (1 + weave + .08*np.sin(5*a+2*v))[..., None] * [1., 1., 1.]
+        edge = stroke(abs(v-.06),.016) + stroke(abs(v-.94),.016)
+        stitch = (stroke(abs(v-.095),.009) + stroke(abs(v-.905),.009)) * ramp(-.4,.4,np.cos(u*tau*44))
+        return (1 + weave + .06*np.sin(5*a+2*v) - .18*edge + .18*stitch)[..., None] * [1., 1., 1.]
     paint = fabric(panel, source, x, front, v)
     seam = stroke(abs(x)-.819,.018)
     stitch = stroke(abs(x)-.77,.013)*ramp(-.4,.4,np.cos(v*tau*38))
@@ -216,7 +218,93 @@ def silk(u, v):
     return value[...,None] + shine[...,None]*[.79,.78,.85]
 
 
-def bake(source, complexion, *, summer=False, faire_folds=0, plaid=None):
+def tailored_wash(panel, u, v):
+    """Paint crisp tailored seams, contrast topstitching, and garment folds for non-sheet outfits."""
+    a = tau * (u - .5)
+    x, front = np.sin(a), np.cos(a)
+    grain = np.sin(367*u + 7*np.sin(29*v)) * np.sin(311*v + 13*np.sin(22*u))
+    twill = .022*grain + .024*np.cos(960*u + 240*v) + .016*np.cos(540*u - 540*v)
+    if panel == "leg":
+        # Worsted wool pinstripe weave, crisp vertical press crease, side seams with topstitching,
+        # plus hip drape, knee bend V-creases, and ankle stacking folds.
+        pinstripe = .028 * np.cos(u * tau * 36)
+        side_seam = stroke(abs(x) - .88, .016)
+        side_stitch = (stroke(abs(x) - .845, .009) + stroke(abs(x) - .915, .009)) * ramp(-.4, .4, np.cos(v * tau * 46))
+        press = stroke(x, .048) * ramp(.08, .22, v) * ramp(.96, .84, v)
+        hip_fold = stroke(v - .14 - .045*abs(x), .022) * ramp(.2, .8, abs(front))
+        knee1 = v - .49 + .042*abs(x) - .016*front
+        knee2 = v - .555 - .032*abs(x) + .012*front
+        knee_shadow = .26*stroke(knee1, .022) + .20*stroke(knee2, .018)
+        knee_puff = .15*stroke(knee1 + .034, .030) + .11*stroke(knee2 - .028, .024)
+        ankle_fold = .22*stroke(v - .875 + .018*np.cos(3*a), .016) + .16*stroke(v - .925 - .014*np.sin(2*a), .014)
+        cuff_hem = .26*stroke(v - .955, .009) - .20*stroke(v - .935, .006)*ramp(-.4, .4, np.cos(u * tau * 38))
+        shade = (1 + twill + pinstripe - .30*side_seam + .24*side_stitch + .09*press
+                 - .15*hip_fold - knee_shadow + knee_puff - ankle_fold - cuff_hem)
+        return shade[..., None] * [1., 1., 1.]
+    if panel == "shirt":
+        # Tailored coat/waistcoat/tunic: vertical princess seams, contrast topstitching,
+        # soft bust contour, waist-cinch tension folds, front placket shadow, and hem stitch.
+        rib = .022 * np.cos(u * tau * 42)
+        side_seam = stroke(abs(x) - .86, .016)
+        princess = stroke(abs(x) - .46, .014) * ramp(.12, .25, v) * ramp(.96, .86, v)
+        p_stitch = stroke(abs(x) - .425, .008) * ramp(-.4, .4, np.cos(v * tau * 44)) * ramp(.14, .26, v)
+        placket = stroke(x, .024) * ramp(.15, .55, front) * ramp(.18, .32, v)
+        bust = v - .28 - .038*np.cos(2*a)
+        waist = v - .50 + .026*np.sin(3*a)
+        waist_fold = (.20*stroke(waist, .024) + .14*stroke(waist - .055, .018)
+                      + .13*stroke(waist + .052, .018))
+        waist_light = .11*stroke(waist - .028, .022) + .10*stroke(waist + .026, .022)
+        hem_line = stroke(v - .95, .011)
+        hem_stitch = stroke(v - .915, .007) * ramp(-.4, .4, np.cos(u * tau * 52))
+        shade = (1 + twill + rib - .26*side_seam - .24*princess + .20*p_stitch - .18*placket
+                 - .14*stroke(bust, .042) + .10*stroke(bust + .062, .048)
+                 - waist_fold + waist_light - .24*hem_line + .22*hem_stitch)
+        return shade[..., None] * [1., 1., 1.]
+    if panel == "sleeve":
+        # Tailored sleeve: clean outer seam, natural diagonal elbow creases, forearm drape, wrist cuff seam.
+        outer_seam = stroke(abs(x) - .88, .016)
+        outer_stitch = stroke(abs(x) - .84, .009) * ramp(-.4, .4, np.cos(v * tau * 40))
+        elbow1 = v - .50 + .065*x - .024*np.cos(2*a)
+        elbow2 = v - .58 - .052*x + .018*np.cos(a)
+        forearm = v - .74 + .035*np.sin(3*a)
+        cuff_seam = stroke(v - .89, .012)
+        cuff_stitch = stroke(v - .925, .008) * ramp(-.4, .4, np.cos(u * tau * 36))
+        shade = (1 + twill - .24*outer_seam + .18*outer_stitch
+                 - .24*stroke(elbow1, .024) + .14*stroke(elbow1 + .038, .032)
+                 - .19*stroke(elbow2, .020) + .10*stroke(elbow2 - .030, .028)
+                 - .14*stroke(forearm, .022) + .08*stroke(forearm + .028, .028)
+                 - .24*cuff_seam + .20*cuff_stitch)
+        return shade[..., None] * [1., 1., 1.]
+    # Gaiter / leather boot shaft: fine leather grain, ankle flex creases, top cuff & sole-welt stitching.
+    scuff = .038*np.sin(64*u + 12*np.sin(5*v)) * np.cos(19*v + 7*x)
+    back_seam = stroke(x, .018) * ramp(.2, .6, -front)
+    top_welt = stroke(v - .065, .014)
+    top_stitch = stroke(v - .105, .009) * ramp(-.4, .4, np.cos(u * tau * 34))
+    flex1 = stroke(v - .50 + .025*np.cos(2*a), .022)
+    flex2 = stroke(v - .60 - .020*np.cos(2*a), .018)
+    sole_welt = stroke(v - .90, .014)
+    sole_stitch = stroke(v - .86, .009) * ramp(-.4, .4, np.cos(u * tau * 38))
+    shade = (1 + .030*grain + scuff - .22*back_seam - .24*top_welt + .26*top_stitch
+             - .22*flex1 + .12*stroke(v - .46 + .025*np.cos(2*a), .026)
+             - .17*flex2 - .26*sole_welt + .26*sole_stitch)
+    return shade[..., None] * [1.02, 1., .98]
+
+
+def festival_wash(panel, u, v):
+    """Paint rich deep-indigo tailored drape folds for Mira's River Festival skirt (3D gold waves sit on top)."""
+    if panel != "leg":
+        return tailored_wash(panel, u, v)
+    a = tau * (u - .5)
+    grain = np.sin(367 * u + 7 * np.sin(29 * v)) * np.sin(311 * v + 13 * np.sin(22 * u))
+    twill = .020 * grain + .018 * np.cos(880 * u + 220 * v)
+    # Soft flowing indigo skirt drape folds & subtle dark hem shadow so the 3D golden river embroidery pops.
+    drape = .10 * np.sin(10 * a + .4) * ramp(.15, .85, v) + .05 * np.cos(6 * a - .5) * ramp(.25, .90, v)
+    hem_shadow = .16 * stroke(v - .965, .012)
+    shade = 1 + twill + drape - hem_shadow
+    return shade[..., None] * [1., 1., 1.]
+
+
+def bake(source, complexion, *, summer=False, faire_folds=0, plaid=None, festival=False):
     """Pin the UV texture inside the editable blend for the normal offline exporter."""
     atlas = np.ones((HEIGHT, WIDTH, 4), dtype=np.float32)
     for key, (left, top, width, height) in PANELS.items():
@@ -230,16 +318,20 @@ def bake(source, complexion, *, summer=False, faire_folds=0, plaid=None):
         elif plaid and key == "shirt":
             pigment = np.round(plaid(u,v)*32)*4
         elif plaid and key == "leg":
-            pigment = np.round(pattern("canvas",source,u,v)*32)*4
+            pigment = np.round(tailored_wash("leg", u, v)*32)*4
         elif (faire_folds or plaid or (source is None and not summer)) and key == "lock":
             pigment = np.round(silk(u,v)*64)*2
         elif source is None and key in ("leg", "shirt", "sleeve", "gaiter"):
             if summer:
                 wash = summer_wash(key,u,v)
-            elif faire_folds or plaid:
+            elif festival:
+                wash = festival_wash(key,u,v)
+            elif faire_folds:
                 wash = faire_wash(key,u,v,faire_folds)
+            elif plaid:
+                wash = tailored_wash(key,u,v)
             else:
-                wash = pattern("canvas",source,u,v)
+                wash = tailored_wash(key,u,v)
             pigment = np.round(wash*32)*4
         else:
             pigment = np.round(pattern(key, source, u, v)*32)*4

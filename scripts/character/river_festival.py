@@ -1,0 +1,470 @@
+"""Mira's Légère (River Festival): high windswept ponytail, cropped bolero with split-V sleeves, fan-draped crimson sash, golden-wave indigo wrap skirt and heeled 3-button oxblood boots."""
+
+from math import asin, cos, exp, pi, sin, tau
+
+from figure import ARM, arms
+from footwear import dress_boots
+from garment_templates import hair_sheen, open_hem_skirt, section_surface, tapered_lock
+import hair
+from surface import Part, rgb, section_at
+
+
+_BOLERO_SECTIONS = (
+    (2.035, .212, .158, 0., .002, .88),
+    (2.075, .206, .156, 0., .003, 1.02),
+    (2.145, .198, .154, 0., .005, 1.04),
+    (2.240, .204, .162, 0., .008, 1.06),
+    (2.345, .226, .182, 0., .018, 1.08),
+    (2.445, .240, .186, 0., .020, 1.10),
+    (2.535, .250, .158, 0., .008, 1.08),
+    (2.596, .206, .122, 0., .002, 1.00),
+    (2.632, .106, .100, 0., .001, .88),
+)
+
+
+def _bolero_front(x, y, lift=0.):
+    return section_surface(_BOLERO_SECTIONS, x, y, lift=lift)
+
+
+def _festival_hair_and_ribbon(look):
+    """Build Mira's swept crown, high left-side tousled ponytail (keeping collar & right shoulder open) and teal silk ribbon."""
+    crown, _, _ = hair.hair(look)
+    ponytail = Part("Festival windswept ponytail", "hair", "waves", "lock")
+    ribbon = Part("Festival silk ribbon", binding="sprigs")
+    brown = look.hair
+    teal = rgb("689a94")
+    gold = look.gold
+
+    def lock(path, widths, light=1.08, depth=.56, phase=0.):
+        tapered_lock(
+            ponytail, path, widths, brown * light, depth=depth, sides=8, steps=4,
+            brush=hair_sheen(phase=phase, wave_freq=11., wave_offset=2.0, ripple=.4,
+                             sheen_amp=.06, sheen_freq=5., sheen_phase=0.),
+        )
+
+    # High tousled side-ponytail gathered on her upper-left back (y ~ 2.92), cascading down her upper back
+    # (y = 2.26..2.92, z <= -0.20) so it stays 100% clear of the arm/sleeve swing arc across all 95 poses.
+    kx, ky, kz = .130, 2.925, -.162
+    # Sculpted swept-up back-crown waves converging cleanly into the high ponytail tie (rich side/back texture).
+    for ox, oy, oz, mx, my, mz, w_mid, light in (
+        (-.08, 3.04, -.08, .02, 3.03, -.16, .042, 1.16),
+        (-.02, 3.01, -.11, .06, 2.99, -.17, .040, 1.12),
+        (-.13, 2.94, -.13, -.02, 2.94, -.19, .038, 1.06),
+        (-.14, 2.86, -.15, -.01, 2.89, -.20, .036, 1.00),
+        (-.09, 2.78, -.16, .03, 2.85, -.20, .034, .96),
+        (.18, 2.88, -.06, .18, 2.91, -.12, .030, 1.10),
+    ):
+        lock([(ox, oy, oz), (mx, my, mz), (kx, ky, kz)], [.014, w_mid, .022], light, .56)
+
+    # Hair-wrapped tie band seated cleanly around the ponytail gather beneath the silk ribbon.
+    wrap_ring = [(kx + .034 * cos(tau * i / 16), ky + .028 * sin(tau * i / 16), kz - .010 + .018 * sin(tau * i / 16))
+                 for i in range(17)]
+    lock(wrap_ring, [.011] * len(wrap_ring), .92, .65)
+
+    # Lush, slightly longer, deeply detailed 7-ribbon wavy ponytail cascading down her upper back (y = 2.26..2.92).
+    for dx, dz, bottom, sway, z_wave, w_peak, light, ph in (
+        (.000,  .000, 2.30,  .028, .022, .054, 1.14, .2),
+        (.022, -.024, 2.26, -.026, .026, .050, 1.06, 1.0),
+        (-.028, -.028, 2.34,  .026, .024, .048, 1.00, 1.8),
+        (.026, -.016, 2.40,  .024, .020, .042, 1.18, 2.6),
+        (.004, -.054, 2.24, -.024, .028, .046, .96, 3.4),
+        (-.018, -.048, 2.36,  .026, .024, .040, 1.10, 4.2),
+        (.012, -.038, 2.32, -.022, .022, .034, 1.24, 5.0),
+    ):
+        pts = [
+            (kx + dx * .3, ky, kz + dz * .3),
+            (kx + .014 + dx, ky - .085, kz - .042 + dz),
+            (kx + .016 + dx + sway, ky - .205, kz - .072 + dz - z_wave * .5),
+            (kx + .004 + dx - sway * .7, ky - .340, kz - .084 + dz + z_wave * .4),
+            (kx + .018 + dx + sway * .8, bottom + .125, kz - .076 + dz - z_wave * .6),
+            (kx + .010 + dx - sway * .4, bottom + .045, kz - .064 + dz + z_wave * .3),
+            (kx + .022 + dx + sway * .3, bottom, kz - .050 + dz),
+        ]
+        lock(pts, [.014, w_peak * .86, w_peak, w_peak * .88, w_peak * .68, w_peak * .38, .002], light, .56, ph)
+
+    # Fine sunlit curl wisps peeling softly off the ponytail waves & rooted cleanly inside her temples (zero floating tips!).
+    for dx, dz, bottom, sway, light, ph in (
+        (.016, -.022, 2.34, .036, 1.32, 1.3),
+        (-.020, -.042, 2.28, -.032, 1.28, 2.7),
+        (.028, -.036, 2.42, .030, 1.34, 4.1),
+    ):
+        lock([
+            (kx + dx * .5, ky - .03, kz - .02 + dz * .5),
+            (kx + .026 + dx + sway * .5, ky - .16, kz - .065 + dz),
+            (kx + .034 + dx + sway, ky - .31, kz - .095 + dz),
+            (kx + .018 + dx + sway * .4, bottom + .07, kz - .088 + dz),
+            (kx + .032 + dx + sway * .7, bottom, kz - .070 + dz),
+        ], [.004, .012, .014, .010, .002], light, .48, ph)
+
+    # Rooted temple/cheek wisps anchored deep inside the crown (z = 0.04..0.09) curving close to the jaw—never floating!
+    lock([(-.135, 2.94, .085), (-.195, 2.86, .088), (-.214, 2.77, .076), (-.198, 2.69, .064), (-.172, 2.65, .072)],
+         [.008, .016, .014, .009, .002], 1.22, .48, 2.3)
+    lock([(.135, 2.94, .080), (.188, 2.86, .078), (.204, 2.77, .062), (.190, 2.69, .048), (.166, 2.65, .056)],
+         [.008, .015, .013, .008, .002], 1.22, .48, 3.5)
+
+    # Sage-teal silk ribbon bow & twin longer fluttering tails tied right at the high ponytail gather.
+    rx, ry, rz = kx + .032, ky + .018, kz + .010
+    ribbon.oval((rx, ry, rz), (.026, .022, .022), teal * 1.06, 12, 6)
+    for dy, dz, spread in ((.028, .014, .088), (-.014, -.016, .078)):
+        loop = [
+            (rx, ry, rz),
+            (rx + .044, ry + dy + .034, rz + dz - .010),
+            (rx + spread, ry + dy + .022, rz + dz - .034),
+            (rx + .048, ry + dy - .018, rz + dz - .024),
+            (rx, ry, rz),
+        ]
+        ribbon.stroke(loop, [.008, .020, .024, .016, .008], teal * 1.12, depth=.36, sides=8, steps=3)
+    tail1 = [
+        (rx + .008, ry - .010, rz - .006),
+        (rx + .056, ry - .088, rz - .030),
+        (rx + .096, ry - .195, rz - .046),
+        (rx + .118, ry - .305, rz - .036),
+        (rx + .132, ry - .395, rz - .052),
+    ]
+    tail2 = [
+        (rx + .002, ry - .014, rz - .014),
+        (rx + .032, ry - .095, rz - .060),
+        (rx + .054, ry - .205, rz - .092),
+        (rx + .074, ry - .325, rz - .108),
+        (rx + .062, ry - .425, rz - .126),
+    ]
+    ribbon.stroke(tail1, [.010, .018, .022, .018, .005], teal * 1.06, depth=.28, sides=8, steps=3)
+    ribbon.stroke(tail2, [.010, .016, .020, .016, .005], teal * .92, depth=.28, sides=8, steps=3)
+    ribbon.stroke([(px + .003, py, pz + .004) for px, py, pz in tail1[1:]], .0022, gold, depth=.5, sides=5)
+    return crown, ponytail, ribbon
+
+
+def _bolero_jacket(look):
+    """Build the cropped slate-teal bolero with open lower-front V-notch, open collarbone linen blouse, yoke seams, gold piping and 8 brass buttons."""
+    jacket = Part("Festival bolero", "coat", binding="bolero")
+    trim = Part("Bolero gold piping", binding="sprigs")
+    clasp = Part("Bolero brass buttons", binding="clasp")
+    teal = look.coat
+    cream = rgb("f2e8d4")
+    gold = look.gold
+    pale_stitch = rgb("b2c2c0")
+
+    # Open-front cropped bolero shell (V-opening at upper chest AND inverted-V notch at lower waist).
+    y_lo, y_hi = _BOLERO_SECTIONS[0][0], _BOLERO_SECTIONS[-1][0]
+    bolero_rows, bolero_levels = [], []
+    for y, w, d, _, z, light in _BOLERO_SECTIONS:
+        if y > 2.30:
+            gap_x = min(w * .75, .008 + .076 * min(1., (y - 2.30) / .28))
+        elif y < 2.22:
+            gap_x = .044 * max(0., (2.22 - y) / .185)
+        else:
+            gap_x = .008
+        angle = asin(min(.95, gap_x / w))
+        row = []
+        for j in range(61):
+            a = angle + (tau - 2. * angle) * j / 60.
+            shade = light * (.96 + .08 * cos(a + .35))
+            row.append(((w * sin(a), y, z + d * cos(a)), teal * shade))
+        bolero_rows.append(row)
+        bolero_levels.append((y_hi - y) / (y_hi - y_lo))
+    jacket.patch(bolero_rows, "shirt", bolero_levels)
+
+    # Cream linen under-blouse visible inside the lower inverted-V notch and open V-neck (with bare collarbone!).
+    blouse_lower = []
+    for y, hw in ((2.025, .082), (2.095, .076), (2.175, .064), (2.255, .052), (2.345, .048), (2.435, .074), (2.515, .086)):
+        blouse_lower.append([
+            (_bolero_front(hw * k / 10., y, -.005), cream * (.95 + .07 * cos(k * .5)))
+            for k in range(-10, 11)
+        ])
+    jacket.patch(blouse_lower, "canvas")
+    # Open bare collarbone V-neck skin patch peeking cleanly above the unbuttoned cream blouse.
+    neck_v = []
+    for y, hw in ((2.455, .004), (2.515, .028), (2.575, .046), (2.635, .058)):
+        neck_v.append([(_bolero_front(hw * k / 8., y, -.001), look.skin * (.95 + .06 * cos(k * .4))) for k in range(-8, 9)])
+    jacket.patch(neck_v, "neutral")
+    # Soft turned-out cream linen blouse collar points flanking the open collarbone.
+    for s in (-1, 1):
+        jacket.stroke([
+            _bolero_front(s * .058, 2.625, .003),
+            _bolero_front(s * .048, 2.558, .007),
+            _bolero_front(s * .026, 2.475, .006),
+            _bolero_front(s * .006, 2.420, .002),
+        ], [.010, .020, .016, .006], cream * 1.04, depth=.35, sides=6)
+
+    # Crisp standing upturned bolero collar framing the neck + gold upper-rim piping.
+    collar_rows = []
+    for height, width, depth, gap, light in (
+        (2.585, .122, .120, .46, .74),
+        (2.635, .112, .110, .52, .96),
+        (2.700, .118, .114, .58, 1.14),
+        (2.710, .112, .108, .58, .86),
+        (2.642, .104, .100, .52, .66),
+    ):
+        row = []
+        for i in range(37):
+            a = gap + (tau - 2. * gap) * i / 36.
+            front = max(0., cos(a))
+            row.append(((width * sin(a), height - .020 * front**3, depth * cos(a) - .004), teal * light))
+        collar_rows.append(row)
+    jacket.patch(collar_rows, "canvas")
+    trim.stroke([pt for pt, _ in collar_rows[2]], .0028, gold, depth=.6, sides=6, steps=1)
+
+    # Gold piping along the open front edges, cropped hem, plus pale tailored shoulder-yoke seams & 8 brass buttons.
+    trim.stroke([pt for pt, _ in bolero_rows[0]], .0030, gold, depth=.6, sides=6, steps=1)
+    for s in (-1, 1):
+        edge = [row[0 if s > 0 else -1][0] for row in bolero_rows]
+        trim.stroke(edge, .0028, gold, depth=.6, sides=6, steps=1)
+        # Angular tailored shoulder-yoke seam & princess dart line.
+        yoke = [_bolero_front(s * x, y, .004) for x, y in ((.082, 2.555), (.142, 2.525), (.204, 2.490))]
+        trim.stroke(yoke, .0020, pale_stitch, depth=.5, sides=5)
+        princess = [_bolero_front(s * x, y, .003) for x, y in ((.135, 2.515), (.115, 2.340), (.102, 2.180), (.108, 2.045))]
+        trim.stroke(princess, .0020, pale_stitch * .85, depth=.5, sides=5)
+        # Curved twin rows of 4 small brass buttons flanking the bolero opening.
+        for bx, by in ((.086, 2.445), (.062, 2.345), (.054, 2.230), (.072, 2.105)):
+            clasp.oval(_bolero_front(s * bx, by, .006), (.011, .011, .005), gold, 10, 5)
+            clasp.oval(_bolero_front(s * bx - .002, by + .002, .011), (.0038, .0038, .002), gold * 1.32, 8, 4)
+
+    return jacket, trim, clasp
+
+
+def _bolero_sleeves(look):
+    """Build 3/4 slate-teal bolero sleeves with front-facing split-V cuffs, gold piping and visible turned-back cream blouse cuffs."""
+    sleeves = Part("Bolero 3/4 sleeves", "coat", binding="sleeves")
+    studs = Part("Cuff buttons and piping", binding="studs")
+    teal = look.coat
+    cream = rgb("f2e8d4")
+    gold = look.gold
+
+    for s in (-1, 1):
+        # Inner cream linen 3/4 blouse cuff extending cleanly below the teal hem & peeking through the front-facing V-slit.
+        sleeves.loft([
+            (1.928, .048, .052, s * .412, .001, .84),
+            (1.946, .056, .060, s * .405, .001, 1.12),
+            (1.995, .057, .061, s * .388, .000, 1.14),
+            (2.055, .055, .059, s * .368, -.001, 1.06),
+            (2.145, .054, .058, s * .339, -.002, .92),
+        ], cream, 26, panel="canvas", mirror=s < 0)
+
+        # Upper slate-teal 3/4 sleeve smoothly meeting the lower split-V cuff at y = 2.185 (no elbow stair-step!).
+        shell = [(y, w + .014, d + .014, s * x, z, v) for y, x, w, d, z, v in ARM[8:] if y <= 2.473]
+        shell.extend([
+            (2.524, .082, .088, s * .230, .001, 1.06),
+            (2.564, .068, .076, s * .212, .002, 1.08),
+            (2.592, .048, .058, s * .188, .002, 1.04),
+            (2.606, .022, .030, s * .156, .001, .96),
+        ])
+        upper_shell = [row for row in shell if row[0] >= 2.17]
+        sleeves.loft(upper_shell, teal, 30, panel="sleeve", mirror=s < 0)
+
+        # Lower split-V cuff: inverted-V opening centered on the front-outer face (a = s * 0.45) so the cream
+        # linen cuff triangle + gold piping + apex brass button read clearly from front and 3/4 views!
+        cuff_rows, inner_rows = [], []
+        slit_angle = s * .45
+        for idx, (y, cx, w, d, z, light) in enumerate((
+            (1.976, .395, .060, .064, .000, 1.06),
+            (2.036, .375, .060, .064, -.001, 1.08),
+            (2.112, .350, .063, .067, -.001, 1.04),
+            (2.225, .314, .068, .072, -.002, 1.00),
+        )):
+            slit_half = .54 * ((3 - idx) / 3.) ** 1.25
+            row, inner = [], []
+            for j in range(29):
+                a = slit_angle + slit_half + (tau - 2. * slit_half) * j / 28.
+                lip = max(0., cos(a - slit_angle))
+                flare = .009 * ((3 - idx) / 3.) * (lip ** 1.8)
+                px = s * cx + (w + flare) * sin(a)
+                pz = z + (d + flare * .9) * cos(a)
+                row.append(((px, y, pz), teal * light))
+                ix = s * cx + (w + flare - .0035) * sin(a)
+                iz = z + (d + flare * .9 - .0035) * cos(a)
+                inner.append(((ix, y, iz), teal * (light * .76)))
+            cuff_rows.append(row)
+            inner_rows.append(inner[::-1])
+        sleeves.patch(cuff_rows, "canvas")
+        sleeves.patch(inner_rows, "canvas")
+
+        # Gold piping tracing both edges of the front-facing inverted-V slit + lower hem + brass apex button!
+        edge_a = [row[0][0] for row in cuff_rows]
+        edge_b = [row[-1][0] for row in cuff_rows]
+        studs.stroke(edge_a, .0028, gold, depth=.6, sides=5, steps=1)
+        studs.stroke(edge_b, .0028, gold, depth=.6, sides=5, steps=1)
+        studs.stroke([pt for pt, _ in cuff_rows[0]], .0028, gold, depth=.6, sides=5, steps=1)
+        apex = cuff_rows[-1][0][0]
+        studs.oval((apex[0] + s * .003, apex[1] - .036, apex[2] + .005), (.008, .008, .005), gold, 9, 4)
+
+    return sleeves, studs
+
+
+def _crimson_sash(look):
+    """Build the pleated crimson waist sash with hip knot and broad fan-draped gold-trimmed tails."""
+    sash = Part("Crimson festival sash", binding="sash")
+    crimson = look.trousers
+    gold = look.gold
+
+    def pleat(p, color, a, i):
+        fold = sin(18. * (p.y - 1.90) * pi + .5 * sin(2. * a))
+        p.x += .0032 * fold * sin(a)
+        p.z += .0032 * fold * cos(a)
+        return p, color * (.96 + .11 * fold)
+
+    sash.loft([
+        (1.898, .258, .186, 0., .000, .74),
+        (1.922, .264, .192, 0., .001, 1.06),
+        (1.972, .244, .178, 0., .001, 1.10),
+        (2.022, .226, .168, 0., .002, 1.08),
+        (2.044, .218, .162, 0., .002, .78),
+    ], crimson, 40, pleat, panel="canvas")
+
+    # Sculpted knot on her left hip + 4 overlapping solid 3D pleated fan-draped sash tails (visible from every angle!).
+    kx, ky, kz = .218, 1.938, .106
+    sash.oval((kx, ky, kz), (.042, .036, .036), crimson * 1.12, 14, 7)
+
+    # Four overlapping pleated crimson sash folds draping cleanly OUTSIDE the indigo wrap skirt down her left hip & thigh.
+    hem_pts = []
+    for a_end, y_end, w_end, light in (
+        (.62, 1.48, .036, 1.12),
+        (.84, 1.40, .040, 1.04),
+        (1.06, 1.34, .040, .96),
+        (1.28, 1.40, .036, .88),
+    ):
+        pts = [(kx, ky - .010, kz)]
+        for frac in (.35, .70, 1.0):
+            yy = 1.92 - (1.92 - y_end) * frac
+            aa = .92 + (a_end - .92) * frac
+            # Clear the flared A-line skirt surface (w ~ 0.36..0.39, d ~ 0.27..0.30 at thigh height) by +0.024.
+            t_s = (1.945 - yy) / (1.945 - .672)
+            sw = .254 + .228 * t_s + .024
+            sd = .182 + .218 * t_s + .024
+            pts.append((sw * sin(aa), yy, sd * cos(aa)))
+        sash.stroke(pts, [.016, .030, .038, w_end], crimson * light, depth=.30, sides=10, steps=4, panel="canvas")
+        ex, ey, ez = pts[-1]
+        hem_pts.append((ex * 1.03, ey + .010, ez * 1.03 + .008))
+    # Crisp gold braided hem border + golden embroidery dots sitting cleanly on the front surface of the sash tails.
+    sash.stroke(hem_pts, .0052, gold * 1.10, depth=.6, sides=6, steps=2)
+    for pt in hem_pts:
+        sash.oval((pt[0], pt[1] + .028, pt[2] + .006), (.0058, .0058, .0048), gold * 1.25, 7, 4)
+    return sash
+
+
+def _river_wrap_skirt(look):
+    """Build the long deep-indigo wrap skirt with an open turned-under hem, graceful slit, and 3D golden river embroidery."""
+    skirt = Part("River Festival wrap skirt", "coat", "skirt")
+    indigo = look.skirt
+    gold = look.gold
+
+    # Hollow A-line skirt with turned-under hem return (capped=False so no bottom cap intersects the legs),
+    # flared enough to clear legs and heeled boots across every walk, sprint, and tailoring extreme.
+    skirt_sections = (
+        (.712, .454, .372, 0., -.008, .48),
+        (.672, .474, .392, 0., -.008, .66),
+        (.678, .482, .400, 0., -.008, 1.00),
+        (.725, .476, .394, 0., -.008, 1.04),
+        (.860, .456, .374, 0., -.007, 1.04),
+        (1.040, .426, .344, 0., -.006, 1.04),
+        (1.240, .392, .310, 0., -.004, 1.02),
+        (1.460, .358, .274, 0., -.003, 1.00),
+        (1.660, .326, .240, 0., -.001, .98),
+        (1.820, .292, .208, 0., .000, .96),
+        (1.945, .254, .182, 0., .001, .92),
+    )
+    outer_sections = skirt_sections[2:]
+    y_lo, y_hi = .672, 1.945
+
+    def skirt_point(y, w, d, z, a, light, t_override=None):
+        t = (y_hi - y) / (y_hi - y_lo) if t_override is None else t_override
+        fold = (.008 * sin(10. * a + .4) + .0045 * cos(6. * a - .6)) * (t ** 1.15)
+        slit = exp(-((a + .52) / .38) ** 2) * (t ** 2.2)
+        px = (w + fold) * sin(a)
+        py = y + .195 * slit
+        pz = z + (d + fold) * cos(a)
+        shade = light * (1. + .06 * sin(10. * a + .4) * t - .08 * slit)
+        return (px, py, pz), indigo * shade
+
+    sides = 64
+    open_hem_skirt(
+        skirt, skirt_sections,
+        lambda section, t: [skirt_point(section[0], section[1], section[2], section[4],
+                                        tau * j / sides, section[5], t) for j in range(sides)],
+        clamp_level=True,
+    )
+
+    # Sculpted diagonal wrap-fold seam sweeping from the left hip knot down to the curved slit.
+    wrap_seam = []
+    for k in range(10):
+        u = k / 9.
+        y = 1.92 - 1.14 * u
+        a = .78 - 1.32 * u
+        w, d, _, z, _ = section_at(outer_sections, max(.68, y))
+        t_h = max(0., min(1., (y_hi - y) / (y_hi - y_lo)))
+        slit_lift = .195 * exp(-((a + .52) / .38) ** 2) * (t_h ** 2.2)
+        wrap_seam.append(((w + .008) * sin(a), y + slit_lift, z + (d + .008) * cos(a)))
+    skirt.stroke(wrap_seam, [.003, .005, .006, .006, .005, .005, .005, .004, .004, .002], indigo * .62, depth=.5, sides=6)
+    skirt.stroke([(px, py - .004, pz + .003) for px, py, pz in wrap_seam[4:]], .0024, gold * .95, depth=.5, sides=5)
+
+    # Pure luminous 3D golden Art-Nouveau river currents & delicate golden droplets across the lower indigo hem.
+    for base_y, amp_y, phase, width_scale, light in (
+        (.760, .100, .45, 1.15, 1.16),
+        (.820, .112, .12, .90, 1.06),
+        (.885, .120, -.22, .76, 1.00),
+        (.945, .106, .90, .58, .92),
+    ):
+        pts = []
+        for k in range(57):
+            a = -pi + tau * k / 56.
+            y = base_y + amp_y * sin(a + phase) + .026 * cos(3. * a - phase)
+            t_h = max(0., min(1., (y_hi - y) / (y_hi - y_lo)))
+            slit_lift = .195 * exp(-((a + .52) / .38) ** 2) * (t_h ** 2.2)
+            fold = (.008 * sin(10. * a + .4) + .0045 * cos(6. * a - .6)) * (t_h ** 1.15)
+            w, d, _, z, _ = section_at(outer_sections, max(.68, min(1.94, y)))
+            pts.append(((w + fold + .005) * sin(a), y + slit_lift, z + (d + fold + .005) * cos(a)))
+        skirt.stroke(pts, .0052 * width_scale, gold * light, depth=.45, sides=5, steps=1, panel="neutral")
+    # Subtle golden sparkle dots nestled along the front river currents.
+    for k in range(12):
+        a = -.95 + 1.90 * k / 11.
+        y = .85 + .090 * sin(a + .3) + .032 * sin(k * 2.1)
+        t_h = max(0., min(1., (y_hi - y) / (y_hi - y_lo)))
+        slit_lift = .195 * exp(-((a + .52) / .38) ** 2) * (t_h ** 2.2)
+        w, d, _, z, _ = section_at(outer_sections, max(.68, min(1.94, y)))
+        skirt.oval(((w + .006) * sin(a), y + slit_lift, z + (d + .006) * cos(a)),
+                   (.0042, .0042, .0042), gold * 1.24, 6, 3)
+
+    # Bare warm calves/shins tapering inward toward the knees/thighs (matching seed_faire.py's leg clearance).
+    calves = Part("Bare calves", "skin", "leg")
+    for s in (-1, 1):
+        calves.loft([(y, w, w * 1.12, s * look.stance * shift, z, v) for y, w, shift, z, v in (
+            (.340, .059, 1.00, -.010,  .96),
+            (.500, .066,  .99, -.018, 1.04),
+            (.680, .080,  .97, -.026,  .98),
+            (.820, .085,  .94, -.020,  .88),
+            (.960, .076,  .88,  .004,  .74),
+            (1.060, .082, .85,  .018,  .68),
+            (1.240, .098, .80,  .006,  .60),
+            (1.520, .112, .75, -.008,  .54),
+            (1.760, .098, .64, -.014,  .48),
+        )], look.skin, 24, panel="neutral", mirror=s < 0)
+
+    return skirt, calves
+
+
+def _festival_ankle(pair, trim, x, s, look, dark):
+    """Sleek fitted oxblood dress boot shaft with 3 vertical gold brass buttons on the outer ankle."""
+    pair.loft([(y, w, w + .011, x, 0, v) for y, w, v in [
+        (.214, .066, .84), (.248, .069, 1.04), (.292, .071, 1.08),
+        (.342, .073, 1.12), (.386, .075, 1.14), (.398, .070, .84),
+    ]], dark, 26, panel="neutral")
+    # Crisp stitched boot-top collar rim + 3 vertical gold brass buttons on the outer shaft.
+    pair.stroke([(x + .075 * sin(tau * i / 24), .392, .086 * cos(tau * i / 24)) for i in range(25)],
+                .0024, dark * .65, depth=.6, sides=5, steps=1)
+    for by in (.268, .316, .364):
+        bx = x + s * .073
+        trim.oval((bx, by, .020), (.0052, .0092, .0092), look.gold, 10, 5)
+        trim.oval((bx + s * .003, by + .002, .022), (.0022, .0035, .0035), look.gold * 1.35, 7, 4)
+
+
+def river_festival(look):
+    """Build Mira's complete Légère (River Festival) figure."""
+    crown, ponytail, ribbon = _festival_hair_and_ribbon(look)
+    bolero, piping, buttons = _bolero_jacket(look)
+    sleeves, studs = _bolero_sleeves(look)
+    sash = _crimson_sash(look)
+    skirt, calves = _river_wrap_skirt(look)
+    return [
+        crown, ponytail, ribbon, bolero, piping, buttons, sleeves, studs,
+        arms(look, rolled=True), sash, skirt, calves,
+        *dress_boots(look, _festival_ankle, "6e2a34"),
+    ], []

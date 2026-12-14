@@ -23,6 +23,7 @@ from waves import waves
 from archivist import expression, irises
 from archivist_vest import archivist_vest
 from autumn_coat import kit_chic, mei_chic, mira_chic
+from river_festival import river_festival
 from seed_faire import faire
 from survey import survey, checks
 from scout import scout
@@ -79,7 +80,7 @@ def promenade(look):
     # Keep independently paintable panels separate even when they share a joint.
     shell.binding, facing.binding = "blouse", "collar"
     clasp.binding, stitches.binding = "clasp", "stitches"
-    fixed = [crown, shell, facing, arms, band, clasp, pleats, stitches, thighs, *boots(look, ankle, "39303a")]
+    fixed = [crown, shell, facing, arms, band, clasp, pleats, stitches, thighs, *boots(look, ankle, "39303a", style="dress")]
     return fixed, [(plait, bow), (waves(look),), (stockings,), (shafts,), (boater(look),), (crossbody(look),)]
 
 
@@ -102,9 +103,9 @@ def face_art(outfit):
 
 
 OUTFITS = {
-    "mira-study": field, "mira-promenade": promenade, "mei-faire": faire,
-    "mei-archivist": archivist_vest, "mei-chic": mei_chic, "mira-chic": mira_chic, "kit-chic": kit_chic,
-    "kit-survey": survey, "jun-scout": scout, "ren-orchard": orchard, "rowan-keeper": keeper,
+    "mira-study": field, "mira-promenade": promenade, "mira-chic": mira_chic, "mira-festival": river_festival,
+    "mei-faire": faire, "mei-archivist": archivist_vest, "mei-chic": mei_chic,
+    "kit-chic": kit_chic, "kit-survey": survey, "jun-scout": scout, "ren-orchard": orchard, "rowan-keeper": keeper,
 }
 
 
@@ -144,7 +145,8 @@ def generate(output, look, check=False):
     output.mkdir(parents=True, exist_ok=True)
     texture = bake(sheet, complexion, summer=outfit is promenade,
                    faire_folds=look.pleat_count if outfit is faire else 0,
-                   plaid=checks if outfit is survey else None)
+                   plaid=checks if outfit is survey else None,
+                   festival=outfit is river_festival)
     manifest = {"name": output.name, "detail": texture, "roles": roles, "parts": rules}
     (output / "look.json").write_text(json.dumps(manifest, indent=2) + "\n")
     bpy.ops.wm.save_as_mainfile(filepath=str(output / "look.blend"), compress=True)

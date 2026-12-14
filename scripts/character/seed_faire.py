@@ -208,4 +208,4 @@ def faire(look):
             (1.06,.085,.86,.021,.63),(1.23,.105,.81,.006,.56),(1.54,.12,.76,-.01,.5),
             (1.79,.103,.64,-.016,.45)]],look.skin,24)
     cap, lengths, ribbon, pins = locks(look)
-    return [cap, lengths, ribbon, *cardigan(look), *skirt(look), calves, *boots(look, ankle, "69313c")], [(pins,)]
+    return [cap, lengths, ribbon, *cardigan(look), *skirt(look), calves, *boots(look, ankle, "69313c", style="dress")], [(pins,)]

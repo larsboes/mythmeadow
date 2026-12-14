@@ -100,8 +100,8 @@ test("personal outfits have their own fitted mesh and keep it through face and h
     for (const [index, character] of characters.entries()) {
         const name = character.name.toLowerCase();
         const look: Wardrobe = { ...defaultWardrobe, ...collectionClothes(collection, index), ...collectionHair(collection, index) };
-        // Exercise the illustrated mesh even when the optional Seed Faire rig is present.
-        if (signatureFor(index, look) === "mei-faire") look.hairStyle = 0;
+        // Exercise the illustrated mesh even when a fitted Blender personal rig (Seed Faire, River Festival) is present.
+        if (castEnabled(name) && fittedLook(character.name, look)) look.hairStyle = 0;
         const key = signatureFor(index, look);
         expect(key === `${name}-personal`).toBe(true);
         const [mesh] = avatarModel(index, look);

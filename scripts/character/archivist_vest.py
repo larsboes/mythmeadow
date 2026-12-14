@@ -181,6 +181,12 @@ def _bodice_and_blouse(look):
             if idx in (1, 3):
                 sprigs.oval(_front(s * (x + .020), y + .008, .007), (.0042, .0042, .003), gold * 1.14, 7, 4)
 
+        # Tailored waistcoat hip welt pockets with fine gold accent piping.
+        welt = [_front(s * (.095 + .035 * k), 2.025 - .014 * k, .007) for k in (0., .5, 1., 1.5)]
+        vest.stroke(welt, [.005, .008, .008, .005], plum * 1.14, depth=.45, sides=6)
+        sprigs.stroke([(px, py + .005, pz + .002) for px, py, pz in welt],
+                      .0020, gold * .95, depth=.5, sides=5)
+
     # Four brass front buttons evenly spaced down the waistcoat closure.
     for y in (2.318, 2.224, 2.130, 2.036):
         buttons.oval(_front(0., y, .005), (.014, .014, .005), plum * .50, 10, 5)
@@ -285,6 +291,6 @@ def archivist_vest(look):
         cap, lengths,
         vest, blouse, buttons, sprigs,
         cuffs, studs, arm_ribbon, arms(look, rolled=True),
-        pants, *boots(look, ankle, "6e3d2e"),
+        pants, *boots(look, ankle, "6e3d2e", style="oxford"),
     ]
     return fixed, [(pins,)]

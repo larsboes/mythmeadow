@@ -4,7 +4,7 @@ from math import cos, exp, pi, sin, tau
 
 import archivist
 from figure import ARM, arms
-from footwear import ankle, boots
+from footwear import boots, dress_ankle
 from garment_templates import section_surface
 import hair
 import mapmaker
@@ -197,6 +197,19 @@ def _trench_coat(look):
             clasp.oval(_coat_front(bx, y, .011), (.013, .013, .006), look.gold, 12, 5)
             clasp.oval(_coat_front(bx - .003, y + .003, .016), (.0045, .0045, .003), look.gold * 1.28, 8, 4)
 
+    # Tailored shoulder epaulettes with brass buttons (classic trench detail).
+    for s in (-1, 1):
+        epaulette = [
+            (s * .142, 2.606, .010),
+            (s * .182, 2.596, .009),
+            (s * .224, 2.578, .007),
+            (s * .254, 2.556, .004),
+        ]
+        trench.stroke(epaulette, [.010, .014, .015, .013], camel * 1.09, depth=.38, sides=8, steps=2)
+        trench.stroke([(px, py - .003, pz + .012) for px, py, pz in epaulette],
+                      .0022, seam, depth=.5, sides=5, steps=1)
+        clasp.oval((s * .148, 2.613, .014), (.009, .005, .009), look.gold, 10, 4)
+
     return trench, clasp
 
 
@@ -235,22 +248,22 @@ def _scarf_and_turtleneck(look):
         (2.680, .088, .095, 0., .006, .74),
     ], burgundy, 36, knit_fold, panel="gaiter")
 
-    # Crossed V-drape scarf tails tucked cleanly inside the camel lapels.
+    # Crossed V-drape scarf folds tucked smoothly inside the camel lapels (no protruding horn tips).
     def scarf_rib(t, a, pigment):
         return pigment * (.96 + .08 * cos(6. * a + 14. * t))
 
     scarf.stroke([
-        (-.082, 2.648, .072), (-.062, 2.578, .128), (-.032, 2.495, .178),
-        (.004, 2.420, .198), (.036, 2.355, .198),
-    ], [.022, .034, .036, .030, .012], burgundy * 1.04, depth=.44, sides=10, steps=4, brush=scarf_rib)
+        (-.062, 2.605, .096), (-.050, 2.555, .140), (-.024, 2.488, .178),
+        (.004, 2.425, .192), (.024, 2.365, .186),
+    ], [.018, .032, .034, .026, .008], burgundy * 1.04, depth=.42, sides=10, steps=4, brush=scarf_rib)
     scarf.stroke([
-        (.082, 2.648, .072), (.058, 2.574, .134), (.024, 2.490, .185),
-        (-.014, 2.416, .200), (-.040, 2.362, .196),
-    ], [.022, .034, .036, .028, .010], burgundy * .94, depth=.44, sides=10, steps=4, brush=scarf_rib)
+        (.062, 2.605, .096), (.048, 2.552, .144), (.020, 2.484, .182),
+        (-.010, 2.422, .193), (-.028, 2.368, .184),
+    ], [.018, .032, .034, .024, .008], burgundy * .94, depth=.42, sides=10, steps=4, brush=scarf_rib)
     # Soft diagonal knit crease shadow across the scarf crossing.
     scarf.stroke([
-        (.064, 2.592, .136), (.022, 2.502, .194), (-.018, 2.432, .206),
-    ], [.002, .005, .002], burgundy * .56, depth=.55, sides=6)
+        (.046, 2.562, .148), (.016, 2.494, .190), (-.014, 2.432, .198),
+    ], [.002, .0045, .002], burgundy * .56, depth=.55, sides=6)
 
     return scarf
 
@@ -292,12 +305,21 @@ def _trench_sleeves(look):
             (1.844, .054, .059, s * .436, .002, .74),
         ], camel * 1.02, 28, cuff_tilt, panel="canvas", mirror=s < 0)
 
-        # Top cuff seam line.
+        # Top cuff seam line and brass cuff-strap button (matching the illustrated Autumn Edit).
         ring = [
             (s * .439 + .059 * sin(tau * j / 24), 1.838 + .015 * s * sin(tau * j / 24), .003 + .064 * cos(tau * j / 24))
             for j in range(25)
         ]
         sleeves.stroke(ring, .0024, seam, depth=.6, sides=6, steps=1)
+        # Raised sleeve-cuff tab + tortoiseshell/brass button on the outer wrist.
+        tab = [
+            (s * .464 + s * .058, 1.778, .026),
+            (s * .468 + s * .061, 1.786, .006),
+            (s * .464 + s * .058, 1.792, -.022),
+        ]
+        sleeves.stroke(tab, [.007, .009, .007], camel * 1.10, depth=.48, sides=8, steps=1)
+        sleeves.oval((s * (.468 + .064), 1.785, .016), (.006, .011, .011), rgb("4e331e"), sides=10, steps=5)
+        sleeves.oval((s * (.468 + .068), 1.787, .018), (.003, .0045, .0045), look.gold * 1.15, sides=8, steps=4)
 
     return sleeves
 
@@ -336,7 +358,7 @@ def _trench_outfit(look):
         sleeves,
         arms(look, rolled=False),
         pants,
-        *boots(look, ankle, "5a262e"),
+        *boots(look, dress_ankle, "5a262e", style="dress"),
     ]
 
 
@@ -355,19 +377,8 @@ def mira_chic(look):
 
 
 def kit_chic(look):
-    """Build Kit's Chic (Autumn Edit) look: full auburn curls, bronze spectacles and belted camel trench coat."""
-    curls = mapmaker._hair(look)
-    # Without her field cap, Kit needs a full curly crown covering the top of the scalp.
-    curls.loft([
-        (2.86, .238, .222, 0., -.024, .98), (2.94, .244, .232, 0., -.022, 1.06),
-        (3.01, .228, .224, 0., -.020, 1.12), (3.08, .186, .188, 0., -.018, 1.14),
-        (3.13, .122, .126, 0., -.018, 1.08), (3.162, .042, .046, 0., -.018, .98),
-    ], look.hair, 36, lambda p, c, a, i: (p, c * (1. + .05 * sin(8. * a + 3. * i))))
-    for s in (-1, 1):
-        curls.stroke([(s * .018, 3.155, .01), (s * .115, 3.105, .09), (s * .205, 3.005, .11),
-                      (s * .246, 2.905, .07)], [.014, .036, .038, .022], look.hair * 1.10, depth=.55, sides=8, steps=3)
-        curls.stroke([(s * .015, 3.148, -.03), (s * .125, 3.085, -.11), (s * .202, 2.975, -.14),
-                      (s * .218, 2.865, -.13)], [.014, .036, .036, .022], look.hair * 1.04, depth=.55, sides=8, steps=3)
+    """Build Kit's Chic (Autumn Edit) look: full cascading auburn curls, bronze spectacles and belted camel trench coat."""
+    curls = mapmaker._hair(look, cap=False)
     glasses = mapmaker._glasses(look)
     curls.fit_head(look.head_scale)
     glasses.fit_head(look.head_scale)

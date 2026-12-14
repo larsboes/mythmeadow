@@ -28,6 +28,7 @@ export const lookCopy: Record<StudyName, { label: string; copy?: Copy }> = {
     "mira-study": { label: "Creek Guide" },
     "mira-promenade": { label: "Summer Promenade" },
     "mira-chic": { label: "Autumn Edit" },
+    "mira-festival": { label: "River Festival" },
     "mei-archivist": { label: "Seed Archivist" },
     "mei-chic": { label: "Autumn Edit" },
     "mei-faire": { label: "Seed Faire", copy: {

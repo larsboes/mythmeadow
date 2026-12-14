@@ -1,5 +1,6 @@
 import mira from "../../../../art/characters/mira-study.json";
 import miraChic from "../../../../art/characters/mira-chic.json";
+import miraFestival from "../../../../art/characters/mira-festival.json";
 import mei from "../../../../art/characters/mei-faire.json";
 import meiArchivist from "../../../../art/characters/mei-archivist.json";
 import meiChic from "../../../../art/characters/mei-chic.json";
@@ -11,7 +12,8 @@ import keeper from "../../../../art/characters/rowan-keeper.json";
 import type { Wardrobe } from "../../../domain/characters";
 import type { RigJoints } from "./avatar-rig";
 import {
-    archivistPieces, dressAutumn, dressMei, dressMira, dressSignature, fairePieces, fitsAutumn, fitsFaire,
+    archivistPieces, dressAutumn, dressFestival, dressMei, dressMira, dressSignature, fairePieces,
+    festivalPieces, fitsAutumn, fitsFaire, fitsFestival,
     keeperPieces, meiChicPieces, miraLook, orchardPieces, scoutPieces, summerPieces, surveyPieces,
     trenchPieces, wearsSignature, type PieceTable,
 } from "./avatar-study";
@@ -42,6 +44,9 @@ export const cast = [
     { key: "mira-chic", character: "Mira", recipe: miraChic, outfit: "coat", pieces: trenchPieces, scalp: 2.98, sleeve: "coat",
         fits: (style: Wardrobe) => fitsAutumn(2, style), dress: (style: Wardrobe) => dressAutumn(2, style),
         load: () => import("../../../../art/characters/meshes/mira-chic") },
+    { key: "mira-festival", character: "Mira", recipe: miraFestival, outfit: "coat", pieces: festivalPieces, scalp: 2.98, sleeve: "coat",
+        fits: fitsFestival, dress: dressFestival,
+        load: () => import("../../../../art/characters/meshes/mira-festival") },
     { key: "mei-archivist", character: "Mei", recipe: meiArchivist, outfit: "coat", pieces: archivistPieces, scalp: 3.002, sleeve: "skirt",
         fits: wearsSignature, dress: dressSignature, load: () => import("../../../../art/characters/meshes/mei-archivist") },
     { key: "mei-chic", character: "Mei", recipe: meiChic, outfit: "coat", pieces: meiChicPieces, scalp: 3.002, sleeve: "coat",
