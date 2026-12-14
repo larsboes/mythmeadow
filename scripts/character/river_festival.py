@@ -343,8 +343,8 @@ def _crimson_sash(look):
     knot = (.168, 1.944, .150)
     sash.oval(knot, (.036, .030, .026), crimson * 1.10, 14, 7)
     for center_top, center_end, half_top, half_end, y_end, rise, light in (
-        (.80, .92, .060, .200, 1.40, .06, .86),
-        (.58, .48, .070, .300, 1.12, .14, 1.06),
+        (.80, .92, .060, .240, 1.30, .08, .86),
+        (.58, .46, .070, .400, 1.00, .16, 1.06),
     ):
         rows = []
         levels = 12
@@ -360,7 +360,7 @@ def _crimson_sash(look):
                 # The hem cuts diagonally: the outer edge hangs shorter.
                 y = y_mid + rise * (1 - t) * (u + 1) / 2
                 w, d, _, z, _ = section_at(_SKIRT_OUTER, max(.68, min(1.94, y)))
-                fold = .010 * (1 - t) * sin(3.2 * pi * (u + 1) / 2 + .6)
+                fold = .016 * (1 - t) * sin(3.2 * pi * (u + 1) / 2 + .6)
                 off = .022 + fold + .010 * t
                 shade = light * (.92 + .12 * sin(3.2 * pi * (u + 1) / 2 + 2.2) * (1 - t) + .06 * t)
                 row.append((((w + off) * sin(a), y, z + (d + off) * cos(a)), crimson * shade))
@@ -395,7 +395,9 @@ SLIT_LIFT, SLIT_CENTER, SLIT_WIDTH = .34, -.52, .34
 
 def _slit(a):
     """Weight of the wrap slit at ring angle `a`: 1 at its center, fading to 0 around the skirt."""
-    return exp(-((a - SLIT_CENTER) / SLIT_WIDTH) ** 2)
+    # Ring angles run from 0 to tau, but the slit center is negative: compare the wrapped difference.
+    offset = (a - SLIT_CENTER + pi) % tau - pi
+    return exp(-(offset / SLIT_WIDTH) ** 2)
 
 
 def _river_wrap_skirt(look):
