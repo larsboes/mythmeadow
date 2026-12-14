@@ -156,7 +156,32 @@ def _add_cargo_pocket(pants, studs, s, plum, gold):
     studs.oval((s * .276, 1.592, -.026), (.0085, .011, .006), gold, 8, 4)
 
 
-def trousers(look, *, knee_pads=True, cargo_pockets=True):
+_SLIM_LEG_SECTIONS = (
+    (.285, .082, .092, 1.000,  .001,  .78),
+    (.312, .086, .096, 1.000,  .001, 1.00),
+    (.420, .088, .098, 1.000,  .001, 1.02),
+    (.545, .090, .100, 1.000,  .002, 1.02),
+    (.678, .093, .103, 1.000,  .002, 1.01),
+    (.820, .097, .107,  .974,  .004, 1.02),
+    (.960, .096, .108,  .912,  .008,  .99),
+    (1.060, .099, .112,  .862,  .014, 1.04),
+    (1.155, .103, .116,  .830,  .015, 1.06),
+    (1.260, .112, .124,  .798,  .004, 1.05),
+    (1.380, .124, .132,  .784, -.004, 1.04),
+    (1.500, .136, .139,  .774, -.008, 1.03),
+    (1.620, .147, .149,  .756, -.012, 1.00),
+    (1.720, .151, .154,  .736, -.013,  .99),
+    (1.815, .144, .150,  .680, -.010, 1.00),
+    (1.941, .108, .122,  .602,  .000,  .95),
+)
+
+
+def _slim_point(x_stance, y, a, lift=0.):
+    w, d, offset, z, _ = section_at(_SLIM_LEG_SECTIONS, y)
+    return (x_stance * offset + (w + lift) * sin(a), y, z + (d + lift) * cos(a))
+
+
+def trousers(look, *, knee_pads=True, cargo_pockets=True, slim=False):
     pants = Part("Cargo trousers", binding="leg")
     studs = Part("Pocket rivets", binding="leg")
     belt = Part("Belt and loops")
@@ -184,6 +209,43 @@ def trousers(look, *, knee_pads=True, cargo_pockets=True):
     pants.stroke([(0, 1.742, .103), (0, 1.806, .143), (0, 1.875, .164), (0, 1.957, .157)], .004, plum * .55)
     pants.stroke([(.009, 1.801, .141), (.044, 1.827, .155), (.045, 1.953, .157)], .0025, plum * 1.32)
     pants.stroke([(0, 1.735, -.096), (0, 1.820, -.151), (0, 1.895, -.164), (0, 1.956, -.157)], .0035, plum * .56)
+
+    if slim:
+        for s in (-1, 1):
+            x = look.stance * s
+
+            def tailored_drape(p, color, a, i):
+                if i == 0 or i == len(_SLIM_LEG_SECTIONS) - 1:
+                    return p, color
+                front = cos(a)
+                back = max(0., -front)
+                # Subtle tailored front press ridge & gentle back-of-knee ease, zero gaiter blousing.
+                crease = exp(-(sin(a) / .14) ** 2) * max(0., front) * (1. if 1 <= i <= 12 else .4)
+                back_knee = exp(-((p.y - 1.04) / .09) ** 2) * back * sin(24. * p.y)
+                p.z += .0035 * crease + .0032 * back_knee
+                shade = 1. + .045 * crease + .045 * back_knee
+                return p, color * shade
+
+            pants.loft(
+                [(y, w, d, x * offset, z, value) for y, w, d, offset, z, value in _SLIM_LEG_SECTIONS],
+                plum, 28, tailored_drape, "leg", mirror=s < 0,
+            )
+            # Crisp pressed center-front and center-back trouser creases from ankle hem to upper thigh.
+            pants.stroke([_slim_point(x, y, 0., .0028) for y in (.31, .55, .82, 1.08, 1.38, 1.68)],
+                         .0020, plum * 1.22, depth=.45, sides=5)
+            pants.stroke([_slim_point(x, y, pi, .0022) for y in (.31, .58, .85, 1.12, 1.42)],
+                         .0018, plum * 1.14, depth=.45, sides=5)
+            # Clean outer side seam and neat ankle hem ring.
+            pants.stroke([_slim_point(x, y, s * (pi / 2), .0018) for y in (.30, .58, .88, 1.18, 1.48, 1.76)],
+                         .0020, plum * .66, depth=.55, sides=5)
+            pants.stroke([_slim_point(x, .295, 2. * pi * j / 28, .002) for j in range(29)],
+                         .0026, plum * .68, sides=5, steps=1)
+            # Delicate diagonal hip tension crease and tailored slash pocket line.
+            pants.stroke([(s * .152, 1.944, .126), (s * .208, 1.892, .110), (s * .244, 1.836, .084)],
+                         [.0016, .0030, .0016], plum * .58, depth=.55)
+            pants.stroke([(s * .052, 1.910, -.164), (s * .121, 1.911, -.157), (s * .184, 1.912, -.127)],
+                         [.0018, .0036, .0018], plum * .64)
+        return pants, belt, studs
 
     # Belt, buckle, prong and leather keeper loop.
     leather_belt = rgb("684531")

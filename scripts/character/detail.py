@@ -304,7 +304,73 @@ def festival_wash(panel, u, v):
     return shade[..., None] * [1., 1., 1.]
 
 
-def bake(source, complexion, *, summer=False, faire_folds=0, plaid=None, festival=False):
+def silk_rich(u, v):
+    """Layered lustrous hair strands with fine flyaway grain, deep parting crevices and dual sheen ribbons."""
+    a = tau * u
+    flow = a + .062 * np.sin(7 * v + 2 * a) + .030 * np.sin(15 * v + a)
+    ribbon1 = v - .30 - .046 * np.sin(3 * flow + .25) - .022 * np.cos(8 * flow)
+    ribbon2 = v - .66 - .038 * np.sin(4 * flow - .5) - .018 * np.cos(10 * flow)
+    wisps = np.sin(19 * flow + 3 * v) + .72 * np.sin(31 * flow - 5 * v) + .38 * np.cos(47 * flow + 7 * v)
+    threads = stroke(np.sin(9 * flow + 1.8 * v), .14) * ramp(-.35, .80, np.cos(5 * flow + 9 * v))
+    fine_part = stroke(np.sin(4 * flow + 1.1 * v), .07) * ramp(.08, .52, v) * ramp(.96, .74, v)
+    value = 1.02 + .046 * wisps - .20 * threads - .15 * fine_part - .11 * stroke(np.cos(flow) - .14, .28)
+    shine1 = stroke(ribbon1, .088) * (.17 + .068 * wisps) + .095 * stroke(ribbon1, .030)
+    shine2 = stroke(ribbon2, .072) * (.09 + .035 * wisps)
+    return value[..., None] + (shine1 + shine2)[..., None] * [.82, .80, .86]
+
+
+def polished_tailored_wash(panel, u, v):
+    """Refined tailored wool, fine topstitching and sculpted drape without coarse hem dots."""
+    a = tau * (u - .5)
+    x, front = np.sin(a), np.cos(a)
+    grain = np.sin(367*u + 7*np.sin(29*v)) * np.sin(311*v + 13*np.sin(22*u))
+    twill = .018*grain + .020*np.cos(1040*u + 260*v) + .014*np.cos(580*u - 580*v)
+    if panel == "leg":
+        pinstripe = .020 * np.cos(u * tau * 44)
+        side_seam = stroke(abs(x) - .89, .013)
+        side_stitch = (stroke(abs(x) - .865, .006) + stroke(abs(x) - .915, .006)) * ramp(-.35, .45, np.cos(v * tau * 58))
+        press = stroke(x, .042) * ramp(.06, .20, v) * ramp(.96, .84, v)
+        hip_fold = stroke(v - .12 - .040*abs(x), .020) * ramp(.2, .8, abs(front))
+        knee_shadow = .14*stroke(v - .49 + .035*abs(x) - .012*front, .024) + .11*stroke(v - .56 - .026*abs(x), .020)
+        knee_puff = .08*stroke(v - .455 + .035*abs(x), .030)
+        hem_line = .18*stroke(v - .968, .008)
+        shade = (1 + twill + pinstripe - .24*side_seam + .14*side_stitch + .11*press
+                 - .12*hip_fold - knee_shadow + knee_puff - hem_line)
+        return shade[..., None] * [1., 1., 1.]
+    if panel == "shirt":
+        herringbone = .016 * np.cos(u * tau * 56) * np.sin(v * tau * 42)
+        side_seam = stroke(abs(x) - .87, .013)
+        princess = stroke(abs(x) - .46, .011) * ramp(.10, .24, v) * ramp(.97, .88, v)
+        p_stitch = stroke(abs(x) - .438, .0055) * ramp(-.35, .45, np.cos(v * tau * 58)) * ramp(.12, .24, v)
+        placket = stroke(x, .020) * ramp(.18, .55, front) * ramp(.16, .30, v)
+        bust = v - .27 - .036*np.cos(2*a)
+        waist = v - .49 + .022*np.sin(3*a)
+        waist_fold = .16*stroke(waist, .022) + .11*stroke(waist - .052, .018) + .10*stroke(waist + .048, .018)
+        waist_light = .09*stroke(waist - .026, .022) + .08*stroke(waist + .024, .022)
+        hem_line = stroke(v - .965, .008)
+        hem_stitch = stroke(v - .946, .004) * ramp(-.35, .45, np.cos(u * tau * 72))
+        shade = (1 + twill + herringbone - .22*side_seam - .20*princess + .12*p_stitch - .15*placket
+                 - .12*stroke(bust, .042) + .09*stroke(bust + .058, .046)
+                 - waist_fold + waist_light - .18*hem_line + .09*hem_stitch)
+        return shade[..., None] * [1., 1., 1.]
+    if panel == "sleeve":
+        outer_seam = stroke(abs(x) - .89, .013)
+        outer_stitch = stroke(abs(x) - .86, .006) * ramp(-.35, .45, np.cos(v * tau * 54))
+        elbow1 = v - .50 + .062*x - .022*np.cos(2*a)
+        elbow2 = v - .58 - .048*x + .016*np.cos(a)
+        forearm = v - .75 + .030*np.sin(3*a)
+        cuff_seam = stroke(v - .90, .010)
+        cuff_stitch = stroke(v - .928, .005) * ramp(-.35, .45, np.cos(u * tau * 50))
+        shade = (1 + twill - .20*outer_seam + .11*outer_stitch
+                 - .20*stroke(elbow1, .024) + .12*stroke(elbow1 + .038, .032)
+                 - .16*stroke(elbow2, .020) + .09*stroke(elbow2 - .030, .028)
+                 - .12*stroke(forearm, .022) + .07*stroke(forearm + .028, .028)
+                 - .20*cuff_seam + .11*cuff_stitch)
+        return shade[..., None] * [1., 1., 1.]
+    return tailored_wash(panel, u, v)
+
+
+def bake(source, complexion, *, summer=False, faire_folds=0, plaid=None, festival=False, polished=False):
     """Pin the UV texture inside the editable blend for the normal offline exporter."""
     atlas = np.ones((HEIGHT, WIDTH, 4), dtype=np.float32)
     for key, (left, top, width, height) in PANELS.items():
@@ -318,9 +384,10 @@ def bake(source, complexion, *, summer=False, faire_folds=0, plaid=None, festiva
         elif plaid and key == "shirt":
             pigment = np.round(plaid(u,v)*32)*4
         elif plaid and key == "leg":
-            pigment = np.round(tailored_wash("leg", u, v)*32)*4
+            wash = polished_tailored_wash("leg", u, v) if polished else tailored_wash("leg", u, v)
+            pigment = np.round(wash*32)*4
         elif (faire_folds or plaid or (source is None and not summer)) and key == "lock":
-            pigment = np.round(silk(u,v)*64)*2
+            pigment = np.round((silk_rich(u, v) if polished else silk(u, v))*64)*2
         elif source is None and key in ("leg", "shirt", "sleeve", "gaiter"):
             if summer:
                 wash = summer_wash(key,u,v)
@@ -329,9 +396,9 @@ def bake(source, complexion, *, summer=False, faire_folds=0, plaid=None, festiva
             elif faire_folds:
                 wash = faire_wash(key,u,v,faire_folds)
             elif plaid:
-                wash = tailored_wash(key,u,v)
+                wash = polished_tailored_wash(key,u,v) if polished else tailored_wash(key,u,v)
             else:
-                wash = tailored_wash(key,u,v)
+                wash = polished_tailored_wash(key,u,v) if polished else tailored_wash(key,u,v)
             pigment = np.round(wash*32)*4
         else:
             pigment = np.round(pattern(key, source, u, v)*32)*4
