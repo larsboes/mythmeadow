@@ -7,7 +7,8 @@ import { avatarTextureUrl } from "../../client/render/avatar/avatar-projection";
 import { spriteHeight, spriteView, spriteWidth } from "../../client/render/avatar/avatar-bake";
 import { gaitFrames, gaitPose } from "../../client/render/avatar/avatar-gait";
 import { headings } from "../../client/render/scene/heading";
-import { avatarFaces, avatarRasterProjection } from "../../client/render/avatar/avatar-raster";
+import { createTestRasterContext } from "./raster-fixture";
+import { avatarFaces, avatarRasterProjection, paintFaces } from "../../client/render/avatar/avatar-raster";
 import { poseAvatar } from "../../client/render/avatar/avatar-rig";
 import { signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { dressMei, meiStudyFor } from "../../client/render/avatar/avatar-study";
@@ -30,6 +31,45 @@ test("only Seed Faire uses the optional Mei figure, including fitted and dyed lo
         expect(mixed).toEqual(style);
     }
     expect(signatureFor(id, collectionWardrobe(styleCollections[0], id))).toBe("mei-autumn");
+});
+
+test("the cardigan leaves a clear opening for the linen bib at both fit limits", () => {
+    const { ctx, readOutput } = createTestRasterContext(320, 320);
+    const view = { yaw: 0, tilt: 0, zoom: 5, center: 2.48 };
+    const knit = kit.findIndex(piece => piece.panel === "blouse");
+    const linen = kit.findIndex(piece => piece.binding === "body" && !piece.panel);
+    for (const fit of [0, 4, 8]) {
+        const parts = tailorFigure(kit, { ...personal, ease: fit, build: fit, waist: fit, shoulders: fit });
+        function covered(index: number) {
+            paintFaces(ctx, avatarFaces([parts[index]!]), view);
+            const { data, width } = readOutput()!;
+            // The center strip below the bow stays inside the V even at the narrowest fit.
+            let count = 0;
+            for (let y = 110; y < 227; y++) {
+                for (let x = 141; x < 179; x++) {
+                    if (data[4 * (y * width + x) + 3]) count++;
+                }
+            }
+            return count;
+        }
+        expect(covered(knit)).toBe(0);
+        expect(covered(linen)).toBe((227 - 110) * (179 - 141));
+    }
+});
+
+test("Seed Faire keeps the linen, knit, buttons and embroidery independently colored", () => {
+    const groups = [
+        { selection: { blouseDye: 3 }, panels: ["blouse", "sleeves"] },
+        { selection: { buttons: 3 }, panels: ["clasp", "studs"] },
+        { selection: { trim: 1 }, panels: ["sprigs", "stitches"] },
+    ] as const;
+    for (const { selection, panels } of groups) {
+        const pieces = tailorFigure(kit, { ...personal, ...selection });
+        const changed = kit.flatMap((part, i) => part.vertexColors!.some((color, j) =>
+            color.some((channel, k) => channel !== pieces[i]!.vertexColors![j]![k]))
+            ? [part.panel ?? part.binding] : []);
+        expect(changed.sort()).toEqual([...panels].sort());
+    }
 });
 
 test("Mei's fitted sleeves, hair and pleats keep their own paint and finite normals", () => {

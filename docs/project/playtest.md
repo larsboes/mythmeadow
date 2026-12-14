@@ -19,7 +19,7 @@ Pickup is confirmed by the awarded item or crop and its disappearance for both p
 
 ## Illustrated wardrobe
 
-Turn illustrated Mira three quarters to either side. Check the hip while her hand swings away. The trouser pocket should remain visible without a second hand. Compare [generated Mei](../development.md#review-generated-mei) with her illustrated Seed Faire outfit. Watch the ribbon and collar in profile. Sprint, stop and turn. Does the hem clear both boots without spreading when she stops? Try blonde and copper hair. Switch to Chic and back to Légère.
+Turn illustrated Mira three quarters to either side. Check the hip while her hand swings away. The trouser pocket should remain visible without a second hand. Compare [generated Mei](../development.md#review-generated-mei) with her illustrated Seed Faire outfit. Watch the ribbon and collar in profile. Sprint, stop and turn. Does the hem clear both boots without spreading when she stops? Try blonde and copper hair. Switch to Chic and back to Légère. Set **Blouse color** to Mulberry and move **Top fit** between both limits. Check for red or purple patches under the bow. The white bib and cuff lace should stay pale. Check the loose hair against the cheeks while turning.
 
 Start with [Mei](../development.md#illustrated-wardrobe). Can you try Chic, then Légère, without leaving the preview? Change just the hair color. Try a clip on each side and turn to profile. Does the dye reach the ends of the hair without coloring the cheek or eye? Compare Kit in copper and blonde, with and without the cap.
 

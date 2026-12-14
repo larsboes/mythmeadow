@@ -101,13 +101,13 @@ export function fabricChannel(base: number, finish: number, sheen: number) {
     return Math.min(1, finish === 1 ? base * .78 + .105 : finish === 2 ? base * .91 + .23 * sheen : base);
 }
 
-function paint(style: Wardrobe, mesh: FittedMesh) {
+function paint(style: Wardrobe, mesh: FittedMesh, shirtLight: number) {
     const { panel, binding, paintMasks, vertexColors } = mesh;
     if (!vertexColors || !paintMasks) return vertexColors;
     const boots = binding === "boot" || panel === "shaft";
     const blouse = panel === "blouse" || panel === "collar" || panel === "sleeves";
     const skirt = binding === "skirt";
-    const embroidery = panel === "stitches";
+    const embroidery = panel === "stitches" || panel === "sprigs";
     const trim = rgb(dye(style.trim, "#ffd277"));
     const button = rgb(["#ffd277", "#e4ac51", "#fff3dc", "#353043"][style.buttons]!);
     const color = rgb(dye(boots ? style.shoeDye : style.blouseDye, "#ffffff"));
@@ -122,14 +122,14 @@ function paint(style: Wardrobe, mesh: FittedMesh) {
             return [Math.min(1, r * shine), Math.min(1, g * shine), Math.min(1, b * shine)];
         }
         const facing = panel === "collar";
-        const stud = panel === "clasp" || (facing && Math.abs(x) < .016 && r > b);
+        const stud = panel === "clasp" || panel === "studs" || (facing && Math.abs(x) < .016 && r > b);
         const piping = embroidery || (facing && !stud && r > b);
         const shirt = blouse || (!style.top && cloth);
         const finish = boots ? style.bootFinish : skirt ? style.skirtFinish : shirt ? style.topFinish : 0;
         const tint = stud && style.buttons ? button : piping && style.trim ? trim :
             (boots && style.shoeDye) || (blouse && !piping && !stud && style.blouseDye) ? color : undefined;
         if (!finish && !tint) return source;
-        const scale = light / (stud || piping ? .75 : boots ? .38 : .27);
+        const scale = light / (stud || piping ? .75 : boots ? .38 : shirtLight);
         const normal = mesh.normals![i]!;
         const sheen = Math.max(0, normal[1] * .61 + normal[2] * .79) ** 8;
         const channel = (k: 0 | 1 | 2) => {
@@ -151,8 +151,10 @@ export function tailorFigure(kit: FittedMesh[], style: Wardrobe): RigMesh[] {
     const recolor = style.highlights || style.shoeDye || style.bootFinish || style.topFinish || style.blouseDye ||
         style.trim || style.buttons || style.skirtFinish;
     if (!reshape && !recolor) return pieces;
+    // Normalize to the actual base pigment. Coral knit is brighter than Mira’s navy blouse.
+    const shirtLight = recipe === mei ? mei.pigments.coat.reduce((sum, c) => sum + c, 0) / 765 : .27;
     return pieces.map(piece => {
         const mesh = reshape ? shape(style, piece, recipe) : piece;
-        return recolor ? { ...mesh, vertexColors: paint(style, mesh) } : mesh;
+        return recolor ? { ...mesh, vertexColors: paint(style, mesh, shirtLight) } : mesh;
     });
 }

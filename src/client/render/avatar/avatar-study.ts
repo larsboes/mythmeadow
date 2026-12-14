@@ -81,7 +81,8 @@ export const summerPieces = {
 /** The hair and cuffs move with their own joints, but keep independent dye masks. */
 export const fairePieces = {
     blouse: summerPieces.blouse, clasp: summerPieces.clasp, stitches: summerPieces.stitches,
-    sleeves: { binding: "arm" }, tresses: { binding: "waves" },
+    sleeves: { binding: "arm" }, studs: { binding: "arm" }, sprigs: { binding: "body" },
+    tresses: { binding: "waves" },
 } as const;
 
 /** Fit separate jewelry to the study's earlobes and open collar, in rest-pose coordinates. */

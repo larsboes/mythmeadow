@@ -1,6 +1,6 @@
 """Mira's arm line, relaxed hands and fitted torso in the shared rest pose."""
 
-from math import cos, sin
+from math import cos, sin, sqrt
 
 from surface import Part
 
@@ -29,6 +29,27 @@ TORSO = [
     (2.457,.226,.173,0,.021,1.13), (2.541,.245,.143,0,.008,1.06), (2.602,.199,.111,0,0,.99),
     (2.66,.064,.072,0,0,.81),
 ]
+
+
+def neckline(skin, look):
+    """Taper into the jaw. Warm the reflected light below the chin."""
+    def shape(p, pigment, angle, i):
+        if i >= 2:
+            p.x *= look.neck_width
+            p.z *= .5 + .5*look.neck_width
+        if 3 <= i <= 5:
+            p.y += .047*(sqrt(.055+sin(angle)**2)-sqrt(.055))
+        # The jaw casts a shorter shadow on a higher collar.
+        if look.high_collar and i >= 3:
+            p.y -= .012
+            pigment *= 1. - .06*max(0., -cos(angle))
+        return p, pigment
+
+    shadow = .84 if look.high_collar else .59
+    skin.loft([(2.48,.083,.081,0,0,.79),(2.602,.078,.092,0,.006,.98),
+               (2.652,.066,.085,0,.004,1.02),(2.694,.063,.079,0,.003,1.02),
+               (2.712,.063,.079,0,.003,shadow),(2.749,.064,.08,0,.003,.61),
+               (2.799,.068,.083,0,.005,.5),(2.815,.069,.084,0,.006,.64)], look.skin, 40, shape)
 
 
 def arms(look, *, rolled=False):

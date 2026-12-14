@@ -1,6 +1,6 @@
 """Mei's painted features and half-up hairstyle, in the portrait rig's coordinates."""
 
-from math import cos, sin
+from math import cos, exp, sin
 
 import numpy as np
 
@@ -14,19 +14,19 @@ def expression(x, y):
     dx = x - SHEET_MIDLINE
     span = abs(dx)
     outer = (span - 18) / 10
-    brow = 73 - 2.4*outer + 3.2*outer**2
+    brow = 71.2 - .7*outer + 1.6*outer**2 + .31*np.sign(dx)
     weight = ramp(6, 12, span)*ramp(32, 24, span)
-    ink = stroke(y-brow, 1.35)*weight*.94
-    ink += .24*stroke(y-78+.9*outer, .55)*weight
-    ink += .65*stroke(abs(dx)-2.5, 1.1)*stroke(y-103+.25*span, .8)
+    ink = stroke(y-brow, 1.03)*weight*.86
+    ink += .32*stroke(y-77.4+.5*outer-1.6*outer**2, .62)*weight
+    ink += .46*stroke(abs(dx)-2.1, .84)*stroke(y-103+.25*span, .95)
     blush = stroke(span-20, 7)*stroke(y-96, 4)
-    smile = 114 - .014*dx**2
-    mouth = stroke(y-smile, .84)*ramp(12, 8, span)
-    rose = .56*blush + .87*stroke(y-smile-1, 2.4)*stroke(dx, 8)
+    smile = 114 - .017*dx**2
+    mouth = stroke(y-smile, .73)*ramp(12, 9.5, span)*(1-.48*stroke(dx,6))
+    rose = .39*blush + .54*stroke(y-smile-1, 1.82)*stroke(dx, 8)
     # Neutral plate values correspond to a unit wash in portrait.face_ink.
     wash = 1 - ink[..., None]*[.91,.89,.82] - rose[..., None]*[0,.34,.24] - mouth[..., None]*[.55,.72,.69]
-    face = np.maximum(0, wash)*[188,123,86]
-    return face
+    wash += stroke(dx, 3.8)[..., None]*stroke(y-115.3,.7)[..., None]*[.26,.28,.25]
+    return np.maximum(0, wash)*[188,123,86]
 
 
 def irises(x, y):
@@ -35,12 +35,12 @@ def irises(x, y):
     # Eye patches have a row for each vertical sample along both lid margins.
     cx = np.where(dx < 0, LIDS[-1][2][0], LIDS[1][2][0])
     radius = np.hypot(x-cx, y-83.7)
-    ring = ramp(4.5, 3.8, radius)
-    gleam = ramp(84, 87.6, y)*ramp(4.1, 3.5, radius)
-    iris = [43,27,34] + gleam[..., None]*[164,105,62]
-    iris *= 1 - .72*ramp(2.6,1.8,radius)[...,None]
+    ring = ramp(5.1, 4.35, radius)
+    gleam = ramp(83.4, 87, y)*ramp(4.65, 3.8, radius)
+    iris = [50,32,28] + gleam[..., None]*[161,112,54]
+    iris *= 1 - .72*ramp(2.76,2.1,radius)[...,None]
     paint = (1-ring[...,None])*[255,249,240] + ring[...,None]*iris
-    glint = ramp(1.34,.83,np.hypot(x-cx+1.6,y-82.6)) + ramp(.68,.27,np.hypot(x-cx-1.6,y-85.7))
+    glint = ramp(1.39,.86,np.hypot(x-cx+1.77,y-82.86)) + ramp(.91,.42,np.hypot(x-cx-1.87,y-85.84))
     return paint + (255-paint)*glint[...,None]
 
 
@@ -50,10 +50,16 @@ def locks(look):
     ribbon = Part("Coral knot")
     hair = look.hair
 
+    def satin(t, a, pigment):
+        # Stagger the gleam across each strand, not one straight stripe across the fringe.
+        gleam = exp(-((t-.35-.027*sin(6*a))/.047)**2)
+        return pigment*(1+.055*cos(4*a+t*7)+gleam*(.31+.18*cos(7*a)))
+
     def roots(p, color, a, i):
         front = max(0, cos(a))
         p.y += front**2 * [.49,.35,.19,.075,0,0,0,0][i]
         p.z -= .022*front
+        p.y += .017*max(0.,sin(a)**2)*max(0.,(p.y-2.95)/.2)
         return p, color*(1+.085*sin(17*a+3*p.y)-.23*front)
 
     cap.loft([(2.54,.12,.136,0,-.091,.69),(2.607,.222,.241,0,-.066,.84),
@@ -69,13 +75,13 @@ def locks(look):
                         (s*(.12-.065*t),3.099-.061*t,.162+.05*t),
                         (s*(.226-.083*t),3.024-.091*t,.144+.084*t),
                         (s*(.266-.051*t),2.921-.091*t,.096+.082*t),
-                        (s*.265,2.822-.085*t,.016+.074*t),
+                        (s*.265,2.822-.085*t+.018*s,.016+.074*t),
                         (s*.241,end+.026,-.117),(s*.121,end,-.268),(.012,end,-.31)],
                        [.009,.039,.045,.04,.034,.037,.036,.014], hair*(.94+.28*cos(k*2)),
-                       depth=.47, sides=9, steps=4)
+                       depth=.47, sides=9, steps=4, brush=satin)
         cap.stroke([(.023,3.086,.16),(s*.049,3.052,.205),(s*.114,2.97,.233),
-                    (s*.185,2.892,.193),(s*.216,2.797,.122),(s*.213,2.716,.108)],
-                   [.012,.036,.038,.024,.014,.001], hair*1.12, depth=.44, steps=5)
+                    (s*.185,2.892+.021*s,.193),(s*.216,2.797,.122),(s*.213,2.716,.108)],
+                   [.012,.036,.038,.024,.014,.001], hair*1.12, depth=.44, steps=5, brush=satin)
         # Loose wisps frame the cheek but leave the ear free for jewelry.
         cap.stroke([(s*.196,2.925,.182),(s*.221,2.817,.129),(s*.199,2.709,.112),
                     (s*.19,2.633,.102),(s*.206,2.567,.08)],
@@ -94,7 +100,43 @@ def locks(look):
                         (s*(.21+.008*k),2.727-.024*k,.115),
                         (s*(.177+.019*k),2.583-.041*k,.114)],
                        [.006,.009,.012,.008,.006,.0009], hair*(.83+.18*k),depth=.58,steps=4)
+    # A part slightly to the right of center lets one tapered lock fall
+    # toward the bridge of the nose rather than hiding either pupil.
+    for k in range(3):
+        cap.stroke([(.024,3.106,.108),(.006,3.048,.187),(-.029,2.994,.219),
+                    (-.055+.009*k,2.918,.235),(-.047+.008*k,2.832,.232),
+                    (-.033+.004*k,2.779+.007*k,.229),(-.014-.004*k,2.743+.017*k,.222)],
+                   [.006,.024,.019,.012,.005,.002,.0008],hair*(1.16-.17*k),depth=.47,steps=4)
+    for s in (-1,1):
+        for k in range(4):
+            t = k/3
+            cap.stroke([(.035,3.11,.145),(s*.112,3.023,.222),
+                        (s*(.15+.032*t),2.886+.017*s,.216),(s*(.202+.03*t),2.8+.015*s,.166),
+                        (s*(.262+.027*t),2.735,.095),(s*(.27+.02*t),2.661,.061),
+                        (s*(.244+.017*t),2.591+.054*t,.085)],
+                       [.005,.028,.021,.021,.012,.007,.0008],hair*(1.18-.13*k),depth=.47,steps=4,brush=satin)
+        # The outer arc separates from the temple, then curls back toward the ear.
+        for k in range(2):
+            cap.stroke([(s*.12,3.051,.19),(s*.205,2.948,.192),
+                        (s*.273,2.827+.023*s,.126),(s*(.305+.008*k),2.739+.024*s,.091),
+                        (s*.302,2.657+.013*k,.083),(s*.274,2.604+.026*k,.095)],
+                       [.003,.009,.006,.004,.002,.0008],hair*(1.12-.38*k),depth=.58,steps=4)
     cap.fit_head(look.head_scale)
+    # The long strands lie in front of the shoulders. Use the same articulated
+    # roots as the hair at the back, with separate cheek and collar clearances.
+    for s in (-1,1):
+        for k in range(5):
+            t = k/4
+            fall.stroke([(s*.141,2.916,.065),(s*(.124+.014*t),2.829,.078),
+                         (s*(.117+.021*t),2.718,.096),(s*(.119+.023*t),2.619,.122),
+                         (s*(.118+.02*t),2.51,.172),(s*(.144+.024*t),2.413+.02*s,.193),
+                         (s*(.162+.023*t),2.342+.012*s,.183),(s*(.15+.032*t),2.294+.023*t+.01*s,.175),
+                         (s*(.127+.039*t),2.278+.037*t+.013*s,.174)],
+                        [.01,.015,.013,.012,.011,.01,.007,.003,.0008],
+                        hair*(1.13+.28*sin(k*2)),depth=.63,sides=8,steps=4,brush=satin)
+        fall.stroke([(s*.134,2.77,.093),(s*.134,2.605,.142),(s*.143,2.502,.175),
+                     (s*.19,2.394,.182),(s*.195,2.332,.184),(s*.18,2.305,.183)],
+                    [.004,.003,.005,.004,.002,.0008],hair*1.1,depth=.68,steps=4)
     fall.loft([(2.094,.109,.024,0,-.222,.81),(2.295,.146,.039,0,-.21,.93),
                (2.534,.149,.061,0,-.187,1.),(2.69,.144,.069,0,-.135,.94),
                (2.797,.132,.078,0,-.13,.97),(2.883,.143,.078,0,-.106,.84),

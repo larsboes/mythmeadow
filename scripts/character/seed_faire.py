@@ -1,66 +1,127 @@
 """Seed Faire: a coral cardigan, knotted collar and calf-length plum skirt."""
 
-from math import cos, sin, tau
+from math import asin, cos, sin, sqrt, tau
 
 from archivist import locks
-from figure import ARM, ROLL, TORSO, arms
+from figure import TORSO, arms
 from footwear import ankle, boots
-from surface import Part, rgb
+from surface import Part, rgb, section_at
+
+
+# Front edges of the cardigan. Both fabrics meet at this seam instead of
+# layering a flat shirt over the rounded sweater.
+OPENING = [(1.995,.001),(2.03,.001),(2.071,.001),(2.135,.001),(2.217,.001),
+           (2.284,.001),(2.321,.001),(2.35,.034),(2.392,.072),(2.43,.094),
+           (2.457,.109),(2.498,.121),(2.541,.132),(2.57,.126),(2.602,.106),
+           (2.619,.089),(2.644,.069)]
+
+
+def front(x, y, lift=0):
+    w, d, _, z, _ = section_at(TORSO, y)
+    return x, y, z + d*sqrt(max(0, 1-(x/w)**2)) + lift
 
 
 def cardigan(look):
     top = Part("Coral cardigan", binding="blouse")
-    cuffs = Part("Gathered sleeves", binding="sleeves")
-    pearl = Part("Linen collar")
+    pearl = Part("Tucked linen")
     buttons = Part("Brass buttons", binding="clasp")
-    cream, cord = rgb("fff1dc"), rgb("913937")
-
-    def knit(p, color, a, i):
-        p.z += .004*sin(9*a+.68*i)
-        return p, color*(1+.084*cos(13*a+.57*i))
-
-    top.loft(TORSO, look.coat, 48, knit, "shirt")
-    pearl.loft([(2.56,.105,.094,0,.014,.82),(2.608,.091,.105,0,.01,1.),
-                (2.647,.085,.101,0,.007,1.14),(2.671,.081,.099,0,.006,1.)], cream, 32)
+    embroidery = Part("Cardigan wheat", binding="sprigs")
+    cream, cord = rgb("fae6ce"), rgb("933535")
+    rows, linen, levels = [], [], []
+    for y, edge in OPENING:
+        w, d, _, z, light = section_at(TORSO, y)
+        angle = asin(edge/w) if y >= 2.321 else 0
+        row = []
+        for j in range(73):
+            a = angle+(tau-2*angle)*j/72
+            fold = sin(9*a+12*y)*sin(3*a)**2
+            row.append(((w*sin(a), y, z+d*cos(a)),look.coat*light*(.95+.09*cos(a+.4)+.04*fold)))
+        rows.append(row)
+        levels.append((2.644-y)/(2.644-1.995))
+        if y >= 2.321:
+            linen.append([(front(edge*i/20,y),cream*(.97+.046*cos(i*1.43)-.18*(i/20)**6))
+                          for i in range(-20,21)])
+    top.patch(rows,"shirt",levels)
+    pearl.patch(linen)
+    # Ribbed bottom and button placket cover the closed part of the seam.
+    top.loft([(2.038,.222,.162,0,0,.68),(2.047,.221,.162,0,0,1.12),
+              (2.102,.196,.149,0,.001,1.),(2.11,.19,.146,0,.002,.83)],look.coat,56,panel="gaiter")
+    pearl.loft([(2.592,.094,.111,0,.007,.81),(2.631,.074,.096,0,.006,1.04),
+                (2.663,.067,.088,0,.005,.99),(2.694,.069,.09,0,.006,1.08)],cream,40,
+               lambda p,c,a,i: ((p.x,p.y+.002*cos(14*a)-.012*max(0,cos(a))**6,p.z),c))
+    pearl.stroke([(.069*sin(a),2.694+.002*cos(14*a)-.012*max(0,cos(a))**6,
+                   .006+.09*cos(a)) for a in [tau*i/72 for i in range(73)]], .0018,rgb("c7967a"),sides=6,steps=1)
+    pearl.stroke([(.074*sin(a),2.639,.006+.097*cos(a)) for a in [tau*i/48 for i in range(49)]],
+                 .006,cord,sides=7,steps=1)
     for s in (-1,1):
-        # The inset narrows toward the first button and wraps around the neck.
-        edge = [(s*.002,2.335,.194),(s*.058,2.42,.194),(s*.11,2.524,.139),
-                (s*.109,2.584,.098),(s*.079,2.637,.061)]
-        inset = [[((x*j/12,y,z+.025*(1-(j/12)**2)*abs(x)/.11),cream*(1-.12*(j/12)**3))
-                  for j in range(13)] for x,y,z in edge]
-        pearl.patch(inset if s>0 else inset[::-1])
-        top.stroke(edge, [.007,.011,.012,.014,.01],look.coat*1.14,depth=.68)
-        pearl.stroke([(0,2.562,.171),(s*.05,2.589,.123),(s*.072,2.567,.125),
-                      (s*.045,2.549,.153),(0,2.562,.172)], .007, cord)
-        pearl.stroke([(0,2.563,.171),(s*.02,2.524,.168),(s*.031,2.477,.192),
-                      (s*.04,2.424,.207)], [.006,.009,.008,.003], cord,depth=.45)
-        for k in range(6):
-            t = k/5
-            x, y, z = .111-.044*t, 2.402-.26*t, .181-.052*t
-            pearl.stroke([(s*x,y,z),(s*(x+.013),y+.009,z-.004),(s*(x+.018),y+.02,z-.008)],
-                         [.001,.005,.001],look.gold,sides=6)
+        edge = [front(s*e,y,.004) for y,e in OPENING if y >= 2.321]
+        top.stroke(edge,.013,look.coat*1.08,depth=.61,sides=10)
+        top.stroke([front(s*(e+.013),y,.006) for y,e in OPENING if y >= 2.321],
+                   .0022,look.coat*.58,sides=6)
+        top.stroke([front(s*.019,y,.009 if y<2.11 else .004) for y,e in OPENING if 2.03<=y<=2.321],
+                   .0022,look.coat*.55,sides=5)
+        # From the collar, the ties lie flat against the linen at each bend.
+        bow = [(0,2.638,.111),(s*.039,2.613,.126),(s*.061,2.574,.148),
+               (s*.04,2.56,.161),(s*.016,2.59,.142),(0,2.638,.111)]
+        pearl.stroke(bow,.008,cord,depth=.57,sides=8,steps=4)
+        pearl.stroke([front(s*x,y,.013) for x,y in [(0,2.628),(.019,2.577),(.028,2.54),
+                     (.031,2.49),(.039,2.433)]],[.006,.007,.008,.009,.009],cord,depth=.46)
+        for k in range(7):
+            y = 2.116+k*.037
+            x = .076+.04*(k/6)**1.5
+            for sign in (-1,1):
+                leaf = [(x,y),(x+.009*sign,y+.012),(x+.016*sign,y+.024)]
+                embroidery.stroke([front(s*u,v,.004) for u,v in leaf],[.001,.004,.001],look.gold,sides=5)
+        embroidery.stroke([front(s*(.076+.04*(k/6)**1.5),2.116+k*.037,.004) for k in range(7)],
+                     .0014,look.gold*.87,sides=5)
+        for i in range(10):
+            x = s*(.009+.011*i)
+            y = 2.58-.033*sin(i*.27)
+            pearl.oval(front(x,y,.004),(.006,.006,.004),cream*.93,8,4)
+    for k in range(3):
+        pearl.oval(front(0,2.525-.072*k,.003),(.005,.006,.003),rgb("c9a283"),8,4)
+    pearl.oval((0,2.634,.114),(.012,.012,.008),cord)
+    for y in (2.283,2.186,2.086):
+        for r,lift,color in [(.018,.006,look.coat*.49),(.014,.011,look.gold),(.006,.016,cream)]:
+            buttons.oval(front(0,y,lift+(.008 if y<2.11 else 0)),(r,r,.006),color,12,6)
+    return top, pearl, buttons, embroidery, *sleeves(look,cream), arms(look, rolled=True)
 
+
+def sleeves(look, cream):
+    cuffs = Part("Gathered sleeves", binding="sleeves")
+    lace = Part("Scalloped linen", binding="arm")
+    studs = Part("Cuff buttons", binding="studs")
+    for s in (-1,1):
         def puff(p, color, a, i):
             roll = sin(6*a+i*.68)+.6*sin(3*a-i)
-            p.y += .008*roll
-            return p, color*(1+.095*roll)
+            gather = .005*roll if i<6 else .001*roll
+            p.y += gather + .022*s*sin(a)*max(0,1-i/7)
+            p.x += gather*sin(a)
+            return p, color*(1+.075*roll)
 
-        shell = [(2.011,.062,.07,.355*s,-.011,.66),(2.062,.081,.089,.34*s,-.015,.95),
-                 (2.103,.094,.1,.325*s,-.016,1.13)]
-        shell += [(y,w+.018,d+.015,s*x,z,v) for y,x,w,d,z,v in ARM[ROLL+1:]]
-        cuffs.loft(shell,look.coat,28,puff,"sleeve")
-        cuffs.loft([(1.955,.065,.065,.382*s,-.006,.74),(1.967,.067,.067,.379*s,-.005,1.14),
-                    (2.026,.069,.075,.352*s,-.01,1.),(2.035,.068,.07,.349*s,-.012,.72)],look.coat,24)
-        cuffs.loft([(1.93,.071,.071,.391*s,-.005,.92),(1.945,.065,.073,.384*s,-.006,1.),
-                    (1.965,.059,.062,.379*s,-.006,1.1)],cream,24,puff)
+        shell = [(2.001,.059,.067,.357*s,-.011,.68),(2.029,.079,.081,.35*s,-.012,.88),
+                 (2.069,.093,.092,.335*s,-.016,1.12),(2.12,.086,.09,.323*s,-.016,1.04),
+                 (2.165,.071,.08,.305*s,-.016,.9),(2.216,.066,.078,.287*s,-.012,1.),
+                 (2.32,.075,.083,.263*s,-.006,1.06),(2.417,.081,.094,.244*s,0,1.),
+                 (2.491,.082,.096,.231*s,0,1.04),(2.535,.076,.087,.221*s,0,1.13),
+                 (2.571,.059,.073,.204*s,0,1.05),(2.595,.029,.048,.177*s,0,.96)]
+        cuffs.loft(shell,look.coat,36,puff,"sleeve",mirror=s<0)
+        def cuff(p,c,a,i):
+            p.y += .022*s*sin(a)
+            return p,c
+        cuffs.loft([(1.943,.064,.067,.383*s,-.006,.67),(1.953,.066,.07,.38*s,-.006,1.12),
+                    (2.012,.069,.077,.357*s,-.01,1.),(2.024,.069,.077,.353*s,-.012,.71)],
+                   look.coat,32,cuff,"gaiter")
+        lace.loft([(1.911,.071,.072,.399*s,-.005,.9),(1.93,.069,.07,.39*s,-.005,1.),
+                    (1.948,.061,.063,.382*s,-.006,.93)],cream,32,cuff)
+        for i in range(12):
+            a = tau*i/12
+            lace.oval((.4*s+.066*sin(a),1.914+.022*s*sin(a),-.005+.066*cos(a)),
+                       (.01,.008,.01),cream*.94,7,4)
         for i in range(2):
-            x = .35+.018*i
-            cuffs.oval((s*x,2.011-.034*i,.063),(.009,.009,.006),look.gold,10,5)
-    pearl.stroke([(0,2.56,.122),(0,2.56,.173)],.014,cord)
-    pearl.oval((0,2.56,.173),(.013,.014,.01),cord)
-    for y,z in [(2.313,.188),(2.215,.145),(2.122,.141)]:
-        buttons.oval((0,y,z),(.014,.014,.01),look.gold)
-    return top, cuffs, pearl, buttons, arms(look, rolled=True)
+            x = .372+.014*i
+            studs.oval((s*x,2.001-.032*i,.067),(.007,.008,.004),look.gold,10,5)
+    return cuffs, lace, studs
 
 
 def skirt(look):
@@ -69,6 +130,9 @@ def skirt(look):
     thread = Part("Wheat border", binding="stitches")
     waistband.loft([(1.945,.246,.18,0,0,.7),(1.96,.246,.181,0,0,1.12),
                     (2.026,.225,.169,0,0,1.),(2.051,.222,.163,0,0,.8)],look.skirt,48,panel="canvas")
+    # A narrow woven band seats the knot without dyeing the loose ribbons gold.
+    waistband.loft([(1.951,.249,.186,0,0,.63),(1.963,.248,.185,0,0,1.3),
+                    (1.997,.239,.181,0,0,1.14),(2.003,.236,.178,0,0,.75)],look.skirt,56,panel="strap")
     rows, levels = [], []
     folds = look.pleat_count
     for y,w,d,light in [(.688,.465,.362,.48),(.642,.483,.383,.63),(.648,.49,.39,1.),
@@ -84,18 +148,36 @@ def skirt(look):
             r = (.015*ridge-.005*cos(2*folds*a))*(.2+.8*t)+.009*t*sin(3*a+3*t)
             a += .048*t+.012*sin(3*a+t)
             h = y + t*t*(.016*cos(5*a+.5)+.011*sin(2*a))
-            shade = light*(1+.19*ridge+.08*sin(7*a+.5*t)-.09*cos(2*folds*a))
+            shade = light*(1+.11*ridge+.075*sin(7*a+.5*t)-.043*cos(2*folds*a))
             row.append((((w+r)*sin(a),h,(d+r)*cos(a)-.008*t),look.skirt*shade))
         rows.append(row)
         levels.append(t)
     pleats.rings(rows, "leg", levels, capped=False)
+    # Pin both tails along an actual pleat so the hem motion cannot
+    # leave them behind when the player starts running.
+    knot = (.146,1.989,.164)
+    for s in (-1,1):
+        bow = [knot,(.146+s*.034,1.983,.178-s*.021),(.146+s*.064,1.926,.166-s*.031),
+               (.146+s*.037,1.924,.17-s*.021),knot]
+        pleats.stroke(bow,[.009,.028,.023,.021,.01],look.skirt*1.38,depth=.45,sides=10,steps=4)
+        guide = [knot]
+        for i in range(len(rows)-2, 8+(s+1)//2, -1):
+            x,y,z = rows[i][11+2*s][0]
+            guide.append((x+.012,y,z+.024))
+        pleats.stroke(guide,.014,look.skirt*1.37,depth=.41,sides=10,steps=3)
+        thread.oval(guide[-1],(.009,.019,.009),look.gold,10,5)
+    pleats.oval((.146,1.988,.178),(.02,.022,.015),look.skirt*1.55)
     for k in range(folds):
         def stitch(i,j):
             x,y,z = rows[i][(k*10+j)%(folds*10)][0]
             return x*1.009,y,z*1.009
-        thread.stroke([stitch(4,-2),stitch(5,0),stitch(5,2)],[.001,.005,.001],look.gold,sides=5)
+        thread.stroke([stitch(4,0),stitch(5,0)],[.002,.001],look.gold,sides=5)
         for s in (-1,1):
-            thread.stroke([stitch(4,0),stitch(4,s),stitch(4,2*s)],[.001,.008,.001],look.gold,sides=6)
+            for i in (0,1):
+                x,y,z = stitch(4,0)
+                tip = stitch(5,2*s)
+                leaf = [(x+(tip[0]-x)*t,y+.022*i+.042*t,z+(tip[2]-z)*t) for t in (0,.38,.72)]
+                thread.stroke(leaf,[.001,.008,.001],look.gold,sides=6,steps=1)
     return waistband, pleats, thread
 
 

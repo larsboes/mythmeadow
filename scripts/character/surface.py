@@ -124,7 +124,7 @@ class Part:
             rows.append(row)
         self.rings(rows, panel, [i / (len(rows)-1) for i in range(len(rows))])
 
-    def patch(self, rows):
+    def patch(self, rows, panel="neutral", levels=None):
         """Lay an open grid of painted quads on a surface, without tube caps or a back seam."""
         width = len(rows[0])
         for i, row in enumerate(rows):
@@ -135,7 +135,12 @@ class Part:
                 self.vertex(point, color)
                 if i and j:
                     self.faces.append((index-width-1, index-width, index, index-1))
-                    self.uvs.extend([uv("neutral", .5, .5)]*4)
+                    if levels is None:
+                        self.uvs.extend([uv("neutral", .5, .5)]*4)
+                    else:
+                        u, v = (j-1)/(width-1), j/(width-1)
+                        self.uvs.extend(uv(panel, x, y) for x, y in (
+                            (u, levels[i-1]), (v, levels[i-1]), (v, levels[i]), (u, levels[i])))
 
     def fit_head(self, scale):
         """Fit the hair and skull together. Lower the crown without shifting the eyes."""

@@ -9,16 +9,17 @@ from mathutils import Vector
 
 from detail import artwork, ramp, sample
 from surface import Part, mix, rgb
+from figure import neckline
 
 
 # Height, half-width, depth, centre and light. The chin turns under the lip rather
 # than continuing the slope of the nose down into the neck.
 PROFILE = [
     (2.488, .006, .021, .14, .22), (2.49, .021, .033, .142, .46),
-    (2.495, .039, .05, .136, .94), (2.503, .061, .086, .107, 1.),
-    (2.514, .086, .115, .082, 1.), (2.528, .111, .142, .056, 1.),
-    (2.545, .135, .164, .033, 1.), (2.567, .159, .187, .017, 1.02),
-    (2.595, .184, .205, .008, 1.03), (2.626, .206, .215, .001, 1.04),
+    (2.495, .039, .05, .136, .94), (2.503, .066, .086, .107, 1.),
+    (2.514, .091, .115, .082, 1.), (2.528, .118, .142, .056, 1.),
+    (2.545, .143, .164, .033, 1.), (2.567, .168, .187, .017, 1.02),
+    (2.595, .193, .205, .008, 1.03), (2.626, .212, .215, .001, 1.04),
     (2.668, .229, .215, .002, 1.04), (2.718, .243, .208, .011, 1.02),
     (2.762, .247, .208, .012, 1.),
     (2.812, .252, .225, 0, 1.04), (2.886, .257, .233, -.006, .98),
@@ -112,9 +113,12 @@ def eyelids(sheet, look, side, across, vertical, pupil):
     upper = np.interp(column*side, x*side, top)
     row = lower*(1-v) + upper*v
     # Convert the downward pixel axis to local height and soften the tilt at the corners.
-    # Round off the corners between landmarks without moving the tear duct or outer tip.
     height = (84-row)*.00644 - .0038*t*side
-    height[:, 1:-1] = (height[:, :-2] + 2*height[:, 1:-1] + height[:, 2:])/4
+    # Open the lids around the pupil, not around the slanted corner line.
+    height += (look.eye_opening-1)*((84-row)*.00644-.034*t*side)
+    # Round off the corners of the traced segments without moving the canthi.
+    for _ in range(6):
+        height[:, 1:-1] = (height[:, :-2] + 2*height[:, 1:-1] + height[:, 2:])/4
     # Recolor the amber ring without tinting the whites, pupils or glints.
     paint = sheet.eyes(column, row)/255
     radius = np.hypot(column-x[2], row-84)
@@ -159,7 +163,7 @@ def eye(ink, look, side, sheet):
     lid(-1, lambda u: .00085 + .0082*sin(2.42*u)**1.6 + .00051*sin(15*u), rgb("1f1215"),
         [(1.06,.014,.0043), (1.13,.017,.0025), (1.22,.024,.0003)])
     # Let the lower lid fade into the cheek under the iris.
-    lid(0, lambda u: .0045*u**5 + .002*exp(-((u-.79)/.132)**2), rgb("492525"), start=.61)
+    lid(0, lambda u: .0037*u**6 + .0013*exp(-((u-.79)/.132)**2), rgb("693937"), start=.61)
 
 
 def face_light(x, y, look):
@@ -233,7 +237,7 @@ def face_ink(look, sheet, sections, u, v):
     # Widen the stroke in UV space as the rings narrow so the outline reaches the chin.
     edge = .975 - .27*ramp(2.55,2.49,y)**2
     rim = ramp(edge,.998,abs(np.sin(angle))) * ramp(2.676,2.538,y)
-    return color*(1-.56*rim[...,None])
+    return color*(1-.42*rim[...,None])
 
 
 def split_ink(look, sheet, sections):
@@ -275,7 +279,7 @@ def portrait(look, sheet):
             color = mix(color, rgb("f2ad78"), .14*exp(-((y-2.64)/.15)**2 - (x/.085)**2))
         # Turn the ink under the jaw, fading it out before it reaches the ear.
         underside = max(0., min(1., (2.628-y)/.11))
-        color *= 1 - .257*underside*max(0., min(1., 1-cos(angle)*1.8))
+        color *= 1 - .19*underside*max(0., min(1., 1-cos(angle)*1.8))
         column = (round(angle/tau*HEAD_SIDES) + HEAD_SIDES//2) % HEAD_SIDES
         return point, color * Vector(base[ring, column])
 
@@ -309,16 +313,5 @@ def portrait(look, sheet):
     for part in (skin, ink):
         part.fit_head(look.head_scale)
 
-    def neck(point, pigment, angle, i):
-        # Lift the shadow boundary at the sides without folding the next ring
-        # back through it. Neck coordinates are already in fitted head space.
-        if i in (3, 4, 5):
-            point.y += .047*(sqrt(.055+sin(angle)**2)-sqrt(.055))
-        return point, pigment
-
-    jaw_shadow = .82 if look.center_part else .59
-    skin.loft([(2.48, .083, .081, 0, 0, .79), (2.602, .094, .102, 0, .006, .98),
-               (2.652, .07, .09, 0, .004, 1.02), (2.694, .063, .079, 0, .003, 1.02),
-               (2.712, .063, .079, 0, .003, jaw_shadow), (2.749, .064, .08, 0, .003, .53),
-               (2.799, .068, .083, 0, .005, .42), (2.815, .069, .084, 0, .006, .64)], face, 40, neck)
+    neckline(skin, look)
     return (skin, ink), detail

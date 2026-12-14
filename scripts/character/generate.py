@@ -43,6 +43,9 @@ class Look:
     weave: float
     pleat_count: int
     center_part: bool = False
+    eye_opening: float = 1.
+    neck_width: float = 1.
+    high_collar: bool = False
 
 
 CHARACTERS = Path(__file__).resolve().parents[2] / "art/characters"
@@ -106,7 +109,9 @@ def generate(output, look, check=False):
         rules.extend(part.build() for part in group)
         shade_seams(group, parts)
     output.mkdir(parents=True, exist_ok=True)
-    manifest = {"name": output.name, "detail": bake(sheet, complexion, summer=outfit is not field, silk=outfit is faire), "roles": roles, "parts": rules}
+    texture = bake(sheet, complexion, summer=outfit is not field,
+                   faire_folds=look.pleat_count if outfit is faire else 0)
+    manifest = {"name": output.name, "detail": texture, "roles": roles, "parts": rules}
     (output / "look.json").write_text(json.dumps(manifest, indent=2) + "\n")
     bpy.ops.wm.save_as_mainfile(filepath=str(output / "look.blend"), compress=True)
 

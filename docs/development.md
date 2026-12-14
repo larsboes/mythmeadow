@@ -144,7 +144,7 @@ The side drawing includes an arm across the hip. Never project that strip onto t
 
 Run `VITE_AVATAR_STUDY=mei bun run dev` and open [Seed Faire](http://127.0.0.1:3010/?character=mei&look=personal&solo=1). Or choose Mei, then **Légère**. **Studio → Seed Faire** restores the fitted outfit without changing compatible dyes or measurements. The character, outfit and hairstyle use existing saved choices. A different haircut, collar or unsupported accessory returns to the illustration. An ordinary build shows the illustrated personal outfit for the same save.
 
-The [recipe](../art/characters/mei-faire.json) controls Mei’s proportions and pigments. The [portrait and hair](../scripts/character/archivist.py) share the face rig with Mira but use their own eye and facial paint. The [cardigan and skirt](../scripts/character/seed_faire.py) have separate sleeves, pleats and embroidery. The game moves the free hair below the knot. The long hem follows the trailing calf and lifts over the bent knee.
+The [recipe](../art/characters/mei-faire.json) controls Mei’s proportions and pigments. The [portrait and hair](../scripts/character/archivist.py) share the face rig with Mira but use their own eye and facial paint. The [cardigan and skirt](../scripts/character/seed_faire.py) have separate sleeves, pleats and embroidery. The game moves the cheek locks and the free hair below the knot. The long hem follows the trailing calf and lifts over the bent knee.
 
 ```sh
 VITE_AVATAR_STUDY=mei bun run review:avatar --motion mei personal
@@ -153,6 +153,8 @@ VITE_AVATAR_STUDY=mei bun run test:e2e wardrobe
 ```
 
 Check the [profile and sprint](project/playtest.md#illustrated-wardrobe) before changing the default.
+
+Keep the cardigan and linen on opposite sides of `OPENING`. They share the same neckline edge, not two overlapping chest panels. Put the lace on the arm binding so it follows the cuff without taking the sweater dye. The sleeve buttons and the wheat embroidery have their own paint groups. Check [the bib and dyes](../src/tests/render/avatar-faire.test.ts) at the fit limits.
 
 #### Review generated Mira
 
@@ -202,7 +204,7 @@ bun run build:avatar
 
 If you move a lid, update its trace in `LIDS`. Enter `(x, upper_y, lower_y)` in SVG coordinates from nose to temple. Put the third point on the pupil. The trace shapes the eye opening, guides the lashes and bounds the color sample. Check the gaze from the front, then turn both ways to make sure the fringe clears the near eye.
 
-The upper lash follows the full lid. On the lower lid, ink only the outer edge to avoid a dark line under the iris. Use `shape.smile` in the recipe to lift the corners of the mouth. The dimples follow.
+The upper lash follows the full lid. On the lower lid, ink only the outer edge to avoid a dark line under the iris. Use `shape.smile` in the recipe to lift the corners of the mouth. The dimples follow. Use `eye_opening` for the lid height and `neck_width` for the taper below the jaw. Keep these separate from the head scale.
 
 The masks in `face_ink` isolate each brow, the cheeks and nose, and the smile. The skin dye tints these marks. The eyes and lashes have their own geometry. The recipe’s `iris` pigment changes the hazel ring but leaves the highlights alone.
 

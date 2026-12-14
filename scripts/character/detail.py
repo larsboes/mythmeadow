@@ -170,7 +170,39 @@ def summer_wash(panel, u, v):
     return value[...,None]*[1.,1.,1.]
 
 
-def bake(source, complexion, *, summer=False, silk=False):
+def faire_wash(panel, u, v, folds):
+    """Align the needlework with the skirt panels and paint creases along the sleeves."""
+    a = tau*u
+    grain = .024*np.sin(377*u+4*np.sin(41*v))*np.sin(316*v)
+    if panel == "gaiter":
+        shade = 1+grain+.12*np.cos(92*a)-.28*stroke(v-.08,.021)-.3*stroke(v-.91,.024)
+    elif panel == "leg":
+        crease = np.cos(a*folds)
+        shade = 1+grain-.34*stroke(crease+.91,.13)+.085*stroke(crease-.77,.2)
+        shade -= .32*stroke(v-.93,.024)+.33*stroke(v-.983,.004)
+        edge = v-.931 + .008*np.cos(folds*a)
+        braid = stroke(edge,.0025) + .58*stroke(abs(edge)-.018,.0027)
+        return shade[...,None] + braid[...,None]*[.56,.68,.28]
+    elif panel == "shirt":
+        side = np.sin(a)
+        fold = v-.68-.14*abs(side)-.035*np.cos(a*4)
+        shade = 1+grain-.16*stroke(fold,.024)+.12*stroke(fold-.044,.035)
+        shade -= .19*stroke(v-.862+.021*np.sin(5*a),.019)
+        shade += .08*np.cos(40*a+np.sin(11*v))*ramp(.68,.84,v)
+        shade -= .17*stroke(abs(u-.5)-.49,.008)
+    else:
+        side = -np.sin(a)
+        fold = v-.73+.13*side-.06*np.cos(a)
+        turn = v-.84-.075*side
+        shade = 1+grain+.045*np.cos(5*a+.6*np.sin(9*v))
+        shade -= .29*stroke(fold,.024)*ramp(-.55,.37,side)+.18*stroke(turn,.019)
+        shade += .18*stroke(fold-.049,.043)+.11*stroke(turn-.035,.027)
+        shade -= .28*stroke(v-.936+.026*np.cos(5*a),.014)
+        shade += .14*np.sin(9*a+3*v)*ramp(.78,.94,v)
+    return shade[...,None]*[1.,1.,1.]
+
+
+def bake(source, complexion, *, summer=False, faire_folds=0):
     """Pin the UV texture inside the editable blend for the normal offline exporter."""
     atlas = np.ones((HEIGHT, WIDTH, 4), dtype=np.float32)
     for key, (left, top, width, height) in PANELS.items():
@@ -181,12 +213,13 @@ def bake(source, complexion, *, summer=False, silk=False):
         # channel precision for soft transitions on the cheek and under the brow.
         if key == "skin":
             pigment = np.round(complexion(u, v)*128)
-        elif silk and key == "lock":
+        elif faire_folds and key == "lock":
             # Use a narrower value range so dyed hair retains its fine strokes.
             wash = pattern(key, source, u, v)
-            pigment = np.round((1 + .58*(wash-1))*32)*4
+            pigment = np.round((1 + .63*(wash-1))*32)*4
         elif summer and key in ("leg", "shirt", "sleeve", "gaiter"):
-            pigment = np.round(summer_wash(key, u, v)*32)*4
+            wash = faire_wash(key,u,v,faire_folds) if faire_folds else summer_wash(key,u,v)
+            pigment = np.round(wash*32)*4
         else:
             pigment = np.round(pattern(key, source, u, v)*32)*4
         atlas[top:top+height, left:left+width, :3] = np.clip(pigment/255, 0, 1)
