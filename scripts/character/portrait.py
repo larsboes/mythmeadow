@@ -60,7 +60,7 @@ def face_plate(path):
     return FacePlate(paint, paint)
 
 
-def relief(x, y, spacing):
+def relief(x, y, spacing, feminine=0.):
     def bump(cx, cy, w, h):
         return exp(-((abs(x)-cx)/w)**2 - ((y-cy)/h)**2)
     cheek = .028*bump(.116, 2.668, .081, .071)
@@ -69,12 +69,23 @@ def relief(x, y, spacing):
     tip = .024*bump(0, 2.657, .029, .028) + .008*bump(.021, 2.641, .017, .013)
     lips = (.011*bump(.012, SMILE_HEIGHT+.011, .044, .014) + .013*bump(0, SMILE_HEIGHT-.012, .039, .013)
             - .002*bump(0, 2.62, .014, .012))
+    if feminine:
+        cheek += .004*feminine*bump(.116, 2.668, .081, .071)
+        tip -= .002*feminine*bump(0, 2.657, .029, .028)
+        lips += (.0045*feminine*bump(.012, SMILE_HEIGHT+.011, .044, .014)
+                 + .0055*feminine*bump(0, SMILE_HEIGHT-.012, .039, .014))
     return cheek + socket + bridge + tip + lips
 
 
 def jaw_width(look, y):
     """Taper just the chin, keeping the cheek plane and the eye sockets in register."""
-    return look.jaw * (1-(1-look.chin)*max(0., (2.615-y)/.127)**1.45)
+    base = look.jaw * (1-(1-look.chin)*max(0., (2.615-y)/.127)**1.45)
+    if look.feminine_face:
+        # Softly round the lower jaw-to-chin transition without pinching the cheekbones.
+        jaw_t = max(0., (2.635-y)/.147)
+        soften = 1. - .032*look.feminine_face*jaw_t*(1. - .45*jaw_t)
+        return base * soften
+    return base
 
 
 def plane(x, y, look):
@@ -82,7 +93,7 @@ def plane(x, y, look):
         if a[0] <= y <= b[0]:
             t = (y-a[0])/(b[0]-a[0])
             w, d, z = (p+t*(q-p) for p,q in zip(a[1:4], b[1:4]))
-            return z + d*sqrt(max(0, 1-(x/(w*jaw_width(look,y)))**2)) + relief(x, y, look.eye_spacing)
+            return z + d*sqrt(max(0, 1-(x/(w*jaw_width(look,y)))**2)) + relief(x, y, look.eye_spacing, look.feminine_face)
     raise ValueError(f"Facial landmark outside the portrait: {y}")
 
 
@@ -165,10 +176,16 @@ def eye(ink, look, side, sheet):
         guide = [(center+side*t*width, height+y, w) for t,y,w in points]
         lash(ink, look, guide, tint)
 
-    lid(-1, lambda u: .00085 + .0082*sin(2.42*u)**1.6 + .00051*sin(15*u), rgb("1f1215"),
-        [(1.06,.014,.0043), (1.13,.017,.0025), (1.22,.024,.0003)])
-    # Let the lower lid fade into the cheek under the iris.
-    lid(0, lambda u: .0037*u**6 + .0013*exp(-((u-.79)/.132)**2), rgb("693937"), start=.61)
+    if look.feminine_face:
+        f = look.feminine_face
+        lid(-1, lambda u: (.00105 + .0096*sin(2.42*u)**1.55 + .00062*sin(15*u)) * (1 + .14*f), rgb("1a0e12"),
+            [(1.06,.0145,.0050*(1+.12*f)), (1.14,.019,.0030*(1+.1*f)), (1.24,.027,.0003)])
+        lid(0, lambda u: (.0040*u**5.5 + .0016*exp(-((u-.78)/.14)**2)) * (1 + .1*f), rgb("5f3434"), start=.56)
+    else:
+        lid(-1, lambda u: .00085 + .0082*sin(2.42*u)**1.6 + .00051*sin(15*u), rgb("1f1215"),
+            [(1.06,.014,.0043), (1.13,.017,.0025), (1.22,.024,.0003)])
+        # Let the lower lid fade into the cheek under the iris.
+        lid(0, lambda u: .0037*u**6 + .0013*exp(-((u-.79)/.132)**2), rgb("693937"), start=.61)
 
 
 def face_light(x, y, look):
@@ -245,6 +262,9 @@ def face_ink(look, sheet, sections, u, v):
     # Widen the stroke in UV space as the rings narrow so the outline reaches the chin.
     edge = .975 - .27*ramp(2.55,2.49,y)**2
     rim = ramp(edge,.998,abs(np.sin(angle))) * ramp(2.676,2.538,y)
+    if look.feminine_face:
+        # Soften the dark underside chin rim so pale and medium complexions keep a gentle jawline.
+        rim = rim * (1. - .60*look.feminine_face*ramp(2.61, 2.51, y))
     return color*(1-rim[...,None]*[.12,.19,.2])
 
 
@@ -281,13 +301,14 @@ def portrait(look, sheet):
     def sculpt(point, color, angle, ring):
         x, y, _ = point
         if cos(angle) > 0:
-            point.z += relief(x, y, look.eye_spacing)
+            point.z += relief(x, y, look.eye_spacing, look.feminine_face)
             rose = exp(-((abs(x)-.121)/.058)**2 - ((y-2.667)/.049)**2)
-            color = mix(color, rgb("bd5944"), .196*rose)
+            color = mix(color, rgb("bd5944"), (.196 + .035*look.feminine_face if look.feminine_face else .196)*rose)
             color = mix(color, rgb("f2ad78"), .14*exp(-((y-2.64)/.15)**2 - (x/.085)**2))
         # Turn the ink under the jaw, fading it out before it reaches the ear.
         underside = max(0., min(1., (2.628-y)/.11))
-        color *= 1 - .09*underside*max(0., min(1., 1-cos(angle)*1.8))
+        chin_shade = .09 * (1. - .45*look.feminine_face) if look.feminine_face else .09
+        color *= 1 - chin_shade*underside*max(0., min(1., 1-cos(angle)*1.8))
         column = (round(angle/tau*HEAD_SIDES) + HEAD_SIDES//2) % HEAD_SIDES
         return point, color * Vector(base[ring, column])
 

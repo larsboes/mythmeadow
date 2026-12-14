@@ -12,6 +12,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from detail import artwork, bake
 from fieldwear import satchel, shirt, sleeves
+from figure import shape_figure
 from hair import hair
 from portrait import FacePlate, face_plate, portrait
 from surface import shade_seams
@@ -54,6 +55,10 @@ class Look:
     eye_opening: float = 1.
     neck_width: float = 1.
     high_collar: bool = False
+    feminine_face: float = 0.
+    hourglass: float = 0.
+    bust: float = 0.
+    seat: float = 0.
 
 
 CHARACTERS = Path(__file__).resolve().parents[2] / "art/characters"
@@ -134,6 +139,7 @@ def generate(output, look, check=False):
     fixed, choices = outfit(look)
     if controls:
         fit_parts([*fixed, *(part for group in choices for part in group)], controls)
+    shape_figure([*fixed, *(part for group in choices for part in group)], look)
     parts = [*head, *fixed]
     rules = [part.build() for part in parts]
     shade_seams(parts)
@@ -146,7 +152,8 @@ def generate(output, look, check=False):
     texture = bake(sheet, complexion, summer=outfit is promenade,
                    faire_folds=look.pleat_count if outfit is faire else 0,
                    plaid=checks if outfit is survey else None,
-                   festival=outfit is river_festival)
+                   festival=outfit is river_festival,
+                   polished=outfit not in (scout, orchard, keeper))
     manifest = {"name": output.name, "detail": texture, "roles": roles, "parts": rules}
     (output / "look.json").write_text(json.dumps(manifest, indent=2) + "\n")
     bpy.ops.wm.save_as_mainfile(filepath=str(output / "look.blend"), compress=True)

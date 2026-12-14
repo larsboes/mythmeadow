@@ -1,6 +1,6 @@
 """Mira's arm line, relaxed hands and fitted torso in the shared rest pose."""
 
-from math import cos, sin, sqrt
+from math import cos, exp, sin, sqrt
 
 from surface import Part
 
@@ -138,3 +138,48 @@ def hand(skin, tone, side):
                     depth=.92, sides=8, brush=digit_brush)
         skin.stroke(path([(x-.009,1.721,.012+.55*(z-.012)),(x+.016,1.675,z*.86),(x+.014,knuckle-.005,z)]),
                     [.001,.0028,.0015], tone*1.08, sides=5)
+
+
+# Bindings that hang off the torso column and keep their own line when the figure is shaped.
+# Bags and cases worn against the hip move with it, so they stay off this list.
+UNSHAPED = frozenset({"arm", "sleeves", "studs", "hair", "tresses", "waves", "shaft", "boot",
+                      "hat", "pins", "holster", "pouch"})
+# Leg layers take only the seat, so trousers, tights and bare legs keep their stride line.
+SEAT_ONLY = frozenset({"leg", "stocking"})
+
+
+def shape_figure(parts, look):
+    """Shape the torso and every garment layer on it from the recipe's figure settings.
+
+    `look.hourglass` narrows the waist and widens the hips, `look.bust` fills the chest at the front
+    and `look.seat` rounds the seat at the back. Zero leaves every vertex untouched. All layers move
+    by the same field, so the stacking between skin, shirt, coat and skirt is preserved. Vertices
+    outside the torso column fade out so hanging arms and sleeves keep their line.
+    """
+    waist_amount, bust_amount, seat_amount = look.hourglass, look.bust, look.seat
+    if not (waist_amount or bust_amount or seat_amount):
+        return
+    def bell(y, center, width):
+        return exp(-((y - center) / width) ** 2)
+    for part in parts:
+        if part.binding in UNSHAPED:
+            continue
+        legs = part.binding in SEAT_ONLY
+        shaped = []
+        for bx, by, bz in part.points:
+            x, y, z = bx, bz, -by
+            reach = min(1., max(0., (.31 - abs(x)) / .05))
+            if not reach:
+                shaped.append((bx, by, bz))
+                continue
+            if not legs:
+                waist, hips, bust = bell(y, 2.15, .085), bell(y, 1.92, .09), bell(y, 2.415, .065)
+                sx = 1 - waist_amount * (.11 * waist - .05 * hips - .02 * bust) * reach
+                sz = 1 - waist_amount * (.06 * waist - .03 * hips) * reach
+                x, z = x * sx, (z - .005) * sz + .005
+                if z > .015:
+                    z += bust_amount * .024 * bust * max(0., 1 - (x / .17) ** 2) * reach
+            if z < -.015:
+                z -= seat_amount * .024 * bell(y, 1.80, .085) * max(0., 1 - (x / .21) ** 2) * reach
+            shaped.append((x, -z, y))
+        part.points = shaped

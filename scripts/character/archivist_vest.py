@@ -11,20 +11,20 @@ from surface import Part, rgb, section_at
 from trail import trousers
 
 
-# Tailored waistcoat sections from double-pointed hem to shoulder nape, paired with V-neck half-opening.
+# Tailored waistcoat sections from double-pointed hem to shoulder nape, with a defined feminine waist.
 _VEST_PROFILE = (
-    (1.860, .278, .196, 0.,  .000,  .82, .000),
-    (1.910, .272, .192, 0.,  .000, 1.02, .000),
-    (1.970, .254, .182, 0.,  .000, 1.00, .000),
-    (2.035, .228, .168, 0.,  .000,  .96, .000),
-    (2.105, .195, .150, 0.,  .000,  .94, .000),
-    (2.180, .178, .142, 0.,  .002, 1.00, .000),
-    (2.260, .185, .149, 0.,  .005, 1.05, .000),
-    (2.345, .208, .170, 0.,  .014, 1.04, .001),
-    (2.395, .218, .176, 0.,  .019, 1.05, .036),
-    (2.455, .224, .176, 0.,  .021, 1.08, .068),
-    (2.515, .238, .158, 0.,  .014, 1.10, .092),
-    (2.565, .228, .132, 0.,  .006, 1.06, .100),
+    (1.860, .276, .194, 0.,  .000,  .82, .000),
+    (1.910, .270, .190, 0.,  .000, 1.02, .000),
+    (1.970, .250, .178, 0.,  .000, 1.00, .000),
+    (2.035, .222, .164, 0.,  .000,  .96, .000),
+    (2.105, .186, .145, 0.,  .000,  .94, .000),
+    (2.180, .170, .137, 0.,  .002, 1.00, .000),
+    (2.260, .180, .146, 0.,  .005, 1.05, .000),
+    (2.345, .206, .168, 0.,  .014, 1.04, .001),
+    (2.395, .216, .174, 0.,  .019, 1.05, .036),
+    (2.455, .222, .175, 0.,  .021, 1.08, .068),
+    (2.515, .236, .158, 0.,  .014, 1.10, .092),
+    (2.565, .226, .132, 0.,  .006, 1.06, .100),
     (2.610, .186, .108, 0.,  .002, 1.00, .088),
     (2.648, .092, .084, 0.,  .001,  .94, .062),
 )
@@ -161,25 +161,25 @@ def _bodice_and_blouse(look):
 
         # Embroidered golden botanical leaf sprigs curving up both chest fronts along the V-neck.
         stem_pts = [
-            (.046, 2.365), (.068, 2.398), (.092, 2.432),
-            (.112, 2.468), (.126, 2.505), (.132, 2.540),
+            (.042, 2.352), (.062, 2.386), (.084, 2.420),
+            (.104, 2.456), (.120, 2.494), (.130, 2.532), (.136, 2.564),
         ]
         sprigs.stroke(
             [_front(s * x, y, .0055) for x, y in stem_pts],
-            [.0018, .0022, .0022, .0020, .0016, .0010], gold * .92, sides=5,
+            [.0016, .0022, .0022, .0021, .0018, .0015, .0010], gold * .94, sides=5,
         )
         for idx, (x, y) in enumerate(stem_pts[:-1]):
             for side in (-1, 1):
-                dx = (.014 + .003 * (idx % 2)) * side
-                dy = .018 + .006 * (1 if side > 0 else .4)
+                dx = (.016 + .004 * (idx % 2)) * side
+                dy = .020 + .007 * (1 if side > 0 else .45)
                 leaf = [(x, y), (x + dx * .55, y + dy * .55), (x + dx, y + dy)]
                 sprigs.stroke(
                     [_front(s * u, v, .0065) for u, v in leaf],
-                    [.0012, .0044, .0010], gold * (1.06 if side > 0 else .94), sides=5,
+                    [.0012, .0050, .0010], gold * (1.10 if side > 0 else .96), sides=5,
                 )
             # Small golden botanical bud dot beside alternating nodes.
-            if idx in (1, 3):
-                sprigs.oval(_front(s * (x + .020), y + .008, .007), (.0042, .0042, .003), gold * 1.14, 7, 4)
+            if idx in (0, 2, 4):
+                sprigs.oval(_front(s * (x + .022), y + .009, .007), (.0046, .0046, .0032), gold * 1.18, 7, 4)
 
         # Tailored waistcoat hip welt pockets with fine gold accent piping.
         welt = [_front(s * (.095 + .035 * k), 2.025 - .014 * k, .007) for k in (0., .5, 1., 1.5)]
@@ -214,70 +214,44 @@ def _blouson_sleeves_and_ribbon(look):
                 .0036, plum_trim, sides=6, steps=1,
             )
 
-    # Tied coral ribbon + hanging tails wrapped around the viewer-right (+X) upper sleeve.
+    # Tied coral ribbon + hanging tails wrapped snugly around the viewer-right (+X) upper sleeve.
     arm_ribbon = Part("Coral arm ribbon", binding="ribbon")
     coral = rgb("d86b54")
-    # Sleeve section at y=2.318..2.368 on +X arm: cx≈.258, cz≈-.004, rx≈.077, rz≈.086.
     arm_ribbon.loft([
-        (2.316, .084, .092, .264, -.006,  .80),
-        (2.326, .086, .094, .261, -.005, 1.06),
-        (2.356, .087, .096, .255, -.003, 1.08),
-        (2.368, .085, .094, .252, -.002,  .82),
+        (2.318, .079, .087, .264, -.006,  .80),
+        (2.328, .081, .089, .261, -.005, 1.06),
+        (2.354, .082, .090, .255, -.003, 1.08),
+        (2.364, .080, .088, .252, -.002,  .82),
     ], coral, 32, panel="strap")
 
-    # Bow knot, twin loops and hanging tails on the outer flank of the +X sleeve.
-    knot = (.345, 2.342, .008)
-    arm_ribbon.oval(knot, (.015, .018, .017), coral * 1.12, 10, 5)
+    # Bow knot, twin loops and softly draped tails on the outer flank of the +X sleeve.
+    knot = (.339, 2.341, .008)
+    arm_ribbon.oval(knot, (.014, .017, .016), coral * 1.12, 10, 5)
     for side in (-1, 1):
         loop = [
             knot,
-            (.368, 2.356, .008 + side * .026),
-            (.382, 2.338, .008 + side * .054),
-            (.366, 2.314, .008 + side * .042),
-            (.352, 2.326, .008 + side * .018),
+            (.364, 2.356, .008 + side * .026),
+            (.378, 2.338, .008 + side * .054),
+            (.362, 2.314, .008 + side * .042),
+            (.348, 2.326, .008 + side * .018),
             knot,
         ]
-        arm_ribbon.stroke(loop, [.009, .016, .018, .016, .012, .009], coral * (1.04 if side > 0 else .94), depth=.38, sides=8, steps=3)
-        # Hanging ribbon tails draping down the outer +X forearm.
+        arm_ribbon.stroke(loop, [.009, .016, .018, .016, .012, .009], coral * (1.06 if side > 0 else .94), depth=.36, sides=8, steps=3)
         tail = [
             knot,
-            (.358 + .004 * side, 2.295, .008 + side * .016),
-            (.374 + .006 * side, 2.238, .006 + side * .030),
-            (.392 + .008 * side, 2.182, .002 + side * .038),
-            (.406 + .008 * side, 2.138 + .018 * side, -.002 + side * .044),
+            (.352 + .004 * side, 2.294, .008 + side * .016),
+            (.368 + .006 * side, 2.236, .006 + side * .028),
+            (.384 + .008 * side, 2.180, .002 + side * .036),
+            (.396 + .008 * side, 2.132 + .018 * side, -.002 + side * .042),
         ]
-        arm_ribbon.stroke(tail, [.010, .014, .016, .017, .014], coral * (1.02 if side > 0 else .90), depth=.28, sides=8, steps=3)
+        arm_ribbon.stroke(tail, [.010, .014, .016, .017, .014], coral * (1.02 if side > 0 else .90), depth=.26, sides=8, steps=3)
 
     return cuffs, studs, arm_ribbon
 
 
 def _tailored_trousers(look):
-    """Build sleek charcoal tailored trousers extending cleanly down to the ankle boots."""
-    pants, _, _ = trousers(look, knee_pads=False, cargo_pockets=False)
-    charcoal = look.trousers
-
-    # Extend straight tailored trouser legs from below the knee (y=0.68) down to the ankle boot cuff (y=0.285).
-    for s in (-1, 1):
-        x = s * look.stance
-        pants.loft([
-            (.285, .084, .095, x, .000,  .78),
-            (.300, .087, .098, x, .000, 1.00),
-            (.365, .086, .097, x, .000,  .98),
-            (.455, .086, .097, x, .000, 1.00),
-            (.545, .087, .098, x, .001, 1.02),
-            (.625, .088, .099, x, .002,  .96),
-            (.685, .090, .100, x, .002,  .90),
-        ], charcoal, 28, panel="leg", mirror=s < 0)
-        # Crisp hem ring and pressed vertical front crease down the shin.
-        pants.stroke(
-            [(x + .088 * sin(a), .296, .099 * cos(a)) for a in [tau * j / 28 for j in range(29)]],
-            .0028, charcoal * .68, sides=5, steps=1,
-        )
-        pants.stroke(
-            [(x, y, .100 + .002 * (y > .5)) for y in (.31, .44, .58, .72)],
-            .0024, charcoal * 1.18, sides=5,
-        )
-
+    """Build sleek charcoal tailored straight-leg trousers extending cleanly down to the ankle boots."""
+    pants, _, _ = trousers(look, knee_pads=False, cargo_pockets=False, slim=True)
     return pants
 
 

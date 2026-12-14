@@ -1,15 +1,15 @@
 {
     "pigments": {
-        "skin": [235, 195, 169],
-        "hair": [55, 45, 51],
-        "iris": [166, 112, 55],
+        "skin": [245, 204, 176],
+        "hair": [58, 47, 52],
+        "iris": [138, 84, 52],
         "coat": [106, 60, 74],
         "skirt": [156, 166, 188],
         "gold": [216, 178, 108],
         "trousers": [64, 65, 78],
         "boots": [128, 72, 54]
     },
-    "shape": { "head_scale": 0.644, "jaw": 0.855, "chin": 0.72, "eye_spacing": 0.099, "eye_width": 0.056, "smile": 0.008, "stance": 0.19, "weave": 2.48, "pleat_count": 0, "center_part": true, "eye_opening": 1.48, "neck_width": 0.83, "high_collar": true },
+    "shape": { "head_scale": 0.644, "jaw": 0.84, "chin": 0.79, "eye_spacing": 0.098, "eye_width": 0.055, "smile": 0.0085, "stance": 0.19, "weave": 2.48, "pleat_count": 0, "center_part": true, "eye_opening": 1.36, "neck_width": 0.83, "high_collar": true, "feminine_face": 1.0, "hourglass": 1.5, "bust": 1.9, "seat": 1.0 },
     "joints": { "hip": 1.66, "knee": 1.043, "shoulder": 2.536, "elbow": 2.17 },
     "sprite": { "center": 1.435, "zoom": 0.532 },
     "portrait": { "center": 2.874, "zoom": 2.61 }

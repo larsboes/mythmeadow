@@ -1,4 +1,4 @@
-"""Kit’s survey clothes: checked waistcoat, cravat, field trousers and a map case."""
+"""Kit’s survey clothes: checked waistcoat, folded cravat, cuffed field trousers and a flush map case."""
 
 from dataclasses import replace
 from math import cos, sin, sqrt, tau
@@ -13,150 +13,209 @@ from surface import Part, rgb, section_at
 from trail import trousers
 
 
-# Vest sections run from the double-pointed tails to the nape.
+# Tailored waistcoat sections from double-pointed tails to nape with a defined feminine waist.
 VEST = [
-    (1.826,.294,.209,0,0,.79),(1.862,.293,.206,0,0,1.04),
-    (1.949,.275,.196,0,0,1.),(2.027,.239,.174,0,0,.95),
-    (2.095,.197,.153,0,0,.91),(2.171,.177,.142,0,.002,1.),
-    (2.253,.183,.148,0,.005,1.05),(2.361,.214,.175,0,.017,1.03),
-    (2.453,.224,.176,0,.021,1.08),(2.54,.244,.145,0,.009,1.1),
-    (2.602,.199,.112,0,.002,1.),(2.653,.07,.08,0,.001,.95),
+    (1.826, .288, .204, 0, 0, .79), (1.862, .286, .201, 0, 0, 1.04),
+    (1.949, .268, .191, 0, 0, 1.00), (2.027, .230, .168, 0, 0, .95),
+    (2.095, .186, .146, 0, 0, .91), (2.171, .168, .137, 0, .002, 1.00),
+    (2.253, .178, .145, 0, .005, 1.05), (2.361, .212, .173, 0, .017, 1.03),
+    (2.453, .222, .175, 0, .021, 1.08), (2.540, .242, .145, 0, .009, 1.10),
+    (2.602, .198, .112, 0, .002, 1.00), (2.653, .070, .080, 0, .001, .95),
 ]
 
 
 def checks(u, v):
-    """Warp, weft, pinstripe weave, princess seams and contrast topstitching on Kit's waistcoat."""
+    """Warp, weft, fine windowpane tweed weave, princess seams and topstitching on Kit's waistcoat."""
     a = tau * (u - .5)
     x_dir = np.sin(a)
     x, y = 18 * tau * u, 12 * tau * v
-    window = stroke(np.sin(.5 * x), .134) + stroke(np.sin(.5 * y), .142)
-    stripe = stroke(np.sin(x - .36), .12) + stroke(np.sin(y - .34), .14)
-    pinstripe = .034 * np.cos(u * tau * 44)
-    princess = stroke(abs(x_dir) - .44, .016)
-    p_stitch = stroke(abs(x_dir) - .405, .009) * np.clip(np.cos(v * tau * 48) * 2.5, 0., 1.)
-    hem_stitch = stroke(v - .915, .008) * np.clip(np.cos(u * tau * 54) * 2.5, 0., 1.)
-    waist_cinch = .16 * stroke(v - .54, .036)
-    cloth = (1 + .062 * np.sin(x) * np.sin(y) + .025 * np.sin(92 * x + 15 * y) + pinstripe
-             - .19 * window - .26 * princess - waist_cinch)
+    window = stroke(np.sin(.5 * x), .125) + stroke(np.sin(.5 * y), .132)
+    stripe = stroke(np.sin(x - .36), .105) + stroke(np.sin(y - .34), .125)
+    pinstripe = .028 * np.cos(u * tau * 46)
+    princess = stroke(abs(x_dir) - .44, .014)
+    p_stitch = stroke(abs(x_dir) - .410, .007) * np.clip(np.cos(v * tau * 54) * 2.5, 0., 1.)
+    hem_stitch = stroke(v - .925, .006) * np.clip(np.cos(u * tau * 60) * 2.5, 0., 1.)
+    waist_cinch = .16 * stroke(v - .54, .034)
+    cloth = (1 + .056 * np.sin(x) * np.sin(y) + .022 * np.sin(92 * x + 15 * y) + pinstripe
+             - .19 * window - .24 * princess - waist_cinch)
     return cloth[..., None] + (stripe[..., None] * [.13, .14, .12]
-                               + (p_stitch + hem_stitch)[..., None] * [.28, .26, .22])
+                               + (p_stitch + hem_stitch)[..., None] * [.22, .20, .17])
 
 
 def front(x, y, lift=0):
-    w,d,_,z,_ = section_at(VEST,y)
-    return x,y,z+d*sqrt(max(0.,1-(x/w)**2))+lift
+    w, d, _, z, _ = section_at(VEST, y)
+    return x, y, z + d * sqrt(max(0., 1. - (x / w) ** 2)) + lift
 
 
 def back(x, y, lift=0):
-    w,d,_,z,_ = section_at(VEST,y)
-    return x,y,z-d*sqrt(max(0.,1-(x/w)**2))-lift
+    w, d, _, z, _ = section_at(VEST, y)
+    return x, y, z - d * sqrt(max(0., 1. - (x / w) ** 2)) - lift
 
 
 def vest(look):
-    wool = Part("Checked waistcoat","coat","vest")
+    wool = Part("Checked waistcoat", "coat", "vest")
     braid = Part("Wine piping", binding="sprigs")
     brass = Part("Vest buttons", binding="clasp")
     silk = Part("Linen and cravat")
-    trim, claret = rgb("c28159"), rgb("903039")
-    def hem(p,c,a,i):
+    trim, claret = rgb("c28159"), rgb("8e2c36")
+
+    def hem(p, c, a, i):
         if i < 3:
-            p.y += .093*abs(abs(sin(a))-.52)*max(0,1-i*.5)
-        return p,c
-    wool.loft(VEST,look.coat,64,hem,"shirt")
-    for s in (-1,1):
-        # The lapels sit on the rounded vest. Their notches turn out from the tie.
+            p.y += .093 * abs(abs(sin(a)) - .52) * max(0, 1 - i * .5)
+        return p, c
+
+    wool.loft(VEST, look.coat, 64, hem, "shirt")
+    # Classic tailored back waist-cinch belt tab with twin brass buttons (matching kit-turnaround).
+    back_tab = [back(x, 2.096, .009) for x in (-.118, -.060, 0., .060, .118)]
+    wool.stroke(back_tab, [.010, .016, .016, .016, .010], look.coat * 1.14, depth=.38, sides=8)
+    braid.stroke([(px, py + .009, pz - .002) for px, py, pz in back_tab], .0020, trim * .92, sides=5)
+    braid.stroke([(px, py - .009, pz - .002) for px, py, pz in back_tab], .0020, trim * .92, sides=5)
+    for s in (-1, 1):
+        brass.oval(back(s * .058, 2.096, .015), (.011, .011, .005), look.gold, 10, 5)
+        # Center-back waist dart seams.
+        braid.stroke([back(s * x, y, .003) for x, y in ((.082, 1.90), (.068, 2.10), (.078, 2.34), (.096, 2.52))],
+                     .0018, look.coat * .58, sides=5)
+
+    for s in (-1, 1):
+        # The lapels sit on the rounded vest. Their notches turn out from the cravat.
         rows = []
-        for y, inner, outer in [(2.352,.001,.008),(2.443,.043,.091),(2.521,.084,.162),
-                                (2.545,.092,.127),(2.558,.096,.155),(2.61,.086,.117)]:
-            rows.append([(front(s*(inner+(outer-inner)*i/10),y,.009+.006*sin(i*.314)),
-                          look.coat*(1.12+.14*cos(i*.314))) for i in range(11)][::s])
+        for y, inner, outer in [(2.352, .001, .008), (2.443, .043, .091), (2.521, .084, .160),
+                                (2.545, .092, .126), (2.558, .096, .152), (2.610, .086, .116)]:
+            rows.append([(front(s * (inner + (outer - inner) * i / 10), y, .008 + .005 * sin(i * .314)),
+                          look.coat * (1.12 + .14 * cos(i * .314))) for i in range(11)][::s])
         wool.patch(rows)
-        braid.stroke([row[0 if s==1 else -1][0] for row in rows],.0026,trim,steps=1)
+        braid.stroke([row[0 if s == 1 else -1][0] for row in rows], .0024, trim, steps=1)
+        # Sculpted angled pocket flaps with stitched outline and brass snaps.
         for k in range(2):
-            x = s*(.135+.035*k)
-            y = 2.118-.111*k
-            wool.stroke([front(x+s*d,y-.22*d,.014) for d in (-.046,0,.046)],
-                        [.008,.013,.009],look.coat*1.22,depth=.46)
-            brass.oval(front(x,y,.022),(.009,.009,.005),look.gold,9,5)
-        # Starched collar points, the undershirt and a knotted silk tie.
+            x = s * (.130 + .034 * k)
+            y = 2.116 - .108 * k
+            flap = [front(x + s * d, y - .22 * d, .012) for d in (-.044, 0., .044)]
+            wool.stroke(flap, [.009, .015, .010], look.coat * 1.20, depth=.44, sides=8)
+            braid.stroke([(px, py - .007, pz + .002) for px, py, pz in flap], .0020, trim * .92, sides=5)
+            brass.oval(front(x, y, .020), (.009, .009, .005), look.gold, 9, 5)
+        # Starched collar points and tucked cream shirt front.
         panel = []
-        for y, inner, outer in [(2.365,.001,.002),(2.46,.001,.052),(2.55,.001,.09),(2.622,.001,.081)]:
-            panel.append([(front(s*(inner+(outer-inner)*i/10),y,.005),look.skirt) for i in range(11)][::s])
+        for y, inner, outer in [(2.365, .001, .002), (2.46, .001, .052), (2.55, .001, .090), (2.622, .001, .080)]:
+            panel.append([(front(s * (inner + (outer - inner) * i / 10), y, .004), look.skirt) for i in range(11)][::s])
         silk.patch(panel)
-        silk.stroke([(s*.065,2.658,.05),(s*.058,2.62,.104),(s*.061,2.538,.157)],
-                    [.013,.039,.001],look.skirt*1.08,depth=.29,steps=5)
-        braid.stroke([front(s*.014,y,.005) for y in (1.89,1.96,2.046,2.17,2.25,2.35)],.002,trim*.82)
-        # Double-breasted brass waistcoat buttons (two crisp rows matching the tailored vest) + lapel brooch.
+        silk.stroke([(s * .062, 2.656, .050), (s * .054, 2.620, .098), (s * .052, 2.548, .148)],
+                    [.011, .034, .004], look.skirt * 1.08, depth=.26, sides=8, steps=5)
+        braid.stroke([front(s * .014, y, .004) for y in (1.89, 1.96, 2.046, 2.17, 2.25, 2.35)], .0018, trim * .84)
+        # Double-breasted brass waistcoat buttons (two crisp rows matching the tailored vest).
         for k in range(4):
             y = 2.312 - k * .088
-            bx = s * .054
-            brass.oval(front(bx, y, .011), (.0145, .0145, .0065), look.gold, 12, 6)
-            brass.oval(front(bx - s * .002, y + .003, .017), (.005, .005, .0025), look.gold * 1.36, 8, 4)
-        # Crisp contrast piping along the outer lapel edge and pocket welt.
-        braid.stroke([row[-1 if s == 1 else 0][0] for row in rows], .0024, trim * 1.05, steps=1)
+            bx = s * .052
+            brass.oval(front(bx, y, .010), (.014, .014, .006), look.gold, 12, 6)
+            brass.oval(front(bx - s * .002, y + .003, .0155), (.0048, .0048, .0024), look.gold * 1.36, 8, 4)
+        # Crisp contrast piping along the outer lapel edge.
+        braid.stroke([row[-1 if s == 1 else 0][0] for row in rows], .0022, trim * 1.04, steps=1)
+
     # Gold botanical leaf brooch on the left lapel.
-    brass.stroke([front(.092, 2.468, .016), front(.110, 2.495, .017), front(.124, 2.522, .016)],
+    brass.stroke([front(.092, 2.468, .015), front(.110, 2.495, .016), front(.124, 2.522, .015)],
                  [.003, .006, .003], look.gold * 1.12, depth=.5, sides=6, steps=2)
-    brass.oval(front(.112, 2.496, .019), (.007, .011, .004), look.gold * 1.24, 8, 4)
-    silk.loft([(2.605,.081,.099,0,.006,.84),(2.652,.074,.092,0,.005,1.),
-               (2.677,.071,.089,0,.006,1.13)], look.skirt,36)
-    silk.stroke([front(0,y,.024) for y in (2.354,2.452,2.53,2.585)],
-                [.003,.041,.024,.012],claret,depth=.34,steps=6)
-    silk.oval((0,2.595,.149),(.032,.032,.022),claret*1.16)
+    brass.oval(front(.112, 2.496, .018), (.007, .011, .004), look.gold * 1.24, 8, 4)
+    # Shirt collar band.
+    silk.loft([(2.605, .079, .097, 0, .006, .84), (2.652, .072, .090, 0, .005, 1.00),
+               (2.677, .069, .087, 0, .006, 1.13)], look.skirt, 36)
+    # Sculpted folded claret silk cravat (flat tucked knot + overlapping pleated blades, never a protruding ball).
+    knot_pos = front(0., 2.586, .012)
+    silk.oval(knot_pos, (.020, .017, .010), claret * 1.14, 12, 6)
+    silk.stroke([front(-.018, 2.596, .011), front(0., 2.582, .016), front(.018, 2.596, .011)],
+                [.006, .010, .006], claret * .88, depth=.45, sides=8)
+    for s, shade, lift in ((-1, 1.06, .014), (1, .94, .011)):
+        silk.stroke([
+            front(s * .004, 2.580, lift),
+            front(s * .014, 2.528, lift + .004),
+            front(s * .020, 2.456, lift + .003),
+            front(s * .010, 2.382, .007),
+        ], [.010, .022, .026, .006], claret * shade, depth=.24, sides=8, steps=4)
     return wool, braid, brass, silk
 
 
 def map_case(look):
+    """Build a flush-seated crossbody harness and stitched leather map case that stay clean during a sprint."""
     hide = rgb("854a37")
+    edge = hide * .55
     strap = Part("Diagonal harness")
-    case = Part("Leather map case",binding="case")
-    guide = [(-.146,2.6,-.084),(-.143,2.646,.004),(-.146,2.607,.084),
-             *[front(x,y,.015) for x,y in [(-.111,2.534),(-.063,2.457),(.004,2.376),
-                (.069,2.258),(.131,2.158),(.193,2.05),(.241,1.961)]],(.278,1.911,.07)]
-    strap.stroke(guide,.027,hide*.57,depth=.36,steps=4)
-    strap.stroke([(x,y,z+.005) for x,y,z in guide],.021,hide,depth=.32,steps=4,panel="strap")
-    bx, by, bz = front(-.055, 2.458, .029)
-    strap.stroke([(bx-.028,by+.002,bz),(bx+.028,by+.036,bz+.002),(bx+.049,by-.002,bz+.006),
-                  (bx-.007,by-.036,bz+.006),(bx-.028,by+.002,bz)],.005,look.gold,steps=1)
-    strap.stroke([(-.146,2.6,-.084),
-                  *[back(x,y,.012) for x,y in [(-.096,2.5),(.011,2.34),(.1,2.19),
-                     (.169,2.049),(.228,1.924)]],(.28,1.87,.045)],.023,hide,depth=.42,panel="strap")
-    case.loft([(y,w,d,.287,.094,v) for y,w,d,v in [
-        (1.566,.046,.069,.72),(1.587,.058,.086,1.),(1.823,.059,.089,.92),
-        (1.844,.064,.094,.72),(1.865,.065,.094,1.15),(1.941,.059,.086,1.04),
-        (1.954,.048,.077,.79)]],hide,24,panel="leather")
-    for x in (.265,.309):
-        case.stroke([(x,1.947,.17),(x,1.862,.19),(x,1.796,.184)],.008,hide*.71,depth=.52)
-        case.oval((x,1.843,.195),(.009,.012,.005),look.gold,9,5)
-    return strap,case
+    case = Part("Leather map case", binding="case")
+
+    # Seat the strap snugly against the tailored vest front, shoulder cap and back so it never floats or gaps.
+    front_guide = [
+        (-.142, 2.598, -.086), (-.140, 2.634, -.002), (-.140, 2.598, .084),
+        *[front(x, y, .009) for x, y in (
+            (-.112, 2.528), (-.066, 2.450), (-.008, 2.368),
+            (.054, 2.264), (.114, 2.164), (.172, 2.060), (.226, 1.966),
+        )],
+        (.262, 1.918, .054),
+    ]
+    back_guide = [
+        (-.142, 2.598, -.086),
+        *[back(x, y, .009) for x, y in (
+            (-.096, 2.500), (-.002, 2.350), (.084, 2.200),
+            (.154, 2.060), (.214, 1.946),
+        )],
+        (.262, 1.894, .022),
+    ]
+    strap.stroke(front_guide, .024, edge, depth=.30, sides=10, steps=4)
+    strap.stroke([(x, y, z + .004) for x, y, z in front_guide], .019, hide * 1.04, depth=.24, sides=10, steps=4, panel="strap")
+    strap.stroke(back_guide, .023, edge, depth=.32, sides=10, steps=4)
+    strap.stroke([(x, y, z - .004) for x, y, z in back_guide], .018, hide, depth=.26, sides=10, steps=4, panel="strap")
+
+    # Brass chest adjustment buckle seated flush on the diagonal strap.
+    bx, by, bz = front(-.062, 2.448, .019)
+    strap.stroke([(bx - .024, by + .002, bz), (bx + .024, by + .032, bz + .002),
+                  (bx + .042, by - .002, bz + .005), (bx - .006, by - .032, bz + .005),
+                  (bx - .024, by + .002, bz)], .0046, look.gold, depth=.8, sides=6, steps=1)
+    # Brass D-ring attaching the harness to the top of the leather map case.
+    strap.oval((.268, 1.920, .038), (.012, .014, .018), look.gold, 10, 5)
+
+    # Compact stitched leather survey satchel tucked cleanly at the left hip (y=1.60..1.93, centered at z=.055).
+    cx, cz = .274, .055
+    case.loft([(y, w, d, cx, cz, v) for y, w, d, v in (
+        (1.602, .042, .068, .72), (1.622, .052, .084, 1.00), (1.816, .053, .086, .94),
+        (1.836, .058, .092, .74), (1.856, .059, .092, 1.14), (1.922, .054, .084, 1.04),
+        (1.936, .044, .074, .80),
+    )], hide, 24, panel="leather")
+    # Overhanging flap edge seam & dual buckled leather closure straps.
+    case.stroke([(cx + .056, 1.842, cz - .072), (cx + .060, 1.836, cz), (cx + .056, 1.842, cz + .072)],
+                .0036, edge, depth=.6, sides=6)
+    for dz in (-.036, .036):
+        case.stroke([(cx + .056, 1.918, cz + dz), (cx + .062, 1.848, cz + dz), (cx + .056, 1.772, cz + dz)],
+                    .0075, hide * .72, depth=.45, sides=6)
+        case.oval((cx + .064, 1.824, cz + dz), (.005, .011, .009), look.gold, 9, 5)
+    return strap, case
 
 
-def laced(pair,trim,x,s,look,dark):
-    pair.loft([(h,w,d,x,0,v) for h,w,d,v in [
-        (.21,.076,.094,.84),(.273,.079,.094,1.),(.35,.076,.092,.89),(.53,.093,.104,1.15),
-        (.647,.099,.112,.95),(.66,.107,.116,1.17),(.693,.104,.116,.86)]],dark,28,panel="leather")
+def laced(pair, trim, x, s, look, dark):
+    pair.loft([(h, w, d, x, 0, v) for h, w, d, v in [
+        (.21, .076, .094, .84), (.273, .079, .094, 1.00), (.35, .076, .092, .89), (.53, .093, .104, 1.15),
+        (.647, .099, .112, .95), (.66, .107, .116, 1.17), (.693, .104, .116, .86)]], dark, 28, panel="leather")
+    # Stitched top boot cuff collar rim.
+    pair.stroke([(x + .106 * sin(tau * j / 28), .678, .115 * cos(tau * j / 28)) for j in range(29)],
+                .0026, dark * .64, sides=5, steps=1)
     for i in range(9):
-        y = .253+.044*i
-        for sign in (-1,1):
+        y = .253 + .044 * i
+        for sign in (-1, 1):
             guide = []
-            for t in (0,.5,1.):
-                h = y+.044*t
-                dx = sign*.037*(1-2*t)
-                guide.append((x+dx,h,.103+.068*(h-.32)-.009*abs(1-2*t)))
-            trim.stroke(guide,.0036,look.gold*.79,steps=2)
-            trim.oval(guide[0],(.006,.006,.004),look.gold,7,4)
+            for t in (0, .5, 1.):
+                h = y + .044 * t
+                dx = sign * .037 * (1 - 2 * t)
+                guide.append((x + dx, h, .103 + .068 * (h - .32) - .009 * abs(1 - 2 * t)))
+            trim.stroke(guide, .0036, look.gold * .79, steps=2)
+            trim.oval(guide[0], (.006, .006, .004), look.gold, 7, 4)
 
 
 def survey(look):
     from mapmaker import millinery
-    linen = replace(look,coat=look.skirt)
-    pants, _, _ = trousers(look,knee_pads=False,cargo_pockets=True)
-    # Crisp rolled trouser cuff bands resting neatly above her tall laced boots.
+    linen = replace(look, coat=look.skirt)
+    pants, _, _ = trousers(look, knee_pads=False, cargo_pockets=True)
+    # Crisp rolled trouser cuff bands with outer brass cuff buttons resting neatly above her tall laced boots.
     for s in (-1, 1):
         x = s * look.stance
         pants.loft([
             (.672, .102, .112, x, .001, .78), (.684, .109, .118, x, .001, 1.08),
             (.714, .108, .117, x, .001, 1.04), (.726, .101, .111, x, .001, .80),
         ], look.trousers * 1.06, 28, panel="leg", mirror=s < 0)
-    return [*millinery(look), *vest(look), *sleeves(linen,look.skirt,lace=False), arms(look,rolled=True),
-            *map_case(look),pants,*boots(look,laced,"773e30",style="oxford")], []
+        pants.oval((x + s * .110, .700, .010), (.006, .011, .011), look.gold, 9, 4)
+    return [*millinery(look), *vest(look), *sleeves(linen, look.skirt, lace=False), arms(look, rolled=True),
+            *map_case(look), pants, *boots(look, laced, "773e30", style="oxford")], []

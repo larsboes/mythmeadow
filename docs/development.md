@@ -294,7 +294,9 @@ bun run build:avatar
 
 If you move a lid, update its trace in `LIDS`. Enter `(x, upper_y, lower_y)` in SVG coordinates from nose to temple. Put the third point on the pupil. The trace shapes the eye opening, guides the lashes and bounds the color sample. Check the gaze from the front, then turn both ways to make sure the fringe clears the near eye.
 
-The upper lash follows the full lid. On the lower lid, ink only the outer edge to avoid a dark line under the iris. Use `shape.smile` in the recipe to lift the corners of the mouth. The dimples follow. Use `eye_opening` for the lid height and `neck_width` for the taper below the jaw. Keep these separate from the head scale.
+The upper lash follows the full lid. On the lower lid, ink only the outer edge to avoid a dark line under the iris. Use `shape.smile` in the recipe to lift the corners of the mouth. The dimples follow. Use `eye_opening` for the lid height and `neck_width` for the taper below the jaw. Keep these separate from the head scale. `feminine_face` softens the chin, fills the lips and strengthens the lashes; 0 keeps the base face.
+
+Three recipe settings shape the figure in [shape_figure](../scripts/character/figure.py): `hourglass` narrows the waist and widens the hips, `bust` fills the chest and `seat` rounds the seat. Each torso layer moves by the same field, so garments keep their stacking. Arms, sleeves, hair and boots keep their line; trousers, tights and bare legs take only the seat. A higher value moves garments toward hair and legs, so rerun the fit checks for every look that uses it.
 
 The masks in `face_ink` isolate each brow, the cheeks and nose, and the smile. The skin dye tints these marks. The eyes and lashes have their own geometry. The recipe’s `iris` pigment changes the hazel ring but leaves the highlights alone.
 
