@@ -3,7 +3,7 @@ import { hasSignatureMesh, loadSignatureMesh } from "./avatar-signatures";
 import { fitHeight } from "./avatar-tailoring";
 import { avatarModel } from "./avatar-models";
 import { loadAvatarTexture, readAvatarTexturePixels } from "./avatar-projection";
-import { rigJoints, signatureDyes, signatureFor, signatures, surfaceWardrobe, type AvatarDyes, type SignatureName } from "./avatar-signatures";
+import { rigJoints, signatureDyes, signatureFor, signatures, type AvatarDyes, type SignatureName } from "./avatar-signatures";
 import type { Wardrobe } from "../../../domain/characters";
 import { avatarFaces, paintFaces, type AvatarFace, type View } from "./avatar-raster";
 import { mountAvatarGl } from "./avatar-webgl";
@@ -84,11 +84,11 @@ export function mountAvatarPreview(
             signature = next;
             joints = next && rigJoints(next, style);
             faceCenter = next ? signatures[next]!.center : 2.64;
-            if (next === "mira-study" || next === "mira-promenade") faceCenter = fitHeight(style, faceCenter);
-            dyes = next ? signatureDyes(next, surfaceWardrobe(appearance, style, next)) : undefined;
+            faceCenter = fitHeight(style, faceCenter);
             frame();
             const upload = () => {
                 if (generation !== id) return;
+                dyes = next ? signatureDyes(next, style) : undefined;
                 model = avatarModel(appearance, style);
                 uploadPose();
                 draw();

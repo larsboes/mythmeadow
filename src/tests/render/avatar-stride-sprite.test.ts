@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { characters, collectionWardrobe, defaultWardrobe, styleCollections } from "../../domain/characters";
 import { bakeAvatarSprite, spriteHeight, spriteLook, spriteWidth, type SpriteContacts } from "../../client/render/avatar/avatar-bake";
 import { gaitContactTravel, gaitFrame, gaitFrames, gaitPose, gaitRiseWeight, type Gait } from "../../client/render/avatar/avatar-gait";
+import { signatureFor, spriteFrame } from "../../client/render/avatar/avatar-signatures";
 import { avatarSpriteBox, paintStrideSprite } from "../../client/render/avatar/avatar-stride-sprite";
 import { localAvatarSize } from "../../client/render/scene/avatar-actor";
 import { DEFAULT_ZOOM } from "../../client/render/scene/camera";
@@ -10,7 +11,7 @@ import { LEVEL_HEIGHT } from "../../client/render/scene/projection";
 import { createTestRasterContext } from "./raster-fixture";
 
 const zoom = DEFAULT_ZOOM;
-const box = avatarSpriteBox(0, 0, localAvatarSize);
+type Box = ReturnType<typeof avatarSpriteBox>;
 const sprite = { width: spriteWidth, height: spriteHeight } as HTMLCanvasElement;
 const gaits = ["walk", "run"] as const;
 const n = gaitFrames.length;
@@ -22,7 +23,7 @@ type Point = readonly [number, number];
 type Pair = { head: number; slip: number };
 
 /** Record where a point in the baked bitmap lands after the real Canvas draw calls. */
-function spriteDraw(gait: Gait, direction: Heading, phase: number, contacts: SpriteContacts, weight = 1, rise = 0,
+function spriteDraw(box: Box, gait: Gait, direction: Heading, phase: number, contacts: SpriteContacts, weight = 1, rise = 0,
     useSink = false,
 ) {
     type Affine = (x: number, y: number) => Point;
@@ -72,14 +73,8 @@ function groundPoint(draw: (p: Point) => Point, contacts: SpriteContacts, gait: 
 }
 
 const sourcePoint = ([x, y]: Point): Point => [(x + .5) * spriteWidth, (y + .5) * spriteHeight];
-const unwarped = ([x, y]: Point): Point => [box[0] + x / spriteWidth * box[2], box[1] + y / spriteHeight * box[3]];
 
-async function bakeCycle(character: typeof looks[number], gait: Gait, direction: Heading) {
-    const appearance = characters.findIndex(({ name }) => name === character.name);
-    const preset = styleCollections.find(({ id }) => id === character.preset);
-    const style = preset ? collectionWardrobe(preset, appearance) : defaultWardrobe;
-    expect(appearance).toBeGreaterThanOrEqual(0);
-    expect(preset?.id).toBe(character.preset);
+async function bakeCycle(appearance: number, style: typeof defaultWardrobe, gait: Gait, direction: Heading) {
     const look = spriteLook(appearance, style);
     const { ctx, readOutput } = createTestRasterContext(spriteWidth, spriteHeight);
     const samples = [];
@@ -100,13 +95,20 @@ async function bakeCycle(character: typeof looks[number], gait: Gait, direction:
 }
 
 for (const look of looks) test(`${look.name} gait keeps the head upright and the support heel planted at Storybook zoom`, async () => {
+    const index = characters.findIndex(character => character.name === look.name);
+    const collection = styleCollections.find(preset => preset.id === look.preset);
+    expect(index).toBeGreaterThanOrEqual(0);
+    expect(collection?.id).toBe(look.preset);
+    const style = collection ? collectionWardrobe(collection, index) : defaultWardrobe;
+    const box = avatarSpriteBox(0, 0, localAvatarSize, spriteFrame(signatureFor(index, style)!).padding);
+    const unwarped = ([x, y]: Point): Point => [box[0] + x / spriteWidth * box[2], box[1] + y / spriteHeight * box[3]];
     const report: { phase: string; headings: Pair[] }[] = [];
     type Cycle = Awaited<ReturnType<typeof bakeCycle>>;
     const cyclesByGait = new Map<Gait, Cycle[]>();
     for (const gait of gaits) {
         // The bake reuses scratch pixel buffers. Finish each before starting the next.
         const cycles: Cycle[] = [];
-        for (const direction of headings) cycles.push(await bakeCycle(look, gait, direction));
+        for (const direction of headings) cycles.push(await bakeCycle(index, style, gait, direction));
         cyclesByGait.set(gait, cycles);
         for (const frame of gaitFrames) {
             const phase = frame / n;
@@ -116,9 +118,9 @@ for (const look of looks) test(`${look.name} gait keeps the head upright and the
                 const cycle = cycles[direction]!;
                 const { contacts, head } = cycle[gaitFrame(phase)]!;
                 const nextContacts = cycle[gaitFrame(next)]!.contacts;
-                const draw = spriteDraw(gait, direction, phase, contacts);
+                const draw = spriteDraw(box, gait, direction, phase, contacts);
                 const from = groundPoint(draw, contacts, gait, direction, phase);
-                const to = groundPoint(spriteDraw(gait, direction, next, nextContacts), nextContacts, gait, direction, next);
+                const to = groundPoint(spriteDraw(box, gait, direction, next, nextContacts), nextContacts, gait, direction, next);
                 if (process.env.AVATAR_CONTACT_REPORT === "1" && gait === "walk" && frame === 6 && direction === 0) {
                     const heel = sourcePoint(contacts.heels[1]);
                     const [x, y] = draw(heel);
@@ -159,7 +161,7 @@ for (const look of looks) test(`${look.name} gait keeps the head upright and the
                     const expected = [hx + weight * (sx - hx - stepX * traveled),
                         hy + weight * (sy - hy - stepY * traveled + rise * gaitRiseWeight(phase))];
                     for (const useSink of [false, true]) {
-                        const draw = spriteDraw(gait, direction, phase, contacts, weight, rise, useSink);
+                        const draw = spriteDraw(box, gait, direction, phase, contacts, weight, rise, useSink);
                         const [x, y] = draw(heel);
                         expect(x).toBeCloseTo(expected[0]!, 8);
                         expect(y).toBeCloseTo(expected[1]!, 8);

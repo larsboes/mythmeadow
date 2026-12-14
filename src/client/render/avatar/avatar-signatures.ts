@@ -1,5 +1,6 @@
 import { characters, collectionClothes, collectionHair, styleCollections, wardrobe, type Wardrobe } from "../../../domain/characters";
-import type { Vec3 } from "../mesh";
+import { adjustment } from "../../../domain/tailoring";
+import { rgb, type Vec3 } from "../mesh";
 import mira from "../../../../art/characters/mira-study.json";
 import { miraStudyFor, type FittedMesh } from "./avatar-study";
 import { fitJoints } from "./avatar-tailoring";
@@ -54,17 +55,20 @@ const fits: Partial<Record<SignatureName, Fit>> = {
 
 /** Return the look's authored joints, or the shared rig's default joints. */
 export function rigJoints(name: SignatureName, style?: Wardrobe): RigJoints {
-    const fit = fits[name];
-    if (!fit) return standardJoints;
-    return style ? fitJoints(fit.joints, style) : fit.joints;
+    const joints = fits[name]?.joints ?? standardJoints;
+    return style && (style.stature || style.legs) ? fitJoints(joints, style) : joints;
 }
 
-/** Frame the full motion envelope, including the crown and a boot at maximum stride. */
+// Reserve the same border at every height. Undo that padding around the
+// bitmap center at draw time so the slider changes height, not camera zoom.
+const padding = 1.16;
+const illustratedFrame = { center: 1.43, zoom: .61 / padding, padding };
+/** The generated outfits already include clearance in their sprite framing. */
 export function spriteFrame(name: SignatureName) {
-    return fits[name]?.sprite ?? { center: 1.43, zoom: .61 };
+    return fits[name] ? { ...fits[name].sprite, padding: 1 } : illustratedFrame;
 }
 
-export type AvatarDyes = readonly [coat: Vec3, hair: Vec3, skin: Vec3];
+export type AvatarDyes = { coat: Vec3; skin: Vec3; hair?: Vec3; copper?: boolean; light: number; highlights: number };
 const natural: Vec3 = [1, 1, 1];
 const meshes = new Map<SignatureName, FittedMesh[]>();
 
@@ -146,25 +150,49 @@ export function overlaysFor(appearance: number, style: Wardrobe, signature: Sign
     };
 }
 
-/** Cover the original hair paint when a fitted hairstyle or hat is active. */
-export function surfaceWardrobe(appearance: number, style: Wardrobe, signature: SignatureName): Wardrobe {
-    if (signature.endsWith("-autumn") || signature === "mira-promenade") return style;
-    const overlays = overlaysFor(appearance, style, signature);
-    return overlays.hairStyle || overlays.headwear ? { ...style, hair: 0 } : style;
+/** Hair paint varies by drawing, even when two outfits share a dye reference. */
+const hairLight = new Map<SignatureName, number>();
+function hairMidtone(name: SignatureName) {
+    const cached = hairLight.get(name);
+    if (cached) return cached;
+    const mesh = meshes.get(name)?.[0];
+    const samples: number[] = [];
+    mesh?.vertexColors?.forEach(([r, g, b], i) => {
+        if (mesh.paintMasks![i]![1] > .6) samples.push((r + 2 * g + b) / 4);
+    });
+    samples.sort((a, b) => a - b);
+    const [r, g, b] = sourceFor(name).base[1];
+    const midtone = samples[Math.floor(samples.length / 2)] || (r + 2 * g + b) / 1020;
+    if (mesh) hairLight.set(name, midtone);
+    return midtone;
 }
 
 export function signatureDyes(name: SignatureName, style: Wardrobe): AvatarDyes {
-    const [coat, hair, skin] = sourceFor(name).base;
-    return [palette(wardrobe.coat[style.coat]?.color, coat),
-        palette(wardrobe.hair[style.hair]?.color, hair),
-        palette(wardrobe.skin[style.skin]?.color, skin)];
+    const [coat, source, skin] = sourceFor(name).base;
+    const hair = wardrobe.hair[style.hair]?.color;
+    return { coat: palette(wardrobe.coat[style.coat]?.color, coat),
+        skin: palette(wardrobe.skin[style.skin]?.color, skin),
+        hair: hair ? rgb(hair) : undefined, light: hair ? hairMidtone(name) : 1,
+        copper: source[0] > 1.65 * source[1],
+        highlights: fits[name] ? 0 : adjustment(style.highlights) };
 }
 
-export function dyeChannel(value: number, coat: number, hair: number, skin: number,
-    dyes: AvatarDyes, channel: 0 | 1 | 2,
-) {
-    return Math.max(0, Math.min(1, value * (1 + coat * (dyes[0][channel] - 1) +
-        hair * (dyes[1][channel] - 1) + skin * (dyes[2][channel] - 1))));
+/** Keep in sync with the preview shader. Preserve ink and compress highlights instead of clipping bright dyes. */
+export function dyePixel(r: number, g: number, b: number, coat: number, hair: number, skin: number, dyes: AvatarDyes): Vec3 {
+    const t = (r + 2 * g + b) / (4 * dyes.light);
+    const shine = dyes.highlights * (.14 + .26 * Math.min(1, g * 2));
+    const channel = (value: number, i: 0 | 1 | 2) => {
+        const gain = dyes.skin[i];
+        // A lift must remain monotone all the way to white, even on the darkest reference.
+        const shade = value * gain / (1 + Math.max(0, gain - 1) * value);
+        const tone = dyes.hair?.[i];
+        const lock = tone === undefined ? value : t < 1 ? tone * t * (1.45 - .45 * t)
+            : tone + (1 - tone) * (t - 1) / (t + .6);
+        const result = value + value * coat * (dyes.coat[i] - 1) + skin * (shade - value) +
+            hair * (lock * (1 + shine) - value);
+        return Math.max(0, Math.min(1, result));
+    };
+    return [channel(r, 0), channel(g, 1), channel(b, 2)];
 }
 
 /** Return the complete rest pose; dye each part without changing its rig or geometry. */
@@ -172,7 +200,7 @@ export function signatureParts(name: SignatureName, style: Wardrobe): FittedMesh
     const kit = meshes.get(name);
     if (!kit) throw new Error(`Avatar mesh ${name} must be loaded before building a model.`);
     const parts = kit.some(part => part.wear) ? kit.filter(part => !part.wear || part.wear(style)) : kit;
-    if (!style.coat && !style.hair && !style.skin) return parts;
+    if (!style.coat && !style.hair && !style.skin && (!style.highlights || fits[name])) return parts;
     const dyes = signatureDyes(name, style);
     return parts.map(mesh => paintPart(mesh, dyes));
 }
@@ -180,8 +208,7 @@ export function signatureParts(name: SignatureName, style: Wardrobe): FittedMesh
 function paintPart(mesh: FittedMesh, dyes: AvatarDyes): FittedMesh {
     const vertexColors = mesh.vertexColors!.map(([r, g, b], index): Vec3 => {
         const [coat, hair, skin] = mesh.paintMasks![index]!;
-        return [dyeChannel(r, coat, hair, skin, dyes, 0),
-            dyeChannel(g, coat, hair, skin, dyes, 1), dyeChannel(b, coat, hair, skin, dyes, 2)];
+        return dyePixel(r, g, b, coat, hair, skin, dyes);
     });
     return { ...mesh, vertexColors };
 }

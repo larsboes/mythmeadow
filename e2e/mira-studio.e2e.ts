@@ -11,15 +11,16 @@ test("Mira's fitted studio stays experimental and restores a custom look", async
         await page.goto(`${farm.url}?character=mira&solo=1`);
         await page.locator("#enter-valley").click();
         const studio = page.locator("#wardrobe-tabs").getByRole("button", { name: "Studio" });
-        const panel = page.locator(".mira-studio");
+        const panel = page.locator(".fit-studio");
+        const summer = panel.getByRole("button", { name: "Summer Promenade" });
+        await studio.click();
         if (!study) {
             await expect(page.locator("#picker")).toBeVisible();
-            await expect(studio).toBeHidden();
-            await expect(panel).toHaveCount(0);
+            await expect(summer).toBeHidden();
+            await expect(page.locator("#style-stature")).toBeVisible();
             return;
         }
-        await studio.click();
-        await panel.getByRole("button", { name: "Summer Promenade" }).click();
+        await summer.click();
         await page.locator("#style-stature").fill("3");
         await page.locator("#style-waist").fill("-2");
         await panel.getByRole("button", { name: "Hair & clips" }).click();
@@ -34,14 +35,17 @@ test("Mira's fitted studio stays experimental and restores a custom look", async
         await expect(page.locator("#turntable")).not.toHaveAttribute("aria-busy", "true");
         await page.locator("#show-front").click();
         await page.locator(".dressing-room").screenshot({ path: info.outputPath("studio.png") });
+        await page.locator(".saved-picker summary").click();
         await page.locator("#look-name").fill("Creek festival");
         await page.locator("#save-look").click();
         await panel.getByRole("button", { name: "Reset fit" }).click();
         await expect(page.locator("#style-hem")).toHaveValue("0");
         await page.locator(".look").filter({ hasText: "Rowan" }).click();
-        await expect(studio).toBeHidden();
+        await expect(summer).toBeHidden();
+        await expect(studio).toBeVisible();
         await page.reload();
         await page.locator("#enter-valley").click();
+        await page.locator(".saved-picker summary").click();
         await page.locator("#named-looks").selectOption({ label: "Creek festival" });
         await studio.click();
         await expect(page.locator("#style-stature")).toHaveValue("3");

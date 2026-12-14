@@ -10,9 +10,10 @@ export type Stride = { gait: Gait; phase: number; prefetch: boolean; weight: num
 type AvatarSpriteBox = readonly [left: number, top: number, width: number, height: number];
 
 /** Place the raster relative to the avatar's ground origin. */
-export function avatarSpriteBox(x: number, y: number, size: number): AvatarSpriteBox {
-    const width = size * .94;
-    return [x - width / 2, y - size * .88, width, size];
+export function avatarSpriteBox(x: number, y: number, size: number, padding: number): AvatarSpriteBox {
+    const height = size * padding;
+    const width = height * .94;
+    return [x - width / 2, y - size * .38 - height / 2, width, height];
 }
 
 /** Paint the selected pose with its supporting heel corrected for travel. */

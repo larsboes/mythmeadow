@@ -212,7 +212,7 @@ test("UV paint samples from the top left and modulates the vertex dye only once"
     const texture = ctx.createImageData(2, 2);
     texture.data.set([128, 64, 32, 255]);
     paintFaces(ctx, face, { yaw: 0, tilt: 0, center: 0, zoom: 1 }, {
-        texture, signature: study, dyes: [[0,1,1], [1,1,1], [1,1,1]],
+        texture, signature: study, dyes: { coat: [0,1,1], skin: [1,1,1], light: 1, highlights: 0 },
     });
     const center = 4 * (6 * 12 + 6);
     const [r, g, b, alpha] = readOutput()!.data.subarray(center, center + 4);

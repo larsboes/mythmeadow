@@ -1,0 +1,120 @@
+/* Fitting room shared by the entry page and the in-game wardrobe. */
+main:has(#picker:not([hidden])) > header { align-items: center; gap: .6rem; }
+main:has(#picker:not([hidden])) h1 { font-size: 2rem; }
+main:has(#picker:not([hidden])) header :is(button,input,#status,label) { font-size: .82rem; }
+main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e7cb; }
+#picker { margin: 1.25rem 0; }
+.picker-heading, .wardrobe-actions, .studio-choices, .view-actions, .style-collections {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .4rem;
+}
+.picker-heading { justify-content: space-between; margin-bottom: .65rem; }
+#picker-title { margin: 0; font: 500 clamp(1.38rem, 3vw, 2rem)/1.15 Georgia, serif; }
+.farm-choice { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+#equip-price { color: #ffdd96; font-size: .88rem; }
+#create { box-shadow: inset 0 1px #fff2c3, 0 4px 12px #11241d70; }
+.looks, .edits, .palette-pairs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .55rem; }
+.looks { grid-template-columns: repeat(6,minmax(0,1fr)); margin-bottom: .85rem; }
+.looks .look {
+    display: grid; grid-template-columns: 3.2rem 1fr; align-items: center; gap: .1rem .5rem; text-align: left;
+    background: #284739; color: #f4edd8; padding: .45rem; border: 1px solid #496957; border-radius: 12px;
+}
+.look canvas { grid-row: span 2; border-radius: 50%; aspect-ratio: 1; background: #bbcca7; object-fit: cover; }
+.look strong { align-self: end; font: 600 1.1rem Georgia, serif; }
+.look small { align-self: start; font-size: .72rem; font-weight: 450; }
+.looks .look[aria-pressed=true] { background: #f1d59e; color: #243d30; border-color: #ffe8ac; }
+.look[aria-pressed=true] canvas { background: #fff3d4; }
+.dressing-room {
+    display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(.85rem, 2vw, 1.6rem);
+    padding: .85rem; background: #233f35; border: 1px solid #52735f; border-radius: 21px;
+    box-shadow: 0 17px 48px #0f201b55;
+}
+.portrait {
+    position: sticky; top: .65rem; align-self: start; display: grid; justify-items: center;
+    margin: 0; padding: .6rem 0; color: #314936; border-radius: 14px; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 77%, #34593e38, transparent 38%),
+        radial-gradient(ellipse at 50% 33%, #fff8df 10%, #ede6c6 61%, #b3c1a0);
+}
+.portrait-name { display: flex; align-items: baseline; gap: .55rem; }
+.portrait-name strong { font: 500 1.7rem Georgia, serif; }
+.portrait-name span { font-size: .83rem; }
+.turntable { display: grid; place-items: center; width: min(100%, 62vh); aspect-ratio: 1; cursor: grab; touch-action: none; }
+.turntable:active { cursor: grabbing; }
+.turntable canvas { grid-area: 1 / 1; background: transparent; }
+.portrait figcaption { margin-top: .5rem; font-size: .78rem; }
+#look-artwork { color: #23483b; margin-left: .4em; }
+.view-actions { justify-content: center; gap: .28rem; }
+.dressing-room button { font-size: .85rem; padding: .62rem .7rem; background: #345747; color: #f7efd7; }
+.dressing-room button[aria-pressed=true], .dressing-room :is(#save-look,#buy-selected) { background: #ebc37d; color: #233b30; }
+.dressing-room button:hover:not(:disabled), .looks button:hover { box-shadow: inset 0 0 0 2px #f4d28a; }
+.view-actions button { padding: .5rem .63rem; background: #fff9eb96; color: #213e32; }
+.view-actions button[aria-pressed=true] { color: #fff3d8; background: #274c3d; }
+.wardrobe, .lookbook, .fit-studio { min-width: 0; display: grid; align-content: start; gap: .8rem; }
+.wardrobe { padding: .25rem .55rem .25rem 0; }
+.wardrobe nav { display: flex; flex-wrap: wrap; gap: .16rem; padding-bottom: .6rem; border-bottom: 1px solid #54725f; }
+.wardrobe nav button { flex: auto; padding: .6rem .45rem; background: transparent; }
+.lookbook h3 { margin: 0; color: #ffedc4; font: 500 1.55rem/1.1 Georgia, serif; }
+.lookbook p, .fit-studio p, .fit-studio small { margin: 0; font-size: .87rem; line-height: 1.4; color: #d3dec9; }
+.lookbook p { margin-top: -.35rem; }
+.edits button { padding: .24rem .24rem .6rem; display: grid; gap: .3rem; align-content: start; border-radius: 12px; }
+.outfit-art { display: block; aspect-ratio: 198/232; border-radius: 9px;
+    background: #faf2e2 url("../../../art/characters/ui/wardrobe.webp") no-repeat; background-size: 300% auto; }
+.edits strong { margin-top: .18rem; font: 600 1.18rem Georgia, serif; }
+.edits small { font-size: .78rem; font-weight: 450; }
+.palette-pairs button { display: flex; justify-content: center; align-items: center; padding: .55rem .35rem; gap: .4rem; }
+.palette-pairs span:first-child { width: 1.35rem; aspect-ratio: 1; border-radius: 50%; border: 1px solid #fff9; flex: none; }
+.wardrobe-actions { border-top: 1px solid #54725f; padding-top: .65rem; }
+.wardrobe-actions button { font-weight: 500; padding: .52rem .7rem; }
+.wardrobe-actions #reset-look { margin-left: auto; }
+#next-style { color: #f7d99e; border: 1px solid #6d8b73; background: transparent; padding: .56rem; }
+#turn-left, #turn-right { min-width: 2.45rem; font-size: 1rem; }
+.wardrobe details { border-radius: 8px; background: #1b362d; }
+.wardrobe summary { cursor: pointer; padding: .55rem .8rem; color: #f3deb1; font-size: .9rem; font-weight: 600; }
+.style-collections, .saved-fields { padding: .45rem .8rem .85rem; }
+.saved-fields { display: grid; gap: .5rem; grid-template-columns: minmax(0,1fr) auto; }
+.style-panel { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1rem; }
+.style-field, .style-panel label { min-width: 0; display: grid; align-content: start; gap: .35rem; font-size: .9rem; }
+.wardrobe select, .wardrobe input:not([type=range]) {
+    background: #19322a; color: #fcf2d5; border: 1px solid #6c8c73; font: inherit;
+    border-radius: 7px; padding: .55rem; width: 100%; min-width: 0;
+}
+.wardrobe input::placeholder { color: #c7d4bd; }
+.style-panel input[type=range] { width: 100%; margin: 0; accent-color: #edc67d; cursor: pointer; height: 2rem; }
+.fit-label { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.fit-label span + span { color: #f3cd80; }
+.studio-choices button { flex: auto; }
+.swatches { display: flex; flex-wrap: wrap; gap: .45rem; padding: .15rem; }
+.swatches .swatch { width: 1.84rem; height: 1.84rem; padding: 0; border-radius: 50%; border: 2px solid #ffffff59;
+    background: linear-gradient(135deg, #fff1ca 50%, #8ea386 50%); }
+.swatches .swatch[style] { background-image: none; }
+.swatches .swatch[aria-pressed=true]:not([style]) { background: linear-gradient(135deg, #fff1ca 50%, #8ea386 50%); }
+.swatches .swatch[aria-pressed=true] { outline: 2px solid #f3cd80; outline-offset: 2px; }
+@media (max-width: 1000px) {
+    .look small { display: none; }
+    .looks .look { grid-template-columns: 1fr; justify-items: center; }
+    .look canvas { width: 2.8rem; }
+}
+@media (max-width: 760px) {
+    main:has(#picker:not([hidden])) { width: calc(100% - 1rem); }
+    .looks { gap: .28rem; }
+    .looks .look { padding: .32rem .1rem; }
+    .look strong { font: 600 .85rem Georgia, serif; }
+    .look canvas { width: min(2.6rem, 94%); }
+    .dressing-room { grid-template-columns: minmax(0,1fr); gap: .55rem; padding: .5rem; }
+    .wardrobe { padding: 0; gap: .6rem; }
+    .portrait { z-index: 1; top: 0; padding: .35rem; }
+    .portrait-name strong { font-size: 1.18rem; }
+    .portrait figcaption { display: none; }
+    .turntable { width: min(100%, 28svh); }
+    .view-actions button { padding: .5rem .38rem; font-size: .76rem; min-height: 2.5rem; }
+    .wardrobe :is(input, select, button, summary) { scroll-margin-top: calc(28svh + 6rem); }
+    .wardrobe nav { display: grid; grid-template-columns: repeat(12, minmax(0,1fr)); }
+    .wardrobe nav button { grid-column: span 3; }
+    .wardrobe nav button:nth-last-child(-n+3) { grid-column: span 4; }
+    .wardrobe nav button { padding: .65rem .12rem; font-size: .76rem; }
+    .palette-pairs button { flex-direction: column; font-size: .78rem; }
+    .wardrobe-actions button { flex: auto; padding: .55rem .35rem; font-size: .77rem; }
+    .style-panel, .edits, .palette-pairs { gap: .55rem; }
+    .style-panel { column-gap: 1.2rem; }
+    .farm-choice { margin-left: auto; }
+}
+@media (max-height: 530px) { .portrait { position: static; } }

@@ -17,6 +17,12 @@ Pickup is confirmed by the awarded item or crop and its disappearance for both p
 
 **Current draft preflight.** Emulated phone touch input reached the farm, held and released movement, opened Quest, and used Valley map. Close map stayed visible in short portrait and landscape layouts while the district details scrolled. Repeat on the two physical devices. After winning Moss Court, use Valley map to choose Reed Ring or Lantern Steps while the Quest handoff awaits a decision. 2026-12-03 — Keep Close map in reach on touch screens (private project archive) · [Moss Court handoff · 2026-12-03](owner-decisions.md#moss-court-handoff--2026-12-03)
 
+## Illustrated wardrobe
+
+Start with [Mei](../development.md#illustrated-wardrobe). Can you try Chic, then Légère, without leaving the preview? Change just the hair color. Try a clip on each side and turn to profile. Does the dye reach the ends of the hair without coloring the cheek or eye? Compare Kit in copper and blonde, with and without the cap.
+
+Use **Next** on a phone. Keep the preview in view while adjusting a slider. Undo a drag, then redo it. Switch characters and return. Check the draft, the cost of new items and the name on the save button before you start the farm.
+
 ## Avatar profile finding
 
 Compare [generated Mira and the illustrated reference](../development.md#review-generated-mira) at normal Storybook zoom. Judge the moving figure first. Can you recognize Mira by her braid and field clothes? Do her feet meet the ground without sliding or stretching? Watch the arm pass the satchel and the knee bend over the boot. Then compare the front views at the same scale. Check the head against the full standing height and the eyes against the face. Does she still look like illustrated Mira?

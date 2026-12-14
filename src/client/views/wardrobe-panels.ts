@@ -39,6 +39,7 @@ export function buildWardrobePanels(options: {
         const panel = el("div", { className: "style-panel" });
         panel.hidden = sectionIndex !== options.activeSection;
         for (const [field, name] of fields) {
+            const row = el("div", { className: "style-field" });
             const label = el("label", { text: name });
             const control = document.createElement("select");
             control.id = `style-${field}`;
@@ -53,22 +54,23 @@ export function buildWardrobePanels(options: {
             }));
             control.onchange = () => choose(field, Number(control.value));
             controls.set(field, control);
-            label.append(control);
+            label.htmlFor = control.id;
+            row.append(label, control);
             if (SWATCH_FIELDS.has(field)) {
                 const buttons = list.map((entry, index) => {
                     const swatch = btn("", () => choose(field, index),
                         { className: "swatch", title: typeof entry === "string" ? entry : entry.name });
                     const color = typeof entry === "string" ? "" : entry.color;
                     // The color is catalog data, not layout, so it stays on the element.
-                    swatch.style.background = color || "linear-gradient(135deg, #e7d9b8, #7e977b)";
+                    if (color) swatch.style.backgroundColor = color;
                     swatch.setAttribute("aria-label", `${name}: ${swatch.title}`);
                     setPressed(swatch, style[field] === index);
                     return swatch;
                 });
                 swatchGroups.set(field, buttons);
-                label.append(el("div", { className: "swatches" }, ...buttons));
+                row.append(el("div", { className: "swatches" }, ...buttons));
             }
-            panel.append(label);
+            panel.append(row);
         }
         return panel;
     });

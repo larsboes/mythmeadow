@@ -3,7 +3,7 @@ import type { AvatarFace } from "./avatar-raster";
 import type { Vec3 } from "../mesh";
 import { drawingCanvas } from "../canvas";
 
-import { dyeChannel, signatures, type AvatarDyes, type SignatureName } from "./avatar-signatures";
+import { dyePixel, signatures, type AvatarDyes, type SignatureName } from "./avatar-signatures";
 
 const urls = {
     "mira-study": undefined,
@@ -142,6 +142,7 @@ export function paintIllustratedAvatar(ctx: RasterContext, faces: AvatarFace[],
         const t = clamp((value - lower) / (upper - lower));
         return t * t * (3 - 2 * t);
     };
+    const profileWeight = smoothstep(.70, .97, Math.abs(transform([1, 0, 0])[2]));
     const project = (vertex: Vec3): Vec3 => {
         const [x, y, z] = transform(vertex, center);
         return [width / 2 + x * scaledUnit, height / 2 - y * scaledUnit, z];
@@ -230,6 +231,8 @@ export function paintIllustratedAvatar(ctx: RasterContext, faces: AvatarFace[],
                     side *= 1 - .96 * locks;
                     front = front * (1 - locks) + smoothstep(-35, 4, pz) * locks;
                 }
+                const profile = profileWeight * (1 - smoothstep(163, 228, py));
+                side += (1 - side) * profile;
                 const vRow = Math.max(0, Math.min(1023, py));
                 const row = Math.floor(vRow), nextRow = Math.min(row + 1, 1023);
                 const av = vRow - row;
@@ -242,13 +245,21 @@ export function paintIllustratedAvatar(ctx: RasterContext, faces: AvatarFace[],
                 const coat = ma[0] * u + mb[0] * v + mc[0] * w;
                 const hair = ma[1] * u + mb[1] * v + mc[1] * w;
                 const skin = ma[2] * u + mb[2] * v + mc[2] * w;
+                const sample = (channel: 0 | 1 | 2) =>
+                    ((sampleSharpened(source, rowStart, nextStart, xf, uf - xf, av, channel) * front +
+                    sampleSharpened(source, rowStart, nextStart, xr, ur - xr, av, channel) * (1 - front)) * (1 - side) +
+                    sampleSharpened(source, rowStart, nextStart, xs, us - xs, av, channel) * side) / 255;
+                const red = sample(0), green = sample(1), blue = sample(2);
+                let strand = hair * (1 - profile * smoothstep(.42, .65, green));
+                if (art.dyes.copper) {
+                    const copper = smoothstep(.025, .105, red - blue) * (1 - smoothstep(.57, .70, green / Math.max(.01, red)));
+                    strand = Math.max(strand, profile * copper) * smoothstep(-.025, .04, green - blue);
+                }
+                strand *= 1 - profile * smoothstep(7, 27, pz) * smoothstep(68, 88, py);
+                const dyed = dyePixel(red, green, blue, coat, strand, skin, art.dyes);
                 for (const channel of [0, 1, 2] as const) {
-                    const base = (sampleSharpened(source, rowStart, nextStart, xf, uf - xf, av, channel) * front +
-                        sampleSharpened(source, rowStart, nextStart, xr, ur - xr, av, channel) * (1 - front)) * (1 - side) +
-                        sampleSharpened(source, rowStart, nextStart, xs, us - xs, av, channel) * side;
-                    const dyed = dyeChannel(base / 255, coat, hair, skin, art.dyes, channel);
                     const tint = ca[channel] * u + cb[channel] * v + cc[channel] * w;
-                    const mixed = tint * (1 - weight) + dyed * weight;
+                    const mixed = tint * (1 - weight) + dyed[channel] * weight;
                     const lit = Math.min(1, mixed * wrap + rim * rimTint[channel]) * 255;
                     data[target + channel] = lit * (1 - contour) + inkColor[channel] * contour;
                 }

@@ -1,14 +1,16 @@
 import { characters, defaultWardrobe, wardrobe, type Wardrobe } from "../../../domain/characters";
 import type { RigMesh } from "./avatar-rig";
 import { appendAvatarAccessories } from "./avatar-accessories";
+import { tailorIllustration } from "./avatar-illustration-fit";
 import { tailorMira } from "./avatar-tailoring";
 import { appendAvatarClothing } from "./avatar-clothing";
 import { appendAvatarHairAndHats } from "./avatar-hair";
 import { fitUnderlyingHair } from "./avatar-hair-fit";
-import { overlaysFor, signatureFor, signatureParts, surfaceWardrobe } from "./avatar-signatures";
+import { overlaysFor, signatureFor, signatureParts } from "./avatar-signatures";
 import { ellipsoid, rgb, smooth, thread, tint, type Mesh, type Vec3 } from "../mesh";
 
-const fittings = {
+/** Registration points for each illustrated base mesh and its variants. */
+export const fittings = {
     rowan: { eyes: [[-.057, 2.898], [.065, 2.898]], boot: .40, scalp: 2.99, neck: 2.70, cut: 2.73, complexion: [211, 153, 109] },
     jun: { eyes: [[-.051, 2.895], [.067, 2.895]], boot: .43, scalp: 3.005, neck: 2.72, cut: 2.746, complexion: [194, 136, 91] },
     mira: { eyes: [[-.049, 2.903], [.075, 2.903]], boot: .66, scalp: 3.014, neck: 2.72, cut: 2.75, complexion: [187, 124, 88] },
@@ -21,9 +23,11 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
     const base = characters[appearance] ?? characters[0];
     const name = signatureFor(appearance) ?? "rowan";
     const signature = signatureFor(appearance, selection) ?? name;
-    const baseParts = signatureParts(signature, surfaceWardrobe(appearance, selection, signature));
+    const baseParts = signatureParts(signature, selection);
     // The illustrated overlay path below reshapes a single mesh. Keep all fitted rig groups intact.
     if (signature === "mira-study" || signature === "mira-promenade") return tailorMira(baseParts, selection);
+    // The alternate drawings wear ankle shoes, even on characters whose field boots reach the knee.
+    const fit = signature === name ? fittings[name] : { ...fittings[name], boot: .32 };
     const style = overlaysFor(appearance, selection, signature);
     if (style.onePiece) {
         style.top = [0, 11, 13, 17][style.onePiece]!;
@@ -32,11 +36,12 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
     }
     if (!(style.top || style.headwear || style.face || style.hairStyle || style.eyes || style.marks ||
         style.trousers || style.footwear || style.accessory > 1 || style.bottom || style.outerwear ||
-        style.eyewear || style.earrings || style.neckwear || style.bag || style.shoeDye || style.brows)) return baseParts;
+        style.eyewear || style.earrings || style.neckwear || style.bag || style.shoeDye || style.brows)) {
+        return tailorIllustration(baseParts, style, fit);
+    }
 
     const original = baseParts[0]!;
 
-    const fit = fittings[name];
     const coat = wardrobe.coat[style.coat]?.color || base.coat;
     const hair = wardrobe.hair[style.hair]?.color || base.hair;
     const skin = wardrobe.skin[style.skin]?.color || base.skin;
@@ -182,9 +187,10 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
     };
     const headDepth = (x: number, y: number) => surfaceDepth(x, y, parts[0]!);
 
-    const hairLock = appendAvatarHairAndHats(parts, style, fit, {
+    const { hairLock, hairEnd } = appendAvatarHairAndHats(parts, style, fit, {
         hair, hairTone, accent, hatColor, customHair, hairstyle, hat,
     });
+
 
     // Find the front surface of the fitted character to place small details
     // against the artwork, including after a face or shoe adjustment.
@@ -248,8 +254,10 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
         }
     }
 
+    const garmentStart = parts.length;
     appendAvatarClothing(parts, style, { coat, coatTone, accent, lower, shoeHex, front, armBand });
+    const garmentEnd = parts.length;
     const clothedFront = (x: number, y: number) => Math.max(...parts.map((part) => surfaceDepth(x, y, part)));
     appendAvatarAccessories(parts, style, fit, name, clothedFront, headDepth, armBand);
-    return parts;
+    return tailorIllustration(parts, style, fit, { hairEnd, garmentStart, garmentEnd });
 }

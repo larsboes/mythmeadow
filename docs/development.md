@@ -119,6 +119,25 @@ Try `?fireflies=webgpu` or `?fireflies=canvas` to compare the optional night-fir
 
 Install the matching Playwright WebKit browser. Run `bun run review:avatar mira` for Mira's default look or `bun run review:avatar kit polka-evening` for a named outfit. Run `bun run review:avatar --catalog` to review the roster. Add `--set field=index ...` to apply zero-based wardrobe choices from [`characters.ts`](../src/domain/characters.ts) before the capture. Each run starts a loopback server with a disposable save. It saves PNGs and a draw trace under `avatar-review/` only after Storybook draws the requested sprite. Use the stills to compare looks. Review the character in motion in the game before you approve art.
 
+#### Illustrated wardrobe
+
+Run `bun run dev`, open <http://127.0.0.1:3010/?character=mei&solo=1> and enter the valley. The [dressing room](playing.md) works without a build flag. The [lookbook](../src/client/views/lookbook.ts) pairs illustrated outfits with sleeve and ease settings. The editor keeps character drafts in memory. Saved looks still use the existing item and fitting slots.
+
+```sh
+bun run test:e2e wardrobe.e2e
+bun run review:avatar --motion mei personal --set ease=2 sleeve=6 hair=5 skin=2 ornament=3
+bun run review:avatar --motion kit autumn --set ease=6 sleeve=1 hair=6 skin=1 ornament=2
+```
+
+[Illustrated fittings](../src/client/render/avatar/avatar-illustration-fit.ts) move the mesh and rig together. The projection still samples the original coordinates. [Clips](../src/client/render/avatar/avatar-clip-fit.ts) attach after fitting. When changing dyes or profile blending, compare the [WebGL preview](../src/client/render/avatar/avatar-webgl.ts) with the [software rasterizer](../src/client/render/avatar/avatar-projection.ts). Check the hairline, cap, ear, cheeks and ends of long locks in each view.
+
+Use `uv run scripts/reconstruct-avatars.py mei mei-autumn mei-personal` to rebuild Mei’s drawings and dye masks. For the [outfit thumbnails](../art/characters/ui/wardrobe.webp), keep the rows in character order and the columns in lookbook order. Run this in Bash or Zsh from the repo root:
+
+```sh
+magick montage art/characters/concepts/{rowan,jun,mira,kit,ren,mei}{,-autumn,-personal}-turnaround.png \
+    -crop 444x520+105+0 +repage -tile 3x6 -geometry '198x232+0+0' -quality 76 art/characters/ui/wardrobe.webp
+```
+
 #### Review generated Mira
 
 Use the [Mira study](project/owner-decisions.md#character-art-direction--2026-12-13) to compare silhouettes without replacing the illustrated cast. Both outfits run without Blender.
@@ -143,7 +162,7 @@ Select Mira and open **Studio** in the character creator or farm wardrobe. The s
 - **Hair & clips** adjusts highlights and the clip’s type, side and color. Choose **Bouncy waves** under **Hair** with Summer Promenade to change the length and volume.
 - **Outfit** changes the fit, fabric and boots. Creek Guide has adjustable rolled sleeves. Summer Promenade has separate blouse, skirt, embroidery and button controls. Under **Clothing**, use **Top dye** for the skirt and **Shoe dye** for the boots. The original skirt is terracotta.
 
-**Save look** records the entire fit. Loading a named look restores its measurements too. **Reset fit** clears the Studio adjustments without removing wardrobe items. **Signature look** resets both.
+**Save look** records the entire fit. Loading a named look restores its measurements too. **Reset fit** clears the Studio adjustments without removing wardrobe items. **Reset all** resets both. The **Signature** card only changes the outfit, its cut and the matching hairstyle.
 
 The capture command takes saved indices from [the fitting options](../src/domain/tailoring.ts), not signed slider values. Set the outfit and hairstyle before dependent controls. Run `VITE_AVATAR_STUDY=mira bun run test:e2e mira-studio` to check the editor and named looks.
 

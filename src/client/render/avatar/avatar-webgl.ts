@@ -50,7 +50,9 @@ export function mountAvatarGl(canvas: HTMLCanvasElement) {
         uniform sampler2D projection;
         uniform bool useProjection;
         uniform bool autumnFit;
+        uniform vec4 view;
         uniform mat3 dyes;
+        uniform vec3 hairLight;
         out vec4 pixel;
         vec3 painting(vec2 at) {
             vec2 texSize = vec2(1536., 1024.);
@@ -110,9 +112,27 @@ export function mountAvatarGl(canvas: HTMLCanvasElement) {
                 side *= 1. - .96 * locks;
                 front = mix(front, smoothstep(-35., 4., point.z), locks);
             }
+            // Use the profile drawing when the front view would stretch across the cheek.
+            float profile = smoothstep(.70, .97, abs(sin(view.x))) * (1. - smoothstep(163., 228., row));
+            side = mix(side, 1., profile);
             vec3 base = mix(painting(vec2(1212. - point.x, row)), painting(vec2(323. + point.x, row)), front);
             vec3 rgb = mix(base, painting(vec2(756. + point.z, row)), side);
-            vec3 dyed = clamp(rgb * (vec3(1.) + dyes * mask), 0., 1.);
+            // Hair in the front drawing may be an ear or cheek in profile.
+            float hair = mask.y * (1. - profile * smoothstep(.42, .65, rgb.g));
+            // On copper curls use the actual paint to separate highlights from a plum brim or a cheek.
+            if (hairLight.z > .5) {
+                float copper = smoothstep(.025, .105, rgb.r - rgb.b) * (1. - smoothstep(.57, .70, rgb.g / max(.01, rgb.r)));
+                hair = max(hair, profile * copper) * smoothstep(-.025, .04, rgb.g - rgb.b);
+            }
+            hair *= 1. - profile * smoothstep(7., 27., point.z) * smoothstep(68., 88., row);
+            // Same transfer as dyePixel in avatar-signatures.
+            vec3 shade = rgb * dyes[2] / (1. + max(vec3(0.), dyes[2] - 1.) * rgb);
+            float t = dot(rgb, vec3(.25, .5, .25)) / hairLight.x;
+            vec3 lockColor = dyes[1].x < 0. ? rgb : t < 1. ? dyes[1] * t * (1.45 - .45 * t)
+                : dyes[1] + (1. - dyes[1]) * (t - 1.) / (t + .6);
+            float shine = hairLight.y * (.14 + .26 * min(1., rgb.g * 2.));
+            vec3 dyed = clamp(rgb + rgb * mask.x * (dyes[0] - 1.) + mask.z * (shade - rgb)
+                + hair * (lockColor * (1. + shine) - rgb), 0., 1.);
             pixel = vec4(shadeStorybook(mix(color, dyed, modelPosition.w), n), 1.);
         }`;
     let program: WebGLProgram;
@@ -146,6 +166,7 @@ export function mountAvatarGl(canvas: HTMLCanvasElement) {
     const viewLocation = gl.getUniformLocation(program, "view");
     const useProjection = gl.getUniformLocation(program, "useProjection");
     const autumnFit = gl.getUniformLocation(program, "autumnFit");
+    const lightLocation = gl.getUniformLocation(program, "hairLight");
     const dyeLocation = gl.getUniformLocation(program, "dyes");
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -175,7 +196,10 @@ export function mountAvatarGl(canvas: HTMLCanvasElement) {
             const painted = Boolean(projection && textured === projection && dyes);
             gl.uniform1i(useProjection, Number(painted));
             gl.uniform1i(autumnFit, Number(usesLongHairProjection(signature)));
-            if (painted && dyes) gl.uniformMatrix3fv(dyeLocation, false, dyes.flat().map((ratio) => ratio - 1));
+            if (painted && dyes) {
+                gl.uniformMatrix3fv(dyeLocation, false, [...dyes.coat, ...(dyes.hair ?? [-1, -1, -1]), ...dyes.skin]);
+                gl.uniform3f(lightLocation, dyes.light, dyes.highlights, Number(dyes.copper ?? false));
+            }
             gl.viewport(0, 0, canvas.width, canvas.height);
             gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
             gl.uniform4f(viewLocation, view.yaw, view.tilt, view.center, view.zoom);

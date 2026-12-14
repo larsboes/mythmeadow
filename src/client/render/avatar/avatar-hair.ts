@@ -203,6 +203,7 @@ export function appendAvatarHairAndHats(
         }
     }
 
+    const hairEnd = parts.length;
     if (hat >= 2) {
         const crown = scalp + .102;
         if (hat === 2) {
@@ -243,5 +244,5 @@ export function appendAvatarHairAndHats(
             fitRing("#c8a862", [[crown + .010, .166, .151, -.002, .012], [crown + .022, .165, .150, -.002, .012]]);
         }
     }
-    return hairLock;
+    return { hairLock, hairEnd };
 }

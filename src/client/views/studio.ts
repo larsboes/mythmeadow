@@ -1,4 +1,4 @@
-import type { Wardrobe } from "../../domain/characters";
+import { characters, type Wardrobe } from "../../domain/characters";
 import { fitFields, limit, steps, tailoring, type FitField } from "../../domain/tailoring";
 import { dressMira, miraStudyFor } from "../render/avatar/avatar-study";
 import { btn, el, setPressed, setSelectOptions, setText } from "../ui/dom";
@@ -9,7 +9,7 @@ export const studioGroups = [
         ["waist", "Waist"], ["hips", "Hips"], ["legs", "Leg length"],
     ] },
     { name: "Hair & clips", fields: [
-        ["highlights", "Highlights"], ["hairLength", "Wave length"], ["volume", "Wave volume"],
+        ["highlights", "Highlights"], ["hairLength", "Hair length"], ["volume", "Hair volume"],
         ["ornament", "Hair accessory"], ["ornamentSide", "Placement"], ["ornamentDye", "Accessory color"],
     ] },
     { name: "Outfit", fields: [
@@ -22,10 +22,10 @@ export const studioGroups = [
 const summerOnly = new Set<FitField>(["blouseDye", "hem", "flare", "pleats", "skirtFinish", "trim", "buttons"]);
 
 /** A fitted look is a starting point, not a second wardrobe or a free boutique purchase. */
-export function mountMiraStudio(style: Wardrobe, onChange: () => void) {
-    const panel = el("section", { className: "mira-studio" });
+export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void, closeUp: (enabled: boolean) => void) {
+    const panel = el("section", { className: "fit-studio" });
     const presets = el("div", { className: "studio-choices" });
-    const prompt = el("p", { text: "Choose a fitted outfit. Only incompatible items change. Your measurements stay the same." });
+    const prompt = el("p");
     const starts = ["Creek Guide", "Summer Promenade"].map((name, i) => btn(name, () => {
         const current = miraStudyFor(style);
         if (current && (current === "mira-promenade") === Boolean(i)) return;
@@ -40,10 +40,12 @@ export function mountMiraStudio(style: Wardrobe, onChange: () => void) {
         onChange();
     });
     const help = el("small");
-    panel.append(prompt, presets, tabs, controls, help, reset);
+    panel.append(presets, tabs, prompt, controls, help, reset);
+    let appearance = 0;
     let selected = 0;
+    const hairSelected = () => studioGroups[selected]?.name === "Hair & clips";
     const sections = studioGroups.map(({ name, fields }, index) => {
-        const button = btn(name, () => { selected = index; sync(); });
+        const button = btn(name, () => { selected = index; closeUp(hairSelected()); sync(); });
         tabs.append(button);
         const entries = fields.map(([field, label]) => {
             const options = tailoring[field];
@@ -59,7 +61,7 @@ export function mountMiraStudio(style: Wardrobe, onChange: () => void) {
                 input.max = String(limit);
                 input.oninput = () => {
                     style[field] = steps.indexOf(input.valueAsNumber);
-                    onChange();
+                    onChange(true);
                 };
             } else {
                 setSelectOptions(input, options.map(item => typeof item === "object" ? item.name : String(item)));
@@ -71,22 +73,30 @@ export function mountMiraStudio(style: Wardrobe, onChange: () => void) {
         return { button, entries };
     });
 
-    function sync() {
-        const signature = miraStudyFor(style);
+    function sync(id = appearance) {
+        appearance = id;
+        const character = characters[id]!;
+        const study = import.meta.env.VITE_AVATAR_STUDY === "mira" && character.name === "Mira";
+        const signature = study && miraStudyFor(style);
         const promenade = signature === "mira-promenade";
-        prompt.hidden = Boolean(signature);
+        presets.hidden = !study;
         setPressed(starts[0]!, signature === "mira-study");
         setPressed(starts[1]!, promenade);
-        tabs.hidden = controls.hidden = help.hidden = reset.hidden = !signature;
         reset.disabled = !fitFields.some(field => style[field]);
-        setText(help, ["Set a slider to 0 for the original proportion.",
-            promenade ? "Choose Bouncy waves in the Hair tab to adjust length and volume." : "Try Summer Promenade for loose waves.",
-            promenade ? "Top dye colors the skirt. Change boots and shoe dye under Clothing." : "Change shirt and shoe dyes under Clothing."][selected]!);
+        setText(prompt, [
+            `Adjust ${character.name}’s proportions. Zero is the original fit.`,
+            "Pick a clip to choose its side and color. Change the cut and color in Hair.",
+            signature ? "Switch outfits above to try different fabrics and cuts." : "Try a fabric and adjust the cut. Choose pieces and colors in Clothing.",
+        ][selected]!);
+        help.hidden = !study || selected === 0;
+        setText(help, !signature ? "Choose Creek Guide or Summer Promenade for the fitted pieces." :
+            selected === 1 ? "Summer Promenade has adjustable loose waves." :
+            promenade ? "Top dye colors the skirt. Change boots and shoe dye in Clothing." : "Change shirt and shoe dyes in Clothing.");
         sections.forEach(({ button, entries }, i) => {
             setPressed(button, selected === i);
             for (const { field, row, input, value } of entries) {
                 row.hidden = i !== selected || (summerOnly.has(field) && !promenade) || (field === "sleeve" && promenade) ||
-                    ((field === "hairLength" || field === "volume") && !style.hairStyle) ||
+                    ((field === "hairLength" || field === "volume") && signature && !style.hairStyle) ||
                     ((field === "ornamentSide" || field === "ornamentDye") && !style.ornament);
                 if (input instanceof HTMLInputElement) {
                     const step = steps[style[field]]!;
@@ -96,5 +106,5 @@ export function mountMiraStudio(style: Wardrobe, onChange: () => void) {
             }
         });
     }
-    return { panel, sync };
+    return { panel, sync, hairSelected };
 }

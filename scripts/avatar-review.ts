@@ -14,7 +14,7 @@ import { avatarTextureUrl } from "../src/client/render/avatar/avatar-projection"
 import { signatureFor } from "../src/client/render/avatar/avatar-signatures";
 import { stepHeading } from "../src/client/render/scene/heading";
 import { steps } from "../src/domain/tailoring";
-import { studioGroups } from "../src/client/views/mira-studio";
+import { studioGroups } from "../src/client/views/studio";
 import { WARDROBE_SECTIONS } from "../src/client/views/wardrobe-panels";
 
 const output = "avatar-review";
@@ -171,7 +171,7 @@ async function applyEdits(page: Page, edits: readonly WardrobeEdit[]) {
         await page.locator("#wardrobe-tabs").getByRole("button", { name: section?.name ?? "Studio", exact: true }).click();
         if (!section) {
             const group = studioGroups.find(group => group.fields.some(([slot]) => slot === field))!;
-            await page.locator(".mira-studio").getByRole("button", { name: group.name, exact: true }).click();
+            await page.locator(".fit-studio").getByRole("button", { name: group.name, exact: true }).click();
         }
         const control = page.locator(`#style-${field}`);
         if (lookOptions[field] === steps) await control.fill(String(steps[index]));
@@ -210,6 +210,8 @@ async function reviewLook(browser: Browser, origin: string, dir: string, choice:
                 await page.goto(url.href);
                 await page.getByRole("button", { name: /^Enter the Valley/ }).click();
                 await applyEdits(page, edits);
+                const zoom = page.locator("#face-zoom");
+                if (await zoom.getAttribute("aria-pressed") === "true") await zoom.click();
             })(),
         ]);
         if (texture) await texture.finished();

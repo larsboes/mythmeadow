@@ -62,18 +62,20 @@ export function createBoutiqueController(options: {
         !itemPrice(field, index) || (boutique.owned[field]?.includes(index) ?? false);
 
     function unownedInStyle(style: Wardrobe, fields: readonly WardrobeField[]) {
-        const missing: { field: WardrobeField; index: number; price: number }[] = [];
+        const missing: { field: WardrobeField; index: number }[] = [];
+        let total = 0;
         for (const field of fields) {
             const index = style[field];
             const info = itemPrice(field, index);
-            if (info && !isOwned(field, index)) missing.push({ field, index, price: info.price });
+            if (!info || isOwned(field, index)) continue;
+            missing.push({ field, index });
+            total += info.price;
         }
-        return missing;
+        return { missing, total };
     }
 
     function buyMissingItems(style: Wardrobe, fields: readonly WardrobeField[]) {
-        const missing = unownedInStyle(style, fields);
-        const total = missing.reduce((sum, item) => sum + item.price, 0);
+        const { missing, total } = unownedInStyle(style, fields);
         if (!missing.length || total > boutique.crowns) return false;
         boutique.crowns -= total;
         for (const { field, index } of missing) {
@@ -129,8 +131,7 @@ export function createBoutiqueController(options: {
 
     function updateBuyButton(style: Wardrobe, fields: readonly WardrobeField[]) {
         syncPurse();
-        const missing = unownedInStyle(style, fields);
-        const total = missing.reduce((sum, item) => sum + item.price, 0);
+        const { missing, total } = unownedInStyle(style, fields);
         const buy = options.buySelectedEl;
         retainFocus(buy, () => {
             buy.hidden = missing.length === 0;
@@ -142,6 +143,7 @@ export function createBoutiqueController(options: {
                 lastTried.getAttribute("aria-pressed") === "true") return lastTried;
             return options.fallbackFocus();
         });
+        return total;
     }
 
     return {
@@ -153,7 +155,6 @@ export function createBoutiqueController(options: {
         spendCrowns,
         unownedInStyle,
         buyMissingItems,
-        renderCatalog,
         updateBuyButton,
     };
 }

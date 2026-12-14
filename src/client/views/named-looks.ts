@@ -28,6 +28,13 @@ export function mountNamedLooks(options: {
         remove.disabled = !select.value;
     }
 
+    function clearSelection() {
+        select.value = lookName.value = "";
+        lookName.setCustomValidity("");
+        remove.disabled = true;
+        save.textContent = "Save look";
+    }
+
     function store(selected = "") {
         render(selected);
         if (!options.shouldSave()) return;
@@ -38,8 +45,9 @@ export function mountNamedLooks(options: {
     select.onchange = () => {
         const saved = looks.find(({ name }) => name === select.value);
         remove.disabled = !saved;
-        if (!saved) return;
+        if (!saved) return clearSelection();
         lookName.value = saved.name;
+        save.textContent = "Update look";
         options.applyLook(saved.style);
     };
     save.onclick = () => {
@@ -55,21 +63,26 @@ export function mountNamedLooks(options: {
             return;
         }
         store(name);
+        save.textContent = "Update look";
     };
-    lookName.oninput = () => lookName.setCustomValidity("");
+    lookName.oninput = () => {
+        lookName.setCustomValidity("");
+        save.textContent = looks.some(look => look.name === lookName.value.trim()) ? "Update look" : "Save look";
+    };
     remove.onclick = () => {
         looks = looks.filter(({ name }) => name !== select.value);
-        lookName.value = "";
-        lookName.setCustomValidity("");
+        clearSelection();
         store();
     };
     render();
 
     return {
         list: (): readonly NamedLook[] => looks,
+        clearSelection,
         /** Replace the list after a cloud restore, without writing it back. */
         replace(next: NamedLook[]) {
             looks = next;
+            clearSelection();
             render();
         },
     };

@@ -238,6 +238,21 @@ def paint_masks(color, points, references, name):
         braid = smoothstep(140, 164, y) * (1 - smoothstep(315, 345, y)) * smoothstep(24, 51, abs(x))
         upper = np.maximum(upper, braid)
     hair = upper * likeness(hair_rgb, .10, .32) * (1 - smoothstep(86, 122, brightness))
+    # Mei's long locks reach her waist. Follow the dark strands past the
+    # shoulders without dyeing the coral bow or the plum skirt beneath them.
+    if name.split("-")[0] == "mei":
+        fall = (1 - smoothstep(365, 407, y)) * (1 - smoothstep(56, 76, abs(x)))
+        rear = 1 - smoothstep(-34, -9, z)
+        strand = likeness((56, 49, 49), .16, .37) * (1 - smoothstep(84, 121, brightness))
+        hair = np.maximum(hair, strand * np.maximum(upper, fall * rear))
+    # Kit's sunlit curls are brighter than the shared shadow cutoff. Follow
+    # their copper hue without turning the field cap or the cheeks blonde.
+    if name.split("-")[0] == "kit":
+        copper = smoothstep(13, 36, r - b) * (1 - smoothstep(.55, .70, g / np.maximum(1, r)))
+        hair = np.maximum(hair, upper * copper)
+        if name != "kit":
+            crown = 1 - smoothstep(47, 60, y)
+            hair = np.maximum(hair, crown)
     hair *= 1 - skin
     coat *= 1 - np.maximum(hair, skin)
     masks = np.c_[coat, hair, skin]

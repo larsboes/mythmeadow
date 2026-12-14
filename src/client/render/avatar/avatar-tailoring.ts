@@ -7,15 +7,15 @@ import type { RigJoints, RigMesh } from "./avatar-rig";
 import { studyJewelry, type FittedMesh } from "./avatar-study";
 
 /** Stretch the legs and torso separately. Soles stay on the ground and the head moves intact. */
-export function fitHeight(style: Wardrobe, y: number) {
+export function fitHeight(style: Wardrobe, y: number, pivot = mira.joints.hip) {
     const rise = adjustment(style.stature) * .083;
     const hip = rise * .57 + adjustment(style.legs) * .051;
-    return y + hip * smooth(.36, mira.joints.hip, y) + (rise - hip) * smooth(mira.joints.hip, 2.57, y);
+    return y + hip * smooth(.36, pivot, y) + (rise - hip) * smooth(pivot, 2.57, y);
 }
 
 /** Move the pivots with the clothes, including the heel's stride radius. */
 export function fitJoints(joints: RigJoints, style: Wardrobe): RigJoints {
-    const at = (y: number) => fitHeight(style, y);
+    const at = (y: number) => fitHeight(style, y, joints.hip);
     return { hip: at(joints.hip), knee: at(joints.knee), shoulder: at(joints.shoulder), elbow: at(joints.elbow) };
 }
 
@@ -94,6 +94,11 @@ function dye(index: number, fallback: string) {
     return dyes[index]?.color || fallback;
 }
 
+/** A matte wash lifts dark folds. A polished weave catches the key light. */
+export function fabricChannel(base: number, finish: number, sheen: number) {
+    return Math.min(1, finish === 1 ? base * .78 + .105 : finish === 2 ? base * .91 + .23 * sheen : base);
+}
+
 function paint(style: Wardrobe, mesh: FittedMesh) {
     const { panel, binding, paintMasks, vertexColors } = mesh;
     if (!vertexColors || !paintMasks) return vertexColors;
@@ -127,8 +132,7 @@ function paint(style: Wardrobe, mesh: FittedMesh) {
         const sheen = Math.max(0, normal[1] * .61 + normal[2] * .79) ** 8;
         const channel = (k: 0 | 1 | 2) => {
             const base = tint ? tint[k] * scale : source[k];
-            const value = finish === 1 ? base * .78 + .105 : finish === 2 ? base * .91 + .23 * sheen : base;
-            return Math.min(1, value);
+            return fabricChannel(base, finish, sheen);
         };
         return [channel(0), channel(1), channel(2)];
     });

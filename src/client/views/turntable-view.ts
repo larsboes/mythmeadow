@@ -21,6 +21,8 @@ export function mountTurntableView(options: {
     const turntable = root.querySelector<HTMLElement>("#turntable")!;
     const closeUp = root.querySelector<HTMLButtonElement>("#face-zoom")!;
     const poseToggle = root.querySelector<HTMLButtonElement>("#pose-toggle")!;
+    const modelName = root.querySelector<HTMLElement>("#model-name")!;
+    const role = root.querySelector<HTMLElement>("#model-role")!;
     const lookArtwork = root.querySelector<HTMLAnchorElement>("#look-artwork")!;
 
     lookArtwork.href = new URL("../../../art/characters/concepts/mira-autumn-illustration.webp", import.meta.url).href;
@@ -71,14 +73,17 @@ export function mountTurntableView(options: {
     looks.replaceChildren(...lookButtons);
 
     return {
-        isLookingAtFace: () => lookingAtFace,
-        toggleCloseUp: () => closeUp.click(),
+        setCloseUp(enabled: boolean) {
+            if (lookingAtFace !== enabled) closeUp.click();
+        },
         syncSelected: (selectedLook: number) => {
             lookButtons.forEach((button, index) => setPressed(button, index === selectedLook));
         },
         updatePreview(selectedLook: number, style: Wardrobe, active: boolean) {
             if (active) dressingPreview().setLook(selectedLook, style);
             const character = characters[selectedLook]!;
+            setText(modelName, character.name);
+            setText(role, character.role);
             const autumn = styleCollections[0].clothes;
             lookArtwork.hidden = !(signatureFor(selectedLook, style) === "mira-autumn" &&
                 style.top === autumn.top && !style.onePiece && !style.bottom);
@@ -91,6 +96,5 @@ export function mountTurntableView(options: {
                 delete portrait.dataset.appearance;
             }
         },
-        personalOutfitIndex: styleCollections[3].clothes.top,
     };
 }

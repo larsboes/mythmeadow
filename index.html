@@ -18,7 +18,6 @@
                     <button id="open-cloud" type="button" data-play-setting>Cloud save</button>
                     <button id="toggle-intro" type="button" hidden>Valley guide</button>
                     <button id="sound-toggle" type="button" aria-pressed="true" data-play-setting>Sound: On</button>
-                    <button id="create" type="button" hidden>Create farm</button>
                     <button id="fresh-room" type="button" hidden title="Replay the opening chapter without changing your saved progress">Fresh chapter (temporary)</button>
                     <form id="join-code" class="actions">
                         <label for="room-code-input">Room code</label>
@@ -62,44 +61,64 @@
                 </div>
             </section>
             <section id="picker" aria-labelledby="picker-title" hidden>
-                <h2 id="picker-title" tabindex="-1">Choose your character</h2>
+                <div class="picker-heading">
+                    <h2 id="picker-title" tabindex="-1">Choose your character</h2>
+                    <div class="farm-choice">
+                        <span id="equip-price" role="status" hidden></span>
+                        <button id="create" type="button" aria-describedby="equip-price" hidden>Create farm</button>
+                    </div>
+                </div>
                 <div class="looks" id="looks" role="group" aria-labelledby="picker-title"></div>
                 <div class="dressing-room">
                     <figure class="portrait">
+                        <div class="portrait-name"><strong id="model-name"></strong><span id="model-role"></span></div>
                         <div class="turntable" id="turntable" role="img" aria-label="Your 3D character">
                             <canvas id="look-preview" width="760" height="760" aria-hidden="true"></canvas>
                             <canvas id="look-fallback" width="760" height="760" aria-hidden="true" hidden></canvas>
                         </div>
                         <div class="view-actions" aria-label="Preview controls" role="group">
-                            <button type="button" id="turn-left">Turn left</button>
+                            <button type="button" id="turn-left" aria-label="Turn left">←</button>
                             <button type="button" id="show-front">Front</button>
-                            <button type="button" id="turn-right">Turn right</button>
+                            <button type="button" id="turn-right" aria-label="Turn right">→</button>
                             <button type="button" id="face-zoom" aria-pressed="false">Close-up</button>
                             <button type="button" id="pose-toggle">Pose: Calm</button>
                         </div>
                         <figcaption>Drag to turn your character <a id="look-artwork" target="_blank" rel="noopener" hidden>View outfit illustration</a></figcaption>
                     </figure>
                     <div class="wardrobe">
+                        <nav id="wardrobe-tabs" aria-label="Customize"></nav>
+                        <div id="boutique-catalog" class="boutique-catalog" hidden></div>
+                        <div class="lookbook">
+                            <h3>Start with a look</h3>
+                            <p>Pick a cut, then try a color pair. Change either color in Hair or Face.</p>
+                            <div class="edits" role="group" aria-label="Outfits"></div>
+                            <div class="palette-pairs" role="group" aria-label="Hair and skin combinations"></div>
+                        </div>
+                        <div id="wardrobe-panels"></div>
+                        <button id="next-style" type="button">Next: Adjust the fit →</button>
                         <div class="boutique-bar">
-                            <span class="boutique-purse">Boutique purse: <strong id="crowns-balance">600</strong> Crowns</span>
+                            <span class="boutique-purse"><strong id="crowns-balance">600</strong> Crowns</span>
                             <button id="buy-selected" type="button" class="boutique-buy" hidden>Buy &amp; wear</button>
                         </div>
                         <div class="wardrobe-actions">
-                            <select id="named-looks" aria-label="Saved looks"></select>
-                            <input id="look-name" aria-label="Look name" placeholder="Look name" maxlength="32">
-                            <button id="save-look" type="button">Save look</button>
-                            <button id="remove-look" type="button" disabled>Remove look</button>
+                            <button id="undo-style" type="button">Undo</button>
+                            <button id="redo-style" type="button">Redo</button>
+                            <button id="reset-look" type="button">Reset all</button>
+                            <button id="surprise-look" type="button">Surprise me</button>
                         </div>
                         <details class="preset-picker">
-                            <summary>Style presets</summary>
-                            <div id="style-collections" class="style-collections" role="group" aria-label="Styled looks">
-                                <button id="reset-look" type="button">Signature look</button>
+                            <summary>More outfits</summary>
+                            <div id="style-collections" class="style-collections" role="group" aria-label="Styled looks"></div>
+                        </details>
+                        <details class="saved-picker">
+                            <summary>Save &amp; load looks</summary>
+                            <div class="saved-fields">
+                                <input id="look-name" aria-label="Look name" placeholder="Name this look" maxlength="32">
+                                <button id="save-look" type="button">Save look</button>
+                                <select id="named-looks" aria-label="Saved looks"></select>
+                                <button id="remove-look" type="button" disabled>Remove look</button>
                             </div>
                         </details>
-                        <nav id="wardrobe-tabs" aria-label="Customize"></nav>
-                        <div id="wardrobe-panels"></div>
-                        <div id="boutique-catalog" class="boutique-catalog" hidden></div>
-                        <div class="wardrobe-actions"><button id="surprise-look" type="button">Surprise me</button></div>
                     </div>
                 </div>
                 <a id="invite-home" href="/" hidden>Create a separate farm</a>

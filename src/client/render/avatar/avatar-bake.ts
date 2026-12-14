@@ -4,7 +4,7 @@ import type { RasterContext } from "../sprite-pixels";
 import { avatarFaces, avatarRasterProjection, paintFaces, type View } from "./avatar-raster";
 import { avatarPoseTransform, poseAvatar, type RigPose, type RigMesh, type RigJoints } from "./avatar-rig";
 import { gaitFrames, gaitPose } from "./avatar-gait";
-import { loadSignatureMesh, rigJoints, signatureDyes, signatureFor, spriteFrame, surfaceWardrobe, type SignatureName } from "./avatar-signatures";
+import { loadSignatureMesh, rigJoints, signatureDyes, signatureFor, spriteFrame, type SignatureName } from "./avatar-signatures";
 import type { Mesh, Vec3 } from "../mesh";
 import { headingYaw, type Heading } from "../scene/heading";
 
@@ -69,7 +69,8 @@ function spriteContacts(model: SpriteModel, posed: Mesh[], pose: RigPose, view: 
 /** Use one raster transform for the mesh, contacts and visual bounds checks. */
 export function spriteView(signature: SignatureName, direction: Heading): View {
     const tilt = .33;
-    return { yaw: headingYaw(direction, tilt), tilt, ...spriteFrame(signature) };
+    const { center, zoom } = spriteFrame(signature);
+    return { yaw: headingYaw(direction, tilt), tilt, center, zoom };
 }
 
 export async function bakeAvatarSprite(
@@ -84,7 +85,7 @@ export async function bakeAvatarSprite(
         models.set(job.look, model);
     }
     const art = texture && {
-        texture, signature, dyes: signatureDyes(signature, surfaceWardrobe(job.appearance, job.style, signature)),
+        texture, signature, dyes: signatureDyes(signature, job.style),
     };
     ctx.clearRect(0, 0, spriteWidth, spriteHeight);
     const view = spriteView(signature, job.direction);

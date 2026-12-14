@@ -6,6 +6,8 @@ const GOLD_LIGHT = "#f5dc93";
 const GOLD_DEEP = "#b88c3e";
 const PEARL = "#f4ecd8";
 
+/** Point and outward normal of a clip on the finished hairstyle. */
+export type Temple = { origin: Vec3; normal: Vec3 };
 type Frame = {
     at: (x: number, y: number, z: number) => Vec3;
     bead: (color: string, p: Vec3, radii: Vec3) => RigMesh;
@@ -26,10 +28,10 @@ function bind(mesh: Mesh): RigMesh {
     return { ...mesh, binding: "body" };
 }
 
-function templeFrame(side: -1 | 1): Frame {
-    // Both styles share the same crown. The comb sinks into the lock behind the ornament.
-    const origin: Vec3 = [side * .144, 2.98, .121];
-    const n = unit([side * .62, .26, .74]);
+function templeFrame(side: -1 | 1, anchor?: Temple): Frame {
+    // The Blender styles share a crown. Illustrated styles supply a measured anchor.
+    const origin: Vec3 = anchor?.origin ?? [side * .144, 2.98, .121];
+    const n = unit(anchor?.normal ?? [side * .62, .26, .74]);
     const r = unit(cross([-side * .18, 1, -.10], n));
     const v = cross(n, r);
     const at = (x: number, y: number, z: number): Vec3 => [
@@ -210,10 +212,10 @@ function decorativePin(f: Frame, color: string, side: -1 | 1): RigMesh[] {
 }
 
 /** Build an illustrated upper-temple hair ornament bound to the head. */
-export function hairOrnament(kind: number, color: string, side: -1 | 1): RigMesh[] {
+export function hairOrnament(kind: number, color: string, side: -1 | 1, anchor?: Temple): RigMesh[] {
     const make = [butterfly, wildflower, ribbonBow, decorativePin][kind - 1];
     if (!make) return [];
-    const frame = templeFrame(side);
+    const frame = templeFrame(side, anchor);
     const comb = frame.wire(GOLD_DEEP, [[-.011, 0, -.031], [0, 0, .003], [.011, 0, -.031]], .003);
     return [comb, ...make(frame, color, side)];
 }

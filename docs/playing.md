@@ -12,7 +12,12 @@ Walk with **WASD** or the **arrow keys**, hold **Shift** to run, or click a tile
 
 On a phone or tablet, tap a tile to walk there, tap an arrow to step once, or hold an arrow to keep walking. **Run** toggles sprinting; **Interact** advances available dialogue or performs a nearby action. **Valley map**, **Quest**, and **Tools** are still available on screen. In short landscape viewports, the movement pad sits beside the scene.
 
-In the dressing room, apply a preset or mix garments, hairstyles, and accessories. A one-piece replaces your top and bottom, and a signature accessory replaces only an accessory in the same slot. This also applies when trying on Boutique items. Drag the preview to turn it, use the view controls to zoom, and save a named look to reuse it later. **Menu** opens the wardrobe or a nearby shop, plus invite and display settings.
+1. Pick a character. **Looks** shows their **Signature** outfit, a fitted **Chic** coat and a relaxed **Légère** version of their personal outfit. Try a color pair or choose hair color and skin tone separately in **Hair** and **Face**.
+2. Follow **Next** or jump to any section. **Studio** adjusts proportions, hair, clips and garment fit. Drag the preview to turn. **Close-up** switches between the face and the full outfit.
+3. **Clothing** and **Accessories** let you mix pieces. A one-piece replaces your top and bottom. A signature accessory replaces only the item in the same slot. Check the price before you start or apply a look. Equipping unowned Boutique items costs Crowns.
+4. Switch characters to compare drafts. Each draft lasts until you leave the editor. **Save & load looks** keeps an outfit and its measurements for use on any character. **Undo** and **Redo** apply to edits on the current character, not purchases or saved looks.
+
+Use **Menu** to reopen the farm wardrobe or visit a nearby shop.
 
 In **Boutique**, press **Enter** to try on a focused item, then press **Tab** to move to the next item.
 

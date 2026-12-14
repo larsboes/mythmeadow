@@ -12,14 +12,14 @@ import { btn, setPressed, setText } from "../ui/dom";
 import { buttonList } from "../ui/keyed-list";
 import { mountDialog } from "../ui/modal";
 import { createBoutiqueController } from "./boutique-view";
-import { mountMiraStudio } from "./mira-studio";
+import { editHistory, mountLookbook } from "./lookbook";
+import { mountStudio } from "./studio";
 import { mountNamedLooks } from "./named-looks";
 import { mountTurntableView } from "./turntable-view";
 import { buildWardrobePanels, WARDROBE_SECTIONS as SECTIONS } from "./wardrobe-panels";
 
-const TABS = [...SECTIONS, { name: "Boutique", fields: [] }, { name: "Studio", fields: [] }];
-const STUDIO_TAB = SECTIONS.length + 1;
-const BOUTIQUE_TAB = SECTIONS.length;
+const TABS = [{ name: "Looks", fields: [] }, { name: "Studio", fields: [] }, ...SECTIONS, { name: "Boutique", fields: [] }];
+const tab = (name: string) => TABS.findIndex(entry => entry.name === name);
 
 export function mountWardrobeView(options: {
     root: HTMLElement;
@@ -46,6 +46,10 @@ export function mountWardrobeView(options: {
     const crownsBalance = root.querySelector<HTMLElement>("#crowns-balance")!;
     const buySelected = root.querySelector<HTMLButtonElement>("#buy-selected")!;
     const resetLook = root.querySelector<HTMLButtonElement>("#reset-look")!;
+    const next = root.querySelector<HTMLButtonElement>("#next-style")!;
+    const equipPrice = root.querySelector<HTMLElement>("#equip-price")!;
+    const purse = root.querySelector<HTMLElement>(".boutique-bar")!;
+    const more = root.querySelector<HTMLElement>(".preset-picker")!;
     const presets = root.querySelector<HTMLElement>("#style-collections")!;
 
     const remembered = loadLook();
@@ -71,11 +75,18 @@ export function mountWardrobeView(options: {
     let openShop: (typeof styleShops)[number] | undefined;
     let beforeShop: { appearance: number; style: Wardrobe } | undefined;
 
+    const drafts = new Map<number, Wardrobe>();
+    const history = editHistory(dressing, style, updateLook);
     const turntableView = mountTurntableView({
         root,
         initialLook: selectedLook,
         onSelectCharacter: (id) => {
+            if (id === selectedLook) return;
+            drafts.set(selectedLook, { ...style });
             selectedLook = id;
+            Object.assign(style, drafts.get(id) ?? defaultWardrobe);
+            namedLooks.clearSelection();
+            history.reset();
             updateLook();
         },
     });
@@ -91,27 +102,36 @@ export function mountWardrobeView(options: {
         onChange: () => updateLook(),
     });
     const optionPanels = stylePanels.panels;
-    const studio = import.meta.env.VITE_AVATAR_STUDY === "mira" ? mountMiraStudio(style, updateLook) : undefined;
-    panels.replaceChildren(...optionPanels);
-    if (studio) panels.append(studio.panel);
-    const canTailor = () => Boolean(studio && !openShop && characters[selectedLook]?.name === "Mira");
+    const studio = mountStudio(style, updateLook, turntableView.setCloseUp);
+    const book = mountLookbook(root, style, updateLook);
+    panels.replaceChildren(...optionPanels, studio.panel);
     const editableFields = () => openShop ? availableFields() : lookFields;
-    let studioAvailable = false;
 
     function selectSection(index: number) {
         const available = availableFields();
-        const visible = TABS.map(({ fields }) => !fields.length || fields.some(([field]) => available.includes(field)));
-        studioAvailable = canTailor();
-        visible[STUDIO_TAB] = studioAvailable;
+        const visible = TABS.map(({ name, fields }) => fields.length
+            ? fields.some(([field]) => available.includes(field)) : !openShop || name === "Boutique");
         activeSection = visible[index] ? index : visible.indexOf(true);
         updateTabs(TABS.map(({ name }, i) => ({
             key: i, label: name, pressed: i === activeSection, hidden: !visible[i], onClick: () => selectSection(i),
         })));
-        optionPanels.forEach((panel, i) => { panel.hidden = i !== activeSection; });
-        if (studio) studio.panel.hidden = activeSection !== STUDIO_TAB;
-        boutiqueCatalog.hidden = activeSection !== BOUTIQUE_TAB;
-        if (!boutiqueCatalog.hidden) boutique.renderCatalog(style, available);
+        const current = TABS[activeSection]!.name;
+        optionPanels.forEach((panel, i) => { panel.hidden = SECTIONS[i]!.name !== current; });
+        studio.panel.hidden = current !== "Studio";
+        book.panel.hidden = current !== "Looks";
+        boutiqueCatalog.hidden = current !== "Boutique";
+        more.hidden = !openShop && book.panel.hidden;
+        next.hidden = Boolean(openShop) || current === "Boutique";
+        const step = TABS[activeSection + 1]?.name;
+        setText(next, current === "Looks" ? "Next: Adjust the fit →" :
+            current === "Accessories" ? "Review your look →" : `Next: ${step} →`);
+        turntableView.setCloseUp(current === "Hair" || current === "Face" || (current === "Studio" && studio.hairSelected()));
+        syncPurse();
     }
+    next.onclick = () => {
+        selectSection(activeSection === tab("Accessories") ? tab("Looks") : activeSection + 1);
+        tabs.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+    };
     selectSection(activeSection);
 
     const collectionButtons = styleCollections.map((collection) => {
@@ -144,12 +164,20 @@ export function mountWardrobeView(options: {
         },
     });
 
-    function updateLook() {
+    function syncPurse() {
+        const price = boutique.updateBuyButton(style, availableFields());
+        purse.hidden = buySelected.hidden && boutiqueCatalog.hidden;
+        equipPrice.hidden = buySelected.hidden || Boolean(beforeShop);
+        if (!equipPrice.hidden) setText(equipPrice, `New items: ${price} Crowns`);
+    }
+
+    function updateLook(range = false) {
+        history.record(range);
         turntableView.updatePreview(selectedLook, style, !picker.hidden || Boolean(beforeShop));
         stylePanels.sync();
-        if (studioAvailable !== canTailor()) selectSection(activeSection);
-        if (studioAvailable) studio?.sync();
-        boutique.updateBuyButton(style, availableFields());
+        studio.sync(selectedLook);
+        book.sync(selectedLook);
+        syncPurse();
         collectionButtons.forEach(({ button, collection }) => {
             setText(button, collectionName(collection, selectedLook));
             const outfit = {
@@ -189,7 +217,8 @@ export function mountWardrobeView(options: {
             Object.assign(style, beforeShop.style);
             beforeShop = undefined;
             openShop = undefined;
-            selectSection(activeSection);
+            history.reset();
+            selectSection(tab("Looks"));
             updateLook();
         },
     });
@@ -200,7 +229,7 @@ export function mountWardrobeView(options: {
         getCrowns: () => boutique.getCrowns(),
         spendCrowns: (amount: number) => boutique.spendCrowns(amount),
         awardCrowns: (amount: number, reason: string) => boutique.awardCrowns(amount, reason),
-        hasUnownedInStyle: () => boutique.unownedInStyle(style, availableFields()).length > 0,
+        hasUnownedInStyle: () => boutique.unownedInStyle(style, availableFields()).missing.length > 0,
         buyMissingItems: () => boutique.buyMissingItems(style, availableFields()),
         closeShop: shopModal.close,
         paintPortraits: () => {
@@ -218,11 +247,12 @@ export function mountWardrobeView(options: {
                 shopTitle.textContent = shop?.name ?? "Farm wardrobe";
                 shopGreeting.textContent = shop ? `${shop.keeper} · ${shop.welcome}` : "";
                 shopFitting.append(dressing);
-                selectSection(shop?.kind === "salon" ? 1 : 2);
-                if (turntableView.isLookingAtFace() !== (shop?.kind === "salon")) turntableView.toggleCloseUp();
+                namedLooks.clearSelection();
+                history.reset();
+                selectSection(tab(shop?.kind === "salon" ? "Hair" : shop ? "Clothing" : "Looks"));
                 updateLook();
                 shopApply.onclick = () => {
-                    if (boutique.unownedInStyle(style, availableFields()).length && !boutique.buyMissingItems(style, availableFields())) return;
+                    if (boutique.unownedInStyle(style, availableFields()).missing.length && !boutique.buyMissingItems(style, availableFields())) return;
                     apply({ ...style });
                     shopModal.close();
                 };
@@ -251,6 +281,8 @@ export function mountWardrobeView(options: {
             options.savedProfile.hasHomestead = hasHomestead || undefined;
             Object.assign(boutique.getState(), save.boutique);
             persistRestoredCloudState(save.appearance, save.style, save.looks, options.savedProfile, boutique.getState());
+            drafts.clear();
+            history.reset();
             turntableView.syncSelected(selectedLook);
             updateLook();
         },
