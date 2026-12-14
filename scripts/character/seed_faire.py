@@ -72,14 +72,16 @@ def cardigan(look):
         pearl.stroke(bow,.008,cord,depth=.57,sides=8,steps=4)
         pearl.stroke([front(s*x,y,.013) for x,y in [(0,2.628),(.019,2.577),(.028,2.54),
                      (.031,2.49),(.039,2.433)]],[.006,.007,.008,.009,.009],cord,depth=.46)
-        for k in range(7):
-            y = 2.116+k*.037
-            x = .076+.04*(k/6)**1.5
-            for sign in (-1,1):
-                leaf = [(x,y),(x+.009*sign,y+.012),(x+.016*sign,y+.024)]
-                embroidery.stroke([front(s*u,v,.004) for u,v in leaf],[.001,.004,.001],look.gold,sides=5)
-        embroidery.stroke([front(s*(.076+.04*(k/6)**1.5),2.116+k*.037,.004) for k in range(7)],
-                     .0014,look.gold*.87,sides=5)
+        for k in range(8):
+            y = 2.108 + k * .036
+            x = .074 + .044 * (k / 7) ** 1.45
+            for sign in (-1, 1):
+                leaf = [(x, y), (x + .011 * sign, y + .013), (x + .018 * sign, y + .026)]
+                embroidery.stroke([front(s * u, v, .0045) for u, v in leaf], [.0012, .0046, .001], look.gold * (1.06 if sign > 0 else .94), sides=5)
+            if k in (1, 3, 5):
+                embroidery.oval(front(s * (x + .016), y + .006, .005), (.0036, .0036, .0025), look.gold * 1.18, 6, 4)
+        embroidery.stroke([front(s * (.074 + .044 * (k / 7) ** 1.45), 2.108 + k * .036, .0042) for k in range(8)],
+                          .0018, look.gold * .90, sides=5)
         for i in range(10):
             x = s*(.009+.011*i)
             y = 2.58-.033*sin(i*.27)
@@ -186,16 +188,24 @@ def skirt(look):
         thread.oval(guide[-1],(.009,.019,.009),look.gold,10,5)
     pleats.oval((.146,1.988,.178),(.02,.022,.015),look.skirt*1.55)
     for k in range(folds):
-        def stitch(i,j):
-            x,y,z = rows[i][(k*10+j)%(folds*10)][0]
-            return x*1.009,y,z*1.009
-        thread.stroke([stitch(4,0),stitch(5,0)],[.002,.001],look.gold,sides=5)
-        for s in (-1,1):
-            for i in (0,1):
-                x,y,z = stitch(4,0)
-                tip = stitch(5,2*s)
-                leaf = [(x+(tip[0]-x)*t,y+.022*i+.042*t,z+(tip[2]-z)*t) for t in (0,.38,.72)]
-                thread.stroke(leaf,[.001,.008,.001],look.gold,sides=6,steps=1)
+        def stitch(i, j):
+            x, y, z = rows[i][(k * 10 + j) % (folds * 10)][0]
+            return x * 1.009, y, z * 1.009
+
+        # Upright wheat sheaf + golden seed bud + delicate connecting botanical vine arc across each pleat.
+        thread.stroke([stitch(4, 0), stitch(5, 0), stitch(6, 0)], [.0022, .0018, .0012], look.gold * .96, sides=5)
+        for s in (-1, 1):
+            for i in (0, 1, 2):
+                x, y, z = stitch(4, 0)
+                tip = stitch(5, 2 * s)
+                leaf = [(x + (tip[0] - x) * t, y + .022 * i + .044 * t, z + (tip[2] - z) * t) for t in (0, .38, .76)]
+                thread.stroke(leaf, [.0012, .0075, .001], look.gold * (1.08 if s > 0 else .94), sides=6, steps=1)
+        # Botanical vine garland linking adjacent pleat motifs + golden acorn/berry accent.
+        vine = [stitch(4, 0), stitch(4, 3), stitch(4, 5), stitch(4, 7), stitch(4, 10)]
+        thread.stroke([(vx, vy - .006 + .014 * sin(idx * .785), vz) for idx, (vx, vy, vz) in enumerate(vine)],
+                      .0020, look.gold * .92, sides=5, steps=1)
+        bx, by, bz = stitch(4, 5)
+        thread.oval((bx, by + .010, bz), (.0065, .0085, .0065), look.gold * 1.18, 7, 4)
     return waistband, pleats, thread
 
 

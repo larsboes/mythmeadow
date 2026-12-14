@@ -1,35 +1,39 @@
-"""Autumn Edit (Chic): belted camel trench coat, burgundy knit scarf, slim trousers and oxblood ankle boots."""
+"""Autumn Edit (Chic): belted camel trench coat and burgundy knit scarf.
+
+Kit and Mei wear slim trousers and lace-up ankle boots; Mira wears a knee-length skirt, sheer tights and heeled boots.
+"""
 
 from math import cos, exp, pi, sin, tau
 
 import archivist
 from figure import ARM, arms
-from footwear import boots, dress_ankle
-from garment_templates import section_surface
+from footwear import boots, dress_ankle, dress_boots
+from garment_templates import open_hem_skirt, section_surface
 import hair
 import mapmaker
-from surface import Part, rgb
+from river_festival import festival_ankle
+from surface import Part, mix, rgb
 from trail import trousers
 import waves
 
 
 # Wool shell from the turned hem to the collar base. The rig lifts the hem over each thigh.
 _COAT_SECTIONS = (
-    (1.392, .384, .268, 0., -.006, .92),
-    (1.418, .386, .270, 0., -.006, 1.06),
-    (1.500, .374, .260, 0., -.005, 1.04),
-    (1.610, .354, .246, 0., -.004, 1.03),
-    (1.720, .330, .230, 0., -.003, 1.01),
-    (1.835, .302, .208, 0., -.002, .99),
-    (1.945, .262, .184, 0., .000, .96),
-    (2.025, .222, .166, 0., .002, .92),
-    (2.065, .212, .161, 0., .003, .90),
-    (2.115, .214, .162, 0., .003, .96),
-    (2.215, .210, .162, 0., .006, 1.02),
-    (2.345, .232, .186, 0., .018, 1.05),
-    (2.455, .252, .192, 0., .020, 1.10),
-    (2.540, .264, .162, 0., .008, 1.08),
-    (2.602, .218, .128, 0., .001, 1.00),
+    (1.392, .390, .274, 0., -.006, .92),
+    (1.418, .392, .276, 0., -.006, 1.06),
+    (1.500, .378, .264, 0., -.005, 1.04),
+    (1.610, .356, .248, 0., -.004, 1.03),
+    (1.720, .332, .232, 0., -.003, 1.01),
+    (1.835, .308, .212, 0., -.002, .99),
+    (1.945, .270, .190, 0., .000, .96),
+    (2.025, .218, .164, 0., .002, .92),
+    (2.065, .202, .156, 0., .003, .90),
+    (2.115, .204, .157, 0., .003, .96),
+    (2.215, .206, .160, 0., .006, 1.02),
+    (2.345, .230, .184, 0., .018, 1.05),
+    (2.455, .248, .190, 0., .020, 1.10),
+    (2.540, .260, .160, 0., .008, 1.08),
+    (2.602, .216, .126, 0., .001, 1.00),
     (2.632, .112, .106, 0., .000, .86),
 )
 
@@ -47,16 +51,17 @@ def _trench_coat(look):
     trench = Part("Camel trench coat", "coat", binding="trench")
     clasp = Part("Trench buttons and buckle", binding="clasp")
     camel = look.coat
-    seam = camel * .62
+    seam = camel * .72
+    soft_seam = camel * .80
     leather = rgb("4a2e22")
     tortoise = rgb("4e331e")
 
     # Main tailored wool shell with a turned-under bottom hem edge, waist cinch and soft A-line drape.
     # Turn the wool back far enough to show lining, not sky, under a raised front edge.
     shell_sections = (
-        (1.580, .348, .239, 0., -.004, .43),
-        (1.500, .362, .249, 0., -.005, .51),
-        (1.408, .368, .256, 0., -.006, .62),
+        (1.580, .352, .243, 0., -.004, .43),
+        (1.500, .366, .253, 0., -.005, .51),
+        (1.408, .374, .262, 0., -.006, .62),
         *_COAT_SECTIONS,
     )
 
@@ -64,38 +69,38 @@ def _trench_coat(look):
         front = max(0., cos(a))
         cinch = exp(-((p.y - 2.062) / .042) ** 2)
         flare = max(0., (2.02 - p.y) / .63)
-        drape = (.0052 * sin(6. * a + .3) + .0030 * cos(4. * a - .4)) * flare
-        radial = drape - .0075 * cinch
+        drape = (.0058 * sin(6. * a + .3) + .0032 * cos(4. * a - .4)) * flare
+        radial = drape - .0085 * cinch
         p.x += radial * sin(a)
         p.z += radial * cos(a)
         # Subtle chest V-ease behind the scarf opening so the knit scarf sits cleanly inside the lapels.
         if p.y > 2.34 and front > .55:
             v_width = .095 * min(1., (p.y - 2.34) / .28)
             in_v = exp(-(p.x / max(v_width, .02)) ** 2) * ((front - .55) / .45)
-            p.z -= .010 * in_v
-        shade = 1. + .045 * sin(6. * a + .3) * flare - .09 * cinch
+            p.z -= .012 * in_v
+        shade = 1. + .050 * sin(6. * a + .3) * flare - .10 * cinch
         return p, color * shade
 
     trench.loft(shell_sections, camel, 56, wool_sculpt, panel="shirt", open_hem=True)
 
-    # Fold-over wool collar around the back and sides of the neck, opening cleanly into the notched lapels.
+    # Tailored fold-over wool collar sitting snugly around the scarf and opening into notched lapels.
     collar_rows = []
     for height, width, depth, gap, light in (
-        (2.575, .138, .134, .40, .68),
-        (2.620, .126, .122, .45, .86),
-        (2.684, .134, .118, .52, 1.02),
-        (2.702, .138, .122, .54, 1.10),
-        (2.705, .130, .114, .54, .76),
-        (2.692, .120, .106, .52, .68),
-        (2.624, .112, .102, .45, .62),
-        (2.578, .124, .116, .40, .54),
+        (2.575, .132, .128, .44, .70),
+        (2.616, .122, .118, .48, .88),
+        (2.670, .128, .114, .54, 1.04),
+        (2.686, .132, .118, .56, 1.12),
+        (2.688, .124, .110, .56, .78),
+        (2.676, .116, .104, .54, .70),
+        (2.620, .110, .100, .48, .64),
+        (2.578, .120, .112, .44, .56),
     ):
         row = []
         for i in range(41):
             a = gap + (tau - 2. * gap) * i / 40.
             front = max(0., cos(a))
-            y = height - .036 * front**4
-            z = depth * cos(a) - .008 + .018 * front**4
+            y = height - .034 * front**4
+            z = depth * cos(a) - .006 + .016 * front**4
             row.append(((width * sin(a), y, z), camel * light))
         collar_rows.append(row)
     trench.patch(collar_rows, "canvas")
@@ -103,12 +108,12 @@ def _trench_coat(look):
     # Wide notched lapels flanking the front V-opening, plus slanted hip welt pockets and tailored seams.
     lapel_profile = (
         (2.315, .002, .016),
-        (2.385, .028, .102),
-        (2.465, .054, .168),
-        (2.515, .072, .192),
-        (2.536, .080, .148),
-        (2.556, .086, .178),
-        (2.612, .088, .134),
+        (2.385, .028, .100),
+        (2.465, .054, .162),
+        (2.515, .070, .184),
+        (2.536, .078, .144),
+        (2.556, .084, .172),
+        (2.610, .086, .130),
     )
     for s in (-1, 1):
         lapel_rows = []
@@ -117,98 +122,102 @@ def _trench_coat(look):
             for j in range(11):
                 u = j / 10.
                 lx = s * (inner + (outer - inner) * u)
-                lift = .008 + .009 * sin(pi * u)
-                shade = 1.06 + .10 * sin(pi * u) - .05 * u
+                lift = .007 + .008 * sin(pi * u)
+                shade = 1.05 + .09 * sin(pi * u) - .04 * u
                 row.append((_coat_front(lx, y, lift), camel * shade))
             lapel_rows.append(row[::s])
         trench.patch(lapel_rows, "canvas")
 
-        # Crisp lapel outer-edge seam and crease line.
+        # Refined lapel topstitch and roll highlight (soft tone-on-tone rather than heavy dark outline).
         outer_edge = [row[-1 if s > 0 else 0][0] for row in lapel_rows]
         inner_edge = [row[0 if s > 0 else -1][0] for row in lapel_rows]
-        trench.stroke(outer_edge, .0028, seam, depth=.55, sides=6, steps=1)
-        trench.stroke(inner_edge, .0024, camel * 1.12, depth=.55, sides=6, steps=1)
+        trench.stroke(outer_edge, .0020, soft_seam, depth=.45, sides=6, steps=1)
+        trench.stroke(inner_edge, .0022, camel * 1.12, depth=.45, sides=6, steps=1)
 
-        # Slanted hip welt pocket (raised camel bar + recessed shadow opening).
+        # Slanted hip welt pocket (raised camel lip + recessed shadow opening).
         pocket_pts = [
-            _coat_front(s * .132, 1.845, .006),
-            _coat_front(s * .156, 1.785, .006),
-            _coat_front(s * .180, 1.725, .006),
-            _coat_front(s * .202, 1.668, .006),
+            _coat_front(s * .128, 1.848, .005),
+            _coat_front(s * .152, 1.788, .005),
+            _coat_front(s * .176, 1.728, .005),
+            _coat_front(s * .198, 1.672, .005),
         ]
-        trench.stroke(pocket_pts, [.008, .011, .011, .008], camel * 1.08, depth=.45, sides=8)
+        trench.stroke(pocket_pts, [.007, .010, .010, .007], camel * 1.09, depth=.42, sides=8)
         trench.stroke(
-            [(px - s * .007, py + .002, pz + .001) for px, py, pz in pocket_pts],
-            [.002, .0034, .0034, .002], seam, depth=.55, sides=6,
+            [(px - s * .006, py + .002, pz + .001) for px, py, pz in pocket_pts],
+            [.0018, .0030, .0030, .0018], seam, depth=.50, sides=6,
         )
 
         # Tailored front and back princess seams.
         trench.stroke(
             [_coat_front(s * x_p, y_p, .002) for x_p, y_p in (
-                (.125, 2.48), (.106, 2.28), (.098, 2.06), (.128, 1.82), (.162, 1.58), (.182, 1.41),
+                (.122, 2.48), (.102, 2.28), (.092, 2.06), (.124, 1.82), (.160, 1.58), (.182, 1.41),
             )],
-            .0022, seam, depth=.5, sides=5,
+            .0018, soft_seam, depth=.45, sides=5,
         )
         trench.stroke(
             [_coat_back(s * x_p, y_p, .002) for x_p, y_p in (
-                (.118, 2.50), (.098, 2.28), (.092, 2.06), (.120, 1.82), (.150, 1.58), (.168, 1.41),
+                (.116, 2.50), (.094, 2.28), (.086, 2.06), (.118, 1.82), (.148, 1.58), (.168, 1.41),
             )],
-            .0022, seam, depth=.5, sides=5,
+            .0018, soft_seam, depth=.45, sides=5,
         )
 
-    # Double-breasted front overlap edge and center-back seam.
+    # Double-breasted front overlap edge, upper-back storm yoke seam, and center-back vent seam.
     trench.stroke(
-        [_coat_front(.036, y, .004) for y in (2.315, 2.18, 2.06, 1.90, 1.72, 1.54, 1.402)],
-        .0028, seam, depth=.55, sides=6,
+        [_coat_front(.036, y, .0035) for y in (2.315, 2.18, 2.06, 1.90, 1.72, 1.54, 1.402)],
+        .0022, seam, depth=.50, sides=6,
     )
     trench.stroke(
         [_coat_back(0., y, .002) for y in (2.56, 2.34, 2.06, 1.80, 1.56, 1.402)],
-        .0024, seam, depth=.5, sides=5,
+        .0020, soft_seam, depth=.45, sides=5,
+    )
+    trench.stroke(
+        [_coat_back(x_y, 2.445 - .025 * (x_y / .22) ** 2, .003) for x_y in (-.21, -.12, 0., .12, .21)],
+        .0022, soft_seam, depth=.45, sides=5,
     )
 
-    # Dark-brown leather waist belt hugging the waist (y = 2.022..2.098), keeper loop and wool belt loops.
+    # Dark-brown leather waist belt hugging the cinched waist (y = 2.028..2.096), keeper loop and wool belt loops.
     trench.loft([
-        (2.022, .221, .167, 0., .002, .68),
-        (2.032, .226, .172, 0., .002, 1.06),
-        (2.088, .222, .169, 0., .003, 1.12),
-        (2.098, .217, .165, 0., .003, .72),
+        (2.028, .216, .165, 0., .002, .68),
+        (2.036, .220, .169, 0., .002, 1.06),
+        (2.088, .213, .164, 0., .003, 1.12),
+        (2.096, .209, .160, 0., .003, .72),
     ], leather, 36, panel="strap")
     # Leather keeper loop beside the brass buckle and camel wool belt loops around the waist.
-    trench.stroke([_coat_front(.058, 2.018, .012), _coat_front(.058, 2.102, .012)], .010, leather * 1.16, depth=.52)
+    trench.stroke([_coat_front(.056, 2.022, .012), _coat_front(.056, 2.100, .012)], .009, leather * 1.16, depth=.52)
     for s in (-1, 1):
-        trench.stroke([_coat_front(s * .135, 2.016, .011), _coat_front(s * .135, 2.104, .011)],
-                      .010, camel * .94, depth=.52)
-        trench.stroke([_coat_back(s * .122, 2.016, .011), _coat_back(s * .122, 2.104, .011)],
-                      .010, camel * .94, depth=.52)
+        trench.stroke([_coat_front(s * .128, 2.022, .011), _coat_front(s * .128, 2.102, .011)],
+                      .009, camel * .94, depth=.52)
+        trench.stroke([_coat_back(s * .118, 2.022, .011), _coat_back(s * .118, 2.102, .011)],
+                      .009, camel * .94, depth=.52)
 
     # Rectangular brass waist belt buckle + center prong.
-    bz = _coat_front(0., 2.060, .017)[2]
+    bz = _coat_front(0., 2.062, .017)[2]
     clasp.stroke([
-        (-.036, 2.096, bz), (.036, 2.096, bz), (.036, 2.024, bz),
-        (-.036, 2.024, bz), (-.036, 2.096, bz),
-    ], .0062, look.gold, depth=.85, sides=8, steps=1)
-    clasp.stroke([(-.036, 2.060, bz + .003), (.014, 2.060, bz + .003)], .0048, look.gold * 1.06, depth=.8, sides=6)
+        (-.034, 2.094, bz), (.034, 2.094, bz), (.034, 2.030, bz),
+        (-.034, 2.030, bz), (-.034, 2.094, bz),
+    ], .0058, look.gold, depth=.85, sides=8, steps=1)
+    clasp.stroke([(-.034, 2.062, bz + .003), (.012, 2.062, bz + .003)], .0045, look.gold * 1.06, depth=.8, sides=6)
 
     # 8 double-breasted round buttons (2 columns of 4: 2 rows above the belt, 2 rows below).
-    for y, x_abs in ((2.285, .068), (2.165, .064), (1.925, .068), (1.745, .074)):
+    for y, x_abs in ((2.285, .064), (2.165, .060), (1.925, .065), (1.745, .072)):
         for s in (-1, 1):
             bx = s * x_abs
-            clasp.oval(_coat_front(bx, y, .007), (.017, .017, .006), tortoise, 12, 5)
-            clasp.oval(_coat_front(bx, y, .011), (.013, .013, .006), look.gold, 12, 5)
-            clasp.oval(_coat_front(bx - .003, y + .003, .016), (.0045, .0045, .003), look.gold * 1.28, 8, 4)
+            clasp.oval(_coat_front(bx, y, .007), (.016, .016, .0055), tortoise, 12, 5)
+            clasp.oval(_coat_front(bx, y, .0105), (.0125, .0125, .0055), look.gold, 12, 5)
+            clasp.oval(_coat_front(bx - .0025, y + .0025, .015), (.0042, .0042, .0028), look.gold * 1.30, 8, 4)
 
     # Tailored shoulder epaulettes with brass buttons (classic trench detail).
     for s in (-1, 1):
         epaulette = [
-            (s * .142, 2.606, .010),
-            (s * .182, 2.596, .009),
-            (s * .224, 2.578, .007),
-            (s * .254, 2.556, .004),
+            (s * .140, 2.604, .010),
+            (s * .180, 2.594, .009),
+            (s * .222, 2.576, .007),
+            (s * .250, 2.554, .004),
         ]
-        trench.stroke(epaulette, [.010, .014, .015, .013], camel * 1.09, depth=.38, sides=8, steps=2)
-        trench.stroke([(px, py - .003, pz + .012) for px, py, pz in epaulette],
-                      .0022, seam, depth=.5, sides=5, steps=1)
-        clasp.oval((s * .148, 2.613, .014), (.009, .005, .009), look.gold, 10, 4)
+        trench.stroke(epaulette, [.009, .013, .014, .012], camel * 1.09, depth=.36, sides=8, steps=2)
+        trench.stroke([(px, py - .002, pz + .011) for px, py, pz in epaulette],
+                      .0018, soft_seam, depth=.45, sides=5, steps=1)
+        clasp.oval((s * .146, 2.611, .014), (.0085, .0048, .0085), look.gold, 10, 4)
 
     return trench, clasp
 
@@ -233,37 +242,48 @@ def _scarf_and_turtleneck(look):
         (2.724, .069 * nw, .081 * nd, 0., .004, .82),
     ], charcoal, 32, rib, panel="gaiter")
 
-    # Soft burgundy knit scarf wrapped around the collar base.
+    # Soft burgundy knit scarf wrapped around the collar base and tucked neatly in a V-bib inside the lapels.
     def knit_fold(p, color, a, i):
         fold = sin(5. * a + 10. * p.y) + .45 * cos(11. * a - 6. * p.y)
-        p.x += .0035 * fold * sin(a)
-        p.z += .0035 * fold * cos(a)
+        p.x += .0030 * fold * sin(a)
+        p.z += .0030 * fold * cos(a)
         return p, color * (1. + .08 * fold)
 
     scarf.loft([
-        (2.558, .112, .114, 0., .008, .80),
-        (2.592, .118, .122, 0., .012, 1.04),
-        (2.636, .112, .116, 0., .010, 1.08),
-        (2.668, .100, .105, 0., .008, .96),
-        (2.680, .088, .095, 0., .006, .74),
+        (2.558, .108, .112, 0., .008, .82),
+        (2.592, .114, .119, 0., .012, 1.05),
+        (2.634, .108, .114, 0., .010, 1.08),
+        (2.664, .096, .102, 0., .008, .96),
+        (2.676, .086, .092, 0., .006, .76),
     ], burgundy, 36, knit_fold, panel="gaiter")
 
-    # Crossed V-drape scarf folds tucked smoothly inside the camel lapels (no protruding horn tips).
+    # Smooth V-shaped tucked knit scarf bib seated inside the lapel opening (clean diagonal wraps, no protruding blob).
+    bib_rows = []
+    for y, hw in ((2.355, .006), (2.405, .034), (2.460, .058), (2.520, .076), (2.575, .084)):
+        row = []
+        for k in range(-10, 11):
+            u = k / 10.
+            lx = hw * u
+            # Subtle crossed diagonal knit fold shading across the tucked scarf.
+            diag = sin(12. * (y - 2.45) + 3.2 * u)
+            lift = -.001 + .004 * (1. - u * u) + .0025 * diag
+            shade = .96 + .10 * diag - .08 * u * u
+            row.append((_coat_front(lx, y, lift), burgundy * shade))
+        bib_rows.append(row)
+    scarf.patch(bib_rows, "gaiter")
+
+    # Crisp diagonal fold crease across the front scarf wrap.
     def scarf_rib(t, a, pigment):
         return pigment * (.96 + .08 * cos(6. * a + 14. * t))
 
     scarf.stroke([
-        (-.062, 2.605, .096), (-.050, 2.555, .140), (-.024, 2.488, .178),
-        (.004, 2.425, .192), (.024, 2.365, .186),
-    ], [.018, .032, .034, .026, .008], burgundy * 1.04, depth=.42, sides=10, steps=4, brush=scarf_rib)
+        _coat_front(-.068, 2.572, .006), _coat_front(-.028, 2.522, .009),
+        _coat_front(.018, 2.462, .008), _coat_front(.042, 2.418, .005),
+    ], [.009, .016, .014, .006], burgundy * 1.12, depth=.38, sides=8, steps=3, brush=scarf_rib)
     scarf.stroke([
-        (.062, 2.605, .096), (.048, 2.552, .144), (.020, 2.484, .182),
-        (-.010, 2.422, .193), (-.028, 2.368, .184),
-    ], [.018, .032, .034, .024, .008], burgundy * .94, depth=.42, sides=10, steps=4, brush=scarf_rib)
-    # Soft diagonal knit crease shadow across the scarf crossing.
-    scarf.stroke([
-        (.046, 2.562, .148), (.016, 2.494, .190), (-.014, 2.432, .198),
-    ], [.002, .0045, .002], burgundy * .56, depth=.55, sides=6)
+        _coat_front(.066, 2.566, .005), _coat_front(.024, 2.512, .007),
+        _coat_front(-.022, 2.448, .006), _coat_front(-.036, 2.408, .004),
+    ], [.008, .014, .012, .005], burgundy * .86, depth=.36, sides=8, steps=3, brush=scarf_rib)
 
     return scarf
 
@@ -324,42 +344,56 @@ def _trench_sleeves(look):
     return sleeves
 
 
-def _extend_slim_trousers(pants, look):
-    """Extend slim dark-navy trousers cleanly down over the oxblood ankle boot cuff."""
-    tone = look.trousers
-    for s in (-1, 1):
-        x = look.stance * s
-        pants.loft([
-            (.292, .084, .094, x, .002, .76),
-            (.312, .088, .098, x, .002, 1.00),
-            (.410, .090, .100, x, .002, 1.03),
-            (.520, .092, .102, x, .002, 1.02),
-            (.625, .094, .104, x, .002, .98),
-            (.680, .096, .106, x, .003, .90),
-        ], tone, 28, panel="leg", mirror=s < 0)
-        # Subtle tailored front trouser press crease along the lower shin.
-        pants.stroke(
-            [(x, y, .098 + .018 * (y - .31)) for y in (.31, .42, .53, .63)],
-            .0020, tone * 1.16, depth=.5, sides=5,
-        )
+def _trench_outfit(look, lower=None):
+    """Build the shared Autumn Edit outfit: belted trench coat, burgundy scarf and sleeves over `lower`.
 
-
-def _trench_outfit(look):
-    """Build the shared Autumn Edit outfit: belted trench coat, burgundy scarf, sleeves, slim trousers and boots."""
+    `lower` is the list of parts below the coat. The default is slim trousers with lace-up ankle boots.
+    """
     trench, clasp = _trench_coat(look)
     scarf = _scarf_and_turtleneck(look)
     sleeves = _trench_sleeves(look)
-    pants, _, _ = trousers(look, knee_pads=False, cargo_pockets=False)
-    _extend_slim_trousers(pants, look)
-    return [
-        trench,
-        scarf,
-        clasp,
-        sleeves,
-        arms(look, rolled=False),
-        pants,
-        *boots(look, dress_ankle, "5a262e", style="dress"),
-    ]
+    if lower is None:
+        pants, _, _ = trousers(look, knee_pads=False, cargo_pockets=False, slim=True)
+        lower = [pants, *boots(look, dress_ankle, "5a262e", style="dress")]
+    return [trench, scarf, clasp, sleeves, arms(look, rolled=False), *lower]
+
+
+def _knee_skirt_and_tights(look):
+    """Build a burgundy A-line wool skirt that shows below the trench, sheer dark tights and heeled ankle boots."""
+    # The skirt starts just under the trench hem (y = 1.408) and is deep enough at the front to clear
+    # the thigh in a sprint. Nothing of it shows above the hem, so it has no waistband.
+    skirt = Part("Burgundy wool skirt", "coat", "skirt")
+    wool = look.skirt
+    skirt_sections = (
+        (.990, .392, .338, 0., .004, .62),
+        (1.010, .396, .342, 0., .004, .98),
+        (1.120, .378, .336, 0., .006, 1.02),
+        (1.260, .354, .322, 0., .008, 1.03),
+        (1.360, .334, .300, 0., .006, 1.00),
+        (1.400, .324, .282, 0., .004, .96),
+        (1.430, .314, .266, 0., .002, .90),
+    )
+    sides = 56
+
+    def ring(section, t):
+        y, w, d, _, z, light = section
+        row = []
+        for j in range(sides):
+            a = tau * j / sides
+            fold = (.006 * sin(8. * a + .3) + .003 * cos(5. * a)) * t ** 1.2
+            row.append((((w + fold) * sin(a), y, z + (d + fold) * cos(a)), wool * light * (1 + .05 * sin(8. * a + .3) * t)))
+        return row
+
+    open_hem_skirt(skirt, skirt_sections, ring, clamp_level=True)
+    tights = Part("Sheer dark tights", binding="leg")
+    sheer = mix(look.skin, look.trousers * .55, .78)
+    for s in (-1, 1):
+        tights.loft([(y, w, w * 1.12, s * look.stance * shift, z, v) for y, w, shift, z, v in (
+            (.340, .059, 1.00, -.010, .96), (.500, .066, .99, -.018, 1.04), (.680, .080, .97, -.026, 1.00),
+            (.820, .085, .94, -.020, .92), (.960, .076, .88, .004, .80), (1.060, .082, .85, .018, .76),
+            (1.240, .098, .80, .006, .70), (1.520, .112, .75, -.008, .64), (1.760, .098, .64, -.014, .58),
+        )], sheer, 24, panel="neutral", mirror=s < 0)
+    return [skirt, tights, *dress_boots(look, festival_ankle, "5a262e")]
 
 
 def mei_chic(look):
@@ -373,13 +407,12 @@ def mira_chic(look):
     crown, _, _ = hair.hair(look)
     loose = waves.waves(look)
     loose.binding = "body"
-    return [crown, loose, *_trench_outfit(look)], []
+    return [crown, loose, *_trench_outfit(look, _knee_skirt_and_tights(look))], []
 
 
 def kit_chic(look):
-    """Build Kit's Chic (Autumn Edit) look: full cascading auburn curls, bronze spectacles and belted camel trench coat."""
+    """Build Kit's Chic (Autumn Edit) look: full cascading auburn spirals, bronze spectacles and belted camel trench coat."""
     curls = mapmaker._hair(look, cap=False)
     glasses = mapmaker._glasses(look)
-    curls.fit_head(look.head_scale)
     glasses.fit_head(look.head_scale)
     return [curls, glasses, *_trench_outfit(look)], []

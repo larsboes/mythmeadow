@@ -222,6 +222,15 @@ def _bolero_jacket(look):
     return jacket, trim, clasp
 
 
+def _forearm(y):
+    """Interpolate the bare arm's center, half-width, depth and forward offset at height y."""
+    for a, b in zip(ARM, ARM[1:]):
+        if a[0] <= y <= b[0]:
+            t = (y - a[0]) / (b[0] - a[0])
+            return tuple(p + t * (q - p) for p, q in zip(a[1:5], b[1:5]))
+    raise ValueError(f"Height outside the arm: {y}")
+
+
 def _bolero_sleeves(look):
     """Build 3/4 slate-teal bolero sleeves with front-facing split-V cuffs, gold piping and visible turned-back cream blouse cuffs."""
     sleeves = Part("Bolero 3/4 sleeves", "coat", binding="sleeves")
@@ -232,13 +241,10 @@ def _bolero_sleeves(look):
 
     for s in (-1, 1):
         # Inner cream linen 3/4 blouse cuff extending cleanly below the teal hem & peeking through the front-facing V-slit.
-        sleeves.loft([
-            (1.928, .048, .052, s * .412, .001, .84),
-            (1.946, .056, .060, s * .405, .001, 1.12),
-            (1.995, .057, .061, s * .388, .000, 1.14),
-            (2.055, .055, .059, s * .368, -.001, 1.06),
-            (2.145, .054, .058, s * .339, -.002, .92),
-        ], cream, 26, panel="canvas", mirror=s < 0)
+        sleeves.loft([(y, w + ease, d + ease, s * x, z, v) for y, ease, v in
+                      ((1.928, .000, .84), (1.946, .003, 1.12), (1.995, .004, 1.14), (2.055, .002, 1.06), (2.145, .001, .92))
+                      for x, w, d, z in (_forearm(y),)],
+                     cream, 26, panel="canvas", mirror=s < 0)
 
         # Upper slate-teal 3/4 sleeve smoothly meeting the lower split-V cuff at y = 2.185 (no elbow stair-step!).
         shell = [(y, w + .014, d + .014, s * x, z, v) for y, x, w, d, z, v in ARM[8:] if y <= 2.473]
@@ -255,12 +261,11 @@ def _bolero_sleeves(look):
         # linen cuff triangle + gold piping + apex brass button read clearly from front and 3/4 views!
         cuff_rows, inner_rows = [], []
         slit_angle = s * .45
-        for idx, (y, cx, w, d, z, light) in enumerate((
-            (1.976, .395, .060, .064, .000, 1.06),
-            (2.036, .375, .060, .064, -.001, 1.08),
-            (2.112, .350, .063, .067, -.001, 1.04),
-            (2.225, .314, .068, .072, -.002, 1.00),
-        )):
+        # Follow the forearm line from figure.ARM so the cuff wraps the arm instead of hanging off its outer side.
+        for idx, (y, ease, light) in enumerate(((1.976, .007, 1.06), (2.036, .006, 1.08),
+                                                 (2.112, .008, 1.04), (2.225, .010, 1.00))):
+            cx, w, d, z = _forearm(y)
+            w, d = w + ease, d + ease
             slit_half = .54 * ((3 - idx) / 3.) ** 1.25
             row, inner = [], []
             for j in range(29):
@@ -441,7 +446,7 @@ def _river_wrap_skirt(look):
     return skirt, calves
 
 
-def _festival_ankle(pair, trim, x, s, look, dark):
+def festival_ankle(pair, trim, x, s, look, dark):
     """Sleek fitted oxblood dress boot shaft with 3 vertical gold brass buttons on the outer ankle."""
     pair.loft([(y, w, w + .011, x, 0, v) for y, w, v in [
         (.214, .066, .84), (.248, .069, 1.04), (.292, .071, 1.08),
@@ -466,5 +471,5 @@ def river_festival(look):
     return [
         crown, ponytail, ribbon, bolero, piping, buttons, sleeves, studs,
         arms(look, rolled=True), sash, skirt, calves,
-        *dress_boots(look, _festival_ankle, "6e2a34"),
+        *dress_boots(look, festival_ankle, "6e2a34"),
     ], []

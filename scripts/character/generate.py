@@ -12,6 +12,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from detail import artwork, bake
 from fieldwear import satchel, shirt, sleeves
+from figure import shape_figure
 from hair import hair
 from portrait import FacePlate, face_plate, portrait
 from surface import shade_seams
@@ -55,6 +56,7 @@ class Look:
     neck_width: float = 1.
     high_collar: bool = False
     feminine_face: float = 0.
+    hourglass: float = 0.
 
 
 CHARACTERS = Path(__file__).resolve().parents[2] / "art/characters"
@@ -135,6 +137,7 @@ def generate(output, look, check=False):
     fixed, choices = outfit(look)
     if controls:
         fit_parts([*fixed, *(part for group in choices for part in group)], controls)
+    shape_figure([*fixed, *(part for group in choices for part in group)], look.hourglass)
     parts = [*head, *fixed]
     rules = [part.build() for part in parts]
     shade_seams(parts)
