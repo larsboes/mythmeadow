@@ -28,8 +28,9 @@ def expression(x, y):
     span = np.abs(dx)
     outer = (span - 18.0) / 10
     # Gracefully arched auburn brows with defined inner head and tapered outer tail.
-    brow = 70.4 - 1.15 * outer + 1.75 * outer**2 + .24 * np.sign(dx)
-    weight = ramp(6.4, 12.2, span) * ramp(31.8, 23.8, span)
+    # The inner head rises gently instead of hooking down toward the nose, which read as a frown.
+    brow = 70.4 - 1.15 * outer + np.where(outer > 0, 1.75, .30) * outer**2 + .24 * np.sign(dx)
+    weight = ramp(9.6, 14.4, span) * ramp(31.8, 23.8, span)
     brow_w = .68 + .38 * ramp(9.0, 15.5, span) * ramp(27.0, 19.5, span)
     brows = stroke(y - brow, brow_w) * weight * .88
     # Delicate upper eyelid crease and soft nose tip shadow (no harsh nostril dots).
@@ -197,18 +198,17 @@ def _hair(look, *, cap=True):
         for pts, widths, light, ph in crown_sweeps:
             curl(pts, widths, light, depth=.56, phase=ph)
 
-        # Full, layered, feathery wavy bangs sweeping across her forehead above the spectacles.
+        # A soft side-swept fringe from the off-center part: two layers fall to her right temple and a short
+        # one to her left, so the forehead reads as one smooth sweep and never as separate locks.
         for path, widths, light, ph in (
-            ([(.044, 2.966, .162), (-.004, 2.978, .218), (-.062, 2.918, .240),
-              (-.124, 2.862, .234), (-.174, 2.820, .204)], [.009, .026, .029, .022, .003], 1.14, .4),
-            ([(.042, 2.962, .166), (.012, 2.958, .224), (-.028, 2.888, .244),
-              (-.072, 2.826, .236), (-.102, 2.804, .220)], [.008, .022, .023, .016, .003], 1.06, 1.1),
-            ([(.040, 2.958, .168), (.026, 2.928, .228), (-.002, 2.864, .242),
-              (-.026, 2.812, .232)], [.007, .018, .017, .002], 1.22, 1.8),
-            ([(.046, 2.962, .166), (.068, 2.950, .224), (.064, 2.884, .240),
-              (.038, 2.818, .232)], [.007, .019, .018, .002], 1.18, 2.5),
-            ([(.050, 2.964, .164), (.102, 2.954, .222), (.148, 2.894, .226),
-              (.190, 2.834, .198)], [.009, .025, .026, .003], 1.10, 3.1),
+            ([(.044, 2.992, .150), (-.012, 3.002, .204), (-.084, 2.962, .228), (-.152, 2.902, .224),
+              (-.212, 2.842, .192), (-.248, 2.780, .150)], [.012, .036, .044, .040, .028, .006], 1.06, 3.4),
+            ([(.048, 2.968, .160), (.010, 2.972, .220), (-.050, 2.922, .240), (-.112, 2.868, .236),
+              (-.170, 2.818, .210), (-.214, 2.770, .168)], [.010, .030, .036, .032, .022, .004], 1.14, .4),
+            ([(.050, 2.964, .166), (.022, 2.946, .226), (-.022, 2.896, .244), (-.078, 2.850, .240),
+              (-.134, 2.812, .224), (-.176, 2.786, .200)], [.008, .024, .028, .024, .014, .003], 1.20, 1.2),
+            ([(.054, 2.966, .164), (.100, 2.952, .222), (.148, 2.900, .226), (.192, 2.842, .198),
+              (.218, 2.790, .160)], [.009, .025, .028, .018, .003], 1.10, 2.6),
         ):
             curl(path, widths, light, depth=.52, phase=ph)
 

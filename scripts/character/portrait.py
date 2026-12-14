@@ -201,9 +201,13 @@ def face_light(x, y, look):
     fringe = ramp(.081,.087,dy-.43*x-.98*x*x)*ramp(.009,-.038,x)
     wisp = ramp(.013,.008,abs(x+.055-.72*(dy-.04)))*ramp(.032,.077,dy)*ramp(.161,.145,dy)
     temple = ramp(.117,.127,x+.085*dy+1.86*dy**2)*ramp(-.046,.042,dy)
-    if look.center_part:
+    if look.fringe_shadow not in ("side", "center", "clear"):
+        raise ValueError(f"Unknown fringe shadow: {look.fringe_shadow}")
+    if look.fringe_shadow != "side":
         fringe = ramp(.109,.15,dy+.91*x*x)
         wisp = np.exp(-((x+.036-.28*dy)/.014)**2)*ramp(.01,.088,dy)*ramp(.18,.13,dy)
+    if look.fringe_shadow == "clear":
+        wisp = temple = 0.
     bridge = (ramp(.007,.014,x)*ramp(.032,.026,x+.235*(dy+.096))
               * ramp(-.024,-.064,dy)*ramp(-.112,-.104,dy-.33*x))
     tip = np.exp(-(x/.029)**2 - ((dy+.112)/.009)**2)

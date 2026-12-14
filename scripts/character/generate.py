@@ -51,7 +51,10 @@ class Look:
     weave: float
     pleat_count: int
     chin: float = 1.
-    center_part: bool = False
+    # Painted hair shadows on the forehead. "side": a side fringe with one wisp and a temple lock.
+    # "center": a soft band under a center part, with the wisp and temple lock. "clear": the band only,
+    # for hair that parts away from the brow and leaves the forehead bare.
+    fringe_shadow: str = "side"
     eye_opening: float = 1.
     neck_width: float = 1.
     high_collar: bool = False
