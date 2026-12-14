@@ -109,18 +109,24 @@ def locks(look, *, front_ease=0.):
     for s in (-1, 1):
         # Sleek silky temple sweeps hugging the head cleanly back to the half-up gather.
         lift = .005 if s > 0 else .002
-        for k, t in enumerate((0., .22, .48, .74, 1.)):
+        for k in range(8):
+            t = k / 7
             end = 2.612 + .032 * t
-            cap.stroke([(.026, 3.120 - .044 * t, .078 + .042 * t),
-                        (s * (.104 - .052 * t), 3.084 - .054 * t + lift, .156 + .046 * t),
-                        (s * (.194 - .066 * t), 3.008 - .082 * t + lift, .140 + .076 * t),
-                        (s * (.234 - .040 * t), 2.908 - .084 * t + lift, .092 + .074 * t),
-                        (s * (.238 - .014 * t), 2.828 - .082 * t + .010 * s, .012 + .062 * t),
-                        (s * .226, 2.766 - .060 * t, -.122 + .018 * t),
-                        (s * .164, 2.710 - .040 * t, -.230), (s * .074, end + .028, -.280),
-                        (.008, end, -.294)],
-                       [.008, .030, .038, .040, .038, .038, .034, .026, .008], hair * (1.00 + .07 * cos(k * 1.9 + .4 * s)),
-                       depth=.48, sides=10, steps=4, brush=satin)
+            sweep = [(.026, 3.120 - .044 * t, .078 + .042 * t),
+                     (s * (.104 - .052 * t), 3.084 - .054 * t + lift, .156 + .046 * t),
+                     (s * (.194 - .066 * t), 3.008 - .082 * t + lift, .140 + .076 * t),
+                     (s * (.234 - .040 * t), 2.908 - .084 * t + lift, .092 + .074 * t),
+                     (s * (.238 - .014 * t), 2.828 - .082 * t + .010 * s, .012 + .062 * t),
+                     (s * .226, 2.766 - .060 * t, -.122 + .018 * t),
+                     (s * .164, 2.710 - .040 * t, -.230), (s * .074, end + .028, -.280),
+                     (.008, end, -.294)]
+            # Eight narrower sweeps with uneven tone read as strands, not one sculpted shell.
+            cap.stroke(sweep, [.006, .024, .030, .032, .030, .030, .027, .021, .006],
+                       hair * (1.00 + .10 * cos(k * 2.3 + .4 * s)), depth=.48, sides=10, steps=4, brush=satin)
+            # Thin lines just above the surface: dark gaps between strands, and a lighter sheen on alternate strands.
+            groove = [(x * 1.012, y + .002, -.06 + (z + .06) * 1.012) for x, y, z in sweep[1:-2]]
+            cap.stroke(groove, [.0012, .0030, .0036, .0036, .0034, .0012], hair * (.62 if k % 2 else 1.32),
+                       depth=.40, sides=5, steps=4)
         # A darker underlayer kept strictly inside the sleek sweeps above.
         cap.stroke([(s * .108, 2.998, .170), (s * .170, 2.912, .142), (s * .206, 2.810, .096),
                     (s * .212, 2.750, .028), (s * .188, 2.708, -.050)],
@@ -134,6 +140,10 @@ def locks(look, *, front_ease=0.):
                         (s * .020, 2.628, -.302)],
                        [.005, .026, .038, .042, .030, .003], hair * (1.14 - .065 * k),
                        depth=.36, sides=8, steps=4, brush=satin)
+            back = [(.026 * s, 3.150, .012), (s * (.150 - .030 * k), 3.098, -.130 - .024 * k),
+                    (s * (.211 - .056 * k), 2.981, -.202 - .034 * k),
+                    (s * (.195 - .052 * k), 2.842, -.246 - .028 * k)]
+            cap.stroke(back, [.0012, .0034, .0036, .0012], hair * (.64 if k % 2 else 1.28), depth=.40, sides=5, steps=4)
         # Softly curved ear- and cheek-framing rooted wisps (hugging the cheek, zero floating wires).
         drop = .018 if s < 0 else 0.
         cap.stroke([(s * .148, 2.960, .178), (s * .206, 2.842, .134), (s * .198, 2.724, .112),
