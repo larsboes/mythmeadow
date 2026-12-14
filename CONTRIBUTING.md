@@ -29,7 +29,8 @@ bun run dev
 ## Open a pull request
 
 - Describe what changed for players and how you verified it. Name the command, and give measurements with their date and setup.
-- The **Checks** workflow must pass: types, Bun tests, both Chromium suites, the dependency and history scans, and the deployment smoke test.
+- The **Checks** workflow must pass: types, Bun tests, the dependency and history scans, and the deployment smoke test.
+- The Chromium suites run locally only. Run `bun run doctor` before you push; it covers the focused browser tests and the first-play budget.
 - Pull requests merge with a merge commit. Delete the branch and any worktree after the merge.
 
 ## Security and conduct

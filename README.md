@@ -51,14 +51,14 @@ Read [AGENTS.md](AGENTS.md) before changing code. Use `bun run` for the complete
 bun run check
 ```
 
-For the optional Playwright browser checks, install headless Chromium once and run:
+For the Playwright browser checks, install headless Chromium once and run:
 
 ```sh
 bun x --bun --no-install playwright install --only-shell chromium
 bun run test:e2e
 ```
 
-Run `bun run doctor` for code, portraits, editor and first-play checks. The browser checks start their own server and disposable save. They never touch your local homestead. `bun run shot "<district>"` saves screenshots the same way, and `bun run terrain` checks the district maps; see [Development](docs/development.md).
+Run `bun run doctor` for code, portraits, editor and first-play checks. The browser checks start their own server and disposable save. They never touch your local homestead. They run locally only; the GitHub workflow keeps the Bun, security and Compose jobs. `bun run shot "<district>"` saves screenshots the same way, and `bun run terrain` checks the district maps; see [Development](docs/development.md).
 
 - [Playing guide](docs/playing.md): Chapters, co-op, outfits, and saves.
 - [Development](docs/development.md): Running the server, test setup, rendering, and benchmarks.

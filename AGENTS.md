@@ -19,7 +19,7 @@ Run `bun run check` after every code slice. Keep strict types and all tests enab
 | Avatars, garments, portraits or creatures | [Art checks](.claude/skills/avatar-creature-art/SKILL.md). [Trial the generator](docs/development.md#trial-a-fitted-look) before replacing runtime assets. Treat [fit scores](docs/development.md#compare-candidate-fits) as suggestions, never acceptance. Compare the actual selected look against its original and inspect movement. Check the default scene separately from the Canvas trace. |
 | Rendering or loading performance | [Profile the changed path](.claude/skills/scene-perf-check/SKILL.md). Measure the baseline twice on the same route. Show that the code ran. Report the effect alongside the baseline variation. |
 
-Use `bun run doctor --plan` to see which checks the [health command](docs/development.md#project-health) covers. It does not replace manual review, CI or the other checks above. If a check fails, keep the failure visible. Identify the failing path and distinguish confirmed causes from guesses.
+Use `bun run doctor --plan` to see which checks the [health command](docs/development.md#project-health) covers. Run `bun run doctor` before a push: it adds the focused Chromium tests and the first-play budget, which [CI](.github/workflows/check.yml) does not run. It does not replace manual review or the other checks above. If a check fails, keep the failure visible. Identify the failing path and distinguish confirmed causes from guesses.
 
 ## Where changes belong
 

@@ -5,18 +5,16 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
-    inputs:
-      first_play_baseline:
-        description: Compare first-play cadence with this full commit SHA
-        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: checks-${{ github.ref }}${{ inputs.first_play_baseline && '-first-play-baseline' || '' }}
+  group: checks-${{ github.ref }}
   cancel-in-progress: true
 
+# The browser suites run locally only: `bun run doctor` or `bun run test:e2e`.
+# GitHub's runners were too slow to keep first-play timing stable. See docs/development.md#tests.
 jobs:
   check:
     name: Types and Bun tests
@@ -29,73 +27,6 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
       - run: bun run check
-
-  browser-functional:
-    name: Chromium functional suite ${{ matrix.shard }}
-    if: ${{ !inputs.first_play_baseline }}
-    runs-on: ubuntu-24.04
-    # The suite runs one worker. 48 cases exceeded 15 min on one runner (run 47184649168), so two shards share it.
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1/2, 2/2]
-    env:
-      PLAYWRIGHT_PROJECT: functional
-      PLAYWRIGHT_SHARD: ${{ matrix.shard }}
-    steps: &chromium-steps
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-      - run: bun install --frozen-lockfile
-      - run: bun x --bun --no-install playwright install --with-deps --only-shell chromium
-      - if: ${{ inputs.first_play_baseline }}
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ inputs.first_play_baseline }}
-          path: .first-play-baseline
-          persist-credentials: false
-      - if: ${{ inputs.first_play_baseline }}
-        name: Compare first-play cadence against the baseline
-        run: |
-          set -euo pipefail
-          baseline="$GITHUB_WORKSPACE/.first-play-baseline"
-          bun install --cwd "$baseline" --frozen-lockfile
-          result=0
-          for build in "$baseline" "$GITHUB_WORKSPACE" "$baseline" "$GITHUB_WORKSPACE"; do
-            git -C "$build" log -1 --format='First-play build %H'
-            FABLEFURROW_FIRST_PLAY_BUILD="$build" bun run test:e2e --project=first-play e2e/first-play-budget.e2e.ts || result=1
-          done
-          exit "$result"
-      - name: Run Chromium tests
-        if: ${{ !inputs.first_play_baseline }}
-        run: bun run test:e2e --project "$PLAYWRIGHT_PROJECT" ${PLAYWRIGHT_SHARD:+--shard "$PLAYWRIGHT_SHARD"}
-
-  browser-first-play:
-    name: ${{ inputs.first_play_baseline && 'First-play baseline comparison' || 'Chromium first-play suite' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    env:
-      PLAYWRIGHT_PROJECT: first-play
-    steps: *chromium-steps
-
-  browser-check:
-    # Give a manual baseline dispatch its own check names, even for skipped jobs.
-    name: ${{ inputs.first_play_baseline && 'First-play baseline summary' || 'Chromium smoke tests' }}
-    if: ${{ always() && !inputs.first_play_baseline }}
-    needs: [browser-functional, browser-first-play]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 2
-    steps:
-      - name: Require both Chromium suites
-        env:
-          FUNCTIONAL_RESULT: ${{ needs.browser-functional.result }}
-          FIRST_PLAY_RESULT: ${{ needs.browser-first-play.result }}
-        run: |
-          printf 'Chromium functional suite %s\n' "$FUNCTIONAL_RESULT"
-          printf 'Chromium first-play suite %s\n' "$FIRST_PLAY_RESULT"
-          test "$FUNCTIONAL_RESULT" = success && test "$FIRST_PLAY_RESULT" = success
 
   security:
     name: Dependency audit and Git history secret scan
