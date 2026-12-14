@@ -17,6 +17,7 @@ Branch `handoff/cast-men`, commit `6157bf0`. It holds an unfinished Agy pass on 
 
 ## Rules
 
+- The men's recipes already set `bust` (chest) and `seat`. Shape the build with the [figure settings](../development.md#review-generated-mira) before you add body code to an outfit.
 - Changes to shared generator files stay opt-in, so the women's exports still verify byte for byte with `bun run build:avatar --check`.
 - Ask before you change joints or the rig, because they affect every character.
 - Judge each look against `art/characters/archive/illustrated/` at equal height, not against the previous pass.
