@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import {
-    districtRasters, fullTierDistricts, groundInView, nextMainTarget, rasterBytes, reducedTerrainBudget, reducedTerrainScale, terrainBudget,
+    districtRasters, fullTierDistricts, groundInView, nextMainTarget, nextReducedTarget, rasterBytes, reducedTerrainBudget, reducedTerrainScale, terrainBudget,
 } from "../../client/render/scene/terrain-residency";
 import { Zone } from "../../domain/map";
 import { CROSSING, Form, Stage } from "../../domain/story";
@@ -45,6 +45,15 @@ test("full-tier budget follows camera and heading; the permanent reduced budget 
     expect(terrainBudget(fullTierDistricts([0, 1]))).toBe(districtRasters[0]!.bytes + districtRasters[1]!.bytes);
     expect(reducedTerrainBudget).toBe(districtRasters.reduce((sum, { width, height }) =>
         sum + 4 * Math.ceil(width * reducedTerrainScale) * Math.ceil(height * reducedTerrainScale), 0));
+});
+
+test("a stride pauses distant base bakes without delaying an upcoming crossing", () => {
+    const ready = new Set([0, 1]);
+    expect(nextReducedTarget([0, 1, 4], ready, 10, true)).toBe(4);
+    expect(nextReducedTarget([0, 1], ready, 10, true)).toBeUndefined();
+    expect(nextReducedTarget([0, 1], ready, undefined, true)).toBeUndefined();
+    expect(nextReducedTarget([0, 1], ready, 10, false)).toBe(10);
+    expect(nextReducedTarget([0, 1], ready, undefined, false)).toBe(2);
 });
 
 test("a change of heading reprioritizes visible exits without dropping other districts", () => {

@@ -10,7 +10,7 @@ import { addLootPopup, type PopupTone } from "./popups";
 import { createFrameResolution } from "./frame-resolution";
 import { paintAtmosphere } from "./lighting";
 import { paintRetroWorld } from "./retro";
-import { avatarLift, avatarPosition, displayAvatar, HEIGHT, type SceneState, WIDTH } from "./projection";
+import { avatarLift, avatarPosition, cameraAvatar, displayAvatar, HEIGHT, type SceneState, WIDTH } from "./projection";
 import type { TerrainMode } from "./gpu-terrain";
 import { createFireflyStudy } from "./firefly-study";
 import { applySceneFrame, type SceneFrame } from "./scene-frame";
@@ -141,7 +141,7 @@ export function mountFarmScene(
             const frameStarted = traceScene ? performance.now() : 0;
             state.dirty = false;
             state.paintedAt = now;
-            const local = state.movePreview ?? (state.ownSlot === undefined ? undefined : state.avatars.get(state.ownSlot));
+            const local = cameraAvatar(state);
             const focus = local && avatarPosition(local, now, motion.matches);
             const nearby = visibleDistricts();
             if (state.retroMode) {
@@ -246,7 +246,7 @@ export function mountFarmScene(
         approach = { avatar: { x: local.x, z: local.z, direction }, crossings };
     };
     function pushPopup(text: string, tone: PopupTone) {
-        const track = state.movePreview ?? (state.ownSlot !== undefined ? state.avatars.get(state.ownSlot) : undefined);
+        const track = cameraAvatar(state);
         const now = performance.now();
         const [wx, wz] = track ? avatarPosition(track, now, motion.matches) : worldTile(state.zone, 6, 6);
         const origin = worldTile(state.zone, 0, 0);

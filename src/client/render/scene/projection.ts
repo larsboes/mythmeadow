@@ -133,6 +133,11 @@ export type SceneState = {
     groundLift?: number;
 };
 
+/** Track the local camera follows, including an unconfirmed step. */
+export function cameraAvatar(state: SceneState) {
+    return state.movePreview ?? (state.ownSlot === undefined ? undefined : state.avatars.get(state.ownSlot));
+}
+
 export function projectWorld(x: number, z: number, height = 0): Point {
     return [OX + (x - z) * SX, OY + (x + z) * SY - height];
 }
