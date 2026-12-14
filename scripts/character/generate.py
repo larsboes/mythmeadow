@@ -57,6 +57,8 @@ class Look:
     high_collar: bool = False
     feminine_face: float = 0.
     hourglass: float = 0.
+    bust: float = 0.
+    seat: float = 0.
 
 
 CHARACTERS = Path(__file__).resolve().parents[2] / "art/characters"
@@ -137,7 +139,7 @@ def generate(output, look, check=False):
     fixed, choices = outfit(look)
     if controls:
         fit_parts([*fixed, *(part for group in choices for part in group)], controls)
-    shape_figure([*fixed, *(part for group in choices for part in group)], look.hourglass)
+    shape_figure([*fixed, *(part for group in choices for part in group)], look)
     parts = [*head, *fixed]
     rules = [part.build() for part in parts]
     shade_seams(parts)

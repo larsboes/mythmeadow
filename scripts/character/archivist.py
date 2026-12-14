@@ -211,8 +211,8 @@ def locks(look):
             ], [.008, .014, .013, .012, .011, .010, .007, .0035, .0009],
                 hair * (1.06 + .16 * sin(k * 1.9 + .5)), depth=.56, sides=8, steps=4, brush=satin)
 
-    # Tapered inner back core (recessed cleanly behind the outer layered silky strands).
-    fall.loft([(1.920, .088, .020, 0, -.226, .74), (2.160, .134, .034, 0, -.218, .88),
+    # Tapered inner back core, recessed behind the outer strands. It ends above the skirt waistband.
+    fall.loft([(2.050, .112, .026, 0, -.224, .74), (2.160, .134, .034, 0, -.218, .88),
                (2.440, .148, .056, 0, -.196, .96), (2.660, .144, .068, 0, -.144, .92),
                (2.790, .132, .076, 0, -.132, .94), (2.883, .140, .076, 0, -.108, .82),
                (2.976, .092, .050, 0, -.086, .74)], hair, 36)
