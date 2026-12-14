@@ -29,6 +29,9 @@ function* bitmaps(levels: ReadonlyMap<number, TerraceBitmaps>) {
 export function createTerrainCache(state: SceneState) {
     const full = new Map<number, SceneChunk>();
     const reduced = new Map<number, SceneChunk>();
+    // Pair full-resolution cliff cuts with the permanent base raster. Only the GPU
+    // path uses this pair, and only while it can supply the full ground texture.
+    const uploaded = new Map<number, SceneChunk>();
     const pending: Partial<Record<TerrainTier, ReturnType<typeof prepareTerrain>>> = {};
     const prebakedGround = new Map<number, Map<number, TerraceBitmaps>>();
     type Target = { district: number; tier: TerrainTier; urgent: boolean };
@@ -56,7 +59,10 @@ export function createTerrainCache(state: SceneState) {
     function pumpWorker() {
         // Hold at most one district's transferred bitmaps, including while its scenery is in progress.
         if (workerUnavailable || workerTarget !== undefined || prebakedGround.size) return;
-        const target = [...wanted].find((id) => !full.has(id) && pending.full?.district !== id && !workerFailed.has(id));
+        // In live play, let the page handle the active district. Send the next
+        // approach to the worker while the player is still walking toward it.
+        const target = [...wanted].find(id => (waitForWorker || id !== state.zone) &&
+            !full.has(id) && pending.full?.district !== id && !workerFailed.has(id));
         if (target === undefined) return;
         try {
             if (!worker) {
@@ -105,6 +111,7 @@ export function createTerrainCache(state: SceneState) {
         for (const levels of prebakedGround.values()) for (const bitmap of bitmaps(levels)) bitmapBytes += rasterBytes(bitmap);
         const pendingBytes = Object.values(pending).reduce((sum, { canvas }) => sum + rasterBytes(canvas), 0);
         sceneMeasure("terrain-residency", performance.now(), {
+            cutBytes: [...full.values(), ...uploaded.values()].reduce((sum, chunk) => sum + (chunk.cutBytes ?? 0), 0),
             districts: full.size, rgbaBytes: bytes(full), reducedDistricts: reduced.size, reducedBytes: bytes(reduced),
             terrainBudget: terrainBudget(wanted), reducedTerrainBudget, bitmapBytes, pendingBytes,
             reducedFrames, maxReducedRun, maxActiveReducedRun, visibleDowngrades, missingActiveFrames,
@@ -125,15 +132,19 @@ export function createTerrainCache(state: SceneState) {
     function nextTarget(): Target | undefined {
         const missingVisible = entryDistrict ?? visible.find((id) => !reduced.has(id));
         if (missingVisible !== undefined) return { district: missingVisible, tier: "reduced", urgent: true };
-        const visibleFull = visible.filter((id) => wanted.has(id));
-        const urgent = nextMainTarget(visibleFull, [], full, workerTarget, waitingForGround);
+        // Only the active district needs an animation-frame promotion. Neighbors
+        // already have ground and sorted scenery, so promote them in idle time.
+        const priorities = [...wanted];
+        const visibleFull = priorities.filter(id => visible.includes(id));
+        const activeWorker = !waitForWorker && workerTarget === state.zone ? undefined : workerTarget;
+        const urgent = nextMainTarget(visibleFull, [], full, activeWorker, waitingForGround);
         // Never restart a bake just because another wanted district moved ahead of it.
-        if (pending.full) return { district: pending.full.district, tier: "full", urgent: urgent !== undefined };
-        if (urgent !== undefined) return { district: urgent, tier: "full", urgent: true };
-        const background = [...wanted].find((id) => !reduced.has(id)) ??
+        if (pending.full) return { district: pending.full.district, tier: "full", urgent: urgent === state.zone };
+        if (urgent !== undefined) return { district: urgent, tier: "full", urgent: urgent === state.zone };
+        const background = priorities.find((id) => !reduced.has(id)) ??
             pending.reduced?.district ?? allDistricts.find((id) => !reduced.has(id));
         if (background !== undefined) return { district: background, tier: "reduced", urgent: false };
-        const ahead = nextMainTarget([], [...wanted], full, workerTarget, waitingForGround);
+        const ahead = nextMainTarget([], priorities, full, activeWorker, waitingForGround);
         return ahead === undefined ? undefined : { district: ahead, tier: "full", urgent: false };
     }
 
@@ -145,7 +156,7 @@ export function createTerrainCache(state: SceneState) {
         if (!target) return;
         const first = target;
         const limit = first.tier === "reduced" ? reducedSliceBudgetMs : sliceBudgetMs;
-        const budget = deadline ? Math.max(0, Math.min(limit, deadline.timeRemaining() - idleReserveMs)) : limit;
+        const budget = deadline && !deadline.didTimeout ? Math.max(0, Math.min(limit, deadline.timeRemaining() - idleReserveMs)) : limit;
         let last: Target | undefined;
         let finishedAny = false;
         while (target && performance.now() - start < budget) {
@@ -187,7 +198,7 @@ export function createTerrainCache(state: SceneState) {
             const id = requestAnimationFrame(() => warm());
             scheduled = { urgent: true, cancel: () => cancelAnimationFrame(id) };
         } else if ("requestIdleCallback" in window) {
-            const id = requestIdleCallback(warm);
+            const id = requestIdleCallback(warm, { timeout: 250 });
             scheduled = { urgent: false, cancel: () => cancelIdleCallback(id) };
         } else {
             const id = setTimeout(warm, 16);
@@ -207,17 +218,26 @@ export function createTerrainCache(state: SceneState) {
             return missing === undefined;
         },
         /** Camera order starts with the active district. Full targets include directional exits. */
-        updateTargets(camera: number[], fullTargets: Set<number>) {
+        updateTargets(camera: number[], fullTargets: Set<number>, hasTexture?: (district: number) => boolean) {
+            for (const id of uploaded.keys()) if (!hasTexture?.(id)) uploaded.delete(id);
+            if (hasTexture) for (const id of fullTargets) {
+                if (uploaded.has(id) || (full.has(id) && reduced.has(id) && hasTexture(id))) fullTargets.delete(id);
+            }
+            const order = [...fullTargets];
             const changed = camera.length !== visible.length || camera.some((id, i) => id !== visible[i]) ||
-                fullTargets.size !== wanted.size || [...fullTargets].some((id) => !wanted.has(id));
+                fullTargets.size !== wanted.size || [...wanted].some((id, i) => order[i] !== id);
             if (changed) {
                 visible = camera;
                 wanted = fullTargets;
                 if (pending.full && !wanted.has(pending.full.district)) discardFull();
                 for (const district of prebakedGround.keys()) if (!wanted.has(district)) releaseGround(district);
-                for (const [district, { canvas }] of full) {
+                for (const [district, chunk] of full) {
                     if (wanted.has(district)) continue;
-                    canvas.width = 0;
+                    const base = reduced.get(district);
+                    if (base && hasTexture?.(district)) {
+                        uploaded.set(district, { ...base, layers: chunk.layers, cutBytes: chunk.cutBytes });
+                    }
+                    chunk.canvas.width = 0;
                     full.delete(district);
                 }
                 recordResidency();
@@ -227,19 +247,19 @@ export function createTerrainCache(state: SceneState) {
         },
         /** A cache miss never starts synchronous paint. */
         get(district: number) {
-            return full.get(district) ?? reduced.get(district);
+            return full.get(district) ?? uploaded.get(district) ?? reduced.get(district);
         },
         fullChunk(district: number) {
             return full.get(district);
         },
         /** Count frames that actually composited reduced pixels, not requests for them. */
-        recordFrame(painted: readonly SceneChunk[]) {
+        recordFrame(painted: readonly SceneChunk[], fullTexture?: (id: number) => boolean) {
             if (!traceScene) return false;
             const nextFull = new Set<number>();
             const nextRuns = new Map<number, number>();
             const active = painted.find(({ district }) => district === state.zone);
             for (const { district, scale } of painted) {
-                if (scale === 1) {
+                if (scale === 1 || fullTexture?.(district)) {
                     nextFull.add(district);
                     continue;
                 }
@@ -250,7 +270,7 @@ export function createTerrainCache(state: SceneState) {
             }
             previousFull = nextFull;
             reducedRuns = nextRuns;
-            if (state.ownSlot !== undefined && active && active.scale < 1) {
+            if (state.ownSlot !== undefined && active && !nextFull.has(active.district)) {
                 activeReducedRun = previousActive === state.zone ? activeReducedRun + 1 : 1;
                 maxActiveReducedRun = Math.max(maxActiveReducedRun, activeReducedRun);
             } else activeReducedRun = 0;

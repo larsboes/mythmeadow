@@ -5,7 +5,7 @@ import { cropTerrainCoverage, terrainFilterGuard } from "./terrain-coverage";
 
 /** A district image whose world extent is its raster size divided by `scale`. */
 export type TerrainChunk = { district: number; canvas: HTMLCanvasElement; x: number; y: number; scale: number };
-export type SceneChunk = TerrainChunk & { layers: Draw[]; coverage?: Uint16Array };
+export type SceneChunk = TerrainChunk & { layers: Draw[]; coverage?: Uint16Array; cutBytes?: number };
 
 /** Crop in source texels against both the view and real alpha coverage, then use the same world transform. */
 export function paintVisibleTerrain(ctx: CanvasRenderingContext2D, chunk: SceneChunk,

@@ -13,6 +13,7 @@ type Residency = {
     missingActiveFrames?: number;
     bitmapBytes?: number;
     pendingBytes?: number;
+    cutBytes?: number;
 };
 
 type BakeTarget = { district: number; tier: "reduced" | "full"; urgent: boolean };
@@ -58,8 +59,9 @@ export async function printShotPerf(page: Page) {
         const mib = (bytes: number) => (bytes / 1024 ** 2).toFixed(1);
         console.log(`Terrain peak nominal RGBA: ${mib(peak((s) => s.rgbaBytes))} MiB full · ` +
             `${mib(peak((s) => s.reducedBytes ?? 0))} MiB reduced · ${mib(peak((s) => s.bitmapBytes ?? 0))} MiB transferred · ` +
-            `${mib(peak((s) => s.pendingBytes ?? 0))} MiB pending · ` +
-            `${mib(peak((s) => s.rgbaBytes + (s.reducedBytes ?? 0) + (s.bitmapBytes ?? 0) + (s.pendingBytes ?? 0)))} MiB combined`);
+            `${mib(peak((s) => s.pendingBytes ?? 0))} MiB pending · ${mib(peak((s) => s.cutBytes ?? 0))} MiB cliff cuts · ` +
+            `${mib(peak((s) => s.rgbaBytes + (s.reducedBytes ?? 0) + (s.bitmapBytes ?? 0) +
+                (s.pendingBytes ?? 0) + (s.cutBytes ?? 0)))} MiB combined`);
         console.log(`Frames drawn from reduced terrain: ${peak((s) => s.reducedFrames ?? 0)}`);
         console.log(`Reduced districts baked: ${peak((s) => s.reducedDistricts ?? 0)} · ` +
             `longest reduced run: ${peak((s) => s.maxReducedRun ?? 0)} frames per district, ` +

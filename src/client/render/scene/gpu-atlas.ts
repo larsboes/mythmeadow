@@ -82,13 +82,22 @@ export function createSpriteAtlas(gl: WebGL2RenderingContext) {
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
-    gl.activeTexture(hiResUnit);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, hiResTexture);
-    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, hiResCell, hiResCell, hiResLayers);
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    // Until a large sprite appears both array samplers use the normal atlas.
+    // Allocate the second array once, without touching the common walking path.
+    let largeAllocated = false;
+    function allocateLarge() {
+        gl.activeTexture(hiResUnit);
+        gl.bindTexture(gl.TEXTURE_2D_ARRAY, hiResTexture);
+        gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, hiResCell, hiResCell, hiResLayers);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.useProgram(program);
+        gl.uniform1i(largeSampler, 2);
+        if (gl.getError() !== gl.NO_ERROR) throw new Error("Could not initialize the large sprite atlas.");
+        largeAllocated = true;
+    }
 
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -103,7 +112,8 @@ export function createSpriteAtlas(gl: WebGL2RenderingContext) {
     gl.bindVertexArray(null);
     gl.useProgram(program);
     gl.uniform1i(gl.getUniformLocation(program, "u_atlas"), 1);
-    gl.uniform1i(gl.getUniformLocation(program, "u_hiRes"), 2);
+    const largeSampler = gl.getUniformLocation(program, "u_hiRes");
+    gl.uniform1i(largeSampler, 1);
     const camera = gl.getUniformLocation(program, "u_camera");
     if (gl.getError() !== gl.NO_ERROR) {
         dispose();
@@ -143,6 +153,7 @@ export function createSpriteAtlas(gl: WebGL2RenderingContext) {
     }
 
     function retainedHiRes(source: AtlasSource) {
+        if (!largeAllocated) allocateLarge();
         const existing = hiIndexes.get(source);
         if (existing !== undefined) {
             hiSlots[existing]!.lastUsed = frame;

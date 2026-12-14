@@ -2,7 +2,7 @@
 
 ## Run the game
 
-Follow the [quick start](../README.md#quick-start). `bun run dev` starts Vite on <http://127.0.0.1:3010> with a room server on port 3012. Browser edits reload the page; Bun watches the server and its imports. Use **Continue** after a room server restart, and copy a new invite for the new room.
+Follow the [quick start](../README.md#quick-start). `bun run dev` starts Vite on <http://127.0.0.1:3010> with a room server on port 3012. Vite uses native file events and ignores generated review galleries, test reports and builds. Browser source edits still reload the page. Bun watches the server and its imports. To run a second worktree, set both `PORT` and `FABLEFURROW_DEV_ROOM_PORT` to unused, distinct ports. Use **Continue** after a room server restart, and copy a new invite for the new room.
 
 Add `?solo=1` to host the room in the browser tab instead of on the room server. The game also falls back to this when `/rooms` cannot reserve a room. A solo room runs the same `src/game/` code through Shallot's `local()` and keeps the owner checkpoint in localStorage under `fablefurrow:solo-homestead:<owner>`. It pauses while the tab is hidden. **Menu → Go online** opens an owned solo homestead on the room server; see [opening to friends](room-architecture.md#opening-to-friends).
 
@@ -367,6 +367,15 @@ Run `bun run bench:first-play` for two runs each of **Enter the Valley** during 
 
 For a Safari comparison, install Playwright's matching WebKit build with `bun x --bun --no-install playwright install webkit`, then run `bun run bench:first-play --browser webkit --mode skip --compare-solo`. This is a fresh Playwright WebKit context, not the normal Safari app. Recheck a Safari-only hitch on the bundled server, with Safari Web Inspector's Timelines recording JavaScript & Events and Layout & Rendering. Capture the hitch itself: note whether it occurred on the opening film, while entering a farm, on the first input, or after the route warmed. Compare a repeat without recording to check for recording overhead.
 
+For repeated walks, run `bun run bench:first-play --mode skip --returns 8`. Repeat with `--browser webkit` or `--browser firefox`. Install the corresponding Playwright browser first. Add `--zoom-returns` for three zoom steps after the first crossing or `--worker-terrain` to test neighbor preparation. Increase `--returns` for a sustained run. Keep the viewport, route and flags identical between comparisons.
+
+Each [return sample](../scripts/benchmark-returns.ts) ends at a confirmed tile. The first entry in `crossings` includes startup. Compare later legs by direction.
+
+- Compare `keyToSendMs` with `keyMs` (press to painted movement). The first includes any remaining step cooldown. A gap over 25 ms can overlap a terrain slice without that slice causing the gap.
+- `jobs` records the first district, tier and last district per slice, or a coverage scan. `bakeMs` sums slice durations. `worker` counts completed bakes that used worker bitmaps.
+- `draws` counts WebGL instanced draws. `textures` counts 2D uploads, including `updates` to existing textures. `uploadedBytes` estimates RGBA traffic from 2D image sources. `sprites` counts atlas writes and `atlasBytes` totals array allocations since navigation.
+- `peakRasterBytes` covers the cache’s terrain canvases, transferred bitmaps and completed full-resolution cliff cuts. It excludes GPU storage, zoom patches and other process memory.
+
 The opening card fades in at a fixed position. The first-play benchmark uses a normal Playwright click, which waits for a stable target.
 
 Each JSON line records Chromium's version and the browser timeline for `intro-ready`, the trusted opening clicks, picker focus, room join, confirmed spawn, key press and first painted move. Each click also reports the elapsed time of its Playwright call, including its wait for a stable target. `opening.awaitClock` reports whether the runner used a monotonic clock or its wall clock. Compare the durations separately from the browser timestamps since navigation. The held **Down** key takes the player from the confirmed Home Farm spawn across the Willowbank seam. Compare the reported animation-frame intervals before and around `district-crossing` with the full held sample. The watch run's navigation time includes the film. Use its room join and input timings when comparing loading and movement. For a trace, use the manual recording above. These runs cover fresh desktop rooms on loopback. Continue, remote peers and physical displays need their own checks.
@@ -399,7 +408,7 @@ For close-ups, run `bun run shot --keys 'ArrowLeft*11,ArrowDown*3,ArrowLeft' 'Sa
 
 `bun run shot` waits for the active district's full bake by default; add `--reduced-terrain` for its resident fallback, or `--worker-terrain` for the opt-in worker. Repeat a default and reduced shot with the same `--keys` and `--zoom` to compare the terrain tiers. `bun scripts/pixel-diff.ts <first.png> <second.png>` reports the difference share and flags thick connected regions; use `--allow-thick` to inspect or report moving actors without a failing exit status.
 
-`bun run shot --perf` uses the live scheduler without waiting for a particular tier. It reports the worker-backed count, peak nominal full and reduced terrain RGBA bytes (excluding sprites), and p95 over the entire tour. The `scene-frame` groups separate frames that actually drew a reduced raster from the other Storybook frames. Slow `terrain-slice` samples name the districts and tiers advanced in the slice. Add `--worker-terrain` to profile the opt-in worker. A longer route with two returns to the farm:
+`bun run shot --perf` uses the live scheduler without waiting for a particular tier. It reports the worker-backed count, peak nominal terrain RGBA bytes (including completed full-resolution cliff cuts but excluding other sprites), and p95 over the entire tour. The `scene-frame` groups separate frames that actually drew a reduced raster from the other Storybook frames. Slow `terrain-slice` samples name the districts and tiers advanced in the slice. Add `--worker-terrain` to profile the opt-in worker. A longer route with two returns to the farm:
 
 ```sh
 bun run shot --perf --settle 600 --out /tmp/fablefurrow-efficiency --dewfin \

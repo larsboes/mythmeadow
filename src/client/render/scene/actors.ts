@@ -1,7 +1,7 @@
 import { Ferry, ferrySites } from "../../../domain/ferry-quest";
 import { felledIn } from "../../../domain/grove";
 import {
-    CROP_TILE, FORAGE_SPOTS, GARDEN_PLOTS, regions, TOWN_BUILDINGS, type Tile, Zone,
+    FORAGE_SPOTS, GARDEN_PLOTS, regions, TOWN_BUILDINGS, type Tile, Zone,
 } from "../../../domain/map";
 import { PICKUPS } from "../../../domain/pickups";
 import { activeWildSpawns } from "../../../domain/progression";
@@ -12,7 +12,8 @@ import { drawCreature, wildSprite } from "../creature-view";
 import { rillkinBank } from "./farm-details";
 import { villagerActor } from "./npc-actor";
 import { ellipse, groundHeight, tileCenter, type DistrictDraw, type SceneState } from "./projection";
-import { paintCrop, paintDecorItem, paintForageSpot, paintGardenPlot } from "./props";
+import { cropActor } from "./crop-actor";
+import { paintDecorItem, paintForageSpot, paintGardenPlot } from "./props";
 import { forageSprite, pickupSprite, smokePuffSprite, wildShadowSprite } from "./actor-sprites";
 import { paintTownBuilding } from "./terrain";
 
@@ -217,7 +218,7 @@ export function paintDistrictActors(state: SceneState, now: number, drawables: D
         });
     }
     if (zone === Zone.Farm && state.view !== "harvested") {
-        drawables.push({ depth: CROP_TILE[0] + CROP_TILE[1] + 1, tile: CROP_TILE, rasterSize: 88, paint: () => paintCrop(state, now) });
+        drawables.push(cropActor(state, now));
     }
     if (zone === Zone.Farm && !state.motion.matches && !state.reducedEffects) {
         const tile = [2.46, 1.73] as const;

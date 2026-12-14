@@ -20,7 +20,7 @@ import { createTerrainCache, terrainOverlaps } from "./terrain-cache";
 import { paintVisibleTerrain, type SceneChunk } from "./terrain-chunk";
 import { createCoverageQueue } from "./terrain-coverage";
 import { createTerrainDetail, detailZoomThreshold } from "./terrain-detail";
-import { fullTierDistricts, type TerrainApproach } from "./terrain-residency";
+import { fullTierDistricts, groundInView, type TerrainApproach } from "./terrain-residency";
 import { createVisibleLayers, layerPadX, layerPadY, mergeVisibleLayers } from "./visible-layers";
 import { districtsForCamera } from "./world-chunk-grid";
 
@@ -53,16 +53,17 @@ export function createStorybookRenderer(
     let clippedTerrainTexels = 0;
 
     function recordPaintedTerrain(painted: readonly SceneChunk[]) {
-        drewReduced = terrain.recordFrame(painted);
+        drewReduced = terrain.recordFrame(painted, gpu?.hasFull);
         if (shotDetail !== "inspect" && shotDetail !== "reduced") return;
         const active = painted.find(({ district }) => district === state.zone);
-        const key = `${state.zone}:${active?.scale}`;
+        const reduced = active && active.scale < 1 && !gpu?.hasFull(active.district);
+        const key = `${state.zone}:${reduced}`;
         if (key === lastShotTier) return;
         lastShotTier = key;
         performance.clearMarks(terrainPaintedMark);
         if (!active) return;
         performance.mark(terrainPaintedMark, { detail: {
-            district: active.district, reduced: active.scale < 1,
+            district: active.district, reduced,
             treeLayers: active.layers.filter(({ treeKey }) => treeKey !== undefined).length,
         } });
     }
@@ -139,23 +140,29 @@ export function createStorybookRenderer(
         // Warm the active district first, then composite back-to-front in isometric depth order.
         const camera = [...new Set([state.zone, ...districtsForCamera(camX, camY, halfWidth, halfHeight), ...nearby])]
             .filter((id) => terrainOverlaps(id, camX, camY, halfWidth, halfHeight));
-        const fullTargets = fullTierDistricts(camera, approach?.avatar, approach?.crossings);
-        if (shotDetail === "reduced") fullTargets.delete(state.zone);
-        terrain.updateTargets(camera, fullTargets);
+        // Keep overhanging trees and actors in the wider scenery pass.
+        const ground = camera.filter(id => id === state.zone || groundInView(id, camX, camY, halfWidth, halfHeight));
+        const fullTargets = fullTierDistricts(ground, approach?.avatar, approach?.crossings);
+        if (shotDetail === "reduced") {
+            fullTargets.delete(state.zone);
+            gpu?.discardFull(state.zone);
+        }
+        terrain.updateTargets(camera, fullTargets, gpu?.hasFull);
         const chunks = [...camera]
             .sort((a, b) => districtDepth[a]! - districtDepth[b]! || a - b)
             .flatMap((id) => terrain.get(id) ?? []);
+        const groundChunks = chunks.filter(({ district }) => ground.includes(district));
         const detail = terrainDetail.get(state.zone, camX, camY, zoom, halfWidth, halfHeight);
         let painted: SceneChunk[] = [];
         if (gpu) {
             try {
-                const { count, uploaded } = gpu.draw(chunks, camX, camY, zoom, context.canvas.width, context.canvas.height, state.timeMode, detail);
-                painted = chunks.slice(0, count);
+                const { count, uploaded } = gpu.draw(groundChunks, camX, camY, zoom, context.canvas.width, context.canvas.height, state.timeMode, detail);
+                painted = groundChunks.slice(0, count);
                 gpuCanvas.hidden = false;
                 // Pre-upload at most one full-tier exit beyond the camera, only on frames that did not already upload terrain.
                 if (!uploaded) {
                     for (const district of fullTargets) {
-                        if (camera.includes(district)) continue;
+                        if (ground.includes(district)) continue;
                         const cached = terrain.fullChunk(district);
                         if (cached && gpu.preupload(cached)) break;
                     }
@@ -172,7 +179,7 @@ export function createStorybookRenderer(
         context.translate(-camX, -camY);
         clippedTerrainTexels = 0;
         if (!gpu) {
-            for (const chunk of chunks) {
+            for (const chunk of groundChunks) {
                 const result = paintVisibleTerrain(context, chunk, camX, camY, halfWidth, halfHeight);
                 if (result.painted) painted.push(chunk);
                 clippedTerrainTexels += result.clippedTexels;

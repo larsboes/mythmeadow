@@ -47,9 +47,9 @@ export function createGpuTerrain(canvas: HTMLCanvasElement) {
         throw new Error("Could not initialize the GPU terrain pass.");
     }
 
-    const resident = new Map<number, { texture: WebGLTexture; canvas: HTMLCanvasElement; scale: number }>();
+    const resident = new Map<number, { texture: WebGLTexture; scale: number; width: number; height: number }>();
     const backdrops = new Map<ValleyTime, WebGLTexture>();
-    let detailSlot: { texture: WebGLTexture; canvas: HTMLCanvasElement } | undefined;
+    let detailSlot: { texture: WebGLTexture; canvas: HTMLCanvasElement; width: number; height: number } | undefined;
     let foreground: SpriteAtlas | undefined;
 
     function uploadTexture(source: HTMLCanvasElement) {
@@ -69,6 +69,23 @@ export function createGpuTerrain(canvas: HTMLCanvasElement) {
         return texture;
     }
 
+    function updateDetail(source: HTMLCanvasElement) {
+        if (detailSlot?.canvas === source) return detailSlot.texture;
+        const { width, height } = source;
+        // The painter releases the previous canvas on completion. Compare the
+        // allocated dimensions, not the old canvas's now-zero width.
+        if (detailSlot && detailSlot.width === width && detailSlot.height === height) {
+            gl.bindTexture(gl.TEXTURE_2D, detailSlot.texture);
+            gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source);
+            if (gl.getError() !== gl.NO_ERROR) throw new Error("Could not update terrain detail.");
+            detailSlot.canvas = source;
+        } else {
+            if (detailSlot) gl.deleteTexture(detailSlot.texture);
+            detailSlot = { texture: uploadTexture(source), canvas: source, width, height };
+        }
+        return detailSlot.texture;
+    }
+
     function ensureBackdrop(time: ValleyTime, source: HTMLCanvasElement) {
         const existing = backdrops.get(time);
         if (existing) return existing;
@@ -82,9 +99,9 @@ export function createGpuTerrain(canvas: HTMLCanvasElement) {
         if (existing) {
             resident.delete(chunk.district);
             // District terrain is immutable once baked at full scale; never downgrade or re-upload it.
-            if (existing.canvas === chunk.canvas || existing.scale >= chunk.scale) {
+            if (existing.scale >= chunk.scale) {
                 resident.set(chunk.district, existing);
-                return { texture: existing.texture, uploaded: false };
+                return { ...existing, uploaded: false };
             }
             // Upgrade from reduced to full detail and release the smaller texture.
             gl.deleteTexture(existing.texture);
@@ -94,8 +111,9 @@ export function createGpuTerrain(canvas: HTMLCanvasElement) {
             resident.delete(oldest);
         }
         const texture = uploadTexture(chunk.canvas);
-        resident.set(chunk.district, { texture, canvas: chunk.canvas, scale: chunk.scale });
-        return { texture, uploaded: true };
+        const entry = { texture, scale: chunk.scale, width: chunk.canvas.width, height: chunk.canvas.height };
+        resident.set(chunk.district, entry);
+        return { ...entry, uploaded: true };
     }
 
     function drawTexture(texture: WebGLTexture, x: number, y: number, width: number, height: number) {
@@ -105,6 +123,16 @@ export function createGpuTerrain(canvas: HTMLCanvasElement) {
     }
 
     return {
+        hasFull(district: number) {
+            return resident.get(district)?.scale === 1;
+        },
+        /** A reduced-tier comparison must not reuse a previously uploaded full district. */
+        discardFull(district: number) {
+            const entry = resident.get(district);
+            if (entry?.scale !== 1) return;
+            gl.deleteTexture(entry.texture);
+            resident.delete(district);
+        },
         preupload(chunk: TerrainChunk) {
             if (gl.isContextLost()) return false;
             return ensureUploaded(chunk).uploaded;
@@ -129,17 +157,13 @@ export function createGpuTerrain(canvas: HTMLCanvasElement) {
                 const chunk = chunks[index]!;
                 const entry = ensureUploaded(chunk);
                 uploaded ||= entry.uploaded;
-                const scale = zoom / chunk.scale;
+                const scale = zoom / entry.scale;
                 drawTexture(entry.texture, WIDTH / 2 + (chunk.x - x) * zoom, HEIGHT / 2 + (chunk.y - y) * zoom,
-                    chunk.canvas.width * scale, chunk.canvas.height * scale);
+                    entry.width * scale, entry.height * scale);
                 if (detail && detail.district === chunk.district) {
-                    if (detailSlot?.canvas !== detail.canvas) {
-                        if (detailSlot) gl.deleteTexture(detailSlot.texture);
-                        detailSlot = { texture: uploadTexture(detail.canvas), canvas: detail.canvas };
-                        uploaded = true;
-                    }
+                    uploaded ||= detailSlot?.canvas !== detail.canvas;
                     const dScale = zoom / detail.scale;
-                    drawTexture(detailSlot.texture, WIDTH / 2 + (detail.x - x) * zoom, HEIGHT / 2 + (detail.y - y) * zoom,
+                    drawTexture(updateDetail(detail.canvas), WIDTH / 2 + (detail.x - x) * zoom, HEIGHT / 2 + (detail.y - y) * zoom,
                         detail.canvas.width * dScale, detail.canvas.height * dScale);
                 }
             }

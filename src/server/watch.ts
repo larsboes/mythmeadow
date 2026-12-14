@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { createServer } from "vite";
 
 const root = resolve(import.meta.dirname, "../..");
-const roomPort = 3012;
+const roomPort = Number(process.env.FABLEFURROW_DEV_ROOM_PORT ?? 3012);
 const webPort = Number(process.env.PORT ?? 3010);
 const target = `http://127.0.0.1:${roomPort}`;
 const web = await createServer({
@@ -13,7 +13,11 @@ const web = await createServer({
     server: {
         host: "127.0.0.1",
         port: webPort,
-        watch: { usePolling: true },
+        // Review galleries and browser reports can contain thousands of files.
+        // Never poll them or reload a running farm when a capture finishes.
+        watch: {
+            ignored: ["**/avatar-review/**", "**/test-results/**", "**/playwright-report/**", "**/dist/**"],
+        },
         proxy: {
             "/api": { target },
             "/rooms": { target },

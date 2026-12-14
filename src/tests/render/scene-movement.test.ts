@@ -257,6 +257,22 @@ test("a stationary camera fits inside one detail patch from the first zoom step"
     }
 });
 
+test("moving detail patches lead travel without growing or exposing the trailing edge", () => {
+    const x = -123.3, y = 52.7, hw = 138.1, hh = 110.8;
+    const still = detailBounds(x, y, hw, hh);
+    for (const direction of [-1, 1]) {
+        const next = detailBounds(x, y, hw, hh, direction, -direction);
+        expect(next.worldW).toBe(still.worldW);
+        expect(next.worldH).toBe(still.worldH);
+        expect((next.x - still.x) * direction).toBeGreaterThan(0);
+        expect((next.y - still.y) * direction).toBeLessThan(0);
+        expect(next.x).toBeLessThan(x - hw);
+        expect(next.y).toBeLessThan(y - hh);
+        expect(next.x + next.worldW).toBeGreaterThan(x + hw);
+        expect(next.y + next.worldH).toBeGreaterThan(y + hh);
+    }
+});
+
 test("scroll zoom clamps cleanly and preserves exact tile hit-testing", () => {
     const bounds = { left: 0, top: 0, width: WIDTH, height: HEIGHT };
     const camera = createSceneCamera({ getBoundingClientRect: () => bounds } as HTMLCanvasElement);

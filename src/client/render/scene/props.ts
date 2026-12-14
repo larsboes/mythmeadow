@@ -1,13 +1,11 @@
 import { Ferry, ferryCrossings } from "../../../domain/ferry-quest";
 import { GardenStage, gardenGrowth, gardenSeed } from "../../../domain/garden";
-import { CROP_TILE, FORAGE_SPOTS, GARDEN_PLOTS, SEEDS, Zone, type Tile } from "../../../domain/map";
+import { FORAGE_SPOTS, GARDEN_PLOTS, SEEDS, Zone, type Tile } from "../../../domain/map";
 import { Channel, CROSSING, DRY_BED, Form, OFFERING_STONE, REED_BANK, SLUICE, Stage, TRACKS } from "../../../domain/story";
 import { farmLight, paintFarmSluice, paintFedBank, paintOfferingStone } from "./farm-details";
 import { paintMatureCrop } from "./garden-crops";
 import { paintPearlOyster } from "./offshore-art";
-import { diamond, ellipse, projectTile, projectWorld, tileCenter, type DistrictDraw, type MarkSink, type SceneState } from "./projection";
-
-const [cropX, cropY] = projectWorld(CROP_TILE[0] + 0.5, CROP_TILE[1] + 0.5);
+import { diamond, ellipse, projectTile, tileCenter, type DistrictDraw, type MarkSink, type SceneState } from "./projection";
 
 function paintSign(state: SceneState, tile: Tile, label: string) {
     const { context } = state;
@@ -34,46 +32,6 @@ function paintSign(state: SceneState, tile: Tile, label: string) {
     context.textAlign = "center";
     context.fillText(label, x, top + 10.5);
     context.textAlign = "start";
-}
-
-export function paintCrop(state: SceneState, now: number) {
-    const { context } = state;
-    const sway = state.motion.matches ? 0 : Math.sin(now / 540) * 2.6;
-    ellipse(context, cropX, cropY + 1, 13, 5, "#4a392980");
-    ellipse(context, cropX, cropY - 1, 8, 3.2, "#634934");
-    // Curved tapered stem
-    context.beginPath();
-    context.moveTo(cropX - 1.5, cropY);
-    context.quadraticCurveTo(cropX - 1.5 + sway * .35, cropY - 14, cropX + sway, cropY - 30);
-    context.lineTo(cropX + 1.5 + sway, cropY - 30);
-    context.quadraticCurveTo(cropX + 1.5 + sway * .35, cropY - 14, cropX + 1.8, cropY);
-    context.closePath();
-    context.fillStyle = "#4d7745";
-    context.fill();
-    // Layered storybook leaves
-    for (const [lx, ly, rx, ry, rot, fill, tip] of [
-        [-7.5, -13, 8.5, 3.6, .48, "#568349", "#7ea95b"],
-        [7.5, -17, 8, 3.4, -.52, "#6a9650", "#9cc168"],
-        [-5, -22, 6, 2.7, .35, "#74a154", "#a9cc70"],
-    ] as const) {
-        ellipse(context, cropX + lx + sway * .35, cropY + ly, rx, ry, fill, rot);
-        ellipse(context, cropX + lx + sway * .35, cropY + ly - 1, rx * .65, ry * .45, tip, rot);
-    }
-    // Multi-petal golden bloom
-    const bx = cropX + sway, by = cropY - 33;
-    ellipse(context, bx, by + 1.5, 9.5, 8.5, "#8f5f3244");
-    for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2 + sway * .02;
-        ellipse(context, bx + Math.cos(a) * 5.2, by + Math.sin(a) * 4.5, 4.6, 3.8, i % 2 ? "#e8b458" : "#dfa34a", a);
-    }
-    ellipse(context, bx, by, 5.2, 4.8, "#f3cf76");
-    ellipse(context, bx - 1.2, by - 1.2, 2.5, 2.2, "#fff2bd");
-    if (state.view === "ready" && state.canReachCrop) {
-        const markerY = cropY - 56 + sway * 0.8;
-        const radius = state.hovered ? 9 : 6;
-        ellipse(context, cropX, markerY, radius, radius, "#fff5ca");
-        ellipse(context, cropX, markerY, 3, 3, "#ac7141");
-    }
 }
 
 function paintStoryScenery(state: SceneState, emit: MarkSink) {

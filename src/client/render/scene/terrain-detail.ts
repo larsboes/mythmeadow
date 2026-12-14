@@ -13,12 +13,14 @@ const detailScale = 4;
 const sliceBudgetMs = 4;
 const padX = 64;
 const padY = 48;
+const leadFraction = .75;
 
 /** Round outwards so the patch covers fractional camera positions at every detail zoom. */
-export function detailBounds(camX: number, camY: number, halfWidth: number, halfHeight: number) {
-    const x = Math.floor(camX - halfWidth) - padX;
-    const y = Math.floor(camY - halfHeight) - padY;
-    return { x, y, worldW: Math.ceil(camX + halfWidth) + padX - x, worldH: Math.ceil(camY + halfHeight) + padY - y };
+export function detailBounds(camX: number, camY: number, halfWidth: number, halfHeight: number, dx = 0, dy = 0) {
+    // Shift existing padding toward travel. Keep a trailing margin for small reversals.
+    const x = Math.floor(camX - halfWidth) - padX + Math.sign(dx) * padX * leadFraction;
+    const y = Math.floor(camY - halfHeight) - padY + Math.sign(dy) * padY * leadFraction;
+    return { x, y, worldW: Math.ceil(2 * halfWidth) + 1 + 2 * padX, worldH: Math.ceil(2 * halfHeight) + 1 + 2 * padY };
 }
 
 type PendingPatch = {
@@ -43,6 +45,7 @@ export function createTerrainDetail(state: SceneState) {
     let ready: (TerrainChunk & { worldW: number; worldH: number }) | undefined;
     let pending: PendingPatch | undefined;
     let raf: number | undefined;
+    let lastX = 0, lastY = 0;
 
     function inDistrict<T>(district: number, work: () => T) {
         const { zone, localProjection, groundLift } = state;
@@ -95,7 +98,9 @@ export function createTerrainDetail(state: SceneState) {
         cancelPending();
         const m = terrainMetrics[district];
         if (!m) return;
-        const { x, y, worldW, worldH } = detailBounds(camX, camY, halfWidth, halfHeight);
+        const moving = ready?.district === district;
+        const { x, y, worldW, worldH } = detailBounds(camX, camY, halfWidth, halfHeight,
+            moving ? camX - lastX : 0, moving ? camY - lastY : 0);
         const { canvas, context } = drawingCanvas(worldW * detailScale, worldH * detailScale);
         context.scale(detailScale, detailScale);
         context.translate(m.x + m.pad - x, m.y - y);
@@ -120,6 +125,8 @@ export function createTerrainDetail(state: SceneState) {
             if (!readyCovers && (!pending || !covers(pending, district, camX, camY, halfWidth, halfHeight))) {
                 startBake(district, camX, camY, halfWidth, halfHeight);
             }
+            lastX = camX;
+            lastY = camY;
             return ready?.district === district ? ready : undefined;
         },
         clear() {

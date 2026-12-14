@@ -81,9 +81,10 @@ export function* paintTerraces(state: SceneState, ctx: CanvasRenderingContext2D,
  * Cut raised columns back out of the baked canvas as sorted sprites, so a cliff covers a walker or
  * tree behind it. Columns on one diagonal share a sprite in short runs to keep culling tight.
  */
-export function addTerraceOccluders(state: SceneState, canvas: HTMLCanvasElement, layers: TerrainLayer[], pad = TERRAIN_PAD, scale = 1) {
+export function* addTerraceOccluders(state: SceneState, canvas: HTMLCanvasElement, layers: TerrainLayer[], pad = TERRAIN_PAD, scale = 1) {
     const { terrain, size } = districts[state.zone]!;
-    if (terrain.maxLevel === 0) return;
+    if (terrain.maxLevel === 0) return 0;
+    let cutBytes = 0;
     const groups = new Map<string, Tile[]>();
     for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) {
         if (!hidesGround(state.zone, x, z)) continue;
@@ -113,8 +114,17 @@ export function addTerraceOccluders(state: SceneState, canvas: HTMLCanvasElement
             return sprite;
         };
         const [x, z] = tiles[0]!;
-        addRaster(layers, [x, z], { canvas: cut, left, top, width, height });
+        // Full ground can leave CPU memory after upload. Detach its small cuts
+        // inside the bake budget. Permanent reduced canvases can stay lazy.
+        const source = scale === 1 ? cut() : cut;
+        addRaster(layers, [x, z], { canvas: source, left, top, width, height });
         layers[layers.length - 1]!.depth = x + z + .02;
+        if (typeof source !== "function") {
+            cutBytes += source.width * source.height * 4;
+            yield;
+            state.groundLift = 0;
+        }
     }
     state.groundLift = undefined;
+    return cutBytes;
 }

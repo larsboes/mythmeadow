@@ -27,6 +27,7 @@ export function prepareTerrain(state: SceneState, district: number, tier: Terrai
     const layers: TerrainLayer[] = [];
     const scenery = district === Zone.Farm ? paintFarmScenery : paintTrailScenery;
     const paint = paintTerraces(state, context, layers, scenery, districtRock(district), ground);
+    const cuts = addTerraceOccluders(state, canvas, layers, m.pad, scale);
     let groundFinished = false;
 
     function inDistrict<T>(work: () => T) {
@@ -54,8 +55,11 @@ export function prepareTerrain(state: SceneState, district: number, tier: Terrai
                 return undefined;
             }
             // Only the ground raster is scaled. Keep the scenery already emitted by this pass.
-            inDistrict(() => addTerraceOccluders(state, canvas, layers, m.pad, scale));
-            return createSceneChunk(state, district, canvas, layers, m, scale);
+            const result = inDistrict(() => cuts.next());
+            if (!result.done) return undefined;
+            const chunk = createSceneChunk(state, district, canvas, layers, m, scale);
+            chunk.cutBytes = result.value;
+            return chunk;
         },
     };
 }

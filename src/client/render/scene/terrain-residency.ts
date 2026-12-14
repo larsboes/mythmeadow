@@ -1,8 +1,29 @@
 import { districts, type DistrictCrossing, type ValleyPosition } from "../../../domain/valley-map";
 import { headingStep, type Heading } from "./heading";
-import { districtCanvasSize } from "./projection";
+import { districtCanvasSize, LEVEL_HEIGHT, projectWorld, SX, SY } from "./projection";
 
 export const reducedTerrainScale = 0.5;
+
+// The cloud puffs and sea fade extend beyond the diamond at sea level. Raised
+// columns have a smaller border for snow, foam and cliff faces.
+const fringeTiles = 6;
+const terracePadding = 24;
+const diamonds = districts.map(({ origin, size, terrain }) => {
+    const [x, top] = projectWorld(...origin);
+    return { x, y: top + size * SY, size, lift: terrain.maxLevel * LEVEL_HEIGHT };
+});
+
+/** Test the nearest point of the viewport against the projected ground, not its transparent corners. */
+export function groundInView(id: number, x: number, y: number, halfWidth: number, halfHeight: number) {
+    const d = diamonds[id]!;
+    const dx = Math.max(0, Math.abs(d.x - x) - halfWidth);
+    const dy = Math.max(0, Math.abs(d.y - y) - halfHeight);
+    // Expanding each world axis by a tile adds two units to the projected diamond radius.
+    if (dx / SX + dy / SY <= d.size + 2 * fringeTiles) return true;
+    if (!d.lift) return false;
+    const raisedY = Math.max(0, d.y - d.lift - y - halfHeight, y - halfHeight - d.y);
+    return Math.max(0, dx - terracePadding) / SX + Math.max(0, raisedY - terracePadding) / SY <= d.size;
+}
 
 /** Local position and ordered exits used to retain full detail ahead of the camera. */
 export type TerrainApproach = {
@@ -10,19 +31,25 @@ export type TerrainApproach = {
     crossings: readonly DistrictCrossing[];
 };
 
-/** Camera districts first, then distinct exits in the avatar's forward cone, nearest first. */
+/** Rank visible forward exits behind the active district. Keep offscreen preloads last. */
 export function fullTierDistricts(camera: readonly number[], avatar?: TerrainApproach["avatar"],
     crossings: readonly DistrictCrossing[] = []): Set<number> {
-    const full = new Set(camera);
-    if (!avatar) return full;
+    if (!avatar || !crossings.length) return new Set(camera);
+    const full = new Set(camera.slice(0, 1));
+    const beyond: number[] = [];
     const [dx, dz] = headingStep(avatar.direction);
     for (const { tile: [x, z], step, district } of crossings) {
         const ox = x - avatar.x, oz = z - avatar.z;
         const ahead = ox * dx + oz * dz;
         // At the exit itself, face the crossing step, not the (possibly remote) destination.
         if (ox === 0 && oz === 0 ? step[0] === dx && step[1] === dz
-            : ahead > 0 && ahead >= Math.abs(ox * dz - oz * dx)) full.add(district);
+            : ahead > 0 && ahead >= Math.abs(ox * dz - oz * dx)) {
+            if (camera.includes(district)) full.add(district);
+            else beyond.push(district);
+        }
     }
+    for (const id of camera) full.add(id);
+    for (const id of beyond) full.add(id);
     return full;
 }
 

@@ -1,10 +1,33 @@
 import { expect, test } from "bun:test";
 import {
-    districtRasters, fullTierDistricts, nextMainTarget, rasterBytes, reducedTerrainBudget, reducedTerrainScale, terrainBudget,
+    districtRasters, fullTierDistricts, groundInView, nextMainTarget, rasterBytes, reducedTerrainBudget, reducedTerrainScale, terrainBudget,
 } from "../../client/render/scene/terrain-residency";
 import { Zone } from "../../domain/map";
 import { CROSSING, Form, Stage } from "../../domain/story";
-import { nearbyCrossingDistricts, valleyAccess, type DistrictCrossing } from "../../domain/valley-map";
+import { DEFAULT_ZOOM } from "../../client/render/scene/camera";
+import { HEIGHT, LEVEL_HEIGHT, projectWorld, SX, SY, WIDTH } from "../../client/render/scene/projection";
+import { districts, nearbyCrossingDistricts, valleyAccess, type DistrictCrossing } from "../../domain/valley-map";
+
+test("the first walk excludes empty ground corners without losing the active district", () => {
+    const halfWidth = WIDTH / (2 * DEFAULT_ZOOM), halfHeight = HEIGHT / (2 * DEFAULT_ZOOM);
+    for (let z = 4.5; z <= 27.5; z += .25) {
+        const [x, y] = projectWorld(3.5, z);
+        const visible = (district: number) => groundInView(district, x, y, halfWidth, halfHeight);
+        expect(visible(Zone.Farm)).toBe(true);
+        expect(visible(Zone.Willowbank)).toBe(true);
+        for (const id of [Zone.OrchardUplands, Zone.Coast, Zone.LanternReach]) expect(visible(id)).toBe(false);
+    }
+});
+
+test("ground culling keeps the cloud fringe and the highest possible terrace at each corner", () => {
+    for (const [id, { origin, size, terrain }] of districts.entries()) {
+        for (const x of [0, size]) for (const z of [0, size]) {
+            const [px, py] = projectWorld(origin[0] + x, origin[1] + z);
+            expect(groundInView(id, px, py - terrain.maxLevel * LEVEL_HEIGHT - 20, 1, 1)).toBe(true);
+            expect(groundInView(id, px - 5 * SX, py - 5 * SY, 1, 1)).toBe(true);
+        }
+    }
+});
 
 test("full-tier budget follows camera and heading; the permanent reduced budget covers every district", () => {
     expect(rasterBytes({ width: 20, height: 10 })).toBe(800);
@@ -22,6 +45,17 @@ test("full-tier budget follows camera and heading; the permanent reduced budget 
     expect(terrainBudget(fullTierDistricts([0, 1]))).toBe(districtRasters[0]!.bytes + districtRasters[1]!.bytes);
     expect(reducedTerrainBudget).toBe(districtRasters.reduce((sum, { width, height }) =>
         sum + 4 * Math.ceil(width * reducedTerrainScale) * Math.ceil(height * reducedTerrainScale), 0));
+});
+
+test("a change of heading reprioritizes visible exits without dropping other districts", () => {
+    const crossings: DistrictCrossing[] = [
+        { tile: [6, 5], step: [1, 0], district: 2 },
+        { tile: [7, 5], step: [1, 0], district: 2 },
+        { tile: [3, 5], step: [-1, 0], district: 3 },
+    ];
+    const view = [0, 1, 2, 3];
+    expect([...fullTierDistricts(view, { x: 5, z: 5, direction: 1 }, crossings)]).toEqual([0, 2, 1, 3]);
+    expect([...fullTierDistricts(view, { x: 5, z: 5, direction: 3 }, crossings)]).toEqual([0, 3, 1, 2]);
 });
 
 test("a warp is warmed by facing its local exit, not its destination; a locked exit is excluded", () => {

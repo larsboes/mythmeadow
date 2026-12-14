@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
-import { chromium, webkit, type Page } from "@playwright/test";
+import { chromium, firefox, webkit, type Page } from "@playwright/test";
 import { startFarmServer } from "../e2e/farm-server";
+import { traceReturns } from "./benchmark-returns";
 import { firstPlayDisplay } from "../e2e/first-play-display";
 
 const entryModes = ["enter", "skip", "watch"] as const;
@@ -239,17 +240,19 @@ export async function measureFirstPlay(page: Page, url: string, mode: EntryMode)
 const gpuArgs = { hardware: ["--use-angle=metal", "--enable-gpu"], software: [] } as const;
 type GpuMode = keyof typeof gpuArgs;
 
-type BrowserName = "chromium" | "webkit";
+type BrowserName = "chromium" | "webkit" | "firefox";
 
 async function run(url: string, mode: EntryMode, repeat: number, server: "fresh" | "exercised",
-    browserName: BrowserName, gpu: GpuMode, dpr: number) {
-    const browser = browserName === "webkit" ? await webkit.launch() :
+    browserName: BrowserName, gpu: GpuMode, dpr: number, returns: number, zoom: boolean) {
+    const browser = browserName === "firefox" ? await firefox.launch() : browserName === "webkit" ? await webkit.launch() :
         await chromium.launch({ chromiumSandbox: true, args: [...gpuArgs[gpu]] });
     try {
         const context = await browser.newContext({ ...firstPlayDisplay, deviceScaleFactor: dpr, reducedMotion: "no-preference" });
         const page = await context.newPage();
+        const tour = returns ? await traceReturns(page) : undefined;
         const sample = await measureFirstPlay(page, url, mode);
-        console.log(JSON.stringify({ repeat, server, [browserName]: browser.version(), ...sample }));
+        const crossings = await tour?.(returns, zoom);
+        console.log(JSON.stringify({ repeat, server, [browserName]: browser.version(), ...sample, crossings }));
     } finally {
         await browser.close();
     }
@@ -262,6 +265,9 @@ if (import.meta.main) {
         "compare-solo": { type: "boolean" },
         "compare-warm": { type: "boolean" },
         dpr: { type: "string" },
+        returns: { type: "string" },
+        "zoom-returns": { type: "boolean" },
+        "worker-terrain": { type: "boolean" },
         gpu: { type: "string" },
         function: { type: "boolean" },
     } });
@@ -270,11 +276,17 @@ if (import.meta.main) {
     } else {
         const selected = entryModes.find((mode) => mode === values.mode);
         if (values.mode !== undefined && !selected) throw new Error("Choose --mode enter, skip or watch.");
+        const returns = Number(values.returns ?? 0);
+        if (!Number.isSafeInteger(returns) || returns < 0) throw new Error("Choose a nonnegative integer for --returns.");
+        const zoom = Boolean(values["zoom-returns"]);
+        if (zoom && !returns) throw new Error("--zoom-returns requires --returns.");
         const dpr = Number(values.dpr ?? firstPlayDisplay.deviceScaleFactor);
         if (!(dpr >= 1 && dpr <= 4)) throw new Error("Choose --dpr between 1 and 4.");
         const browser = values.browser ?? "chromium";
-        if (browser !== "chromium" && browser !== "webkit") throw new Error("Choose --browser chromium or webkit.");
-        if (browser === "webkit" && values.gpu !== undefined) throw new Error("--gpu only applies to Chromium.");
+        if (browser !== "chromium" && browser !== "webkit" && browser !== "firefox") {
+            throw new Error("Choose --browser chromium, firefox or webkit.");
+        }
+        if (browser !== "chromium" && values.gpu !== undefined) throw new Error("--gpu only applies to Chromium.");
         const gpu = values.gpu ?? (process.platform === "darwin" ? "hardware" : "software");
         if (gpu !== "hardware" && gpu !== "software") throw new Error("Choose --gpu hardware or software.");
         const roomModes = values["compare-solo"] ? ["online", "solo"] : ["online"];
@@ -284,9 +296,10 @@ if (import.meta.main) {
                     const farm = await startFarmServer();
                     try {
                         const url = new URL(farm.url);
+                        if (values["worker-terrain"]) url.searchParams.set("terrainWorker", "1");
                         if (roomMode === "solo") url.searchParams.set("solo", "1");
-                        await run(url.href, mode, repeat, "fresh", browser, gpu, dpr);
-                        if (values["compare-warm"]) await run(url.href, mode, repeat, "exercised", browser, gpu, dpr);
+                        await run(url.href, mode, repeat, "fresh", browser, gpu, dpr, returns, zoom);
+                        if (values["compare-warm"]) await run(url.href, mode, repeat, "exercised", browser, gpu, dpr, returns, zoom);
                     } finally {
                         await farm.close();
                     }
