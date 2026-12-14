@@ -19,7 +19,7 @@ const personal = collectionWardrobe(styleCollections[3], id);
 const kit = decodeLook(faire);
 
 test("only Seed Faire uses the optional Mei figure, including fitted and dyed looks", async () => {
-    const enabled = import.meta.env.VITE_AVATAR_STUDY === "mei";
+    const enabled = ["mei", "cast"].includes(import.meta.env.VITE_AVATAR_STUDY ?? "");
     expect((await avatarTextureUrl("mei-faire"))?.endsWith("mei-faire-detail.png") ?? false).toBe(enabled);
     const style = { ...personal, hair: 5, skin: 2, earrings: 1, hem: 4, sleeve: 6, ornament: 2 };
     expect(meiStudyFor(style)).toBe("mei-faire");

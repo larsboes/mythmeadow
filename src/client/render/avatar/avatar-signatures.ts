@@ -16,14 +16,14 @@ function pigment(channels: number[]): Vec3 {
 }
 
 // Vite removes the optional import from ordinary builds, including the sprite worker.
-const study = import.meta.env.VITE_AVATAR_STUDY === "mira" ? {
+const study = import.meta.env.VITE_AVATAR_STUDY === "mira" || import.meta.env.VITE_AVATAR_STUDY === "cast" ? {
     "mira-study": { load: () => import("../../../../art/characters/meshes/mira-study"), ...mira.portrait,
         base: [pigment(mira.pigments.coat), pigment(mira.pigments.hair), pigment(mira.pigments.skin)] },
     "mira-promenade": { load: () => import("../../../../art/characters/meshes/mira-promenade"), ...mira.portrait,
         base: [pigment(mira.pigments.skirt), pigment(mira.pigments.hair), pigment(mira.pigments.skin)] },
 } as const : undefined;
 
-const faire = import.meta.env.VITE_AVATAR_STUDY === "mei" ? {
+const faire = import.meta.env.VITE_AVATAR_STUDY === "mei" || import.meta.env.VITE_AVATAR_STUDY === "cast" ? {
     "mei-faire": { load: () => import("../../../../art/characters/meshes/mei-faire"), ...mei.portrait,
         base: [pigment(mei.pigments.skirt), pigment(mei.pigments.hair), pigment(mei.pigments.skin)] },
 } as const : undefined;

@@ -202,6 +202,18 @@ def faire_wash(panel, u, v, folds):
     return shade[...,None]*[1.,1.,1.]
 
 
+def silk(u, v):
+    """Comb tapered strokes through the lock. A soft sheen survives pale dyes."""
+    a = tau*u
+    flow = a + .055*np.sin(7*v+2*a) + .026*np.sin(15*v+a)
+    ribbon = v-.325-.049*np.sin(3*flow+.2)-.024*np.cos(8*flow)
+    wisps = np.sin(17*flow+3*v) + .69*np.sin(27*flow-5*v)
+    threads = stroke(np.sin(8*flow+1.6*v),.16)*ramp(-.3,.8,np.cos(5*flow+9*v))
+    value = 1+.038*wisps-.14*threads-.074*stroke(np.cos(flow)-.16,.31)
+    shine = stroke(ribbon,.102)*(.108+.041*wisps) + .055*stroke(ribbon,.037)
+    return value[...,None] + shine[...,None]*[.79,.78,.85]
+
+
 def bake(source, complexion, *, summer=False, faire_folds=0):
     """Pin the UV texture inside the editable blend for the normal offline exporter."""
     atlas = np.ones((HEIGHT, WIDTH, 4), dtype=np.float32)
@@ -214,9 +226,7 @@ def bake(source, complexion, *, summer=False, faire_folds=0):
         if key == "skin":
             pigment = np.round(complexion(u, v)*128)
         elif faire_folds and key == "lock":
-            # Use a narrower value range so dyed hair retains its fine strokes.
-            wash = pattern(key, source, u, v)
-            pigment = np.round((1 + .63*(wash-1))*32)*4
+            pigment = np.round(silk(u,v)*64)*2
         elif summer and key in ("leg", "shirt", "sleeve", "gaiter"):
             wash = faire_wash(key,u,v,faire_folds) if faire_folds else summer_wash(key,u,v)
             pigment = np.round(wash*32)*4

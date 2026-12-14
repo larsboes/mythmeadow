@@ -14,7 +14,7 @@ const preset = styleCollections.find(set => set.id === "market-promenade")!;
 const market = collectionWardrobe(preset, mira);
 const simple = readWardrobe({ top: market.top, hairStyle: market.hairStyle });
 const kit = decodeLook(summer);
-const enabled = import.meta.env.VITE_AVATAR_STUDY === "mira";
+const enabled = ["mira", "cast"].includes(import.meta.env.VITE_AVATAR_STUDY ?? "");
 if (enabled) await loadSignatureMesh(id);
 
 function fitted(style: typeof market) {

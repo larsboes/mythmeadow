@@ -181,7 +181,7 @@ def face_light(x, y, look):
     temple = ramp(.117,.127,x+.085*dy+1.86*dy**2)*ramp(-.046,.042,dy)
     if look.center_part:
         fringe = ramp(.109,.15,dy+.91*x*x)
-        wisp = 0.
+        wisp = np.exp(-((x+.036-.28*dy)/.014)**2)*ramp(.01,.088,dy)*ramp(.18,.13,dy)
     bridge = (ramp(.007,.014,x)*ramp(.032,.026,x+.235*(dy+.096))
               * ramp(-.024,-.064,dy)*ramp(-.112,-.104,dy-.33*x))
     tip = np.exp(-(x/.029)**2 - ((dy+.112)/.009)**2)
@@ -192,7 +192,10 @@ def face_light(x, y, look):
     chin = np.exp(-(x/.05)**2 - ((dy+.22)/.025)**2)
     shadow = (.164*socket + .067*outer + .205*fringe + .155*temple + .12*wisp
               + .039*bridge + .098*tip + .165*lip + .052*lid + .09*dimple + .067*hollow - .047*chin)
-    return 1 - shadow[..., None]*[.84, 1., 1.04] + cheek[..., None]*[.079, .062, .046]
+    # Let reflected warmth reach the jaw instead of tracing it in grey.
+    bounce = ramp(.06,.172,abs(x))*ramp(-.09,-.18,dy)
+    warmth = cheek + .48*bounce
+    return 1 - shadow[..., None]*[.74, 1., 1.04] + warmth[..., None]*[.096, .046, .033]
 
 
 def face_ink(look, sheet, sections, u, v):
@@ -237,7 +240,7 @@ def face_ink(look, sheet, sections, u, v):
     # Widen the stroke in UV space as the rings narrow so the outline reaches the chin.
     edge = .975 - .27*ramp(2.55,2.49,y)**2
     rim = ramp(edge,.998,abs(np.sin(angle))) * ramp(2.676,2.538,y)
-    return color*(1-.42*rim[...,None])
+    return color*(1-rim[...,None]*[.12,.19,.2])
 
 
 def split_ink(look, sheet, sections):
@@ -279,7 +282,7 @@ def portrait(look, sheet):
             color = mix(color, rgb("f2ad78"), .14*exp(-((y-2.64)/.15)**2 - (x/.085)**2))
         # Turn the ink under the jaw, fading it out before it reaches the ear.
         underside = max(0., min(1., (2.628-y)/.11))
-        color *= 1 - .19*underside*max(0., min(1., 1-cos(angle)*1.8))
+        color *= 1 - .09*underside*max(0., min(1., 1-cos(angle)*1.8))
         column = (round(angle/tau*HEAD_SIDES) + HEAD_SIDES//2) % HEAD_SIDES
         return point, color * Vector(base[ring, column])
 

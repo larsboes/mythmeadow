@@ -93,7 +93,8 @@ def generate(output, look, check=False):
              for key in ("skin", "hair", "coat", "fixed")}
     concepts = CHARACTERS / "concepts"
     outfit = OUTFITS[output.name]
-    sheet = artwork(concepts / ("mei-personal-turnaround.png" if outfit is faire else "mira-turnaround.png"))
+    originals = CHARACTERS / "archive" / "illustrated"
+    sheet = artwork(originals / ("mei-personal-turnaround.png" if outfit is faire else "mira-turnaround.png"))
     paint = FacePlate(expression, irises) if outfit is faire else face_plate(concepts / "mira-study-face.png")
     if check:
         from check_portrait import check_portrait

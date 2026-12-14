@@ -79,7 +79,7 @@ test("each character has a fitted Autumn Edit and can restore their signature me
         const [mesh] = avatarModel(index, look);
         const original = avatarModel(index, defaultWardrobe)[0]!;
         expect(mesh!.vertices).not.toBe(original.vertices);
-        const study = name === "mira" && import.meta.env.VITE_AVATAR_STUDY === "mira";
+        const study = name === "mira" && ["mira", "cast"].includes(import.meta.env.VITE_AVATAR_STUDY ?? "");
         expect(signatureFor(index, defaultWardrobe)).toBe(study ? "mira-study" : name);
         expect(avatarModel(index, defaultWardrobe)[0]).toBe(original);
         const dyed = { ...look, coat: 6, hair: 2 };
@@ -135,9 +135,9 @@ test("all curated style collections use fitted hatless meshes with bounded geome
         for (const [index, character] of characters.entries()) {
             const look = { ...defaultWardrobe, ...collectionClothes(collection, index), ...collectionHair(collection, index) };
             const sig = signatureFor(index, look);
-            if (character.name === "Mei" && collection.id === "personal" && import.meta.env.VITE_AVATAR_STUDY === "mei") {
+            if (character.name === "Mei" && collection.id === "personal" && ["mei", "cast"].includes(import.meta.env.VITE_AVATAR_STUDY ?? "")) {
                 expect(sig).toBe("mei-faire");
-            } else if (character.name === "Mira" && collection.id === "market-promenade" && import.meta.env.VITE_AVATAR_STUDY === "mira") {
+            } else if (character.name === "Mira" && collection.id === "market-promenade" && ["mira", "cast"].includes(import.meta.env.VITE_AVATAR_STUDY ?? "")) {
                 expect(sig).toBe("mira-promenade");
             } else {
                 expect(sig === `${character.name.toLowerCase()}-autumn` || sig === `${character.name.toLowerCase()}-personal`).toBe(true);

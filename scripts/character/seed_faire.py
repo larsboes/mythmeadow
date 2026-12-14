@@ -93,18 +93,28 @@ def sleeves(look, cream):
     studs = Part("Cuff buttons", binding="studs")
     for s in (-1,1):
         def puff(p, color, a, i):
+            outer = s * sin(a)
             roll = sin(6*a+i*.68)+.6*sin(3*a-i)
             gather = .005*roll if i<6 else .001*roll
-            p.y += gather + .022*s*sin(a)*max(0,1-i/7)
-            p.x += gather*sin(a)
-            return p, color*(1+.075*roll)
+            # Slope the cap into the torso. Keep the closing ring inside the shoulder.
+            cap = min(1., max(0., (i-7)/4))
+            slope = .009 * cap
+            crown = max(0., 1. - abs(i-9.2)/2.2)
+            pleat = sin(5*s*a+.4) + .45*cos(8*s*a-.3)
+            radial = .0022 * crown * (.4 + .6*max(0., outer)) * pleat
+            p.y += gather + .022*outer*max(0,1-i/7) - slope*outer
+            p.x += (gather + radial)*sin(a)
+            p.z += radial*cos(a)
+            shade = 1 + .075*roll*(1 - .55*cap) + .045*crown*pleat
+            return p, color*shade
 
         shell = [(2.001,.059,.067,.357*s,-.011,.68),(2.029,.079,.081,.35*s,-.012,.88),
                  (2.069,.093,.092,.335*s,-.016,1.12),(2.12,.086,.09,.323*s,-.016,1.04),
                  (2.165,.071,.08,.305*s,-.016,.9),(2.216,.066,.078,.287*s,-.012,1.),
-                 (2.32,.075,.083,.263*s,-.006,1.06),(2.417,.081,.094,.244*s,0,1.),
-                 (2.491,.082,.096,.231*s,0,1.04),(2.535,.076,.087,.221*s,0,1.13),
-                 (2.571,.059,.073,.204*s,0,1.05),(2.595,.029,.048,.177*s,0,.96)]
+                 (2.32,.075,.083,.263*s,-.006,1.06),(2.417,.08,.092,.244*s,.002,1.01),
+                 (2.489,.081,.094,.23*s,.003,1.02),(2.531,.075,.087,.218*s,.003,1.06),
+                 (2.566,.063,.08,.202*s,.003,1.08),(2.59,.049,.067,.182*s,.002,1.06),
+                 (2.604,.02,.031,.146*s,.002,.99)]
         cuffs.loft(shell,look.coat,36,puff,"sleeve",mirror=s<0)
         def cuff(p,c,a,i):
             p.y += .022*s*sin(a)

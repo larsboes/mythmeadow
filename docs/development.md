@@ -131,14 +131,23 @@ bun run review:avatar --motion kit autumn --set ease=6 sleeve=1 hair=6 skin=1 or
 
 [Illustrated fittings](../src/client/render/avatar/avatar-illustration-fit.ts) move the mesh and rig together. The projection still samples the original coordinates. [Clips](../src/client/render/avatar/avatar-clip-fit.ts) attach after fitting. When changing dyes or profile blending, compare the [WebGL preview](../src/client/render/avatar/avatar-webgl.ts) with the [software rasterizer](../src/client/render/avatar/avatar-projection.ts). Check the hairline, cap, ear, cheeks and ends of long locks in each view.
 
-Use `uv run scripts/reconstruct-avatars.py mei mei-autumn mei-personal` to rebuild Mei’s drawings and dye masks. For the [outfit thumbnails](../art/characters/ui/wardrobe.webp), keep the rows in character order and the columns in lookbook order. Run this in Bash or Zsh from the repo root:
+The [illustration archive](../art/characters/archive/illustrated/README.md) holds the original sheets for each look. Use `uv run scripts/reconstruct-avatars.py mei mei-autumn mei-personal` to rebuild Mei’s meshes, projections and dye masks. For the [outfit thumbnails](../art/characters/ui/wardrobe.webp), keep the rows in character order and the columns in lookbook order. Run this in Bash or Zsh from the repo root:
 
 ```sh
-magick montage art/characters/concepts/{rowan,jun,mira,kit,ren,mei}{,-autumn,-personal}-turnaround.png \
+magick montage art/characters/archive/illustrated/{rowan,jun,mira,kit,ren,mei}{,-autumn,-personal}-turnaround.png \
     -crop 444x520+105+0 +repage -tile 3x6 -geometry '198x232+0+0' -quality 76 art/characters/ui/wardrobe.webp
 ```
 
 The side drawing includes an arm across the hip. Never project that strip onto the trousers or skirt. Keep the exclusion in the preview, software rasterizer and [fallback pigment bake](../scripts/reconstruct-avatars.py) together. Run `uv run scripts/reconstruct-avatars.py` for the whole cast after changing the bake.
+
+#### Review the Blender cast
+
+Run `VITE_AVATAR_STUDY=cast bun run dev` to try the fitted outfits together. Choose Mira and open **Studio** for Creek Guide or Summer Promenade. Switch to Mei for Seed Faire. Return to Mira and check that her draft survived. The [archive](../art/characters/archive/illustrated/README.md) shows the original outfits. Leave the flag unset to test the illustrated defaults.
+
+```sh
+VITE_AVATAR_STUDY=cast bun test src/tests/render/avatar-*.test.ts
+VITE_AVATAR_STUDY=cast bun run test:e2e wardrobe mira-studio
+```
 
 #### Review generated Mei
 
@@ -214,7 +223,7 @@ Compare the jaw in profile before you adjust the shading. `PROFILE` sets the sha
 
 Shape the [hair](../scripts/character/hair.py) with the guides in `lock`. Each width belongs to one point on a guide. Keep the cap inside the outer locks. From the back, check that the locks cross at the nape and lead into the braid. From each side, check that the loose curls leave the near eye visible.
 
-The generator bakes soft shadows into vertex colors. It shades each optional piece separately so removing the boater leaves no shadow on the hair. The [paint script](../scripts/character/detail.py) adds fine lines along each lock and short highlights across the bend. It takes fabric folds from isolated strips of [Mira’s turnaround](../art/characters/concepts/mira-turnaround.png) and adds stitching to the leather. The trousers never sample the side view.
+The generator bakes soft shadows into vertex colors. It shades each optional piece separately so removing the boater leaves no shadow on the hair. The [paint script](../scripts/character/detail.py) adds fine lines along each lock and short highlights across the bend. It takes fabric folds from isolated strips of [Mira’s turnaround](../art/characters/archive/illustrated/mira-turnaround.png) and adds stitching to the leather. The trousers never sample the side view.
 
 Each part has its own texture coordinates (UVs). The sprite renderer and dressing room multiply the dyed vertex colors by the detail image for [Creek Guide](../art/characters/meshes/mira-study-detail.png) or [Summer Promenade](../art/characters/meshes/mira-promenade-detail.png). This keeps the folds in place as the limbs bend. If the image fails to load, the model keeps its base colors and shadows.
 
@@ -222,7 +231,7 @@ With Blender on `PATH`, run `bun run build:avatar` to regenerate the fitted mesh
 
 Run `bun run build:avatar --check` with the same Blender version. It rebuilds in a fresh directory and compares each asset byte for byte. It checks iris colors and the seam behind the head with alternate recipes. It does not export the SVG.
 
-Run `bun run build:avatar --fit` to check Summer Promenade and Seed Faire without regenerating them. The game rig poses the original and [boundary fits](../scripts/build-avatar.ts). [Blender checks for intersections](../scripts/character/check_fit.py) at rest, in the dressing poses and through each walk and sprint frame. It checks the skirt against both leg options, the arms and the bag. It also checks the arms against the waves and the bag. For Mei, check the hair against the sleeves and skirt, and the skirt against the arms, legs and boots. Judge the drape and movement by eye.
+Run `bun run build:avatar --fit` to check Summer Promenade and Seed Faire without regenerating them. The game rig poses the original and [boundary fits](../scripts/build-avatar.ts). [Blender checks for intersections](../scripts/character/check_fit.py) at rest, in the dressing poses and through each walk and sprint frame. It checks the skirt against both leg options, the arms and the bag. It also checks the arms against the waves and the bag. For Mei, both sleeve caps must meet the cardigan. The hair must clear the sleeves and skirt. The skirt must clear the arms, legs and boots. Judge the drape and movement by eye.
 
 Run `VITE_AVATAR_STUDY=mira bun test src/tests/render/avatar-study.test.ts` to test selection with the study enabled. Run `bun run check` without the flag to check the default build.
 

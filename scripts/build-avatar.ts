@@ -23,10 +23,11 @@ async function checkFit(dir: string, name: "mei-faire" | "mira-promenade") {
         : await import("../art/characters/meshes/mira-promenade");
     const { joints } = faire ? await import("../art/characters/mei-faire.json") : await import("../art/characters/mira-study.json");
     // Include both lower-leg options. Neither should intersect the skirt.
-    const kit = decodeLook(encoded).filter(({ binding }) => binding !== "body" && (faire || binding !== "boot"));
+    const kit = decodeLook(encoded).filter(({ binding, panel }) =>
+        binding === "body" ? faire && panel === "blouse" : faire || binding !== "boot");
     const poses: RigPose[] = ["rest", "poised", "heroic", ...gaitFrames.flatMap(frame =>
         [gaitPose("walk", frame), gaitPose("run", frame)])];
-    const topology = kit.map(({ binding, vertices, faces }) => ({ binding, count: vertices.length, faces }));
+    const topology = kit.map(({ binding, panel, vertices, faces }) => ({ binding, panel, count: vertices.length, faces }));
     const max = steps.indexOf(limit), min = steps.indexOf(-limit);
     const fits = {
         original: {},

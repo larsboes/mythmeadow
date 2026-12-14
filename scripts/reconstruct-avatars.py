@@ -260,7 +260,7 @@ def paint_masks(color, points, references, name):
     return np.rint(masks * 255 / np.maximum(1, masks.sum(axis=1))[:, None]).astype("uint8")
 
 def bake(name):
-    source = ART / "concepts" / f"{name}-turnaround.png"
+    source = ART / "archive" / "illustrated" / f"{name}-turnaround.png"
     target = ART / "meshes" / f"{name}.ts"
     centers, *references = REGISTRATION[name]
     rgb = np.asarray(Image.open(source).convert("RGB"), dtype=float)
@@ -280,7 +280,7 @@ def bake(name):
         atlas[:, x:x + paint.shape[1]] = paint
         panels.append(paint)
         masks.append(mask)
-    projection = source.with_name(f"{name}-projection.webp")
+    projection = ART / "concepts" / f"{name}-projection.webp"
     Image.fromarray(atlas).save(projection, lossless=True, method=6)
     xyz, points, triangles, normals = reconstruct(masks[0], masks[1], name)
     colors = project_color(panels, masks, points, normals, name)
@@ -293,7 +293,7 @@ def bake(name):
             np.rint(normals * 127).astype("int8").tobytes() +
             np.rint(colors).astype("uint8").tobytes() + masks.tobytes() + triangles.astype("<u2").tobytes())
     encoded = base64.b64encode(data).decode("ascii")
-    target.write_text(f'// Generated from art/characters/concepts/{name}-turnaround.png.\nexport default "{encoded}";\n')
+    target.write_text(f'// Generated from {source.relative_to(ROOT).as_posix()}.\nexport default "{encoded}";\n')
     print(name, len(xyz), "vertices,", len(triangles), "triangles")
 
 if __name__ == "__main__":

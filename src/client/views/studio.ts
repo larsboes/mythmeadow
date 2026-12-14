@@ -1,6 +1,7 @@
 import { characters, type Wardrobe } from "../../domain/characters";
 import { fitFields, limit, steps, tailoring, type FitField } from "../../domain/tailoring";
 import { dressMei, dressMira, meiStudyFor, miraStudyFor } from "../render/avatar/avatar-study";
+import { signatures } from "../render/avatar/avatar-signatures";
 import { btn, el, setPressed, setSelectOptions, setText } from "../ui/dom";
 
 export const studioGroups = [
@@ -77,8 +78,8 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
     function sync(id = appearance) {
         appearance = id;
         const character = characters[id]!;
-        const study = import.meta.env.VITE_AVATAR_STUDY === "mira" && character.name === "Mira";
-        const mei = import.meta.env.VITE_AVATAR_STUDY === "mei" && character.name === "Mei";
+        const study = "mira-study" in signatures && character.name === "Mira";
+        const mei = "mei-faire" in signatures && character.name === "Mei";
         const signature = mei ? meiStudyFor(style) : study && miraStudyFor(style);
         const promenade = signature === "mira-promenade";
         presets.hidden = !study && !mei;

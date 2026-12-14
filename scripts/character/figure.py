@@ -45,11 +45,12 @@ def neckline(skin, look):
             pigment *= 1. - .06*max(0., -cos(angle))
         return p, pigment
 
-    shadow = .84 if look.high_collar else .59
+    # An open neckline needs the pointed cast shadow even without the detail atlas.
+    shadow, throat, jaw = (.9, .75, .64) if look.high_collar else (.59, .61, .5)
     skin.loft([(2.48,.083,.081,0,0,.79),(2.602,.078,.092,0,.006,.98),
                (2.652,.066,.085,0,.004,1.02),(2.694,.063,.079,0,.003,1.02),
-               (2.712,.063,.079,0,.003,shadow),(2.749,.064,.08,0,.003,.61),
-               (2.799,.068,.083,0,.005,.5),(2.815,.069,.084,0,.006,.64)], look.skin, 40, shape)
+               (2.712,.063,.079,0,.003,shadow),(2.749,.064,.08,0,.003,throat),
+               (2.799,.068,.083,0,.005,jaw),(2.815,.069,.084,0,.006,.64)], look.skin, 40, shape)
 
 
 def arms(look, *, rolled=False):

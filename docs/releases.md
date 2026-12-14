@@ -30,7 +30,7 @@ Keep the repository and registry private until these gates are clear:
 | Gate | What must be cleared |
 | --- | --- |
 | Name | Check "Fablefurrow" against similar marks in the launch markets, for online game services (Nice class 41) and game software (class 9). |
-| Assets | Any new art records its source in [Prompts.md](../art/characters/concepts/Prompts.md) or [NOTICE.md](../NOTICE.md). Keep creature names, silhouettes, and presentation original; do not use franchise branding, recognizable character depictions, art, sounds, or copied text. |
+| Assets | Any new art records its source in [Prompts.md](../art/characters/archive/illustrated/Prompts.md) or [NOTICE.md](../NOTICE.md). Keep creature names, silhouettes, and presentation original; do not use franchise branding, recognizable character depictions, art, sounds, or copied text. |
 | Distribution | The public tree and its history contain only approved files, notices, and data, with no local saves or credentials. |
 
 General farming, creature training, and venue mechanics are not the same as copying their expression. The [U.S. Copyright Office](https://www.copyright.gov/register/tx-games.html) separates game methods from protected art and writing. [USPTO guidance](https://www.uspto.gov/trademarks/search/comprehensive-clearance-search-similar-trademarks) covers similar marks as well as exact matches. Neither is a clearance verdict.

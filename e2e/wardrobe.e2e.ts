@@ -37,13 +37,27 @@ test("the lookbook keeps each character's draft and undoes fit and palette chang
         await expect(page.locator("#style-ease")).toHaveValue("2");
         await expect(page.locator("#style-sleeve")).toHaveValue("-2");
         const faire = page.locator(".fit-studio").getByRole("button", { name: "Seed Faire" });
-        if (process.env.VITE_AVATAR_STUDY === "mei") {
+        if (["mei", "cast"].includes(process.env.VITE_AVATAR_STUDY ?? "")) {
             await expect(faire).toHaveAttribute("aria-pressed", "true");
             await page.locator(".fit-studio").getByRole("button", { name: "Outfit" }).click();
             await page.locator("#style-hem").fill("3");
             await page.locator("#style-sleeve").fill("1");
             await ready();
             await picker.screenshot({ path: info.outputPath("seed-faire.png") });
+            if (process.env.VITE_AVATAR_STUDY === "cast") {
+                const creek = page.locator(".fit-studio").getByRole("button", { name: "Creek Guide" });
+                await choose("Mira");
+                await tab("Studio").click();
+                await expect(creek).toHaveAttribute("aria-pressed", "true");
+                await expect(faire).toBeHidden();
+                await ready();
+                await choose("Mei");
+                await tab("Studio").click();
+                await expect(faire).toHaveAttribute("aria-pressed", "true");
+                await expect(creek).toBeHidden();
+                await expect(page.locator("#style-hem")).toHaveValue("3");
+                await ready();
+            }
             await page.locator(".fit-studio").getByRole("button", { name: "Body" }).click();
         } else await expect(faire).toBeHidden();
         await page.locator("#style-waist").fill("-3");

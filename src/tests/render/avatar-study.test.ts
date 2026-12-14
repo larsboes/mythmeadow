@@ -33,7 +33,7 @@ const outfits = [
 ] as const;
 
 test("only the study build selects generated Mira, and only with fitted wardrobe choices", async () => {
-    const expected = import.meta.env.VITE_AVATAR_STUDY === "mira" ? study : "mira";
+    const expected = ["mira", "cast"].includes(import.meta.env.VITE_AVATAR_STUDY ?? "") ? study : "mira";
     expect((await avatarTextureUrl(study))?.endsWith("/mira-study-detail.png") ?? false).toBe(expected === study);
     expect(signatureFor(mira, defaultWardrobe)).toBe(expected);
     expect(signatureFor(mira, readWardrobe({ coat: 1, hair: 2, skin: 1 }))).toBe(expected);
@@ -85,7 +85,7 @@ test("Mira has no baked-in gold jewelry and her wardrobe adds it without replaci
         });
     }
     expect(gold(parts)).toEqual([false, false, false]);
-    const enabled = import.meta.env.VITE_AVATAR_STUDY === "mira";
+    const enabled = ["mira", "cast"].includes(import.meta.env.VITE_AVATAR_STUDY ?? "");
     if (enabled) await loadSignatureMesh(study);
     for (const [earrings, neckwear] of [[1, 0], [0, 2], [1, 2]]) {
         const style = readWardrobe({ earrings, neckwear });
