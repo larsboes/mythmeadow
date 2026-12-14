@@ -19,7 +19,7 @@ export function decodeLook(data: string | BoundLook | SummerLook): FittedMesh[] 
     if ("skirt" in data) {
         parts.push({ ...decodeMesh(data.skirt), binding: "skirt" });
         for (const key of alternatives) {
-            parts.push({ ...decodeMesh(data[key]), ...summerPieces[key] });
+            parts.push({ ...decodeMesh(data[key]), panel: key, ...summerPieces[key] });
         }
     }
     return parts;

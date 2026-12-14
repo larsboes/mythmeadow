@@ -1,5 +1,5 @@
 import type { World } from "@dylanebert/shallot/ecs";
-import { HOME_WARDROBE, shopFields, wardrobeFields } from "../domain/characters";
+import { HOME_WARDROBE, shopFields, lookFields } from "../domain/characters";
 import { advanceFerry, Ferry, ferryOptions } from "../domain/ferry-quest";
 import { landmarkNear, regionLandmarks, RIVER_DYE_TERRACES, styleShops, Zone } from "../domain/map";
 import { distance, OFFERING_STONE, Stage } from "../domain/story";
@@ -66,8 +66,8 @@ const worldHandlers: Partial<Record<number, ValleyHandler>> = {
         if (!home && (!shop || dx !== valleyShopNear({ zone, x, z }, world.get(plot, Trail)!.market, valleyAtmosphere(tick).phase))) return;
         const avatar = world.storage(Avatar);
         const selection = values.slice(2);
-        const fields = home ? wardrobeFields : shopFields[shop!.kind];
-        for (const field of fields) avatar[field].set(seat, selection[wardrobeFields.indexOf(field)]!);
+        const fields = home ? lookFields : shopFields[shop!.kind];
+        for (const field of fields) avatar[field].set(seat, selection[lookFields.indexOf(field)]!);
     },
     [Action.Explore]: ({ world, seat, plot, x, z, zone }) => {
         const { discovered, market } = world.get(plot, Trail)!;

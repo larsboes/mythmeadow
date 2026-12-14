@@ -129,6 +129,7 @@ bun run review:study                  # Creek Guide
 bun run review:study --set top=6 hairStyle=2  # Summer Promenade
 bun run review:study --set top=6 hairStyle=2 headwear=2 bag=1
 bun run review:study market-promenade # saved rose outfit and tall boots
+bun run review:study --set top=6 hairStyle=2 ornament=1 ornamentDye=2 hem=2
 VITE_AVATAR_STUDY=mira bun run dev     # interactive review
 ```
 
@@ -136,7 +137,15 @@ Open <http://127.0.0.1:3010/?character=mira&solo=1> for the interactive review. 
 
 For the close-ups, start with `portrait.png`. Compare it with the left and right three-quarter views and profiles (`portrait-*.png`). The zoom stays fixed through the turn.
 
-For Summer Promenade, choose **Promenade pleated set** under **Clothing**. Choose **Bouncy waves** under **Hair**, or keep the signature braid. The coat dye colors the skirt. Leave it on **Preset** for terracotta. The existing **Market Promenade** preset uses dusty rose instead.
+Select Mira and open **Studio** in the character creator or farm wardrobe. The salon and tailor still change only their own items. Switching between **Creek Guide** and **Summer Promenade** keeps compatible accessories, dyes and measurements. The usual Boutique prices apply when you equip the look.
+
+- **Body** changes the proportions. The center of each slider is the original fit.
+- **Hair & clips** adjusts highlights and the clip’s type, side and color. Choose **Bouncy waves** under **Hair** with Summer Promenade to change the length and volume.
+- **Outfit** changes the fit, fabric and boots. Creek Guide has adjustable rolled sleeves. Summer Promenade has separate blouse, skirt, embroidery and button controls. Under **Clothing**, use **Top dye** for the skirt and **Shoe dye** for the boots. The original skirt is terracotta.
+
+**Save look** records the entire fit. Loading a named look restores its measurements too. **Reset fit** clears the Studio adjustments without removing wardrobe items. **Signature look** resets both.
+
+The capture command takes saved indices from [the fitting options](../src/domain/tailoring.ts), not signed slider values. Set the outfit and hairstyle before dependent controls. Run `VITE_AVATAR_STUDY=mira bun run test:e2e mira-studio` to check the editor and named looks.
 
 Generated Mira starts without jewelry. Choose **Earrings** and **Neckwear** separately. The [fittings](../src/client/render/avatar/avatar-study.ts) attach to the body without changing the face or shirt. Try `bun run review:study --set earrings=1 neckwear=2` for gold drops and a pendant.
 
@@ -176,7 +185,7 @@ With Blender on `PATH`, run `bun run build:avatar` to regenerate both meshes and
 
 Run `bun run build:avatar --check` with the same Blender version. It rebuilds in a fresh directory and compares each asset byte for byte. It checks iris colors and the seam behind the head with alternate recipes. It does not export the SVG.
 
-The game rig poses the summer mesh. [Blender checks for intersections](../scripts/character/check_fit.py) at rest, in the dressing poses and through each walk and sprint frame. It checks the skirt against both leg options, the arms and the bag. It also checks the arms against the waves and the bag. Judge the drape and movement by eye.
+Run `bun run build:avatar --fit` to check the current summer kit without regenerating it. The game rig poses the original and [boundary fits](../scripts/build-avatar.ts). [Blender checks for intersections](../scripts/character/check_fit.py) at rest, in the dressing poses and through each walk and sprint frame. It checks the skirt against both leg options, the arms and the bag. It also checks the arms against the waves and the bag. Judge the drape and movement by eye.
 
 Run `VITE_AVATAR_STUDY=mira bun test src/tests/render/avatar-study.test.ts` to test selection with the study enabled. Run `bun run check` without the flag to check the default build.
 
@@ -193,7 +202,7 @@ blender -b --factory-startup --offline-mode --disable-autoexec --python-exit-cod
 
 A manifest lists mesh rules in `parts` and shared settings in `roles`. Each rule picks its Blender meshes with `match` and names a `role`. For a projection atlas, use a packed `atlas` image and set `projection` on the parts that sample it. For UV paint, use a packed `detail` image instead of `atlas`. Each mesh needs an active UV layer. The exporter splits vertices at UV seams and converts Blender’s bottom-left origin to the browser’s top-left origin. It appends the `UV01` coordinates after the projection weights. The [decoder](../src/client/render/avatar/avatar-mesh-codec.ts) also reads older meshes without this section.
 
-For a bound look, give every rule a `piece`. Include all [base motion groups](../src/client/render/avatar/avatar-rig.ts). The summer mesh also needs the skirt and all [optional pieces](../src/client/render/avatar/avatar-study.ts). The wardrobe selects which pieces to draw. A boot moves as one rigid piece, while a sleeve bends with its arm. Omit `piece` on all rules for a single mesh with spatial weights.
+For a bound look, give every rule a `piece`. Include all [base motion groups](../src/client/render/avatar/avatar-rig.ts). The summer mesh also needs the skirt and all [independently painted and optional pieces](../src/client/render/avatar/avatar-study.ts). The wardrobe selects which pieces to draw. A boot moves as one rigid piece, while a sleeve bends with its arm. Omit `piece` on all rules for a single mesh with spatial weights.
 
 Run the synthetic fixture before changing production art:
 

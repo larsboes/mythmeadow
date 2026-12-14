@@ -1,5 +1,6 @@
 import { poseAvatar, type RigMesh, type RigPose } from "./avatar-rig";
 import { hasSignatureMesh, loadSignatureMesh } from "./avatar-signatures";
+import { fitHeight } from "./avatar-tailoring";
 import { avatarModel } from "./avatar-models";
 import { loadAvatarTexture, readAvatarTexturePixels } from "./avatar-projection";
 import { rigJoints, signatureDyes, signatureFor, signatures, surfaceWardrobe, type AvatarDyes, type SignatureName } from "./avatar-signatures";
@@ -21,6 +22,8 @@ export function mountAvatarPreview(
     const view = { ...bodyView };
     let signature: SignatureName | undefined;
     let closeUp = false;
+    let joints: ReturnType<typeof rigJoints> | undefined;
+    let faceCenter = 2.64;
     let projection: HTMLImageElement | undefined;
     let dyes: AvatarDyes | undefined;
     let generation = 0;
@@ -30,19 +33,19 @@ export function mountAvatarPreview(
             const ctx = fallback.getContext("2d");
             const texture = projection && readAvatarTexturePixels(projection);
             if (ctx) {
-                faces ??= avatarFaces(poseAvatar(model, pose, signature && rigJoints(signature)));
+                faces ??= avatarFaces(poseAvatar(model, pose, joints));
                 paintFaces(ctx, faces, view, texture && dyes && signature ? { texture, dyes, signature } : undefined);
             }
         }
     };
     const uploadPose = () => {
         faces = undefined;
-        graphics?.upload(poseAvatar(model, pose, signature && rigJoints(signature)));
+        graphics?.upload(poseAvatar(model, pose, joints));
     };
     const frame = () => {
         const framing = signature ? signatures[signature] : undefined;
         view.tilt = closeUp ? 0 : bodyView.tilt;
-        view.center = closeUp ? framing?.center ?? 2.64 : bodyView.center;
+        view.center = closeUp ? faceCenter : bodyView.center;
         view.zoom = closeUp ? framing?.zoom ?? 1.65 : bodyView.zoom;
     };
     const showRenderer = () => {
@@ -79,6 +82,9 @@ export function mountAvatarPreview(
             const next = signatureFor(appearance, style);
             if (next !== signature) projection = undefined;
             signature = next;
+            joints = next && rigJoints(next, style);
+            faceCenter = next ? signatures[next]!.center : 2.64;
+            if (next === "mira-study" || next === "mira-promenade") faceCenter = fitHeight(style, faceCenter);
             dyes = next ? signatureDyes(next, surfaceWardrobe(appearance, style, next)) : undefined;
             frame();
             const upload = () => {
@@ -106,7 +112,6 @@ export function mountAvatarPreview(
                     draw();
                 });
             }
-            draw();
         },
         turn(angle: number) {
             view.yaw = (view.yaw + angle) % (2 * Math.PI);

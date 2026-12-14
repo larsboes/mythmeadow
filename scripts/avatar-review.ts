@@ -5,7 +5,7 @@ import { startFarmServer } from "../e2e/farm-server";
 import { holdUntil, waitForTile } from "../e2e/map-route";
 import {
     characters, chooseWardrobeItem, collectionName, collectionWardrobe, defaultWardrobe, styleCollections,
-    wardrobe, wardrobeFields, type StyleCollection, type WardrobeField,
+    lookFields, lookOptions, type StyleCollection, type Wardrobe,
 } from "../src/domain/characters";
 import { SPAWN_TILES, Zone } from "../src/domain/map";
 import type { ValleyPosition } from "../src/domain/valley-map";
@@ -13,6 +13,8 @@ import { spriteLook, type SpriteJob, type SpriteReply } from "../src/client/rend
 import { avatarTextureUrl } from "../src/client/render/avatar/avatar-projection";
 import { signatureFor } from "../src/client/render/avatar/avatar-signatures";
 import { stepHeading } from "../src/client/render/scene/heading";
+import { steps } from "../src/domain/tailoring";
+import { studioGroups } from "../src/client/views/mira-studio";
 import { WARDROBE_SECTIONS } from "../src/client/views/wardrobe-panels";
 
 const output = "avatar-review";
@@ -42,7 +44,7 @@ declare global {
 
 // Runs in the fresh page only. Tag the transferred object, not just its job or cache key.
 function observeAvatar({ appearance, style, look, fields, heading }: {
-    appearance: number; style: SpriteJob["style"]; look: string; fields: typeof wardrobeFields;
+    appearance: number; style: SpriteJob["style"]; look: string; fields: typeof lookFields;
     heading: SpriteJob["direction"];
 }) {
     const probe: Probe = { replies: [], draws: {} };
@@ -147,7 +149,7 @@ async function captureStory(page: Page, dir: string) {
     return captures;
 }
 
-type WardrobeEdit = readonly [WardrobeField, number];
+type WardrobeEdit = readonly [keyof Wardrobe, number];
 type ReviewLook = { appearance: number; preset?: StyleCollection; edits?: readonly WardrobeEdit[] };
 const characterName = (appearance: number) => characters[appearance]!.name.toLowerCase();
 const label = ({ appearance, preset, edits }: ReviewLook) =>
@@ -155,9 +157,9 @@ const label = ({ appearance, preset, edits }: ReviewLook) =>
 
 function wardrobeEdit(value: string): WardrobeEdit {
     const [key, index, extra] = value.split("=");
-    const field = wardrobeFields.find(field => field === key);
+    const field = lookFields.find(field => field === key);
     const choice = Number(index);
-    if (!field || extra !== undefined || !/^\d+$/.test(index ?? "") || !wardrobe[field][choice]) {
+    if (!field || extra !== undefined || !/^\d+$/.test(index ?? "") || choice >= lookOptions[field].length) {
         throw new Error(`Unknown wardrobe field or index: ${value}`);
     }
     return [field, choice];
@@ -165,9 +167,15 @@ function wardrobeEdit(value: string): WardrobeEdit {
 
 async function applyEdits(page: Page, edits: readonly WardrobeEdit[]) {
     for (const [field, index] of edits) {
-        const section = WARDROBE_SECTIONS.find(section => section.fields.some(([slot]) => slot === field))!;
-        await page.locator("#wardrobe-tabs").getByRole("button", { name: section.name, exact: true }).click();
-        await page.locator(`#style-${field}`).selectOption(String(index));
+        const section = WARDROBE_SECTIONS.find(section => section.fields.some(([slot]) => slot === field));
+        await page.locator("#wardrobe-tabs").getByRole("button", { name: section?.name ?? "Studio", exact: true }).click();
+        if (!section) {
+            const group = studioGroups.find(group => group.fields.some(([slot]) => slot === field))!;
+            await page.locator(".mira-studio").getByRole("button", { name: group.name, exact: true }).click();
+        }
+        const control = page.locator(`#style-${field}`);
+        if (lookOptions[field] === steps) await control.fill(String(steps[index]));
+        else await control.selectOption(String(index));
     }
 }
 
@@ -187,7 +195,7 @@ async function reviewLook(browser: Browser, origin: string, dir: string, choice:
         page.setDefaultTimeout(8000);
         const faults: string[] = [];
         page.on("pageerror", fault => faults.push(fault.message));
-        await page.addInitScript(observeAvatar, { appearance, style, look, fields: wardrobeFields, heading });
+        await page.addInitScript(observeAvatar, { appearance, style, look, fields: lookFields, heading });
         const url = new URL(origin);
         url.searchParams.set("character", character);
         url.searchParams.set("solo", "1");

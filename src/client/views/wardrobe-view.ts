@@ -1,7 +1,7 @@
 import {
     characters, chooseWardrobeItem, collectionClothes, collectionHair, collectionName, collectionWardrobe,
     decodeWardrobe, defaultWardrobe, encodeWardrobe, HOME_WARDROBE, isCharacter,
-    shopFields, styleCollections, wardrobe, wardrobeFields,
+    lookFields, shopFields, styleCollections, wardrobe, wardrobeFields,
     type Wardrobe, type WardrobeField,
 } from "../../domain/characters";
 import type { CloudSave } from "../../domain/cloud-save";
@@ -12,11 +12,13 @@ import { btn, setPressed, setText } from "../ui/dom";
 import { buttonList } from "../ui/keyed-list";
 import { mountDialog } from "../ui/modal";
 import { createBoutiqueController } from "./boutique-view";
+import { mountMiraStudio } from "./mira-studio";
 import { mountNamedLooks } from "./named-looks";
 import { mountTurntableView } from "./turntable-view";
 import { buildWardrobePanels, WARDROBE_SECTIONS as SECTIONS } from "./wardrobe-panels";
 
-const TABS = [...SECTIONS, { name: "Boutique", fields: [] }];
+const TABS = [...SECTIONS, { name: "Boutique", fields: [] }, { name: "Studio", fields: [] }];
+const STUDIO_TAB = SECTIONS.length + 1;
 const BOUTIQUE_TAB = SECTIONS.length;
 
 export function mountWardrobeView(options: {
@@ -89,16 +91,24 @@ export function mountWardrobeView(options: {
         onChange: () => updateLook(),
     });
     const optionPanels = stylePanels.panels;
+    const studio = import.meta.env.VITE_AVATAR_STUDY === "mira" ? mountMiraStudio(style, updateLook) : undefined;
     panels.replaceChildren(...optionPanels);
+    if (studio) panels.append(studio.panel);
+    const canTailor = () => Boolean(studio && !openShop && characters[selectedLook]?.name === "Mira");
+    const editableFields = () => openShop ? availableFields() : lookFields;
+    let studioAvailable = false;
 
     function selectSection(index: number) {
         const available = availableFields();
         const visible = TABS.map(({ fields }) => !fields.length || fields.some(([field]) => available.includes(field)));
+        studioAvailable = canTailor();
+        visible[STUDIO_TAB] = studioAvailable;
         activeSection = visible[index] ? index : visible.indexOf(true);
         updateTabs(TABS.map(({ name }, i) => ({
             key: i, label: name, pressed: i === activeSection, hidden: !visible[i], onClick: () => selectSection(i),
         })));
         optionPanels.forEach((panel, i) => { panel.hidden = i !== activeSection; });
+        if (studio) studio.panel.hidden = activeSection !== STUDIO_TAB;
         boutiqueCatalog.hidden = activeSection !== BOUTIQUE_TAB;
         if (!boutiqueCatalog.hidden) boutique.renderCatalog(style, available);
     }
@@ -129,7 +139,7 @@ export function mountWardrobeView(options: {
         onQueueCloud: options.onQueueCloud,
         currentStyle: () => style,
         applyLook: (saved) => {
-            for (const field of availableFields()) style[field] = saved[field];
+            for (const field of editableFields()) style[field] = saved[field];
             updateLook();
         },
     });
@@ -137,6 +147,8 @@ export function mountWardrobeView(options: {
     function updateLook() {
         turntableView.updatePreview(selectedLook, style, !picker.hidden || Boolean(beforeShop));
         stylePanels.sync();
+        if (studioAvailable !== canTailor()) selectSection(activeSection);
+        if (studioAvailable) studio?.sync();
         boutique.updateBuyButton(style, availableFields());
         collectionButtons.forEach(({ button, collection }) => {
             setText(button, collectionName(collection, selectedLook));
@@ -155,7 +167,7 @@ export function mountWardrobeView(options: {
     buySelected.onclick = () => { boutique.buyMissingItems(style, availableFields()); };
 
     resetLook.onclick = () => {
-        for (const field of availableFields()) style[field] = defaultWardrobe[field];
+        for (const field of editableFields()) style[field] = defaultWardrobe[field];
         updateLook();
     };
     root.querySelector<HTMLButtonElement>("#surprise-look")!.onclick = () => {

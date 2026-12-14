@@ -1,4 +1,4 @@
-import { styleCollections, wardrobeFields, type Wardrobe, type WardrobeField } from "../../../domain/characters";
+import { defaultWardrobe, styleCollections, wardrobeFields, type Wardrobe, type WardrobeField } from "../../../domain/characters";
 import { ellipsoid, thread, type Vec3 } from "../mesh";
 import type { RigMesh } from "./avatar-rig";
 
@@ -20,25 +20,41 @@ const summer: Partial<Record<WardrobeField, readonly number[]>> = {
     footwear: [1, clothes.footwear], headwear: [1, clothes.headwear], accessory: [clothes.accessory], bag: [1],
 };
 
+function supported(field: WardrobeField, value: number, promenade: boolean) {
+    return !value || field === "coat" || field === "hair" || field === "skin" || field === "shoeDye" ||
+        fittings[field]?.[value] !== undefined || (promenade && summer[field]?.includes(value));
+}
+
 /** Leave unsupported combinations to the original illustrated wardrobe. */
 export function miraStudyFor(style: Wardrobe) {
     const promenade = style.top === clothes.top;
-    const fits = wardrobeFields.every(field => !style[field] || field === "coat" || field === "hair" || field === "skin" ||
-        fittings[field]?.[style[field]] !== undefined || (promenade && summer[field]?.includes(style[field])));
+    const fits = wardrobeFields.every(field => supported(field, style[field], promenade));
     if (fits) return promenade ? "mira-promenade" : "mira-study";
 }
 
+/** Preserve compatible dyes, jewelry and accessories when switching fitted outfits. */
+export function dressMira(style: Wardrobe, promenade: boolean) {
+    for (const field of wardrobeFields) {
+        if (!supported(field, style[field], promenade)) style[field] = defaultWardrobe[field];
+    }
+    if (promenade) Object.assign(style, { top: clothes.top, ...hair });
+}
+
 /** Decode all alternatives once. Wardrobe changes only filter and recolor them. */
-export type FittedMesh = RigMesh & { wear?: (style: Wardrobe) => boolean };
+export type FittedMesh = RigMesh & { panel?: keyof typeof summerPieces; wear?: (style: Wardrobe) => boolean };
 /** Match the optional Blender pieces to rig bindings and saved wardrobe slots. */
 export const summerPieces = {
+    blouse: { binding: "body", wear: () => true },
+    collar: { binding: "body", wear: () => true },
+    clasp: { binding: "body", wear: () => true },
+    stitches: { binding: "skirt", wear: () => true },
     braid: { binding: "body", wear: style => !style.hairStyle },
     waves: { binding: "waves", wear: style => style.hairStyle === hair.hairStyle },
     stocking: { binding: "leg", wear: style => style.footwear !== clothes.footwear },
     shaft: { binding: "leg", wear: style => style.footwear === clothes.footwear },
     hat: { binding: "body", wear: style => style.headwear === clothes.headwear },
     bag: { binding: "bag", wear: style => style.accessory === clothes.accessory || style.bag === 1 },
-} satisfies Record<string, Required<Pick<FittedMesh, "binding" | "wear">>>;
+} satisfies Record<string, { binding: RigMesh["binding"]; wear: (style: Wardrobe) => boolean }>;
 
 /** Fit separate jewelry to the study's earlobes and open collar, in rest-pose coordinates. */
 export function studyJewelry(style: Wardrobe): RigMesh[] {

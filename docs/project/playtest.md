@@ -21,6 +21,8 @@ Pickup is confirmed by the awarded item or crop and its disappearance for both p
 
 Compare [generated Mira and the illustrated reference](../development.md#review-generated-mira) at normal Storybook zoom. Judge the moving figure first. Can you recognize Mira by her braid and field clothes? Do her feet meet the ground without sliding or stretching? Watch the arm pass the satchel and the knee bend over the boot. Then compare the front views at the same scale. Check the head against the full standing height and the eyes against the face. Does she still look like illustrated Mira?
 
+Open **Studio**. Save a look with a butterfly on one side and longer legs. Switch outfits, then restore the saved look. Check the clip in both profiles. Try the tallest fit with the boater and check that the crown stays in frame. Confirm a second player sees the same fit after a farm wardrobe change.
+
 Switch to Summer Promenade and try both hairstyles. Watch the skirt as Mira sprints in profile. Do the knees stay clear of the hem? Do the waves move at the tips without sliding at the roots? Add the boater and bag. Check that the brim stays in frame and the swinging hand clears the bag.
 
 Does Mira look straight at you from the front? Can you see both eyes in each three-quarter view? In profile, only the near eye should show. Look for stray marks on the cheeks. Check that the braid follows the shoulder without cutting through the collar. The shadow below the lip should stay on the skin as Mira turns.

@@ -35,10 +35,53 @@ def arms(look, *, rolled=False):
     skin = Part("Arms and hands", "skin", "arm")
     for side in (-1, 1):
         def anatomy(p, color, a, i):
-            # Turn the forearm inwards at the wrist and pick out the elbow.
+            # Subtle bare-arm landmarks: cupped palm, ulnar styloid, brachioradialis,
+            # elbow crease/olecranon and upper-arm taper; shoulder and cuff rows stay exact.
+            outer = sin(a) * side
+            inner = max(0., -outer)
+            lateral = max(0., outer)
+            front = max(0., cos(a))
+            back = max(0., -cos(a))
             light = 1 + .056*sin(2*a)*side - .065*cos(3*a)*sin(i*.46)
-            if i == ROLL+1:
-                p.z -= .01*max(0., -cos(a))**4
+            if i <= 2:
+                # Cup the palm gently inward and round the thenar heel.
+                hollow = inner * (1. - .6*cos(a)**2)
+                p.x += side * .0035 * hollow
+                light -= .065 * hollow
+                if i >= 1:
+                    thenar = inner * front * front
+                    p.x -= side * .0028 * thenar
+                    p.z += .0018 * thenar
+            elif i == 4:
+                # Delicate ulnar styloid accent on the outer-back wrist and soft inner flexor hollow.
+                styloid = lateral * back
+                p.x += side * .0026 * styloid**2
+                p.z -= .0022 * styloid**2
+                p.x += side * .0018 * inner * front**2
+                light += .045 * styloid**2 - .04 * inner * front**2
+            elif i in (6, 7, 8):
+                # Soft brachioradialis fullness along the outer-front forearm.
+                ridge = lateral * front
+                gain = .003 if i == 7 else .002
+                p.x += side * gain * ridge
+                p.z += gain * ridge
+                light += .035 * ridge
+            elif i == ROLL and not rolled:
+                p.z -= .003 * back**3
+            elif i == ROLL+1:
+                # Olecranon tip, anterior cubital crease and subtle epicondyle width.
+                p.z -= .01*back**4 + .0045*front**3
+                p.x += side * .0025 * outer * (1. - front**2)
+                light -= .065 * front**3
+            elif i == ROLL+2:
+                p.z -= .003 * back**3
+            elif i in (12, 13, 14):
+                # Subtle bicep/tricep contour and soft deltoid-insertion shade; stop before shoulder cap.
+                belly = .0035 if i == 13 else .002
+                p.z += belly * front**2 - belly * .8 * back**2
+                if i == 14:
+                    p.x -= side * .002 * lateral**3
+                    light -= .045 * lateral**3
             if rolled:
                 light *= 1 - .34*max(0, i-ROLL+2)
             return p, color*light
@@ -54,15 +97,22 @@ def hand(skin, tone, side):
     def path(points):
         return [(side*x,y,z) for x,y,z in points]
 
-    skin.stroke(path([(.485,1.718,.031),(.475,1.68,.057),(.457,1.644,.075),
-                      (.453,1.613,.078),(.456,1.605,.076)]), [.021,.021,.015,.011,.004], tone, sides=9)
-    for i, (length, curl) in enumerate([(.11,.022),(.127,.03),(.12,.035),(.099,.04)]):
+    def digit_brush(t, a, pigment):
+        # Soft knuckle warmth and gentle fingertip shading along each phalanx.
+        return pigment * (1.02 - .05*t + .032*sin(t*6.2))
+
+    skin.stroke(path([(.485,1.718,.031),(.477,1.686,.053),(.465,1.656,.069),
+                      (.457,1.635,.076),(.454,1.613,.078),(.457,1.605,.076)]),
+                [.022,.019,.016,.013,.010,.0035], tone, depth=.92, sides=9, brush=digit_brush)
+    fingers = [(.110,.022,.0135), (.127,.030,.0138), (.120,.035,.0132), (.099,.040,.0116)]
+    for i, (length, curl, radius) in enumerate(fingers):
         z = .054 - .025*i
         x = .503 + .006*sin(i*1.3)
+        knuckle = 1.656 - .003*abs(i - 1.2)
         y = 1.653 - length
-        radius = .014 - .00055*i
-        skin.stroke(path([(x,1.66,z),(x+.009,1.622,z+.003),(x+.004,y+.048,z+.004),
+        skin.stroke(path([(x,knuckle,z),(x+.009,knuckle-.036,z+.003),(x+.004,y+.048,z+.004),
                           (x-curl*.51,y+.015,z+.009),(x-curl,y,z+.014),(x-curl-.004,y,z+.014)]),
-                    [radius*k for k in (1.,1.02,.91,.85,.67,.26)], tone*(1.025-.044*i), sides=8)
-        skin.stroke(path([(x-.009,1.721,.012+.55*(z-.012)),(x+.016,1.675,z*.86),(x+.014,1.651,z)]),
-                    [.001,.003,.001], tone*1.08, sides=5)
+                    [radius*k for k in (1.,.96,.93,.83,.64,.24)], tone*(1.025-.044*i),
+                    depth=.92, sides=8, brush=digit_brush)
+        skin.stroke(path([(x-.009,1.721,.012+.55*(z-.012)),(x+.016,1.675,z*.86),(x+.014,knuckle-.005,z)]),
+                    [.001,.0028,.0015], tone*1.08, sides=5)

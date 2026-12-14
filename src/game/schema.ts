@@ -1,6 +1,6 @@
 import { component, text, u32 } from "@dylanebert/shallot/ecs";
 import type { EggProgress } from "../domain/breeding";
-import { wardrobeFields, type Wardrobe, type WardrobeField } from "../domain/characters";
+import { lookFields, type Wardrobe } from "../domain/characters";
 import { creatureSlots } from "../domain/creature-roster";
 import type { ActiveDishBoost } from "../domain/dishes";
 import type { FelledTree } from "../domain/grove";
@@ -17,8 +17,8 @@ export const Story = component("ValleyStory", { stage: u32, channel: u32, form: 
 export const IonaAside = component("IonaAside", { stage: u32, line: text(IONA_LINE_BYTES) });
 
 const wardrobeComponents = Object.fromEntries(
-    wardrobeFields.map((field) => [field, u32]),
-) as Record<WardrobeField, typeof u32>;
+    lookFields.map((field) => [field, u32]),
+) as Record<keyof Wardrobe, typeof u32>;
 
 export const Avatar = component("FarmAvatar", {
     slot: u32, x: u32, z: u32, zone: u32, appearance: u32, activeCompanion: u32, companionShiny: u32, running: u32, toolUse: u32, ...wardrobeComponents,

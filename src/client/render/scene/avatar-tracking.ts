@@ -1,4 +1,4 @@
-import { readWardrobe, wardrobeFields } from "../../../domain/characters";
+import { readWardrobe, lookFields } from "../../../domain/characters";
 import { districtTile, worldTile } from "../../../domain/valley-map";
 import type { PlayerPosition } from "../../../game/farm";
 import { keyboardStepAnimationMs } from "../../movement-timing";
@@ -164,7 +164,7 @@ export function syncAvatarTracks(state: TrackingState, players: readonly PlayerP
                 state.invalidate();
             }
             if (track.appearance !== appearance || track.activeCompanion !== activeCompanion || track.companionShiny !== companionShiny ||
-                wardrobeFields.some((field) => previous[field] !== style[field])) {
+                lookFields.some((field) => previous[field] !== style[field])) {
                 track.appearance = appearance;
                 track.activeCompanion = activeCompanion;
                 track.companionShiny = companionShiny;

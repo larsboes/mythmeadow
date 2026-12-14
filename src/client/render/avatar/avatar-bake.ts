@@ -1,4 +1,4 @@
-import { wardrobeFields, type Wardrobe } from "../../../domain/characters";
+import { lookFields, type Wardrobe } from "../../../domain/characters";
 import { avatarModel } from "./avatar-models";
 import type { RasterContext } from "../sprite-pixels";
 import { avatarFaces, avatarRasterProjection, paintFaces, type View } from "./avatar-raster";
@@ -25,7 +25,7 @@ type SpriteModel = { parts: RigMesh[]; joints: RigJoints; heels?: readonly [Heel
 const models = new Map<string, SpriteModel>();
 
 export function spriteLook(appearance: number, style: Wardrobe) {
-    return [appearance, ...wardrobeFields.map((field) => style[field])].join(":");
+    return [appearance, ...lookFields.map((field) => style[field])].join(":");
 }
 
 /** The drawn vertex nearest the rig's reference heel. A vertex no face uses would track an invisible foot. */
@@ -79,7 +79,7 @@ export async function bakeAvatarSprite(
     const [, texture] = await Promise.all([loadSignatureMesh(signature), loadTexture(signature)]);
     let model = models.get(job.look);
     if (!model) {
-        model = { parts: avatarModel(job.appearance, job.style), joints: rigJoints(signature) };
+        model = { parts: avatarModel(job.appearance, job.style), joints: rigJoints(signature, job.style) };
         if (models.size >= 6) models.delete(models.keys().next().value!);
         models.set(job.look, model);
     }

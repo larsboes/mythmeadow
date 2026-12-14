@@ -1,5 +1,5 @@
 import { type Game, IntentSender, Replicate, ReplicationReceiver, type ReplicatedRows } from "@dylanebert/shallot/multiplayer";
-import { readWardrobe, wardrobeFields } from "../domain/characters";
+import { readWardrobe, lookFields } from "../domain/characters";
 import { cleanIonaLine, ionaMemory, type IonaWriter } from "../domain/iona";
 import { SPAWN_TILES } from "../domain/map";
 import { battleDefaults } from "../domain/progression";
@@ -131,9 +131,9 @@ export const farm: Game = {
             harvest() { send([Action.Harvest]); },
             chooseAppearance(appearance, selection = {}) {
                 const style = readWardrobe(selection);
-                send([Action.Appearance, appearance, ...wardrobeFields.map((field) => style[field])]);
+                send([Action.Appearance, appearance, ...lookFields.map((field) => style[field])]);
             },
-            restyle(shop, style) { send([Action.Restyle, shop, ...wardrobeFields.map((field) => style[field])]); },
+            restyle(shop, style) { send([Action.Restyle, shop, ...lookFields.map((field) => style[field])]); },
             train(action, target) { send(target === undefined ? [action] : [action, target]); },
             breed(first, second) { send([Action.Breed, first, second]); },
             explore() { send([Action.Explore]); },

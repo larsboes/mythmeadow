@@ -39,6 +39,7 @@ class Look:
     smile: float
     stance: float
     weave: float
+    pleat_count: int
 
 
 CHARACTERS = Path(__file__).resolve().parents[2] / "art/characters"
@@ -60,7 +61,12 @@ def promenade(look):
     crown, plait, bow = hair(look)
     plait.binding = bow.binding = "braid"
     thighs, stockings, shafts = legs(look)
-    fixed = [crown, *blouse(look), *skirt(look), thighs, *boots(look, ankle, "39303a")]
+    shell, facing, arms = blouse(look)
+    band, clasp, pleats, stitches = skirt(look)
+    # Keep independently paintable panels separate even when they share a joint.
+    shell.binding, facing.binding = "blouse", "collar"
+    clasp.binding, stitches.binding = "clasp", "stitches"
+    fixed = [crown, shell, facing, arms, band, clasp, pleats, stitches, thighs, *boots(look, ankle, "39303a")]
     return fixed, [(plait, bow), (waves(look),), (stockings,), (shafts,), (boater(look),), (crossbody(look),)]
 
 

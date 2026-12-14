@@ -1,9 +1,4 @@
-const fabricDyes = [
-    { name: "Original", color: "" }, { name: "Forest", color: "#4a654d" },
-    { name: "River blue", color: "#477695" }, { name: "Mulberry", color: "#793f58" },
-    { name: "Ochre", color: "#b38948" }, { name: "Cream", color: "#ddd0ac" },
-    { name: "Charcoal", color: "#35323b" },
-] as const;
+import { dyes as fabricDyes, fitFields, tailoring } from "./tailoring";
 
 export const characters = [
     { name: "Rowan", role: "Orchard keeper", coat: "#ad684c", skin: "#d6a77c", hair: "#392d28", accent: "#e9c47e", headwear: "hat", outfit: 1, hairStyle: 4, build: 1.0, fieldBag: false },
@@ -78,14 +73,14 @@ export const wardrobe = {
 } as const;
 
 export type WardrobeField = keyof typeof wardrobe;
-export type Wardrobe = Record<WardrobeField, number>;
+export type Wardrobe = Record<keyof typeof lookOptions, number>;
 
 const signatureAccessorySlot: Readonly<Partial<Record<number, WardrobeField>>> = {
     2: "neckwear", 3: "bag", 4: "eyewear", 5: "neckwear", 6: "eyewear", 8: "earrings", 9: "neckwear",
 };
 
 /** Apply an interactive choice, replacing only the pieces it conflicts with. Saved slots are not rewritten. */
-export function chooseWardrobeItem(style: Wardrobe, field: WardrobeField, index: number) {
+export function chooseWardrobeItem(style: Wardrobe, field: keyof Wardrobe, index: number) {
     style[field] = index;
     if (!index) return;
     if (field === "onePiece") {
@@ -101,10 +96,12 @@ export function chooseWardrobeItem(style: Wardrobe, field: WardrobeField, index:
     }
 }
 
-/** Also defines the order of the wardrobe values in the multiplayer intent. */
 export const wardrobeFields = Object.keys(wardrobe) as WardrobeField[];
+/** Appearance and restyle intents append fit settings after the original item slots. */
+export const lookFields = [...wardrobeFields, ...fitFields];
+export const lookOptions = { ...wardrobe, ...tailoring };
 export const defaultWardrobe = Object.fromEntries(
-    wardrobeFields.map((field) => [field, 0]),
+    lookFields.map((field) => [field, 0]),
 ) as Wardrobe;
 
 export function isCharacter(value: number | undefined): value is number {
@@ -112,14 +109,14 @@ export function isCharacter(value: number | undefined): value is number {
 }
 
 export function isWardrobe(values: number[]) {
-    return values.length === wardrobeFields.length && wardrobeFields.every((field, index) => {
+    return values.length === lookFields.length && lookFields.every((field, index) => {
         const value = values[index]!;
-        return Number.isInteger(value) && value >= 0 && value < wardrobe[field].length;
+        return Number.isInteger(value) && value >= 0 && value < lookOptions[field].length;
     });
 }
 
 export function readWardrobe(partial: Partial<Wardrobe>): Wardrobe {
-    return Object.fromEntries(wardrobeFields.map((field) =>
+    return Object.fromEntries(lookFields.map((field) =>
         [field, partial[field] ?? defaultWardrobe[field]],
     )) as Wardrobe;
 }
@@ -223,14 +220,14 @@ export const HOME_WARDROBE = 2;
 
 export function decodeWardrobe(value: unknown): Wardrobe | undefined {
     if (Array.isArray(value) && value.length === 12) {
-        const expanded = [...value, ...wardrobeFields.slice(12).map(() => 0)];
-        return isWardrobe(expanded) ? readWardrobe(Object.fromEntries(wardrobeFields.map((field, i) => [field, expanded[i]]))) : undefined;
+        const expanded = [...value, ...lookFields.slice(12).map(() => 0)];
+        return isWardrobe(expanded) ? readWardrobe(Object.fromEntries(lookFields.map((field, i) => [field, expanded[i]]))) : undefined;
     }
     if (!value || typeof value !== "object") return;
     const record = value as Record<string, unknown>;
     if (record.version !== 2 || !record.slots || typeof record.slots !== "object") return;
     const slots = record.slots as Partial<Wardrobe>;
-    const values = wardrobeFields.map((field) => slots[field] ?? 0);
+    const values = lookFields.map((field) => slots[field] ?? 0);
     return isWardrobe(values) ? readWardrobe(slots) : undefined;
 }
 

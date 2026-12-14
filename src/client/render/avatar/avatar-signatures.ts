@@ -2,8 +2,9 @@ import { characters, collectionClothes, collectionHair, styleCollections, wardro
 import type { Vec3 } from "../mesh";
 import mira from "../../../../art/characters/mira-study.json";
 import { miraStudyFor, type FittedMesh } from "./avatar-study";
+import { fitJoints } from "./avatar-tailoring";
 import { decodeLook } from "./avatar-mesh-codec";
-import { standardJoints, type RigJoints, type RigMesh } from "./avatar-rig";
+import { standardJoints, type RigJoints } from "./avatar-rig";
 
 function pigment(channels: number[]): Vec3 {
     if (channels.length !== 3 || channels.some(value => !Number.isInteger(value) || value <= 0 || value > 255)) {
@@ -52,8 +53,10 @@ const fits: Partial<Record<SignatureName, Fit>> = {
 };
 
 /** Return the look's authored joints, or the shared rig's default joints. */
-export function rigJoints(name: SignatureName): RigJoints {
-    return fits[name]?.joints ?? standardJoints;
+export function rigJoints(name: SignatureName, style?: Wardrobe): RigJoints {
+    const fit = fits[name];
+    if (!fit) return standardJoints;
+    return style ? fitJoints(fit.joints, style) : fit.joints;
 }
 
 /** Frame the full motion envelope, including the crown and a boot at maximum stride. */
@@ -165,7 +168,7 @@ export function dyeChannel(value: number, coat: number, hair: number, skin: numb
 }
 
 /** Return the complete rest pose; dye each part without changing its rig or geometry. */
-export function signatureParts(name: SignatureName, style: Wardrobe): RigMesh[] {
+export function signatureParts(name: SignatureName, style: Wardrobe): FittedMesh[] {
     const kit = meshes.get(name);
     if (!kit) throw new Error(`Avatar mesh ${name} must be loaded before building a model.`);
     const parts = kit.some(part => part.wear) ? kit.filter(part => !part.wear || part.wear(style)) : kit;
@@ -174,7 +177,7 @@ export function signatureParts(name: SignatureName, style: Wardrobe): RigMesh[] 
     return parts.map(mesh => paintPart(mesh, dyes));
 }
 
-function paintPart(mesh: RigMesh, dyes: AvatarDyes): RigMesh {
+function paintPart(mesh: FittedMesh, dyes: AvatarDyes): FittedMesh {
     const vertexColors = mesh.vertexColors!.map(([r, g, b], index): Vec3 => {
         const [coat, hair, skin] = mesh.paintMasks![index]!;
         return [dyeChannel(r, coat, hair, skin, dyes, 0),

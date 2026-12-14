@@ -16,6 +16,7 @@ def check(directory):
     # Check only pairs that must move freely past one another.
     pairs = [("skirt", "leg"), ("skirt", "arm"), ("waves", "arm"), ("bag", "arm"), ("bag", "skirt")]
     checks = 0
+    collisions = []
     for pose in manifest["poses"]:
         vertices = np.fromfile(directory / f"{pose}.bin", dtype=np.float32).reshape(-1, 3)
         if len(vertices) != cuts[-1] or not np.isfinite(vertices).all():
@@ -29,8 +30,10 @@ def check(directory):
                 for second in trees[b]:
                     hits = first.overlap(second)
                     if hits:
-                        raise ValueError(f"{pose}: {a} crosses {b} at {len(hits)} triangle pairs")
+                        collisions.append(f"{pose}: {a} crosses {b} at {len(hits)} triangle pairs")
                     checks += 1
+    if collisions:
+        raise ValueError("\n".join(collisions))
     print(f"Promenade: {checks} clearance checks across {len(manifest['poses'])} poses")
 
 

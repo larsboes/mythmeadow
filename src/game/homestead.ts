@@ -1,5 +1,5 @@
 import type { World } from "@dylanebert/shallot/ecs";
-import { wardrobeFields } from "../domain/characters";
+import { lookFields } from "../domain/characters";
 import { decodeHomestead, saveHomestead } from "../domain/homestead-save";
 import { decodePersonal, restoreDishBag } from "../domain/personal-save";
 import { restoreEgg } from "./breeding";
@@ -105,6 +105,6 @@ export function applyAppearance(world: World, seat: number, values: number[]) {
     const [, appearance, ...style] = values;
     const avatar = world.storage(Avatar);
     avatar.appearance.set(seat, appearance!);
-    wardrobeFields.forEach((field, index) => avatar[field].set(seat, style[index]!));
+    lookFields.forEach((field, index) => avatar[field].set(seat, style[index]!));
     world.storage(Inventory).selected.set(seat, 1);
 }

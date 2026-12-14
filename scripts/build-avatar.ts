@@ -1,6 +1,9 @@
 import { mkdir, mkdtemp } from "node:fs/promises";
 import { join } from "node:path";
 import { gaitFrames, gaitPose } from "../src/client/render/avatar/avatar-gait";
+import { readWardrobe } from "../src/domain/characters";
+import { limit, steps } from "../src/domain/tailoring";
+import { fitJoints, tailorMira } from "../src/client/render/avatar/avatar-tailoring";
 import { decodeLook } from "../src/client/render/avatar/avatar-mesh-codec";
 import { poseAvatar, type RigPose } from "../src/client/render/avatar/avatar-rig";
 
@@ -18,22 +21,48 @@ async function checkFit(dir: string) {
     const { default: encoded } = await import("../art/characters/meshes/mira-promenade");
     const { joints } = await import("../art/characters/mira-study.json");
     // Include both lower-leg options. Neither should intersect the skirt.
-    const groups = decodeLook(encoded).filter(({ binding }) => binding !== "body" && binding !== "boot");
+    const kit = decodeLook(encoded).filter(({ binding }) => binding !== "body" && binding !== "boot");
     const poses: RigPose[] = ["rest", "poised", "heroic", ...gaitFrames.flatMap(frame =>
         [gaitPose("walk", frame), gaitPose("run", frame)])];
-    const topology = groups.map(({ binding, vertices, faces }) => ({ binding, count: vertices.length, faces }));
-    await Bun.write(join(dir, "fit.json"), JSON.stringify({ topology, poses }));
-    for (const pose of poses) {
-        const vertices = poseAvatar(groups, pose, joints).flatMap(mesh => mesh.vertices.flat());
-        await Bun.write(join(dir, pose + ".bin"), new Float32Array(vertices));
+    const topology = kit.map(({ binding, vertices, faces }) => ({ binding, count: vertices.length, faces }));
+    const max = steps.indexOf(limit), min = steps.indexOf(-limit);
+    const fits = {
+        original: {},
+        full: { stature: max, legs: max, build: max, shoulders: max, hips: max, waist: max,
+            flare: max, hem: max, pleats: max, hairLength: max, volume: max },
+        slim: { stature: min, legs: min, build: min, shoulders: min, hips: min, waist: min,
+            flare: min, hem: min, pleats: min, hairLength: min, volume: min },
+        wide: { stature: min, legs: max, build: min, shoulders: min, hips: max, waist: min,
+            flare: max, hem: min, pleats: min, hairLength: max, volume: min },
+        long: { stature: max, legs: min, build: max, shoulders: max, hips: min, waist: max,
+            flare: min, hem: max, pleats: max, hairLength: max, volume: max },
+    };
+    const samples = [];
+    for (const [label, fit] of Object.entries(fits)) {
+        const style = readWardrobe({ top: 6, hairStyle: 2, ...fit });
+        const groups = tailorMira(kit, style);
+        const pivots = fitJoints(joints, style);
+        for (const pose of poses) {
+            const sample = label + "-" + pose;
+            const vertices = poseAvatar(groups, pose, pivots).flatMap(mesh => mesh.vertices.flat());
+            await Bun.write(join(dir, sample + ".bin"), new Float32Array(vertices));
+            samples.push(sample);
+        }
     }
+    await Bun.write(join(dir, "fit.json"), JSON.stringify({ topology, poses: samples }));
     await blender("character/check_fit.py", dir);
 }
 
 const args = process.argv.slice(2);
-if (args.length && (args.length !== 1 || args[0] !== "--check")) throw new Error("Usage: bun run build:avatar [--check]");
+if (args.length && (args.length !== 1 || !["--check", "--fit"].includes(args[0]!))) {
+    throw new Error("Usage: bun run build:avatar [--check | --fit]");
+}
 await mkdir("avatar-review", { recursive: true });
 const root = await mkdtemp("avatar-review/build-");
+if (args.includes("--fit")) {
+    await checkFit(root);
+    process.exit(0);
+}
 for (const name of ["mira-study", "mira-promenade"]) {
     const dir = join(root, name);
     await blender("character/generate.py", dir, ...args);

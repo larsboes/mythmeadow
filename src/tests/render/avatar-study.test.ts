@@ -12,6 +12,8 @@ import { avatarProjectionUrl, avatarTextureUrl } from "../../client/render/avata
 import { avatarFaces, avatarRasterProjection, paintFaces } from "../../client/render/avatar/avatar-raster";
 import { poseAvatar, type RigMesh } from "../../client/render/avatar/avatar-rig";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
+import { tailorMira } from "../../client/render/avatar/avatar-tailoring";
+import { limit, steps } from "../../domain/tailoring";
 import { studyJewelry } from "../../client/render/avatar/avatar-study";
 import { loadSignatureMesh, rigJoints, signatureFor } from "../../client/render/avatar/avatar-signatures";
 import type { Vec3 } from "../../client/render/mesh";
@@ -23,6 +25,8 @@ const parts = decodeLook(encoded);
 const joints = rigJoints(study);
 const summerKit = decodeLook(summer);
 const summerStyle = readWardrobe({ top: 6, hairStyle: 2, headwear: 2, bag: 1 });
+const max = steps.indexOf(limit);
+const tallest = { ...summerStyle, stature: max, legs: max, bootHeight: max, hairLength: max, flare: max, hips: max };
 const outfits = [
     { name: study, model: parts },
     { name: "mira-promenade", model: summerKit.filter(part => !part.wear || part.wear(summerStyle)) },
@@ -266,10 +270,15 @@ test("generated Mira fits the Storybook sprite without a projection image", () =
     expect(occupied(Math.floor(height / 2))).toBe(true);
 });
 
-test.each(outfits)("$name fits inside the outlined sprite in every heading throughout a stride", ({ model, name }) => {
+const framed = [
+    ...outfits.map(outfit => ({ ...outfit, style: defaultWardrobe })),
+    { name: "mira-promenade", style: tallest, model: tailorMira(outfits[1].model, tallest) },
+] as const;
+
+test.each(framed)("$name fits inside the outlined sprite in every heading throughout a stride", ({ model, name, style }) => {
     for (const gait of ["walk", "run"] as const) for (const frame of gaitFrames) {
         const pose = gaitPose(gait, frame);
-        const posed = poseAvatar(model, pose, rigJoints(name));
+        const posed = poseAvatar(model, pose, rigJoints(name, style));
         for (const direction of headings) {
             const view = spriteView(name, direction);
             const { transform, unit } = avatarRasterProjection(view, spriteHeight);

@@ -64,7 +64,7 @@ export function avatarPoseTransform(pose: RigPose, joints = standardJoints): (po
             // the pouch rigid and take up the movement in the lower strap.
             const advance = Math.max(0, -rightPitch);
             if (normal) return normal;
-            return [x, y, point[2] + .135 * advance * smooth(hip + .24, hip + .14, y)];
+            return [x, y, point[2] + (.012 + .15 * advance) * smooth(hip + .24, hip + .14, y)];
         }
         if (binding === "skirt") {
             // A continuous hem spans both thighs. Follow the leading knee on the

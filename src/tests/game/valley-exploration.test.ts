@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { createApp } from "@dylanebert/shallot/app";
 import { Time } from "@dylanebert/shallot/ecs";
 import { local } from "@dylanebert/shallot/multiplayer";
-import { characters, defaultWardrobe, collectionClothes, collectionHair, styleCollections } from "../../domain/characters";
+import { characters, defaultWardrobe, HOME_WARDROBE, collectionClothes, collectionHair, styleCollections } from "../../domain/characters";
 import { farm, FarmSession } from "../../game/farm";
 import { CreatureRandom } from "../../game/creature-random";
 import { FARM_GATE, styleShops, Zone } from "../../domain/map";
@@ -63,7 +63,7 @@ test("an explorer reaches Lantern Reach, earns levels, and recruits a second com
             go({ zone: Zone.Willowbank, x, z });
         };
 
-        const style = { ...defaultWardrobe,
+        const style = { ...defaultWardrobe, stature: 4, hips: 7, ornament: 2,
             coat: 2, hair: 4, skin: 3, headwear: 1, hairStyle: 3, face: 2,
             eyes: 1, marks: 1, top: 2, trousers: 3, footwear: 2, accessory: 4,
         };
@@ -82,6 +82,12 @@ test("an explorer reaches Lantern Reach, earns levels, and recruits a second com
             expect.objectContaining({ slot: friend.snapshot()!.ownSlot, appearance: mei }),
         ]));
 
+        const adjusted = { ...style, stature: 2, ornament: 4, bootFinish: 1 };
+        player.restyle(HOME_WARDROBE, adjusted);
+        tick();
+        expect(friend.snapshot()!.players).toContainEqual(expect.objectContaining({ slot: own().ownSlot, ...adjusted }));
+        player.restyle(HOME_WARDROBE, style);
+        tick();
         const autumn = styleCollections[0];
         const autumnLook = { ...style, ...autumn.clothes, ...autumn.hair };
         player.restyle(0, autumnLook);
@@ -100,7 +106,7 @@ test("an explorer reaches Lantern Reach, earns levels, and recruits a second com
         player.restyle(0, { ...autumnLook, top: 99 });
         tick();
         expect(position()).toMatchObject(style);
-        player.restyle(0, autumnLook);
+        player.restyle(0, { ...autumnLook, stature: 1, hips: 1, ornament: 1 });
         tick();
         expect(position()).toMatchObject({ ...style, ...autumn.clothes });
         goShop(1);

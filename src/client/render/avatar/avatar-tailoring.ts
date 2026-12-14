@@ -1,0 +1,150 @@
+import mira from "../../../../art/characters/mira-study.json";
+import type { Wardrobe } from "../../../domain/characters";
+import { adjustment, dyes } from "../../../domain/tailoring";
+import { rgb, smooth, type Vec3 } from "../mesh";
+import { hairOrnament } from "./avatar-ornaments";
+import type { RigJoints, RigMesh } from "./avatar-rig";
+import { studyJewelry, type FittedMesh } from "./avatar-study";
+
+/** Stretch the legs and torso separately. Soles stay on the ground and the head moves intact. */
+export function fitHeight(style: Wardrobe, y: number) {
+    const rise = adjustment(style.stature) * .083;
+    const hip = rise * .57 + adjustment(style.legs) * .051;
+    return y + hip * smooth(.36, mira.joints.hip, y) + (rise - hip) * smooth(mira.joints.hip, 2.57, y);
+}
+
+/** Move the pivots with the clothes, including the heel's stride radius. */
+export function fitJoints(joints: RigJoints, style: Wardrobe): RigJoints {
+    const at = (y: number) => fitHeight(style, y);
+    return { hip: at(joints.hip), knee: at(joints.knee), shoulder: at(joints.shoulder), elbow: at(joints.elbow) };
+}
+
+function shape(style: Wardrobe, mesh: FittedMesh) {
+    const arm = mesh.binding === "arm";
+    const skirt = mesh.binding === "skirt";
+    const boot = mesh.binding === "boot";
+    const waves = mesh.binding === "waves";
+    const summer = Boolean(style.top);
+    const build = adjustment(style.build) * .074;
+    const shoulders = adjustment(style.shoulders) * .068;
+    const waist = adjustment(style.waist) * .098;
+    const hips = adjustment(style.hips) * .061;
+    const ease = adjustment(style.ease) * .09;
+    const length = adjustment(style.hem) * .054;
+    const flare = adjustment(style.flare) * .043;
+    const depth = adjustment(style.pleats) * .006;
+    const volume = adjustment(style.volume) * .074;
+    const locks = adjustment(style.hairLength) * .078;
+    const sleeve = adjustment(style.sleeve) * .07;
+    const shaft = adjustment(style.bootHeight) * .085;
+    // Preserve the artist's smooth normals across split UV seams. Use the
+    // inverse horizontal scales for the fitted surface instead of re-welding it.
+    const normals: Vec3[] = [];
+    const vertices = mesh.vertices.map(([x, y, z], i): Vec3 => {
+        const body = smooth(.4, 1.4, y) * smooth(2.69, 2.49, y);
+        const shoulder = smooth(2.21, 2.49, y) * smooth(2.68, 2.55, y);
+        const belt = smooth(1.68, 2.06, y) * smooth(2.39, 2.11, y);
+        const seat = smooth(.93, 1.54, y) * smooth(2.03, 1.72, y);
+        // Move every layer at each seam together, including the strap, shirt piping and skirt lining.
+        const width = build * body + shoulders * shoulder + hips * seat + (arm ? 0 : waist * belt);
+        const loosen = !arm && !waves ? ease * smooth(2.04, 2.19, y) * smooth(2.52, 2.29, y) : 0;
+        let sx = 1 + width + loosen, sz = 1 + .68 * width + loosen;
+        let dx = 0, dz = 0;
+        let v = fitHeight(style, y);
+        if (arm && !summer) {
+            const drop = sleeve * smooth(1.77, 2.04, y) * smooth(2.45, 2.16, y);
+            v -= drop;
+            dx = Math.sign(x) * drop * .38;
+        }
+        if (skirt) {
+            const fall = smooth(1.92, 1.42, y);
+            const ridge = Math.cos(mira.shape.pleat_count * Math.atan2(x, (z + .01) * 1.3));
+            const spread = fall * (flare + depth * ridge / .35);
+            sx *= 1 + spread;
+            // A longer, narrower skirt still needs room for the leading knee.
+            sz *= 1 + Math.max(0, spread) + fall * Math.max(0, length) * .94;
+            v -= length * fall;
+        }
+        if (mesh.binding === "bag") {
+            dz = smooth(1.93, 1.65, y) * (Math.max(0, flare) * .63 + Math.max(0, length) * .45);
+        }
+        if (waves) {
+            // Anchor the bend over each shoulder. Spread the free locks along
+            // the front and back of the arm instead of through the sleeve.
+            const fall = smooth(2.49, 2.08, y);
+            const clearance = Math.abs(locks) + Math.abs(volume);
+            sx *= 1 + volume * fall * .4;
+            dz = Math.sign(z) * smooth(2.63, 2.28, y) * smooth(.025, .14, Math.abs(z)) *
+                (clearance * .39 + volume * .33);
+            v -= locks * fall;
+        }
+        if (boot) v += shaft * smooth(.16, summer ? .336 : .54, y);
+        const n = mesh.normals?.[i];
+        if (n) {
+            const nx = n[0] / sx, nz = n[2] / sz;
+            const length = Math.hypot(nx, n[1], nz) || 1;
+            normals.push([nx / length, n[1] / length, nz / length]);
+        }
+        return [x * sx + dx, v, z * sz + dz];
+    });
+    return { ...mesh, vertices, normals: mesh.normals ? normals : undefined };
+}
+
+function dye(index: number, fallback: string) {
+    return dyes[index]?.color || fallback;
+}
+
+function paint(style: Wardrobe, mesh: FittedMesh) {
+    const { panel, binding, paintMasks, vertexColors } = mesh;
+    if (!vertexColors || !paintMasks) return vertexColors;
+    const boots = binding === "boot" || panel === "shaft";
+    const blouse = panel === "blouse" || panel === "collar";
+    const skirt = binding === "skirt";
+    const embroidery = panel === "stitches";
+    const trim = rgb(dye(style.trim, "#ffd277"));
+    const button = rgb(["#ffd277", "#e4ac51", "#fff3dc", "#353043"][style.buttons]!);
+    const color = rgb(dye(boots ? style.shoeDye : style.blouseDye, "#ffffff"));
+    const highlights = adjustment(style.highlights);
+    return vertexColors.map((source, i): Vec3 => {
+        const [cloth, hair] = paintMasks[i]!;
+        const [r, g, b] = source;
+        const [x, y, z] = mesh.vertices[i]!;
+        const light = (r + 2 * g + b) / 4;
+        if (hair && highlights) {
+            const shine = 1 + highlights * (.22 + .19 * Math.sin(x * 91 + y * 8 + z * 39));
+            return [Math.min(1, r * shine), Math.min(1, g * shine), Math.min(1, b * shine)];
+        }
+        const facing = panel === "collar";
+        const stud = panel === "clasp" || (facing && Math.abs(x) < .016 && r > b);
+        const piping = embroidery || (facing && !stud && r > b);
+        const shirt = blouse || (!style.top && cloth);
+        const finish = boots ? style.bootFinish : skirt ? style.skirtFinish : shirt ? style.topFinish : 0;
+        const tint = stud && style.buttons ? button : piping && style.trim ? trim :
+            (boots && style.shoeDye) || (blouse && !piping && !stud && style.blouseDye) ? color : undefined;
+        if (!finish && !tint) return source;
+        const scale = light / (stud || piping ? .75 : boots ? .38 : .27);
+        const normal = mesh.normals![i]!;
+        const sheen = Math.max(0, normal[1] * .61 + normal[2] * .79) ** 8;
+        const channel = (k: 0 | 1 | 2) => {
+            const base = tint ? tint[k] * scale : source[k];
+            const value = finish === 1 ? base * .78 + .105 : finish === 2 ? base * .91 + .23 * sheen : base;
+            return Math.min(1, value);
+        };
+        return [channel(0), channel(1), channel(2)];
+    });
+}
+
+/** Tailor a copy of the decoded kit. The shared rest pose and UVs remain reusable. */
+export function tailorMira(kit: FittedMesh[], style: Wardrobe): RigMesh[] {
+    const pieces = [...kit, ...studyJewelry(style), ...hairOrnament(style.ornament,
+        dye(style.ornamentDye, "#e89357"), style.ornamentSide ? 1 : -1)];
+    const reshape = style.stature || style.legs || style.build || style.shoulders || style.waist || style.hips ||
+        style.ease || style.sleeve || style.hem || style.pleats || style.flare || style.hairLength || style.volume || style.bootHeight;
+    const recolor = style.highlights || style.shoeDye || style.bootFinish || style.topFinish || style.blouseDye ||
+        style.trim || style.buttons || style.skirtFinish;
+    if (!reshape && !recolor) return pieces;
+    return pieces.map(piece => {
+        const mesh = reshape ? shape(style, piece) : piece;
+        return recolor ? { ...mesh, vertexColors: paint(style, mesh) } : mesh;
+    });
+}

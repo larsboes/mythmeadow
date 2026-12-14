@@ -136,6 +136,37 @@ button:disabled { cursor: default; opacity: .55; }
 .style-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
 .style-panel label { display: grid; gap: .18rem; color: #efe4c8; font-size: .9rem; }
 .style-panel select { background: #28473a; color: #fcf2d5; font: inherit; padding: .45rem; border: 1px solid #6c8c73; border-radius: 6px; width: 100%; }
+.dressing-room:has(.mira-studio:not([hidden])) .portrait {
+    position: sticky; top: .5rem; align-self: start; z-index: 1;
+    background: #233f33; padding-bottom: .5rem; border-radius: 12px;
+}
+@media (max-width: 680px) {
+    .dressing-room:has(.mira-studio:not([hidden])) .wardrobe :is(input, select, button) { scroll-margin-top: 250px; }
+    .dressing-room:has(.mira-studio:not([hidden])) .portrait {
+        grid-template-columns: minmax(0, 1fr) minmax(6rem, .7fr); align-items: center;
+        top: 0; padding-block: .4rem; border-bottom: 1px solid #52735f;
+    }
+    .dressing-room:has(.mira-studio:not([hidden])) figcaption { display: none; }
+}
+@media (max-height: 530px) {
+    .dressing-room:has(.mira-studio:not([hidden])) .portrait { position: static; }
+}
+.mira-studio { display: grid; gap: .75rem; min-width: 0; }
+.mira-studio p { margin: 0; }
+.mira-studio small { color: #d3dec8; }
+.mira-studio button { background: #315446; color: #f0e7cb; font-size: .9rem; padding: .5em .7em; }
+.mira-studio > button { justify-self: start; }
+.studio-choices { display: flex; flex-wrap: wrap; gap: .4rem; }
+.studio-choices button { flex: 1 1 auto; }
+.studio-choices button[aria-pressed="true"] { color: #233f33; background: #d8dfc7; }
+.mira-studio .style-panel { border-top: 1px solid #52735f; padding-top: .75rem; }
+.mira-studio label { min-width: 0; align-content: start; }
+.fit-label { display: flex; justify-content: space-between; gap: .25rem; }
+.fit-label span + span { color: #ebc37d; font-variant-numeric: tabular-nums; }
+.mira-studio input { accent-color: #ebc37d; width: 100%; margin: 0; min-height: 28px; }
+@media (max-width: 440px) {
+    .mira-studio .style-panel { grid-template-columns: minmax(0, 1fr); }
+}
 .preset-picker { border: 1px solid #537462; padding: .45rem .65rem; border-radius: 8px; }
 .preset-picker summary { cursor: pointer; font-weight: 650; }
 .preset-picker[open] summary { margin-bottom: .45rem; }
