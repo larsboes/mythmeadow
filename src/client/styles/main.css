@@ -168,7 +168,7 @@ button:disabled { cursor: default; opacity: .55; }
 .list-row-muted { background: #1e372d; }
 .list-row-warm { background: #36432b; }
 .list-row-actions { display: flex; gap: 6px; }
-#style-shop { width: min(900px, calc(100% - 24px)); max-height: calc(100% - 24px);
+#style-shop { width: min(1240px, calc(100% - 24px)); max-height: calc(100% - 24px);
     padding: 22px; border: 1px solid #8b7754; border-radius: 16px; background: #223d32; color: #f6e8ca; }
 #style-shop::backdrop { background: #10211caa; }
 #style-shop h2 { margin: 0; font-family: Georgia, serif; }

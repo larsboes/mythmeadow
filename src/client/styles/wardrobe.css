@@ -1,9 +1,13 @@
 /* Fitting room shared by the entry page and the in-game wardrobe. */
-main:has(#picker:not([hidden])) > header { align-items: center; gap: .6rem; }
-main:has(#picker:not([hidden])) h1 { font-size: 2rem; }
+main:has(#picker:not([hidden])) {
+    width: min(1560px, calc(100% - 2.5rem));
+    margin: 12px auto;
+}
+main:has(#picker:not([hidden])) > header { align-items: center; gap: .4rem 1rem; margin-bottom: .45rem; }
+main:has(#picker:not([hidden])) h1 { font-size: 1.65rem; margin: 0; }
 main:has(#picker:not([hidden])) header :is(button,input,#status,label) { font-size: .82rem; }
 main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e7cb; }
-#picker { margin: .55rem 0 .85rem; }
+#picker { margin: 0; }
 .picker-heading, .wardrobe-actions, .studio-choices, .view-actions, .style-collections {
     display: flex; flex-wrap: wrap; align-items: center; gap: .4rem;
 }
@@ -24,20 +28,21 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
 .looks .look[aria-pressed=true] { background: #f1d59e; color: #243d30; border-color: #ffe8ac; }
 .look[aria-pressed=true] canvas { background: #fff3d4; }
 .dressing-room {
-    display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(.85rem, 2vw, 1.6rem);
-    padding: .85rem; background: #233f35; border: 1px solid #52735f; border-radius: 21px;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: clamp(1rem, 2vw, 1.75rem);
+    padding: clamp(.85rem, 1.3vw, 1.25rem); background: #233f35; border: 1px solid #52735f; border-radius: 21px;
     box-shadow: 0 17px 48px #0f201b55;
 }
 .portrait {
-    position: sticky; top: .65rem; align-self: start; display: grid; justify-items: center;
-    margin: 0; padding: .6rem 0; color: #314936; border-radius: 14px; overflow: hidden;
+    position: sticky; top: .65rem; align-self: start; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto;
+    align-items: center; justify-items: center;
+    margin: 0; padding: .75rem .65rem; color: #314936; border-radius: 14px; overflow: hidden;
     background: radial-gradient(ellipse at 50% 77%, #34593e38, transparent 38%),
         radial-gradient(ellipse at 50% 33%, #fff8df 10%, #ede6c6 61%, #b3c1a0);
 }
 .portrait-name { display: flex; align-items: baseline; gap: .55rem; }
 .portrait-name strong { font: 500 1.7rem Georgia, serif; }
 .portrait-name span { font-size: .83rem; }
-.turntable { display: grid; place-items: center; width: min(100%, 56dvh); aspect-ratio: 1; cursor: grab; touch-action: none; overscroll-behavior: contain; }
+.turntable { display: grid; place-items: center; width: min(100%, 62dvh); aspect-ratio: 1; cursor: grab; touch-action: none; overscroll-behavior: contain; }
 .turntable:active { cursor: grabbing; }
 .turntable:focus-visible { outline: 2px solid #274c3d; outline-offset: 2px; border-radius: 12px; }
 .turntable canvas { grid-area: 1 / 1; background: transparent; }
@@ -53,8 +58,27 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
 .wardrobe, .lookbook, .fit-studio { min-width: 0; display: grid; align-content: start; gap: .75rem; }
 .wardrobe { padding: .2rem .55rem .25rem 0; }
 @media (min-width: 761px) and (min-height: 640px) {
-    .dressing-room { align-items: start; }
-    .wardrobe { max-height: calc(100dvh - 10.5rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+    .dressing-room { align-items: stretch; }
+    main:has(#picker:not([hidden])) .portrait {
+        height: calc(100dvh - 15.2rem);
+        min-height: 29rem;
+    }
+    main:has(#picker:not([hidden])) .turntable {
+        width: auto;
+        height: 100%;
+        max-width: 100%;
+        min-height: 0;
+    }
+    main:has(#picker:not([hidden])) .turntable canvas {
+        width: 100%;
+        height: 100%;
+    }
+    .wardrobe {
+        max-height: calc(100dvh - 15.2rem);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-gutter: stable;
+    }
 }
 .wardrobe nav { display: flex; flex-wrap: wrap; gap: .16rem; padding-bottom: .6rem; border-bottom: 1px solid #54725f; }
 .wardrobe nav button { flex: auto; padding: .6rem .45rem; background: transparent; }
@@ -100,7 +124,7 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
     .look canvas { width: 2.8rem; }
 }
 @media (max-width: 760px) {
-    main:has(#picker:not([hidden])) { width: calc(100% - 1rem); }
+    main:has(#picker:not([hidden])) { width: calc(100% - 1rem); margin: 10px auto; }
     .looks { gap: .28rem; }
     .looks .look { padding: .32rem .1rem; }
     .look strong { font: 600 .85rem Georgia, serif; }
