@@ -42,17 +42,65 @@ export function scanTerrainCoverage(context: CoverageSource) {
 
 const coverageBudgetMs = 2;
 
-/** Index only composited terrain, after the browser has had a chance to rasterize that source. */
+/** A finished district raster sent to the coverage worker. */
+export type CoverageJob = { id: number; bitmap: ImageBitmap };
+/** Row spans for the job, or no spans when the worker could not read the raster. */
+export type CoverageReply = { id: number; spans?: Uint16Array };
+
+const offThreadSupported = () => typeof Worker !== "undefined" && typeof OffscreenCanvas !== "undefined" &&
+    typeof createImageBitmap !== "undefined";
+
+/**
+ * Index only composited terrain, after the browser has had a chance to rasterize that source.
+ * A worker reads a bitmap snapshot of the raster. A readback on the page can stall a frame far past
+ * `coverageBudgetMs` in WebKit, because one band cannot stop partway. Without worker support, the
+ * page reads the raster in bands.
+ */
 export function createCoverageQueue() {
     const scans = new WeakMap<SceneChunk, ReturnType<typeof scanTerrainCoverage>>();
     let candidates: readonly SceneChunk[] = [];
     let frame: number | undefined;
+    let worker: Worker | undefined;
+    let workerFailed = !offThreadSupported();
+    let inFlight: { id: number; chunk: SceneChunk; width: number; height: number } | undefined;
+    let nextId = 0;
 
-    function update() {
-        frame = undefined;
-        if (document.hidden) return;
-        const chunk = candidates.find(({ canvas, coverage }) => canvas.width && !coverage);
-        if (!chunk) return;
+    const needsScan = ({ canvas, coverage }: SceneChunk) => canvas.width > 0 && !coverage;
+
+    function disableWorker() {
+        worker?.terminate();
+        worker = undefined;
+        workerFailed = true;
+        inFlight = undefined;
+        schedule();
+    }
+
+    function receive({ data: { id, spans } }: MessageEvent<CoverageReply>) {
+        if (inFlight?.id !== id) return;
+        const { chunk, width, height } = inFlight;
+        inFlight = undefined;
+        if (!spans) return disableWorker();
+        // A released or replaced raster keeps its camera crop.
+        if (chunk.canvas.width === width && chunk.canvas.height === height) chunk.coverage = spans;
+        schedule();
+    }
+
+    function scanOffThread(chunk: SceneChunk) {
+        if (!worker) {
+            worker = new Worker(new URL("./terrain-coverage.worker.ts", import.meta.url), { type: "module" });
+            worker.addEventListener("message", receive);
+            worker.addEventListener("error", disableWorker);
+        }
+        const id = ++nextId;
+        const { width, height } = chunk.canvas;
+        inFlight = { id, chunk, width, height };
+        createImageBitmap(chunk.canvas).then((bitmap) => {
+            if (inFlight?.id === id && worker) worker.postMessage({ id, bitmap } satisfies CoverageJob, [bitmap]);
+            else bitmap.close();
+        }, disableWorker);
+    }
+
+    function scanOnPage(chunk: SceneChunk) {
         let scan = scans.get(chunk);
         if (!scan) {
             scan = scanTerrainCoverage(chunk.canvas.getContext("2d")!);
@@ -66,17 +114,32 @@ export function createCoverageQueue() {
                 break;
             }
         } while (performance.now() - start < coverageBudgetMs);
+    }
+
+    function update() {
+        frame = undefined;
+        if (document.hidden || inFlight) return;
+        const chunk = candidates.find(needsScan);
+        if (!chunk) return;
+        const start = performance.now();
+        if (workerFailed) scanOnPage(chunk);
+        else {
+            try {
+                scanOffThread(chunk);
+            } catch {
+                disableWorker();
+                return;
+            }
+        }
         if (traceScene) {
             const target = { district: chunk.district, tier: chunk.scale === 1 ? "full" : "reduced", urgent: false };
-            sceneMeasure("terrain-slice", start, { first: target, last: target, done: !!chunk.coverage, coverage: true });
+            sceneMeasure("terrain-slice", start, { first: target, last: target, done: !!chunk.coverage, coverage: true, worker: !workerFailed });
         }
         schedule();
     }
 
     function schedule() {
-        if (frame === undefined && candidates.some(({ canvas, coverage }) => canvas.width && !coverage)) {
-            frame = requestAnimationFrame(update);
-        }
+        if (frame === undefined && !inFlight && candidates.some(needsScan)) frame = requestAnimationFrame(update);
     }
 
     return (painted: readonly SceneChunk[]) => {
