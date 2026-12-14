@@ -138,6 +138,26 @@ Try `?fireflies=webgpu` or `?fireflies=canvas` to compare the optional night-fir
 
 `bun run shot "Frostpeak Pass"` starts a disposable room in headless Chromium, waits for each named district's server-confirmed arrival tile, and writes PNGs under `test-results/`. Use `bun run shot --breeding` to lay an egg at Home Farm and capture the companion panel and hybrid portraits. Add `--keys`, `--zoom`, `--map`, `--map-district`, `--dpr 2` (HiDPI, as for the README image), or `--perf`; the options are listed at the top of [scene-shot.ts](../scripts/scene-shot.ts). `bun run terrain` summarizes every district's levels, waterfalls, and border crossings; `bun run terrain <district>` prints its grid with pins and lists authoring problems. Agents use the same tools through the skills in `.claude/skills/`; `.agents/skills/` links to the same folder for Codex.
 
+### Trial a fitted look
+
+**Start from the reference, not a copy of the last character.** Compare the [original sheets](../art/characters/archive/illustrated/README.md) at the same angles. Identify what must stay recognizable: proportions, hairline, expression and garment outline. Save a [baseline gallery](#cast-gallery) before editing a live look.
+
+1. Choose the saved outfit and its compatible edits. Register the [Studio preset](../src/client/views/studio.ts), [cast row](../src/client/render/avatar/avatar-cast.ts), recipe and [generator](../scripts/character/generate.py). Select the character’s face explicitly. Keep unsupported combinations on the illustration. Use separate panels for independently dyed or moving parts. Keep the waistband and hair roots attached. Leave skirt hems and lining open around the legs.
+2. With Blender on `PATH`, run `bun run build:avatar --help` for current IDs. Substitute your ID in `bun run build:avatar --trial --only mei-faire`. Repeat `--only` for several looks. Omit it for a shared generator. **Without a mode flag, the build replaces runtime assets.**
+3. A trial builds under `avatar-review/` only. It checks the newly exported mesh against the Studio selection and panel list, decodes its geometry, normals and UVs, then tests [motion pairs](#diagnose-a-fit-failure) where available. Inspect the printed `look.blend` and fix the source, not the generated file. No independent skirt or hair means no clearance result, not a clean bill of health.
+4. After the trial passes, coordinate with other asset writers. Run `bun run build:avatar --only mei-faire` to regenerate the runtime files, then `bun run bake:portraits`. Inspect the sheet. Use `bun run build:avatar --check` for reproducibility and [the health checks](#project-health) for the shipped build.
+5. The [gallery](#cast-gallery) reads the runtime files, **not** a trial. Compare both profiles, face, back, walk and sprint against the baseline. Verify the fresh card as well as the Studio preset. Test the default renderer and illustrated fallback. A passing intersection test says nothing about likeness, fabric detail or whether a curl looks natural.
+
+### Diagnose a fit failure
+
+Run `bun run build:avatar --fit` on existing meshes, or add `--only mei-faire` to isolate a look. The [game rig](../scripts/build-avatar.ts) samples the Studio preset and boundary fits at rest, in dressing poses, walking and sprinting. The [checker](../scripts/character/check_fit.py) compares independent hair against arms, skirts against legs, boots, arms and hair, and moving bags against skirts and arms. Seed Faire also requires both sleeve caps to meet the cardigan.
+
+Open `clearance.json` in the printed look directory. `errors` lists every failed check. Each contact names the panels, affected sample count and pose with the most triangle pairs. `restBounds` locates those triangles on the moving piece in the original rest pose (X across, Y up, Z forward). The triangle count is not penetration depth or a measure of visible damage.
+
+- If long triangles span the skirt, inspect the hem and lining for closed caps before widening it.
+- A `probe` is the smallest **tested** offset that cleared that pair across all samples. The checker holds the upper quarter fixed and tapers the displacement toward the free end. It moves copies of posed vertices, not generator controls. Offsets use model units. A missing solution means the tested moves did not work or the pair has no probe.
+- Apply the idea in the source only if it preserves the design. Regenerate and test again. A suggestion never changes a failed verdict. It cannot certify other contacts, seams, silhouette or untested poses. The [diagnostic tests](../scripts/character/test_fit.py) run under `bun run build:avatar --check`.
+
 ### Cast gallery
 
 Run `bun run review:cast` for the roster or `bun run review:cast kit mei` to focus on named characters. Open `index.html` in the printed directory. Each run gets a new directory under `avatar-review/`. Keep the whole directory together and local. Compare the same angle in two runs before accepting a change.
@@ -265,11 +285,11 @@ The generator bakes soft shadows into vertex colors. It shades each optional pie
 
 Each part has its own texture coordinates (UVs). The sprite renderer and dressing room multiply the dyed vertex colors by the detail image for [Creek Guide](../art/characters/meshes/mira-study-detail.webp) or [Summer Promenade](../art/characters/meshes/mira-promenade-detail.webp). This keeps the folds in place as the limbs bend. If the image fails to load, the model keeps its base colors and shadows.
 
-With Blender on `PATH`, run `bun run build:avatar --help` for current look IDs. Use `bun run build:avatar --only kit-survey` for an isolated change. Repeat `--only` to select more looks. Add `--check` to compare instead of replacing files. For shared generators, run `bun run build:avatar` to regenerate the entire cast. Rebuild the chooser sheet after accepting a mesh change. The command prints the path to each editable Blender file. The manifest sits beside it. Both are disposable outputs. Keep changes in the sources. Each export rewrites whole meshes of more than a megabyte in `art/characters/meshes/`, and Git keeps every committed version. Iterate in the dev server, then commit a regenerated mesh once, when its look is ready for review. Commit the recipe and Blender script changes as often as you like.
+Use the [trial workflow](#trial-a-fitted-look) before replacing the runtime mesh. Keep the recipe and generator as the source. Commit the reviewed mesh once, not every iteration.
 
 Run `bun run build:avatar --check` with the same Blender version. It rebuilds in a fresh directory and compares each asset byte for byte. It checks iris colors and the seam behind the head with alternate recipes. It does not export the SVG.
 
-Run `bun run build:avatar --fit` to check every export with a `skirt` binding without regenerating it. Add `--only mei-faire` to isolate one. The game rig poses the Studio preset and [boundary fits](../scripts/build-avatar.ts). Use the gallery to check card-specific adjustments too. [Blender checks for intersections](../scripts/character/check_fit.py) at rest, in the dressing poses and through each walk and sprint frame. Every skirt must clear the legs and arms. The hair must clear the arms. Summer Promenade also checks the bag against the arms and skirt. Other skirted looks check the skirt against the hair and boots. For Seed Faire, both sleeve caps must meet the cardigan. Judge the drape and movement by eye.
+[Check garment clearance](#diagnose-a-fit-failure) and judge the drape and movement by eye.
 
 Run `bun test src/tests/render/avatar-study.test.ts` to test selection in the default build, and again with `VITE_AVATAR_STUDY=off` to test the illustrated fallback.
 

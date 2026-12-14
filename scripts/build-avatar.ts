@@ -1,14 +1,14 @@
 import { mkdir, mkdtemp } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { gaitFrames, gaitPose } from "../src/client/render/avatar/avatar-gait";
 import { defaultWardrobe, type Wardrobe } from "../src/domain/characters";
 import { limit, steps } from "../src/domain/tailoring";
 import { fitJoints, tailorFigure } from "../src/client/render/avatar/avatar-tailoring";
 import { decodeLook } from "../src/client/render/avatar/avatar-mesh-codec";
-import { cast, castStudy, type Study } from "../src/client/render/avatar/avatar-cast";
+import { cast, castStudy, fittedLook, type MeshModule, type Study } from "../src/client/render/avatar/avatar-cast";
 import type { FittedMesh } from "../src/client/render/avatar/avatar-study";
-import { poseAvatar, type RigPose } from "../src/client/render/avatar/avatar-rig";
+import { bindings, poseAvatar, type RigPose } from "../src/client/render/avatar/avatar-rig";
 
 /** Keep the Blender source and manifest for inspection. Never write into a released signature. */
 async function blender(script: string, ...args: string[]) {
@@ -19,23 +19,45 @@ async function blender(script: string, ...args: string[]) {
     if (await process.exited !== 0) throw new Error(`Blender failed in ${script}`);
 }
 
-type SkirtFit = { study: Study; style: Wardrobe; kit: FittedMesh[] };
+type PoseFit = { study: Study; style: Wardrobe; kit: FittedMesh[] };
 
-/** Discover clearance checks from the bound export, not a second list of outfit IDs. */
-export async function skirtFit(study: Study): Promise<SkirtFit | undefined> {
-    const { default: encoded } = await study.load();
-    if (typeof encoded === "string" || !Object.hasOwn(encoded, "skirt")) return;
+/** Verify the candidate against its own Studio row, even before a runtime mesh exists. */
+export function candidateFit(study: Study, encoded: MeshModule["default"]): PoseFit {
+    if (typeof encoded === "string") throw new Error(`${study.key}: expected bound panels, not a single mesh`);
+    const core = new Set<string>([...bindings, "skirt"]);
+    const panels = Object.keys(encoded).filter(key => !core.has(key)).sort();
+    const expected = Object.keys(study.pieces).sort();
+    if (panels.length !== expected.length || panels.some((p, i) => p !== expected[i])) {
+        throw new Error(`${study.key}: expected bound panels [${expected}], got [${panels}]`);
+    }
     const style = { ...defaultWardrobe };
     study.dress(style);
-    // Keep both leg options, even when only one is visible. The blouse anchors the sleeve attachment check.
-    const kit = decodeLook(encoded).filter(({ binding, panel }) => binding !== "body" || panel === "blouse");
+    if (fittedLook(study.character, style) !== study.key) {
+        throw new Error(`${study.key}: Studio preset selects another cut`);
+    }
+    const kit = decodeLook(encoded);
+    for (const part of kit) {
+        const { vertices, normals, detailUVs, faces } = part;
+        if (!vertices.length || !faces.length || normals?.length !== vertices.length ||
+            normals.some(n => !Number.isFinite(Math.hypot(...n))) || detailUVs?.length !== vertices.length ||
+            faces.some(face => face.some(i => i >= vertices.length))) {
+            throw new Error(`${study.key}: invalid geometry, normals or UVs on ${part.panel ?? part.binding}`);
+        }
+    }
     return { study, style, kit };
 }
 
+/** An embedded hair or skirt surface cannot be isolated by the pair checker. */
+export function hasClearancePair({ kit }: PoseFit) {
+    return kit.some(part => part.binding === "skirt" || part.binding === "waves");
+}
+
 /** Pose the verified export with the actual game rig, then check triangle intersections in Blender. */
-async function checkFit(dir: string, { study, kit, style: base }: SkirtFit) {
+async function checkFit(dir: string, { study, kit: parts, style: base }: PoseFit) {
+    // Keep both leg options, even when only one is visible. The blouse anchors the sleeve attachment check.
+    const kit = parts.filter(({ binding, panel }) => binding !== "body" || panel === "blouse");
     const { key: name, recipe: { joints } } = study;
-    console.info(`Checking skirt clearance: ${name} in ${dir}`);
+    console.info(`Checking garment clearance: ${name} in ${dir}`);
     const poses: RigPose[] = ["rest", "poised", "heroic", ...gaitFrames.flatMap(frame =>
         [gaitPose("walk", frame), gaitPose("run", frame)])];
     const topology = kit.map(({ binding, panel, vertices, faces }) => ({ binding, panel, count: vertices.length, faces }));
@@ -69,27 +91,37 @@ async function checkFit(dir: string, { study, kit, style: base }: SkirtFit) {
 
 async function main() {
     const { values } = parseArgs({ args: process.argv.slice(2), options: {
-        only: { type: "string", multiple: true }, check: { type: "boolean" }, fit: { type: "boolean" }, help: { type: "boolean" },
+        trial: { type: "boolean" }, only: { type: "string", multiple: true },
+        check: { type: "boolean" }, fit: { type: "boolean" }, help: { type: "boolean" },
     } });
-    const usage = "Usage: bun run build:avatar [--check | --fit] [--only look ...]";
+    const usage = "Usage: bun run build:avatar [--check | --fit | --trial] [--only look]...";
     if (values.help) {
-        console.info(usage + "\nRepeat --only for each look: " + cast.map(row => row.key).join(", "));
+        console.info([usage, "No mode flag: replace selected runtime meshes and textures.",
+            "--trial: generate and check candidates under avatar-review only.",
+            "--fit: check motion pairs in existing runtime exports without generating assets.",
+            "--check: compare regenerated assets byte for byte and check motion pairs.",
+            "Repeat --only for each look: " + cast.map(row => row.key).join(", ")].join("\n"));
         return;
     }
-    if (values.fit && values.check) throw new Error(usage);
+    if ([values.fit, values.check, values.trial].filter(Boolean).length > 1) throw new Error(usage);
+    const mode = values.trial ? "trial" : values.check ? "check" : values.fit ? "fit" : "write";
     // Validate the entire selection before opening Blender or overwriting a runtime file.
     const selected = new Set(values.only);
     for (const name of selected) if (!castStudy(name)) throw new Error(`Unknown fitted look: ${name}. Use --help for the list.`);
     const studies = cast.filter(row => !selected.size || selected.has(row.key));
     await mkdir("avatar-review", { recursive: true });
     const root = await mkdtemp("avatar-review/build-");
+    if (mode === "check") await blender("character/test_fit.py");
     const failures: string[] = [];
     for (const study of studies) {
         const dir = join(root, study.key);
-        if (!values.fit) await buildLook(dir, study.key, Boolean(values.check));
-        if (!values.fit && !values.check) continue;
-        const fit = await skirtFit(study);
-        if (fit) {
+        if (mode !== "fit") await buildLook(dir, study.key, mode);
+        if (mode === "write") continue;
+        // A trial uses this run's quantized output, never the old module in art/characters/meshes.
+        const candidate: MeshModule = mode === "trial" ? await import(resolve(dir, study.key + ".ts")) : await study.load();
+        const fit = candidateFit(study, candidate.default);
+        if (mode === "trial") console.info(`${study.key}: Studio match. Candidate: ${dir}`);
+        if (hasClearancePair(fit)) {
             await mkdir(dir, { recursive: true });
             try {
                 await checkFit(dir, fit);
@@ -97,20 +129,24 @@ async function main() {
                 console.error(study.key, error);
                 failures.push(study.key);
             }
-        } else if (values.fit && selected.size) {
-            throw new Error(`${study.key} has no skirt binding to check.`);
+        } else if (mode === "fit" && selected.size) {
+            throw new Error(`${study.key} has no independent skirt or waves binding to check.`);
+        } else if (mode === "trial") {
+            console.info("No independent skirt or waves binding. No clearance test ran. Inspect in motion.");
         }
     }
-    if (failures.length) throw new Error(`Skirt clearance failed: ${failures.join(", ")}`);
+    if (failures.length) throw new Error(`Garment clearance failed: ${failures.join(", ")}`);
 }
 
-async function buildLook(dir: string, name: string, check: boolean) {
-    await blender("character/generate.py", dir, ...(check ? ["--check"] : []));
+async function buildLook(dir: string, name: string, mode: "trial" | "check" | "write") {
+    await blender("character/generate.py", dir, ...(mode === "write" ? [] : ["--check"]));
     await blender("export-avatar-mesh.py", join(dir, "look.blend"), join(dir, "look.json"), dir);
     for (const file of [`${name}.ts`, `${name}-detail.webp`]) {
         const generated = await Bun.file(join(dir, file)).bytes();
+        if (!generated.length) throw new Error(`Empty candidate: ${file}`);
+        if (mode === "trial") continue;
         const target = `art/characters/meshes/${file}`;
-        if (check) {
+        if (mode === "check") {
             if (!Buffer.from(generated).equals(await Bun.file(target).bytes())) {
                 throw new Error(`${target} differs from ${dir}. Review before regenerating.`);
             }

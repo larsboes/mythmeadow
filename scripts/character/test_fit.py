@@ -1,0 +1,59 @@
+"""Exercise failure diagnostics in Blender with known contacts. No character assets required."""
+
+import json
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+
+import numpy as np
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from check_fit import check, probe
+
+
+class ClearanceTests(unittest.TestCase):
+    # A triangle near the free end of a lock crosses a thin sleeve. The top point marks the root.
+    hair = [[0., 0., 0.], [1., 0., 0.], [0., .1, 0.], [0., 1., 0.]]
+    sleeve = [[.2, -.1, -.01], [.2, -.1, .01], [.2, .2, 0.]]
+    groups = [{"binding": "waves", "count": 4, "faces": [[0, 1, 2]]},
+              {"binding": "arm", "panel": "sleeves", "count": 3, "faces": [[0, 1, 2]]}]
+
+    def test_suggestion_does_not_turn_a_collision_into_a_pass(self):
+        with TemporaryDirectory() as root:
+            directory = Path(root)
+            manifest = {"name": "fixture", "poses": ["original-rest"], "topology": self.groups}
+            (directory / "fit.json").write_text(json.dumps(manifest))
+            points = np.array(self.hair + self.sleeve, dtype=np.float32)
+            sample = directory / "original-rest.bin"
+            points.tofile(sample)
+            with self.assertRaisesRegex(ValueError, "waves crosses arm"):
+                check(directory)
+            report = json.loads((directory / "clearance.json").read_text())
+            self.assertFalse(report["passed"])
+            self.assertIn("original-rest: waves crosses arm", report["errors"][0])
+            contact, = report["contacts"]
+            self.assertEqual(contact["panels"], ["waves", "sleeves"])
+            self.assertEqual(contact["probe"]["pairSamplesCleared"], 1)
+            self.assertEqual(sample.read_bytes(), points.tobytes())
+            points[:4, 2] += 1
+            points.tofile(sample)
+            check(directory)
+            clean = json.loads((directory / "clearance.json").read_text())
+            self.assertTrue(clean["passed"])
+            self.assertEqual(clean["contacts"], [])
+
+    def test_reject_a_move_that_only_works_at_rest(self):
+        def load(pose):
+            sleeve = np.array(self.sleeve)
+            if pose == "sprint":
+                sleeve[:, 2] *= 100
+            return np.array(self.hair), sleeve
+        self.assertIsNone(probe(0, 1, self.groups, load, ["original-rest", "sprint"], "original-rest"))
+
+
+if __name__ == "__main__":
+    result = unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromTestCase(ClearanceTests))
+    if not result.wasSuccessful():
+        raise RuntimeError("Clearance diagnostics failed")

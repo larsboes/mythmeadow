@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { skirtFit } from "../../scripts/build-avatar";
+import { candidateFit, hasClearancePair } from "../../scripts/build-avatar";
 import { decodeLook } from "../client/render/avatar/avatar-mesh-codec";
 import { gallery } from "../../scripts/cast-gallery";
 import { castPlan } from "../../scripts/cast-review";
@@ -48,15 +48,17 @@ test("the avatar CLI lists the current registry without launching Blender", () =
     });
     expect(cli.exitCode).toBe(0);
     expect(cli.stdout.toString()).toContain(cast.map(row => row.key).join(", "));
+    expect(cli.stdout.toString()).toContain("--trial");
 });
 
-test("Blender checks every bound skirt in its own Studio fit and keeps alternate leg meshes", async () => {
+test("Blender checks independent hair and skirts using the intended Studio cut and all leg options", async () => {
     for (const study of cast) {
         const { default: encoded } = await study.load();
         const bindings = decodeLook(encoded).map(part => part.binding);
-        const plan = await skirtFit(study);
-        expect(Boolean(plan)).toBe(bindings.includes("skirt"));
-        if (!plan) continue;
+        const plan = candidateFit(study, encoded);
+        expect(hasClearancePair(plan)).toBe(bindings.includes("skirt") || bindings.includes("waves"));
+        if (typeof encoded === "string") throw new Error(`Missing motion groups: ${study.key}`);
+        expect(() => candidateFit(study, { ...encoded, unexpected: "" })).toThrow("expected bound panels");
         expect(study.fits(plan.style)).toBeTrue();
         expect(plan.kit.map(part => part.binding).filter(binding => binding !== "body"))
             .toEqual(bindings.filter(binding => binding !== "body"));
