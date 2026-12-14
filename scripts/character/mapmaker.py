@@ -84,6 +84,10 @@ def _tilt(x, y, z):
             CAP_PIVOT_Z - dy * CAP_SIN + dz * CAP_COS)
 
 
+# Ringlet proportions applied to every helix call: spiral radius, turn count and strand width factors.
+RINGLET_SPREAD, RINGLET_TURNS, RINGLET_STRAND = 1.55, 1.6, .78
+
+
 def _hair(look, *, cap=True):
     """Build Kit's head-fitted layered curly crown and world-space cascading 3D copper spirals."""
     hair = Part("Auburn curls", "hair", panel="lock")
@@ -99,6 +103,10 @@ def _hair(look, *, cap=True):
         """True 3D corkscrew spiral ringlet rooted cleanly at start with full curl volume and tapered tip."""
         x0, y0, z0 = start
         x1, y1, z1 = end
+        # A ringlet reads as a curl only when its spiral is wider than the strand. Widen and tighten every
+        # spiral, slim the strand, and sample about nine points per turn so each coil stays round.
+        rx, rz, turns, w_peak = rx * RINGLET_SPREAD, rz * RINGLET_SPREAD, turns * RINGLET_TURNS, w_peak * RINGLET_STRAND
+        n = max(n, round(turns * 9))
         pts, widths = [], []
         for k in range(n):
             t = k / (n - 1)
