@@ -148,6 +148,19 @@ UNSHAPED = frozenset({"arm", "sleeves", "studs", "hair", "tresses", "waves", "sh
 SEAT_ONLY = frozenset({"leg", "stocking"})
 
 
+def _side(z, sign):
+    """Fade a front (sign 1) or back (sign -1) displacement in smoothly, so no layer tears at a cut-off."""
+    return min(1., max(0., (sign * z + .01) / .07))
+
+
+def _bust(x, y):
+    """Two soft mounds with the cloth bridging between them: fuller below the center, a long slope above."""
+    dy = y - 2.405
+    height = exp(-(dy / (.095 if dy > 0 else .058)) ** 2)
+    lobes = .62 + .38 * exp(-((abs(x) - .078) / .055) ** 2)
+    return height * lobes * max(0., 1 - (x / .19) ** 2)
+
+
 def shape_figure(parts, look):
     """Shape the torso and every garment layer on it from the recipe's figure settings.
 
@@ -173,13 +186,11 @@ def shape_figure(parts, look):
                 shaped.append((bx, by, bz))
                 continue
             if not legs:
-                waist, hips, bust = bell(y, 2.15, .085), bell(y, 1.92, .09), bell(y, 2.415, .065)
-                sx = 1 - waist_amount * (.11 * waist - .05 * hips - .02 * bust) * reach
+                waist, hips = bell(y, 2.15, .085), bell(y, 1.92, .09)
+                sx = 1 - waist_amount * (.11 * waist - .05 * hips) * reach
                 sz = 1 - waist_amount * (.06 * waist - .03 * hips) * reach
                 x, z = x * sx, (z - .005) * sz + .005
-                if z > .015:
-                    z += bust_amount * .024 * bust * max(0., 1 - (x / .17) ** 2) * reach
-            if z < -.015:
-                z -= seat_amount * .024 * bell(y, 1.80, .085) * max(0., 1 - (x / .21) ** 2) * reach
+                z += bust_amount * .026 * _bust(x, y) * _side(z, 1) * reach
+            z -= seat_amount * .024 * bell(y, 1.80, .085) * max(0., 1 - (x / .21) ** 2) * _side(z, -1) * reach
             shaped.append((x, -z, y))
         part.points = shaped

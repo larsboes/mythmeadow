@@ -94,6 +94,10 @@ async function bakeCycle(appearance: number, style: typeof defaultWardrobe, gait
     return samples;
 }
 
+// Each case rasterizes a full stride at Storybook zoom. CI runners take about 3x the local time,
+// so the default 5 s test timeout cut these off on 2026-12-14. The timeout is not a budget.
+const GAIT_RENDER_TIMEOUT_MS = 20_000;
+
 for (const look of looks) test(`${look.name} gait keeps the head upright and the support heel planted at Storybook zoom`, async () => {
     const index = characters.findIndex(character => character.name === look.name);
     const collection = styleCollections.find(preset => preset.id === look.preset);
@@ -175,4 +179,4 @@ for (const look of looks) test(`${look.name} gait keeps the head upright and the
         }
     }
     if (process.env.AVATAR_CONTACT_REPORT === "1") console.log(`${look.name}: ${samples} Canvas/sink checks with exact and adjacent bakes, including elevation and partial weight.`);
-});
+}, GAIT_RENDER_TIMEOUT_MS);

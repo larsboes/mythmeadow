@@ -247,12 +247,13 @@ def _bolero_sleeves(look):
                      cream, 26, panel="canvas", mirror=s < 0)
 
         # Upper slate-teal 3/4 sleeve smoothly meeting the lower split-V cuff at y = 2.185 (no elbow stair-step!).
-        shell = [(y, w + .014, d + .014, s * x, z, v) for y, x, w, d, z, v in ARM[8:] if y <= 2.473]
+        # A fitted sleeve with a small, rounded cap, not a puffed square shoulder.
+        shell = [(y, w + .010, d + .010, s * x, z, v) for y, x, w, d, z, v in ARM[8:] if y <= 2.473]
         shell.extend([
-            (2.524, .082, .088, s * .230, .001, 1.06),
-            (2.564, .068, .076, s * .212, .002, 1.08),
-            (2.592, .048, .058, s * .188, .002, 1.04),
-            (2.606, .022, .030, s * .156, .001, .96),
+            (2.524, .078, .084, s * .232, .001, 1.06),
+            (2.560, .062, .070, s * .216, .002, 1.06),
+            (2.588, .042, .052, s * .194, .002, 1.02),
+            (2.602, .020, .028, s * .164, .001, .96),
         ])
         upper_shell = [row for row in shell if row[0] >= 2.17]
         sleeves.loft(upper_shell, teal, 30, panel="sleeve", mirror=s < 0)
@@ -346,6 +347,15 @@ def _crimson_sash(look):
     return sash
 
 
+# The wrap's hem rises toward the knee at the front-left slit, as on the sheet. The slit also frees the stride.
+SLIT_LIFT, SLIT_CENTER, SLIT_WIDTH = .34, -.52, .34
+
+
+def _slit(a):
+    """Weight of the wrap slit at ring angle `a`: 1 at its center, fading to 0 around the skirt."""
+    return exp(-((a - SLIT_CENTER) / SLIT_WIDTH) ** 2)
+
+
 def _river_wrap_skirt(look):
     """Build the long deep-indigo wrap skirt with an open turned-under hem, graceful slit, and 3D golden river embroidery."""
     skirt = Part("River Festival wrap skirt", "coat", "skirt")
@@ -355,17 +365,17 @@ def _river_wrap_skirt(look):
     # Hollow A-line skirt with turned-under hem return (capped=False so no bottom cap intersects the legs),
     # flared enough to clear legs and heeled boots across every walk, sprint, and tailoring extreme.
     skirt_sections = (
-        (.712, .454, .372, 0., -.008, .48),
-        (.672, .474, .392, 0., -.008, .66),
-        (.678, .482, .400, 0., -.008, 1.00),
-        (.725, .476, .394, 0., -.008, 1.04),
-        (.860, .456, .374, 0., -.007, 1.04),
-        (1.040, .426, .344, 0., -.006, 1.04),
-        (1.240, .392, .310, 0., -.004, 1.02),
-        (1.460, .358, .274, 0., -.003, 1.00),
-        (1.660, .326, .240, 0., -.001, .98),
-        (1.820, .292, .208, 0., .000, .96),
-        (1.945, .254, .182, 0., .001, .92),
+        (.712, 0.400, 0.330, 0., -.008, .48),
+        (.672, 0.417, 0.347, 0., -.008, .66),
+        (.678, 0.424, 0.354, 0., -.008, 1.00),
+        (.725, 0.417, 0.346, 0., -.008, 1.04),
+        (.860, 0.396, 0.325, 0., -.007, 1.04),
+        (1.040, 0.381, 0.307, 0., -.006, 1.04),
+        (1.240, 0.361, 0.285, 0., -.004, 1.02),
+        (1.460, 0.340, 0.261, 0., -.003, 1.00),
+        (1.660, 0.319, 0.235, 0., -.001, .98),
+        (1.820, 0.292, 0.208, 0., .000, .96),
+        (1.945, 0.254, 0.182, 0., .001, .92),
     )
     outer_sections = skirt_sections[2:]
     y_lo, y_hi = .672, 1.945
@@ -373,9 +383,9 @@ def _river_wrap_skirt(look):
     def skirt_point(y, w, d, z, a, light, t_override=None):
         t = (y_hi - y) / (y_hi - y_lo) if t_override is None else t_override
         fold = (.008 * sin(10. * a + .4) + .0045 * cos(6. * a - .6)) * (t ** 1.15)
-        slit = exp(-((a + .52) / .38) ** 2) * (t ** 2.2)
+        slit = _slit(a) * (t ** 2.2)
         px = (w + fold) * sin(a)
-        py = y + .195 * slit
+        py = y + SLIT_LIFT * slit
         pz = z + (d + fold) * cos(a)
         shade = light * (1. + .06 * sin(10. * a + .4) * t - .08 * slit)
         return (px, py, pz), indigo * shade
@@ -396,7 +406,7 @@ def _river_wrap_skirt(look):
         a = .78 - 1.32 * u
         w, d, _, z, _ = section_at(outer_sections, max(.68, y))
         t_h = max(0., min(1., (y_hi - y) / (y_hi - y_lo)))
-        slit_lift = .195 * exp(-((a + .52) / .38) ** 2) * (t_h ** 2.2)
+        slit_lift = SLIT_LIFT * _slit(a) * (t_h ** 2.2)
         wrap_seam.append(((w + .008) * sin(a), y + slit_lift, z + (d + .008) * cos(a)))
     skirt.stroke(wrap_seam, [.003, .005, .006, .006, .005, .005, .005, .004, .004, .002], indigo * .62, depth=.5, sides=6)
     skirt.stroke([(px, py - .004, pz + .003) for px, py, pz in wrap_seam[4:]], .0024, gold * .95, depth=.5, sides=5)
@@ -413,7 +423,7 @@ def _river_wrap_skirt(look):
             a = -pi + tau * k / 56.
             y = base_y + amp_y * sin(a + phase) + .026 * cos(3. * a - phase)
             t_h = max(0., min(1., (y_hi - y) / (y_hi - y_lo)))
-            slit_lift = .195 * exp(-((a + .52) / .38) ** 2) * (t_h ** 2.2)
+            slit_lift = SLIT_LIFT * _slit(a) * (t_h ** 2.2)
             fold = (.008 * sin(10. * a + .4) + .0045 * cos(6. * a - .6)) * (t_h ** 1.15)
             w, d, _, z, _ = section_at(outer_sections, max(.68, min(1.94, y)))
             pts.append(((w + fold + .005) * sin(a), y + slit_lift, z + (d + fold + .005) * cos(a)))
@@ -423,7 +433,7 @@ def _river_wrap_skirt(look):
         a = -.95 + 1.90 * k / 11.
         y = .85 + .090 * sin(a + .3) + .032 * sin(k * 2.1)
         t_h = max(0., min(1., (y_hi - y) / (y_hi - y_lo)))
-        slit_lift = .195 * exp(-((a + .52) / .38) ** 2) * (t_h ** 2.2)
+        slit_lift = SLIT_LIFT * _slit(a) * (t_h ** 2.2)
         w, d, _, z, _ = section_at(outer_sections, max(.68, min(1.94, y)))
         skirt.oval(((w + .006) * sin(a), y + slit_lift, z + (d + .006) * cos(a)),
                    (.0042, .0042, .0042), gold * 1.24, 6, 3)

@@ -290,8 +290,40 @@ def tailored_wash(panel, u, v):
     return shade[..., None] * [1.02, 1., .98]
 
 
+def bodice_wash(panel, u, v):
+    """Paint a fitted cropped jacket: princess seams curving over the bust and soft shading under it.
+
+    The coat wash places waist and bust folds for a long garment. On a cropped bodice those land across
+    the chest as horizontal bands, so this wash has no horizontal folds.
+    """
+    a = tau * (u - .5)
+    x, front = np.sin(a), np.cos(a)
+    grain = np.sin(367*u + 7*np.sin(29*v)) * np.sin(311*v + 13*np.sin(22*u))
+    twill = .020*grain + .016*np.cos(960*u + 240*v)
+    if panel == "sleeve":
+        outer_seam = stroke(abs(x) - .88, .016)
+        stitch = stroke(abs(x) - .84, .009) * ramp(-.4, .4, np.cos(v * tau * 40))
+        shade = 1 + twill - .20*outer_seam + .16*stitch + .05*front
+        return shade[..., None] * [1., 1., 1.]
+    # The bolero's levels run from the collar (v = 0) to the hem (v = 1); work in height from the hem instead.
+    v = 1 - v
+    # The seam swings out over the bust and back in at the waist.
+    seam_x = .40 + .12*np.exp(-((v - .55) / .20)**2) - .04*ramp(.6, 1., v)
+    princess = stroke(abs(x) - seam_x, .012) * ramp(.05, .15, v) * ramp(.95, .85, v)
+    p_stitch = stroke(abs(x) - seam_x + .03, .007) * ramp(-.4, .4, np.cos(v * tau * 44)) * ramp(.05, .15, v)
+    side_seam = stroke(abs(x) - .86, .016)
+    lobe = np.exp(-((abs(x) - .50) / .20)**2) * ramp(.2, .6, front)
+    highlight = .07 * lobe * np.exp(-((v - .60) / .12)**2)
+    under = .08 * lobe * np.exp(-((v - .44 + .04*np.cos(2*a)) / .05)**2)
+    hem_stitch = stroke(v - .06, .007) * ramp(-.4, .4, np.cos(u * tau * 52))
+    shade = 1 + twill - .22*princess + .16*p_stitch - .22*side_seam + highlight - under + .18*hem_stitch
+    return shade[..., None] * [1., 1., 1.]
+
+
 def festival_wash(panel, u, v):
     """Paint rich deep-indigo tailored drape folds for Mira's River Festival skirt (3D gold waves sit on top)."""
+    if panel in ("shirt", "sleeve"):
+        return bodice_wash(panel, u, v)
     if panel != "leg":
         return tailored_wash(panel, u, v)
     a = tau * (u - .5)

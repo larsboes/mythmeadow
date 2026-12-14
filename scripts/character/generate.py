@@ -59,6 +59,7 @@ class Look:
     hourglass: float = 0.
     bust: float = 0.
     seat: float = 0.
+    polished_detail: bool = False
 
 
 CHARACTERS = Path(__file__).resolve().parents[2] / "art/characters"
@@ -153,7 +154,7 @@ def generate(output, look, check=False):
                    faire_folds=look.pleat_count if outfit is faire else 0,
                    plaid=checks if outfit is survey else None,
                    festival=outfit is river_festival,
-                   polished=outfit not in (scout, orchard, keeper))
+                   polished=look.polished_detail)
     manifest = {"name": output.name, "detail": texture, "roles": roles, "parts": rules}
     (output / "look.json").write_text(json.dumps(manifest, indent=2) + "\n")
     bpy.ops.wm.save_as_mainfile(filepath=str(output / "look.blend"), compress=True)
