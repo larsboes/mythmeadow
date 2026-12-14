@@ -105,7 +105,7 @@ def locks(look):
 
     for s in (-1, 1):
         # Layered silky temple sweeps fanning cleanly from the center part back to the half-up gather.
-        lift = .006 if s > 0 else -.004
+        lift = .006 if s > 0 else .002
         for k, t in enumerate((0., .22, .48, .74, 1.)):
             end = 2.612 + .032 * t
             cap.stroke([(.012, 3.124 - .048 * t, .075 + .044 * t),
@@ -118,8 +118,9 @@ def locks(look):
                         (.008, end, -.300)],
                        [.008, .034, .042, .044, .042, .042, .038, .028, .008], hair * (1.04 + .12 * cos(k * 1.9 + .4 * s)),
                        depth=.50, sides=10, steps=4, brush=satin)
-        cap.stroke([(s * .120, 3.008, .188), (s * .188, 2.922, .160), (s * .228, 2.816, .110),
-                    (s * .234, 2.754, .036), (s * .204, 2.710, -.048)],
+        # A darker underlayer. Keep it inside the sweeps above, or it shows through as dark patches.
+        cap.stroke([(s * .116, 3.004, .174), (s * .182, 2.918, .146), (s * .220, 2.814, .098),
+                    (s * .226, 2.754, .028), (s * .198, 2.710, -.052)],
                    [.012, .042, .044, .034, .008], hair * .84, depth=.64, steps=4)
         # Crown back layering locks hugging the skull cleanly (no helmet dome).
         for k in range(4):
