@@ -10,9 +10,17 @@ import { mountAvatarGl } from "./avatar-webgl";
 export { avatarFaces } from "./avatar-raster";
 
 const bodyView: View = { yaw: .34, tilt: .08, center: 1.59, zoom: .56 };
+const MIN_ZOOM = .46;
+const MAX_ZOOM = 3.4;
+const MIN_CENTER = .45;
+const MAX_CENTER = 3.05;
+const MIN_TILT = -.22;
+const MAX_TILT = .34;
+const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 
 export function mountAvatarPreview(
     stage: HTMLElement, canvas: HTMLCanvasElement, fallback: HTMLCanvasElement,
+    onZoomChange?: (zoomed: boolean) => void,
 ) {
     let graphics: ReturnType<typeof mountAvatarGl>;
     try { graphics = mountAvatarGl(canvas); } catch { graphics = undefined; }
@@ -20,13 +28,29 @@ export function mountAvatarPreview(
     let model: RigMesh[] = [];
     let pose: RigPose = "rest";
     const view = { ...bodyView };
+    const target = { ...bodyView };
     let signature: SignatureName | undefined;
     let closeUp = false;
+    let lastZoomed = false;
     let joints: ReturnType<typeof rigJoints> | undefined;
     let faceCenter = 2.64;
     let projection: HTMLImageElement | undefined;
     let dyes: AvatarDyes | undefined;
     let generation = 0;
+    let yawVelocity = 0;
+    let rafId = 0;
+    let lastFrameAt = 0;
+    const reducedMotion = typeof window !== "undefined" && typeof window.matchMedia === "function"
+        ? window.matchMedia("(prefers-reduced-motion: reduce)") : undefined;
+
+    const notifyZoom = () => {
+        const zoomed = target.zoom > 1.05;
+        if (zoomed !== lastZoomed) {
+            lastZoomed = zoomed;
+            closeUp = zoomed;
+            onZoomChange?.(zoomed);
+        }
+    };
     const draw = () => {
         if (graphics) graphics.draw(view, projection, dyes, signature);
         else {
@@ -38,15 +62,79 @@ export function mountAvatarPreview(
             }
         }
     };
+    const snapToTarget = () => {
+        view.yaw = target.yaw;
+        view.tilt = target.tilt;
+        view.center = target.center;
+        view.zoom = target.zoom;
+        yawVelocity = 0;
+        draw();
+    };
+    const stepAnimation = (now: number) => {
+        rafId = 0;
+        const dt = Math.min(.05, Math.max(.001, (now - lastFrameAt) / 1000));
+        lastFrameAt = now;
+        if (Math.abs(yawVelocity) > .01) {
+            target.yaw += yawVelocity * dt;
+            yawVelocity *= Math.exp(-dt * 8.5);
+        } else {
+            yawVelocity = 0;
+        }
+        const blend = 1 - Math.exp(-dt * 15);
+        view.yaw += (target.yaw - view.yaw) * blend;
+        view.tilt += (target.tilt - view.tilt) * blend;
+        view.center += (target.center - view.center) * blend;
+        view.zoom += (target.zoom - view.zoom) * blend;
+        draw();
+        const settled = Math.abs(target.yaw - view.yaw) < 5e-4 && Math.abs(target.tilt - view.tilt) < 5e-4 &&
+            Math.abs(target.center - view.center) < 5e-4 && Math.abs(target.zoom - view.zoom) < 5e-4 &&
+            Math.abs(yawVelocity) <= .01;
+        if (settled) {
+            snapToTarget();
+        } else {
+            rafId = requestAnimationFrame(stepAnimation);
+        }
+    };
+    const schedule = (instant = false) => {
+        notifyZoom();
+        if (instant || reducedMotion?.matches || typeof requestAnimationFrame !== "function") {
+            if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+            snapToTarget();
+            return;
+        }
+        if (!rafId) {
+            lastFrameAt = performance.now();
+            rafId = requestAnimationFrame(stepAnimation);
+        }
+    };
+    const poseTilt = () => pose === "poised" ? .02 : pose === "heroic" ? .12 : bodyView.tilt;
     const uploadPose = () => {
         faces = undefined;
         graphics?.upload(poseAvatar(model, pose, joints));
     };
-    const frame = () => {
+    const frame = (instant = false) => {
         const framing = signature ? signatures[signature] : undefined;
-        view.tilt = closeUp ? 0 : bodyView.tilt;
-        view.center = closeUp ? faceCenter : bodyView.center;
-        view.zoom = closeUp ? framing?.zoom ?? 1.65 : bodyView.zoom;
+        target.tilt = closeUp ? 0 : poseTilt();
+        target.center = closeUp ? faceCenter : bodyView.center;
+        target.zoom = closeUp ? framing?.zoom ?? 1.65 : bodyView.zoom;
+        schedule(instant);
+    };
+    const zoomAt = (factor: number, cursorNormY = 0) => {
+        const prevZoom = target.zoom;
+        const nextZoom = clamp(prevZoom * factor, MIN_ZOOM, MAX_ZOOM);
+        if (Math.abs(nextZoom - prevZoom) < 1e-4) return;
+        // Anchor the vertical world point under the cursor while zooming in; ease back toward body center when zooming out.
+        if (nextZoom > prevZoom) {
+            const worldY = target.center - cursorNormY / prevZoom;
+            const shifted = worldY + cursorNormY / nextZoom;
+            target.center = clamp(shifted, MIN_CENTER, MAX_CENTER);
+        } else {
+            const fullRatio = clamp((nextZoom - bodyView.zoom) / (1.2 - bodyView.zoom), 0, 1);
+            target.center = clamp(bodyView.center + (target.center - bodyView.center) * fullRatio, MIN_CENTER, MAX_CENTER);
+        }
+        target.zoom = nextZoom;
+        if (nextZoom <= bodyView.zoom + .12) target.tilt = poseTilt();
+        schedule();
     };
     const showRenderer = () => {
         canvas.hidden = !graphics;
@@ -58,23 +146,121 @@ export function mountAvatarPreview(
         showRenderer();
         draw();
     });
-    let drag: { id: number; x: number } | undefined;
+
+    const pointers = new Map<number, { x: number; y: number }>();
+    let lastMoveAt = 0;
+    let pinch: { dist: number; midY: number } | undefined;
+    const pinchState = () => {
+        const [a, b] = Array.from(pointers.values());
+        if (!a || !b) return undefined;
+        return { dist: Math.hypot(b.x - a.x, b.y - a.y), midY: (a.y + b.y) / 2 };
+    };
     stage.addEventListener("pointerdown", (event) => {
-        if (!event.isPrimary || event.button !== 0) return;
-        drag = { id: event.pointerId, x: event.clientX };
+        if (event.button !== 0 && event.pointerType === "mouse") return;
+        yawVelocity = 0;
+        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        lastMoveAt = performance.now();
+        pinch = pointers.size === 2 ? pinchState() : undefined;
         stage.setPointerCapture(event.pointerId);
     });
     stage.addEventListener("pointermove", (event) => {
-        if (!drag || drag.id !== event.pointerId) return;
-        view.yaw += (event.clientX - drag.x) * .015;
-        drag.x = event.clientX;
+        const prev = pointers.get(event.pointerId);
+        if (!prev) return;
+        const dx = event.clientX - prev.x;
+        const dy = event.clientY - prev.y;
+        prev.x = event.clientX;
+        prev.y = event.clientY;
+        if (pointers.size === 2) {
+            const next = pinchState();
+            if (pinch && next && pinch.dist > 8) {
+                const rect = stage.getBoundingClientRect();
+                const normY = rect.height ? ((next.midY - rect.top) / rect.height) * 2 - 1 : 0;
+                zoomAt(next.dist / pinch.dist, normY);
+                if (rect.height) {
+                    const panY = (next.midY - pinch.midY) * (2 / (rect.height * target.zoom));
+                    target.center = clamp(target.center + panY, MIN_CENTER, MAX_CENTER);
+                    schedule();
+                }
+            }
+            pinch = next;
+            return;
+        }
+        if (pointers.size !== 1) return;
+        const now = performance.now();
+        const dt = Math.max(.008, (now - lastMoveAt) / 1000);
+        lastMoveAt = now;
+        const yawDelta = dx * .014;
+        target.yaw += yawDelta;
+        view.yaw = target.yaw;
+        yawVelocity = clamp(yawDelta / dt, -8, 8);
+        const rect = stage.getBoundingClientRect();
+        if (target.zoom > .78 && rect.height) {
+            target.center = clamp(target.center + dy * (2 / (rect.height * target.zoom)), MIN_CENTER, MAX_CENTER);
+            view.center = target.center;
+        } else {
+            target.tilt = clamp(target.tilt + dy * .004, MIN_TILT, MAX_TILT);
+            view.tilt = target.tilt;
+        }
         draw();
     });
     const endDrag = (event: PointerEvent) => {
-        if (drag?.id === event.pointerId) drag = undefined;
+        if (!pointers.delete(event.pointerId)) return;
+        pinch = pointers.size === 2 ? pinchState() : undefined;
+        if (pointers.size === 0 && Math.abs(yawVelocity) > .25 && !reducedMotion?.matches) {
+            schedule();
+        } else if (pointers.size === 0) {
+            yawVelocity = 0;
+        }
     };
     for (const name of ["pointerup", "pointercancel", "lostpointercapture"] as const)
         stage.addEventListener(name, endDrag);
+
+    stage.addEventListener("wheel", (event) => {
+        event.preventDefault();
+        yawVelocity = 0;
+        // Two-finger horizontal trackpad swipe rotates the character natively.
+        if (!event.ctrlKey && Math.abs(event.deltaX) > Math.abs(event.deltaY) * 1.15) {
+            target.yaw -= event.deltaX * .0085;
+            schedule();
+            return;
+        }
+        const rect = stage.getBoundingClientRect();
+        const normY = rect.height ? ((event.clientY - rect.top) / rect.height) * 2 - 1 : 0;
+        const delta = clamp(event.deltaY, -140, 140);
+        const factor = Math.exp(-delta * (event.ctrlKey ? .012 : .0024));
+        zoomAt(factor, normY);
+    }, { passive: false });
+
+    stage.addEventListener("dblclick", (event) => {
+        yawVelocity = 0;
+        if (target.zoom > .95) {
+            closeUp = false;
+            frame();
+            return;
+        }
+        const rect = stage.getBoundingClientRect();
+        const normY = rect.height ? ((event.clientY - rect.top) / rect.height) * 2 - 1 : 0;
+        const framing = signature ? signatures[signature] : undefined;
+        const clickedY = bodyView.center - normY / bodyView.zoom;
+        closeUp = true;
+        target.tilt = 0;
+        target.zoom = framing?.zoom ?? 2.2;
+        target.center = clamp(normY < -.2 ? faceCenter : clickedY, MIN_CENTER, MAX_CENTER);
+        schedule();
+    });
+
+    stage.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowLeft") { target.yaw -= Math.PI / 8; }
+        else if (event.key === "ArrowRight") { target.yaw += Math.PI / 8; }
+        else if (event.key === "ArrowUp") { target.center = clamp(target.center + .18, MIN_CENTER, MAX_CENTER); }
+        else if (event.key === "ArrowDown") { target.center = clamp(target.center - .18, MIN_CENTER, MAX_CENTER); }
+        else if (event.key === "+" || event.key === "=") { zoomAt(1.25); event.preventDefault(); return; }
+        else if (event.key === "-" || event.key === "_") { zoomAt(1 / 1.25); event.preventDefault(); return; }
+        else if (event.key === "0" || event.key === "Home") { closeUp = false; target.yaw = 0; frame(); event.preventDefault(); return; }
+        else return;
+        event.preventDefault();
+        schedule();
+    });
 
     return {
         setLook(appearance: number, style: Wardrobe) {
@@ -85,7 +271,13 @@ export function mountAvatarPreview(
             joints = next && rigJoints(next, style);
             faceCenter = next ? signatures[next]!.center : 2.64;
             faceCenter = fitHeight(style, faceCenter);
-            frame();
+            if (closeUp) {
+                const framing = signature ? signatures[signature] : undefined;
+                target.center = faceCenter;
+                target.zoom = Math.max(target.zoom, framing?.zoom ?? 1.65);
+                view.center = target.center;
+                view.zoom = target.zoom;
+            }
             const upload = () => {
                 if (generation !== id) return;
                 dyes = next ? signatureDyes(next, style) : undefined;
@@ -114,23 +306,29 @@ export function mountAvatarPreview(
             }
         },
         turn(angle: number) {
-            view.yaw = (view.yaw + angle) % (2 * Math.PI);
-            draw();
+            yawVelocity = 0;
+            target.yaw = (target.yaw + angle) % (2 * Math.PI);
+            schedule();
         },
         showFront() {
-            view.yaw = 0;
-            draw();
+            yawVelocity = 0;
+            target.yaw = 0;
+            schedule();
+        },
+        zoomBy(factor: number) {
+            yawVelocity = 0;
+            zoomAt(factor, target.zoom <= .7 ? -.28 : 0);
         },
         zoomFace(on: boolean) {
+            yawVelocity = 0;
             closeUp = on;
             frame();
-            draw();
         },
         setPose(next: "calm" | "poised" | "heroic") {
             pose = next === "calm" ? "rest" : next;
             uploadPose();
-            view.tilt = closeUp ? 0 : next === "poised" ? .02 : next === "heroic" ? .12 : bodyView.tilt;
-            draw();
+            target.tilt = closeUp ? 0 : poseTilt();
+            schedule();
         },
     };
 }

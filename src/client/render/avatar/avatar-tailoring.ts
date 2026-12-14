@@ -124,7 +124,8 @@ function paint(style: Wardrobe, mesh: FittedMesh, shirtLight: number) {
         const facing = panel === "collar";
         const stud = panel === "clasp" || panel === "studs" || (facing && Math.abs(x) < .016 && r > b);
         const piping = embroidery || (facing && !stud && r > b);
-        const shirt = blouse || panel === "vest" || panel === "tunic" || panel === "jacket" || panel === "overalls" || (!style.top && cloth);
+        const shirt = blouse || panel === "vest" || panel === "tunic" || panel === "jacket" || panel === "overalls" ||
+            panel === "bodice" || panel === "trench" || (!style.top && cloth);
         const finish = boots ? style.bootFinish : skirt ? style.skirtFinish : shirt ? style.topFinish : 0;
         const tint = stud && style.buttons ? button : piping && style.trim ? trim :
             (boots && style.shoeDye) || (blouse && !piping && !stud && style.blouseDye) ? color : undefined;

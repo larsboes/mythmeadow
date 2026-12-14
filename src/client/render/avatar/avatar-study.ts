@@ -81,13 +81,31 @@ export function dressSignature(style: Wardrobe) {
     }
 }
 
+/** Chic (Autumn edit) uses the belted camel trench coat while preserving dyes. */
+export function fitsAutumn(characterIndex: number, style: Wardrobe) {
+    const chic = collectionWardrobe(styleCollections[0], characterIndex);
+    return wardrobeFields.every(field => style[field] === chic[field] ||
+        field === "coat" || field === "hair" || field === "skin" || field === "shoeDye");
+}
+
+/** Restore the Autumn edit trench coat without clearing dyes or measurements. */
+export function dressAutumn(characterIndex: number, style: Wardrobe) {
+    const chic = collectionWardrobe(styleCollections[0], characterIndex);
+    for (const field of wardrobeFields) {
+        if (field !== "coat" && field !== "hair" && field !== "skin" && field !== "shoeDye") {
+            style[field] = chic[field];
+        }
+    }
+}
+
 /** Optional Blender pieces: the rig binding each follows and, if optional, the wardrobe that shows it. */
 export type PieceTable = Readonly<Record<string, { binding: RigMesh["binding"]; wear?: (style: Wardrobe) => boolean }>>;
 
 /** Decode all alternatives once. Wardrobe changes only filter and recolor them. */
 export type FittedMesh = RigMesh & {
     panel?: keyof typeof summerPieces | keyof typeof fairePieces | keyof typeof surveyPieces |
-        keyof typeof scoutPieces | keyof typeof orchardPieces | keyof typeof keeperPieces;
+        keyof typeof scoutPieces | keyof typeof orchardPieces | keyof typeof keeperPieces |
+        keyof typeof archivistPieces | keyof typeof meiChicPieces | keyof typeof trenchPieces;
     wear?: (style: Wardrobe) => boolean;
 };
 /** Match the optional Blender pieces to rig bindings and saved wardrobe slots. */
@@ -134,6 +152,24 @@ export const orchardPieces = {
 export const keeperPieces = {
     overalls: { binding: "body" }, holster: { binding: "body" }, sleeves: fairePieces.sleeves,
     clasp: fairePieces.clasp, sprigs: fairePieces.sprigs,
+} as const;
+
+/** Mei’s Signature archivist waistcoat, blouson sleeves, coral arm ribbon and long hair. */
+export const archivistPieces = {
+    bodice: { binding: "body" }, ribbon: { binding: "arm" }, sleeves: fairePieces.sleeves,
+    studs: fairePieces.studs, clasp: fairePieces.clasp, sprigs: fairePieces.sprigs,
+    tresses: fairePieces.tresses, pins: fairePieces.pins,
+} as const;
+
+/** Shared belted Autumn trench coat with burgundy scarf and buttons. */
+export const trenchPieces = {
+    trench: { binding: "body" }, scarf: { binding: "body" },
+    sleeves: fairePieces.sleeves, clasp: fairePieces.clasp,
+} as const;
+
+/** Mei’s Autumn trench coat with her moving back hair and temple barrettes. */
+export const meiChicPieces = {
+    ...trenchPieces, tresses: fairePieces.tresses, pins: fairePieces.pins,
 } as const;
 
 /** Fit separate jewelry to the study's earlobes and open collar, in rest-pose coordinates. */

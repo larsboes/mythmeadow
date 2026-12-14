@@ -3,17 +3,17 @@ main:has(#picker:not([hidden])) > header { align-items: center; gap: .6rem; }
 main:has(#picker:not([hidden])) h1 { font-size: 2rem; }
 main:has(#picker:not([hidden])) header :is(button,input,#status,label) { font-size: .82rem; }
 main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e7cb; }
-#picker { margin: 1.25rem 0; }
+#picker { margin: .55rem 0 .85rem; }
 .picker-heading, .wardrobe-actions, .studio-choices, .view-actions, .style-collections {
     display: flex; flex-wrap: wrap; align-items: center; gap: .4rem;
 }
-.picker-heading { justify-content: space-between; margin-bottom: .65rem; }
-#picker-title { margin: 0; font: 500 clamp(1.38rem, 3vw, 2rem)/1.15 Georgia, serif; }
+.picker-heading { justify-content: space-between; margin-bottom: .45rem; }
+#picker-title { margin: 0; font: 500 clamp(1.32rem, 2.6vw, 1.85rem)/1.15 Georgia, serif; }
 .farm-choice { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
 #equip-price { color: #ffdd96; font-size: .88rem; }
 #create { box-shadow: inset 0 1px #fff2c3, 0 4px 12px #11241d70; }
 .looks, .edits, .palette-pairs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .55rem; }
-.looks { grid-template-columns: repeat(6,minmax(0,1fr)); margin-bottom: .85rem; }
+.looks { grid-template-columns: repeat(6,minmax(0,1fr)); margin-bottom: .6rem; }
 .looks .look {
     display: grid; grid-template-columns: 3.2rem 1fr; align-items: center; gap: .1rem .5rem; text-align: left;
     background: #284739; color: #f4edd8; padding: .45rem; border: 1px solid #496957; border-radius: 12px;
@@ -37,19 +37,25 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
 .portrait-name { display: flex; align-items: baseline; gap: .55rem; }
 .portrait-name strong { font: 500 1.7rem Georgia, serif; }
 .portrait-name span { font-size: .83rem; }
-.turntable { display: grid; place-items: center; width: min(100%, 62vh); aspect-ratio: 1; cursor: grab; touch-action: none; }
+.turntable { display: grid; place-items: center; width: min(100%, 56dvh); aspect-ratio: 1; cursor: grab; touch-action: none; overscroll-behavior: contain; }
 .turntable:active { cursor: grabbing; }
+.turntable:focus-visible { outline: 2px solid #274c3d; outline-offset: 2px; border-radius: 12px; }
 .turntable canvas { grid-area: 1 / 1; background: transparent; }
-.portrait figcaption { margin-top: .5rem; font-size: .78rem; }
+.portrait figcaption { margin-top: .45rem; font-size: .76rem; text-align: center; padding: 0 .6rem; }
 #look-artwork { color: #23483b; margin-left: .4em; }
-.view-actions { justify-content: center; gap: .28rem; }
+.view-actions { justify-content: center; gap: .26rem; }
 .dressing-room button { font-size: .85rem; padding: .62rem .7rem; background: #345747; color: #f7efd7; }
 .dressing-room button[aria-pressed=true], .dressing-room :is(#save-look,#buy-selected) { background: #ebc37d; color: #233b30; }
 .dressing-room button:hover:not(:disabled), .looks button:hover { box-shadow: inset 0 0 0 2px #f4d28a; }
-.view-actions button { padding: .5rem .63rem; background: #fff9eb96; color: #213e32; }
+.view-actions button { padding: .48rem .6rem; background: #fff9eb96; color: #213e32; }
 .view-actions button[aria-pressed=true] { color: #fff3d8; background: #274c3d; }
-.wardrobe, .lookbook, .fit-studio { min-width: 0; display: grid; align-content: start; gap: .8rem; }
-.wardrobe { padding: .25rem .55rem .25rem 0; }
+#zoom-in, #zoom-out { min-width: 2.2rem; font-weight: 700; }
+.wardrobe, .lookbook, .fit-studio { min-width: 0; display: grid; align-content: start; gap: .75rem; }
+.wardrobe { padding: .2rem .55rem .25rem 0; }
+@media (min-width: 761px) and (min-height: 640px) {
+    .dressing-room { align-items: start; }
+    .wardrobe { max-height: calc(100dvh - 10.5rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+}
 .wardrobe nav { display: flex; flex-wrap: wrap; gap: .16rem; padding-bottom: .6rem; border-bottom: 1px solid #54725f; }
 .wardrobe nav button { flex: auto; padding: .6rem .45rem; background: transparent; }
 .lookbook h3 { margin: 0; color: #ffedc4; font: 500 1.55rem/1.1 Georgia, serif; }

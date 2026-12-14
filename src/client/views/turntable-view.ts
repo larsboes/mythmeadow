@@ -36,12 +36,18 @@ export function mountTurntableView(options: {
             turntable,
             root.querySelector<HTMLCanvasElement>("#look-preview")!,
             root.querySelector<HTMLCanvasElement>("#look-fallback")!,
+            (zoomed) => {
+                lookingAtFace = zoomed;
+                setPressed(closeUp, zoomed);
+            },
         );
     }
 
     root.querySelector<HTMLButtonElement>("#turn-left")!.onclick = () => dressingPreview().turn(-Math.PI / 4);
     root.querySelector<HTMLButtonElement>("#turn-right")!.onclick = () => dressingPreview().turn(Math.PI / 4);
     root.querySelector<HTMLButtonElement>("#show-front")!.onclick = () => dressingPreview().showFront();
+    root.querySelector<HTMLButtonElement>("#zoom-out")!.onclick = () => dressingPreview().zoomBy(1 / 1.3);
+    root.querySelector<HTMLButtonElement>("#zoom-in")!.onclick = () => dressingPreview().zoomBy(1.3);
     closeUp.onclick = () => {
         lookingAtFace = !lookingAtFace;
         setPressed(closeUp, lookingAtFace);

@@ -27,6 +27,9 @@ type Copy = { prompt: string; activeHelp: string; idleHelp: string };
 const lookCopy: Record<StudyName, { label: string; copy?: Copy }> = {
     "mira-study": { label: "Creek Guide" },
     "mira-promenade": { label: "Summer Promenade" },
+    "mira-chic": { label: "Autumn Edit" },
+    "mei-archivist": { label: "Seed Archivist" },
+    "mei-chic": { label: "Autumn Edit" },
     "mei-faire": { label: "Seed Faire", copy: {
         prompt: "Adjust the cardigan, sleeves and pleated skirt.",
         activeHelp: "Keep the Seed Faire haircut for the fitted outfit. Top dye colors the skirt.",
@@ -35,6 +38,7 @@ const lookCopy: Record<StudyName, { label: string; copy?: Copy }> = {
         prompt: "Adjust the waistcoat, linen sleeves, trim and boots.",
         activeHelp: "Top dye colors the waistcoat and cap. Change shirt sleeves and boots here.",
         idleHelp: "Choose Field Survey for the fitted waistcoat, curls, cap and map case." } },
+    "kit-chic": { label: "Autumn Edit" },
     "jun-scout": { label: "Trail Scout", copy: {
         prompt: "Adjust the wrap tunic, sleeves, piping and trail boots.",
         activeHelp: "Top dye colors the tunic. Change sleeves, trim and boots here.",

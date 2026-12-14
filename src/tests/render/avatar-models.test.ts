@@ -77,16 +77,19 @@ test("each character has a fitted Autumn Edit and can restore their signature me
     for (const [index, character] of characters.entries()) {
         const name = character.name.toLowerCase() as Lowercase<typeof character.name>;
         const look = { ...defaultWardrobe, ...autumn.clothes, ...collectionHair(autumn, index) };
-        expect(signatureFor(index, look)).toBe(`${name}-autumn`);
-        const [mesh] = avatarModel(index, look);
+        const fittedAutumn = castEnabled(name) ? fittedLook(character.name, look) : undefined;
+        expect(signatureFor(index, look)).toBe(fittedAutumn ?? `${name}-autumn`);
+        const autumnModel = avatarModel(index, look);
+        const [mesh] = autumnModel;
         const original = avatarModel(index, defaultWardrobe)[0]!;
         expect(mesh!.vertices).not.toBe(original.vertices);
         const fitted = castEnabled(name) ? fittedLook(characters[index]!.name, defaultWardrobe) : undefined;
         expect(signatureFor(index, defaultWardrobe)).toBe(fitted ?? name);
         expect(avatarModel(index, defaultWardrobe)[0]).toBe(original);
         const dyed = { ...look, coat: 6, hair: 2 };
-        expect(avatarModel(index, dyed)[0]!.vertices).toBe(mesh!.vertices);
-        expect(avatarModel(index, dyed)[0]!.vertexColors).not.toBe(mesh!.vertexColors);
+        const dyedModel = avatarModel(index, dyed);
+        expect(dyedModel[0]!.vertices).toBe(mesh!.vertices);
+        expect(dyedModel.some((part, p) => part.vertexColors !== autumnModel[p]?.vertexColors)).toBe(true);
         expect(signatureFor(index, { ...look, top: 0, footwear: 2, headwear: 0, hairStyle: 0 })).toBe(name);
         expect(avatarFaces([mesh!]).every(({ normal }) => normal.every(Number.isFinite))).toBe(true);
     }
@@ -137,10 +140,9 @@ test("all curated style collections use fitted hatless meshes with bounded geome
         for (const [index, character] of characters.entries()) {
             const look = { ...defaultWardrobe, ...collectionClothes(collection, index), ...collectionHair(collection, index) };
             const sig = signatureFor(index, look);
-            if (character.name === "Mei" && collection.id === "personal" && castEnabled("Mei")) {
-                expect(sig).toBe("mei-faire");
-            } else if (character.name === "Mira" && collection.id === "market-promenade" && castEnabled("Mira")) {
-                expect(sig).toBe("mira-promenade");
+            const expected = castEnabled(character.name) ? fittedLook(character.name, look) : undefined;
+            if (expected) {
+                expect(sig).toBe(expected);
             } else {
                 expect(sig === `${character.name.toLowerCase()}-autumn` || sig === `${character.name.toLowerCase()}-personal`).toBe(true);
             }

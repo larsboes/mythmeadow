@@ -3,6 +3,7 @@ import { characters, collectionWardrobe, defaultWardrobe, readWardrobe, styleCol
 import { spriteHeight, spriteView, spriteWidth } from "../../client/render/avatar/avatar-bake";
 import { gaitFrames, gaitPose } from "../../client/render/avatar/avatar-gait";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
+import { castStudy } from "../../client/render/avatar/avatar-cast";
 import { avatarRasterProjection } from "../../client/render/avatar/avatar-raster";
 import { poseAvatar } from "../../client/render/avatar/avatar-rig";
 import {
@@ -17,7 +18,7 @@ for (const [id, character] of characters.entries()) {
                 hairLength: 3, volume: 4, ornament: 2, highlights: 1 };
             // Freckles select the illustration even when the optional bound rig is enabled.
             const selected = signatureFor(id, style);
-            if (selected && ["mira-study", "mei-faire", "kit-survey", "jun-scout", "ren-orchard", "rowan-keeper"].includes(selected)) {
+            if (selected && castStudy(selected)) {
                 style.marks = 1;
             }
             const name = signatureFor(id, style)!;

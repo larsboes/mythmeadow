@@ -28,7 +28,7 @@ test("only Field Survey uses the optional Kit figure, including fitted and dyed 
         castStudy("kit-survey")!.dress(mixed);
         expect(mixed).toEqual(style);
     }
-    expect(signatureFor(id, collectionWardrobe(styleCollections[0], id))).toBe("kit-autumn");
+    expect(signatureFor(id, collectionWardrobe(styleCollections[0], id))).toBe(enabled ? "kit-chic" : "kit-autumn");
 });
 
 test("Field Survey keeps the linen sleeves, buttons and piping independently colored", () => {

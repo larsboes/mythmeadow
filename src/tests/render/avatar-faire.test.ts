@@ -31,7 +31,7 @@ test("only Seed Faire uses the optional Mei figure, including fitted and dyed lo
         dressMei(mixed);
         expect(mixed).toEqual(style);
     }
-    expect(signatureFor(id, collectionWardrobe(styleCollections[0], id))).toBe("mei-autumn");
+    expect(signatureFor(id, collectionWardrobe(styleCollections[0], id))).toBe(enabled ? "mei-chic" : "mei-autumn");
 });
 
 test("the cardigan leaves a clear opening for the linen bib at both fit limits", () => {

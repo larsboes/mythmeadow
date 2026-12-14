@@ -1,14 +1,19 @@
 import mira from "../../../../art/characters/mira-study.json";
+import miraChic from "../../../../art/characters/mira-chic.json";
 import mei from "../../../../art/characters/mei-faire.json";
+import meiArchivist from "../../../../art/characters/mei-archivist.json";
+import meiChic from "../../../../art/characters/mei-chic.json";
 import survey from "../../../../art/characters/kit-survey.json";
+import kitChic from "../../../../art/characters/kit-chic.json";
 import scout from "../../../../art/characters/jun-scout.json";
 import orchard from "../../../../art/characters/ren-orchard.json";
 import keeper from "../../../../art/characters/rowan-keeper.json";
 import type { Wardrobe } from "../../../domain/characters";
 import type { RigJoints } from "./avatar-rig";
 import {
-    dressMei, dressMira, dressSignature, fairePieces, fitsFaire, keeperPieces, miraLook, orchardPieces, scoutPieces,
-    summerPieces, surveyPieces, wearsSignature, type PieceTable,
+    archivistPieces, dressAutumn, dressMei, dressMira, dressSignature, fairePieces, fitsAutumn, fitsFaire,
+    keeperPieces, meiChicPieces, miraLook, orchardPieces, scoutPieces, summerPieces, surveyPieces,
+    trenchPieces, wearsSignature, type PieceTable,
 } from "./avatar-study";
 
 type Pigment = keyof typeof mira.pigments;
@@ -34,10 +39,21 @@ export const cast = [
     { key: "mira-promenade", character: "Mira", recipe: mira, outfit: "skirt", pieces: summerPieces, scalp: 0, sleeve: undefined,
         fits: (style: Wardrobe) => miraLook(style) === "promenade", dress: (style: Wardrobe) => dressMira(style, true),
         load: () => import("../../../../art/characters/meshes/mira-promenade") },
+    { key: "mira-chic", character: "Mira", recipe: miraChic, outfit: "coat", pieces: trenchPieces, scalp: 2.98, sleeve: "coat",
+        fits: (style: Wardrobe) => fitsAutumn(2, style), dress: (style: Wardrobe) => dressAutumn(2, style),
+        load: () => import("../../../../art/characters/meshes/mira-chic") },
+    { key: "mei-archivist", character: "Mei", recipe: meiArchivist, outfit: "coat", pieces: archivistPieces, scalp: 3.002, sleeve: "skirt",
+        fits: wearsSignature, dress: dressSignature, load: () => import("../../../../art/characters/meshes/mei-archivist") },
+    { key: "mei-chic", character: "Mei", recipe: meiChic, outfit: "coat", pieces: meiChicPieces, scalp: 3.002, sleeve: "coat",
+        fits: (style: Wardrobe) => fitsAutumn(5, style), dress: (style: Wardrobe) => dressAutumn(5, style),
+        load: () => import("../../../../art/characters/meshes/mei-chic") },
     { key: "mei-faire", character: "Mei", recipe: mei, outfit: "skirt", pieces: fairePieces, scalp: 3.002, sleeve: "coat",
         fits: fitsFaire, dress: dressMei, load: () => import("../../../../art/characters/meshes/mei-faire") },
     { key: "kit-survey", character: "Kit", recipe: survey, outfit: "coat", pieces: surveyPieces, scalp: 2.92, sleeve: "skirt",
         fits: wearsSignature, dress: dressSignature, load: () => import("../../../../art/characters/meshes/kit-survey") },
+    { key: "kit-chic", character: "Kit", recipe: kitChic, outfit: "coat", pieces: trenchPieces, scalp: 2.96, sleeve: "coat",
+        fits: (style: Wardrobe) => fitsAutumn(3, style), dress: (style: Wardrobe) => dressAutumn(3, style),
+        load: () => import("../../../../art/characters/meshes/kit-chic") },
     { key: "jun-scout", character: "Jun", recipe: scout, outfit: "coat", pieces: scoutPieces, scalp: 2.96, sleeve: "coat",
         fits: wearsSignature, dress: dressSignature, load: () => import("../../../../art/characters/meshes/jun-scout") },
     { key: "ren-orchard", character: "Ren", recipe: orchard, outfit: "coat", pieces: orchardPieces, scalp: 2.96, sleeve: "coat",

@@ -21,6 +21,8 @@ from promenade import blouse, skirt
 from summer import boater, crossbody, legs
 from waves import waves
 from archivist import expression, irises
+from archivist_vest import archivist_vest
+from autumn_coat import kit_chic, mei_chic, mira_chic
 from seed_faire import faire
 from survey import survey, checks
 from scout import scout
@@ -82,9 +84,9 @@ def promenade(look):
 
 
 def face_art(outfit):
-    if outfit is faire:
+    if outfit in (faire, archivist_vest, mei_chic):
         return FacePlate(expression, irises)
-    if outfit is survey:
+    if outfit in (survey, kit_chic):
         import mapmaker
         return FacePlate(mapmaker.expression, mapmaker.irises)
     if outfit is scout:
@@ -101,6 +103,7 @@ def face_art(outfit):
 
 OUTFITS = {
     "mira-study": field, "mira-promenade": promenade, "mei-faire": faire,
+    "mei-archivist": archivist_vest, "mei-chic": mei_chic, "mira-chic": mira_chic, "kit-chic": kit_chic,
     "kit-survey": survey, "jun-scout": scout, "ren-orchard": orchard, "rowan-keeper": keeper,
 }
 
