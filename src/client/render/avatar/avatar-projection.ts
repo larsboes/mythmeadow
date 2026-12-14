@@ -7,6 +7,7 @@ import { dyePixel, signatures, type AvatarDyes, type SignatureName } from "./ava
 
 const urls = {
     "mei-faire": undefined,
+    "kit-survey": undefined,
     "mira-study": undefined,
     "mira-promenade": undefined,
     rowan: new URL("../../../../art/characters/concepts/rowan-projection.webp", import.meta.url).href,

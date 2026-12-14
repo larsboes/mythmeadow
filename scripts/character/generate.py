@@ -22,6 +22,7 @@ from summer import boater, crossbody, legs
 from waves import waves
 from archivist import expression, irises
 from seed_faire import faire
+from survey import survey, checks
 
 
 @dataclass(frozen=True)
@@ -42,6 +43,7 @@ class Look:
     stance: float
     weave: float
     pleat_count: int
+    chin: float = 1.
     center_part: bool = False
     eye_opening: float = 1.
     neck_width: float = 1.
@@ -76,7 +78,16 @@ def promenade(look):
     return fixed, [(plait, bow), (waves(look),), (stockings,), (shafts,), (boater(look),), (crossbody(look),)]
 
 
-OUTFITS = {"mira-study": field, "mira-promenade": promenade, "mei-faire": faire}
+def face_art(outfit):
+    if outfit is faire:
+        return FacePlate(expression, irises)
+    if outfit is survey:
+        import mapmaker
+        return FacePlate(mapmaker.expression, mapmaker.irises)
+    return face_plate(CHARACTERS / "concepts" / "mira-study-face.png")
+
+
+OUTFITS = {"mira-study": field, "mira-promenade": promenade, "mei-faire": faire, "kit-survey": survey}
 
 
 def generate(output, look, check=False):
@@ -91,11 +102,10 @@ def generate(output, look, check=False):
                 area.spaces.active.shading.color_type = "VERTEX"
     roles = {key: {"paint": {"attribute": "Pigment"}, "masks": {key: 1} if key != "fixed" else {}}
              for key in ("skin", "hair", "coat", "fixed")}
-    concepts = CHARACTERS / "concepts"
     outfit = OUTFITS[output.name]
     originals = CHARACTERS / "archive" / "illustrated"
-    sheet = artwork(originals / ("mei-personal-turnaround.png" if outfit is faire else "mira-turnaround.png"))
-    paint = FacePlate(expression, irises) if outfit is faire else face_plate(concepts / "mira-study-face.png")
+    sheet = artwork(originals / "mira-turnaround.png") if outfit is field else None
+    paint = face_art(outfit)
     if check:
         from check_portrait import check_portrait
         check_portrait(look, paint)
@@ -110,8 +120,8 @@ def generate(output, look, check=False):
         rules.extend(part.build() for part in group)
         shade_seams(group, parts)
     output.mkdir(parents=True, exist_ok=True)
-    texture = bake(sheet, complexion, summer=outfit is not field,
-                   faire_folds=look.pleat_count if outfit is faire else 0)
+    texture = bake(sheet, complexion, faire_folds=look.pleat_count if outfit is faire else 0,
+                   plaid=checks if outfit is survey else None)
     manifest = {"name": output.name, "detail": texture, "roles": roles, "parts": rules}
     (output / "look.json").write_text(json.dumps(manifest, indent=2) + "\n")
     bpy.ops.wm.save_as_mainfile(filepath=str(output / "look.blend"), compress=True)
@@ -120,4 +130,4 @@ def generate(output, look, check=False):
 if __name__ == "__main__":
     directory, *flags = sys.argv[sys.argv.index("--") + 1:]
     output = Path(directory).resolve()
-    generate(output, recipe("mei-faire" if output.name == "mei-faire" else "mira-study"), check="--check" in flags)
+    generate(output, recipe("mira-study" if output.name == "mira-promenade" else output.name), check="--check" in flags)

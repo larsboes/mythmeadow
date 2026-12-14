@@ -79,8 +79,10 @@ test("each character has a fitted Autumn Edit and can restore their signature me
         const [mesh] = avatarModel(index, look);
         const original = avatarModel(index, defaultWardrobe)[0]!;
         expect(mesh!.vertices).not.toBe(original.vertices);
-        const study = name === "mira" && ["mira", "cast"].includes(import.meta.env.VITE_AVATAR_STUDY ?? "");
-        expect(signatureFor(index, defaultWardrobe)).toBe(study ? "mira-study" : name);
+        const mode = import.meta.env.VITE_AVATAR_STUDY ?? "";
+        const expected = name === "mira" && ["mira", "cast"].includes(mode) ? "mira-study" :
+            name === "kit" && ["kit", "cast"].includes(mode) ? "kit-survey" : name;
+        expect(signatureFor(index, defaultWardrobe)).toBe(expected);
         expect(avatarModel(index, defaultWardrobe)[0]).toBe(original);
         const dyed = { ...look, coat: 6, hair: 2 };
         expect(avatarModel(index, dyed)[0]!.vertices).toBe(mesh!.vertices);

@@ -67,7 +67,7 @@ if (args.includes("--fit")) {
     await checkFit(root, "mei-faire");
     process.exit(0);
 }
-for (const name of ["mira-study", "mira-promenade", "mei-faire"] as const) {
+for (const name of ["mira-study", "mira-promenade", "mei-faire", "kit-survey"] as const) {
     const dir = join(root, name);
     await blender("character/generate.py", dir, ...args);
     await blender("export-avatar-mesh.py", join(dir, "look.blend"), join(dir, "look.json"), dir);
@@ -85,5 +85,5 @@ for (const name of ["mira-study", "mira-promenade", "mei-faire"] as const) {
         }
     }
     console.info(`Blender source: ${dir}/look.blend`);
-    if (args.includes("--check") && name !== "mira-study") await checkFit(dir, name);
+    if (args.includes("--check") && (name === "mira-promenade" || name === "mei-faire")) await checkFit(dir, name);
 }

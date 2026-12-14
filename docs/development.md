@@ -142,7 +142,7 @@ The side drawing includes an arm across the hip. Never project that strip onto t
 
 #### Review the Blender cast
 
-Run `VITE_AVATAR_STUDY=cast bun run dev` to try the fitted outfits together. Choose Mira and open **Studio** for Creek Guide or Summer Promenade. Switch to Mei for Seed Faire. Return to Mira and check that her draft survived. The [archive](../art/characters/archive/illustrated/README.md) shows the original outfits. Leave the flag unset to test the illustrated defaults.
+`bun run dev` enables the fitted Blender outfits automatically (Mira’s Creek Guide and Summer Promenade, Mei’s Seed Faire, and Kit’s Field Survey). Set `VITE_AVATAR_STUDY=off` in dev to view the illustrated defaults, or set `VITE_AVATAR_STUDY=cast` for production builds and test runs. Kit’s [recipe](../art/characters/kit-survey.json), [portrait and cap](../scripts/character/mapmaker.py), [waistcoat and map case](../scripts/character/survey.py), and [regression tests](../src/tests/render/avatar-survey.test.ts) follow the same offline pipeline as Mira and Mei. The [archive](../art/characters/archive/illustrated/README.md) holds the original sheets.
 
 ```sh
 VITE_AVATAR_STUDY=cast bun test src/tests/render/avatar-*.test.ts

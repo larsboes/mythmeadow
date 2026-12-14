@@ -214,7 +214,7 @@ def silk(u, v):
     return value[...,None] + shine[...,None]*[.79,.78,.85]
 
 
-def bake(source, complexion, *, summer=False, faire_folds=0):
+def bake(source, complexion, *, faire_folds=0, plaid=None):
     """Pin the UV texture inside the editable blend for the normal offline exporter."""
     atlas = np.ones((HEIGHT, WIDTH, 4), dtype=np.float32)
     for key, (left, top, width, height) in PANELS.items():
@@ -225,10 +225,14 @@ def bake(source, complexion, *, summer=False, faire_folds=0):
         # channel precision for soft transitions on the cheek and under the brow.
         if key == "skin":
             pigment = np.round(complexion(u, v)*128)
-        elif faire_folds and key == "lock":
+        elif plaid and key == "shirt":
+            pigment = np.round(plaid(u,v)*32)*4
+        elif plaid and key == "leg":
+            pigment = np.round(pattern("canvas",source,u,v)*32)*4
+        elif (faire_folds or plaid) and key == "lock":
             pigment = np.round(silk(u,v)*64)*2
-        elif summer and key in ("leg", "shirt", "sleeve", "gaiter"):
-            wash = faire_wash(key,u,v,faire_folds) if faire_folds else summer_wash(key,u,v)
+        elif source is None and key in ("leg", "shirt", "sleeve", "gaiter"):
+            wash = faire_wash(key,u,v,faire_folds) if faire_folds or plaid else summer_wash(key,u,v)
             pigment = np.round(wash*32)*4
         else:
             pigment = np.round(pattern(key, source, u, v)*32)*4

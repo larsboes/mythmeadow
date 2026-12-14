@@ -72,12 +72,17 @@ def relief(x, y, spacing):
     return cheek + socket + bridge + tip + lips
 
 
+def jaw_width(look, y):
+    """Taper just the chin, keeping the cheek plane and the eye sockets in register."""
+    return look.jaw * (1-(1-look.chin)*max(0., (2.615-y)/.127)**1.45)
+
+
 def plane(x, y, look):
     for a, b in zip(PROFILE, PROFILE[1:]):
         if a[0] <= y <= b[0]:
             t = (y-a[0])/(b[0]-a[0])
             w, d, z = (p+t*(q-p) for p,q in zip(a[1:4], b[1:4]))
-            return z + d*sqrt(max(0, 1-(x/(w*look.jaw))**2)) + relief(x, y, look.eye_spacing)
+            return z + d*sqrt(max(0, 1-(x/(w*jaw_width(look,y)))**2)) + relief(x, y, look.eye_spacing)
     raise ValueError(f"Facial landmark outside the portrait: {y}")
 
 
@@ -233,7 +238,7 @@ def face_ink(look, sheet, sections, u, v):
     side = np.sign(x)
     out = (abs(x)-look.eye_spacing)/look.eye_width
     col = np.where(x < 0, LIDS[-1][2][0], LIDS[1][2][0]) + side*8.5*out
-    row = 83.3 + (EYE_HEIGHT-y)*205 + .32*side
+    row = 83.3 + (EYE_HEIGHT-y)*205 + .32*side + 4*(look.eye_opening-1)
     upper = np.interp(out, [-1.9,-1.15,-.6,.6,1.3,1.8], [86,83,80,78.5,79,79])
     mask = ramp(-1.95,-1.62,out)*ramp(1.65,1.31,out)*ramp(65,68,row)*ramp(upper,upper-1,row)
     wash(col, row, mask)
@@ -292,7 +297,7 @@ def portrait(look, sheet):
         rows = 6 if 2.54 < a[0] < 2.62 or 2.75 < a[0] < 2.82 else 4
         for i in range(rows):
             y, w, d, z, value = (p + (q-p) * i/rows for p, q in zip(a, b))
-            sections.append((y, w*look.jaw, d, 0, z, value))
+            sections.append((y, w*jaw_width(look,y), d, 0, z, value))
     base, detail = split_ink(look, sheet, sections)
     skin.loft(sections, face, HEAD_SIDES, sculpt, panel="skin")
 

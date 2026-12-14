@@ -46,10 +46,15 @@ def cardigan(look):
     # Ribbed bottom and button placket cover the closed part of the seam.
     top.loft([(2.038,.222,.162,0,0,.68),(2.047,.221,.162,0,0,1.12),
               (2.102,.196,.149,0,.001,1.),(2.11,.19,.146,0,.002,.83)],look.coat,56,panel="gaiter")
+    def ruffle(p, c, a, i):
+        notch = max(0,cos(a))**22
+        p.y += (.003*cos(16*a)-.035*notch)*i/3
+        return p, c
+
     pearl.loft([(2.592,.094,.111,0,.007,.81),(2.631,.074,.096,0,.006,1.04),
                 (2.663,.067,.088,0,.005,.99),(2.694,.069,.09,0,.006,1.08)],cream,40,
-               lambda p,c,a,i: ((p.x,p.y+.002*cos(14*a)-.012*max(0,cos(a))**6,p.z),c))
-    pearl.stroke([(.069*sin(a),2.694+.002*cos(14*a)-.012*max(0,cos(a))**6,
+               ruffle)
+    pearl.stroke([(.069*sin(a),2.694+.003*cos(16*a)-.035*max(0,cos(a))**22,
                    .006+.09*cos(a)) for a in [tau*i/72 for i in range(73)]], .0018,rgb("c7967a"),sides=6,steps=1)
     pearl.stroke([(.074*sin(a),2.639,.006+.097*cos(a)) for a in [tau*i/48 for i in range(49)]],
                  .006,cord,sides=7,steps=1)
@@ -61,8 +66,8 @@ def cardigan(look):
         top.stroke([front(s*.019,y,.009 if y<2.11 else .004) for y,e in OPENING if 2.03<=y<=2.321],
                    .0022,look.coat*.55,sides=5)
         # From the collar, the ties lie flat against the linen at each bend.
-        bow = [(0,2.638,.111),(s*.039,2.613,.126),(s*.061,2.574,.148),
-               (s*.04,2.56,.161),(s*.016,2.59,.142),(0,2.638,.111)]
+        bow = [(0,2.638,.111),(s*.052,2.61,.127),(s*.076,2.57,.156),
+               (s*.047,2.558,.163),(s*.019,2.592,.141),(0,2.638,.111)]
         pearl.stroke(bow,.008,cord,depth=.57,sides=8,steps=4)
         pearl.stroke([front(s*x,y,.013) for x,y in [(0,2.628),(.019,2.577),(.028,2.54),
                      (.031,2.49),(.039,2.433)]],[.006,.007,.008,.009,.009],cord,depth=.46)
@@ -87,9 +92,9 @@ def cardigan(look):
     return top, pearl, buttons, embroidery, *sleeves(look,cream), arms(look, rolled=True)
 
 
-def sleeves(look, cream):
+def sleeves(look, cream, *, lace=True):
     cuffs = Part("Gathered sleeves", binding="sleeves")
-    lace = Part("Scalloped linen", binding="arm")
+    trim = Part("Scalloped linen", binding="arm") if lace else None
     studs = Part("Cuff buttons", binding="studs")
     for s in (-1,1):
         def puff(p, color, a, i):
@@ -122,16 +127,17 @@ def sleeves(look, cream):
         cuffs.loft([(1.943,.064,.067,.383*s,-.006,.67),(1.953,.066,.07,.38*s,-.006,1.12),
                     (2.012,.069,.077,.357*s,-.01,1.),(2.024,.069,.077,.353*s,-.012,.71)],
                    look.coat,32,cuff,"gaiter")
-        lace.loft([(1.911,.071,.072,.399*s,-.005,.9),(1.93,.069,.07,.39*s,-.005,1.),
-                    (1.948,.061,.063,.382*s,-.006,.93)],cream,32,cuff)
-        for i in range(12):
-            a = tau*i/12
-            lace.oval((.4*s+.066*sin(a),1.914+.022*s*sin(a),-.005+.066*cos(a)),
-                       (.01,.008,.01),cream*.94,7,4)
+        if trim is not None:
+            trim.loft([(1.911,.071,.072,.399*s,-.005,.9),(1.93,.069,.07,.39*s,-.005,1.),
+                       (1.948,.061,.063,.382*s,-.006,.93)],cream,32,cuff)
+            for i in range(12):
+                a = tau*i/12
+                trim.oval((.4*s+.066*sin(a),1.914+.022*s*sin(a),-.005+.066*cos(a)),
+                           (.01,.008,.01),cream*.94,7,4)
         for i in range(2):
             x = .372+.014*i
             studs.oval((s*x,2.001-.032*i,.067),(.007,.008,.004),look.gold,10,5)
-    return cuffs, lace, studs
+    return (cuffs, trim, studs) if trim is not None else (cuffs, studs)
 
 
 def skirt(look):
@@ -199,4 +205,5 @@ def faire(look):
             (.68,.085,.97,-.03,.96),(.79,.091,.95,-.025,.81),(.96,.078,.88,.004,.62),
             (1.06,.085,.86,.021,.63),(1.23,.105,.81,.006,.56),(1.54,.12,.76,-.01,.5),
             (1.79,.103,.64,-.016,.45)]],look.skin,24)
-    return [*locks(look), *cardigan(look), *skirt(look), calves, *boots(look, ankle, "69313c")], []
+    cap, lengths, ribbon, pins = locks(look)
+    return [cap, lengths, ribbon, *cardigan(look), *skirt(look), calves, *boots(look, ankle, "69313c")], [(pins,)]

@@ -62,8 +62,24 @@ export function dressMei(style: Wardrobe) {
     }
 }
 
+function surveyField(field: WardrobeField, value: number) {
+    return !value || field === "coat" || field === "skin" || field === "hair" || field === "shoeDye";
+}
+
+/** Kit’s cap, glasses and map case form one signature outfit. */
+export function kitStudyFor(style: Wardrobe) {
+    if (wardrobeFields.every(field => surveyField(field, style[field]))) return "kit-survey";
+}
+
+/** Restore the survey outfit without clearing dyes or measurements. */
+export function dressKit(style: Wardrobe) {
+    for (const field of wardrobeFields) {
+        if (!surveyField(field, style[field])) style[field] = defaultWardrobe[field];
+    }
+}
+
 /** Decode all alternatives once. Wardrobe changes only filter and recolor them. */
-export type FittedMesh = RigMesh & { panel?: keyof typeof summerPieces | keyof typeof fairePieces; wear?: (style: Wardrobe) => boolean };
+export type FittedMesh = RigMesh & { panel?: keyof typeof summerPieces | keyof typeof fairePieces | keyof typeof surveyPieces; wear?: (style: Wardrobe) => boolean };
 /** Match the optional Blender pieces to rig bindings and saved wardrobe slots. */
 export const summerPieces = {
     blouse: { binding: "body", wear: () => true },
@@ -83,6 +99,13 @@ export const fairePieces = {
     blouse: summerPieces.blouse, clasp: summerPieces.clasp, stitches: summerPieces.stitches,
     sleeves: { binding: "arm" }, studs: { binding: "arm" }, sprigs: { binding: "body" },
     tresses: { binding: "waves" },
+    pins: { binding: "body", wear: (style: Wardrobe) => !style.ornament },
+} as const;
+
+/** Kit’s sleeve buttons follow her arms. The vest and map case stay on the torso. */
+export const surveyPieces = {
+    vest: { binding: "body" }, case: { binding: "body" }, sleeves: fairePieces.sleeves,
+    studs: fairePieces.studs, clasp: fairePieces.clasp, sprigs: fairePieces.sprigs,
 } as const;
 
 /** Fit separate jewelry to the study's earlobes and open collar, in rest-pose coordinates. */

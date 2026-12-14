@@ -9,7 +9,7 @@
         "trousers": [94, 70, 78],
         "boots": [126, 62, 70]
     },
-    "shape": { "head_scale": 0.636, "jaw": 0.843, "eye_spacing": 0.094, "eye_width": 0.051, "smile": 0.0105, "stance": 0.19, "weave": 2.48, "pleat_count": 16, "center_part": true, "eye_opening": 1.24, "neck_width": 0.83, "high_collar": true },
+    "shape": { "head_scale": 0.644, "jaw": 0.855, "chin": 0.72, "eye_spacing": 0.099, "eye_width": 0.056, "smile": 0.008, "stance": 0.19, "weave": 2.48, "pleat_count": 16, "center_part": true, "eye_opening": 1.48, "neck_width": 0.83, "high_collar": true },
     "joints": { "hip": 1.66, "knee": 1.043, "shoulder": 2.536, "elbow": 2.17 },
     "sprite": { "center": 1.435, "zoom": 0.532 },
     "portrait": { "center": 2.874, "zoom": 2.61 }

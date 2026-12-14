@@ -1,28 +1,28 @@
-import { fairePieces, summerPieces, type FittedMesh } from "./avatar-study";
+import { fairePieces, summerPieces, surveyPieces, type FittedMesh } from "./avatar-study";
 import type { Mesh, UV, Vec3 } from "../mesh";
-import { bindings } from "./avatar-rig";
+import type { Wardrobe } from "../../../domain/characters";
+import { bindings, type RigMesh } from "./avatar-rig";
 
 type BoundLook = Record<typeof bindings[number], string>;
 
 type SummerLook = BoundLook & Record<"skirt" | keyof typeof summerPieces, string>;
 type FaireLook = BoundLook & Record<"skirt" | keyof typeof fairePieces, string>;
+type SurveyLook = BoundLook & Record<keyof typeof surveyPieces, string>;
+type PanelSpec = { binding: RigMesh["binding"]; wear?: (style: Wardrobe) => boolean };
 
-/** Accept a legacy mesh, a field rig or a complete skirt kit. */
-export function decodeLook(data: string | BoundLook | SummerLook | FaireLook): FittedMesh[] {
+/** Validate each complete kit before decoding any of its motion groups. */
+export function decodeLook(data: string | BoundLook | SummerLook | FaireLook | SurveyLook): FittedMesh[] {
     if (typeof data === "string") return [decodeMesh(data)];
-    const panels = "tresses" in data ? fairePieces : summerPieces;
-    const alternatives = Object.keys(panels);
-    const pieces = "skirt" in data ? [...bindings, "skirt", ...alternatives] : bindings;
+    const panels: Record<string, PanelSpec> = "tresses" in data ? fairePieces : "vest" in data ? surveyPieces : "skirt" in data ? summerPieces : {};
+    const pieces = [...bindings, ...("skirt" in data ? ["skirt"] : []), ...Object.keys(panels)];
     const entries: Record<string, string> = data;
     if (Object.keys(data).length !== pieces.length || pieces.some(key => !Object.hasOwn(entries, key) || !entries[key])) {
         throw new Error("Unexpected avatar motion groups");
     }
     const parts: FittedMesh[] = bindings.map(binding => ({ ...decodeMesh(data[binding]), binding }));
-    if ("skirt" in data) {
-        parts.push({ ...decodeMesh(data.skirt), binding: "skirt" });
-        for (const [key, spec] of Object.entries(panels)) {
-            parts.push({ ...decodeMesh(entries[key]!), panel: key as FittedMesh["panel"], ...spec });
-        }
+    if ("skirt" in data) parts.push({ ...decodeMesh(data.skirt), binding: "skirt" });
+    for (const [key, spec] of Object.entries(panels)) {
+        parts.push({ ...decodeMesh(entries[key]!), panel: key as FittedMesh["panel"], ...spec });
     }
     return parts;
 }

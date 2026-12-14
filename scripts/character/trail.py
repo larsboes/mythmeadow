@@ -156,7 +156,7 @@ def _add_cargo_pocket(pants, studs, s, plum, gold):
     studs.oval((s * .276, 1.592, -.026), (.0085, .011, .006), gold, 8, 4)
 
 
-def trousers(look):
+def trousers(look, *, knee_pads=True, cargo_pockets=True):
     pants = Part("Cargo trousers", binding="leg")
     studs = Part("Pocket rivets", binding="leg")
     belt = Part("Belt and loops")
@@ -249,7 +249,8 @@ def trousers(look):
                      [.0015, .0022, .0015], plum * 1.24, depth=.6)
 
         # Sculpted knee pad + stitched rim.
-        _add_knee_pad(pants, x, plum)
+        if knee_pads:
+            _add_knee_pad(pants, x, plum)
 
         # Illustrated blousing fold shadow/highlight pairs above the gaiter and mid-shin.
         pants.stroke(
@@ -280,7 +281,8 @@ def trousers(look):
         )
 
         # Bellows cargo pocket, overhanging flap and dual brass snaps.
-        _add_cargo_pocket(pants, studs, s, plum, gold)
+        if cargo_pockets:
+            _add_cargo_pocket(pants, studs, s, plum, gold)
 
         # Back welt pocket + highlight lip, and front/side/back belt loops.
         pants.stroke([(s * .052, 1.910, -.165), (s * .121, 1.911, -.158), (s * .186, 1.912, -.128)],
