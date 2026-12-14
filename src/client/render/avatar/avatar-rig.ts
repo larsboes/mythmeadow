@@ -53,6 +53,11 @@ export function avatarPoseTransform(pose: RigPose, joints = standardJoints): (po
     const leftPitch = stance ? -.045 : left.pitch + left.knee * .5;
     const rightPitch = stance ? .045 : right.pitch + right.knee * .5;
     const flare = Math.max(Math.abs(leftPitch), Math.abs(rightPitch)) * .144;
+    // The hem only needs extra room while the flexed calf trails the hips.
+    const returning = left.knee < right.knee ? left : right;
+    const recovery = -returning.knee * smooth(-.25, .48, returning.pitch);
+    const strideWidth = stance ? 0 : Math.abs(left.pitch);
+    const leadingKnee = -returning.knee * smooth(.05, -.47, returning.pitch);
     const swing = stance ? 0 : (running ? .085 : .038) * Math.sin(phase * 2 * Math.PI - .7);
     return (point, normal, binding) => {
         const [x, y] = point;
@@ -71,7 +76,13 @@ export function avatarPoseTransform(pose: RigPose, joints = standardJoints): (po
             // front and the trailing knee on the back, fading to zero at the belt.
             const drop = smooth(hip + .16, hip - .29, y);
             const face = smooth(-.12, .12, point[2]) * 2 - 1;
-            const spread = flare * face;
+            // Below the knee the calf sweeps farther than the thigh. Give the
+            // long skirt room on both sides as the feet separate.
+            const reach = Math.max(0, hip - .34 - y);
+            const train = reach * (.85 * strideWidth ** 2 + recovery * .74 * smooth(0, -.19, point[2]));
+            // The bent knee lifts the front just before heel strike.
+            const kneeLift = leadingKnee * smooth(hip - .26, knee + .09, y) * smooth(0, .24, point[2]);
+            const spread = face * flare + train * Math.max(-1, Math.min(1, point[2] / .28)) + .14 * kneeLift;
             const sweep = -pitch * .118 * smooth(0, .15, Math.abs(x));
             if (normal) return rotatePitch(normal, drop * (sweep + spread) * -.84, 0);
             return [x, y + drop * Math.max(0, face * sweep) * .46, point[2] + drop * (sweep + spread)];

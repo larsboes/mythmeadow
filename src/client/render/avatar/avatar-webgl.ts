@@ -97,13 +97,12 @@ export function mountAvatarGl(canvas: HTMLCanvasElement) {
             float faceGuard = max(forwardSkin, forwardNeck) * smoothstep(-.10, .28, modelNormal.z);
             float front = mix(smoothstep(-.46, .46, modelNormal.z), smoothstep(-13., 18., point.z), head);
             float side = smoothstep(.46, .96, abs(modelNormal.x));
-            side *= 1. - .94 * smoothstep(74., 104., abs(point.x)) *
-                smoothstep(300., 336., row) * (1. - smoothstep(516., 556., row));
+            side *= 1. - smoothstep(255., 325., row) * (1. - smoothstep(560., 600., row));
             side *= 1. - .54 * smoothstep(440., 486., row) * (1. - smoothstep(764., 808., row));
             side *= 1. - .42 * smoothstep(144., 180., row) * (1. - smoothstep(435., 476., row));
             float headSide = smoothstep(.38, .84, abs(modelNormal.x));
             float headProfile = (1. - smoothstep(12., 34., point.z)) * smoothstep(-46., -24., point.z) * headSide;
-            side = mix(side, headProfile, head);
+            side = mix(side, headProfile * .28, head);
             side *= 1. - faceGuard;
             front = mix(front, 1., faceGuard);
             if (autumnFit) {
@@ -113,7 +112,7 @@ export function mountAvatarGl(canvas: HTMLCanvasElement) {
                 front = mix(front, smoothstep(-35., 4., point.z), locks);
             }
             // Use the profile drawing when the front view would stretch across the cheek.
-            float profile = smoothstep(.70, .97, abs(sin(view.x))) * (1. - smoothstep(163., 228., row));
+            float profile = smoothstep(.83, .91, abs(sin(view.x))) * (1. - smoothstep(163., 228., row));
             side = mix(side, 1., profile);
             vec3 base = mix(painting(vec2(1212. - point.x, row)), painting(vec2(323. + point.x, row)), front);
             vec3 rgb = mix(base, painting(vec2(756. + point.z, row)), side);

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { avatarFaces } from "../../client/render/avatar/avatar-render";
-import { signatureFor } from "../../client/render/avatar/avatar-signatures";
+import { signatureFor, signatureParts } from "../../client/render/avatar/avatar-signatures";
 import { characters, collectionClothes, collectionHair, defaultWardrobe, styleCollections, wardrobe, wardrobeFields, type Wardrobe } from "../../domain/characters";
 import { makeGlb } from "../../../scripts/glb";
 import { loadSignatureMesh, signatures, type SignatureName } from "../../client/render/avatar/avatar-signatures";
@@ -34,14 +34,16 @@ test("all wardrobe options keep the illustrated base and its original texture co
                 rgb.some((channel, j) => channel !== signature.vertexColors?.[index]?.[j]),
             ), `${preset.name} ${field}`).toBe(true);
         }
+        // The study can replace the default. Overlay paint must still refer to the illustration.
+        const drawing = signatureParts(signatureFor(i)!, defaultWardrobe)[0]!;
         for (const field of wardrobeFields) {
             for (const value of wardrobe[field].keys()) {
                 const candidate = { ...defaultWardrobe, [field]: value };
                 if (signatureFor(i, candidate) !== preset.name.toLowerCase()) continue;
                 const mesh = avatarModel(i, candidate)[0]!;
-                expect(mesh.faces.length, `${preset.name} ${field} ${value}`).toBeGreaterThan(signature.faces.length * .80);
-                expect(mesh.paintMasks === signature.paintMasks).toBe(true);
-                expect((mesh.textureVertices ?? mesh.vertices) === signature.vertices).toBe(true);
+                expect(mesh.faces.length, `${preset.name} ${field} ${value}`).toBeGreaterThan(drawing.faces.length * .80);
+                expect(mesh.paintMasks === drawing.paintMasks).toBe(true);
+                expect((mesh.textureVertices ?? mesh.vertices) === drawing.vertices).toBe(true);
             }
         }
     }
@@ -77,7 +79,8 @@ test("each character has a fitted Autumn Edit and can restore their signature me
         const [mesh] = avatarModel(index, look);
         const original = avatarModel(index, defaultWardrobe)[0]!;
         expect(mesh!.vertices).not.toBe(original.vertices);
-        expect(signatureFor(index, defaultWardrobe)).toBe(name);
+        const study = name === "mira" && import.meta.env.VITE_AVATAR_STUDY === "mira";
+        expect(signatureFor(index, defaultWardrobe)).toBe(study ? "mira-study" : name);
         expect(avatarModel(index, defaultWardrobe)[0]).toBe(original);
         const dyed = { ...look, coat: 6, hair: 2 };
         expect(avatarModel(index, dyed)[0]!.vertices).toBe(mesh!.vertices);
@@ -91,7 +94,9 @@ test("personal outfits have their own fitted mesh and keep it through face and h
     const collection = styleCollections[3];
     for (const [index, character] of characters.entries()) {
         const name = character.name.toLowerCase();
-        const look = { ...defaultWardrobe, ...collectionClothes(collection, index), ...collectionHair(collection, index) };
+        const look: Wardrobe = { ...defaultWardrobe, ...collectionClothes(collection, index), ...collectionHair(collection, index) };
+        // Exercise the illustrated mesh even when the optional Seed Faire rig is present.
+        if (signatureFor(index, look) === "mei-faire") look.hairStyle = 0;
         const key = signatureFor(index, look);
         expect(key === `${name}-personal`).toBe(true);
         const [mesh] = avatarModel(index, look);
@@ -130,7 +135,13 @@ test("all curated style collections use fitted hatless meshes with bounded geome
         for (const [index, character] of characters.entries()) {
             const look = { ...defaultWardrobe, ...collectionClothes(collection, index), ...collectionHair(collection, index) };
             const sig = signatureFor(index, look);
-            expect(sig === `${character.name.toLowerCase()}-autumn` || sig === `${character.name.toLowerCase()}-personal`).toBe(true);
+            if (character.name === "Mei" && collection.id === "personal" && import.meta.env.VITE_AVATAR_STUDY === "mei") {
+                expect(sig).toBe("mei-faire");
+            } else if (character.name === "Mira" && collection.id === "market-promenade" && import.meta.env.VITE_AVATAR_STUDY === "mira") {
+                expect(sig).toBe("mira-promenade");
+            } else {
+                expect(sig === `${character.name.toLowerCase()}-autumn` || sig === `${character.name.toLowerCase()}-personal`).toBe(true);
+            }
             const parts = avatarModel(index, look);
             expect(avatarFaces(parts).every(({ normal, vertices }) =>
                 normal.every(Number.isFinite) && vertices.every((v) => v.every((n) => Number.isFinite(n) && Math.abs(n) < 5)),

@@ -2,7 +2,7 @@ import { characters, defaultWardrobe, wardrobe, type Wardrobe } from "../../../d
 import type { RigMesh } from "./avatar-rig";
 import { appendAvatarAccessories } from "./avatar-accessories";
 import { tailorIllustration } from "./avatar-illustration-fit";
-import { tailorMira } from "./avatar-tailoring";
+import { tailorFigure } from "./avatar-tailoring";
 import { appendAvatarClothing } from "./avatar-clothing";
 import { appendAvatarHairAndHats } from "./avatar-hair";
 import { fitUnderlyingHair } from "./avatar-hair-fit";
@@ -25,7 +25,7 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
     const signature = signatureFor(appearance, selection) ?? name;
     const baseParts = signatureParts(signature, selection);
     // The illustrated overlay path below reshapes a single mesh. Keep all fitted rig groups intact.
-    if (signature === "mira-study" || signature === "mira-promenade") return tailorMira(baseParts, selection);
+    if (baseParts[0]?.binding) return tailorFigure(baseParts, selection);
     // The alternate drawings wear ankle shoes, even on characters whose field boots reach the knee.
     const fit = signature === name ? fittings[name] : { ...fittings[name], boot: .32 };
     const style = overlaysFor(appearance, selection, signature);

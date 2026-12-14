@@ -6,7 +6,7 @@ import { fitFields, limit, steps, tailoring } from "../../domain/tailoring";
 import { spriteLook } from "../../client/render/avatar/avatar-bake";
 import { decodeLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { dressMira, miraStudyFor } from "../../client/render/avatar/avatar-study";
-import { tailorMira } from "../../client/render/avatar/avatar-tailoring";
+import { tailorFigure } from "../../client/render/avatar/avatar-tailoring";
 import { avatarFaces } from "../../client/render/avatar/avatar-raster";
 import type { RigMesh } from "../../client/render/avatar/avatar-rig";
 
@@ -16,7 +16,7 @@ const loose = readWardrobe({ top: 6, hairStyle: 2 });
 
 function model(style: Wardrobe) {
     const kit = style.top ? promenade : guide;
-    return tailorMira(kit.filter(part => !part.wear || part.wear(style)), style);
+    return tailorFigure(kit.filter(part => !part.wear || part.wear(style)), style);
 }
 
 test("fitted outfits preserve compatible choices, not unsupported layers", () => {

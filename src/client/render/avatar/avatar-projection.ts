@@ -6,6 +6,7 @@ import { drawingCanvas } from "../canvas";
 import { dyePixel, signatures, type AvatarDyes, type SignatureName } from "./avatar-signatures";
 
 const urls = {
+    "mei-faire": undefined,
     "mira-study": undefined,
     "mira-promenade": undefined,
     rowan: new URL("../../../../art/characters/concepts/rowan-projection.webp", import.meta.url).href,
@@ -142,7 +143,7 @@ export function paintIllustratedAvatar(ctx: RasterContext, faces: AvatarFace[],
         const t = clamp((value - lower) / (upper - lower));
         return t * t * (3 - 2 * t);
     };
-    const profileWeight = smoothstep(.70, .97, Math.abs(transform([1, 0, 0])[2]));
+    const profileWeight = smoothstep(.83, .91, Math.abs(transform([1, 0, 0])[2]));
     const project = (vertex: Vec3): Vec3 => {
         const [x, y, z] = transform(vertex, center);
         return [width / 2 + x * scaledUnit, height / 2 - y * scaledUnit, z];
@@ -214,13 +215,14 @@ export function paintIllustratedAvatar(ctx: RasterContext, faces: AvatarFace[],
                 const faceGuard = Math.max(forwardSkin, forwardNeck) * smoothstep(-.10, .28, nz);
                 let front = smoothstep(-.46, .46, nz) * (1 - head) + smoothstep(-13, 18, pz) * head;
                 let side = smoothstep(.46, .96, Math.abs(nx));
-                side *= 1 - .94 * smoothstep(74, 104, Math.abs(px)) *
-                    smoothstep(300, 336, py) * (1 - smoothstep(516, 556, py));
+                // The profile drawing contains an arm in front of the hip. The
+                // separate hand already gets its paint from the front and back.
+                side *= 1 - smoothstep(255, 325, py) * (1 - smoothstep(560, 600, py));
                 side *= 1 - .54 * smoothstep(440, 486, py) * (1 - smoothstep(764, 808, py));
                 side *= 1 - .42 * smoothstep(144, 180, py) * (1 - smoothstep(435, 476, py));
                 const headSide = smoothstep(.38, .84, Math.abs(nx));
                 const headProfile = (1 - smoothstep(12, 34, pz)) * smoothstep(-46, -24, pz) * headSide;
-                side = side * (1 - head) + headProfile * head;
+                side = side * (1 - head) + headProfile * head * .28;
                 side *= 1 - faceGuard;
                 front = front * (1 - faceGuard) + faceGuard;
                 if (longAutumnHair) {

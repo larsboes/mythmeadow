@@ -16,7 +16,8 @@ for (const [id, character] of characters.entries()) {
             const style = { ...cut, build: 4, stature: 4, waist: 6, legs: 4, ease: 2, sleeve: 6, bootHeight: 4,
                 hairLength: 3, volume: 4, ornament: 2, highlights: 1 };
             // Freckles select the illustration even when the optional bound rig is enabled.
-            if (signatureFor(id, style) === "mira-study") style.marks = 1;
+            const selected = signatureFor(id, style);
+            if (selected === "mira-study" || selected === "mei-faire") style.marks = 1;
             const name = signatureFor(id, style)!;
             await loadSignatureMesh(name);
             const original = signatureParts(name, defaultWardrobe)[0]!;

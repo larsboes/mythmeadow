@@ -36,6 +36,16 @@ test("the lookbook keeps each character's draft and undoes fit and palette chang
         await expect(tab("Studio")).toBeFocused();
         await expect(page.locator("#style-ease")).toHaveValue("2");
         await expect(page.locator("#style-sleeve")).toHaveValue("-2");
+        const faire = page.locator(".fit-studio").getByRole("button", { name: "Seed Faire" });
+        if (process.env.VITE_AVATAR_STUDY === "mei") {
+            await expect(faire).toHaveAttribute("aria-pressed", "true");
+            await page.locator(".fit-studio").getByRole("button", { name: "Outfit" }).click();
+            await page.locator("#style-hem").fill("3");
+            await page.locator("#style-sleeve").fill("1");
+            await ready();
+            await picker.screenshot({ path: info.outputPath("seed-faire.png") });
+            await page.locator(".fit-studio").getByRole("button", { name: "Body" }).click();
+        } else await expect(faire).toBeHidden();
         await page.locator("#style-waist").fill("-3");
         await page.locator("#undo-style").click();
         await expect(page.locator("#style-waist")).toHaveValue("0");

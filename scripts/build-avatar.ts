@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { gaitFrames, gaitPose } from "../src/client/render/avatar/avatar-gait";
 import { readWardrobe } from "../src/domain/characters";
 import { limit, steps } from "../src/domain/tailoring";
-import { fitJoints, tailorMira } from "../src/client/render/avatar/avatar-tailoring";
+import { fitJoints, tailorFigure } from "../src/client/render/avatar/avatar-tailoring";
 import { decodeLook } from "../src/client/render/avatar/avatar-mesh-codec";
 import { poseAvatar, type RigPose } from "../src/client/render/avatar/avatar-rig";
 
@@ -17,11 +17,13 @@ async function blender(script: string, ...args: string[]) {
 }
 
 /** Pose the verified export with the actual game rig, then check triangle intersections in Blender. */
-async function checkFit(dir: string) {
-    const { default: encoded } = await import("../art/characters/meshes/mira-promenade");
-    const { joints } = await import("../art/characters/mira-study.json");
+async function checkFit(dir: string, name: "mei-faire" | "mira-promenade") {
+    const faire = name === "mei-faire";
+    const { default: encoded } = faire ? await import("../art/characters/meshes/mei-faire")
+        : await import("../art/characters/meshes/mira-promenade");
+    const { joints } = faire ? await import("../art/characters/mei-faire.json") : await import("../art/characters/mira-study.json");
     // Include both lower-leg options. Neither should intersect the skirt.
-    const kit = decodeLook(encoded).filter(({ binding }) => binding !== "body" && binding !== "boot");
+    const kit = decodeLook(encoded).filter(({ binding }) => binding !== "body" && (faire || binding !== "boot"));
     const poses: RigPose[] = ["rest", "poised", "heroic", ...gaitFrames.flatMap(frame =>
         [gaitPose("walk", frame), gaitPose("run", frame)])];
     const topology = kit.map(({ binding, vertices, faces }) => ({ binding, count: vertices.length, faces }));
@@ -39,8 +41,8 @@ async function checkFit(dir: string) {
     };
     const samples = [];
     for (const [label, fit] of Object.entries(fits)) {
-        const style = readWardrobe({ top: 6, hairStyle: 2, ...fit });
-        const groups = tailorMira(kit, style);
+        const style = readWardrobe({ top: faire ? 4 : 6, hairStyle: faire ? 8 : 2, ...fit });
+        const groups = tailorFigure(kit, style);
         const pivots = fitJoints(joints, style);
         for (const pose of poses) {
             const sample = label + "-" + pose;
@@ -49,7 +51,7 @@ async function checkFit(dir: string) {
             samples.push(sample);
         }
     }
-    await Bun.write(join(dir, "fit.json"), JSON.stringify({ topology, poses: samples }));
+    await Bun.write(join(dir, "fit.json"), JSON.stringify({ name, topology, poses: samples }));
     await blender("character/check_fit.py", dir);
 }
 
@@ -60,10 +62,11 @@ if (args.length && (args.length !== 1 || !["--check", "--fit"].includes(args[0]!
 await mkdir("avatar-review", { recursive: true });
 const root = await mkdtemp("avatar-review/build-");
 if (args.includes("--fit")) {
-    await checkFit(root);
+    await checkFit(root, "mira-promenade");
+    await checkFit(root, "mei-faire");
     process.exit(0);
 }
-for (const name of ["mira-study", "mira-promenade"]) {
+for (const name of ["mira-study", "mira-promenade", "mei-faire"] as const) {
     const dir = join(root, name);
     await blender("character/generate.py", dir, ...args);
     await blender("export-avatar-mesh.py", join(dir, "look.blend"), join(dir, "look.json"), dir);
@@ -81,5 +84,5 @@ for (const name of ["mira-study", "mira-promenade"]) {
         }
     }
     console.info(`Blender source: ${dir}/look.blend`);
+    if (args.includes("--check") && name !== "mira-study") await checkFit(dir, name);
 }
-if (args.includes("--check")) await checkFit(root);

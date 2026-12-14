@@ -1,15 +1,17 @@
-import { summerPieces, type FittedMesh } from "./avatar-study";
+import { fairePieces, summerPieces, type FittedMesh } from "./avatar-study";
 import type { Mesh, UV, Vec3 } from "../mesh";
 import { bindings } from "./avatar-rig";
 
 type BoundLook = Record<typeof bindings[number], string>;
 
 type SummerLook = BoundLook & Record<"skirt" | keyof typeof summerPieces, string>;
-const alternatives = Object.keys(summerPieces) as (keyof typeof summerPieces)[];
+type FaireLook = BoundLook & Record<"skirt" | keyof typeof fairePieces, string>;
 
-/** Accept a legacy mesh, a complete field rig or the complete summer kit. */
-export function decodeLook(data: string | BoundLook | SummerLook): FittedMesh[] {
+/** Accept a legacy mesh, a field rig or a complete skirt kit. */
+export function decodeLook(data: string | BoundLook | SummerLook | FaireLook): FittedMesh[] {
     if (typeof data === "string") return [decodeMesh(data)];
+    const panels = "tresses" in data ? fairePieces : summerPieces;
+    const alternatives = Object.keys(panels);
     const pieces = "skirt" in data ? [...bindings, "skirt", ...alternatives] : bindings;
     const entries: Record<string, string> = data;
     if (Object.keys(data).length !== pieces.length || pieces.some(key => !Object.hasOwn(entries, key) || !entries[key])) {
@@ -18,8 +20,8 @@ export function decodeLook(data: string | BoundLook | SummerLook): FittedMesh[] 
     const parts: FittedMesh[] = bindings.map(binding => ({ ...decodeMesh(data[binding]), binding }));
     if ("skirt" in data) {
         parts.push({ ...decodeMesh(data.skirt), binding: "skirt" });
-        for (const key of alternatives) {
-            parts.push({ ...decodeMesh(data[key]), panel: key, ...summerPieces[key] });
+        for (const [key, spec] of Object.entries(panels)) {
+            parts.push({ ...decodeMesh(entries[key]!), panel: key as FittedMesh["panel"], ...spec });
         }
     }
     return parts;

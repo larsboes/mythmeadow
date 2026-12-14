@@ -1,0 +1,16 @@
+{
+    "pigments": {
+        "skin": [247, 205, 176],
+        "hair": [52, 43, 51],
+        "iris": [101, 63, 53],
+        "coat": [191, 81, 65],
+        "skirt": [101, 49, 74],
+        "gold": [246, 188, 100],
+        "trousers": [94, 70, 78],
+        "boots": [126, 62, 70]
+    },
+    "shape": { "head_scale": 0.612, "jaw": 0.80, "eye_spacing": 0.093, "eye_width": 0.046, "smile": 0.003, "stance": 0.19, "weave": 2.48, "pleat_count": 16, "center_part": true },
+    "joints": { "hip": 1.66, "knee": 1.043, "shoulder": 2.536, "elbow": 2.17 },
+    "sprite": { "center": 1.435, "zoom": 0.532 },
+    "portrait": { "center": 2.874, "zoom": 2.61 }
+}

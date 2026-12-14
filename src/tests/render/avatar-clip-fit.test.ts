@@ -10,7 +10,7 @@ import { dyes, tailoring } from "../../domain/tailoring";
 
 await Promise.all(
     (Object.keys(signatures) as SignatureName[])
-        .filter((name) => name !== "mira-study" && name !== "mira-promenade")
+        .filter((name) => name !== "mira-study" && name !== "mira-promenade" && name !== "mei-faire")
         .map(loadSignatureMesh),
 );
 

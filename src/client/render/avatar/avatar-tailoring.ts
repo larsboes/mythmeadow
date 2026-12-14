@@ -1,7 +1,9 @@
+import mei from "../../../../art/characters/mei-faire.json";
 import mira from "../../../../art/characters/mira-study.json";
 import type { Wardrobe } from "../../../domain/characters";
 import { adjustment, dyes } from "../../../domain/tailoring";
 import { rgb, smooth, type Vec3 } from "../mesh";
+import { fittedClip } from "./avatar-clip-fit";
 import { hairOrnament } from "./avatar-ornaments";
 import type { RigJoints, RigMesh } from "./avatar-rig";
 import { studyJewelry, type FittedMesh } from "./avatar-study";
@@ -19,7 +21,7 @@ export function fitJoints(joints: RigJoints, style: Wardrobe): RigJoints {
     return { hip: at(joints.hip), knee: at(joints.knee), shoulder: at(joints.shoulder), elbow: at(joints.elbow) };
 }
 
-function shape(style: Wardrobe, mesh: FittedMesh) {
+function shape(style: Wardrobe, mesh: FittedMesh, recipe: typeof mira) {
     const arm = mesh.binding === "arm";
     const skirt = mesh.binding === "skirt";
     const boot = mesh.binding === "boot";
@@ -50,15 +52,15 @@ function shape(style: Wardrobe, mesh: FittedMesh) {
         const loosen = !arm && !waves ? ease * smooth(2.04, 2.19, y) * smooth(2.52, 2.29, y) : 0;
         let sx = 1 + width + loosen, sz = 1 + .68 * width + loosen;
         let dx = 0, dz = 0;
-        let v = fitHeight(style, y);
-        if (arm && !summer) {
+        let v = fitHeight(style, y, recipe.joints.hip);
+        if (arm && (!summer || recipe === mei)) {
             const drop = sleeve * smooth(1.77, 2.04, y) * smooth(2.45, 2.16, y);
             v -= drop;
             dx = Math.sign(x) * drop * .38;
         }
         if (skirt) {
             const fall = smooth(1.92, 1.42, y);
-            const ridge = Math.cos(mira.shape.pleat_count * Math.atan2(x, (z + .01) * 1.3));
+            const ridge = Math.cos(recipe.shape.pleat_count * Math.atan2(x, (z + .01) * 1.3));
             const spread = fall * (flare + depth * ridge / .35);
             sx *= 1 + spread;
             // A longer, narrower skirt still needs room for the leading knee.
@@ -103,7 +105,7 @@ function paint(style: Wardrobe, mesh: FittedMesh) {
     const { panel, binding, paintMasks, vertexColors } = mesh;
     if (!vertexColors || !paintMasks) return vertexColors;
     const boots = binding === "boot" || panel === "shaft";
-    const blouse = panel === "blouse" || panel === "collar";
+    const blouse = panel === "blouse" || panel === "collar" || panel === "sleeves";
     const skirt = binding === "skirt";
     const embroidery = panel === "stitches";
     const trim = rgb(dye(style.trim, "#ffd277"));
@@ -139,16 +141,18 @@ function paint(style: Wardrobe, mesh: FittedMesh) {
 }
 
 /** Tailor a copy of the decoded kit. The shared rest pose and UVs remain reusable. */
-export function tailorMira(kit: FittedMesh[], style: Wardrobe): RigMesh[] {
-    const pieces = [...kit, ...studyJewelry(style), ...hairOrnament(style.ornament,
-        dye(style.ornamentDye, "#e89357"), style.ornamentSide ? 1 : -1)];
+export function tailorFigure(kit: FittedMesh[], style: Wardrobe): RigMesh[] {
+    const recipe = kit.some(mesh => mesh.panel === "tresses") ? mei : mira;
+    const clips = recipe === mei ? fittedClip(kit, style, 3.002) : hairOrnament(style.ornament,
+        dye(style.ornamentDye, "#e89357"), style.ornamentSide ? 1 : -1);
+    const pieces = [...kit, ...studyJewelry(style), ...clips];
     const reshape = style.stature || style.legs || style.build || style.shoulders || style.waist || style.hips ||
         style.ease || style.sleeve || style.hem || style.pleats || style.flare || style.hairLength || style.volume || style.bootHeight;
     const recolor = style.highlights || style.shoeDye || style.bootFinish || style.topFinish || style.blouseDye ||
         style.trim || style.buttons || style.skirtFinish;
     if (!reshape && !recolor) return pieces;
     return pieces.map(piece => {
-        const mesh = reshape ? shape(style, piece) : piece;
+        const mesh = reshape ? shape(style, piece, recipe) : piece;
         return recolor ? { ...mesh, vertexColors: paint(style, mesh) } : mesh;
     });
 }

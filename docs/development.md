@@ -138,6 +138,22 @@ magick montage art/characters/concepts/{rowan,jun,mira,kit,ren,mei}{,-autumn,-pe
     -crop 444x520+105+0 +repage -tile 3x6 -geometry '198x232+0+0' -quality 76 art/characters/ui/wardrobe.webp
 ```
 
+The side drawing includes an arm across the hip. Never project that strip onto the trousers or skirt. Keep the exclusion in the preview, software rasterizer and [fallback pigment bake](../scripts/reconstruct-avatars.py) together. Run `uv run scripts/reconstruct-avatars.py` for the whole cast after changing the bake.
+
+#### Review generated Mei
+
+Run `VITE_AVATAR_STUDY=mei bun run dev` and open [Seed Faire](http://127.0.0.1:3010/?character=mei&look=personal&solo=1). Or choose Mei, then **Légère**. **Studio → Seed Faire** restores the fitted outfit without changing compatible dyes or measurements. The character, outfit and hairstyle use existing saved choices. A different haircut, collar or unsupported accessory returns to the illustration. An ordinary build shows the illustrated personal outfit for the same save.
+
+The [recipe](../art/characters/mei-faire.json) controls Mei’s proportions and pigments. The [portrait and hair](../scripts/character/archivist.py) share the face rig with Mira but use their own eye and facial paint. The [cardigan and skirt](../scripts/character/seed_faire.py) have separate sleeves, pleats and embroidery. The game moves the free hair below the knot. The long hem follows the trailing calf and lifts over the bent knee.
+
+```sh
+VITE_AVATAR_STUDY=mei bun run review:avatar --motion mei personal
+VITE_AVATAR_STUDY=mei bun run review:avatar --motion mei personal --set ease=2 sleeve=6 hair=5 skin=2 ornament=3
+VITE_AVATAR_STUDY=mei bun run test:e2e wardrobe
+```
+
+Check the [profile and sprint](project/playtest.md#illustrated-wardrobe) before changing the default.
+
 #### Review generated Mira
 
 Use the [Mira study](project/owner-decisions.md#character-art-direction--2026-12-13) to compare silhouettes without replacing the illustrated cast. Both outfits run without Blender.
@@ -200,11 +216,11 @@ The generator bakes soft shadows into vertex colors. It shades each optional pie
 
 Each part has its own texture coordinates (UVs). The sprite renderer and dressing room multiply the dyed vertex colors by the detail image for [Creek Guide](../art/characters/meshes/mira-study-detail.png) or [Summer Promenade](../art/characters/meshes/mira-promenade-detail.png). This keeps the folds in place as the limbs bend. If the image fails to load, the model keeps its base colors and shadows.
 
-With Blender on `PATH`, run `bun run build:avatar` to regenerate both meshes and their detail images. The command prints the path to each editable Blender file. The manifest sits beside it. Both are disposable outputs. Keep changes in the sources.
+With Blender on `PATH`, run `bun run build:avatar` to regenerate the fitted meshes and their detail images. The command prints the path to each editable Blender file. The manifest sits beside it. Both are disposable outputs. Keep changes in the sources.
 
 Run `bun run build:avatar --check` with the same Blender version. It rebuilds in a fresh directory and compares each asset byte for byte. It checks iris colors and the seam behind the head with alternate recipes. It does not export the SVG.
 
-Run `bun run build:avatar --fit` to check the current summer kit without regenerating it. The game rig poses the original and [boundary fits](../scripts/build-avatar.ts). [Blender checks for intersections](../scripts/character/check_fit.py) at rest, in the dressing poses and through each walk and sprint frame. It checks the skirt against both leg options, the arms and the bag. It also checks the arms against the waves and the bag. Judge the drape and movement by eye.
+Run `bun run build:avatar --fit` to check Summer Promenade and Seed Faire without regenerating them. The game rig poses the original and [boundary fits](../scripts/build-avatar.ts). [Blender checks for intersections](../scripts/character/check_fit.py) at rest, in the dressing poses and through each walk and sprint frame. It checks the skirt against both leg options, the arms and the bag. It also checks the arms against the waves and the bag. For Mei, check the hair against the sleeves and skirt, and the skirt against the arms, legs and boots. Judge the drape and movement by eye.
 
 Run `VITE_AVATAR_STUDY=mira bun test src/tests/render/avatar-study.test.ts` to test selection with the study enabled. Run `bun run check` without the flag to check the default build.
 

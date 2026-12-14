@@ -1,4 +1,4 @@
-import { defaultWardrobe, styleCollections, wardrobeFields, type Wardrobe, type WardrobeField } from "../../../domain/characters";
+import { characters, collectionWardrobe, defaultWardrobe, styleCollections, wardrobeFields, type Wardrobe, type WardrobeField } from "../../../domain/characters";
 import { ellipsoid, thread, type Vec3 } from "../mesh";
 import type { RigMesh } from "./avatar-rig";
 
@@ -40,8 +40,30 @@ export function dressMira(style: Wardrobe, promenade: boolean) {
     if (promenade) Object.assign(style, { top: clothes.top, ...hair });
 }
 
+const mei = characters.findIndex(character => character.name === "Mei");
+const seedFaire = collectionWardrobe(styleCollections[3], mei);
+
+function fitsFaire(field: WardrobeField, value: number) {
+    if (value === seedFaire[field]) return true;
+    if (field === "accessory") return fittings.accessory?.[value] === "drops";
+    return field === "hair" || field === "skin" || field === "coat" || field === "shoeDye" ||
+        (field === "earrings" && fittings.earrings?.[value] !== undefined);
+}
+
+/** Seed Faire has its own hair and collar. Other haircuts or neckwear need the illustrated base. */
+export function meiStudyFor(style: Wardrobe) {
+    if (wardrobeFields.every(field => fitsFaire(field, style[field]))) return "mei-faire";
+}
+
+/** Restore the complete cut while keeping compatible pigments and jewelry. */
+export function dressMei(style: Wardrobe) {
+    for (const field of wardrobeFields) {
+        if (!fitsFaire(field, style[field])) style[field] = seedFaire[field];
+    }
+}
+
 /** Decode all alternatives once. Wardrobe changes only filter and recolor them. */
-export type FittedMesh = RigMesh & { panel?: keyof typeof summerPieces; wear?: (style: Wardrobe) => boolean };
+export type FittedMesh = RigMesh & { panel?: keyof typeof summerPieces | keyof typeof fairePieces; wear?: (style: Wardrobe) => boolean };
 /** Match the optional Blender pieces to rig bindings and saved wardrobe slots. */
 export const summerPieces = {
     blouse: { binding: "body", wear: () => true },
@@ -55,6 +77,12 @@ export const summerPieces = {
     hat: { binding: "body", wear: style => style.headwear === clothes.headwear },
     bag: { binding: "bag", wear: style => style.accessory === clothes.accessory || style.bag === 1 },
 } satisfies Record<string, { binding: RigMesh["binding"]; wear: (style: Wardrobe) => boolean }>;
+
+/** The hair and cuffs move with their own joints, but keep independent dye masks. */
+export const fairePieces = {
+    blouse: summerPieces.blouse, clasp: summerPieces.clasp, stitches: summerPieces.stitches,
+    sleeves: { binding: "arm" }, tresses: { binding: "waves" },
+} as const;
 
 /** Fit separate jewelry to the study's earlobes and open collar, in rest-pose coordinates. */
 export function studyJewelry(style: Wardrobe): RigMesh[] {

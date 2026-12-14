@@ -1,6 +1,6 @@
 import { characters, type Wardrobe } from "../../domain/characters";
 import { fitFields, limit, steps, tailoring, type FitField } from "../../domain/tailoring";
-import { dressMira, miraStudyFor } from "../render/avatar/avatar-study";
+import { dressMei, dressMira, meiStudyFor, miraStudyFor } from "../render/avatar/avatar-study";
 import { btn, el, setPressed, setSelectOptions, setText } from "../ui/dom";
 
 export const studioGroups = [
@@ -32,7 +32,8 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
         dressMira(style, Boolean(i));
         onChange();
     }));
-    presets.append(...starts);
+    const faire = btn("Seed Faire", () => { dressMei(style); onChange(); });
+    presets.append(...starts, faire);
     const tabs = el("div", { className: "studio-choices" });
     const controls = el("div", { className: "style-panel" });
     const reset = btn("Reset fit", () => {
@@ -77,25 +78,31 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
         appearance = id;
         const character = characters[id]!;
         const study = import.meta.env.VITE_AVATAR_STUDY === "mira" && character.name === "Mira";
-        const signature = study && miraStudyFor(style);
+        const mei = import.meta.env.VITE_AVATAR_STUDY === "mei" && character.name === "Mei";
+        const signature = mei ? meiStudyFor(style) : study && miraStudyFor(style);
         const promenade = signature === "mira-promenade";
-        presets.hidden = !study;
+        presets.hidden = !study && !mei;
+        faire.hidden = !mei;
+        setPressed(faire, signature === "mei-faire");
+        for (const start of starts) start.hidden = !study;
         setPressed(starts[0]!, signature === "mira-study");
         setPressed(starts[1]!, promenade);
         reset.disabled = !fitFields.some(field => style[field]);
         setText(prompt, [
             `Adjust ${character.name}’s proportions. Zero is the original fit.`,
             "Pick a clip to choose its side and color. Change the cut and color in Hair.",
+            signature === "mei-faire" ? "Adjust the cardigan, sleeves and pleated skirt." :
             signature ? "Switch outfits above to try different fabrics and cuts." : "Try a fabric and adjust the cut. Choose pieces and colors in Clothing.",
         ][selected]!);
-        help.hidden = !study || selected === 0;
-        setText(help, !signature ? "Choose Creek Guide or Summer Promenade for the fitted pieces." :
+        help.hidden = (!study && !mei) || selected === 0;
+        setText(help, mei ? (signature ? "Keep the Seed Faire haircut for the fitted outfit. Top dye colors the skirt." :
+            "Choose Seed Faire for the fitted blouse, long hair and skirt.") : !signature ? "Choose Creek Guide or Summer Promenade for the fitted pieces." :
             selected === 1 ? "Summer Promenade has adjustable loose waves." :
             promenade ? "Top dye colors the skirt. Change boots and shoe dye in Clothing." : "Change shirt and shoe dyes in Clothing.");
         sections.forEach(({ button, entries }, i) => {
             setPressed(button, selected === i);
             for (const { field, row, input, value } of entries) {
-                row.hidden = i !== selected || (summerOnly.has(field) && !promenade) || (field === "sleeve" && promenade) ||
+                row.hidden = i !== selected || (summerOnly.has(field) && !promenade && signature !== "mei-faire") || (field === "sleeve" && promenade) ||
                     ((field === "hairLength" || field === "volume") && signature && !style.hairStyle) ||
                     ((field === "ornamentSide" || field === "ornamentDye") && !style.ornament);
                 if (input instanceof HTMLInputElement) {

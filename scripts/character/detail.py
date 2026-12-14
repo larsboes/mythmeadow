@@ -170,7 +170,7 @@ def summer_wash(panel, u, v):
     return value[...,None]*[1.,1.,1.]
 
 
-def bake(source, complexion, *, summer=False):
+def bake(source, complexion, *, summer=False, silk=False):
     """Pin the UV texture inside the editable blend for the normal offline exporter."""
     atlas = np.ones((HEIGHT, WIDTH, 4), dtype=np.float32)
     for key, (left, top, width, height) in PANELS.items():
@@ -181,6 +181,10 @@ def bake(source, complexion, *, summer=False):
         # channel precision for soft transitions on the cheek and under the brow.
         if key == "skin":
             pigment = np.round(complexion(u, v)*128)
+        elif silk and key == "lock":
+            # Use a narrower value range so dyed hair retains its fine strokes.
+            wash = pattern(key, source, u, v)
+            pigment = np.round((1 + .58*(wash-1))*32)*4
         elif summer and key in ("leg", "shirt", "sleeve", "gaiter"):
             pigment = np.round(summer_wash(key, u, v)*32)*4
         else:

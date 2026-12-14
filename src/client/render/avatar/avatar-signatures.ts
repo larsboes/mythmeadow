@@ -2,7 +2,8 @@ import { characters, collectionClothes, collectionHair, styleCollections, wardro
 import { adjustment } from "../../../domain/tailoring";
 import { rgb, type Vec3 } from "../mesh";
 import mira from "../../../../art/characters/mira-study.json";
-import { miraStudyFor, type FittedMesh } from "./avatar-study";
+import mei from "../../../../art/characters/mei-faire.json";
+import { meiStudyFor, miraStudyFor, type FittedMesh } from "./avatar-study";
 import { fitJoints } from "./avatar-tailoring";
 import { decodeLook } from "./avatar-mesh-codec";
 import { standardJoints, type RigJoints } from "./avatar-rig";
@@ -22,8 +23,13 @@ const study = import.meta.env.VITE_AVATAR_STUDY === "mira" ? {
         base: [pigment(mira.pigments.skirt), pigment(mira.pigments.hair), pigment(mira.pigments.skin)] },
 } as const : undefined;
 
+const faire = import.meta.env.VITE_AVATAR_STUDY === "mei" ? {
+    "mei-faire": { load: () => import("../../../../art/characters/meshes/mei-faire"), ...mei.portrait,
+        base: [pigment(mei.pigments.skirt), pigment(mei.pigments.hair), pigment(mei.pigments.skin)] },
+} as const : undefined;
+
 export const signatures = {
-    ...study,
+    ...study, ...faire,
     rowan: { load: () => import("../../../../art/characters/meshes/rowan"), center: 2.81, zoom: 2.26, base: [[154, 83, 49], [68, 51, 38], [186, 131, 87]] },
     jun: { load: () => import("../../../../art/characters/meshes/jun"), center: 2.87, zoom: 2.50, base: [[58, 76, 99], [40, 35, 32], [166, 111, 67]] },
     mira: { load: () => import("../../../../art/characters/meshes/mira"), center: 2.88, zoom: 2.55, base: [[119, 119, 87], [77, 57, 48], [177, 119, 79]] },
@@ -51,6 +57,7 @@ type Fit = { joints: RigJoints; sprite: { center: number; zoom: number } };
 const fits: Partial<Record<SignatureName, Fit>> = {
     "mira-study": mira,
     "mira-promenade": mira,
+    "mei-faire": mei,
 };
 
 /** Return the look's authored joints, or the shared rig's default joints. */
@@ -116,6 +123,7 @@ export function signatureFor(appearance: number, style?: Wardrobe): SignatureNam
         const fitted = miraStudyFor(style);
         if (fitted) return fitted;
     }
+    if (faire && name === "mei" && style && meiStudyFor(style)) return "mei-faire";
     if (style?.top === personal.clothes.top && !style.onePiece) return `${name}-personal`;
     if (style && (style.top > 0 || style.headwear > 0 || style.hairStyle > 0 || style.onePiece > 0)) return `${name}-autumn`;
     return name;

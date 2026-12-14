@@ -1,4 +1,4 @@
-"""Check the quantized, posed Promenade surfaces, not just the Blender rest pose."""
+"""Check the quantized, posed garment surfaces, not just the Blender rest pose."""
 
 import json
 from pathlib import Path
@@ -14,7 +14,11 @@ def check(directory):
     cuts = np.cumsum([group["count"] for group in groups])
     # Some meshes meet on purpose, such as the top of a stocking and the thigh.
     # Check only pairs that must move freely past one another.
-    pairs = [("skirt", "leg"), ("skirt", "arm"), ("waves", "arm"), ("bag", "arm"), ("bag", "skirt")]
+    pairs = [("skirt", "leg"), ("skirt", "arm"), ("waves", "arm")]
+    if manifest["name"] == "mira-promenade":
+        pairs.extend([("bag", "arm"), ("bag", "skirt")])
+    else:
+        pairs.extend([("waves", "skirt"), ("skirt", "boot")])
     checks = 0
     collisions = []
     for pose in manifest["poses"]:
@@ -34,7 +38,7 @@ def check(directory):
                     checks += 1
     if collisions:
         raise ValueError("\n".join(collisions))
-    print(f"Promenade: {checks} clearance checks across {len(manifest['poses'])} poses")
+    print(f"{manifest['name']}: {checks} clearance checks across {len(manifest['poses'])} poses")
 
 
 if __name__ == "__main__":

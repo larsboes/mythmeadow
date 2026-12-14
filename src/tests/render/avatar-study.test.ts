@@ -12,7 +12,7 @@ import { avatarProjectionUrl, avatarTextureUrl } from "../../client/render/avata
 import { avatarFaces, avatarRasterProjection, paintFaces } from "../../client/render/avatar/avatar-raster";
 import { poseAvatar, type RigMesh } from "../../client/render/avatar/avatar-rig";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
-import { tailorMira } from "../../client/render/avatar/avatar-tailoring";
+import { tailorFigure } from "../../client/render/avatar/avatar-tailoring";
 import { limit, steps } from "../../domain/tailoring";
 import { studyJewelry } from "../../client/render/avatar/avatar-study";
 import { loadSignatureMesh, rigJoints, signatureFor } from "../../client/render/avatar/avatar-signatures";
@@ -272,7 +272,7 @@ test("generated Mira fits the Storybook sprite without a projection image", () =
 
 const framed = [
     ...outfits.map(outfit => ({ ...outfit, style: defaultWardrobe })),
-    { name: "mira-promenade", style: tallest, model: tailorMira(outfits[1].model, tallest) },
+    { name: "mira-promenade", style: tallest, model: tailorFigure(outfits[1].model, tallest) },
 ] as const;
 
 test.each(framed)("$name fits inside the outlined sprite in every heading throughout a stride", ({ model, name, style }) => {

@@ -1,5 +1,7 @@
 """Draw Mira's expression on the same curved planes that give her a profile."""
 
+from dataclasses import dataclass
+from typing import Callable
 from math import cos, exp, pi, sin, sqrt, tau
 
 import numpy as np
@@ -30,6 +32,12 @@ SMILE_HALF_WIDTH = .056
 SHEET_MIDLINE = 326.7
 
 
+@dataclass(frozen=True)
+class FacePlate:
+    features: Callable
+    eyes: Callable
+
+
 def face_plate(path):
     """Sample the SVG export in its viewBox coordinates, not in raster pixels."""
     left, top, width, height = 286, 44, 82, 92
@@ -48,7 +56,7 @@ def face_plate(path):
             raise ValueError("Facial mark outside the illustration")
         return sample(pixels, col, row)
 
-    return paint
+    return FacePlate(paint, paint)
 
 
 def relief(x, y, spacing):
@@ -108,7 +116,7 @@ def eyelids(sheet, look, side, across, vertical, pupil):
     height = (84-row)*.00644 - .0038*t*side
     height[:, 1:-1] = (height[:, :-2] + 2*height[:, 1:-1] + height[:, 2:])/4
     # Recolor the amber ring without tinting the whites, pupils or glints.
-    paint = sheet(column, row)/255
+    paint = sheet.eyes(column, row)/255
     radius = np.hypot(column-x[2], row-84)
     amber = ramp(1.7,2.4,radius)*ramp(4.2,3.6,radius)*ramp(.8,.52,paint.min(axis=2))
     tint = np.asarray(look.iris)*255 / [166, 112, 55]  # Base hazel pigment in the drawing.
@@ -167,6 +175,9 @@ def face_light(x, y, look):
     fringe = ramp(.081,.087,dy-.43*x-.98*x*x)*ramp(.009,-.038,x)
     wisp = ramp(.013,.008,abs(x+.055-.72*(dy-.04)))*ramp(.032,.077,dy)*ramp(.161,.145,dy)
     temple = ramp(.117,.127,x+.085*dy+1.86*dy**2)*ramp(-.046,.042,dy)
+    if look.center_part:
+        fringe = ramp(.109,.15,dy+.91*x*x)
+        wisp = 0.
     bridge = (ramp(.007,.014,x)*ramp(.032,.026,x+.235*(dy+.096))
               * ramp(-.024,-.064,dy)*ramp(-.112,-.104,dy-.33*x))
     tip = np.exp(-(x/.029)**2 - ((dy+.112)/.009)**2)
@@ -193,7 +204,7 @@ def face_ink(look, sheet, sections, u, v):
         # The wash is relative to bare skin in the drawing, not Mira's chosen dye.
         visible = mask*front
         inside = visible > 0
-        ink = sheet(column[inside], row[inside]) / [188, 123, 86]
+        ink = sheet.features(column[inside], row[inside]) / [188, 123, 86]
         # Dark ink is nearly neutral in the drawing. Retain warm skin hues under pale dyes.
         ink = np.minimum(ink, ink[..., :1] + .083)
         color[inside] *= 1 + (np.clip(ink, .06, 1.6)-1)*visible[inside,None]
@@ -305,8 +316,9 @@ def portrait(look, sheet):
             point.y += .047*(sqrt(.055+sin(angle)**2)-sqrt(.055))
         return point, pigment
 
+    jaw_shadow = .82 if look.center_part else .59
     skin.loft([(2.48, .083, .081, 0, 0, .79), (2.602, .094, .102, 0, .006, .98),
                (2.652, .07, .09, 0, .004, 1.02), (2.694, .063, .079, 0, .003, 1.02),
-               (2.712, .063, .079, 0, .003, .59), (2.749, .064, .08, 0, .003, .53),
+               (2.712, .063, .079, 0, .003, jaw_shadow), (2.749, .064, .08, 0, .003, .53),
                (2.799, .068, .083, 0, .005, .42), (2.815, .069, .084, 0, .006, .64)], face, 40, neck)
     return (skin, ink), detail

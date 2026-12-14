@@ -181,7 +181,8 @@ def project_color(panels, masks, points, normals, name):
     head = 1 - smoothstep(143, 176, y)
     fw = smoothstep(-.46, .46, nz) * (1 - head) + smoothstep(-13, 18, z) * head
     side = smoothstep(.46, .96, abs(nx))
-    side *= 1 - .94 * smoothstep(74, 104, abs(x)) * smoothstep(300, 336, y) * (1 - smoothstep(516, 556, y))
+    # The arm occludes the waist and thigh on the profile sheet.
+    side *= 1 - smoothstep(255, 325, y) * (1 - smoothstep(560, 600, y))
     side *= 1 - .54 * smoothstep(440, 486, y) * (1 - smoothstep(764, 808, y))
     side *= 1 - .42 * smoothstep(144, 180, y) * (1 - smoothstep(435, 476, y))
     head_profile = (1 - smoothstep(15, 37, z)) * smoothstep(-46, -24, z)
