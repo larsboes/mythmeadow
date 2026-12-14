@@ -7,6 +7,7 @@ import {
 import type { CloudSave } from "../../domain/cloud-save";
 import { styleShops } from "../../domain/map";
 import { playChime } from "../audio";
+import { cast, castEnabled } from "../render/avatar/avatar-cast";
 import { loadLook, persistRestoredCloudState, readNamedLooks, type SavedProfile } from "../storage/profile";
 import { btn, setPressed, setText } from "../ui/dom";
 import { buttonList } from "../ui/keyed-list";
@@ -200,6 +201,19 @@ export function mountWardrobeView(options: {
     };
     root.querySelector<HTMLButtonElement>("#surprise-look")!.onclick = () => {
         const available = availableFields();
+        const character = characters[selectedLook]!.name;
+        const fitted = !openShop && castEnabled(character)
+            ? cast.filter(study => study.character === character)
+            : [];
+        if (fitted.length) {
+            const pick = fitted[Math.floor(Math.random() * fitted.length)]!;
+            pick.dress(style);
+            for (const field of ["coat", "hair", "skin", "shoeDye"] as const) {
+                if (available.includes(field)) style[field] = Math.floor(Math.random() * wardrobe[field].length);
+            }
+            updateLook();
+            return;
+        }
         for (const field of available) style[field] = Math.floor(Math.random() * wardrobe[field].length);
         // Avoid conflicting layered slots (one-piece vs separates, or duplicate glasses/neckwear/bags).
         for (const field of ["onePiece", "accessory"] as const) {

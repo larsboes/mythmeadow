@@ -171,19 +171,30 @@ def _bolero_jacket(look):
     jacket.patch(bolero_rows, "shirt", bolero_levels)
 
     # Cream linen under-blouse visible inside the lower inverted-V notch and open V-neck (with bare collarbone!).
-    # Keep the blouse just wider than the jacket opening at each height. A wider panel follows the
-    # bust forward and pokes through the jacket front as white shards.
+    # Keep the blouse just wider than the jacket opening at each height, extending all the way to the collar base
+    # so no empty gap opens behind the collar leaves from 3/4 angles.
     blouse_lower = []
-    for y, hw in ((2.025, .082), (2.095, .076), (2.175, .064), (2.255, .040), (2.345, .036), (2.435, .060), (2.515, .084)):
+    for y, hw, lift in (
+        (2.025, .082, -.012), (2.095, .076, -.012), (2.175, .064, -.012),
+        (2.255, .040, -.012), (2.345, .036, -.012), (2.435, .060, -.012),
+        (2.515, .084, -.012), (2.565, .096, -.013), (2.600, .096, -.014),
+        (2.632, .088, -.015),
+    ):
         blouse_lower.append([
-            (_bolero_front(hw * k / 10., y, -.012), cream * (.95 + .07 * cos(k * .5)))
+            (_bolero_front(hw * k / 10., y, lift), cream * (.95 + .07 * cos(k * .5)))
             for k in range(-10, 11)
         ])
     jacket.patch(blouse_lower, "canvas")
-    # Open bare collarbone V-neck skin patch peeking cleanly above the unbuttoned cream blouse.
+    # Closed upper-chest/trapezius skin bridge sealing the ring between the bolero collar base and the neck cylinder.
+    jacket.loft([
+        (2.565, .148, .104, 0., .002, .86),
+        (2.612, .104, .094, 0., .002, .94),
+        (2.642, .064, .080, 0., .004, .96),
+    ], look.skin, 32, panel="neutral")
+    # Open bare collarbone V-neck skin patch peeking cleanly above the unbuttoned cream blouse and blending into the neck.
     neck_v = []
-    for y, hw in ((2.455, .004), (2.515, .028), (2.575, .046), (2.635, .058)):
-        neck_v.append([(_bolero_front(hw * k / 8., y, -.001), look.skin * (.95 + .06 * cos(k * .4))) for k in range(-8, 9)])
+    for y, hw, lift in ((2.455, .004, -.005), (2.515, .028, -.004), (2.575, .048, -.004), (2.632, .060, -.005)):
+        neck_v.append([(_bolero_front(hw * k / 8., y, lift), look.skin * (.95 + .06 * cos(k * .4))) for k in range(-8, 9)])
     jacket.patch(neck_v, "neutral")
     # The shirt collar folds out over the jacket edge as two flat, pointed leaves, as on the sheet.
     for side in (-1, 1):
@@ -197,22 +208,27 @@ def _bolero_jacket(look):
         jacket.patch(leaf, "canvas")
         jacket.patch([row[::-1] for row in leaf], "canvas")
 
-    # Crisp standing upturned bolero collar framing the neck + gold upper-rim piping.
+    # Crisp standing upturned bolero collar seated snugly on the bolero neckline + gold upper-rim piping.
     collar_rows = []
     for height, width, depth, gap, light in (
-        (2.585, .122, .120, .46, .74),
-        (2.635, .112, .110, .52, .96),
-        (2.700, .118, .114, .58, 1.14),
-        (2.710, .112, .108, .58, .86),
-        (2.642, .104, .100, .52, .66),
+        (2.590, .112, .108, .54, .74),
+        (2.635, .106, .102, .58, .96),
+        (2.700, .112, .106, .64, 1.14),
+        (2.708, .106, .100, .64, .86),
+        (2.638, .098, .094, .58, .66),
+        (2.590, .100, .096, .54, .58),
     ):
         row = []
         for i in range(37):
             a = gap + (tau - 2. * gap) * i / 36.
             front = max(0., cos(a))
-            row.append(((width * sin(a), height - .020 * front**3, depth * cos(a) - .004), teal * light))
+            row.append(((width * sin(a), height - .016 * front**3, depth * cos(a) - .002), teal * light))
         collar_rows.append(row)
     jacket.patch(collar_rows, "canvas")
+    # Cap both front vertical edges of the standing collar so no slit opens between its outer and inner walls.
+    for end, flip in ((0, False), (-1, True)):
+        cap = [[collar_rows[o][end], collar_rows[i][end]] for o, i in ((0, 5), (1, 4), (2, 3))]
+        jacket.patch([row[::-1] for row in cap] if flip else cap, "canvas")
     trim.stroke([pt for pt, _ in collar_rows[2]], .0028, gold, depth=.6, sides=6, steps=1)
 
     # Gold piping along the open front edges, cropped hem, plus pale tailored shoulder-yoke seams & 8 brass buttons.
@@ -256,16 +272,13 @@ def _bolero_sleeves(look):
         # A fitted sleeve with a small, rounded cap, not a puffed square shoulder.
         shell = [(y, w + .008, d + .008, s * x, z, v) for y, x, w, d, z, v in ARM[8:] if y <= 2.473]
         shell.extend([
-            (2.522, .072, .078, s * .228, .001, 1.04),
-            (2.554, .054, .062, s * .210, .002, 1.04),
-            (2.578, .034, .044, s * .190, .002, 1.00),
-            (2.590, .016, .022, s * .166, .001, .96),
+            (2.522, .064, .072, s * .222, .001, 1.04),
+            (2.554, .048, .056, s * .204, .002, 1.04),
+            (2.578, .030, .040, s * .186, .002, 1.00),
+            (2.590, .014, .020, s * .164, .001, .96),
         ])
-        # Even light down the sleeve; the arm's own shading left a dark band at the elbow.
-        # The sleeve laps over the top of the cuff. With the cuff rim outside it, the baked ambient shadow of
-        # that rim darkened a band across the upper sleeve.
-        upper_shell = [(y, w + .006 * max(0., (2.33 - y) / .12), d + .006 * max(0., (2.33 - y) / .12), x, z,
-                        max(v, .98)) for y, w, d, x, z, v in shell if y >= 2.2]
+        # Even light down the sleeve; meet the split-V cuff flush at y = 2.215 with no elbow overhang step.
+        upper_shell = [(y, w, d, x, z, max(v, .98)) for y, w, d, x, z, v in shell if y >= 2.2]
         sleeves.loft(upper_shell, teal, 30, panel="sleeve", mirror=s < 0)
 
         # Lower split-V cuff: inverted-V opening centered on the front-outer face (a = s * 0.45) so the cream
@@ -273,8 +286,8 @@ def _bolero_sleeves(look):
         cuff_rows, inner_rows = [], []
         slit_angle = s * .45
         # Follow the forearm line from figure.ARM so the cuff wraps the arm instead of hanging off its outer side.
-        for idx, (y, ease, light) in enumerate(((1.976, .007, 1.06), (2.036, .006, 1.08),
-                                                 (2.112, .008, 1.04), (2.225, .010, 1.00))):
+        for idx, (y, ease, light) in enumerate(((1.976, .007, 1.06), (2.036, .0065, 1.08),
+                                                 (2.112, .0075, 1.04), (2.225, .0075, 1.00))):
             cx, w, d, z = _forearm(y)
             w, d = w + ease, d + ease
             slit_half = .54 * ((3 - idx) / 3.) ** 1.25
@@ -359,18 +372,18 @@ def _crimson_sash(look):
     return sash
 
 
-# Hollow A-line skirt with a turned-under hem return, clear of the legs and heeled boots in every pose.
+# Sleeker pencil-wrap skirt with a turned-under hem return, clear of the legs and heeled boots in every pose.
 _SKIRT_SECTIONS = (
-    (.712, 0.400, 0.330, 0., -.008, .48),
-    (.672, 0.417, 0.347, 0., -.008, .66),
-    (.678, 0.424, 0.354, 0., -.008, 1.00),
-    (.725, 0.417, 0.346, 0., -.008, 1.04),
-    (.860, 0.396, 0.325, 0., -.007, 1.04),
-    (1.040, 0.381, 0.307, 0., -.006, 1.04),
-    (1.240, 0.361, 0.285, 0., -.004, 1.02),
-    (1.460, 0.340, 0.261, 0., -.003, 1.00),
-    (1.660, 0.319, 0.235, 0., -.001, .98),
-    (1.820, 0.292, 0.208, 0., .000, .96),
+    (.712, 0.386, 0.330, 0., -.008, .48),
+    (.672, 0.402, 0.347, 0., -.008, .66),
+    (.678, 0.408, 0.354, 0., -.008, 1.00),
+    (.725, 0.398, 0.346, 0., -.008, 1.04),
+    (.860, 0.378, 0.325, 0., -.007, 1.04),
+    (1.040, 0.360, 0.307, 0., -.006, 1.04),
+    (1.240, 0.342, 0.285, 0., -.004, 1.02),
+    (1.460, 0.324, 0.261, 0., -.003, 1.00),
+    (1.660, 0.306, 0.235, 0., -.001, .98),
+    (1.820, 0.286, 0.208, 0., .000, .96),
     (1.945, 0.254, 0.182, 0., .001, .92),
 )
 _SKIRT_OUTER = _SKIRT_SECTIONS[2:]

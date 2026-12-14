@@ -59,7 +59,7 @@ def irises(x, y):
     return paint + (255 - paint) * glint[..., None]
 
 
-def locks(look):
+def locks(look, *, front_ease=0.):
     cap = Part("Centre part", "hair", panel="lock")
     fall = Part("Silk lengths", "hair", "tresses", panel="lock")
     ribbon = Part("Coral knot")
@@ -186,7 +186,7 @@ def locks(look):
     pins.fit_head(look.head_scale)
 
     # World-space silky front shoulder locks: rooted DEEP inside the fitted temple/crown (wx ~ 0.11..0.13, wy ~ 2.96,
-    # wz ~ 0.03), curving softly beside the jaw/neck and draping gracefully over the collarbone (NO floating chin wires!).
+    # wz ~ 0.03), curving softly beside the jaw/neck and draping gracefully over the collarbone and bust (NO floating chin wires!).
     for s in (-1, 1):
         for k in range(5):
             t = k / 4
@@ -195,13 +195,14 @@ def locks(look):
                 (s * (.114 + .012 * t), 2.952 - .008 * t, .028 + .012 * t),
                 (s * (.134 + .012 * t), 2.848, .042 + .010 * t),
                 (s * (.136 + .016 * t), 2.724, .064 + .012 * t),
-                (s * (.132 + .018 * t), 2.600, .104 + .010 * t),
-                (s * (.126 + .022 * t), 2.478, .156 + .006 * t),
-                (s * (.134 + .024 * t) + sway, 2.368 + .014 * s, .174),
-                (s * (.142 + .024 * t) + sway, 2.278 + .012 * s, .168),
-                (s * (.132 + .028 * t), 2.212 + .028 * t + .010 * s, .158),
-                (s * (.118 + .032 * t), 2.182 + .044 * t + .012 * s, .154),
-            ], [.008, .014, .013, .012, .011, .010, .007, .0035, .0009],
+                (s * (.132 + .018 * t), 2.600, .106 + .010 * t + .75 * front_ease),
+                (s * (.128 + .022 * t), 2.490, .174 + .006 * t + front_ease),
+                (s * (.132 + .022 * t), 2.415, .192 + .004 * t + front_ease),
+                (s * (.136 + .024 * t) + sway, 2.345 + .012 * s, .186 + .85 * front_ease),
+                (s * (.142 + .024 * t) + sway, 2.265 + .012 * s, .168 + .50 * front_ease),
+                (s * (.132 + .028 * t), 2.205 + .028 * t + .010 * s, .158 + .30 * front_ease),
+                (s * (.118 + .032 * t), 2.175 + .044 * t + .012 * s, .154 + .20 * front_ease),
+            ], [.008, .014, .013, .012, .011, .0105, .0095, .007, .0035, .0009],
                 hair * (1.06 + .16 * sin(k * 1.9 + .5)), depth=.56, sides=8, steps=4, brush=satin)
 
     # Tapered inner back core, recessed behind the outer strands. It ends above the skirt waistband.

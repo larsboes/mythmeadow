@@ -398,7 +398,7 @@ def _knee_skirt_and_tights(look):
 
 def mei_chic(look):
     """Build Mei's Chic (Autumn Edit) look: centre-part hair, gold barrettes and belted camel trench coat."""
-    cap, lengths, _, pins = archivist.locks(look)
+    cap, lengths, _, pins = archivist.locks(look, front_ease=.042)
     return [cap, lengths, *_trench_outfit(look)], [(pins,)]
 
 

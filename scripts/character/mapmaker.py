@@ -157,6 +157,14 @@ def _hair(look, *, cap=True):
             (2.88, .228, .210, 0, -.024, 1.00), (2.97, .200, .196, 0, -.022, 1.02),
             (3.04, .142, .146, 0, -.022, .98), (3.08, .056, .064, 0, -.022, .90),
         ], auburn, 36, scalp)
+        # Recessed dark-auburn under-cap backing closing the gaps between curl roots behind the ears.
+        hair.loft([
+            (2.54, .118, .092, 0, -.126, .58),
+            (2.64, .168, .128, 0, -.116, .66),
+            (2.74, .196, .148, 0, -.104, .72),
+            (2.84, .202, .156, 0, -.092, .76),
+            (2.92, .186, .148, 0, -.084, .72),
+        ], auburn * .78, 32)
         # Lush wavy bangs emerging cleanly from underneath the tilted cap visor (zero poke-through).
         for path, widths, light, ph in (
             ([(.040, 2.906, .162), (-.018, 2.894, .216), (-.088, 2.854, .232),
@@ -253,15 +261,15 @@ def _hair(look, *, cap=True):
             helix((s * .122, 2.936, -.058), (s * .196, 2.356, -.068),
                   s * .024, .022, 2.75, ph + 3.9, .032, .94, flare_x=s * .026, flare_z=-.016, n=17)
             # Collarbone & shoulder-length spirals draping gracefully forward and over the waistcoat shoulders.
-            helix((s * .112, 2.946, -.018), (s * .174, 2.388, .128),
-                  s * .022, .020, 2.70, ph + .9, .029, 1.18, flare_x=s * .034, flare_z=.022, n=18)
+            helix((s * .112, 2.946, -.018), (s * .176, 2.388, .168),
+                  s * .022, .020, 2.70, ph + .9, .029, 1.18, flare_x=s * .034, flare_z=.046, n=18)
             helix((s * .120, 2.938, -.062), (s * .212, 2.334, .034),
                   s * .025, .022, 2.85, ph + 2.2, .031, 1.10, flare_x=s * .038, n=18)
             helix((s * .116, 2.928, -.104), (s * .202, 2.298, -.096),
                   s * .024, .022, 2.85, ph + 3.4, .031, 1.02, flare_x=s * .032, flare_z=-.020, n=18)
             # Fine sunlit copper spiral tendrils nested cleanly inside the cheek/shoulder clusters.
-            helix((s * .116, 2.948, .052), (s * .184, 2.446, .134),
-                  s * .018, .016, 2.60, ph + 1.9, .014, 1.32, depth=.50, flare_x=s * .030, flare_z=.018, n=16, sides=6)
+            helix((s * .116, 2.948, .052), (s * .186, 2.446, .176),
+                  s * .018, .016, 2.60, ph + 1.9, .014, 1.32, depth=.50, flare_x=s * .030, flare_z=.044, n=16, sides=6)
 
         # Full layered back cascade of copper spirals completely covering the nape down to mid-upper back (y=2.24..2.40).
         for i in range(-4, 5):
@@ -299,16 +307,16 @@ def _hair(look, *, cap=True):
             helix((s * .122, 2.934, -.068), (s * .206, 2.186 + h, -.082),
                   s * .026, .022, 3.25, ph + 4.1, .033, .92, flare_x=s * .032, flare_z=-.018, n=19)
 
-            # Long front-shoulder & collarbone cascading corkscrew ringlets draping over the camel lapels.
-            helix((s * .112, 2.944, -.016), (s * .174, 2.240 + h, .162),
-                  s * .024, .022, 3.25, ph + .6, .030, 1.18, flare_x=s * .042, flare_z=.028, n=20)
-            helix((s * .124, 2.936, -.056), (s * .218, 2.176 + h, .062),
-                  s * .028, .024, 3.45, ph + 1.9, .032, 1.12, flare_x=s * .048, flare_z=.010, n=20)
+            # Long front-shoulder & collarbone cascading corkscrew ringlets draping cleanly over the camel lapels.
+            helix((s * .112, 2.944, -.016), (s * .176, 2.240 + h, .218),
+                  s * .024, .022, 3.25, ph + .6, .030, 1.18, flare_x=s * .044, flare_z=.082, n=20)
+            helix((s * .124, 2.936, -.056), (s * .218, 2.176 + h, .068),
+                  s * .028, .024, 3.45, ph + 1.9, .032, 1.12, flare_x=s * .048, flare_z=.016, n=20)
             helix((s * .122, 2.926, -.102), (s * .224, 2.120 + h, -.088),
                   s * .028, .024, 3.55, ph + 3.1, .032, 1.04, flare_x=s * .042, flare_z=-.022, n=20)
             # Fine sunlit copper highlight spirals nested in the shoulder waterfall.
-            helix((s * .116, 2.940, .012), (s * .188, 2.274 + h, .178),
-                  s * .020, .018, 3.15, ph + 1.4, .014, 1.34, depth=.50, flare_x=s * .036, flare_z=.026, n=18, sides=6)
+            helix((s * .116, 2.940, .012), (s * .192, 2.274 + h, .228),
+                  s * .020, .018, 3.15, ph + 1.4, .014, 1.34, depth=.50, flare_x=s * .038, flare_z=.078, n=18, sides=6)
             helix((s * .126, 2.928, -.080), (s * .234, 2.170 + h, -.042),
                   s * .022, .020, 3.35, ph + 2.6, .014, 1.32, depth=.50, flare_x=s * .040, n=18, sides=6)
 
