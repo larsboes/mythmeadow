@@ -79,8 +79,8 @@ def locks(look, *, front_ease=0.):
     def satin(t, a, pigment):
         gleam = exp(-((t - .32 - .032 * sin(3 * a)) / .108) ** 2)
         gleam2 = .48 * exp(-((t - .68 + .028 * cos(2 * a)) / .115) ** 2)
-        streak = .052 * cos(5 * a + t * 4.5) + .032 * sin(9 * a - t * 3)
-        return pigment * (1 + streak + (gleam + gleam2) * (.16 + .09 * cos(6 * a)))
+        streak = .044 * cos(5 * a + t * 4.5) + .028 * sin(9 * a - t * 3)
+        return pigment * (1 + streak + (gleam + gleam2) * (.09 + .05 * cos(6 * a)))
 
     def roots(p, color, a, i):
         # Tuck the hairline smoothly into the forehead and slim the upper crown so it never looks bulbous.
@@ -98,13 +98,13 @@ def locks(look, *, front_ease=0.):
         p.z += ridge * cos(a)
         return p, color * (.94 + .052 * sin(flow) + .040 * sin(2 * flow) - .18 * front)
 
-    # Sleek, close-fitting inner crown cap hugging the head (no bulbous mushroom dome).
+    # Sleek, close-fitting inner crown cap hugging the head (no bulbous mushroom dome or crown hot spot).
     cap.loft([(2.480, .090, .096, 0, -.077, .68), (2.604, .180, .186, 0, -.083, .79),
-              (2.736, .226, .234, 0, -.062, .94), (2.841, .234, .248, 0, -.043, 1.02),
-              (2.913, .228, .248, 0, -.039, 1.08), (2.974, .216, .238, 0, -.037, 1.14),
-              (3.029, .196, .216, 0, -.036, 1.20), (3.076, .164, .186, 0, -.034, 1.22),
-              (3.113, .126, .148, 0, -.031, 1.18), (3.139, .086, .104, 0, -.027, 1.12),
-              (3.152, .044, .054, 0, -.024, 1.02), (3.158, .012, .014, 0, -.023, .94)], hair, 64, roots)
+              (2.736, .226, .234, 0, -.062, .92), (2.841, .234, .248, 0, -.043, .98),
+              (2.913, .228, .248, 0, -.039, 1.02), (2.974, .216, .238, 0, -.037, 1.05),
+              (3.029, .196, .216, 0, -.036, 1.07), (3.076, .164, .186, 0, -.034, 1.08),
+              (3.113, .126, .148, 0, -.031, 1.06), (3.139, .086, .104, 0, -.027, 1.02),
+              (3.152, .044, .054, 0, -.024, .98), (3.158, .012, .014, 0, -.023, .94)], hair, 64, roots)
 
     for s in (-1, 1):
         # Sleek silky temple sweeps hugging the head cleanly back to the half-up gather.
@@ -119,7 +119,7 @@ def locks(look, *, front_ease=0.):
                         (s * .226, 2.766 - .060 * t, -.122 + .018 * t),
                         (s * .164, 2.710 - .040 * t, -.230), (s * .074, end + .028, -.280),
                         (.008, end, -.294)],
-                       [.008, .030, .038, .040, .038, .038, .034, .026, .008], hair * (1.04 + .12 * cos(k * 1.9 + .4 * s)),
+                       [.008, .030, .038, .040, .038, .038, .034, .026, .008], hair * (1.00 + .07 * cos(k * 1.9 + .4 * s)),
                        depth=.48, sides=10, steps=4, brush=satin)
         # A darker underlayer kept strictly inside the sleek sweeps above.
         cap.stroke([(s * .108, 2.998, .170), (s * .170, 2.912, .142), (s * .206, 2.810, .096),

@@ -64,6 +64,20 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
         style.footwear === 5 ? "#466548" : style.footwear === 6 ? "#9b7050" : "#55382d"
     );
     const shoe = rgb(shoeHex);
+    const sleevelessTop = style.top === 11 || style.top === 13;
+    const armAxis = (sign: -1 | 1) => {
+        let wx = 0, wz = 0, wn = 0, sx = 0, sz = 0, sn = 0;
+        for (const [vx, vy, vz] of original.vertices) {
+            if (vx * sign > .32 && vy >= 1.46 && vy <= 1.56) { wx += vx; wz += vz; wn++; }
+            if (vx * sign > .24 && vy >= 2.38 && vy <= 2.48 && Math.abs(vz) < .10) { sx += vx; sz += vz; sn++; }
+        }
+        return {
+            wx: wn ? wx / wn : sign * .48, wz: wn ? wz / wn : .05,
+            sx: sn ? sx / sn : sign * .30, sz: sn ? sz / sn : -.01,
+        };
+    };
+    const leftArm = sleevelessTop ? armAxis(-1) : undefined;
+    const rightArm = sleevelessTop ? armAxis(1) : undefined;
     const colors: Vec3[] = [];
     const weights: number[] = [];
     const vertices = original.vertices.map(([x, y, z], i): Vec3 => {
@@ -132,12 +146,32 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
                 nextZ *= 1 - oldHem * .28;
                 paint(lower, oldHem * .91, light);
             }
-            const sleeveless = style.top === 11 || style.top === 13;
-            const sleeveEnd = sleeveless || style.top === 9 || style.top === 10 || style.top === 12
+            const sleeveless = sleevelessTop;
+            const sleeveEnd = sleeveless
+                ? 1.59 + Math.max(0, Math.abs(x) - .42) * .10
+                : style.top === 9 || style.top === 10 || style.top === 12
                 ? 1.66 + Math.max(0, Math.abs(x) - .42) * .12
                 : 1.97 + Math.max(0, Math.abs(x) - .42) * .18;
             const sleeveTop = style.top === 9 || style.top === 10 || style.top === 12 ? 2.71 : 2.66;
             const sleeve = smooth(sleeveEnd - .02, sleeveEnd + .045, y) * (1 - smooth(sleeveTop - .10, sleeveTop, y));
+            const armStart = y < 2.00 ? .34 : .24;
+            const armSlim = sleeveless
+                ? smooth(armStart, armStart + .07, Math.abs(x)) * smooth(1.56, 1.64, y) * (1 - smooth(2.50, 2.62, y))
+                : 0;
+            if (armSlim > .001) {
+                const axis = x < 0 ? leftArm! : rightArm!;
+                const t = Math.max(0, Math.min(1, (y - 1.51) / .92));
+                const ax = axis.wx + (axis.sx - axis.wx) * t;
+                const az = axis.wz + (axis.sz - axis.wz) * t;
+                const dx = nextX - ax, dz = nextZ - az;
+                const r = Math.hypot(dx, dz);
+                const maxR = .044 + .014 * t;
+                if (r > maxR) {
+                    const pull = 1 - armSlim * (1 - maxR / r);
+                    nextX = ax + dx * pull;
+                    nextZ = az + dz * pull;
+                }
+            }
             const clothLight = .82 + .17 * Math.max(0, -.38 * normal[0] + .61 * normal[1] + .65 * normal[2]);
             const sleeveColor =
                 sleeveless ? rgb(skin) :
@@ -147,7 +181,9 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
                 style.top === 12 ? rgb("#ece6dc") :
                 style.top === 16 ? rgb("#dfd4bf") :
                 style.top === 17 ? rgb("#b5ab88") : coatTone;
-            const sleeveMask = sleeveless || sleeveEnd < 1.9 ? smooth(.25, .65, coatMask) : 1;
+            const sleeveMask = sleeveless
+                ? Math.max(smooth(.25, .65, coatMask), armSlim * (1 - smooth(.45, .85, skinMask)))
+                : sleeveEnd < 1.9 ? smooth(.25, .65, coatMask) : 1;
             paint(sleeveColor, sleeve * sleeveMask * (sleeveless ? .96 : .995), clothLight);
             paint(lower, core * smooth(1.31, 1.49, y) * (1 - smooth(1.72, 1.87, y)), light);
         }

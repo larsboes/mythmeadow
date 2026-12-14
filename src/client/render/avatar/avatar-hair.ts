@@ -1,5 +1,6 @@
 import type { Wardrobe } from "../../../domain/characters";
 import { ellipsoid, rings, smooth, thread, tint, type Mesh, type Ring, type Vec3 } from "../mesh";
+import { headCenter } from "./avatar-clip-fit";
 
 export type AvatarFitting = {
     eyes: readonly [readonly [number, number], readonly [number, number]];
@@ -205,6 +206,7 @@ export function appendAvatarHairAndHats(
 
     const hairEnd = parts.length;
     if (hat >= 2) {
+        const [headX, headZ] = headCenter(parts[0], fit.scalp);
         const crown = scalp + .102;
         if (hat === 2) {
             fitRing(hatColor, [[crown - .022, .235, .195, .008], [crown - .010, .250, .210, .008],
@@ -217,9 +219,10 @@ export function appendAvatarHairAndHats(
             }
             line("#f4efe6", [[-.02, crown + .056, .160], [.02, crown + .056, .160]], .007);
         } else if (hat === 3) {
-            fitRing(hatColor, [[crown - .040, .178, .148, -.010], [crown + .010, .225, .192, -.018, .025],
-                [crown + .062, .202, .174, -.018, .032], [crown + .095, .040, .036, -.015, .028]]);
-            soft(tint(hatColor, .65), [.028, crown + .105, -.015], [.016, .022, .016]);
+            const beret = crown - .020;
+            fitRing(hatColor, [[beret - .040, .178, .148, -.010], [beret + .010, .225, .192, -.018, .025],
+                [beret + .062, .202, .174, -.018, .032], [beret + .095, .040, .036, -.015, .028]]);
+            soft(tint(hatColor, .65), [.028, beret + .105, -.015], [.016, .022, .016]);
         } else if (hat === 4) {
             fitRing(tint(hatColor, .73), [[crown - .054, .193, .159, .009],
                 [crown - .031, .203, .173, .017], [crown + .032, .187, .173, .014],
@@ -242,6 +245,13 @@ export function appendAvatarHairAndHats(
             fitRing(tint(straw, 1.20), [[crown + .006, .162, .147, -.002, .012],
                 [crown + .076, .148, .136, -.004, .012], [crown + .085, .032, .032, -.004, .012]]);
             fitRing("#c8a862", [[crown + .010, .166, .151, -.002, .012], [crown + .022, .165, .150, -.002, .012]]);
+        }
+        // Center procedural headwear on the illustrated head's actual (x, z) center so hats sit evenly in profile.
+        if (headX || headZ) {
+            for (let i = hairEnd; i < parts.length; i++) {
+                const mesh = parts[i]!;
+                mesh.vertices = mesh.vertices.map(([vx, vy, vz]): Vec3 => [vx + headX, vy, vz + headZ]);
+            }
         }
     }
     return { hairLock, hairEnd };

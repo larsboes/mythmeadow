@@ -123,6 +123,10 @@ def _hair(look, *, cap=True, bob=False):
                 widths.append(w_root)
             elif k == n - 1:
                 widths.append(.0018)
+            elif cap:
+                belly = sin((t ** .68) * pi) ** .72
+                tip = 1. if t < .62 else max(0., (1. - t) / .38) ** 1.25
+                widths.append(max(.0024, w_peak * (.30 * tip + .70 * belly * (.25 + .75 * tip))))
             else:
                 belly = sin((t ** .68) * pi) ** .72
                 widths.append(max(.0045, w_peak * (.30 + .70 * belly)))
@@ -156,13 +160,14 @@ def _hair(look, *, cap=True, bob=False):
             (2.88, .228, .210, 0, -.024, 1.00), (2.97, .200, .196, 0, -.022, 1.02),
             (3.04, .142, .146, 0, -.022, .98), (3.08, .056, .064, 0, -.022, .90),
         ], auburn, 36, scalp)
-        # Recessed dark-auburn under-cap backing closing the gaps between curl roots behind the ears.
+        # Recessed dark-auburn under-cap backing closing the gaps between curl roots behind the ears,
+        # tucked high and narrow so no horizontal edge ever peeks out at the nape in profile.
         hair.loft([
-            (2.54, .118, .092, 0, -.126, .58),
-            (2.64, .168, .128, 0, -.116, .66),
-            (2.74, .196, .148, 0, -.104, .72),
-            (2.84, .202, .156, 0, -.092, .76),
-            (2.92, .186, .148, 0, -.084, .72),
+            (2.64, .022, .018, 0, -.074, .54),
+            (2.72, .112, .084, 0, -.086, .66),
+            (2.80, .178, .134, 0, -.092, .74),
+            (2.86, .196, .148, 0, -.090, .76),
+            (2.92, .184, .144, 0, -.084, .72),
         ], auburn * .78, 32)
         # Lush wavy bangs emerging cleanly from underneath the tilted cap visor (zero poke-through).
         for path, widths, light, ph in (
@@ -252,11 +257,11 @@ def _hair(look, *, cap=True, bob=False):
             # Cheek- and jaw-framing bouncy curls tucked right out from under the cap temple rim.
             helix((s * .106, 2.958, .072), (s * .168, 2.660, .076),
                   s * .018, .016, 1.90, ph + .2, .025, 1.16, flare_x=s * .022, flare_z=.016, n=14)
-            helix((s * .120, 2.948, .032), (s * .192, 2.576, .042),
-                  s * .022, .018, 2.20, ph + 1.5, .028, 1.12, flare_x=s * .026, flare_z=.010, n=15)
-            # Behind-ear & nape-bridging spirals (eliminating any side-neck gap or bare scalp edge).
-            helix((s * .126, 2.942, -.016), (s * .206, 2.430, -.012),
-                  s * .024, .020, 2.55, ph + 2.8, .031, 1.06, flare_x=s * .028, n=17)
+            helix((s * .120, 2.948, .032), (s * .216, 2.556, .082),
+                  s * .022, .018, 2.20, ph + 1.5, .028, 1.12, flare_x=s * .040, flare_z=.024, n=15)
+            # Behind-ear & nape-bridging spirals (draping outside the shoulder cap so tips never clip the sleeve).
+            helix((s * .126, 2.942, -.016), (s * .238, 2.430, -.026),
+                  s * .024, .020, 2.55, ph + 2.8, .031, 1.06, flare_x=s * .046, n=17)
             helix((s * .122, 2.936, -.058), (s * .196, 2.356, -.068),
                   s * .024, .022, 2.75, ph + 3.9, .032, .94, flare_x=s * .026, flare_z=-.016, n=17)
             # Collarbone & shoulder-length spirals draping gracefully forward and over the waistcoat shoulders.
