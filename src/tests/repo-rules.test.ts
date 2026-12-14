@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
+import { scripts } from "../../package.json";
 
 // Enforces AGENTS.md rules that a reviewer would otherwise check by hand.
 const root = join(import.meta.dirname, "../..");
@@ -28,6 +29,18 @@ test("repo links in the docs point at files and headings that exist", () => {
             .map((link) => `${doc} → ${link}`);
     });
     expect(broken).toEqual([]);
+});
+
+test("documented Bun commands exist in package.json", () => {
+    const unknown = markdown.flatMap(doc => {
+        const text = readFileSync(join(root, doc), "utf8");
+        // Prototype records explicitly preserve historical commands and pins.
+        if (text.includes("> [!NOTE] Prototype record")) return [];
+        return [...text.matchAll(/\bbun run ([\w:-]+)/g)]
+            .filter(([, name]) => !Object.hasOwn(scripts, name!))
+            .map(([, name]) => `${doc} → bun run ${name}`);
+    });
+    expect(unknown).toEqual([]);
 });
 
 test("source modules stay under 350 lines", () => {

@@ -1,6 +1,7 @@
 import { characters, type Wardrobe } from "../../domain/characters";
 import { fitFields, limit, steps, tailoring, type FitField } from "../../domain/tailoring";
 import { cast, type StudyName } from "../render/avatar/avatar-cast";
+import type { PieceTable } from "../render/avatar/avatar-study";
 import { signatures } from "../render/avatar/avatar-signatures";
 import { btn, el, setPressed, setSelectOptions, setText } from "../ui/dom";
 
@@ -21,8 +22,7 @@ export const studioGroups = [
 ] as const satisfies readonly { name: string; fields: readonly [FitField, string][] }[];
 
 const skirtOnly = new Set<FitField>(["hem", "flare", "pleats", "skirtFinish"]);
-const detailOnly = new Set<FitField>(["blouseDye", "trim", "buttons"]);
-// Studio copy for each fitted look. Characters with one look show its prompt and help; Mira's two looks share hers.
+// A character can have several cuts. The selected cut owns the guidance and controls.
 type Copy = { prompt: string; activeHelp: string; idleHelp: string };
 const lookCopy: Record<StudyName, { label: string; copy?: Copy }> = {
     "mira-study": { label: "Creek Guide" },
@@ -108,9 +108,15 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
         appearance = id;
         const character = characters[id]!;
         const looks = cast.filter(study => study.character === character.name && study.key in signatures);
-        const signature = looks.find(study => study.fits(style))?.key;
+        const active = looks.find(study => study.fits(style));
+        const signature = active?.key;
+        const copy = signature && lookCopy[signature].copy;
         const promenade = signature === "mira-promenade";
-        const single = looks.length === 1 ? lookCopy[looks[0]!.key].copy : undefined;
+        const panels: PieceTable = active?.pieces ?? {};
+        const parts = Object.values(panels);
+        const skirt = parts.some(part => part.binding === "skirt");
+        const looseHair = parts.some(part => part.binding === "waves" && (!part.wear || part.wear(style)));
+        const idle = looks.length === 1 ? lookCopy[looks[0]!.key].copy?.idleHelp : undefined;
         presets.hidden = !looks.length;
         for (const { study, button } of lookButtons) {
             button.hidden = !looks.includes(study);
@@ -120,21 +126,23 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
         setText(prompt, [
             `Adjust ${character.name}’s proportions. Zero is the original fit.`,
             "Pick a clip to choose its side and color. Change the cut and color in Hair.",
-            single && signature ? single.prompt :
+            copy ? copy.prompt :
             signature ? "Switch outfits above to try different fabrics and cuts." : "Try a fabric and adjust the cut. Choose pieces and colors in Clothing.",
         ][selected]!);
         help.hidden = !looks.length || selected === 0;
-        setText(help, single ? (signature ? single.activeHelp : single.idleHelp) :
-            !signature ? "Choose Creek Guide or Summer Promenade for the fitted pieces." :
-            selected === 1 ? "Summer Promenade has adjustable loose waves." :
+        setText(help, !signature ? idle ?? `Choose an outfit above to restore ${character.name}’s fitted look.` :
+            copy ? copy.activeHelp :
+            selected === 1 ? (looseHair ? "Adjust hair length and volume here." : "Choose a clip or adjust the highlights.") :
             promenade ? "Top dye colors the skirt. Change boots and shoe dye in Clothing." : "Change shirt and shoe dyes in Clothing.");
         sections.forEach(({ button, entries }, i) => {
             setPressed(button, selected === i);
             for (const { field, row, input, value } of entries) {
-                row.hidden = i !== selected || (skirtOnly.has(field) && !promenade && signature !== "mei-faire") ||
-                    (detailOnly.has(field) && !promenade && !single) ||
+                row.hidden = i !== selected || (skirtOnly.has(field) && !skirt) ||
+                    (field === "blouseDye" && !("blouse" in panels || "sleeves" in panels)) ||
+                    (field === "buttons" && !("clasp" in panels || "studs" in panels)) ||
+                    (field === "trim" && !("stitches" in panels || "sprigs" in panels)) ||
                     (field === "sleeve" && promenade) ||
-                    ((field === "hairLength" || field === "volume") && signature && !style.hairStyle) ||
+                    ((field === "hairLength" || field === "volume") && active && !looseHair) ||
                     ((field === "ornamentSide" || field === "ornamentDye") && !style.ornament);
                 if (input instanceof HTMLInputElement) {
                     const step = steps[style[field]]!;

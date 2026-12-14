@@ -1,5 +1,5 @@
 import mira from "../../../../art/characters/mira-study.json";
-import { castStudy, studyWithPieces, type Recipe } from "./avatar-cast";
+import { castStudy, type Recipe, type Study } from "./avatar-cast";
 import type { Wardrobe } from "../../../domain/characters";
 import { adjustment, dyes } from "../../../domain/tailoring";
 import { rgb, smooth, type Vec3 } from "../mesh";
@@ -142,11 +142,9 @@ function paint(style: Wardrobe, mesh: FittedMesh, shirtLight: number) {
 }
 
 /** Tailor a copy of the decoded kit. The shared rest pose and UVs remain reusable. */
-export function tailorFigure(kit: FittedMesh[], style: Wardrobe): RigMesh[] {
-    // Every fitted look is decoded with all of its pieces, so the piece set names its cast row.
-    const study = studyWithPieces([...new Set(kit.flatMap(mesh => mesh.panel ? [mesh.panel] : []))]);
-    const recipe = study?.recipe ?? mira;
-    const scalp = study?.scalp ?? 0;
+export function tailorFigure(study: Study, kit: FittedMesh[], style: Wardrobe): RigMesh[] {
+    // The wardrobe has already removed optional pieces. Only the selected row identifies the recipe.
+    const { recipe, scalp } = study;
     const clips = scalp ? fittedClip(kit, style, scalp) :
         hairOrnament(style.ornament, dye(style.ornamentDye, "#e89357"), style.ornamentSide ? 1 : -1);
     const pieces = [...kit, ...studyJewelry(style), ...clips];
@@ -156,7 +154,7 @@ export function tailorFigure(kit: FittedMesh[], style: Wardrobe): RigMesh[] {
         style.trim || style.buttons || style.skirtFinish;
     if (!reshape && !recolor) return pieces;
     // Normalize to the actual base pigment of each outfit's sleeved layer.
-    const sleevePigment = study?.sleeve ? recipe.pigments[study.sleeve] : undefined;
+    const sleevePigment = study.sleeve ? recipe.pigments[study.sleeve] : undefined;
     const shirtLight = sleevePigment ? sleevePigment.reduce((sum, c) => sum + c, 0) / 765 : .27;
     return pieces.map(piece => {
         const mesh = reshape ? shape(style, piece, recipe) : piece;

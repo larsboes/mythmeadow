@@ -12,14 +12,15 @@ import { avatarFaces, avatarRasterProjection, paintFaces } from "../../client/re
 import { poseAvatar } from "../../client/render/avatar/avatar-rig";
 import { signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { dressMei } from "../../client/render/avatar/avatar-study";
-import { castEnabled, fittedLook } from "../../client/render/avatar/avatar-cast";
+import { castEnabled, castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
 import { fitJoints, tailorFigure } from "../../client/render/avatar/avatar-tailoring";
 
 const id = characters.findIndex(character => character.name === "Mei");
 const personal = collectionWardrobe(styleCollections[3], id);
 const kit = decodeLook(faire);
+const study = castStudy("mei-faire")!;
 
-test("only Seed Faire uses the optional Mei figure, including fitted and dyed looks", async () => {
+test("Seed Faire preserves compatible adjustments and falls back for other garments", async () => {
     const enabled = castEnabled("Mei");
     expect((await avatarTextureUrl("mei-faire"))?.endsWith("mei-faire-detail.webp") ?? false).toBe(enabled);
     const style = { ...personal, hair: 5, skin: 2, earrings: 1, hem: 4, sleeve: 6, ornament: 2 };
@@ -40,7 +41,7 @@ test("the cardigan leaves a clear opening for the linen bib at both fit limits",
     const knit = kit.findIndex(piece => piece.panel === "blouse");
     const linen = kit.findIndex(piece => piece.binding === "body" && !piece.panel);
     for (const fit of [0, 4, 8]) {
-        const parts = tailorFigure(kit, { ...personal, ease: fit, build: fit, waist: fit, shoulders: fit });
+        const parts = tailorFigure(study, kit, { ...personal, ease: fit, build: fit, waist: fit, shoulders: fit });
         function covered(index: number) {
             paintFaces(ctx, avatarFaces([parts[index]!]), view);
             const { data, width } = readOutput()!;
@@ -65,7 +66,7 @@ test("Seed Faire keeps the linen, knit, buttons and embroidery independently col
         { selection: { trim: 1 }, panels: ["sprigs", "stitches"] },
     ] as const;
     for (const { selection, panels } of groups) {
-        const pieces = tailorFigure(kit, { ...personal, ...selection });
+        const pieces = tailorFigure(study, kit, { ...personal, ...selection });
         const changed = kit.flatMap((part, i) => part.vertexColors!.some((color, j) =>
             color.some((channel, k) => channel !== pieces[i]!.vertexColors![j]![k]))
             ? [part.panel ?? part.binding] : []);
@@ -75,7 +76,7 @@ test("Seed Faire keeps the linen, knit, buttons and embroidery independently col
 
 test("Mei's fitted sleeves, hair and pleats keep their own paint and finite normals", () => {
     const style = readWardrobe({ ...personal, hairLength: 4, volume: 4, sleeve: 4, hem: 4, flare: 8, pleats: 4 });
-    const tailored = tailorFigure(kit, style);
+    const tailored = tailorFigure(study, kit, style);
     expect(avatarFaces(tailored).every(face => face.normal.every(Number.isFinite))).toBeTrue();
     for (const [i, part] of kit.entries()) {
         expect(part.detailUVs?.length).toBe(part.vertices.length);
@@ -101,7 +102,7 @@ test("the long hem stays in the sprite at full stride and hangs straight in a dr
         expect(depth).toBeLessThan(Math.max(...hem.map(v => Math.abs(v[2]))) + .02);
     }
     const style = { ...personal, stature: 4, legs: 4, flare: 4, hem: 4, build: 4, hips: 4 };
-    const pieces = tailorFigure(kit, style);
+    const pieces = tailorFigure(study, kit, style);
     for (const frame of gaitFrames) {
         const posed = poseAvatar(pieces, gaitPose("run", frame), fitJoints(joints, style));
         for (const heading of headings) {

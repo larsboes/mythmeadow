@@ -26,6 +26,20 @@ If the wrong network adapter is selected, run `bun run lan --lan-address <your L
 
 See the [hosting guide](hosting.md) for Docker Compose, the Linux installer, HTTPS, and backups. Use [a tagged release](releases.md) rather than the development branch for a friends server.
 
+## Project status
+
+Start with `bun run status` after switching branches or picking up another session’s work. It reads local Git refs, the worktree, the game registries and open **Now** items in [TODO.md](../TODO.md). It does not fetch, start a server, check CI or run tests. Use `bun run` to list the commands. [Run the checks](#tests) before handing off.
+
+The table reports the mesh selected for each [outfit card](../src/client/views/lookbook.ts) on a fresh draft. **Other Studio looks** lists fitted looks not selected by those cards. An illustrated result is a supported fallback, not a missing file. A haircut or accessory can change the result. For a particular saved combination, [capture the actual look](#review-a-character-look).
+
+```sh
+bun run status
+bun run status --json          # includes mesh IDs for all character × collection pairs
+VITE_AVATAR_STUDY=off bun run status  # compare the illustrated selection
+```
+
+Keep priorities in the roadmap and configuration in the code. Do not copy the command’s counts into a separate progress table. [Repository checks](../src/tests/repo-rules.test.ts) catch stale command names and broken links. [Selection checks](../src/tests/status.test.ts) exercise each Studio preset against its registered mesh.
+
 ## Stage parallel work
 
 Keep one parent session responsible for the roadmap, review, and integration. Use visible workers: give each implementation a worktree, a base commit,
@@ -64,7 +78,7 @@ Use the Playwright suite for repeatable browser behavior and co-op. Read a faile
 `bun x --bun --no-install playwright show-trace <trace.zip>` locally; don't share save or invite
 data from traces. The live dev preview is for hands-on checks; it does not replace the suite's
 disposable room server. Use `bun run shot` for visual changes and the performance marks below
-for lag. Headless or emulated phones do not replace Safari and performance checks on real devices.
+for lag. Headless browsers and phone emulation do not replace performance checks on real devices.
 
 If a VPN default route advertises an unreachable LAN address, choose a reachable local interface
 with `E2E_LAN_ADDRESS=<local IPv4> bun run test:e2e`. This passes the same `--lan-address` option
@@ -105,7 +119,7 @@ The opening film bakes its cast. Storybook and companion panels reuse those spri
 
 Avatar facings follow the leg of the tile route being drawn. The walk and sprint cycles carry their phase across predicted and confirmed steps. The raster cache stores heel positions from the faces it draws. Storybook uses heel position and elevation at first contact to adjust the lower sprite while the upper sprite stays upright. The elevation correction eases out as support transfers to the next foot. Starts, changes of heading and stops ease the placement correction. Under load, lower effects and backing resolution before reducing active movement cadence. Keep the scene context's `imageSmoothingQuality` at `medium`. `high` filters every scaled blit with a cubic filter and dropped frames at a 2x backing on the Mac GPU ([`frame-resolution.ts`](../src/client/render/scene/frame-resolution.ts)). Evaluate foot contact and input feel at normal zoom on a physical display.
 
-The dressing room uses WebGL 2 with a Canvas fallback. The character chooser portraits use readback-friendly Canvas 2D contexts for sharpening; this does not change the turntable or world canvas. In-game characters use cached projections of the same models. Regenerate the [avatar GLBs](../art/characters) with `bun scripts/export-avatars.ts` or the [creature GLBs](../art/creatures) with `bun scripts/export-creatures.ts`. Pass creature keys to export only those models. To rebuild an illustrated mesh and its projection texture from a turnaround sheet, run `uv run scripts/reconstruct-avatars.py <character>`.
+The dressing room uses WebGL 2 with a Canvas fallback. The character chooser sharpens only the illustrated fallback portraits with Canvas 2D; this does not change the turntable or world canvas. In-game characters use cached projections of the same models. Regenerate the [avatar GLBs](../art/characters) with `bun scripts/export-avatars.ts` or the [creature GLBs](../art/creatures) with `bun scripts/export-creatures.ts`. Pass creature keys to export only those models. To rebuild an illustrated mesh and its projection texture from a turnaround sheet, run `uv run scripts/reconstruct-avatars.py <character>`.
 
 Illustrated meshes in `art/characters/meshes/` stay base64 strings in JS modules. Raw binary files would save only 2% over gzip (8.08 versus 8.25 MiB for all 18, measured 2026-11-28), because the quantized vertex data barely compresses. The server sends Brotli at quality 5 when the browser accepts it, and gzip otherwise (`src/server/compression.ts`). Over the whole bundle that is 8.75 MiB instead of 9.54 MiB.
 
@@ -117,11 +131,13 @@ Try `?fireflies=webgpu` or `?fireflies=canvas` to compare the optional night-fir
 
 ### Review a character look
 
-Install the matching Playwright WebKit browser. Run `bun run review:avatar mira` for Mira's default look or `bun run review:avatar kit polka-evening` for a named outfit. Run `bun run review:avatar --catalog` to review the roster. Add `--set field=index ...` to apply zero-based wardrobe choices from [`characters.ts`](../src/domain/characters.ts) before the capture. Each run starts a loopback server with a disposable save. It saves PNGs and a draw trace under `avatar-review/` only after Storybook draws the requested sprite. Use the stills to compare looks. Review the character in motion in the game before you approve art.
+Run `bun run review:avatar mira` for Mira’s signature look or `bun run review:avatar kit polka-evening` for a named outfit. Use `--catalog` instead of a character to capture all presets. Add `--set field=index ...` to apply saved indices from [the wardrobe](../src/domain/characters.ts). Add `--motion` before the character for close-ups and video.
 
-#### Illustrated wardrobe
+The [review command](../scripts/avatar-review.ts) uses Playwright Chromium with a disposable farm. It stops camera easing for the stills, then restores motion. It selects `?renderer=canvas` for Storybook so the draw trace can match each worker bitmap to an actual scene draw. Check `evidence.json` in the printed directory under `avatar-review/` for the selected mesh and the rest, walk and sprint frames. This trace does not verify the GPU atlas. Use `bun run shot "Frostpeak Pass"` and play the default build for that comparison.
 
-Run `bun run dev`, open <http://127.0.0.1:3010/?character=mei&solo=1> and enter the valley. The [dressing room](playing.md) works without a build flag. The [lookbook](../src/client/views/lookbook.ts) pairs illustrated outfits with sleeve and ease settings. The editor keeps character drafts in memory. Saved looks still use the existing item and fitting slots.
+#### Guided wardrobe
+
+Run `bun run dev` and open <http://127.0.0.1:3010/?character=mei&solo=1>. To include the opening film in a development check, add `&intro=1`. The [dressing room](playing.md) works without a build flag. The [lookbook](../src/client/views/lookbook.ts) pairs each outfit with sleeve and ease settings. The card images come from the original illustrations, even when the preview uses Blender. The editor keeps character drafts in memory. Saved looks still use the existing item and fitting slots.
 
 ```sh
 bun run test:e2e wardrobe.e2e
@@ -142,9 +158,9 @@ The side drawing includes an arm across the hip. Never project that strip onto t
 
 #### Review the Blender cast
 
-Every build draws the fitted Blender cast ([owner decision](project/owner-decisions.md#character-art-direction--2026-12-13)): Mira’s Creek Guide and Summer Promenade, Mei’s Seed Faire, Kit’s Field Survey, Jun’s Trail Scout, Ren’s Orchard Chore, and Rowan’s Orchard Keeper. A fitted look applies only to the wardrobe it was fitted for. Other clothing falls back to the illustrated character. Set `VITE_AVATAR_STUDY=off` to draw only the illustrated cast, or a lowercase character name such as `mira` to keep only that character’s fitted looks. Each character has its own JSON recipe under `art/characters/`, Blender geometry module under `scripts/character/` (`mapmaker.py` and `survey.py` for Kit, `scout.py` for Jun, `apprentice.py` for Ren, `keeper.py` for Rowan), and regression tests ([`avatar-survey.test.ts`](../src/tests/render/avatar-survey.test.ts), [`avatar-cast.test.ts`](../src/tests/render/avatar-cast.test.ts)). The [archive](../art/characters/archive/illustrated/README.md) holds the original sheets.
+The [normal build](project/owner-decisions.md#character-art-direction--2026-12-13) uses fitted Blender models for signature looks and compatible outfits. [Run the status command](#project-status) for the current selection. Unsupported combinations still use illustrated meshes. `VITE_AVATAR_STUDY=off` forces the illustrated cast. A lowercase character name such as `mira` enables just that character’s fitted looks. These overrides change rendering, not saved wardrobe choices. Compare each look with its [archived turnaround](../art/characters/archive/illustrated/README.md).
 
-The [cast table](../src/client/render/avatar/avatar-cast.ts) lists every fitted look once: its character, recipe, optional pieces, the wardrobe it accepts, and its mesh. To add a look, add a row there, give it a label in [the studio](../src/client/views/studio.ts), and add its name to the Blender build in `scripts/character/`.
+The [cast table](../src/client/render/avatar/avatar-cast.ts) lists every fitted look once: its character, recipe, optional pieces, the wardrobe it accepts, and its mesh. To add a look, add a row there, give it a label in [Studio](../src/client/views/studio.ts), and register its generator in [the offline build](../scripts/character/generate.py). Studio reads the selected row’s panels to show the matching garment controls. Pass that same row to [tailoring](../src/client/render/avatar/avatar-tailoring.ts). Never infer a recipe from visible pieces: a clip can replace pins, and different figures can share one coat pattern. [Cast tests](../src/tests/render/avatar-cast.test.ts) compare each row with its exported panels and check sleeve fit and dye after a clip change.
 
 The character chooser shows each fitted look from a [portrait sheet](../art/characters/ui/fitted-portraits.webp), so it does not download every mesh before play. After a mesh or recipe changes, run `bun run bake:portraits` and review the sheet. `bun run bake:portraits --check` fails when the sheet is out of date.
 
@@ -156,7 +172,7 @@ bun run test:e2e wardrobe mira-studio
 
 #### Review generated Mei
 
-Run `VITE_AVATAR_STUDY=mei bun run dev` and open [Seed Faire](http://127.0.0.1:3010/?character=mei&look=personal&solo=1). Or choose Mei, then **Légère**. **Studio → Seed Faire** restores the fitted outfit without changing compatible dyes or measurements. The character, outfit and hairstyle use existing saved choices. A different haircut, collar or unsupported accessory returns to the illustration. With `VITE_AVATAR_STUDY=off`, the same save shows the illustrated personal outfit.
+Run `bun run dev` and open [Seed Faire](http://127.0.0.1:3010/?character=mei&look=personal&solo=1). Or choose Mei, then **Légère**. **Studio → Seed Faire** restores the fitted outfit without changing compatible dyes or measurements. The character, outfit and hairstyle use existing saved choices. A different haircut, collar or unsupported accessory returns to the illustration. With `VITE_AVATAR_STUDY=off`, the same save shows the illustrated personal outfit.
 
 The [recipe](../art/characters/mei-faire.json) controls Mei’s proportions and pigments. The [portrait and hair](../scripts/character/archivist.py) share the face rig with Mira but use their own eye and facial paint. The [cardigan and skirt](../scripts/character/seed_faire.py) have separate sleeves, pleats and embroidery. The game moves the cheek locks and the free hair below the knot. The long hem follows the trailing calf and lifts over the bent knee.
 
@@ -166,13 +182,13 @@ VITE_AVATAR_STUDY=mei bun run review:avatar --motion mei personal --set ease=2 s
 VITE_AVATAR_STUDY=mei bun run test:e2e wardrobe
 ```
 
-Check the [profile and sprint](project/playtest.md#illustrated-wardrobe) before changing the default.
+Compare the [profile and sprint](project/playtest.md#wardrobe-review) with **Signature** and **Chic**.
 
 Keep the cardigan and linen on opposite sides of `OPENING`. They share the same neckline edge, not two overlapping chest panels. Put the lace on the arm binding so it follows the cuff without taking the sweater dye. The sleeve buttons and the wheat embroidery have their own paint groups. Check [the bib and dyes](../src/tests/render/avatar-faire.test.ts) at the fit limits.
 
 #### Review generated Mira
 
-Use the [Mira study](project/owner-decisions.md#character-art-direction--2026-12-13) to compare silhouettes without replacing the illustrated cast. Both outfits run without Blender.
+Use the [Mira study](project/owner-decisions.md#character-art-direction--2026-12-13) to compare silhouettes. Players do not need Blender.
 
 ```sh
 VITE_AVATAR_STUDY=off bun run review:avatar --motion mira   # illustrated reference
@@ -200,7 +216,7 @@ The capture command takes saved indices from [the fitting options](../src/domain
 
 Generated Mira starts without jewelry. Choose **Earrings** and **Neckwear** separately. The [fittings](../src/client/render/avatar/avatar-study.ts) attach to the body without changing the face or shirt. Try `bun run review:study --set earrings=1 neckwear=2` for gold drops and a pendant.
 
-You can still dye the coat, hair and skin. Try `bun run review:study --set coat=1 hair=2 skin=1`. Unsupported choices such as the neckerchief select the original fitted looks. Reset the wardrobe to return to the study. Omit the environment variable for normal builds.
+You can still dye the coat, hair and skin. Try `bun run review:study --set coat=1 hair=2 skin=1`. Unsupported choices such as the neckerchief select the illustrated fallback. Reset the wardrobe to return to the fitted signature.
 
 To change the study, edit the [recipe](../art/characters/mira-study.json) or the [Blender geometry](../scripts/character/generate.py). The recipe sets pigments, facial proportions, stance, braid weave, joint heights and framing.
 
@@ -329,8 +345,8 @@ bun run shot --perf --settle 600 --out /tmp/fablefurrow-efficiency --dewfin \
   "Highland Pines" "Frostpeak Pass" "Home Farm"
 ```
 
-Nominal storage comes from raster dimensions. It is not the memory Safari frees.
+Nominal storage comes from raster dimensions. It does not measure memory the browser frees.
 
 ### Check the terrain cache on iPhone
 
-Run a disposable server on a trusted network the phone can reach. Open its URL with `?perf=1` in iPhone Safari and choose **Fresh chapter (temporary)** when testing over plain HTTP; persistent farm creation needs a secure context. Attach Safari Web Inspector from the Mac and record Memory and Rendering Frames while walking through several districts and returning to the farm. If Inspector cannot attach, collect the game's performance measures and use iOS Activity Monitor to sample the active Safari WebContent process's physical footprint. Repeat with `?renderer=canvas` on the same route to compare against Canvas 2D. `performance.getEntriesByName("fablefurrow:terrain-residency").map(({ detail }) => detail)` gives district counts, fallback frames, and nominal bytes for `terrainBudget` and `reducedTerrainBudget`, not Safari's process memory.
+Run a disposable server on a trusted network the phone can reach. Open its URL with `?perf=1` in Chrome and choose **Fresh chapter (temporary)** when testing over plain HTTP; persistent farm creation needs a secure context. Record the browser, device and route. Walk through several districts and return to the farm. Collect the game’s frame timings and, where available, the browser process’s physical memory footprint. Repeat with `?renderer=canvas` on the same route to compare against Canvas 2D. `performance.getEntriesByName("fablefurrow:terrain-residency").map(({ detail }) => detail)` gives district counts, fallback frames, and nominal bytes for `terrainBudget` and `reducedTerrainBudget`, not the browser’s process memory.

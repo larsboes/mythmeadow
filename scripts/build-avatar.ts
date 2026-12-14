@@ -50,7 +50,7 @@ async function checkFit(dir: string, name: keyof typeof skirtFits) {
     const samples = [];
     for (const [label, fit] of Object.entries(fits)) {
         const style = readWardrobe({ top, hairStyle, ...fit });
-        const groups = tailorFigure(kit, style);
+        const groups = tailorFigure(study, kit, style);
         const pivots = fitJoints(joints, style);
         for (const pose of poses) {
             const sample = label + "-" + pose;

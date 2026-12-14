@@ -15,8 +15,9 @@ import { fitJoints, tailorFigure } from "../../client/render/avatar/avatar-tailo
 
 const id = characters.findIndex(character => character.name === "Kit");
 const kit = decodeLook(survey);
+const study = castStudy("kit-survey")!;
 
-test("only Field Survey uses the optional Kit figure, including fitted and dyed looks", async () => {
+test("Field Survey preserves compatible adjustments and falls back for other garments", async () => {
     const enabled = castEnabled("Kit");
     expect((await avatarTextureUrl("kit-survey"))?.endsWith("kit-survey-detail.webp") ?? false).toBe(enabled);
     const style = readWardrobe({ ...defaultWardrobe, hair: 5, skin: 2, coat: 2, sleeve: 6, bootHeight: 4, ornament: 2 });
@@ -25,7 +26,7 @@ test("only Field Survey uses the optional Kit figure, including fitted and dyed 
     for (const edit of [{ eyes: 2 }, { hairStyle: 2 }, { headwear: 3 }, { neckwear: 2 }, { bag: 1 }]) {
         const mixed = { ...style, ...edit };
         expect(signatureFor(id, mixed)).toBe(edit.hairStyle || edit.headwear ? "kit-autumn" : "kit");
-        castStudy("kit-survey")!.dress(mixed);
+        study.dress(mixed);
         expect(mixed).toEqual(style);
     }
     expect(signatureFor(id, collectionWardrobe(styleCollections[0], id))).toBe(enabled ? "kit-chic" : "kit-autumn");
@@ -38,7 +39,7 @@ test("Field Survey keeps the linen sleeves, buttons and piping independently col
         { selection: { trim: 1 }, panels: ["sprigs"] },
     ] as const;
     for (const { selection, panels } of groups) {
-        const pieces = tailorFigure(kit, readWardrobe({ ...defaultWardrobe, ...selection }));
+        const pieces = tailorFigure(study, kit, readWardrobe({ ...defaultWardrobe, ...selection }));
         const changed = kit.flatMap((part, i) => part.vertexColors!.some((color, j) =>
             color.some((channel, k) => channel !== pieces[i]!.vertexColors![j]![k]))
             ? [part.panel ?? part.binding] : []);
@@ -48,7 +49,7 @@ test("Field Survey keeps the linen sleeves, buttons and piping independently col
 
 test("Kit's fitted sleeves and boots keep their own paint and finite normals", () => {
     const style = readWardrobe({ ...defaultWardrobe, sleeve: 4, bootHeight: 4, stature: 4, build: 4 });
-    const tailored = tailorFigure(kit, style);
+    const tailored = tailorFigure(study, kit, style);
     expect(avatarFaces(tailored).every(face => face.normal.every(Number.isFinite))).toBeTrue();
     for (const [i, part] of kit.entries()) {
         expect(part.detailUVs?.length).toBe(part.vertices.length);
@@ -67,7 +68,7 @@ test("Kit's fitted sleeves and boots keep their own paint and finite normals", (
 
 test("Kit stays inside the sprite frame across all headings at full stride", () => {
     const style = readWardrobe({ ...defaultWardrobe, stature: 4, legs: 4, build: 4, hips: 4 });
-    const pieces = tailorFigure(kit, style);
+    const pieces = tailorFigure(study, kit, style);
     for (const frame of gaitFrames) {
         const posed = poseAvatar(pieces, gaitPose("run", frame), fitJoints(joints, style));
         for (const heading of headings) {

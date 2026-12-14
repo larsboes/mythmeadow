@@ -1,0 +1,30 @@
+import { expect, test } from "bun:test";
+import { currentWork, wardrobeStatus } from "../../scripts/status";
+import { cast, castEnabled, fittedLook } from "../client/render/avatar/avatar-cast";
+import { signatureFor } from "../client/render/avatar/avatar-signatures";
+import { characters, defaultWardrobe, styleCollections } from "../domain/characters";
+
+test("the handoff lists open Now items in order, not completed or future work", () => {
+    const doc = "# Plan\n## Now\n- [ ] **Try** [this](a.md)\n- [x] Done\n- [ ] Verify\n## Next\n- [ ] Later";
+    expect(currentWork(doc)).toEqual(["Try this", "Verify"]);
+    expect(currentWork(doc.replaceAll("\n", "\r\n"))).toEqual(["Try this", "Verify"]);
+    expect(() => currentWork("# Missing section")).toThrow("## Now");
+});
+
+test("each fresh signature has a fitted default and each Studio button selects its own registered look", () => {
+    const rows = wardrobeStatus();
+    expect(rows.map(row => row.name)).toEqual(characters.map(character => character.name));
+    for (const row of rows) {
+        expect(row.cards.find(card => card.name === "Signature")?.fitted, row.name).toBe(castEnabled(row.name));
+        expect(row.collections.map(set => set.id)).toEqual(styleCollections.map(set => set.id));
+    }
+    expect(new Set(cast.map(row => row.key)).size).toBe(cast.length);
+    for (const { key, character, dress } of cast) {
+        const index = rows.findIndex(row => row.name === character);
+        const style = { ...defaultWardrobe };
+        dress(style);
+        expect(fittedLook(character, style), key).toBe(key);
+        expect(rows[index]!.studio.includes(key)).toBe(castEnabled(character));
+        if (castEnabled(character)) expect(signatureFor(index, style)).toBe(key);
+    }
+});

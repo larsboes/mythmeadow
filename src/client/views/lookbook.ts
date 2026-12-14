@@ -5,12 +5,21 @@ import {
 import { steps } from "../../domain/tailoring";
 import { btn, el, setPressed, setText } from "../ui/dom";
 
-// Columns in wardrobe.webp. Use the character's own hair and shoes for each cut.
-const outfits = [
+/** Card order matches the columns in wardrobe.webp. */
+export const outfits = [
     { name: "Signature", collection: undefined, ease: 0, sleeve: 0 },
     { name: "Chic", collection: styleCollections[0], ease: -2, sleeve: 1 },
     { name: "Légère", collection: styleCollections[3], ease: 2, sleeve: -2 },
 ] as const;
+
+/** Start from this character’s own clothes and haircut, with the card’s fit. */
+export function cardLook(appearance: number, { collection, ease, sleeve }: typeof outfits[number]) {
+    const look = collection ? collectionWardrobe(collection, appearance) : { ...defaultWardrobe };
+    look.ease = steps.indexOf(ease);
+    look.sleeve = steps.indexOf(sleeve);
+    return look;
+}
+
 const palettes = [
     { name: "Natural", hair: 0, skin: 0 },
     { name: "Blonde · Ivory", hair: 5, skin: 2 },
@@ -24,21 +33,21 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
     const pairs = panel.querySelector<HTMLElement>(".palette-pairs")!;
     const items = wardrobeFields.filter(key => !["face", "skin", "hair", "eyes", "marks", "brows"].includes(key));
     let appearance = 0;
-    const cards = outfits.map(({ name, collection, ease, sleeve }, i) => {
+    const cards = outfits.map((preset, i) => {
+        const { name, collection } = preset;
         const image = el("span", { className: "outfit-art" });
         image.style.backgroundPositionX = `${i * 100 / (outfits.length - 1)}%`;
         const caption = el("small");
-        const outfit = () => collection ? collectionWardrobe(collection, appearance) : defaultWardrobe;
         const card = btn([image, el("strong", { text: name }), caption], () => {
-            const look = outfit();
+            const look = cardLook(appearance, preset);
             for (const key of items) style[key] = look[key];
-            style.ease = steps.indexOf(ease);
-            style.sleeve = steps.indexOf(sleeve);
+            style.ease = look.ease;
+            style.sleeve = look.sleeve;
             onChange();
         });
         edits.append(card);
         return () => {
-            const look = outfit();
+            const look = cardLook(appearance, preset);
             setPressed(card, items.every(key => style[key] === look[key]));
             image.style.backgroundPositionY = `${appearance * 100 / (characters.length - 1)}%`;
             setText(caption, collection ? collectionName(collection, appearance) : characters[appearance]!.role);

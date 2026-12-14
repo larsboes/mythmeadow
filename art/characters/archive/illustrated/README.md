@@ -1,6 +1,6 @@
 # Illustrated cast archive
 
-Keep these original sheets unchanged. Each link opens the front, profile and back of one outfit. Compare the Blender figure with its own sheet at the same angle, then check it [in motion](../../../../docs/project/playtest.md#illustrated-wardrobe).
+Keep these original sheets unchanged. Each link opens the front, profile and back of one outfit. Compare the Blender figure with its own sheet at the same angle, then check it [in motion](../../../../docs/project/playtest.md#wardrobe-review).
 
 | Character | Original | Autumn | Personal |
 | --- | --- | --- | --- |
@@ -11,6 +11,6 @@ Keep these original sheets unchanged. Each link opens the front, profile and bac
 | Ren | [Signature](ren-turnaround.png) | [Chic](ren-autumn-turnaround.png) | [Légère](ren-personal-turnaround.png) |
 | Mei | [Signature](mei-turnaround.png) | [Chic](mei-autumn-turnaround.png) | [Légère](mei-personal-turnaround.png) |
 
-[Source prompts](Prompts.md) · [Art license](../../../../LICENSE-ART.md) · [Rebuild the illustrated wardrobe](../../../../docs/development.md#illustrated-wardrobe)
+[Source prompts](Prompts.md) · [Art license](../../../../LICENSE-ART.md) · [Rebuild the illustrated wardrobe](../../../../docs/development.md#guided-wardrobe)
 
 The archive is an offline input, not a game asset directory. The illustrated mesh bake and outfit cards still use these sheets. Blender also samples fabric from Mira’s signature sheet. Keep runtime projection textures and the editable face plate in [concepts](../../concepts/).

@@ -1,5 +1,5 @@
-import { studyWithPieces } from "./avatar-cast";
-import type { FittedMesh, PieceTable } from "./avatar-study";
+import { piecesFor } from "./avatar-cast";
+import type { FittedMesh } from "./avatar-study";
 import type { Mesh, UV, Vec3 } from "../mesh";
 import type { Wardrobe } from "../../../domain/characters";
 import { bindings, type RigMesh } from "./avatar-rig";
@@ -11,7 +11,7 @@ type BoundLook = Readonly<Record<string, string>>;
 export function decodeLook(data: string | BoundLook): FittedMesh[] {
     if (typeof data === "string") return [decodeMesh(data)];
     const extra = Object.keys(data).filter(key => key !== "skirt" && !(bindings as readonly string[]).includes(key));
-    const panels: PieceTable = extra.length ? studyWithPieces(extra)?.pieces ?? {} : {};
+    const panels = piecesFor(extra) ?? {};
     const pieces = [...bindings, ...("skirt" in data ? ["skirt"] : []), ...Object.keys(panels)];
     const entries: Record<string, string> = data;
     if (Object.keys(data).length !== pieces.length || pieces.some(key => !Object.hasOwn(entries, key) || !entries[key])) {

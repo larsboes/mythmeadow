@@ -1,4 +1,4 @@
-import { expect, webkit, type Browser, type Page } from "@playwright/test";
+import { chromium, expect, type Browser, type Page } from "@playwright/test";
 import { mkdir, mkdtemp, rename } from "node:fs/promises";
 import { join } from "node:path";
 import { startFarmServer } from "../e2e/farm-server";
@@ -199,6 +199,8 @@ async function reviewLook(browser: Browser, origin: string, dir: string, choice:
         const url = new URL(origin);
         url.searchParams.set("character", character);
         url.searchParams.set("solo", "1");
+        // The probe witnesses drawImage on the scene canvas, not uploads to the GPU atlas.
+        url.searchParams.set("renderer", "canvas");
         if (lookId) url.searchParams.set("look", lookId);
         const meshChunk = new RegExp(`/${signature}-[\\w-]{8}\\.js$`);
         const urlForTexture = await avatarTextureUrl(signature);
@@ -223,6 +225,8 @@ async function reviewLook(browser: Browser, origin: string, dir: string, choice:
                 name: collectionName(preset, appearance), exact: true, pressed: true, includeHidden: true,
             })).toHaveCount(1);
         }
+        // Snap each turn to its target. Otherwise the screenshot can catch the eased camera mid-turn.
+        await page.emulateMedia({ reducedMotion: "reduce" });
         const preview = stage.locator("canvas:visible");
         await expect(preview).toBeVisible();
         const renderer = await preview.getAttribute("id");
@@ -246,6 +250,7 @@ async function reviewLook(browser: Browser, origin: string, dir: string, choice:
             }
             await page.locator("#face-zoom").click();
         }
+        await page.emulateMedia({ reducedMotion: "no-preference" });
         const captures = await captureStory(page, dir);
         if (motion) {
             // Film warmed cycles in both directions after verifying the first draws.
@@ -263,14 +268,14 @@ async function reviewLook(browser: Browser, origin: string, dir: string, choice:
             replies: window.avatarReview.replies, draws: window.avatarReview.draws,
         }));
         await Bun.write(join(dir, "evidence.json"), JSON.stringify({
-            character, appearance, preset: lookId ?? "default", edits, style, look, signature, renderer,
+            character, appearance, preset: lookId ?? "default", edits, style, look, signature, renderer, sceneRenderer: "canvas",
             mesh: new URL(mesh.url()).pathname, texture: texture ? new URL(texture.url()).pathname : null,
             faults, captures, replies, draws,
         }, null, 2));
         expect(faults).toEqual([]);
         console.log(`Dressing: ${signature} via #${renderer}; ${views.length} views`);
         for (const { phase, pose, cssSize, bitmapSize, banded } of captures) {
-            console.log(`Storybook ${phase}: ${pose} captured (${draws[pose]} matching scene draws${banded ? ", banded" : ""}), ` +
+            console.log(`Storybook (Canvas) ${phase}: ${pose} captured (${draws[pose]} matching scene draws${banded ? ", banded" : ""}), ` +
                 `${cssSize.join("×")} CSS, ${bitmapSize.join("×")} backing`);
         }
     } finally {
@@ -302,7 +307,7 @@ const selected = appearance >= 0 ? [appearance] : characters.map((_, index) => i
 const choices: ReviewLook[] = catalogue
     ? selected.flatMap(appearance => [undefined, ...styleCollections].map(preset => ({ appearance, preset })))
     : [{ appearance, preset, edits }];
-const browser = await webkit.launch();
+const browser = await chromium.launch();
 try {
     const farm = await startFarmServer();
     try {

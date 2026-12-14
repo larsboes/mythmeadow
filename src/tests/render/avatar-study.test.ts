@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { castEnabled } from "../../client/render/avatar/avatar-cast";
+import { castEnabled, castStudy } from "../../client/render/avatar/avatar-cast";
 import encoded from "../../../art/characters/meshes/mira-study";
 import summer from "../../../art/characters/meshes/mira-promenade";
 import { portrait } from "../../../art/characters/mira-study.json";
@@ -273,7 +273,7 @@ test("generated Mira fits the Storybook sprite without a projection image", () =
 
 const framed = [
     ...outfits.map(outfit => ({ ...outfit, style: defaultWardrobe })),
-    { name: "mira-promenade", style: tallest, model: tailorFigure(outfits[1].model, tallest) },
+    { name: "mira-promenade", style: tallest, model: tailorFigure(castStudy("mira-promenade")!, outfits[1].model, tallest) },
 ] as const;
 
 test.each(framed)("$name fits inside the outlined sprite in every heading throughout a stride", ({ model, name, style }) => {

@@ -9,6 +9,7 @@
         "bun": ">=1.4.5"
     },
     "scripts": {
+        "status": "bun scripts/status.ts",
         "dev": "bun src/server/watch.ts",
         "start": "bun src/server/server.ts",
         "bundle": "bun scripts/bundle-game.ts",

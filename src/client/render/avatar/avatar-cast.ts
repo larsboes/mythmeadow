@@ -16,6 +16,9 @@ import {
     trenchPieces, wearsSignature, type PieceTable,
 } from "./avatar-study";
 
+/** Bound exports also supply the UV detail image. */
+export type MeshModule = { default: string | Readonly<Record<string, string>>; detailUrl?: string };
+
 type Pigment = keyof typeof mira.pigments;
 /** A Blender recipe from `art/characters/<study>.json`: pigments, joints, sprite and portrait framing. */
 export type Recipe = {
@@ -29,11 +32,8 @@ export type Recipe = {
  * sleeved layer that fabric finishes are normalized to. A look applies when `fits` accepts the wardrobe;
  * other wardrobes fall back to the illustrated base.
  */
-/** An exported mesh module from `scripts/export-avatar-mesh.py`; bound looks also export their UV detail image. */
-export type MeshModule = { default: string | Readonly<Record<string, string>>; detailUrl?: string };
-
 export const cast = [
-    { key: "mira-study", character: "Mira", recipe: mira, outfit: "coat", pieces: summerPieces, scalp: 0, sleeve: undefined,
+    { key: "mira-study", character: "Mira", recipe: mira, outfit: "coat", pieces: {}, scalp: 0, sleeve: undefined,
         fits: (style: Wardrobe) => miraLook(style) === "study", dress: (style: Wardrobe) => dressMira(style, false),
         load: () => import("../../../../art/characters/meshes/mira-study") },
     { key: "mira-promenade", character: "Mira", recipe: mira, outfit: "skirt", pieces: summerPieces, scalp: 0, sleeve: undefined,
@@ -89,10 +89,10 @@ export function fittedLook(character: string, style: Wardrobe): StudyName | unde
     return cast.find(study => study.character === character && study.fits(style))?.key;
 }
 
-/** The fitted look whose optional pieces are exactly these keys. Looks that share a piece table share a recipe. */
-export function studyWithPieces(keys: readonly string[]): Study | undefined {
+/** Matching panel names identify bindings, not a figure: different recipes can share the same cut. */
+export function piecesFor(keys: readonly string[]): PieceTable | undefined {
     return cast.find(study => {
         const own = Object.keys(study.pieces);
         return own.length === keys.length && own.every(key => keys.includes(key));
-    });
+    })?.pieces;
 }

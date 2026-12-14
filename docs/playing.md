@@ -13,7 +13,7 @@ Walk with **WASD** or the **arrow keys**, hold **Shift** to run, or click a tile
 On a phone or tablet, tap a tile to walk there, tap an arrow to step once, or hold an arrow to keep walking. **Run** toggles sprinting; **Interact** advances available dialogue or performs a nearby action. **Valley map**, **Quest**, and **Tools** are still available on screen. In short landscape viewports, the movement pad sits beside the scene.
 
 1. Pick a character. **Looks** shows their **Signature** outfit, a fitted **Chic** coat and a relaxed **Légère** version of their personal outfit. Try a color pair or choose hair color and skin tone separately in **Hair** and **Face**.
-2. Follow **Next** or jump to any section. **Studio** adjusts proportions, hair, clips and garment fit. Drag the preview to turn. **Close-up** switches between the face and the full outfit.
+2. Follow **Next** or jump to any section. **Studio** adjusts proportions, hair, clips and garment fit. Drag sideways to turn. Scroll, pinch or use **−** and **+** to zoom. Drag vertically to move up and down when zoomed in. Double-click to focus or zoom back out. With the preview focused, use the arrow keys to turn and pan, **+** or **−** to zoom and **Home** to reset the view.
 3. **Clothing** and **Accessories** let you mix pieces. A one-piece replaces your top and bottom. A signature accessory replaces only the item in the same slot. Check the price before you start or apply a look. Equipping unowned Boutique items costs Crowns.
 4. Switch characters to compare drafts. Each draft lasts until you leave the editor. **Save & load looks** keeps an outfit and its measurements for use on any character. **Undo** and **Redo** apply to edits on the current character, not purchases or saved looks.
 

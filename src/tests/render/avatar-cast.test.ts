@@ -12,10 +12,38 @@ import { spriteHeight, spriteView, spriteWidth } from "../../client/render/avata
 import { gaitFrames, gaitPose } from "../../client/render/avatar/avatar-gait";
 import { headings } from "../../client/render/scene/heading";
 import { avatarFaces, avatarRasterProjection } from "../../client/render/avatar/avatar-raster";
-import { poseAvatar } from "../../client/render/avatar/avatar-rig";
-import { signatureFor } from "../../client/render/avatar/avatar-signatures";
-import { castEnabled, castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
+import { avatarModel } from "../../client/render/avatar/avatar-models";
+import { bindings, poseAvatar } from "../../client/render/avatar/avatar-rig";
+import { loadSignatureMesh, signatureFor, signatureParts } from "../../client/render/avatar/avatar-signatures";
+import { cast, castEnabled, castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
 import { fitJoints, tailorFigure } from "../../client/render/avatar/avatar-tailoring";
+
+test("each cast row lists the optional panels in its own export", async () => {
+    const core = new Set<string>([...bindings, "skirt"]);
+    for (const { key, load, pieces } of cast) {
+        const { default: encoded } = await load();
+        const panels = Object.keys(encoded).filter(name => !core.has(name));
+        expect(panels.sort(), key).toEqual(Object.keys(pieces).sort());
+    }
+});
+
+test("replacing pins with a clip keeps the selected garment’s sleeve fit and dye", async () => {
+    for (const { key, character, dress, pieces } of cast) {
+        if (!castEnabled(character) || !("pins" in pieces) || !("sleeves" in pieces)) continue;
+        const index = characters.findIndex(row => row.name === character);
+        await loadSignatureMesh(key);
+        const sleeve = (ornament: number) => {
+            const style = { ...defaultWardrobe, ornament, sleeve: 4, blouseDye: 3 };
+            dress(style);
+            const parts = signatureParts(key, style);
+            expect(parts.some(part => part.panel === "pins")).toBe(!ornament);
+            return avatarModel(index, style)[parts.findIndex(part => part.panel === "sleeves")]!;
+        };
+        const pinned = sleeve(0), clipped = sleeve(1);
+        expect(clipped.vertices, key).toEqual(pinned.vertices);
+        expect(clipped.vertexColors, key).toEqual(pinned.vertexColors);
+    }
+});
 
 const castSpecs = [
     {
@@ -35,6 +63,7 @@ const castSpecs = [
 for (const spec of castSpecs) {
     const id = characters.findIndex(character => character.name === spec.character);
     const kit = decodeLook(spec.encoded);
+    const study = castStudy(spec.key)!;
 
     test(`${spec.character} selects ${spec.key} only when enabled and preserves compatible dyes`, async () => {
         const enabled = castEnabled(spec.character);
@@ -45,7 +74,7 @@ for (const spec of castSpecs) {
         for (const edit of [{ eyes: 2 }, { hairStyle: 2 }, { headwear: 3 }, { neckwear: 2 }, { bag: 1 }]) {
             const mixed = { ...style, ...edit };
             expect(signatureFor(id, mixed)).toBe(edit.hairStyle || edit.headwear ? `${spec.base}-autumn` : spec.base);
-            castStudy(spec.key)!.dress(mixed);
+            study.dress(mixed);
             expect(mixed).toEqual(style);
         }
         expect(signatureFor(id, collectionWardrobe(styleCollections[0], id))).toBe(`${spec.base}-autumn`);
@@ -53,7 +82,7 @@ for (const spec of castSpecs) {
 
     test(`${spec.character} keeps UVs, finite normals, independent trim dyes and sprite bounds at full stride`, () => {
         const style = readWardrobe({ ...defaultWardrobe, sleeve: 4, bootHeight: 4, stature: 4, legs: 4, build: 4, hips: 4 });
-        const tailored = tailorFigure(kit, style);
+        const tailored = tailorFigure(study, kit, style);
         expect(avatarFaces(tailored).every(face => face.normal.every(Number.isFinite))).toBeTrue();
         for (const [i, part] of kit.entries()) {
             expect(part.detailUVs?.length).toBe(part.vertices.length);
@@ -70,7 +99,7 @@ for (const spec of castSpecs) {
             { selection: { buttons: 3 }, panel: "clasp" },
             { selection: { trim: 1 }, panel: "sprigs" },
         ] as const) {
-            const pieces = tailorFigure(kit, readWardrobe({ ...defaultWardrobe, ...selection }));
+            const pieces = tailorFigure(study, kit, readWardrobe({ ...defaultWardrobe, ...selection }));
             const changed = kit.flatMap((part, i) => part.vertexColors!.some((color, j) =>
                 color.some((channel, k) => channel !== pieces[i]!.vertexColors![j]![k]))
                 ? [part.panel ?? part.binding] : []);

@@ -41,6 +41,10 @@ test("the lookbook keeps each character's draft and undoes fit and palette chang
         if (castEnabled("Mei")) {
             await expect(faire).toHaveAttribute("aria-pressed", "true");
             await page.locator(".fit-studio").getByRole("button", { name: "Outfit" }).click();
+            await expect(page.locator(".fit-studio small")).toContainText("Seed Faire");
+            await page.locator("#style-blouseDye").selectOption("3");
+            await expect(page.locator("#style-trim")).toBeVisible();
+            await expect(page.locator("#style-buttons")).toBeVisible();
             await page.locator("#style-hem").fill("3");
             await page.locator("#style-sleeve").fill("1");
             await ready();
@@ -68,6 +72,15 @@ test("the lookbook keeps each character's draft and undoes fit and palette chang
         await choose("Kit");
         await expect(page.locator("#style-hair")).toHaveValue("0");
         await expect(page.locator("#style-build")).toHaveValue("2");
+        if (castEnabled("Kit")) {
+            await tab("Studio").click();
+            await page.locator(".fit-studio").getByRole("button", { name: "Outfit" }).click();
+            await expect(page.locator(".fit-studio small")).toContainText("waistcoat");
+            await expect(page.locator("#style-trim")).toBeVisible();
+            await expect(page.locator("#style-buttons")).toBeVisible();
+            await expect(page.locator("#style-hem")).toBeHidden();
+            await page.locator(".fit-studio").getByRole("button", { name: "Body" }).click();
+        }
         await tab("Looks").click();
         await page.getByRole("button", { name: /Chic/ }).click();
         await page.getByRole("button", { name: /Copper/ }).click();
