@@ -1,8 +1,159 @@
-"""Cargo seams, buckled gaiters and walking shoes fitted around each leg."""
+"""Field trousers, shaped cloth folds and reinforced pockets."""
 
-from math import cos, sin
+from math import cos, exp, pi, sin
 
-from surface import Part, rgb
+from surface import Part, mix, rgb, section_at
+
+
+_LEG_SECTIONS = (
+    (.623, .073, .081, 1.000,  .000,  .73),
+    (.678, .089, .097, 1.000,  .002,  .91),
+    (.736, .120, .123, 1.000,  .006, 1.07),
+    (.792, .095, .105,  .992,  .000,  .90),
+    (.858, .114, .121,  .966,  .006, 1.06),
+    (.936, .107, .117,  .934,  .007, 1.03),
+    (1.008, .094, .109, .882,  .011,  .96),
+    (1.078, .104, .120, .854,  .018, 1.05),
+    (1.146, .110, .127, .834,  .020, 1.09),
+    (1.204, .103, .120, .812,  .012, 1.00),
+    (1.276, .115, .132, .792,  .002, 1.08),
+    (1.368, .128, .136, .785, -.005, 1.05),
+    (1.474, .140, .140, .778, -.008, 1.04),
+    (1.602, .150, .152, .760, -.012, 1.00),
+    (1.702, .153, .157, .744, -.013,  .98),
+    (1.802, .145, .152, .686, -.011, 1.00),
+    (1.941, .108, .122, .602,  .000,  .95),
+)
+
+def _leg_point(x_stance, y, a, lift=0.):
+    w, d, offset, z, _ = section_at(_LEG_SECTIONS, y)
+    return (x_stance * offset + (w + lift) * sin(a), y, z + (d + lift) * cos(a))
+
+
+def _add_knee_pad(pants, x_stance, plum):
+    """Build a sculpted hexagonal knee reinforcement pad and stitched border."""
+    pad_base = mix(plum * .82, rgb("5f4939"), .56)
+    stitch = rgb("866342")
+    y_lo, y_hi = 1.006, 1.242
+    n_rows, n_cols = 9, 9
+    rows = []
+
+    def half_span(u):
+        # Wider across the upper-mid kneecap, tapering to blunt shield tips.
+        if u < .58:
+            t = u / .58
+            return .15 + .52 * (t * (1.35 - .35 * t))
+        t = (u - .58) / .42
+        return .67 - .50 * (t * t)
+
+    for r in range(n_rows):
+        u = r / (n_rows - 1)
+        y = y_lo + (y_hi - y_lo) * u
+        span = half_span(u)
+        # Subtle horizontal articulation crease across the knee bend.
+        dart = exp(-((u - .46) / .11) ** 2)
+        edge_v = sin(pi * u)
+        row = []
+        for c in range(n_cols):
+            v = 2. * c / (n_cols - 1) - 1.
+            a = v * span
+            edge_h = max(0., 1. - v * v)
+            bevel = (edge_v * edge_h) ** .45
+            lift = .0015 + .0075 * bevel - .0022 * dart * edge_h
+            pt = _leg_point(x_stance, y, a, lift)
+            # Slight directional top-front highlight and articulation crease shadow.
+            shade = .92 + .16 * cos(a + .35) + .08 * (u - .5) - .14 * dart * edge_h - .12 * (1. - bevel)
+            row.append((pt, pad_base * shade))
+        rows.append(row)
+
+    pants.patch(rows)
+
+    border = (
+        [rows[r][0][0] for r in range(n_rows)]
+        + [rows[-1][c][0] for c in range(1, n_cols)]
+        + [rows[r][-1][0] for r in range(n_rows - 2, -1, -1)]
+        + [rows[0][c][0] for c in range(n_cols - 2, -1, -1)]
+    )
+    pants.stroke(border, .0038, stitch, depth=.65, steps=2)
+    # Subtle side dart tacks across the bend.
+    for side in (-1, 1):
+        pants.stroke(
+            [_leg_point(x_stance, 1.114, side * .62, .005),
+             _leg_point(x_stance, 1.112, side * .34, .0075)],
+            [.0026, .0014], pad_base * .68, depth=.6,
+        )
+
+
+def _add_cargo_pocket(pants, studs, s, plum, gold):
+    """Build a bellows cargo pouch, overhanging flap and dual brass snaps."""
+    pouch_rows = [
+        (1.354, .046, .054, s * .265, .042,  .64),
+        (1.374, .069, .077, s * .269, .050, 1.09),
+        (1.488, .069, .078, s * .267, .051, 1.04),
+        (1.612, .066, .077, s * .262, .049, 1.00),
+        (1.668, .054, .072, s * .255, .044,  .82),
+    ]
+
+    def pouch_sculpt(p, color, a, i):
+        outer = s * sin(a)
+        front = cos(a)
+        _, _, _, cx, cz, _ = pouch_rows[i]
+        dx, dz = p.x - cx, p.z - cz
+        # Gently square the pouch corners so it reads as tailored utility canvas.
+        square = 1. - .085 * cos(4. * a) * max(0., outer + .25)
+        # Vertical center bellows pleat down the outer face.
+        pleat = exp(-(front / .24) ** 2) * max(0., outer - .25) * (1. if 0 < i < 4 else .35)
+        p.x = cx + dx * square - s * .0065 * pleat
+        p.z = cz + dz * square
+        shade = 1. - .18 * pleat + .05 * max(0., outer) * (1. - abs(front))
+        return p, color * shade
+
+    pants.loft(pouch_rows, plum, 20, pouch_sculpt, panel="pocket", mirror=s < 0)
+
+    flap_rows = [
+        (1.560, .062, .077, s * .263, .059,  .65),
+        (1.576, .075, .081, s * .266, .057, 1.14),
+        (1.628, .072, .081, s * .263, .054, 1.08),
+        (1.672, .064, .079, s * .258, .049, 1.04),
+    ]
+
+    def flap_sculpt(p, color, a, i):
+        outer = s * sin(a)
+        front = cos(a)
+        _, _, _, cx, cz, _ = flap_rows[i]
+        # Slightly mitered flap lip with overhanging edge and subtle center dip.
+        if i <= 1 and outer > 0.:
+            p.y -= .008 * outer * (1. - .45 * front * front)
+            p.x += s * .005 * outer
+        square = 1. - .07 * cos(4. * a) * max(0., outer + .2)
+        p.x = cx + (p.x - cx) * square
+        p.z = cz + (p.z - cz) * square
+        shade = 1.04 if i == 1 and outer > .2 else 1.
+        return p, color * shade
+
+    pants.loft(flap_rows, plum, 20, flap_sculpt, panel="canvas", mirror=s < 0)
+
+    # Crisp shadow crease under the flap overhang and topstitch along the lip.
+    flap_edge = [
+        (s * .282, 1.564, -.020),
+        (s * .329, 1.563,  .018),
+        (s * .334, 1.559,  .056),
+        (s * .328, 1.563,  .096),
+        (s * .278, 1.566,  .134),
+    ]
+    pants.stroke(flap_edge, [.002, .0045, .005, .0045, .002], plum * .52, depth=.7)
+    pants.stroke(
+        [(x + s * .002, y + .011, z) for x, y, z in flap_edge],
+        [.0015, .0025, .0028, .0025, .0015], plum * 1.24, depth=.6,
+    )
+    # Bottom pouch seam line.
+    pants.stroke(
+        [(s * .280, 1.366, -.016), (s * .326, 1.372, .048), (s * .280, 1.366, .118)],
+        [.002, .0035, .002], plum * .60, depth=.7,
+    )
+    # Place a snap at each end of the flap.
+    studs.oval((s * .266, 1.592,  .139), (.0085, .011, .006), gold, 8, 4)
+    studs.oval((s * .276, 1.592, -.026), (.0085, .011, .006), gold, 8, 4)
 
 
 def trousers(look):
@@ -10,80 +161,134 @@ def trousers(look):
     studs = Part("Pocket rivets", binding="leg")
     belt = Part("Belt and loops")
     plum, gold = look.trousers, look.gold
-    pants.loft([(1.717,.024,.081,0,-.013,.65),(1.782,.233,.132,0,-.007,.99),
-                (1.871,.279,.162,0,0,1.05),(1.997,.215,.154,0,0,.94)], plum, 24, panel="canvas")
-    pants.stroke([(0,1.742,.103),(0,1.806,.143),(0,1.875,.164),(0,1.957,.157)], .004, plum*.55)
-    pants.stroke([(.009,1.801,.141),(.044,1.827,.155),(.045,1.953,.157)], .0025, plum*1.35)
-    belt.loft([(1.951,.231,.16,0,0,.61),(1.959,.234,.163,0,0,1.02),
-               (2.018,.222,.158,0,0,1.13),(2.026,.218,.153,0,0,.74)], rgb("684531"), 24, panel="strap")
-    belt.stroke([(-.041,2.018,.165),(.041,2.018,.165),(.041,1.957,.17),
-                 (-.041,1.957,.17),(-.041,2.018,.165)], .006, gold, steps=1)
-    belt.stroke([(-.041,1.987,.174),(.011,1.987,.174)], .005, gold)
 
-    def gathered(p, color, a, i):
-        wave = sin(4*a+i*.5) + .5*cos(6*a+i)
-        crease = .1 if i in (2,4,6,8) else .027
-        p.y += crease * wave * .15
-        return p, color*(1 + crease*wave)
+    def pelvis_sculpt(p, color, a, i):
+        back = max(0., -cos(a))
+        # Soft seat fullness and subtle center-back seam contour.
+        if 1 <= i <= 3:
+            seam = exp(-((sin(a)) / .16) ** 2) * back
+            p.z -= .008 * back * (1. - .8 * seam)
+            color = color * (1. - .12 * seam)
+        return p, color
+
+    pants.loft([
+        (1.717, .024, .081, 0, -.013,  .65),
+        (1.782, .233, .132, 0, -.007,  .99),
+        (1.838, .268, .155, 0, -.002, 1.03),
+        (1.892, .276, .162, 0,  .000, 1.05),
+        (1.946, .248, .159, 0,  .000, 1.00),
+        (1.997, .215, .154, 0,  .000,  .94),
+    ], plum, 28, pelvis_sculpt, panel="canvas")
+
+    # Front fly, J-stitch and center-back seat seam.
+    pants.stroke([(0, 1.742, .103), (0, 1.806, .143), (0, 1.875, .164), (0, 1.957, .157)], .004, plum * .55)
+    pants.stroke([(.009, 1.801, .141), (.044, 1.827, .155), (.045, 1.953, .157)], .0025, plum * 1.32)
+    pants.stroke([(0, 1.735, -.096), (0, 1.820, -.151), (0, 1.895, -.164), (0, 1.956, -.157)], .0035, plum * .56)
+
+    # Belt, buckle, prong and leather keeper loop.
+    leather_belt = rgb("684531")
+    belt.loft([
+        (1.951, .231, .160, 0, 0,  .61),
+        (1.959, .234, .163, 0, 0, 1.02),
+        (2.018, .222, .158, 0, 0, 1.13),
+        (2.026, .218, .153, 0, 0,  .74),
+    ], leather_belt, 28, panel="strap")
+    belt.stroke([
+        (-.041, 2.018, .165), (.041, 2.018, .165), (.041, 1.957, .170),
+        (-.041, 1.957, .170), (-.041, 2.018, .165),
+    ], .006, gold, steps=1)
+    belt.stroke([(-.041, 1.987, .174), (.012, 1.987, .174)], .005, gold)
+    belt.stroke([(.064, 1.952, .162), (.064, 2.022, .159)], .011, leather_belt * 1.14, depth=.55)
 
     for s in (-1, 1):
-        x = look.stance*s
-        pants.loft([(y, w, d, x*offset, z, value) for y,w,d,offset,z,value in [
-            (.623,.073,.081,1,0,.73),(.693,.091,.099,1,0,.93),(.752,.118,.121,1,.003,1.06),
-            (.82,.098,.107,.99,0,.91),(.942,.11,.119,.94,.005,1.06),(1.021,.096,.112,.87,.012,.98),
-            (1.134,.109,.126,.84,.019,1.09),(1.186,.104,.121,.81,.013,1.),(1.278,.113,.132,.79,0,1.08),
-            (1.451,.138,.138,.78,-.007,1.04),(1.696,.153,.157,.746,-.013,.98),
-            (1.794,.146,.153,.689,-.011,1.),(1.941,.108,.122,.602,0,.95)]], plum, 24, gathered, "leg", mirror=s < 0)
-        pants.stroke([(s*.005,1.738,.1),(s*.063,1.765,.128),(s*.151,1.797,.147)],
-                     [.003,.01,.001], plum*.58)
-        # Stitched kneepad rim follows the bend, independent of the cargo pocket.
-        knee = x*.84
-        patch = [(knee-.076,1.19,.096),(knee,1.242,.133),(knee+.076,1.19,.096),
-                 (knee+.064,1.049,.094),(knee,1.006,.122),(knee-.064,1.049,.094),(knee-.076,1.19,.096)]
-        pants.stroke(patch, .004, rgb("866342"), steps=2)
-        pants.stroke([(x-.091,.781,.075),(x,.745,.123),(x+.091,.721,.072)], [.001,.009,.001], plum*.68)
-        pants.stroke([(x-.09,.799,.079),(x,.763,.124),(x+.092,.735,.078)], [.001,.005,.001], plum*1.28)
-        pants.loft([(1.355,.043,.049,s*.265,.042,.66),(1.378,.069,.076,s*.269,.052,1.12),
-                    (1.615,.065,.076,s*.262,.049,1.),(1.67,.054,.072,s*.255,.044,.83)], plum, 16, panel="pocket")
-        pants.loft([(1.565,.056,.073,s*.262,.061,.67),(1.579,.071,.074,s*.264,.058,1.13),
-                    (1.668,.066,.079,s*.259,.051,1.09)], plum, 16, panel="canvas")
-        studs.oval((s*.25,1.6,.137), (.009,.012,.006), gold, 8, 4)
-        belt.stroke([(s*.11,1.948,-.15),(s*.104,2.031,-.145)], .014, look.coat*.91, depth=.55)
-        pants.stroke([(s*.052,1.91,-.165),(s*.121,1.911,-.158),(s*.186,1.912,-.128)],
-                     [.002,.005,.002], plum*.68)
-        belt.stroke([(s*.14,1.947,.136),(s*.127,2.031,.127)], .014, look.coat*.91, depth=.55)
+        x = look.stance * s
+
+        def gathered(p, color, a, i):
+            if i == 0 or i == len(_LEG_SECTIONS) - 1:
+                return p, color
+            outer = s * sin(a)
+            front = cos(a)
+            back = max(0., -front)
+            phase = s * 3. * a + 11.5 * p.y
+            wave = sin(phase) + .45 * cos(2. * phase - 4. * p.y)
+
+            # Zone weights: strong shin blousing above gaiters, taut over front kneecap,
+            # horizontal compression creases behind the knee, soft drape on thigh.
+            if i <= 5:
+                amp = (.011 if i in (2, 4) else .0065) * (.85 + .35 * max(0., front))
+                droop = -.008 * max(0., wave) * (1. if i in (2, 4) else .45)
+                shade = .11 * wave
+            elif i <= 9:
+                # Knee zone: keep front smooth for the knee pad, crease behind the knee.
+                back_fold = sin(26. * p.y + .7 * outer) * back
+                amp = .0025 * (1. - .6 * max(0., front))
+                droop = .004 * back_fold
+                p.z += .0075 * back_fold
+                shade = .035 * wave + .12 * back_fold
+            else:
+                amp = .0055 if i == 10 else .0038
+                droop = -.003 * wave
+                shade = .06 * wave
+
+            p.x += sin(a) * amp * wave
+            p.z += cos(a) * amp * wave
+            p.y += droop
+            return p, color * (1. + shade)
+
+        pants.loft(
+            [(y, w, d, x * offset, z, value) for y, w, d, offset, z, value in _LEG_SECTIONS],
+            plum, 28, gathered, "leg", mirror=s < 0,
+        )
+
+        # Diagonal thigh tension crease and front hip slash-pocket opening.
+        pants.stroke([(s * .014, 1.747, .092), (s * .066, 1.761, .119), (s * .162, 1.801, .145)],
+                     [.001, .004, .001], plum * .83)
+        pants.stroke([(s * .154, 1.946, .126), (s * .210, 1.894, .111), (s * .246, 1.838, .084)],
+                     [.002, .0038, .002], plum * .54, depth=.6)
+        pants.stroke([(s * .160, 1.944, .129), (s * .216, 1.892, .114), (s * .251, 1.838, .087)],
+                     [.0015, .0022, .0015], plum * 1.24, depth=.6)
+
+        # Sculpted knee pad + stitched rim.
+        _add_knee_pad(pants, x, plum)
+
+        # Illustrated blousing fold shadow/highlight pairs above the gaiter and mid-shin.
+        pants.stroke(
+            [_leg_point(x, .784, -s * .85, .002), _leg_point(x, .744, 0., .003), _leg_point(x, .722, s * .85, .002)],
+            [.0015, .009, .0015], plum * .64,
+        )
+        pants.stroke(
+            [_leg_point(x, .800, -s * .85, .002), _leg_point(x, .762, 0., .003), _leg_point(x, .736, s * .85, .002)],
+            [.0012, .005, .0012], plum * 1.28,
+        )
+        pants.stroke(
+            [_leg_point(x, .894, -s * .72, .002), _leg_point(x, .868, s * .08, .003), _leg_point(x, .848, s * .82, .002)],
+            [.0012, .0065, .0012], plum * .68,
+        )
+        # Popliteal compression creases behind the knee.
+        for ky, kw in ((1.032, .006), (1.106, .005)):
+            pants.stroke(
+                [_leg_point(x, ky + .012, pi - .68, .002),
+                 _leg_point(x, ky, pi, .002),
+                 _leg_point(x, ky + .010, pi + .68, .002)],
+                [.0015, kw, .0015], plum * .58,
+            )
+
+        # Outer side seam topstitch along the calf and lower thigh.
+        pants.stroke(
+            [_leg_point(x, y, s * (pi / 2), .002) for y in (.70, .86, 1.04, 1.22, 1.34)],
+            .0024, plum * .62, depth=.6,
+        )
+
+        # Bellows cargo pocket, overhanging flap and dual brass snaps.
+        _add_cargo_pocket(pants, studs, s, plum, gold)
+
+        # Back welt pocket + highlight lip, and front/side/back belt loops.
+        pants.stroke([(s * .052, 1.910, -.165), (s * .121, 1.911, -.158), (s * .186, 1.912, -.128)],
+                     [.002, .005, .002], plum * .62)
+        pants.stroke([(s * .055, 1.918, -.166), (s * .122, 1.919, -.159), (s * .184, 1.920, -.130)],
+                     [.0015, .0024, .0015], plum * 1.22)
+        belt.stroke([(s * .110, 1.948, -.150), (s * .104, 2.031, -.145)], .014, look.coat * .91, depth=.55)
+        belt.stroke([(s * .140, 1.947, .136), (s * .127, 2.031, .127)], .014, look.coat * .91, depth=.55)
+        belt.stroke([(s * .234, 1.948, .004), (s * .224, 2.028, .004)], .012, look.coat * .91, depth=.55)
+
     return pants, belt, studs
-
-
-def boots(look):
-    leather, gold, dark = look.boots, look.gold, rgb("503b32")
-    pair = Part("Walking boots", binding="boot")
-    trim = Part("Bootlaces and hardware", binding="boot")
-    for s in (-1,1):
-        x = s*look.stance
-        def boot(rows, pigment, panel="leather"):
-            pair.loft([(h,w,d,x,z,v) for h,w,d,z,v in rows], pigment, 20, panel=panel, mirror=s < 0)
-        boot([(0,.093,.162,.055,.61),(.012,.103,.179,.058,.89),(.047,.105,.18,.058,1.),
-              (.058,.098,.174,.059,.79)], rgb("413632"))
-        boot([(.046,.1,.176,.059,.79),(.055,.105,.181,.059,1.17),(.062,.103,.178,.059,.86)], dark*1.43)
-        boot([(.055,.099,.172,.059,.83),(.099,.098,.167,.057,1.17),(.127,.092,.146,.041,1.13),
-              (.153,.084,.126,.028,1.),(.228,.074,.089,.009,.84),(.263,.079,.095,0,1.03)], dark)
-        boot([(.196,.079,.099,.009,.72),(.228,.082,.099,.008,1.05),(.285,.072,.089,.005,.91),
-              (.339,.095,.103,.001,1.08),(.413,.078,.096,0,.95),(.537,.089,.094,0,1.07),
-              (.634,.099,.102,0,.96),(.661,.104,.109,0,1.09),(.676,.092,.106,0,.88)], leather, "gaiter")
-        boot([(.636,.102,.107,0,.74),(.653,.108,.111,0,1.02),(.676,.106,.114,0,1.16),
-              (.686,.096,.109,0,.87)], leather)
-        for h, r in [(.288,.083),(.554,.097)]:
-            boot([(h-.02,r,r+.015,0,.78),(h-.015,r+.004,r+.017,0,1.16),
-                  (h+.018,r+.003,r+.014,0,1.09)], dark, "strap")
-            trim.oval((x+s*r,h,.03), (.006,.018,.02), gold*.82, 8, 4)
-        pair.stroke([(x,.21,.113),(x,.285,.109),(x,.341,.11),(x,.419,.103),
-                     (x,.555,.116),(x,.677,.119)], .021, leather*1.12, depth=.32, panel="strap")
-        for h,z in [(.293,.116),(.456,.109),(.548,.121),(.653,.122)]:
-            trim.oval((x,h,z), (.009,.012,.006), gold, 8, 4)
-        pair.stroke([(x-.083,.108,.143),(x,.126,.194),(x+.083,.108,.143)], [.002,.004,.002], dark*.65)
-        for h,z in [(.127,.19),(.151,.158),(.177,.14),(.199,.123)]:
-            for i in (-1,1):
-                trim.stroke([(x-i*.047,h-.007,z-.016),(x,h,z+.002),(x+i*.047,h+.01,z-.029)],
-                            .004, rgb("c3965e"), sides=6)
-    return pair, trim

@@ -17,6 +17,16 @@ def mix(a, b, amount):
     return a.lerp(b, max(0, min(1, amount)))
 
 
+def section_at(sections, y):
+    if y <= sections[0][0]:
+        return sections[0][1:]
+    for a, b in zip(sections, sections[1:]):
+        if y <= b[0]:
+            t = (y - a[0]) / (b[0] - a[0])
+            return tuple(u + (v - u) * t for u, v in zip(a[1:], b[1:]))
+    return sections[-1][1:]
+
+
 class Part:
     """One editable Blender object. Keep pigment on the surface that owns it."""
 
@@ -34,7 +44,7 @@ class Part:
         self.points.append((point[0], -point[2], point[1]))
         self.colors.append(tuple(max(0., min(1., c)) for c in color) + (1.,))
 
-    def rings(self, rows, panel, levels, mirror=False):
+    def rings(self, rows, panel, levels, mirror=False, *, capped=True):
         start = len(self.points)
         panel = panel or self.panel
         for i, row in enumerate(rows):
@@ -54,6 +64,8 @@ class Part:
                     bottom, top = levels[i-1:i+1]
                     self.uvs.extend([uv(panel, left, bottom), uv(panel, right, bottom),
                                      uv(panel, right, top), uv(panel, left, top)])
+        if not capped:
+            return
         self.faces.append(tuple(reversed(range(start, start + width))))
         self.faces.append(tuple(range(len(self.points) - width, len(self.points))))
         self.uvs.extend([uv("neutral", .5, .5)] * (width*2))
@@ -147,10 +159,10 @@ class Part:
         return {"match": obj.name, "role": self.dye or "fixed", "piece": self.binding}
 
 
-def shade_seams(parts):
+def shade_seams(parts, surroundings=()):
     """Bake a short, soft occlusion wash. Use fixed directions so repeat exports agree."""
     vertices, faces = [], []
-    for part in parts:
+    for part in (*parts, *surroundings):
         offset = len(vertices)
         vertices.extend(part.points)
         faces.extend(tuple(offset + i for i in face) for face in part.faces)

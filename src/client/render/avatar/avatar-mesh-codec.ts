@@ -1,15 +1,28 @@
+import { summerPieces, type FittedMesh } from "./avatar-study";
 import type { Mesh, UV, Vec3 } from "../mesh";
-import { bindings, type RigMesh } from "./avatar-rig";
+import { bindings } from "./avatar-rig";
 
 type BoundLook = Record<typeof bindings[number], string>;
 
-/** The exporter writes one encoded mesh or a map grouped by motion, not by garment. */
-export function decodeLook(data: string | BoundLook): RigMesh[] {
+type SummerLook = BoundLook & Record<"skirt" | keyof typeof summerPieces, string>;
+const alternatives = Object.keys(summerPieces) as (keyof typeof summerPieces)[];
+
+/** Accept a legacy mesh, a complete field rig or the complete summer kit. */
+export function decodeLook(data: string | BoundLook | SummerLook): FittedMesh[] {
     if (typeof data === "string") return [decodeMesh(data)];
-    if (Object.keys(data).length !== bindings.length || bindings.some(key => !data[key])) {
+    const pieces = "skirt" in data ? [...bindings, "skirt", ...alternatives] : bindings;
+    const entries: Record<string, string> = data;
+    if (Object.keys(data).length !== pieces.length || pieces.some(key => !Object.hasOwn(entries, key) || !entries[key])) {
         throw new Error("Unexpected avatar motion groups");
     }
-    return bindings.map(binding => ({ ...decodeMesh(data[binding]), binding }));
+    const parts: FittedMesh[] = bindings.map(binding => ({ ...decodeMesh(data[binding]), binding }));
+    if ("skirt" in data) {
+        parts.push({ ...decodeMesh(data.skirt), binding: "skirt" });
+        for (const key of alternatives) {
+            parts.push({ ...decodeMesh(data[key]), ...summerPieces[key] });
+        }
+    }
+    return parts;
 }
 
 /** Decode one mesh from `scripts/export-avatar-mesh.py`: positions, normals, paint, dye masks, faces, optional projection weights and UVs. */

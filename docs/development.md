@@ -121,11 +121,14 @@ Install the matching Playwright WebKit browser. Run `bun run review:avatar mira`
 
 #### Review generated Mira
 
-Use the [Mira study](project/owner-decisions.md#character-art-direction--2026-12-13) to compare silhouettes without replacing the illustrated cast. The checked-in mesh works without Blender.
+Use the [Mira study](project/owner-decisions.md#character-art-direction--2026-12-13) to compare silhouettes without replacing the illustrated cast. Both outfits run without Blender.
 
 ```sh
 bun run review:avatar --motion mira   # illustrated reference
-bun run review:study                  # generated morning look
+bun run review:study                  # Creek Guide
+bun run review:study --set top=6 hairStyle=2  # Summer Promenade
+bun run review:study --set top=6 hairStyle=2 headwear=2 bag=1
+bun run review:study market-promenade # saved rose outfit and tall boots
 VITE_AVATAR_STUDY=mira bun run dev     # interactive review
 ```
 
@@ -133,11 +136,15 @@ Open <http://127.0.0.1:3010/?character=mira&solo=1> for the interactive review. 
 
 For the close-ups, start with `portrait.png`. Compare it with the left and right three-quarter views and profiles (`portrait-*.png`). The zoom stays fixed through the turn.
 
-Generated Mira starts without jewelry. Choose **Earrings** and **Neckwear** separately. The [fittings](../src/client/render/avatar/avatar-accessories.ts) attach to the body without changing the face or shirt. Try `bun run review:study --set earrings=1 neckwear=2` for gold drops and a pendant.
+For Summer Promenade, choose **Promenade pleated set** under **Clothing**. Choose **Bouncy waves** under **Hair**, or keep the signature braid. The coat dye colors the skirt. Leave it on **Preset** for terracotta. The existing **Market Promenade** preset uses dusty rose instead.
+
+Generated Mira starts without jewelry. Choose **Earrings** and **Neckwear** separately. The [fittings](../src/client/render/avatar/avatar-study.ts) attach to the body without changing the face or shirt. Try `bun run review:study --set earrings=1 neckwear=2` for gold drops and a pendant.
 
 You can still dye the coat, hair and skin. Try `bun run review:study --set coat=1 hair=2 skin=1`. Unsupported choices such as the neckerchief select the original fitted looks. Reset the wardrobe to return to the study. Omit the environment variable for normal builds.
 
 To change the study, edit the [recipe](../art/characters/mira-study.json) or the [Blender geometry](../scripts/character/generate.py). The recipe sets pigments, facial proportions, stance, braid weave, joint heights and framing.
+
+Both outfits use the same [torso and arm sections](../scripts/character/figure.py) and [boot pattern](../scripts/character/footwear.py). Fit the [field sleeves](../scripts/character/fieldwear.py) to the arm before shaping the cuffs. The [summer skirt](../scripts/character/promenade.py) turns back under the hem. Keep it open so a cap cannot bridge the legs. The [loose waves](../scripts/character/waves.py) share the crown with the braid.
 
 To adjust the [eyes](../scripts/character/portrait.py), set the half-width of each eye with `eye_width`. Use `eye_spacing` for the distance from the midline to each eye’s center. Adjust `smile` to raise or lower the corners of the mouth along the skin.
 
@@ -161,11 +168,15 @@ Compare the jaw in profile before you adjust the shading. `PROFILE` sets the sha
 
 Shape the [hair](../scripts/character/hair.py) with the guides in `lock`. Each width belongs to one point on a guide. Keep the cap inside the outer locks. From the back, check that the locks cross at the nape and lead into the braid. From each side, check that the loose curls leave the near eye visible.
 
-The generator bakes soft shadows into vertex colors. The [paint script](../scripts/character/detail.py) adds fine lines along each lock and short highlights across the bend. It takes fabric folds from isolated strips of [Mira’s turnaround](../art/characters/concepts/mira-turnaround.png) and adds stitching to the leather. The trousers never sample the side view.
+The generator bakes soft shadows into vertex colors. It shades each optional piece separately so removing the boater leaves no shadow on the hair. The [paint script](../scripts/character/detail.py) adds fine lines along each lock and short highlights across the bend. It takes fabric folds from isolated strips of [Mira’s turnaround](../art/characters/concepts/mira-turnaround.png) and adds stitching to the leather. The trousers never sample the side view.
 
-Each part has its own texture coordinates (UVs). The sprite renderer and dressing room multiply the dyed vertex colors by the [detail image](../art/characters/meshes/mira-study-detail.png). This keeps the folds in place as the limbs bend. If the image fails to load, the model keeps its base colors and shadows.
+Each part has its own texture coordinates (UVs). The sprite renderer and dressing room multiply the dyed vertex colors by the detail image for [Creek Guide](../art/characters/meshes/mira-study-detail.png) or [Summer Promenade](../art/characters/meshes/mira-promenade-detail.png). This keeps the folds in place as the limbs bend. If the image fails to load, the model keeps its base colors and shadows.
 
-With Blender on `PATH`, run `bun run build:avatar` to regenerate the [study mesh](../art/characters/meshes/mira-study.ts) and detail image. The command prints the editable Blender file’s path. The manifest sits beside it. Both are disposable outputs. Keep changes in the sources. Run `bun run build:avatar --check` to rebuild in a fresh directory and compare both files byte for byte without changing them. Use the same Blender version for this comparison. The check also tests iris colors and the seam behind the head with alternate recipes. It does not export the SVG.
+With Blender on `PATH`, run `bun run build:avatar` to regenerate both meshes and their detail images. The command prints the path to each editable Blender file. The manifest sits beside it. Both are disposable outputs. Keep changes in the sources.
+
+Run `bun run build:avatar --check` with the same Blender version. It rebuilds in a fresh directory and compares each asset byte for byte. It checks iris colors and the seam behind the head with alternate recipes. It does not export the SVG.
+
+The game rig poses the summer mesh. [Blender checks for intersections](../scripts/character/check_fit.py) at rest, in the dressing poses and through each walk and sprint frame. It checks the skirt against both leg options, the arms and the bag. It also checks the arms against the waves and the bag. Judge the drape and movement by eye.
 
 Run `VITE_AVATAR_STUDY=mira bun test src/tests/render/avatar-study.test.ts` to test selection with the study enabled. Run `bun run check` without the flag to check the default build.
 
@@ -182,7 +193,7 @@ blender -b --factory-startup --offline-mode --disable-autoexec --python-exit-cod
 
 A manifest lists mesh rules in `parts` and shared settings in `roles`. Each rule picks its Blender meshes with `match` and names a `role`. For a projection atlas, use a packed `atlas` image and set `projection` on the parts that sample it. For UV paint, use a packed `detail` image instead of `atlas`. Each mesh needs an active UV layer. The exporter splits vertices at UV seams and converts Blender’s bottom-left origin to the browser’s top-left origin. It appends the `UV01` coordinates after the projection weights. The [decoder](../src/client/render/avatar/avatar-mesh-codec.ts) also reads older meshes without this section.
 
-For a bound look, give every rule a `piece` from [the rig’s motion groups](../src/client/render/avatar/avatar-rig.ts). The decoder requires every group. A boot moves as one rigid piece, while a sleeve bends with its arm. Omit `piece` on all rules for a single mesh with spatial weights.
+For a bound look, give every rule a `piece`. Include all [base motion groups](../src/client/render/avatar/avatar-rig.ts). The summer mesh also needs the skirt and all [optional pieces](../src/client/render/avatar/avatar-study.ts). The wardrobe selects which pieces to draw. A boot moves as one rigid piece, while a sleeve bends with its arm. Omit `piece` on all rules for a single mesh with spatial weights.
 
 Run the synthetic fixture before changing production art:
 

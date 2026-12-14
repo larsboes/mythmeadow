@@ -59,7 +59,11 @@ def fabric(panel, source, x, front, v):
         # and follow its centre through the knee rather than copying the bag twice.
         center = np.interp(y, [421, 469, 565, 645, 719, 790], [1171, 1174, 1167, 1161, 1146, 1140])
         by = cut(source, center - x*25, y, (89, 64, 69))
-        return np.where(front[..., None] > 0, fy, by)
+        paint = np.where(front[..., None] > 0, fy, by)
+        # Keep the stitched geometry legible over the painted crease. Cut the
+        # contrast at the hips where the two strips otherwise form a dark X.
+        strength = .2+.51*ramp(.39,.73,v)
+        return 1+(paint-1)*strength[...,None]
     if panel == "shirt":
         y = 173 + v*175
         # Sample the clear half of the back either side of the diagonal strap.
@@ -144,7 +148,29 @@ def artwork(path, width=WIDTH, height=HEIGHT):
         bpy.data.images.remove(image)
 
 
-def bake(source, complexion):
+def summer_wash(panel, u, v):
+    """Reuse the field pattern pieces for fine knits, straw and the woven hem."""
+    grain = .036*np.sin(307*v+2*np.sin(tau*u*6))*np.cos(tau*u*71+4*v)
+    if panel == "leg":
+        edge = v-.894
+        vine = .008*np.sin(32*tau*u)
+        motif = stroke(edge-vine,.006) + .76*stroke(abs(edge)-.023,.004)
+        value = 1+grain+.05*np.cos(16*tau*u+v)-.36*stroke(edge,.031)
+        return value[...,None] + motif[...,None]*[.28,.97,1.26]
+    if panel == "shirt":
+        bust = .395+.057*np.cos(tau*u*2)
+        tuck = .78+.064*np.sin(2*tau*u+.5)+.018*np.sin(5*tau*u-.7)
+        value = 1+grain-.23*stroke(v-bust,.074)+.12*stroke(v-bust+.127,.086)
+        value -= .16*stroke(v-tuck,.017) + .13*stroke(v-tuck-.07,.023)
+        value += .13*stroke(v-tuck+.034,.026)
+    elif panel == "gaiter":
+        value = 1+.115*np.cos(tau*v*27+.24*np.sin(84*tau*u))+.04*np.sin(113*tau*u)
+    else:
+        value = 1+grain+.057*np.cos(54*tau*u)-.24*stroke(abs(u-.5)-.48,.004)
+    return value[...,None]*[1.,1.,1.]
+
+
+def bake(source, complexion, *, summer=False):
     """Pin the UV texture inside the editable blend for the normal offline exporter."""
     atlas = np.ones((HEIGHT, WIDTH, 4), dtype=np.float32)
     for key, (left, top, width, height) in PANELS.items():
@@ -155,6 +181,8 @@ def bake(source, complexion):
         # channel precision for soft transitions on the cheek and under the brow.
         if key == "skin":
             pigment = np.round(complexion(u, v)*128)
+        elif summer and key in ("leg", "shirt", "sleeve", "gaiter"):
+            pigment = np.round(summer_wash(key, u, v)*32)*4
         else:
             pigment = np.round(pattern(key, source, u, v)*32)*4
         atlas[top:top+height, left:left+width, :3] = np.clip(pigment/255, 0, 1)

@@ -7,6 +7,7 @@ import { dyeChannel, signatures, type AvatarDyes, type SignatureName } from "./a
 
 const urls = {
     "mira-study": undefined,
+    "mira-promenade": undefined,
     rowan: new URL("../../../../art/characters/concepts/rowan-projection.webp", import.meta.url).href,
     jun: new URL("../../../../art/characters/concepts/jun-projection.webp", import.meta.url).href,
     mira: new URL("../../../../art/characters/concepts/mira-projection.webp", import.meta.url).href,

@@ -10,7 +10,7 @@ export const standardJoints: RigJoints = { hip: 1.49, knee: .85, shoulder: 2.51,
 /** Motion groups emitted by the offline model generator. */
 export const bindings = ["body", "arm", "leg", "boot"] as const;
 /** A fitted piece names its moving region. Older one-piece meshes use spatial weights. */
-export type RigMesh = Mesh & { binding?: typeof bindings[number] };
+export type RigMesh = Mesh & { binding?: typeof bindings[number] | "skirt" | "waves" | "bag" };
 
 type Joint = { y: number; flex: number; angle: number; bend: readonly [from: number, to: number, pivot: number] };
 
@@ -49,10 +49,39 @@ export function avatarPoseTransform(pose: RigPose, joints = standardJoints): (po
     const left = strideAt(phase, -1, running, hip - .05), right = strideAt(phase, 1, running, hip - .05);
     const knees = [knee - .26, knee + .22, knee + .10] as const;
     const elbows = [elbow - .43, elbow + .05, elbow - .07] as const;
+    // Share the thigh angle across each leg, the garment and its fittings.
+    const leftPitch = stance ? -.045 : left.pitch + left.knee * .5;
+    const rightPitch = stance ? .045 : right.pitch + right.knee * .5;
+    const flare = Math.max(Math.abs(leftPitch), Math.abs(rightPitch)) * .144;
+    const swing = stance ? 0 : (running ? .085 : .038) * Math.sin(phase * 2 * Math.PI - .7);
     return (point, normal, binding) => {
         const [x, y] = point;
         const side = x < 0 ? -1 : 1;
         const stride = side < 0 ? left : right;
+        const pitch = side < 0 ? leftPitch : rightPitch;
+        if (binding === "bag" && y < hip + .24) {
+            // The right hip carries the bag forward with the pleats. Keep
+            // the pouch rigid and take up the movement in the lower strap.
+            const advance = Math.max(0, -rightPitch);
+            if (normal) return normal;
+            return [x, y, point[2] + .135 * advance * smooth(hip + .24, hip + .14, y)];
+        }
+        if (binding === "skirt") {
+            // A continuous hem spans both thighs. Follow the leading knee on the
+            // front and the trailing knee on the back, fading to zero at the belt.
+            const drop = smooth(hip + .16, hip - .29, y);
+            const face = smooth(-.12, .12, point[2]) * 2 - 1;
+            const spread = flare * face;
+            const sweep = -pitch * .118 * smooth(0, .15, Math.abs(x));
+            if (normal) return rotatePitch(normal, drop * (sweep + spread) * -.84, 0);
+            return [x, y + drop * Math.max(0, face * sweep) * .46, point[2] + drop * (sweep + spread)];
+        }
+        if (binding === "waves") {
+            // Roots move with the head. Only the free ends trail the stride.
+            const weight = smooth(shoulder + .14, shoulder - .32, y);
+            const fall = (running ? .066 : 0) + swing * Math.max(-1, Math.min(1, x / .15));
+            return blend(normal ?? point, rotatePitch(normal ?? point, fall, normal ? 0 : shoulder), weight);
+        }
         // Legacy looks blend across the midline for skirt seams. Narrow the blend below the knee.
         const split = smooth(.02, .05, Math.abs(x));
         const sideWeight = split + (smooth(.02, .14, Math.abs(x)) - split) * smooth(knee - .25, knee + .10, y);
@@ -68,7 +97,7 @@ export function avatarPoseTransform(pose: RigPose, joints = standardJoints): (po
             // The fitted knee bends back (+Z is forward); compensate at the hip on the swing
             // so the thigh leads the boot. Keep the legacy silhouettes' baked gait unchanged.
             const bend = stance ? 0 : stride.knee;
-            const angle = stance ? .045 * side : stride.pitch + (binding ? bend * .5 : 0);
+            const angle = binding || stance ? pitch : stride.pitch;
             const leg = deform(point, { y: hip, angle, flex: binding ? -bend : bend, bend: knees },
                 legWeight, normal, binding === "boot");
             return stance || normal ? leg : [leg[0], leg[1] + stride.lift * legWeight, leg[2]];

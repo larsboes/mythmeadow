@@ -2,6 +2,7 @@
 
 from math import cos, pi, sin
 
+from figure import ARM, ROLL, TORSO, arms
 from surface import Part, rgb
 
 
@@ -39,14 +40,17 @@ def shirt(look):
         wave = sin(7*a + 3*p.y) + .5*cos(13*a - 5*p.y)
         crease = [.02, .03, .17, .12, .064, .035, .048, .07, .01, 0][i]
         p.z += cos(a) * crease * wave * .08
+        p.x += sin(a)*(.007 + .009*crease*wave)
+        if i == 2:
+            p.x += .011*sin(a)
+            p.y += .011*sin(4*a+.4)
+        if i == 8:
+            p.y -= .024*sin(a)**2
         if i >= 8:
             p.z -= .058 * max(0., cos(a))**10
         return p, tint*(1 + crease * wave)
 
-    cloth.loft([(1.979,.209,.15,0,0,.7), (2.03,.203,.146,0,0,.89), (2.071,.219,.156,0,.002,1.04),
-                (2.135,.174,.132,0,0,.97), (2.217,.161,.132,0,.004,1.04), (2.35,.20,.166,0,.019,1.08),
-                (2.457,.226,.173,0,.021,1.13), (2.541,.256,.143,0,.008,1.06), (2.602,.247,.111,0,0,.99),
-                (2.66,.064,.072,0,0,.81)], olive, 36, fold, "shirt")
+    cloth.loft(TORSO, olive, 48, fold, "shirt")
 
     collar(cloth, trim, olive)
     # Let the undershirt dip below the bare neck between the lapels.
@@ -71,8 +75,8 @@ def shirt(look):
                       (s*.111,2.072,.141),(s*.123,2.034,.122)], .003, seam)
         cloth.stroke([(s*.038,2.08,.165),(s*.121,2.113,.121),(s*.158,2.142,.068)],
                      [.001,.009,.002], olive*.73)
-        cloth.stroke([(s*.182,2.08,.101),(s*.119,2.097,.136),(s*.08,2.12,.136)],
-                     [.001,.006,.001], olive*1.35)
+        cloth.stroke([(s*.169,2.082,.084),(s*.119,2.097,.118),(s*.08,2.12,.133)],
+                     [.001,.004,.001], olive*1.24)
     # The embroidered patch follows the chest, not the sleeve.
     trim.oval((-.119,2.476,.165), (.053,.048,.011), rgb("453b32"))
     for y in (2.448, 2.469, 2.49):
@@ -85,30 +89,42 @@ def shirt(look):
 
 
 def sleeves(look):
-    arm = Part("Arms and hands", "skin", "arm")
     cloth = Part("Sleeves", "coat", "arm")
     cuffs = Part("Turned cuffs", binding="arm", panel="canvas")
+    trim = Part("Cuff tabs and buttons", binding="arm")
     for s in (-1, 1):
-        def sleeve(rows):
-            return [(y, r, r*1.12, x*s, 0, v) for y, r, x, v in rows]
-        cloth.loft(sleeve([(2.083,.062,.332,.69),(2.135,.088,.317,1.13),(2.165,.069,.31,.89),
-                           (2.214,.086,.302,1.1),(2.32,.066,.271,1.03),(2.437,.072,.258,1.06),
-                           (2.529,.084,.233,.94),(2.597,.041,.225,.78)]), look.coat, 20, panel="sleeve")
-        cloth.loft(sleeve([(2.404,.075,.258,.72),(2.425,.085,.255,.99),(2.537,.084,.235,.98),
-                           (2.596,.058,.225,1.05),(2.61,.022,.209,.88)]), look.coat*.62, panel="canvas")
-        cuffs.loft(sleeve([(2.029,.064,.359,.57),(2.044,.081,.353,.84),(2.081,.087,.341,1.08),
-                           (2.101,.081,.339,.83),(2.117,.089,.336,1.02),(2.143,.081,.327,1.08)]), rgb("ebd1af"), 16)
-        arm.loft(sleeve([(1.728,.035,.5,.89),(1.796,.034,.478,1.02),(1.913,.049,.424,1.05),
-                         (2.021,.061,.37,.98),(2.049,.057,.353,.78),(2.119,.053,.337,.64)]), look.skin, 16)
-        arm.loft([(1.623,.022,.045,s*.512,.019,.88),(1.656,.037,.057,s*.51,.014,1.),
-                  (1.72,.041,.048,s*.501,.006,1.07),(1.786,.032,.036,s*.481,0,1.)], look.skin, 14)
-        arm.stroke([(s*.483,1.705,.028),(s*.462,1.663,.054),(s*.459,1.604,.065)],
-                   [.022,.018,.011], look.skin, sides=8)
-        for i, length in enumerate([.118,.142,.133,.105]):
-            z = .059-.028*i
-            arm.stroke([(s*.514,1.66,z),(s*.524,1.613,z),(s*.51,1.68-length,z+.004),
-                        (s*.483,1.66-length,z+.015)], [.014,.014,.011,.006], look.skin, sides=8)
-    return cloth, cuffs, arm
+        def sleeve(p, pigment, a, i):
+            roll = sin(a*4+i*.83) + .42*cos(a*7-i)
+            strength = .022 if i >= 5 else .078
+            p.y += strength*.12*roll
+            p.x += strength*.092*sin(a)*roll
+            return p, pigment*(1+strength*roll)
+
+        shell = [(y,w+.012,d+.009,s*x,z,v) for y,x,w,d,z,v in ARM[ROLL:] if y <= 2.473]
+        shell.append((2.505,.062,.067,s*.239,0,.91))
+        cloth.loft(shell, look.coat, 28, sleeve, "sleeve", mirror=s < 0)
+        # Bind the folded yoke edge to the same swing as the shoulder seam.
+        def yoke(p, pigment, a, i):
+            p.y += .028*s*sin(a)*(1-i/5) + .008*cos(a*3)
+            return p, pigment*(1+.05*sin(5*a))
+        cloth.loft([(2.444,.09,.099,s*.251,0,.66),(2.454,.09,.101,s*.25,0,.97),
+                    (2.513,.088,.1,s*.236,0,1.04),(2.56,.075,.081,s*.22,0,1.11),
+                    (2.59,.05,.058,s*.195,0,1.08),(2.604,.026,.034,s*.163,0,1.)],
+                   look.coat*.82, 28, yoke, panel="canvas")
+        cloth.stroke([(s*.176,2.594,.045),(s*.232,2.557,.082),(s*.269,2.505,.094),
+                      (s*.286,2.472,.089)], [.002,.003,.003,.001], look.coat*1.22)
+        def turn(p, pigment, a, i):
+            p.y += .018*s*sin(a) + .007*sin(3*a+i*.6)
+            return p, pigment*(1+.07*sin(5*a-i*.6))
+
+        cuffs.loft([(y,w,w*1.08,x*s,-.013,v) for y,w,x,v in [
+            (2.028,.063,.35,.63),(2.039,.078,.347,.91),(2.063,.079,.341,1.09),
+            (2.092,.075,.331,.96),(2.1,.074,.33,.68),(2.105,.082,.328,.95),
+            (2.128,.078,.322,1.08),(2.145,.07,.316,.83)]], rgb("dcbf9b"), 24, turn)
+        cloth.stroke([(s*.329,2.225,.041),(s*.356,2.147,.06),(s*.38,2.1,.057),
+                      (s*.383,2.078,.054)], [.008,.015,.015,.004], look.coat*.94, depth=.32)
+        trim.oval((s*.378,2.105,.064),(.007,.009,.005),look.gold*.87,8,4)
+    return cloth, cuffs, trim, arms(look, rolled=True)
 
 
 def satchel(look):
@@ -116,7 +132,7 @@ def satchel(look):
     leather, edge, gold = rgb("bf874d"), rgb("52341f"), look.gold
     strap = [(-.22,1.924,.164),(-.14,2.059,.146),(-.062,2.23,.145),(.015,2.378,.207),
              (.082,2.51,.19),(.144,2.611,.114),(.149,2.648,.012),(.136,2.604,-.106),
-             (.053,2.465,-.159),(-.062,2.242,-.135),(-.16,2.058,-.124),(-.234,1.95,-.106),(-.309,1.919,-.048),(-.326,1.891,.054)]
+             (.053,2.465,-.159),(-.062,2.242,-.135),(-.16,2.058,-.124),(-.234,1.95,-.106),(-.277,1.917,-.035),(-.301,1.891,.054)]
     bag.stroke(strap, .027, edge, depth=.29, sides=12, steps=3)
     bag.stroke([(x,y,z+.006*(1 if i < 6 else -1)) for i,(x,y,z) in enumerate(strap)],
                .021, leather*1.06, depth=.24, sides=12, steps=3, panel="strap")
@@ -132,4 +148,10 @@ def satchel(look):
                 (-.23,1.88,.205),(-.203,1.92,.17)], .004, edge)
     for x in (-.312,-.256):
         bag.oval((x,1.893,.226), (.009,.012,.007), gold)
+    for s in (-1, 1):
+        x = -.286+s*.042
+        bag.stroke([(x,1.929,.221),(x,1.883,.231),(x-.008,1.83,.218),(x-.013,1.807,.21)],
+                   [.012,.014,.013,.004], leather*.68, depth=.34, panel="strap")
+        bag.stroke([(x-.017,1.864,.231),(x+.012,1.864,.231),(x+.011,1.841,.227),
+                    (x-.019,1.841,.227),(x-.017,1.864,.231)], .003, gold, sides=6, steps=1)
     return (bag,)

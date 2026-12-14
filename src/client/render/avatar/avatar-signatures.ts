@@ -1,7 +1,7 @@
 import { characters, collectionClothes, collectionHair, styleCollections, wardrobe, type Wardrobe } from "../../../domain/characters";
 import type { Vec3 } from "../mesh";
 import mira from "../../../../art/characters/mira-study.json";
-import { fitsMiraStudy } from "./avatar-accessories";
+import { miraStudyFor, type FittedMesh } from "./avatar-study";
 import { decodeLook } from "./avatar-mesh-codec";
 import { standardJoints, type RigJoints, type RigMesh } from "./avatar-rig";
 
@@ -16,6 +16,8 @@ function pigment(channels: number[]): Vec3 {
 const study = import.meta.env.VITE_AVATAR_STUDY === "mira" ? {
     "mira-study": { load: () => import("../../../../art/characters/meshes/mira-study"), ...mira.portrait,
         base: [pigment(mira.pigments.coat), pigment(mira.pigments.hair), pigment(mira.pigments.skin)] },
+    "mira-promenade": { load: () => import("../../../../art/characters/meshes/mira-promenade"), ...mira.portrait,
+        base: [pigment(mira.pigments.skirt), pigment(mira.pigments.hair), pigment(mira.pigments.skin)] },
 } as const : undefined;
 
 export const signatures = {
@@ -45,7 +47,8 @@ export type SignatureName = keyof typeof signatures;
 
 type Fit = { joints: RigJoints; sprite: { center: number; zoom: number } };
 const fits: Partial<Record<SignatureName, Fit>> = {
-    "mira-study": { joints: mira.joints, sprite: mira.sprite },
+    "mira-study": mira,
+    "mira-promenade": mira,
 };
 
 /** Return the look's authored joints, or the shared rig's default joints. */
@@ -60,7 +63,7 @@ export function spriteFrame(name: SignatureName) {
 
 export type AvatarDyes = readonly [coat: Vec3, hair: Vec3, skin: Vec3];
 const natural: Vec3 = [1, 1, 1];
-const meshes = new Map<SignatureName, RigMesh[]>();
+const meshes = new Map<SignatureName, FittedMesh[]>();
 
 const pending = new Map<SignatureName, Promise<void>>();
 
@@ -102,7 +105,10 @@ export function signatureFor(appearance: number, style?: Wardrobe): SignatureNam
     const character = characters[appearance];
     if (!character) return undefined;
     const name = character.name.toLowerCase() as BaseSignature;
-    if (study && name === "mira" && style && fitsMiraStudy(style)) return "mira-study";
+    if (study && name === "mira" && style) {
+        const fitted = miraStudyFor(style);
+        if (fitted) return fitted;
+    }
     if (style?.top === personal.clothes.top && !style.onePiece) return `${name}-personal`;
     if (style && (style.top > 0 || style.headwear > 0 || style.hairStyle > 0 || style.onePiece > 0)) return `${name}-autumn`;
     return name;
@@ -139,7 +145,7 @@ export function overlaysFor(appearance: number, style: Wardrobe, signature: Sign
 
 /** Cover the original hair paint when a fitted hairstyle or hat is active. */
 export function surfaceWardrobe(appearance: number, style: Wardrobe, signature: SignatureName): Wardrobe {
-    if (signature.endsWith("-autumn")) return style;
+    if (signature.endsWith("-autumn") || signature === "mira-promenade") return style;
     const overlays = overlaysFor(appearance, style, signature);
     return overlays.hairStyle || overlays.headwear ? { ...style, hair: 0 } : style;
 }
@@ -160,8 +166,9 @@ export function dyeChannel(value: number, coat: number, hair: number, skin: numb
 
 /** Return the complete rest pose; dye each part without changing its rig or geometry. */
 export function signatureParts(name: SignatureName, style: Wardrobe): RigMesh[] {
-    const parts = meshes.get(name);
-    if (!parts) throw new Error(`Avatar mesh ${name} must be loaded before building a model.`);
+    const kit = meshes.get(name);
+    if (!kit) throw new Error(`Avatar mesh ${name} must be loaded before building a model.`);
+    const parts = kit.some(part => part.wear) ? kit.filter(part => !part.wear || part.wear(style)) : kit;
     if (!style.coat && !style.hair && !style.skin) return parts;
     const dyes = signatureDyes(name, style);
     return parts.map(mesh => paintPart(mesh, dyes));

@@ -15,7 +15,11 @@ from fieldwear import satchel, shirt, sleeves
 from hair import hair
 from portrait import face_plate, portrait
 from surface import shade_seams
-from trail import boots, trousers
+from trail import trousers
+from footwear import ankle, boots, gaiter
+from promenade import blouse, skirt
+from summer import boater, crossbody, legs
+from waves import waves
 
 
 @dataclass(frozen=True)
@@ -24,6 +28,7 @@ class Look:
     hair: Vector
     iris: Vector
     coat: Vector
+    skirt: Vector
     gold: Vector
     trousers: Vector
     boots: Vector
@@ -46,6 +51,22 @@ def recipe(name):
     return Look(**colors, **data["shape"])
 
 
+def field(look):
+    return [*hair(look), *shirt(look), *sleeves(look), *trousers(look),
+            *boots(look, gaiter, "503b32"), *satchel(look)], []
+
+
+def promenade(look):
+    crown, plait, bow = hair(look)
+    plait.binding = bow.binding = "braid"
+    thighs, stockings, shafts = legs(look)
+    fixed = [crown, *blouse(look), *skirt(look), thighs, *boots(look, ankle, "39303a")]
+    return fixed, [(plait, bow), (waves(look),), (stockings,), (shafts,), (boater(look),), (crossbody(look),)]
+
+
+OUTFITS = {"mira-study": field, "mira-promenade": promenade}
+
+
 def generate(output, look, check=False):
     if bpy.app.online_access:
         raise ValueError("start Blender with --offline-mode")
@@ -65,12 +86,18 @@ def generate(output, look, check=False):
         from check_portrait import check_portrait
         check_portrait(look, paint)
     head, complexion = portrait(look, paint)
-    parts = [*head, *hair(look), *shirt(look), *sleeves(look),
-             *trousers(look), *boots(look), *satchel(look)]
+    outfit = OUTFITS[output.name]
+    fixed, choices = outfit(look)
+    parts = [*head, *fixed]
     rules = [part.build() for part in parts]
     shade_seams(parts)
+    # A removable hat must not leave a shadow on the bare hair. Bake each
+    # option against the fixed figure, never against its alternatives.
+    for group in choices:
+        rules.extend(part.build() for part in group)
+        shade_seams(group, parts)
     output.mkdir(parents=True, exist_ok=True)
-    manifest = {"name": output.name, "detail": bake(sheet, complexion), "roles": roles, "parts": rules}
+    manifest = {"name": output.name, "detail": bake(sheet, complexion, summer=outfit is promenade), "roles": roles, "parts": rules}
     (output / "look.json").write_text(json.dumps(manifest, indent=2) + "\n")
     bpy.ops.wm.save_as_mainfile(filepath=str(output / "look.blend"), compress=True)
 
@@ -78,4 +105,4 @@ def generate(output, look, check=False):
 if __name__ == "__main__":
     directory, *flags = sys.argv[sys.argv.index("--") + 1:]
     output = Path(directory).resolve()
-    generate(output, recipe(output.name), check="--check" in flags)
+    generate(output, recipe("mira-study"), check="--check" in flags)

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import encoded from "../../../art/characters/meshes/mira-study";
+import summer from "../../../art/characters/meshes/mira-promenade";
 import { portrait } from "../../../art/characters/mira-study.json";
 import { defaultWardrobe, characters, readWardrobe } from "../../domain/characters";
 import { spriteHeight, spriteView, spriteWidth } from "../../client/render/avatar/avatar-bake";
@@ -11,7 +12,7 @@ import { avatarProjectionUrl, avatarTextureUrl } from "../../client/render/avata
 import { avatarFaces, avatarRasterProjection, paintFaces } from "../../client/render/avatar/avatar-raster";
 import { poseAvatar, type RigMesh } from "../../client/render/avatar/avatar-rig";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
-import { studyJewelry } from "../../client/render/avatar/avatar-accessories";
+import { studyJewelry } from "../../client/render/avatar/avatar-study";
 import { loadSignatureMesh, rigJoints, signatureFor } from "../../client/render/avatar/avatar-signatures";
 import type { Vec3 } from "../../client/render/mesh";
 import { createTestRasterContext } from "./raster-fixture";
@@ -20,6 +21,12 @@ const study = "mira-study";
 const mira = characters.findIndex(({ name }) => name === "Mira");
 const parts = decodeLook(encoded);
 const joints = rigJoints(study);
+const summerKit = decodeLook(summer);
+const summerStyle = readWardrobe({ top: 6, hairStyle: 2, headwear: 2, bag: 1 });
+const outfits = [
+    { name: study, model: parts },
+    { name: "mira-promenade", model: summerKit.filter(part => !part.wear || part.wear(summerStyle)) },
+] as const;
 
 test("only the study build selects generated Mira, and only with fitted wardrobe choices", async () => {
     const expected = import.meta.env.VITE_AVATAR_STUDY === "mira" ? study : "mira";
@@ -100,10 +107,10 @@ test("Mira uses surface paint, never the hand in the side projection", () => {
     expect(channels.every(([r, g, b]) => r + g + b <= 1)).toBe(true);
 });
 
-test("Mira shows both eyes in three-quarter views and only the near eye in profile", () => {
+test.each(outfits)("$name shows both eyes in three-quarter views and only the near eye in profile", ({ model }) => {
     const size = 384;
     const { ctx, readOutput } = createTestRasterContext(size, size);
-    const faces = avatarFaces(parts);
+    const faces = avatarFaces(model);
     for (const turn of [-2, -1, 0, 1, 2]) {
         paintFaces(ctx, faces, { ...portrait, yaw: turn * Math.PI / 4, tilt: 0 });
         const { data } = readOutput()!;
@@ -259,12 +266,12 @@ test("generated Mira fits the Storybook sprite without a projection image", () =
     expect(occupied(Math.floor(height / 2))).toBe(true);
 });
 
-test("Mira's whole stride fits inside the outlined sprite in every heading", () => {
+test.each(outfits)("$name fits inside the outlined sprite in every heading throughout a stride", ({ model, name }) => {
     for (const gait of ["walk", "run"] as const) for (const frame of gaitFrames) {
         const pose = gaitPose(gait, frame);
-        const posed = poseAvatar(parts, pose, joints);
+        const posed = poseAvatar(model, pose, rigJoints(name));
         for (const direction of headings) {
-            const view = spriteView(study, direction);
+            const view = spriteView(name, direction);
             const { transform, unit } = avatarRasterProjection(view, spriteHeight);
             expect(posed.every(mesh => mesh.vertices.every(vertex => {
                 const [x, y] = transform(vertex, view.center);
