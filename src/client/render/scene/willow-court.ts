@@ -2,6 +2,7 @@ import { Market } from "../../../domain/valley-events";
 import { courtOutline, gardenWalls, nightStalls, willowParcels } from "../../../domain/willowbank";
 import { farmArtRandom } from "./farm-scatter";
 import { addPlant } from "./foliage";
+import { createMarkBatch } from "./mark-batch";
 import { ellipse, projectTile, shape, SX, SY, type Point, type SceneState } from "./projection";
 import { addScenery, type TerrainLayer } from "./scenery";
 import { addWillowBuildings, willowHouseAtNight } from "./willow-buildings";
@@ -104,8 +105,9 @@ export function addWillowCourt(state: SceneState, ground: CanvasRenderingContext
     paintPaving(ground, state);
     const lit = () => state.market === Market.Open && willowHouseAtNight(state);
     addWillowBuildings(state, layers, lit);
+    const shadows = createMarkBatch(ground);
     for (const [i, [x, z]] of gardenWalls.entries()) {
-        addPlant(state, ground, layers, [x + .25, z + .34], 16, i ? "bramble" : "flowering", 768 + i);
+        addPlant(state, shadows, layers, [x + .25, z + .34], 16, i ? "bramble" : "flowering", 768 + i);
         addScenery(state, layers, [x + .60, z + .50], 24, 28, 30, 13, paintWall);
     }
     for (const [i, [x, z]] of nightStalls.entries()) {
@@ -115,6 +117,7 @@ export function addWillowCourt(state: SceneState, ground: CanvasRenderingContext
             () => Number(Boolean(state.market & stock)) | (state.market & Market.Trial ? 2 : 0) | (lit() ? 4 : 0));
     }
     for (const { door: [x, z] } of [willowParcels.salon, willowParcels.bistro]) {
-        addPlant(state, ground, layers, [x - .19, z + .94], 12, "flowering", z * 34);
+        addPlant(state, shadows, layers, [x - .19, z + .94], 12, "flowering", z * 34);
     }
+    shadows.flush();
 }

@@ -11,6 +11,7 @@ import { diamond, ellipse, projectTile, shape, tileCenter, type SceneState } fro
 import { addFarmCottage } from "./farm-cottage";
 import { addFarmEdgeDetails } from "./farm-details";
 import { addPlant } from "./foliage";
+import { createMarkBatch } from "./mark-batch";
 import { paintGladeFeatures } from "./glade-props";
 import { edgeClouds } from "./world-edge";
 import { addTerrainCover, routeLanterns } from "./terrain-cover";
@@ -29,16 +30,20 @@ function addEdgeClouds(state: SceneState, layers: TerrainLayer[]) {
 }
 
 function* addFarmPlanting(state: SceneState, ground: CanvasRenderingContext2D, layers: TerrainLayer[]) {
+    const shadows = createMarkBatch(ground);
     for (const [i, [x, z, size]] of homeFarm.trees.entries()) {
         const crowns = x < 10 && z < 9 ? nearFarmCrowns : outerFarmCrowns;
-        addPlant(state, ground, layers, [x, z], size, crowns[i % crowns.length]!, i, i);
-        if (i % 4 === 3) yield;
+        addPlant(state, shadows, layers, [x, z], size, crowns[i % crowns.length]!, i, i);
+        if (i % 4 !== 3) continue;
+        shadows.flush();
+        yield;
     }
     for (const [i, tile] of homeFarm.bushes.entries()) {
         const nearCottage = tile[0] < 10 && tile[1] < 9;
-        addPlant(state, ground, layers, tile, nearCottage ? 19 + i % 3 * 2 : 16,
+        addPlant(state, shadows, layers, tile, nearCottage ? 19 + i % 3 * 2 : 16,
             nearCottage && i % 3 !== 1 ? "flowering" : "bramble", i);
     }
+    shadows.flush();
 }
 
 /** Emit Home Farm scenery and paint props baked directly into the ground. */

@@ -4,7 +4,8 @@ import { districts, neighborTile } from "../../../domain/valley-map";
 import { districtWaterDeep, type DistrictTheme } from "./district-themes";
 import { farmArtRandom } from "./farm-scatter";
 import { mixHex } from "./landscape-verge";
-import { edgeGradient, ellipse, projectTile, shape, type Point, type Projector } from "./projection";
+import { createMarkBatch } from "./mark-batch";
+import { edgeGradient, projectTile, shape, type Point, type Projector } from "./projection";
 
 type Edge = { from: Tile; to: Tile; outer: boolean; direction: number };
 const sides = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
@@ -192,18 +193,24 @@ export function* paintShoreline(ctx: RasterContext, state: Projector, theme: Dis
         ctx.fillRect(px - height, py - height, height * 2, height * 2);
     }
     const random = farmArtRandom(theme.seed ^ 42);
+    // Ripples at an open mouth fade into the neighbor's water, so they fill at a lower opacity.
+    const ripples = createMarkBatch(ctx), mouthRipples = createMarkBatch(ctx);
     for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) {
         if (!water(x, z) || theme.bridge(x, z)) continue;
-        ctx.globalAlpha = mouthTiles.has(z * size + x) ? .42 : 1;
+        const marks = mouthTiles.has(z * size + x) ? mouthRipples : ripples;
         for (let i = 0; i < 11; i++) {
             const [px, py] = projectTile(state, x + random(), z + random());
             const rx = 2 + random() * 7;
-            ellipse(ctx, px, py, rx, .35 + random() * .65, i % 3 ? bank[3] + "6e" : waterColors[0] + "64", -.18);
-            if (i === 2) ellipse(ctx, px + 2, py + 1.8, rx * .62, .45, "#e5ead56a", -.18);
+            marks.ellipse(px, py, rx, .35 + random() * .65, i % 3 ? bank[3] + "6e" : waterColors[0] + "64", -.18);
+            if (i === 2) marks.ellipse(px + 2, py + 1.8, rx * .62, .45, "#e5ead56a", -.18);
         }
     }
+    ripples.flush();
+    ctx.globalAlpha = .42;
+    mouthRipples.flush();
     ctx.restore();
     yield;
+    const stones = createMarkBatch(ctx);
     for (const loop of loops) for (const { from: [x, z], to, direction, outer } of loop) {
         const [dx, dz] = sides[direction]!;
         const t = .22 + random() * .56;
@@ -213,8 +220,9 @@ export function* paintShoreline(ctx: RasterContext, state: Projector, theme: Dis
         if (outer || theme.bridge(tx, tz) || theme.path(tx, tz)) continue;
         const [px, py] = projectTile(state, wx, wz);
         const r = 1.4 + random() * 3.5;
-        ellipse(ctx, px + 1, py + 1, r + 1.5, r * .45, "#354a3f67", .25);
-        shape(ctx, [[px - r, py], [px - r * .7, py - r * .62], [px + r * .18, py - r * .83],
+        stones.ellipse(px + 1, py + 1, r + 1.5, r * .45, "#354a3f67", .25);
+        stones.shape([[px - r, py], [px - r * .7, py - r * .62], [px + r * .18, py - r * .83],
             [px + r, py - r * .2], [px + r * .55, py + r * .28]], random() > .42 ? bank[2] : "#8d8b74");
     }
+    stones.flush();
 }

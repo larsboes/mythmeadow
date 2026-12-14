@@ -1,6 +1,7 @@
 import type { Tile } from "../../../domain/map";
 import { farmArtRandom } from "./farm-scatter";
 import { ellipse, projectTile, shape, type SceneState } from "./projection";
+import type { MarkBatch } from "./mark-batch";
 import { placeSceneSprite, type TerrainLayer } from "./scenery";
 import { drawingCanvas } from "../canvas";
 
@@ -102,12 +103,13 @@ const specimens = new Map<string, ReturnType<typeof makePlant>>();
 const variantsPerKind = 3;
 
 /** Use stable raster identities for each species and variant, independent of world placement and scale. */
-export function addPlant(state: SceneState, ground: CanvasRenderingContext2D, layers: TerrainLayer[],
+/** The plant sprite goes to `layers`; its ground shadows go to the caller's `shadows` batch. */
+export function addPlant(state: SceneState, shadows: MarkBatch, layers: TerrainLayer[],
     tile: Tile, size: number, kind: FoliageKind, index: number, treeId?: number) {
     const [x, y] = projectTile(state, ...tile);
     const shrub = kind === "bramble" || kind === "flowering";
-    ellipse(ground, x + size * .41, y + size * .12, size * (shrub ? .70 : .84), size * .20, "#3f59604d", .23);
-    ellipse(ground, x + 3, y + 1, size * .4, size * .13, "#364e3b6a", .22);
+    shadows.ellipse(x + size * .41, y + size * .12, size * (shrub ? .70 : .84), size * .20, "#3f59604d", .23);
+    shadows.ellipse(x + 3, y + 1, size * .4, size * .13, "#364e3b6a", .22);
     const nativeSize = shrub ? 22 : 52;
     const variant = index % variantsPerKind;
     const key = `${kind}:${variant}`;

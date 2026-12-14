@@ -15,14 +15,17 @@ export function* addDistrictPlanting(state: SceneState, ctx: CanvasRenderingCont
         ...FORAGE_SPOTS.filter(({ zone }) => zone === state.zone).map(({ tile }) => tile),
         ...regionLandmarks.filter(({ zone }) => zone === state.zone).map(({ tile }) => tile),
     ].map(([x, z]) => x + z * theme.size));
+    const marks = createMarkBatch(ctx);
     for (const [i, [x, z, height]] of theme.trees.entries()) {
         occupied.add(Math.floor(x) + Math.floor(z) * theme.size);
         const kind = theme.crowns[i % theme.crowns.length]!;
-        addPlant(state, ctx, layers, [x, z], height * (kind === "pine" ? 1.05 : .91), kind, theme.seed + i, i);
-        if (i % 3 === 2) yield;
+        addPlant(state, marks, layers, [x, z], height * (kind === "pine" ? 1.05 : .91), kind, theme.seed + i, i);
+        if (i % 3 !== 2) continue;
+        marks.flush();
+        yield;
     }
+    marks.flush();
     paintGladeFeatures(state, ctx, layers, meadowFeatures(state.zone));
-    const marks = createMarkBatch(ctx);
     for (let z = 0; z < theme.size; z++) {
         for (let x = 0; x < theme.size; x++) {
             if (theme.water(x, z) || theme.path(x, z) || theme.bridge(x, z) || occupied.has(x + z * theme.size)) continue;

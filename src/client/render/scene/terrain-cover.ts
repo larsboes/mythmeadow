@@ -4,13 +4,14 @@ import { districts } from "../../../domain/valley-map";
 import { paintCrag } from "./crags";
 import { farmArtRandom } from "./farm-scatter";
 import { addPlant, type FoliageKind } from "./foliage";
+import { createMarkBatch, type MarkBatch } from "./mark-batch";
 import { ellipse, projectTile, shape, type SceneState } from "./projection";
 import { addScenery, type TerrainLayer } from "./scenery";
 
 /** Art for impassable ground: thicket walls and crags. Both block movement in the domain grid. */
 
 /** A tangle of thorns with a low, fox-sized gap at its heart: passable once a Bramblefox leads. */
-function paintBriarGap(state: SceneState, ground: CanvasRenderingContext2D, layers: TerrainLayer[],
+function paintBriarGap(state: SceneState, ground: CanvasRenderingContext2D, shadows: MarkBatch, layers: TerrainLayer[],
     x: number, z: number, random: () => number) {
     const [cx, cy] = projectTile(state, x + .5, z + .5);
     ellipse(ground, cx, cy, 26, 12, "#3b4a2fa0");
@@ -26,7 +27,7 @@ function paintBriarGap(state: SceneState, ground: CanvasRenderingContext2D, laye
         ground.stroke();
     }
     for (const [dx, dz] of [[.18, .3], [.78, .6]] as const) {
-        addPlant(state, ground, layers, [x + dx, z + dz], 17 + random() * 3, "bramble", x * 7 + z * 5 + dx * 10);
+        addPlant(state, shadows, layers, [x + dx, z + dz], 17 + random() * 3, "bramble", x * 7 + z * 5 + dx * 10);
     }
 }
 
@@ -85,21 +86,23 @@ export function* addTerrainCover(state: SceneState, ground: CanvasRenderingConte
     const zone = state.zone;
     const { terrain, size } = districts[zone]!;
     const random = farmArtRandom(seed ^ 0x7c1d);
+    // Undergrowth and plant shadows of the same color fill together; one-off ground art paints at once.
+    const marks = createMarkBatch(ground);
     for (let z = 0; z < size; z++) {
         for (let x = 0; x < size; x++) {
             const kind = terrain.kind(x, z);
             if (kind === Ground.Thicket) {
                 const [cx, cy] = projectTile(state, x + .5, z + .5);
-                ellipse(ground, cx, cy, 30, 15, "#2d4433a6");
-                ellipse(ground, cx - 6, cy - 2, 18, 8, "#3a5a3f8c", .3);
+                marks.ellipse(cx, cy, 30, 15, "#2d4433a6");
+                marks.ellipse(cx - 6, cy - 2, 18, 8, "#3a5a3f8c", .3);
                 const crown = crowns[(x * 7 + z * 3) % crowns.length]!;
-                addPlant(state, ground, layers, [x + .32 + random() * .36, z + .32 + random() * .36],
+                addPlant(state, marks, layers, [x + .32 + random() * .36, z + .32 + random() * .36],
                     46 + random() * 14, crown, x * 31 + z * 17);
                 const bush: FoliageKind = random() < .5 ? "bramble" : crowns[(x + z) % crowns.length]!;
-                addPlant(state, ground, layers, [x + .1 + random() * .25, z + .65 + random() * .25],
+                addPlant(state, marks, layers, [x + .1 + random() * .25, z + .65 + random() * .25],
                     bush === "bramble" ? 18 + random() * 4 : 30 + random() * 8, bush, x * 13 + z * 41);
             } else if (kind === Ground.Briar) {
-                paintBriarGap(state, ground, layers, x, z, random);
+                paintBriarGap(state, ground, marks, layers, x, z, random);
             } else if (kind === Ground.Ford) {
                 paintFord(state, ground, x, z, random);
             } else if (kind === Ground.Frost) {
@@ -115,8 +118,11 @@ export function* addTerrainCover(state: SceneState, ground: CanvasRenderingConte
                     (ctx, px, py) => paintCrag(ctx, px, py, zone, stoneSeed, snow, connected));
             }
         }
-        if (z % 4 === 3) yield;
+        if (z % 4 !== 3) continue;
+        marks.flush();
+        yield;
     }
+    marks.flush();
 }
 
 /** Lantern posts at route junctions and stair landings, set off the walking line and never on bridges. */

@@ -5,6 +5,7 @@ import { districts } from "../../../domain/valley-map";
 import { districtTrackMid } from "./district-themes";
 import { farmArtRandom } from "./farm-scatter";
 import { ellipse, LEVEL_HEIGHT, projectTile, shape, type Point, type Projector } from "./projection";
+import { createMarkBatch } from "./mark-batch";
 import { faceDrops, levelAt, stairsAscent, tracePolygon } from "./terrace-geometry";
 
 /** Terrace art: cliff faces, deck posts, stairs, snow, rims, and contact shadows. */
@@ -200,14 +201,16 @@ export function paintSnow(ctx: RasterContext, state: Projector, columns: readonl
         ctx.fillStyle = route ? "#dde5e1a8" : depth > 1 ? "#edf2efea" : "#e6ece9d0";
         ctx.fill();
     }
+    const hollows = createMarkBatch(ctx);
     for (const [x, z] of columns) {
         if (terrain.is(x, z, "water") || isPath(x, z)) continue;
         // Wind-carved hollows: faint blue shading, never bright spots.
         for (let i = 0; i < 2; i++) {
             const [px, py] = projectTile(state, x + .2 + random() * .6, z + .2 + random() * .6);
-            ellipse(ctx, px, py, 7 + random() * 6, 2 + random() * 1.5, "#b9c9cc38", random() * .6 - .3);
+            hollows.ellipse(px, py, 7 + random() * 6, 2 + random() * 1.5, "#b9c9cc38", random() * .6 - .3);
         }
     }
+    hollows.flush();
 }
 
 /** A subtle rim where a terrace drops away on a side the camera cannot see. */
