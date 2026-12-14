@@ -230,16 +230,17 @@ def _scarf_and_turtleneck(look):
     nw = look.neck_width
     nd = .5 + .5 * nw
 
-    # Snug charcoal ribbed turtleneck wrapping the neck above the scarf.
+    # Snug charcoal ribbed turtleneck with a soft rolled lip, so the top reads as knit, not a cut tube.
     def rib(p, color, a, i):
         return p, color * (1. + .055 * cos(24. * a))
 
     scarf.loft([
-        (2.565, .086 * nw, .094 * nd, 0., .005, .78),
-        (2.620, .078 * nw, .088 * nd, 0., .005, .96),
-        (2.675, .074 * nw, .085 * nd, 0., .004, 1.04),
-        (2.712, .073 * nw, .084 * nd, 0., .004, 1.06),
-        (2.724, .069 * nw, .081 * nd, 0., .004, .82),
+        (2.565, .088 * nw, .096 * nd, 0., .005, .78),
+        (2.620, .080 * nw, .089 * nd, 0., .005, .94),
+        (2.690, .076 * nw, .086 * nd, 0., .004, 1.00),
+        (2.728, .083 * nw, .092 * nd, 0., .004, 1.10),
+        (2.752, .081 * nw, .090 * nd, 0., .004, 1.02),
+        (2.764, .071 * nw, .082 * nd, 0., .004, .80),
     ], charcoal, 32, rib, panel="gaiter")
 
     # Soft burgundy knit scarf wrapped around the collar base and tucked neatly in a V-bib inside the lapels.

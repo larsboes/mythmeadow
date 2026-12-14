@@ -208,15 +208,15 @@ def _bolero_jacket(look):
         jacket.patch(leaf, "canvas")
         jacket.patch([row[::-1] for row in leaf], "canvas")
 
-    # Crisp standing upturned bolero collar seated snugly on the bolero neckline + gold upper-rim piping.
+    # Crisp standing bolero collar that hugs the neck, as on the sheet, with gold upper-rim piping.
     collar_rows = []
     for height, width, depth, gap, light in (
-        (2.590, .112, .108, .54, .74),
-        (2.635, .106, .102, .58, .96),
-        (2.700, .112, .106, .64, 1.14),
-        (2.708, .106, .100, .64, .86),
-        (2.638, .098, .094, .58, .66),
-        (2.590, .100, .096, .54, .58),
+        (2.590, .102, .104, .54, .74),
+        (2.640, .092, .096, .58, .96),
+        (2.740, .087, .094, .64, 1.14),
+        (2.748, .081, .088, .64, .86),
+        (2.642, .086, .090, .58, .66),
+        (2.590, .094, .096, .54, .58),
     ):
         row = []
         for i in range(37):
