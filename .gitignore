@@ -1,5 +1,7 @@
 node_modules/
 dist/
+/Fablefurrow-Vault/.obsidian/workspace*.json
+/Fablefurrow-Vault/.obsidian/plugins/
 /test-results/
 /playwright-report/
 /avatar-review/
