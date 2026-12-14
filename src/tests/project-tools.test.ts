@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { skirtFit } from "../../scripts/build-avatar";
+import { decodeLook } from "../client/render/avatar/avatar-mesh-codec";
 import { gallery } from "../../scripts/cast-gallery";
 import { castPlan } from "../../scripts/cast-review";
 import { gates } from "../../scripts/doctor";
@@ -38,6 +40,30 @@ test("a focused gallery rejects unknown names and identifies failed rows without
     expect(html).toContain(`0 of ${plan.length} captured`);
     expect(html).not.toContain("motion.webm");
     expect(html).not.toContain("evidence.json");
+});
+
+test("the avatar CLI lists the current registry without launching Blender", () => {
+    const cli = Bun.spawnSync([process.execPath, "scripts/build-avatar.ts", "--help"], {
+        cwd: join(import.meta.dirname, "../.."),
+    });
+    expect(cli.exitCode).toBe(0);
+    expect(cli.stdout.toString()).toContain(cast.map(row => row.key).join(", "));
+});
+
+test("Blender checks every bound skirt in its own Studio fit and keeps alternate leg meshes", async () => {
+    for (const study of cast) {
+        const { default: encoded } = await study.load();
+        const bindings = decodeLook(encoded).map(part => part.binding);
+        const plan = await skirtFit(study);
+        expect(Boolean(plan)).toBe(bindings.includes("skirt"));
+        if (!plan) continue;
+        expect(study.fits(plan.style)).toBeTrue();
+        expect(plan.kit.map(part => part.binding).filter(binding => binding !== "body"))
+            .toEqual(bindings.filter(binding => binding !== "body"));
+        if ("sleeves" in study.pieces && "blouse" in study.pieces) {
+            expect(plan.kit.some(part => part.panel === "blouse")).toBeTrue();
+        }
+    }
 });
 
 test("doctor checks generated assets without rewriting them and keeps the budget in both plans", () => {
