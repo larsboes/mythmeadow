@@ -291,7 +291,7 @@ def tailored_wash(panel, u, v):
 
 
 def bodice_wash(panel, u, v):
-    """Paint a fitted cropped jacket: princess seams curving over the bust and soft shading under it.
+    """Paint a fitted cropped jacket: princess seams and topstitching, with no horizontal folds.
 
     The coat wash places waist and bust folds for a long garment. On a cropped bodice those land across
     the chest as horizontal bands, so this wash has no horizontal folds.
@@ -308,15 +308,13 @@ def bodice_wash(panel, u, v):
     # The bolero's levels run from the collar (v = 0) to the hem (v = 1); work in height from the hem instead.
     v = 1 - v
     # The seam swings out over the bust and back in at the waist.
-    seam_x = .40 + .12*np.exp(-((v - .55) / .20)**2) - .04*ramp(.6, 1., v)
+    # It passes over the bust apex (sin .34 on the bolero), narrows to the waist and opens to the shoulder.
+    seam_x = .27 + .08*np.exp(-((v - .55) / .18)**2) + .16*ramp(.78, 1., v)
     princess = stroke(abs(x) - seam_x, .012) * ramp(.05, .15, v) * ramp(.95, .85, v)
     p_stitch = stroke(abs(x) - seam_x + .03, .007) * ramp(-.4, .4, np.cos(v * tau * 44)) * ramp(.05, .15, v)
     side_seam = stroke(abs(x) - .86, .016)
-    lobe = np.exp(-((abs(x) - .50) / .20)**2) * ramp(.2, .6, front)
-    highlight = .07 * lobe * np.exp(-((v - .60) / .12)**2)
-    under = .08 * lobe * np.exp(-((v - .44 + .04*np.cos(2*a)) / .05)**2)
     hem_stitch = stroke(v - .06, .007) * ramp(-.4, .4, np.cos(u * tau * 52))
-    shade = 1 + twill - .22*princess + .16*p_stitch - .22*side_seam + highlight - under + .18*hem_stitch
+    shade = 1 + twill - .22*princess + .16*p_stitch - .22*side_seam + .18*hem_stitch
     return shade[..., None] * [1., 1., 1.]
 
 

@@ -5,6 +5,8 @@ import type { Mesh } from "../../client/render/mesh";
 
 test("gait samples follow rendered distance through partial segments and a support change", () => {
     const stride = gaitStrideTiles("walk");
+    expect(stride).toBeGreaterThanOrEqual(1.4);
+    expect(gaitStrideTiles("run")).toBeGreaterThan(stride);
     const halfway = gaitPhase(0, stride / 2, "walk");
     expect(gaitFrame(halfway)).toBe(2);
     const next = gaitPhase(halfway, stride / 2, "walk");

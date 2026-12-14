@@ -157,8 +157,25 @@ def _bust(x, y):
     """Two soft mounds with the cloth bridging between them: fuller below the center, a long slope above."""
     dy = y - 2.405
     height = exp(-(dy / (.095 if dy > 0 else .058)) ** 2)
-    lobes = .62 + .38 * exp(-((abs(x) - .078) / .055) ** 2)
+    lobes = .15 + .85 * exp(-((abs(x) - .082) / .056) ** 2)
     return height * lobes * max(0., 1 - (x / .19) ** 2)
+
+
+def bust_light(look, x, y, facing):
+    """Shade a garment point by the slope the bust gives it: lit above, shadowed underneath.
+
+    The renderer lights the figure softly from the front, so the bust reads by its outline in profile only.
+    Painting the light into the vertex color shows the two forms from the front as well.
+    """
+    if not look.bust or facing <= 0:
+        return 1.
+    step = .004
+    amount = .026 * look.bust * min(1., facing / .5)
+    dzdx = amount * (_bust(x + step, y) - _bust(x - step, y)) / (2 * step)
+    dzdy = amount * (_bust(x, y + step) - _bust(x, y - step)) / (2 * step)
+    # Light from above, a little from her right. A surface that turns down toward the floor goes dark.
+    turn = .25 * dzdx * (1 if x > 0 else -1) * -.4 + .6 * -dzdy
+    return 1 + max(-.42, min(.18, .70 * turn))
 
 
 def shape_figure(parts, look):

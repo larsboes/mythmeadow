@@ -8,14 +8,19 @@ export function gaitPhase(start: number, tiles: number, gait: Gait) {
     return (start + tiles / (2 * gaitStrideTiles(gait))) % 1;
 }
 
-/** Distance traveled while one heel supports the avatar on level ground. */
+/** World tiles traveled per footstep (one half-cycle). Decoupled from `stanceTiles` for calm cadence. */
 export function gaitStrideTiles(gait: Gait) {
-    return gaitShape[gait].stanceTiles;
+    return gaitShape[gait].strideTiles;
 }
 
-/** Distance the avatar has moved since its supporting heel touched down. */
+/** World tiles traveled since the current footstep began. */
+export function gaitStepTravel(gait: Gait, phase: number) {
+    return (phase * 2 % 1) * gaitShape[gait].strideTiles;
+}
+
+/** Rig-scale heel retreat during one stance, matching the 3D stride reach without shearing the legs. */
 export function gaitContactTravel(gait: Gait, phase: number) {
-    return (phase * 2 % 1) * gaitStrideTiles(gait);
+    return (phase * 2 % 1) * gaitShape[gait].stanceTiles;
 }
 
 /** Ease out the elevation correction as the supporting heel gives way to the next foot. */
@@ -33,8 +38,8 @@ export function gaitPose(gait: Gait, frame: GaitFrame): GaitPose {
 }
 
 const gaitShape = {
-    walk: { stanceTiles: .72, reach: .60, arm: .38, knee: .49, lift: .075 },
-    run: { stanceTiles: .86, reach: .72, arm: .52, knee: .76, lift: .18 },
+    walk: { strideTiles: 1.5, stanceTiles: .72, reach: .60, arm: .38, knee: .49, lift: .075 },
+    run: { strideTiles: 1.75, stanceTiles: .86, reach: .72, arm: .52, knee: .76, lift: .18 },
 } as const;
 
 /** Contact at the start of each half-cycle; the swing leg flexes and clears the ground at passing. */

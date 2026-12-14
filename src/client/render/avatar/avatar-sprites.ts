@@ -100,7 +100,8 @@ function runNext() {
         return;
     }
     const bake = () => {
-        const { canvas: sprite, context } = drawingCanvas(spriteWidth, spriteHeight);
+        const scale = request.job.scale ?? 1;
+        const { canvas: sprite, context } = drawingCanvas(spriteWidth * scale, spriteHeight * scale);
         void bakeAvatarSprite(context, request.job, async (name) => {
             const image = await loadAvatarTexture(name);
             return image && readAvatarTexturePixels(image);
@@ -166,18 +167,26 @@ function readSprite(key: string) {
 export function paintAvatarModelSprite(
     ctx: CanvasRenderingContext2D, appearance: number, style: Wardrobe,
     x: number, y: number, size: number, direction: Heading, onReady: () => void,
-    stride?: Stride, emit?: AvatarSpriteSink,
+    stride?: Stride, emit?: AvatarSpriteSink, hiRes = false,
 ) {
     const look = spriteLook(appearance, style);
     const key = `${look}:${direction}:rest`;
-    const rest = readSprite(key);
+    let rest = readSprite(key);
+    if (hiRes) {
+        const hiKey = `${key}@2x`;
+        const hiRest = readSprite(hiKey);
+        if (hiRest) rest = hiRest;
+        else if (!workerUnavailable && typeof Worker !== "undefined" && typeof OffscreenCanvas !== "undefined") {
+            requestSprite({ key: hiKey, look, appearance, style, direction, pose: "rest", scale: 2 }, onReady);
+        }
+    }
     if (!rest) {
         requestSprite({ key, look, appearance, style, direction, pose: "rest" }, onReady);
         paintAvatarStandIn(ctx, appearance, style, x, y, size, direction);
         return false;
     }
 
-    const posed = stride && paintReadyStride(look, appearance, style, direction, stride, onReady);
+    const posed = stride && paintReadyStride(look, appearance, style, direction, stride, onReady, hiRes);
     const { padding } = spriteFrame(signatureFor(appearance, style) ?? "rowan");
     paintStrideSprite(ctx, (posed ?? rest).image, avatarSpriteBox(x, y, size, padding), direction, stride, posed?.contacts, emit);
     return true;
@@ -185,24 +194,28 @@ export function paintAvatarModelSprite(
 
 function paintReadyStride(
     look: string, appearance: number, style: Wardrobe, direction: Heading,
-    { gait, phase, prefetch }: Stride, ready: () => void,
+    { gait, phase, prefetch }: Stride, ready: () => void, hiRes = false,
 ) {
     const frameCount = gaitFrames.length;
     const supportStart = phase < .5 ? 0 : frameCount / 2;
     const supportEnd = supportStart + frameCount / 2;
     const sampledFrame = gaitFrame(phase);
     const frame = sampledFrame < supportStart ? sampledFrame + frameCount : sampledFrame;
-    const job = (sample: number): SpriteJob => {
+    const job = (sample: number, scale: 1 | 2 = 1): SpriteJob => {
         const pose = gaitPose(gait, gaitFrames[sample % frameCount]!);
-        return { key: `${look}:${direction}:${pose}`, look, appearance, style, direction, pose };
+        const suffix = scale === 2 ? "@2x" : "";
+        return { key: `${look}:${direction}:${pose}${suffix}`, look, appearance, style, direction, pose, scale };
     };
-    const target = job(frame);
+    const scale: 1 | 2 = hiRes ? 2 : 1;
+    const target = job(frame, scale);
     const exact = readSprite(target.key);
+    const fallback = (sample: number) => hiRes ? readSprite(job(sample).key) : undefined;
+    const adjacent = (sample: number) => readSprite(job(sample, scale).key) ?? fallback(sample);
     if (!workerUnavailable && typeof Worker !== "undefined" && typeof OffscreenCanvas !== "undefined") {
         if (!exact) requestSprite(target, ready);
-        if (prefetch) requestSprite(job(frame + 1));
+        if (prefetch) requestSprite(job(frame + 1, scale));
     }
     // Both feet touch at the support boundaries. Beyond them the active heel lifts.
-    return exact ?? (frame > supportStart ? readSprite(job(frame - 1).key) : undefined) ??
-        (frame < supportEnd ? readSprite(job(frame + 1).key) : undefined);
+    return exact ?? fallback(frame) ?? (frame > supportStart ? adjacent(frame - 1) : undefined) ??
+        (frame < supportEnd ? adjacent(frame + 1) : undefined);
 }

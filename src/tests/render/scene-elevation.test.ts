@@ -1,6 +1,6 @@
 import { expect, spyOn, test } from "bun:test";
 import { confirmedStepAnimationMs } from "../../client/movement-timing";
-import { gaitContactTravel, gaitRiseWeight } from "../../client/render/avatar/avatar-gait";
+import { gaitStepTravel } from "../../client/render/avatar/avatar-gait";
 import { setMovePreview, syncAvatarTracks } from "../../client/render/scene/avatar-tracking";
 import { projectedHeading } from "../../client/render/scene/heading";
 import {
@@ -85,17 +85,18 @@ test("the heel samples the same elevation path as the body when support begins b
             const stride = avatarStride(track, x, z, lift, at, false)!;
             const [, rootY] = projectWorld(x, z, lift);
             const [, stepY] = projectedHeading(avatarHeading(track, at));
-            const riseWeight = gaitRiseWeight(stride.phase);
-            const offset = -stepY * gaitContactTravel(stride.gait, stride.phase) + stride.rise * riseWeight;
-            return { lift, heelY: rootY + offset * stride.weight, foot: Math.floor(stride.phase * 2), weight: stride.weight, riseWeight };
+            const contactLift = lift - stride.rise;
+            const contactY = rootY + (-stepY * gaitStepTravel(stride.gait, stride.phase) + stride.rise) * stride.weight;
+            return { lift, contactLift, contactY, foot: Math.floor(stride.phase * 2), weight: stride.weight };
         };
         const before = sample(reachesLandingAt - confirmedDuration / 30);
         const after = sample(reachesLandingAt + confirmedDuration / 30);
         expect(after.lift).toBe(groundHeight(start.zone, start.x, landing.z));
         expect(before.lift).toBeLessThan(after.lift);
         expect(after.foot).toBe(before.foot);
-        expect([before.weight, before.riseWeight, after.weight, after.riseWeight]).toEqual([1, 1, 1, 1]);
-        expect(after.heelY).toBeCloseTo(before.heelY, 8);
+        expect([before.weight, after.weight]).toEqual([1, 1]);
+        expect(after.contactLift).toBeCloseTo(before.contactLift, 8);
+        expect(after.contactY).toBeCloseTo(before.contactY, 8);
     } finally { now.mockRestore(); }
 });
 

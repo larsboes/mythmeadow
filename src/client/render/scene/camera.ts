@@ -9,8 +9,9 @@ export type StorybookView = { x: number; y: number; zoom: number; halfWidth: num
 
 /** Initial Storybook zoom before wheel input. */
 export const DEFAULT_ZOOM = 1.38;
-const MIN_ZOOM = 0.95;
-const MAX_ZOOM = 2.25;
+export const MIN_ZOOM = 0.95;
+export const MAX_ZOOM = 6;
+const focusBodyOffset = 28;
 
 /** The last painted camera owns the inverse transform used by pointer hit-testing. */
 export function createSceneCamera(canvas: HTMLCanvasElement) {
@@ -27,18 +28,34 @@ export function createSceneCamera(canvas: HTMLCanvasElement) {
         return [(px - WIDTH / 2) / zoom + x, (py - HEIGHT / 2) / zoom + y];
     }
 
+    function setZoom(next: number) {
+        const clamped = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, next));
+        if (Math.abs(clamped - userZoom) < 1e-4) return false;
+        userZoom = clamped;
+        return true;
+    }
+
     return {
-        adjustZoom(deltaY: number) {
-            const next = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, userZoom * Math.exp(-deltaY * 0.0014)));
-            if (Math.abs(next - userZoom) < 1e-4) return false;
-            userZoom = next;
-            return true;
+        adjustZoom(deltaY: number, pinch = false) {
+            return setZoom(userZoom * Math.exp(-deltaY * (pinch ? 0.01 : 0.0024)));
+        },
+        stepZoom(factor: number) {
+            return setZoom(userZoom * factor);
+        },
+        resetZoom() {
+            return setZoom(DEFAULT_ZOOM);
         },
         follow(focus: Point | undefined, reducedMotion: boolean, lift = 0): StorybookView {
             retro = false;
             zoom = focus && !reducedMotion ? userZoom : Math.min(1.15, userZoom);
             // The position is already interpolated; a second smoothing pass causes drift after a stop.
-            [x, y] = focus ? projectWorld(focus[0] + .5, focus[1] + .5, lift) : [WIDTH / 2, HEIGHT / 2];
+            if (focus) {
+                const [fx, fy] = projectWorld(focus[0] + .5, focus[1] + .5, lift);
+                const focusBlend = Math.max(0, Math.min(1, (zoom - DEFAULT_ZOOM) / (MAX_ZOOM - DEFAULT_ZOOM)));
+                [x, y] = [fx, fy - focusBlend * focusBodyOffset];
+            } else {
+                [x, y] = [WIDTH / 2, HEIGHT / 2];
+            }
             return { x, y, zoom, halfWidth: WIDTH / (2 * zoom), halfHeight: HEIGHT / (2 * zoom) };
         },
         followRetro([tx, tz]: Point): Point {

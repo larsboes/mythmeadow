@@ -40,6 +40,12 @@ const workerScope = globalThis as unknown as {
     postMessage(result: SpriteReply, transfer?: Transferable[]): void;
 };
 workerScope.addEventListener("message", ({ data }) => {
+    const scale = data.scale ?? 1;
+    const width = spriteWidth * scale, height = spriteHeight * scale;
+    if (surface.width !== width || surface.height !== height) {
+        surface.width = width;
+        surface.height = height;
+    }
     void bakeAvatarSprite(context, data, loadTexture).then((contacts) => {
         const bitmap = surface.transferToImageBitmap();
         workerScope.postMessage({ key: data.key, bitmap, contacts }, [bitmap]);

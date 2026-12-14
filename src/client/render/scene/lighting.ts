@@ -4,7 +4,13 @@ import { Ground } from "../../../domain/terrain/ground";
 import { Market, type ValleyTime } from "../../../domain/valley-events";
 import { nightStalls } from "../../../domain/willowbank";
 import { paintFarmPathLight } from "./farm-details";
-import { ellipse, HEIGHT, LEVEL_HEIGHT, LIGHT_TRANSITION_MS, projectTile, tileCenter, WIDTH, type MarkSink, type SceneState } from "./projection";
+import { ellipse, groundHeight, HEIGHT, LEVEL_HEIGHT, LIGHT_TRANSITION_MS, projectTile, tileCenter, WIDTH, type MarkSink, type SceneState } from "./projection";
+import { bakeSceneSprite } from "./scenery";
+
+let waterGlintSprite: HTMLCanvasElement | undefined;
+function glintSprite() {
+    return waterGlintSprite ??= bakeSceneSprite(16, 8, (ctx) => ellipse(ctx, 8, 4, 6.5, 1.4, "#eef8e6cc", .22));
+}
 
 /** Bright streaks sliding down each visible waterfall; the sheet itself is baked with the terrain. */
 function paintFallShimmer(state: SceneState, now: number, emit: MarkSink) {
@@ -61,11 +67,19 @@ export function paintDistrictLighting(state: SceneState, now: number, emit: Mark
             ellipse(state.context, x - 4, y + 1, 5.5, 2.6, "#558c59", .2);
             ellipse(state.context, x - 3, y + .5, 1.8, 1.3, "#f4d9df");
         }, `lily:${tile.join(",")}`, undefined, 24);
-        if (!state.motion.matches && !state.reducedEffects) emit(tile, () => {
-            const [x, y] = tileCenter(state, tile);
+        if (!state.motion.matches && !state.reducedEffects) {
+            const [gx, gy] = tileCenter(state, tile, groundHeight(zone, ...tile));
             const glint = .35 + .35 * Math.sin(now / 620 + index * 2.1);
-            ellipse(state.context, x + 5, y - 1, 5 * glint + 2, 1.1, "#eef8e688", .22);
-        }, undefined, undefined, 24);
+            const scale = (5 * glint + 2) / 6.5;
+            emit(tile, () => {
+                const [x, y] = tileCenter(state, tile);
+                ellipse(state.context, x + 5, y - 1, 5 * glint + 2, 1.1, "#eef8e688", .22);
+            }, undefined, undefined, 24, (atlas) => {
+                const sprite = glintSprite();
+                const w = sprite.width * scale, h = sprite.height * scale;
+                atlas.add(sprite, [gx + 5 - w / 2, gy - 1 - h / 2, w, 0, 0, h], .65);
+            });
+        }
     });
     if (state.weatherMode === "rain" && !state.motion.matches && !state.reducedEffects) lake.forEach((tile, index) => {
         emit(tile, () => {

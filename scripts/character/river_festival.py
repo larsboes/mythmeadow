@@ -2,7 +2,7 @@
 
 from math import asin, cos, exp, pi, sin, tau
 
-from figure import ARM, arms
+from figure import ARM, arms, bust_light
 from footwear import dress_boots
 from garment_templates import hair_sheen, open_hem_skirt, section_surface, tapered_lock
 import hair
@@ -13,11 +13,11 @@ _BOLERO_SECTIONS = (
     (2.035, .212, .158, 0., .002, .88),
     (2.075, .206, .156, 0., .003, 1.02),
     (2.145, .198, .154, 0., .005, 1.04),
-    (2.240, .204, .162, 0., .008, 1.06),
-    (2.345, .226, .182, 0., .018, 1.08),
-    (2.445, .240, .186, 0., .020, 1.10),
-    (2.535, .250, .158, 0., .008, 1.08),
-    (2.596, .206, .122, 0., .002, 1.00),
+    (2.240, .204, .158, 0., .006, 1.06),
+    (2.345, .222, .160, 0., .010, 1.08),
+    (2.445, .232, .164, 0., .012, 1.10),
+    (2.535, .238, .150, 0., .006, 1.08),
+    (2.596, .198, .118, 0., .002, 1.00),
     (2.632, .106, .100, 0., .001, .88),
 )
 
@@ -142,12 +142,18 @@ def _bolero_jacket(look):
     teal = look.coat
     cream = rgb("f2e8d4")
     gold = look.gold
-    pale_stitch = rgb("b2c2c0")
 
     # Open-front cropped bolero shell (V-opening at upper chest AND inverted-V notch at lower waist).
+    # The jacket front stays close to the body, and figure.shape_figure adds the bust as two round forms.
+    # Dense rows and columns let those forms read round instead of as one faceted shelf.
     y_lo, y_hi = _BOLERO_SECTIONS[0][0], _BOLERO_SECTIONS[-1][0]
     bolero_rows, bolero_levels = [], []
-    for y, w, d, _, z, light in _BOLERO_SECTIONS:
+    dense = []
+    for lo, hi in zip(_BOLERO_SECTIONS, _BOLERO_SECTIONS[1:]):
+        steps = max(1, round((hi[0] - lo[0]) / .016))
+        dense.extend(tuple(p + (q - p) * k / steps for p, q in zip(lo, hi)) for k in range(steps))
+    dense.append(_BOLERO_SECTIONS[-1])
+    for y, w, d, _, z, light in dense:
         if y > 2.30:
             gap_x = min(w * .75, .008 + .076 * min(1., (y - 2.30) / .28))
         elif y < 2.22:
@@ -156,19 +162,21 @@ def _bolero_jacket(look):
             gap_x = .008
         angle = asin(min(.95, gap_x / w))
         row = []
-        for j in range(61):
-            a = angle + (tau - 2. * angle) * j / 60.
-            shade = light * (.96 + .08 * cos(a + .35))
+        for j in range(121):
+            a = angle + (tau - 2. * angle) * j / 120.
+            shade = light * (.96 + .08 * cos(a + .35)) * bust_light(look, w * sin(a), y, cos(a))
             row.append(((w * sin(a), y, z + d * cos(a)), teal * shade))
         bolero_rows.append(row)
         bolero_levels.append((y_hi - y) / (y_hi - y_lo))
     jacket.patch(bolero_rows, "shirt", bolero_levels)
 
     # Cream linen under-blouse visible inside the lower inverted-V notch and open V-neck (with bare collarbone!).
+    # Keep the blouse just wider than the jacket opening at each height. A wider panel follows the
+    # bust forward and pokes through the jacket front as white shards.
     blouse_lower = []
-    for y, hw in ((2.025, .082), (2.095, .076), (2.175, .064), (2.255, .052), (2.345, .048), (2.435, .074), (2.515, .086)):
+    for y, hw in ((2.025, .082), (2.095, .076), (2.175, .064), (2.255, .040), (2.345, .036), (2.435, .060), (2.515, .084)):
         blouse_lower.append([
-            (_bolero_front(hw * k / 10., y, -.005), cream * (.95 + .07 * cos(k * .5)))
+            (_bolero_front(hw * k / 10., y, -.012), cream * (.95 + .07 * cos(k * .5)))
             for k in range(-10, 11)
         ])
     jacket.patch(blouse_lower, "canvas")
@@ -177,14 +185,17 @@ def _bolero_jacket(look):
     for y, hw in ((2.455, .004), (2.515, .028), (2.575, .046), (2.635, .058)):
         neck_v.append([(_bolero_front(hw * k / 8., y, -.001), look.skin * (.95 + .06 * cos(k * .4))) for k in range(-8, 9)])
     jacket.patch(neck_v, "neutral")
-    # Soft turned-out cream linen blouse collar points flanking the open collarbone.
-    for s in (-1, 1):
-        jacket.stroke([
-            _bolero_front(s * .058, 2.625, .003),
-            _bolero_front(s * .048, 2.558, .007),
-            _bolero_front(s * .026, 2.475, .006),
-            _bolero_front(s * .006, 2.420, .002),
-        ], [.010, .020, .016, .006], cream * 1.04, depth=.35, sides=6)
+    # The shirt collar folds out over the jacket edge as two flat, pointed leaves, as on the sheet.
+    for side in (-1, 1):
+        leaf = []
+        for y, x_in, x_out in ((2.494, .068, .072), (2.515, .060, .084), (2.550, .058, .102),
+                               (2.590, .058, .110), (2.628, .050, .098)):
+            leaf.append([(_bolero_front(side * (x_in + (x_out - x_in) * k / 4), y, .010 + .004 * k / 4),
+                          cream * (1.02 - .05 * k / 4)) for k in range(5)])
+        if side < 0:
+            leaf = [row[::-1] for row in leaf]
+        jacket.patch(leaf, "canvas")
+        jacket.patch([row[::-1] for row in leaf], "canvas")
 
     # Crisp standing upturned bolero collar framing the neck + gold upper-rim piping.
     collar_rows = []
@@ -209,11 +220,6 @@ def _bolero_jacket(look):
     for s in (-1, 1):
         edge = [row[0 if s > 0 else -1][0] for row in bolero_rows]
         trim.stroke(edge, .0028, gold, depth=.6, sides=6, steps=1)
-        # Angular tailored shoulder-yoke seam & princess dart line.
-        yoke = [_bolero_front(s * x, y, .004) for x, y in ((.082, 2.555), (.142, 2.525), (.204, 2.490))]
-        trim.stroke(yoke, .0020, pale_stitch, depth=.5, sides=5)
-        princess = [_bolero_front(s * x, y, .003) for x, y in ((.135, 2.515), (.115, 2.340), (.102, 2.180), (.108, 2.045))]
-        trim.stroke(princess, .0020, pale_stitch * .85, depth=.5, sides=5)
         # Curved twin rows of 4 small brass buttons flanking the bolero opening.
         for bx, by in ((.086, 2.445), (.062, 2.345), (.054, 2.230), (.072, 2.105)):
             clasp.oval(_bolero_front(s * bx, by, .006), (.011, .011, .005), gold, 10, 5)
@@ -248,14 +254,18 @@ def _bolero_sleeves(look):
 
         # Upper slate-teal 3/4 sleeve smoothly meeting the lower split-V cuff at y = 2.185 (no elbow stair-step!).
         # A fitted sleeve with a small, rounded cap, not a puffed square shoulder.
-        shell = [(y, w + .010, d + .010, s * x, z, v) for y, x, w, d, z, v in ARM[8:] if y <= 2.473]
+        shell = [(y, w + .008, d + .008, s * x, z, v) for y, x, w, d, z, v in ARM[8:] if y <= 2.473]
         shell.extend([
-            (2.524, .078, .084, s * .232, .001, 1.06),
-            (2.560, .062, .070, s * .216, .002, 1.06),
-            (2.588, .042, .052, s * .194, .002, 1.02),
-            (2.602, .020, .028, s * .164, .001, .96),
+            (2.522, .072, .078, s * .228, .001, 1.04),
+            (2.554, .054, .062, s * .210, .002, 1.04),
+            (2.578, .034, .044, s * .190, .002, 1.00),
+            (2.590, .016, .022, s * .166, .001, .96),
         ])
-        upper_shell = [row for row in shell if row[0] >= 2.17]
+        # Even light down the sleeve; the arm's own shading left a dark band at the elbow.
+        # The sleeve laps over the top of the cuff. With the cuff rim outside it, the baked ambient shadow of
+        # that rim darkened a band across the upper sleeve.
+        upper_shell = [(y, w + .006 * max(0., (2.33 - y) / .12), d + .006 * max(0., (2.33 - y) / .12), x, z,
+                        max(v, .98)) for y, w, d, x, z, v in shell if y >= 2.2]
         sleeves.loft(upper_shell, teal, 30, panel="sleeve", mirror=s < 0)
 
         # Lower split-V cuff: inverted-V opening centered on the front-outer face (a = s * 0.45) so the cream
@@ -316,35 +326,54 @@ def _crimson_sash(look):
         (2.044, .218, .162, 0., .002, .78),
     ], crimson, 40, pleat, panel="canvas")
 
-    # Sculpted knot on her left hip + 4 overlapping solid 3D pleated fan-draped sash tails (visible from every angle!).
-    kx, ky, kz = .218, 1.938, .106
-    sash.oval((kx, ky, kz), (.042, .036, .036), crimson * 1.12, 14, 7)
-
-    # Four overlapping pleated crimson sash folds draping cleanly OUTSIDE the indigo wrap skirt down her left hip & thigh.
-    hem_pts = []
-    for a_end, y_end, w_end, light in (
-        (.62, 1.48, .036, 1.12),
-        (.84, 1.40, .040, 1.04),
-        (1.06, 1.34, .040, .96),
-        (1.28, 1.40, .036, .88),
+    # A tied knot on her left hip, and two broad drapes that fall over the skirt with a gold-edged hem.
+    knot = (.168, 1.944, .150)
+    sash.oval(knot, (.036, .030, .026), crimson * 1.10, 14, 7)
+    for center_top, center_end, half_top, half_end, y_end, rise, light in (
+        (.80, .92, .060, .200, 1.40, .06, .86),
+        (.58, .48, .070, .300, 1.12, .14, 1.06),
     ):
-        pts = [(kx, ky - .010, kz)]
-        for frac in (.35, .70, 1.0):
-            yy = 1.92 - (1.92 - y_end) * frac
-            aa = .92 + (a_end - .92) * frac
-            # Clear the flared A-line skirt surface (w ~ 0.36..0.39, d ~ 0.27..0.30 at thigh height) by +0.024.
-            t_s = (1.945 - yy) / (1.945 - .672)
-            sw = .254 + .228 * t_s + .024
-            sd = .182 + .218 * t_s + .024
-            pts.append((sw * sin(aa), yy, sd * cos(aa)))
-        sash.stroke(pts, [.016, .030, .038, w_end], crimson * light, depth=.30, sides=10, steps=4, panel="canvas")
-        ex, ey, ez = pts[-1]
-        hem_pts.append((ex * 1.03, ey + .010, ez * 1.03 + .008))
-    # Crisp gold braided hem border + golden embroidery dots sitting cleanly on the front surface of the sash tails.
-    sash.stroke(hem_pts, .0052, gold * 1.10, depth=.6, sides=6, steps=2)
-    for pt in hem_pts:
-        sash.oval((pt[0], pt[1] + .028, pt[2] + .006), (.0058, .0058, .0048), gold * 1.25, 7, 4)
+        rows = []
+        levels = 12
+        for i in range(levels + 1):
+            t = 1 - i / levels                      # 1 at the knot, 0 at the hem; rows run upward
+            y_mid = y_end + (1.925 - y_end) * t
+            center = center_end + (center_top - center_end) * t
+            half = half_end + (half_top - half_end) * t ** .7
+            row = []
+            for k in range(11):
+                u = k / 5 - 1                        # -1 inner edge, 1 outer edge
+                a = center + half * u
+                # The hem cuts diagonally: the outer edge hangs shorter.
+                y = y_mid + rise * (1 - t) * (u + 1) / 2
+                w, d, _, z, _ = section_at(_SKIRT_OUTER, max(.68, min(1.94, y)))
+                fold = .010 * (1 - t) * sin(3.2 * pi * (u + 1) / 2 + .6)
+                off = .022 + fold + .010 * t
+                shade = light * (.92 + .12 * sin(3.2 * pi * (u + 1) / 2 + 2.2) * (1 - t) + .06 * t)
+                row.append((((w + off) * sin(a), y, z + (d + off) * cos(a)), crimson * shade))
+            rows.append(row)
+        sash.patch(rows, "canvas")
+        sash.patch([row[::-1] for row in rows], "canvas")
+        sash.stroke([(p[0] * 1.012, p[1] - .002, p[2] * 1.012 + .002) for p, _ in rows[0]], .0040, gold * 1.10,
+                    depth=.6, sides=6, steps=1)
     return sash
+
+
+# Hollow A-line skirt with a turned-under hem return, clear of the legs and heeled boots in every pose.
+_SKIRT_SECTIONS = (
+    (.712, 0.400, 0.330, 0., -.008, .48),
+    (.672, 0.417, 0.347, 0., -.008, .66),
+    (.678, 0.424, 0.354, 0., -.008, 1.00),
+    (.725, 0.417, 0.346, 0., -.008, 1.04),
+    (.860, 0.396, 0.325, 0., -.007, 1.04),
+    (1.040, 0.381, 0.307, 0., -.006, 1.04),
+    (1.240, 0.361, 0.285, 0., -.004, 1.02),
+    (1.460, 0.340, 0.261, 0., -.003, 1.00),
+    (1.660, 0.319, 0.235, 0., -.001, .98),
+    (1.820, 0.292, 0.208, 0., .000, .96),
+    (1.945, 0.254, 0.182, 0., .001, .92),
+)
+_SKIRT_OUTER = _SKIRT_SECTIONS[2:]
 
 
 # The wrap's hem rises toward the knee at the front-left slit, as on the sheet. The slit also frees the stride.
@@ -362,22 +391,7 @@ def _river_wrap_skirt(look):
     indigo = look.skirt
     gold = look.gold
 
-    # Hollow A-line skirt with turned-under hem return (capped=False so no bottom cap intersects the legs),
-    # flared enough to clear legs and heeled boots across every walk, sprint, and tailoring extreme.
-    skirt_sections = (
-        (.712, 0.400, 0.330, 0., -.008, .48),
-        (.672, 0.417, 0.347, 0., -.008, .66),
-        (.678, 0.424, 0.354, 0., -.008, 1.00),
-        (.725, 0.417, 0.346, 0., -.008, 1.04),
-        (.860, 0.396, 0.325, 0., -.007, 1.04),
-        (1.040, 0.381, 0.307, 0., -.006, 1.04),
-        (1.240, 0.361, 0.285, 0., -.004, 1.02),
-        (1.460, 0.340, 0.261, 0., -.003, 1.00),
-        (1.660, 0.319, 0.235, 0., -.001, .98),
-        (1.820, 0.292, 0.208, 0., .000, .96),
-        (1.945, 0.254, 0.182, 0., .001, .92),
-    )
-    outer_sections = skirt_sections[2:]
+    skirt_sections, outer_sections = _SKIRT_SECTIONS, _SKIRT_OUTER
     y_lo, y_hi = .672, 1.945
 
     def skirt_point(y, w, d, z, a, light, t_override=None):
@@ -408,8 +422,8 @@ def _river_wrap_skirt(look):
         t_h = max(0., min(1., (y_hi - y) / (y_hi - y_lo)))
         slit_lift = SLIT_LIFT * _slit(a) * (t_h ** 2.2)
         wrap_seam.append(((w + .008) * sin(a), y + slit_lift, z + (d + .008) * cos(a)))
-    skirt.stroke(wrap_seam, [.003, .005, .006, .006, .005, .005, .005, .004, .004, .002], indigo * .62, depth=.5, sides=6)
-    skirt.stroke([(px, py - .004, pz + .003) for px, py, pz in wrap_seam[4:]], .0024, gold * .95, depth=.5, sides=5)
+    # A soft fold where the wrap overlaps, not a drawn line.
+    skirt.stroke(wrap_seam, [.002, .004, .005, .005, .005, .004, .004, .004, .003, .001], indigo * .84, depth=.35, sides=6)
 
     # Pure luminous 3D golden Art-Nouveau river currents & delicate golden droplets across the lower indigo hem.
     for base_y, amp_y, phase, width_scale, light in (

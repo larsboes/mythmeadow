@@ -11,24 +11,14 @@ import { willowHouseAtNight } from "./willow-buildings";
 import { drawCreature, wildSprite } from "../creature-view";
 import { rillkinBank } from "./farm-details";
 import { villagerActor } from "./npc-actor";
-import { ellipse, tileCenter, type DistrictDraw, type SceneState } from "./projection";
+import { ellipse, groundHeight, tileCenter, type DistrictDraw, type SceneState } from "./projection";
 import { paintCrop, paintDecorItem, paintForageSpot, paintGardenPlot } from "./props";
+import { forageSprite, pickupSprite, smokePuffSprite, wildShadowSprite } from "./actor-sprites";
 import { paintTownBuilding } from "./terrain";
-import { drawingCanvas } from "../canvas";
 
 const decorKeys = [{}, {}, {}, {}] as const;
-let wildShadow: HTMLCanvasElement | undefined;
 
-function wildShadowSprite() {
-    if (!wildShadow) {
-        const { canvas, context } = drawingCanvas(38, 16);
-        ellipse(context, 19, 8, 18, 7, "#405d485e");
-        wildShadow = canvas;
-    }
-    return wildShadow;
-}
-
-export function paintDistrictActors(state: SceneState, now: number, drawables: DistrictDraw[]) {
+export function paintDistrictActors(state: SceneState, now: number, drawables: DistrictDraw[], hiRes = false) {
     const { zone } = state;
     if (zone === Zone.Farm) {
         state.garden.forEach((value, idx) => {
@@ -64,16 +54,16 @@ export function paintDistrictActors(state: SceneState, now: number, drawables: D
     if (zone === Zone.Willowbank) {
         const phase = willowHouseAtNight(state) ? 2 : 0;
         for (const [i, role] of (["ellis", "vera"] as const).entries()) {
-            drawables.push(villagerActor(state, shopTile(i, state.market, phase)!, role, now));
+            drawables.push(villagerActor(state, shopTile(i, state.market, phase)!, role, now, hiRes));
         }
         if (state.town.cottage) {
-            drawables.push(villagerActor(state, [26, 12], "nessa", now));
+            drawables.push(villagerActor(state, [26, 12], "nessa", now, hiRes));
         }
     }
     if (zone === Zone.LanternReach || zone === Zone.Mistwood) {
         const atLanding = zone === Zone.LanternReach;
         const resident = atLanding ? ferrySites.nessa : ferrySites.alder;
-        drawables.push(villagerActor(state, resident.tile, atLanding ? "nessa" : "alder", now));
+        drawables.push(villagerActor(state, resident.tile, atLanding ? "nessa" : "alder", now, hiRes));
         if (atLanding && state.ferry === Ferry.Search) {
             const [x, y] = tileCenter(state, ferrySites.lens.tile);
             drawables.push({
@@ -89,15 +79,31 @@ export function paintDistrictActors(state: SceneState, now: number, drawables: D
     }
     FORAGE_SPOTS.forEach((spot, index) => {
         if (spot.zone !== zone || (state.collectedForage & (1 << index)) || ("rainOnly" in spot && state.weatherMode !== "rain")) return;
-        drawables.push({ depth: spot.tile[0] + spot.tile[1] + .7, tile: spot.tile, rasterSize: 40, paint: () => paintForageSpot(state, spot, index, now) });
+        const wake = "gate" in spot && spot.gate === "wake";
+        const [fx, fy] = tileCenter(state, spot.tile, groundHeight(zone, spot.tile[0], spot.tile[1]));
+        const bob = state.motion.matches ? 0 : Math.sin(now / 580 + index) * 1.3;
+        drawables.push({
+            depth: spot.tile[0] + spot.tile[1] + .7, tile: spot.tile, rasterSize: 40,
+            atlasPaint: wake ? undefined : (atlas) => {
+                const { image, width, height } = forageSprite(index % 2);
+                atlas.add(image, [fx - 14, fy - 17 - bob, width, 0, 0, height]);
+            },
+            paint: () => paintForageSpot(state, spot, index, now),
+        });
     });
     // Overworld finds tucked in tall grass: glowing dew-lanterns (charms) & woven explorer satchels (seeds/wood/crowns).
     PICKUPS.forEach((pickup, index) => {
         if (pickup.zone !== zone || (state.pickups & (1 << index))) return;
+        const [wx, wy] = tileCenter(state, pickup.tile, groundHeight(zone, ...pickup.tile));
+        const bob = state.motion.matches ? 0 : Math.sin(now / 520 + index) * 1.4;
         drawables.push({
             depth: pickup.tile[0] + pickup.tile[1] + .72,
             tile: pickup.tile,
             rasterSize: 48,
+            atlasPaint: (atlas) => {
+                const { image, width, height } = pickupSprite(pickup.reward.kind);
+                atlas.add(image, [wx - 18, wy - 24 - bob, width, 0, 0, height]);
+            },
             paint: () => {
                 const { context } = state;
                 const [px, py] = tileCenter(state, pickup.tile);
@@ -164,6 +170,7 @@ export function paintDistrictActors(state: SceneState, now: number, drawables: D
             depth: tree[0] + tree[1] + .68,
             tile,
             rasterSize: 40,
+            atlasCache: { key: tree, revision: () => 0 },
             paint: () => {
                 const { context } = state;
                 const [sx, sy] = tileCenter(state, tile);
@@ -215,8 +222,19 @@ export function paintDistrictActors(state: SceneState, now: number, drawables: D
     if (zone === Zone.Farm && !state.motion.matches && !state.reducedEffects) {
         const tile = [2.46, 1.73] as const;
         const [cx, cy] = tileCenter(state, tile);
+        const [wx, wy] = tileCenter(state, tile, groundHeight(zone, ...tile));
         drawables.push({
             depth: 4.5, tile, elevation: 110, rasterSize: 56,
+            atlasPaint: (atlas) => {
+                const sprite = smokePuffSprite();
+                for (let p = 0; p < 3; p++) {
+                    const phase = ((now / 2600 + p * 0.33) % 1);
+                    const puffX = wx + Math.sin(phase * Math.PI * 2 + p) * 4 + phase * 5;
+                    const puffY = wy - 110 - phase * 26;
+                    const w = (4 + phase * 4.5) * 2.2, h = (3 + phase * 3) * 2.4;
+                    atlas.add(sprite, [puffX - w / 2, puffY - h / 2, w, 0, 0, h], (1 - phase) * .35);
+                }
+            },
             paint: () => {
                 const { context } = state;
                 for (let p = 0; p < 3; p++) {
@@ -231,7 +249,7 @@ export function paintDistrictActors(state: SceneState, now: number, drawables: D
     }
     if (state.story && zone === Zone.Farm) {
         const { story } = state;
-        drawables.push(villagerActor(state, IONA, "iona", now));
+        drawables.push(villagerActor(state, IONA, "iona", now, hiRes));
         if (story.stage >= Stage.Offering) {
             const skittish = story.stage < Stage.Sluice && Array.from(state.avatars.values()).some(
                 (track) => distance(track.x, track.z, OFFERING_STONE) <= 1,

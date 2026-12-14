@@ -14,7 +14,7 @@ import { bakeSceneSprite } from "./scenery";
 export const localAvatarSize = 74;
 
 /** Paint one interpolated avatar and its local footing or guest nameplate. */
-export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack, x: number, z: number, now: number, lift = 0) {
+export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack, x: number, z: number, now: number, lift = 0, hiRes = false) {
     const { context } = state;
     const [tileX, py] = projectWorld(x + 0.5, z + 0.5, lift);
     const own = slot === state.ownSlot;
@@ -39,7 +39,7 @@ export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack,
         else context.drawImage(mount, px - 24, py - 35, 48, 48);
     } else if (atlasImage) {
         const footprint = actorFootprint(own ? "local" : "guest");
-        atlasImage(footprint, px - footprint.width / 2, py + 2 - footprint.height / 2, footprint.width, footprint.height, 1);
+        atlasImage(footprint.image, px - footprint.width / 2, py + 2 - footprint.height / 2, footprint.width, footprint.height, 1);
     } else paintFootprint(context, px, py + 2, own ? "local" : "guest");
     const contact = (stride?.phase ?? 0) * 2 % 1;
     if (stride && moving && track.running && !state.reducedEffects && contact < .35) {
@@ -59,7 +59,7 @@ export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack,
         const footing = track.companionShiny ? "shiny" : "companion";
         if (atlasImage) {
             const shadow = actorFootprint(footing);
-            atlasImage(shadow, shadowX - shadow.width / 2, shadowY - shadow.height / 2, shadow.width, shadow.height, 1);
+            atlasImage(shadow.image, shadowX - shadow.width / 2, shadowY - shadow.height / 2, shadow.width, shadow.height, 1);
             atlasImage(sprite, left, top, size, size, 1);
         } else {
             paintFootprint(context, shadowX, shadowY, footing);
@@ -70,7 +70,7 @@ export function paintAvatar(state: SceneState, slot: number, track: AvatarTrack,
     context.translate(px, py - (riding ? 13 : 0));
     if (showTool && (!stride || !moving)) context.rotate(Math.sin(toolTime * Math.PI) * .13);
     const spriteReady = paintAvatarModelSprite(context, track.appearance, track.style, 0, 0, size, direction, state.invalidate,
-        stride, atlasImage);
+        stride, atlasImage, hiRes);
     if (showTool) {
         const tool = track.toolUse % 4;
         ellipse(context, 13, -26, 8, 5, tool === 2 ? "#6598a9" : tool === 1 ? "#a97546" : "#dca34d", -.25);
@@ -99,16 +99,21 @@ function paintFootprint(ctx: CanvasRenderingContext2D, x: number, y: number, kin
     ellipse(ctx, x, y, rx, ry, footprintColors[kind]);
 }
 
-const footprints = new Map<Footing, HTMLCanvasElement>();
+const footprintScale = 4;
+const footprints = new Map<Footing, { image: HTMLCanvasElement; width: number; height: number }>();
 function actorFootprint(kind: Footing) {
-    let image = footprints.get(kind);
-    if (!image) {
+    let entry = footprints.get(kind);
+    if (!entry) {
         const [rx, ry] = kind === "local" ? [21, 9] : footprintRadii[kind];
         const width = 2 * (Math.ceil(rx) + 1), height = 2 * (Math.ceil(ry) + 1);
-        image = bakeSceneSprite(width, height, (ctx) => paintFootprint(ctx, width / 2, height / 2, kind));
-        footprints.set(kind, image);
+        const image = bakeSceneSprite(width * footprintScale, height * footprintScale, (ctx) => {
+            ctx.scale(footprintScale, footprintScale);
+            paintFootprint(ctx, width / 2, height / 2, kind);
+        });
+        entry = { image, width, height };
+        footprints.set(kind, entry);
     }
-    return image;
+    return entry;
 }
 
 function paintLocalFooting(context: CanvasRenderingContext2D, x: number, y: number) {

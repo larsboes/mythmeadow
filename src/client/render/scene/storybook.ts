@@ -19,6 +19,7 @@ import { paintDistrictSigns } from "./props";
 import { createTerrainCache, terrainOverlaps } from "./terrain-cache";
 import { paintVisibleTerrain, type SceneChunk } from "./terrain-chunk";
 import { createCoverageQueue } from "./terrain-coverage";
+import { createTerrainDetail, detailZoomThreshold } from "./terrain-detail";
 import { fullTierDistricts, type TerrainApproach } from "./terrain-residency";
 import { createVisibleLayers, layerPadX, layerPadY, mergeVisibleLayers } from "./visible-layers";
 import { districtsForCamera } from "./world-chunk-grid";
@@ -40,6 +41,7 @@ export function createStorybookRenderer(
 ) {
     const { context, motion, invalidate } = state;
     const terrain = createTerrainCache(state);
+    const terrainDetail = createTerrainDetail(state);
     const selectLayers = createVisibleLayers();
     const scanCoverage = createCoverageQueue();
     let stageForeground: ReturnType<typeof createForegroundStaging> | undefined;
@@ -143,17 +145,20 @@ export function createStorybookRenderer(
         const chunks = [...camera]
             .sort((a, b) => districtDepth[a]! - districtDepth[b]! || a - b)
             .flatMap((id) => terrain.get(id) ?? []);
+        const detail = terrainDetail.get(state.zone, camX, camY, zoom, halfWidth, halfHeight);
         let painted: SceneChunk[] = [];
         if (gpu) {
             try {
-                const count = gpu.draw(chunks, camX, camY, zoom, context.canvas.width, context.canvas.height, state.timeMode);
+                const { count, uploaded } = gpu.draw(chunks, camX, camY, zoom, context.canvas.width, context.canvas.height, state.timeMode, detail);
                 painted = chunks.slice(0, count);
                 gpuCanvas.hidden = false;
-                // Pre-upload at most one full-tier exit beyond the camera, without displacing a drawn tier.
-                for (const district of fullTargets) {
-                    if (camera.includes(district)) continue;
-                    const cached = terrain.fullChunk(district);
-                    if (cached && gpu.preupload(cached)) break;
+                // Pre-upload at most one full-tier exit beyond the camera, only on frames that did not already upload terrain.
+                if (!uploaded) {
+                    for (const district of fullTargets) {
+                        if (camera.includes(district)) continue;
+                        const cached = terrain.fullChunk(district);
+                        if (cached && gpu.preupload(cached)) break;
+                    }
                 }
             } catch {
                 gpuFallback();
@@ -171,6 +176,9 @@ export function createStorybookRenderer(
                 const result = paintVisibleTerrain(context, chunk, camX, camY, halfWidth, halfHeight);
                 if (result.painted) painted.push(chunk);
                 clippedTerrainTexels += result.clippedTexels;
+                if (detail && detail.district === chunk.district) {
+                    paintVisibleTerrain(context, { ...detail, layers: [] }, camX, camY, halfWidth, halfHeight);
+                }
             }
         }
         scanCoverage(gpu ? [] : painted);
@@ -178,10 +186,12 @@ export function createStorybookRenderer(
         const actors: Draw[] = [];
         const marks: Draw[] = [];
         const previous = state.zone;
+        const hiRes = zoom > detailZoomThreshold;
         for (const { district } of chunks) {
             const [baseX, baseZ] = districts[district]!.origin;
             state.zone = district;
-            const emitMark = (tile: Tile, paint: () => void, key?: string, revision = 0, rasterSize?: number) => {
+            const emitMark = (tile: Tile, paint: () => void, key?: string, revision = 0, rasterSize?: number,
+                atlasPaint?: (atlas: import("./gpu-atlas").SpriteAtlas) => void) => {
                 const markKey = spritesOnGpu && key ? `${district}:${key}` : undefined;
                 const anchor = tileCenter(state, tile, groundHeight(district, ...tile));
                 if (!visible(anchor, 55, 55)) return;
@@ -190,6 +200,7 @@ export function createStorybookRenderer(
                     depth: 0,
                     anchor,
                     rasterSize,
+                    atlasPaint,
                     atlasCache: markKey ? { key: markKeys.get(markKey)!, revision: () => revision } : undefined,
                     paint: () => { state.zone = district; atGround(state, district, tile, paint); },
                 });
@@ -197,7 +208,7 @@ export function createStorybookRenderer(
             paintDistrictLighting(state, now, emitMark);
             const localActors: DistrictDraw[] = [];
             if (district === state.zone) paintDistrictSigns(state, emitMark, localActors);
-            paintDistrictActors(state, now, localActors);
+            paintDistrictActors(state, now, localActors, hiRes);
             for (const actor of localActors) {
                 const anchor = tileCenter(state, actor.tile, (actor.elevation ?? 0) + groundHeight(district, ...actor.tile));
                 if (!visible(anchor, 70, 105)) continue;
@@ -221,7 +232,7 @@ export function createStorybookRenderer(
             if (!visible(anchor, 100, 100)) continue;
             actors.push({
                 depth: x + z + 1, order: 2, anchor, sprites: true,
-                paint: () => paintAvatar(state, slot, track, x, z, now, lift),
+                paint: () => paintAvatar(state, slot, track, x, z, now, lift, hiRes),
             });
             moving ||= !motion.matches && (avatarStrideActive(track, now) ||
                 track.toolUse > 0 && now - track.toolStartedAt < TOOL_ANIMATION_MS);
@@ -290,6 +301,7 @@ export function createStorybookRenderer(
     return { draw, drewReduced: () => drewReduced, clippedTerrainTexels: () => clippedTerrainTexels, prepareEntry: terrain.prepareEntry,
         clearCamera() {
             scanCoverage([]);
+            terrainDetail.clear();
             terrain.updateTargets([], new Set());
         },
         toggleGpuTerrain, toggleGpuSprites };

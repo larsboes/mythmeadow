@@ -2,7 +2,39 @@ import { readWardrobe } from "../../../domain/characters";
 import type { Tile } from "../../../domain/map";
 import { paintAvatarModelSprite } from "../avatar/avatar-sprites";
 import type { Heading } from "./heading";
-import { ellipse, tileCenter, type DistrictDraw, type SceneState } from "./projection";
+import { ellipse, groundHeight, tileCenter, type DistrictDraw, type SceneState } from "./projection";
+import { bakeSceneSprite } from "./scenery";
+
+const badgeScale = 3;
+let villagerShadow: HTMLCanvasElement | undefined;
+const villagerBadges = new Map<string, { image: HTMLCanvasElement; width: number; height: number }>();
+function getVillagerShadow() {
+    return villagerShadow ??= bakeSceneSprite(40 * 3, 16 * 3, (ctx) => {
+        ctx.scale(3, 3);
+        ellipse(ctx, 20, 8, 16, 5.5, "#243b2e60");
+    });
+}
+function getVillagerBadge(name: string) {
+    let entry = villagerBadges.get(name);
+    if (!entry) {
+        const width = name.length * 5 + 12;
+        const w = Math.ceil(width) + 2, h = 15;
+        const image = bakeSceneSprite(w * badgeScale, h * badgeScale, (ctx) => {
+            ctx.scale(badgeScale, badgeScale);
+            ctx.fillStyle = "#34443bdd";
+            ctx.beginPath();
+            ctx.roundRect(1, 1, width, 13, 5);
+            ctx.fill();
+            ctx.fillStyle = "#f7e7ba";
+            ctx.font = "bold 9px system-ui";
+            ctx.textAlign = "center";
+            ctx.fillText(name, width / 2 + 1, 10);
+        });
+        entry = { image, width: w, height: h };
+        villagerBadges.set(name, entry);
+    }
+    return entry;
+}
 
 /** Locals use the same illustrated mesh and material pipeline as players, with named silhouettes. */
 const villagers = {
@@ -26,7 +58,7 @@ const villagers = {
 /** Stage Iona to the left of the cottage door, inside her interaction tile. */
 export const ionaStageOffsetX = -26;
 
-export function villagerActor(state: SceneState, tile: Tile, role: keyof typeof villagers, now: number): DistrictDraw {
+export function villagerActor(state: SceneState, tile: Tile, role: keyof typeof villagers, now: number, hiRes = false): DistrictDraw {
     const { name, appearance, heading, size, style } = villagers[role];
     const iona = role === "iona";
     // Villagers share the interaction tile but stand off its walking centerline.
@@ -34,10 +66,22 @@ export function villagerActor(state: SceneState, tile: Tile, role: keyof typeof 
         : role === "vera" ? [tile[0] + .35, tile[1] - .07] : tile;
     const [center, base] = tileCenter(state, stage);
     const x = center + (iona ? ionaStageOffsetX : 0), y = base + 1;
+    const lift = groundHeight(state.zone, ...stage);
+    const [worldCenter, worldBase] = tileCenter(state, stage, lift);
+    const wx = worldCenter + (iona ? ionaStageOffsetX : 0), wy = worldBase + 1;
     const breath = state.motion.matches || state.reducedEffects ? 0 : Math.sin(now / 880 + tile[0]) * .56;
     const showBadge = !state.marker || state.marker[0] !== tile[0] || state.marker[1] !== tile[1];
     return {
         tile: stage, depth: stage[0] + stage[1] + 1.03, rasterSize: 100,
+        atlasPaint: (atlas) => {
+            const shadow = getVillagerShadow();
+            atlas.add(shadow, [wx - 20, wy + 2 - 8, 40, 0, 0, 16]);
+            paintAvatarModelSprite(state.context, appearance, style, wx, wy - breath, size, heading, state.invalidate,
+                undefined, (image, left, top, w, h, alpha, rows) => atlas.add(image, [left, top, w, 0, 0, h], alpha, true, rows), hiRes);
+            if (!showBadge) return;
+            const badge = getVillagerBadge(name);
+            atlas.add(badge.image, [wx - badge.width / 2, wy - .99 * size - 1, badge.width, 0, 0, badge.height]);
+        },
         paint: () => {
             const { context: ctx } = state;
             ellipse(ctx, x, y + 2, size * .23, 5.5, "#243b2e60");

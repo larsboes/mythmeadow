@@ -10,7 +10,7 @@ import { headingYaw, type Heading } from "../scene/heading";
 
 export const spriteWidth = 176;
 export const spriteHeight = 188;
-export type SpriteJob = { key: string; look: string; appearance: number; style: Wardrobe; direction: Heading; pose: RigPose };
+export type SpriteJob = { key: string; look: string; appearance: number; style: Wardrobe; direction: Heading; pose: RigPose; scale?: 1 | 2 };
 type SpritePoint = readonly [number, number];
 
 /** Left and right heels in raster-relative coordinates, at this pose and at their first contact. */
@@ -87,7 +87,7 @@ export async function bakeAvatarSprite(
     const art = texture && {
         texture, signature, dyes: signatureDyes(signature, job.style),
     };
-    ctx.clearRect(0, 0, spriteWidth, spriteHeight);
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     const view = spriteView(signature, job.direction);
     const posed = poseAvatar(model.parts, job.pose, model.joints);
     paintFaces(ctx, avatarFaces(posed), view, art, { outline: true, supersample: 2 });

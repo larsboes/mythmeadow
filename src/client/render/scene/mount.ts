@@ -188,8 +188,21 @@ export function mountFarmScene(
     canvas.addEventListener("wheel", (event) => {
         if (state.retroMode) return;
         event.preventDefault();
-        if (camera.adjustZoom(event.deltaY)) invalidate();
+        if (camera.adjustZoom(event.deltaY, event.ctrlKey)) invalidate();
     }, { passive: false });
+    window.addEventListener("keydown", (event) => {
+        if (state.retroMode || event.metaKey || event.ctrlKey || event.altKey) return;
+        const target = event.target as HTMLElement | null;
+        if (target && (target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")) return;
+        if (document.querySelector("dialog[open]")) return;
+        let changed = false;
+        if (event.key === "+" || event.key === "=") changed = camera.stepZoom(1.28);
+        else if (event.key === "-" || event.key === "_") changed = camera.stepZoom(1 / 1.28);
+        else if (event.key === "0") changed = camera.resetZoom();
+        else return;
+        event.preventDefault();
+        if (changed) invalidate();
+    });
     canvas.addEventListener("click", (event) => {
         if (hitsCrop(event)) {
             harvest();

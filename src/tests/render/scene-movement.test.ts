@@ -2,9 +2,10 @@ import { expect, spyOn, test } from "bun:test";
 import { readWardrobe } from "../../domain/characters";
 import { CROP_TILE, Zone } from "../../domain/map";
 import type { ValleyPosition } from "../../domain/valley-map";
-import { gaitContactTravel, gaitRiseWeight } from "../../client/render/avatar/avatar-gait";
+import { gaitRiseWeight, gaitStepTravel } from "../../client/render/avatar/avatar-gait";
 import { previewOvertaken, setMovePreview, syncAvatarTracks } from "../../client/render/scene/avatar-tracking";
-import { createSceneCamera } from "../../client/render/scene/camera";
+import { detailBounds, detailZoomThreshold } from "../../client/render/scene/terrain-detail";
+import { createSceneCamera, MAX_ZOOM, MIN_ZOOM } from "../../client/render/scene/camera";
 import { projectedHeading } from "../../client/render/scene/heading";
 import { avatarHeading, avatarLift, avatarPosition, avatarStride, projectWorld, HEIGHT, WIDTH, type AvatarTrack } from "../../client/render/scene/projection";
 
@@ -180,9 +181,9 @@ test.each([
         const stride = avatarStride(track, x, z, lift, now, false)!;
         const [, rootY] = projectWorld(x, z, lift);
         const [, stepY] = projectedHeading(avatarHeading(track, now));
-        const riseWeight = gaitRiseWeight(stride.phase);
-        const offset = -stepY * gaitContactTravel(stride.gait, stride.phase) + stride.rise * riseWeight;
-        return { lift, weight: stride.weight, riseWeight, foot: Math.floor(stride.phase * 2), heelY: rootY + offset * stride.weight };
+        const contactLift = lift - stride.rise;
+        const contactY = rootY + (-stepY * gaitStepTravel(stride.gait, stride.phase) + stride.rise) * stride.weight;
+        return { lift, weight: stride.weight, foot: Math.floor(stride.phase * 2), contactLift, contactY };
     };
     const startedAt = 1000;
     const now = spyOn(performance, "now").mockReturnValue(startedAt);
@@ -209,9 +210,9 @@ test.each([
         const after = sample(state.avatars.get(player.slot)!, rebaseAt + afterRebaseMs);
         expect(after.lift).not.toBe(before.lift);
         expect([before.weight, after.weight]).toEqual([1, 1]);
-        expect([before.riseWeight, after.riseWeight]).toEqual([1, 1]);
         expect(after.foot).toBe(before.foot);
-        expect(after.heelY).toBeCloseTo(before.heelY, 8);
+        expect(after.contactLift).toBeCloseTo(before.contactLift, 8);
+        expect(after.contactY).toBeCloseTo(before.contactY, 8);
     } finally { now.mockRestore(); }
 });
 
@@ -244,6 +245,18 @@ test("restarting on an incline preserves the elevation correction during the rel
     } finally { now.mockRestore(); }
 });
 
+test("a stationary camera fits inside one detail patch from the first zoom step", () => {
+    for (const zoom of [detailZoomThreshold + .001, 2.5, 3, MAX_ZOOM]) {
+        const halfWidth = WIDTH / (2 * zoom), halfHeight = HEIGHT / (2 * zoom);
+        const cx = -116.2, cy = 190.9;
+        const { x, y, worldW, worldH } = detailBounds(cx, cy, halfWidth, halfHeight);
+        expect(x).toBeLessThan(cx - halfWidth);
+        expect(y).toBeLessThan(cy - halfHeight);
+        expect(x + worldW).toBeGreaterThan(cx + halfWidth);
+        expect(y + worldH).toBeGreaterThan(cy + halfHeight);
+    }
+});
+
 test("scroll zoom clamps cleanly and preserves exact tile hit-testing", () => {
     const bounds = { left: 0, top: 0, width: WIDTH, height: HEIGHT };
     const camera = createSceneCamera({ getBoundingClientRect: () => bounds } as HTMLCanvasElement);
@@ -259,10 +272,20 @@ test("scroll zoom clamps cleanly and preserves exact tile hit-testing", () => {
     } as MouseEvent;
     expect(camera.tileAt(cropEvent)).toEqual({ x: CROP_TILE[0], z: CROP_TILE[1], zone: Zone.Farm });
     for (let i = 0; i < 10; i++) camera.adjustZoom(-1000);
-    expect(camera.follow([3, 4], false).zoom).toBeLessThanOrEqual(2.25);
+    const maxZoomed = camera.follow([3, 4], false);
+    expect(maxZoomed.zoom).toBeCloseTo(MAX_ZOOM, 6);
+    expect(camera.resetZoom()).toBe(true);
+    expect(maxZoomed.y).toBeLessThan(camera.follow([3, 4], false).y);
+    expect(camera.stepZoom(1.28)).toBe(true);
+    for (let i = 0; i < 10; i++) camera.adjustZoom(-1000);
+    const maxAgain = camera.follow([3, 4], false);
     expect(camera.adjustZoom(-1000)).toBe(false);
+    expect(camera.tileAt({
+        clientX: WIDTH / 2 + (cx - maxAgain.x) * maxAgain.zoom,
+        clientY: HEIGHT / 2 + (cy - maxAgain.y) * maxAgain.zoom,
+    } as MouseEvent)).toEqual({ x: CROP_TILE[0], z: CROP_TILE[1], zone: Zone.Farm });
     for (let i = 0; i < 10; i++) camera.adjustZoom(1000);
-    expect(camera.follow([3, 4], false).zoom).toBeGreaterThanOrEqual(0.95);
+    expect(camera.follow([3, 4], false).zoom).toBeCloseTo(MIN_ZOOM, 6);
     expect(camera.adjustZoom(1000)).toBe(false);
 });
 

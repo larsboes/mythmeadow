@@ -11,7 +11,7 @@ import { standingLevel } from "../../../domain/terrain/grid";
 import { districts, worldTile } from "../../../domain/valley-map";
 import { confirmedStepAnimationMs } from "../../movement-timing";
 import { SX, SY, type Heading } from "./heading";
-import { gaitContactTravel, gaitPhase, gaitRiseWeight, type Gait } from "../avatar/avatar-gait";
+import { gaitPhase, gaitRiseWeight, gaitStepTravel, type Gait } from "../avatar/avatar-gait";
 
 export { SX, SY } from "./heading";
 
@@ -27,7 +27,8 @@ type Drawable = {
 };
 export type DistrictDraw = Drawable & { tile: Tile; elevation?: number };
 export type Draw = Drawable & { anchor: Point; order?: number; treeKey?: number };
-export type MarkSink = (tile: Tile, paint: () => void, key?: string, revision?: number, rasterSize?: number) => void;
+export type MarkSink = (tile: Tile, paint: () => void, key?: string, revision?: number, rasterSize?: number,
+    atlasPaint?: (atlas: SpriteAtlas) => void) => void;
 export type FarmView = "preview" | "ready" | "harvested";
 export type TownFlags = { bistro: number; atelier: number; greenhouse: number; pavilion: number; cottage?: number };
 
@@ -254,7 +255,7 @@ export function avatarStride(track: AvatarTrack, x: number, z: number, lift: num
     let rise = 0;
     if (track.liftWaypoints || lift !== fromLift || lift !== contactLift) {
         const distance = distanceFrom(x, z, turned?.x ?? track.fromX, turned?.z ?? track.fromZ);
-        const sinceContact = gaitContactTravel(gait, phase);
+        const sinceContact = gaitStepTravel(gait, phase);
         if (distance > sinceContact) {
             const length = distanceFrom(track.x, track.z, track.fromX, track.fromZ);
             const contactProgress = Math.max(0, stepProgress(track, now, false) - sinceContact / length);
