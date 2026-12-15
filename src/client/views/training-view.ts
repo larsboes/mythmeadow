@@ -1,4 +1,4 @@
-import { activeCreature, levelFor, nextLevelXp, ROSTER_CAP } from "../../domain/creature-roster";
+import { activeCreature, levelFor, levelProgress, nextLevelXp, ROSTER_CAP } from "../../domain/creature-roster";
 import { boostedCatchOdds, type ActiveDishBoost } from "../../domain/dishes";
 import { venueForMode, type DistrictArena } from "../../domain/district-arenas";
 import { canClaimLegendary, isLegendarySpecies } from "../../domain/legendary";
@@ -15,7 +15,7 @@ import { rowList } from "../ui/list-row";
 import { spriteThumbnail } from "../ui/portrait";
 import { statusText } from "../ui/status";
 import { mountBreeding, type BreedingControls } from "./breeding-view";
-import { companionLabel } from "./companion-label";
+import { companionParts } from "./companion-label";
 
 /** Keep the current move and the live battle announcement available across confirmed turns. */
 export function mountTraining(panel: HTMLElement, summary: HTMLElement) {
@@ -92,13 +92,15 @@ export function mountTraining(panel: HTMLElement, summary: HTMLElement) {
         const target = nextLevelXp(xp);
         updateParty(entries.map((creature, slot) => {
             const affinity = species[creature.species]!.affinity;
-            const label = `${companionLabel(creature, slot)} · ${affinity}`;
+            const { name, tags } = companionParts(creature, slot);
             if (slot === activeSlot) {
-                return { key: slot, tone: "warm",
-                    label: `${label} · Active · ${target === undefined ? "Max level" : `Next level at ${target} XP`}` };
+                const { gained, span } = levelProgress(creature.xp);
+                return { key: slot, tone: "warm", label: name, tags: [...tags, affinity, "Active"],
+                    progress: span === undefined ? { value: 1, max: 1, label: "Max level" }
+                        : { value: gained, max: span, label: `Next level at ${target} XP` } };
             }
             const counter = inBout && typeMultiplier(affinity, species[state.opponent]!.affinity) > 1;
-            return { key: slot, label, actions: [{
+            return { key: slot, label: name, tags: [...tags, affinity], actions: [{
                 key: TrainingAction.Switch,
                 label: counter ? `Counter with #${slot + 1} (1.5× +Focus)` : `Switch to #${slot + 1}`,
                 onClick: () => send(TrainingAction.Switch, slot),

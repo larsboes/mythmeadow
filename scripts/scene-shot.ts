@@ -12,6 +12,7 @@
  *   --walk <steps>    After the first capture, hold keys such as "ArrowUp:3000,ArrowLeft+Shift:1500" and report
  *                     frame intervals and hitches with their tiles. Writes <prefix>-walk.png at the end.
  *   --map             Also capture the valley map dialog.
+ *   --panels          Also open each HUD overlay (Quest, Tools, Companions, Menu) at 1280×800 and 390×844, then Town & Bonds.
  *   --map-district    Select this district in the map capture without walking there.
  *   --dewfin          Seed a water companion to capture Shellbank.
  *   --roster          Seed two Mosskip and capture the Companions panel.
@@ -40,6 +41,7 @@ import { terrainPaintedMark, terrainWorkerReadyMark } from "../src/client/scene-
 import { collectShotPerf, printShotPerf } from "./scene-shot-perf";
 import { parseSpot, seedSpot } from "./shot-spot";
 import { parseHolds, traceWalk } from "./shot-walk";
+import { capturePanels } from "./shot-panels";
 import { printMemoryLedger, printMemoryTotal, sampleMemory, traceMemory } from "./shot-memory";
 
 const args = process.argv.slice(2);
@@ -57,6 +59,7 @@ const keys = (option("keys") ?? "").split(",").filter(Boolean);
 const zoom = Number(option("zoom") ?? 0);
 const settle = Number(option("settle") ?? 2500);
 const captureMap = flag("map");
+const panels = flag("panels");
 const mapDistrict = option("map-district");
 const perf = flag("perf");
 const memory = flag("memory");
@@ -219,6 +222,7 @@ try {
         await page.screenshot({ path: file("roster") });
         console.log(file("roster"));
     }
+    if (panels) await capturePanels(page, file);
     if (captureMap || mapDistrict) {
         await page.getByRole("button", { name: "Valley map", exact: true }).click();
         const map = mapDistrict ? await selectDistrict(page, mapDistrict) : page.getByRole("dialog", { name: "Valley map" });

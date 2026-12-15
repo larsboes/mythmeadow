@@ -41,7 +41,8 @@ test("breed on the cottage path, Continue with the egg, and see it hatch into th
         await panel.locator("summary").click();
         await expect(egg).toBeVisible();
         await expect(breeding.getByText(/^Hatches in \d+s$/)).toBeVisible();
-        await expect(rows.nth(2)).toContainText("Siltwhorl #3 · Lv. 1 · 0 XP", { timeout: hatchMs + 8_000 });
+        await expect(rows.nth(2).locator(".list-row-label")).toHaveText("Siltwhorl #3", { timeout: hatchMs + 8_000 });
+        await expect(rows.nth(2).locator(".list-row-tags .tag")).toContainText(["Lv. 1", "0 XP"]);
         await expect(egg).toHaveCount(0);
         await expect(rows).toHaveCount(3);
     } finally {

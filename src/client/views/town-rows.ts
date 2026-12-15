@@ -29,7 +29,7 @@ export function townRows(snapshot: TownSnapshot, crowns: number, actions: TownAc
         const canAfford = crowns >= b.price && snapshot.wood >= b.wood;
         const build: ButtonItem = { key: "build", label: built ? "Built ✓" : `Build (${costText})`, disabled: built || !canAfford,
             onClick: () => { void playChime("buy"); actions.buildTown(idx, b.price); } };
-        const row = { key: b.id, label: `${b.name} — ${b.perk}`, tone: "muted" as const, actions: [build] };
+        const row = { key: b.id, label: b.name, detail: b.perk, tone: "muted" as const, actions: [build] };
         if (!("moveIn" in b) || built) return row;
         const proposed = snapshot.moveInProposer >= 0;
         if (snapshot.ownSlot !== OWNER_SLOT) {
@@ -38,7 +38,7 @@ export function townRows(snapshot: TownSnapshot, crowns: number, actions: TownAc
         }
         if (!proposed) return row;
         return {
-            ...row, label: `${row.label} ${proposerName(snapshot)} proposed ${b.moveIn}'s move-in.`,
+            ...row, detail: `${row.detail} ${proposerName(snapshot)} proposed ${b.moveIn}'s move-in.`,
             actions: [{ ...build, label: `Confirm (${costText})` },
                 { key: "decline", label: "Decline", onClick: () => actions.declineMoveIn() }],
         };
