@@ -5,6 +5,7 @@ import { districtWaterDeep, type DistrictTheme } from "./district-themes";
 import { farmArtRandom } from "./farm-scatter";
 import { mixHex } from "./landscape-verge";
 import { createMarkBatch } from "./mark-batch";
+import { GROUND_BLEED } from "./ground-brush";
 import { edgeGradient, projectTile, shape, type Point, type Projector } from "./projection";
 
 type Edge = { from: Tile; to: Tile; outer: boolean; direction: number };
@@ -110,7 +111,9 @@ function softenedPath(ctx: RasterContext, state: Projector, loops: Edge[][], ope
         for (let offset = 0; offset < loop.length; offset++) {
             const i = (start + offset) % loop.length;
             const edge = loop[i]!, prev = loop[(i + loop.length - 1) % loop.length]!;
-            const a = projectTile(state, ...edge.from), b = projectTile(state, ...edge.to);
+            // Water that runs on into a neighbor overlaps it, like the ground beneath, so no grass shows at the seam.
+            const [ox, oz] = open.has(edge) ? sides[edge.direction]!.map((step) => step * GROUND_BLEED) : [0, 0];
+            const a = projectTile(state, edge.from[0] + ox!, edge.from[1] + oz!), b = projectTile(state, edge.to[0] + ox!, edge.to[1] + oz!);
             const incoming = open.has(prev) ? a : mix(projectTile(state, ...prev.from), a, .8);
             if (banksOnly && open.has(edge)) {
                 if (!open.has(prev)) ctx.lineTo(...a);

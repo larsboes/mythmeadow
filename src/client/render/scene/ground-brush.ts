@@ -45,10 +45,18 @@ export function paintWash(ctx: RasterContext, x: number, y: number, radius: numb
     ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
 }
 
+/**
+ * Ground reaches this far past the district square, in tiles (about one pixel). Neighboring
+ * district rasters then overlap instead of meeting on two antialiased edges, which let the
+ * backdrop show through as a pale hairline across shared water and grass.
+ */
+export const GROUND_BLEED = .03;
+
 /** Paint the square meadow and leave its polygon as the active path for clipping. */
 export function paintMeadowBase(ctx: RasterContext, state: Projector, size: number, color: string | CanvasGradient) {
-    shape(ctx, [projectTile(state, 0, 0), projectTile(state, size, 0),
-        projectTile(state, size, size), projectTile(state, 0, size)], color);
+    const low = -GROUND_BLEED, high = size + GROUND_BLEED;
+    shape(ctx, [projectTile(state, low, low), projectTile(state, high, low),
+        projectTile(state, high, high), projectTile(state, low, high)], color);
 }
 
 /** Transform a saved context to district tile units and clip to its bounds. */
@@ -56,7 +64,7 @@ export function clipToTileSpace(ctx: RasterContext, state: Projector, size: numb
     const [x, y] = projectTile(state, 0, 0);
     ctx.transform(SX, SY, -SX, SY, x, y);
     ctx.beginPath();
-    ctx.rect(0, 0, size, size);
+    ctx.rect(-GROUND_BLEED, -GROUND_BLEED, size + 2 * GROUND_BLEED, size + 2 * GROUND_BLEED);
     ctx.clip();
 }
 
