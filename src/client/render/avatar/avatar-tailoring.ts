@@ -147,7 +147,7 @@ export function tailorFigure(study: Study, kit: FittedMesh[], style: Wardrobe): 
     const { recipe, scalp } = study;
     const clips = scalp ? fittedClip(kit, style, scalp) :
         hairOrnament(style.ornament, dye(style.ornamentDye, "#e89357"), style.ornamentSide ? 1 : -1);
-    const pieces = [...kit, ...studyJewelry(style), ...clips];
+    const pieces = [...kit, ...studyJewelry(style, recipe.shape.head_scale), ...clips];
     const reshape = style.stature || style.legs || style.build || style.shoulders || style.waist || style.hips ||
         style.ease || style.sleeve || style.hem || style.pleats || style.flare || style.hairLength || style.volume || style.bootHeight;
     const recolor = style.highlights || style.shoeDye || style.bootFinish || style.topFinish || style.blouseDye ||

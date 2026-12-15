@@ -22,6 +22,9 @@ ARM = [
 
 ROLL = next(i for i, row in enumerate(ARM) if row[0] >= 2.084)
 
+# Head scale that the chin shadow rows in neckline were drawn for.
+NECK_HEAD_SCALE = .596
+
 # Waist to neck. Garment ease is applied before shaping folds and openings.
 TORSO = [
     (1.979,.209,.15,0,0,.7), (2.03,.203,.146,0,0,.89), (2.071,.201,.148,0,.002,1.04),
@@ -33,24 +36,30 @@ TORSO = [
 
 def neckline(skin, look):
     """Taper into the jaw. Warm the reflected light below the chin."""
+    # The upper rows carry the chin's cast shadow. They were drawn under a head of NECK_HEAD_SCALE and move with
+    # the chin, as Part.fit_head moves it, so a larger head keeps the shadow under its jaw.
+    k = look.head_scale/NECK_HEAD_SCALE
+
     def shape(p, pigment, angle, i):
         if i >= 2:
             p.x *= look.neck_width
             p.z *= .5 + .5*look.neck_width
         if 3 <= i <= 5:
-            p.y += .047*(sqrt(.055+sin(angle)**2)-sqrt(.055))
+            p.y += .047*k*(sqrt(.055+sin(angle)**2)-sqrt(.055))
         # The jaw casts a shorter shadow on a higher collar.
         if look.high_collar and i >= 3:
-            p.y -= .012
+            p.y -= .012*k
             pigment *= 1. - .06*max(0., -cos(angle))
         return p, pigment
 
     # An open neckline needs the pointed cast shadow even without the detail atlas.
     shadow, throat, jaw = (.9, .75, .64) if look.high_collar else (.59, .61, .5)
-    skin.loft([(2.48,.083,.081,0,0,.79),(2.602,.078,.092,0,.006,.98),
-               (2.652,.066,.085,0,.004,1.02),(2.694,.063,.079,0,.003,1.02),
-               (2.712,.063,.079,0,.003,shadow),(2.749,.064,.08,0,.003,throat),
-               (2.799,.068,.083,0,.005,jaw),(2.815,.069,.084,0,.006,.64)], look.skin, 40, shape)
+    rows = [(2.48,.083,.081,0,0,.79),(2.602,.078,.092,0,.006,.98),
+            (2.652,.066,.085,0,.004,1.02),(2.694,.063,.079,0,.003,1.02),
+            (2.712,.063,.079,0,.003,shadow),(2.749,.064,.08,0,.003,throat),
+            (2.799,.068,.083,0,.005,jaw),(2.815,.069,.084,0,.006,.64)]
+    rows = [(3.15 + (y-3.15)*k, *rest) if i >= 3 else (y, *rest) for i, (y, *rest) in enumerate(rows)]
+    skin.loft(rows, look.skin, 40, shape)
 
 
 def arms(look, *, rolled=False):

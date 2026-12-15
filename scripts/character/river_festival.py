@@ -26,8 +26,8 @@ _BOLERO_SECTIONS = (
 _COLLAR = (
     (2.590, .100, .102, .50, .74),
     (2.645, .078, .090, .47, .96),
-    (2.758, .066, .084, .44, 1.14),
-    (2.766, .061, .080, .44, .86),
+    (2.748, .066, .084, .44, 1.14),
+    (2.756, .061, .080, .44, .86),
     (2.648, .071, .085, .47, .66),
     (2.590, .092, .098, .50, .58),
 )
@@ -65,7 +65,7 @@ def _festival_hair_and_ribbon(look):
 
     # The ponytail is gathered high on the back of the crown, slightly to her left. Below the crown the tail
     # keeps a fixed depth behind her back (z about -.21 to -.25), so it clears the collar and the arm swing.
-    kx, ky, kz = .035, 3.015, -.150
+    kx, ky, kz = .035, 3.015, -.158
     # Hair swept up from the temples, the nape and the top of the head into the tie.
     for ox, oy, oz, mx, my, mz, w_mid, light in (
         (.17, 2.90, -.02, .12, 2.99, -.10, .038, 1.12),

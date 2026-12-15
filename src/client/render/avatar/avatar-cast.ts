@@ -25,7 +25,7 @@ export type MeshModule = { default: string | Readonly<Record<string, string>>; d
 type Pigment = keyof typeof mira.pigments;
 /** A Blender recipe from `art/characters/<study>.json`: pigments, joints, sprite and portrait framing. */
 export type Recipe = {
-    pigments: Record<Pigment, number[]>; joints: RigJoints; shape: { pleat_count: number };
+    pigments: Record<Pigment, number[]>; joints: RigJoints; shape: { pleat_count: number; head_scale: number };
     sprite: { center: number; zoom: number }; portrait: { center: number; zoom: number };
 };
 

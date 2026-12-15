@@ -222,9 +222,22 @@ export const festivalPieces = {
     waves: { binding: "waves" },
 } as const;
 
+/** Head scale of Mira's recipe when hand-placed head positions, such as the earrings, were measured. */
+export const REFERENCE_HEAD_SCALE = .596;
+
+/**
+ * Move a rest-pose point measured on a REFERENCE_HEAD_SCALE head onto a head of `headScale`.
+ * This matches the offline generator's `fit_head`, which scales the head about y = 3.15.
+ */
+export function headPoint([x, y, z]: Vec3, headScale: number): Vec3 {
+    const k = headScale / REFERENCE_HEAD_SCALE;
+    return [x * k, 3.15 + (y - 3.15) * k, z * k];
+}
+
 /** Fit separate jewelry to the study's earlobes and open collar, in rest-pose coordinates. */
-export function studyJewelry(style: Wardrobe): RigMesh[] {
+export function studyJewelry(style: Wardrobe, headScale = REFERENCE_HEAD_SCALE): RigMesh[] {
     const pieces: RigMesh[] = [];
+    const onHead = (point: Vec3) => headPoint(point, headScale);
     const bead = (color: string, center: Vec3, radii: Vec3) =>
         pieces.push({ ...ellipsoid([color, center, radii], { rings: 6, sides: 10 }), binding: "body" });
     const cord = (color: string, path: Vec3[], radius: number) =>
@@ -234,8 +247,8 @@ export function studyJewelry(style: Wardrobe): RigMesh[] {
     if (jewel === "drops" || jewel === "studs") {
         for (const sign of [-1, 1]) {
             const x = sign * .114;
-            bead(jewel === "studs" ? "#f4efe6" : "#e3bc68", [x, 2.846, .041], [.005, .005, .004]);
-            if (jewel === "drops") bead("#f4d88c", [x, 2.837, .042], [.004, .006, .004]);
+            bead(jewel === "studs" ? "#f4efe6" : "#e3bc68", onHead([x, 2.846, .041]), [.005, .005, .004]);
+            if (jewel === "drops") bead("#f4d88c", onHead([x, 2.837, .042]), [.004, .006, .004]);
         }
     }
     const neck = fittings.neckwear?.[style.neckwear] ?? accessory;

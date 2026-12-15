@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { castEnabled, castStudy } from "../../client/render/avatar/avatar-cast";
 import encoded from "../../../art/characters/meshes/mira-study";
 import summer from "../../../art/characters/meshes/mira-promenade";
-import { portrait } from "../../../art/characters/mira-study.json";
+import { portrait, shape } from "../../../art/characters/mira-study.json";
 import { defaultWardrobe, characters, readWardrobe } from "../../domain/characters";
 import { spriteHeight, spriteView, spriteWidth } from "../../client/render/avatar/avatar-bake";
 import { headings } from "../../client/render/scene/heading";
@@ -15,7 +15,7 @@ import { poseAvatar, type RigMesh } from "../../client/render/avatar/avatar-rig"
 import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { tailorFigure } from "../../client/render/avatar/avatar-tailoring";
 import { limit, steps } from "../../domain/tailoring";
-import { studyJewelry } from "../../client/render/avatar/avatar-study";
+import { headPoint, studyJewelry } from "../../client/render/avatar/avatar-study";
 import { loadSignatureMesh, rigJoints, signatureFor } from "../../client/render/avatar/avatar-signatures";
 import type { Vec3 } from "../../client/render/mesh";
 import { createTestRasterContext } from "./raster-fixture";
@@ -28,6 +28,18 @@ const summerKit = decodeLook(summer);
 const summerStyle = readWardrobe({ top: 6, hairStyle: 2, headwear: 2, bag: 1 });
 const max = steps.indexOf(limit);
 const tallest = { ...summerStyle, stature: max, legs: max, bootHeight: max, hairLength: max, flare: max, hips: max };
+
+// Portrait samples are rest-pose points, projected through the recipe's portrait view. Head points were measured
+// on a head of REFERENCE_HEAD_SCALE and follow the recipe's head. The chin shadow sits on the neck: its height
+// follows the jaw, its width stays with the neck. The pendant stays with the body.
+const portraitSize = 384;
+function portraitPixel([x, y]: readonly number[]): [number, number] {
+    const unit = portraitSize * portrait.zoom * .5;
+    return [Math.round(portraitSize / 2 + x! * unit), Math.round(portraitSize / 2 - (y! - portrait.center) * unit)];
+}
+const onHead = (x: number, y: number) => portraitPixel(headPoint([x, y, 0], shape.head_scale));
+const onNeck = (x: number, y: number) => portraitPixel([x, headPoint([0, y, 0], shape.head_scale)[1]]);
+const onBody = (x: number, y: number) => portraitPixel([x, y]);
 const outfits = [
     { name: study, model: parts },
     { name: "mira-promenade", model: summerKit.filter(part => !part.wear || part.wear(summerStyle)) },
@@ -68,13 +80,13 @@ test("the fitted earrings and necklaces can be worn separately or together", () 
 });
 
 test("Mira has no baked-in gold jewelry and her wardrobe adds it without replacing the fitted rig", async () => {
-    const size = 384;
+    const size = portraitSize;
     const { ctx, readOutput } = createTestRasterContext(size, size);
     function gold(model: RigMesh[]) {
         paintFaces(ctx, avatarFaces(model), { ...portrait, yaw: 0, tilt: 0 });
         const { data } = readOutput()!;
         // The small regions around each ear and the pendant exclude the eyes and shirt badge.
-        return [[134, 207], [250, 207], [192, 313]].map(([cx, cy]) => {
+        return [onHead(-.114, 2.8445), onHead(.114, 2.8445), onBody(0, 2.6362)].map(([cx, cy]) => {
             for (let y = cy - 7; y <= cy + 7; y++) {
                 for (let x = cx - 8; x <= cx + 8; x++) {
                     const i = (y * size + x) * 4;
@@ -90,7 +102,7 @@ test("Mira has no baked-in gold jewelry and her wardrobe adds it without replaci
     if (enabled) await loadSignatureMesh(study);
     for (const [earrings, neckwear] of [[1, 0], [0, 2], [1, 2]]) {
         const style = readWardrobe({ earrings, neckwear });
-        const model = enabled ? avatarModel(mira, style) : [...parts, ...studyJewelry(style)];
+        const model = enabled ? avatarModel(mira, style) : [...parts, ...studyJewelry(style, shape.head_scale)];
         expect(model.slice(0, parts.length).map(piece => piece.binding)).toEqual(parts.map(piece => piece.binding));
         expect(gold(model)).toEqual([!!earrings, !!earrings, !!neckwear]);
     }
@@ -161,31 +173,30 @@ test.each(outfits)("$name shows both eyes in three-quarter views and only the ne
 });
 
 test("the portrait keeps its expression and chin shadow without the detail image", () => {
-    const size = 384;
+    const size = portraitSize;
     const { ctx, readOutput } = createTestRasterContext(size, size);
     paintFaces(ctx, avatarFaces(parts), { ...portrait, yaw: 0, tilt: 0 });
     const { data } = readOutput()!;
     // Compare each ink stroke with nearby bare skin across a strip, not a single texel.
-    function tone(x: number, y: number) {
+    function tone([x, y]: [number, number]) {
         let sum = 0;
         for (let dx = -6; dx <= 6; dx++) sum += data[4 * (y * size + x + dx) + 1]!;
         return sum / 13;
     }
-    const mid = size / 2;
-    const bridge = tone(mid, 196);
-    for (const x of [mid - 29, mid + 29]) {
-        expect(tone(x, 156)).toBeLessThan(bridge * .7);
+    const bridge = tone(onHead(0, 2.8661));
+    for (const x of [-.057, .057]) {
+        expect(tone(onHead(x, 2.9448))).toBeLessThan(bridge * .7);
     }
-    const upperLip = tone(mid, 215);
-    expect(tone(mid, 207)).toBeLessThan(upperLip * .9);
-    expect(tone(mid, 222)).toBeLessThan(upperLip * .85);
+    const upperLip = tone(onHead(0, 2.8288));
+    expect(tone(onHead(0, 2.8445))).toBeLessThan(upperLip * .9);
+    expect(tone(onHead(0, 2.815))).toBeLessThan(upperLip * .85);
 
     // The chin shadow narrows to a point. Only the center of the neck stays
     // dark here, and the skin below it must return to the light.
-    const tip = tone(mid, 273);
-    const sides = (tone(mid - 21, 273) + tone(mid + 21, 273)) / 2;
+    const tip = tone(onNeck(0, 2.7148));
+    const sides = (tone(onNeck(-.0413, 2.7148)) + tone(onNeck(.0413, 2.7148))) / 2;
     expect(tip).toBeLessThan(.75 * sides);
-    expect(tip).toBeLessThan(.75 * tone(mid, 281));
+    expect(tip).toBeLessThan(.75 * tone(onNeck(0, 2.6991)));
 });
 
 test("posed cloth retains the same UVs in the sprite and WebGL preview", () => {
