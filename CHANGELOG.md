@@ -4,6 +4,8 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-15
+
 ### Added
 
 - Six fitted Blender characters, with Signature, Chic and Légère outfits where they exist. Unsupported combinations keep the illustrated look.
@@ -45,5 +47,6 @@ First friends playtest, released under the name Fablefurrow.
 - Storybook (2.5D) and Retro 2D (beta) views.
 - Docker Compose and Linux hosting with a private server image.
 
-[Unreleased]: https://github.com/larsboes/mythmeadow/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/larsboes/mythmeadow/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/larsboes/mythmeadow/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/larsboes/mythmeadow/releases/tag/v0.1.0

@@ -26,7 +26,7 @@ Open <http://127.0.0.1:3010> on the host, or proxy it over HTTPS. Compose publis
 If a release has a prebuilt image, the host needs Docker and pull access to the private GitHub Container Registry package, but no source checkout or Bun. Put that release’s `compose.yaml` in a directory named `mythmeadow`. Sign in using [GitHub’s registry instructions](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry) and a Docker credential helper. Set the image to the exact tag listed in the release notes:
 
 ```sh
-export MYTHMEADOW_IMAGE=ghcr.io/larsboes/mythmeadow:v0.1.0
+export MYTHMEADOW_IMAGE=ghcr.io/larsboes/mythmeadow:v0.2.0
 docker compose pull game && docker compose up -d --no-build --wait
 ```
 
