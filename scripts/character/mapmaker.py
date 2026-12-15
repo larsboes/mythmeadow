@@ -3,7 +3,6 @@
 from math import cos, pi, sin, tau
 
 import numpy as np
-
 from detail import ramp, stroke
 from kit_curls import curls
 from portrait import EYE_HEIGHT, LIDS, SHEET_MIDLINE, plane
@@ -18,7 +17,7 @@ FRECKLES = (
     (11.3, 98.6, .90, .48), (17.2, 95.3, .88, .46),
 )
 
-CAP_PIVOT_Y, CAP_PIVOT_Z, CAP_TILT = 2.832, -.018, .25
+CAP_PIVOT_Y, CAP_PIVOT_Z, CAP_TILT = 2.832, -.018, .18
 CAP_COS, CAP_SIN = cos(CAP_TILT), sin(CAP_TILT)
 
 
@@ -94,17 +93,17 @@ def _cap(look):
     # 8-panel puffed crown sections seated snugly over Kit's temples and nape (zero bare skin gap).
     crown = [
         (2.826, .242, .252, 0, -.006, .74), (2.860, .252, .262, 0, -.007, .92),
-        (2.908, .282, .286, 0, -.011, 1.00), (2.962, .298, .296, 0, -.015, 1.06),
-        (3.020, .294, .290, 0, -.017, 1.10), (3.076, .268, .264, 0, -.017, 1.12),
-        (3.124, .220, .218, 0, -.016, 1.14), (3.164, .158, .156, 0, -.016, 1.12),
-        (3.192, .090, .090, 0, -.016, 1.08), (3.206, .025, .025, 0, -.016, 1.00),
+        (2.899, .278, .293, 0, .002, .94), (2.94, .303, .311, 0, .005, 1.06),
+        (2.974, .303, .310, 0, .003, 1.09), (3.027, .277, .289, 0, -.006, 1.12),
+        (3.084, .231, .244, 0, -.012, 1.14), (3.121, .173, .186, 0, -.018, 1.12),
+        (3.148, .106, .112, 0, -.020, 1.08), (3.161, .025, .025, 0, -.022, 1.00),
     ]
 
     def panel_puff(p, color, a, i):
         fullness = sin(i / (len(crown) - 1) * pi)
         lobe = abs(cos(4 * a)) ** .75
-        puff = .014 * fullness * (lobe - .28)
-        return _tilt(p.x + puff * sin(a), p.y + .006 * fullness * lobe, p.z + puff * cos(a)), color * (.90 + .12 * lobe)
+        puff = .006 * fullness * (lobe - .28)
+        return _tilt(p.x + puff * sin(a), p.y + .006 * fullness * lobe, p.z + puff * cos(a)), color * (.97 + .05 * lobe + .024*cos(26*a + 3*i))
 
     cap.loft(crown, plum, 48, panel_puff, panel="canvas")
     cap.loft([
@@ -129,22 +128,19 @@ def _cap(look):
                             plum * (.92 * light)) for f, dy, light in profile])
         visor_levels.append(u)
     cap.rings(visor_rows, "canvas", visor_levels)
-    cap.oval(_tilt(0, 3.210, -.016), (.024, .013, .024), plum * .88, sides=14, steps=6)
+    y_top, _, _, _, z_top, _ = crown[-1]
+    cap.oval(_tilt(0, y_top + .004, z_top), (.024, .013, .024), plum * .88, sides=14, steps=6)
 
     # Fixed trim: 8 radial panel seams, band piping and visor binding.
     for k in range(8):
         a = (k + .5) * tau / 8
         seam = [_tilt(w * sin(a), y, zc + d * cos(a)) for y, w, d, _, zc, _ in crown[1:]]
-        trim.stroke(seam, .0032, piping, depth=1., sides=5, steps=2)
+        trim.stroke(seam, .0023, piping, depth=1., sides=5, steps=2)
     trim.stroke([_tilt(.248 * sin(tau * i / 32), 2.858, -.006 + .258 * cos(tau * i / 32))
                  for i in range(33)], .0034, piping, depth=1., sides=5, steps=1)
-    visor_edge = []
-    for i in range(19):
-        a = -1.04 + 2.08 * i / 18
-        reach = .136 * max(0., cos(a * 1.44)) ** 1.18
-        drop = -.044 * (reach / .136) - .014 * (1 - cos(a))
-        visor_edge.append(_tilt((.244 + reach * .92) * sin(a), 2.830 + drop, -.006 + (.252 + reach) * cos(a)))
-    trim.stroke(visor_edge, .0038, piping, depth=1., sides=5, steps=1)
+    # Reuse the visor profile so the welt and topstitching follow the rolled edge.
+    trim.stroke([row[3][0] for row in visor_rows], .0038, piping, sides=5, steps=1)
+    trim.stroke([row[2][0] for row in visor_rows], .0019, plum * 1.46, sides=5, steps=1)
     return cap, trim
 
 

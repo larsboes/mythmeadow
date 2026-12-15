@@ -1,22 +1,20 @@
 """Autumn Edit (Chic): belted camel trench coat and burgundy knit scarf.
 
-Kit and Mei wear slim trousers and lace-up ankle boots; Mira wears a knee-length skirt, sheer tights and heeled boots.
+Kit and Mei tuck their trousers into buckled boots. Mira wears a knee-length skirt with sheer tights.
 """
 
 from math import cos, exp, pi, sin, tau
 
 import archivist
-from figure import ARM, arms
-from footwear import boots, dress_ankle, dress_boots
-from garment_templates import open_hem_skirt, section_surface
 import hair
-from kit_insignia import compass, contours
 import mapmaker
-from river_festival import festival_ankle
-from surface import Part, mix, rgb
-from trail import trousers
 import waves
-
+from figure import ARM, arms, bust_light
+from garment_templates import contour_rows, open_hem_skirt, section_surface
+from heels import BUCKLE, heels
+from kit_insignia import compass, contours
+from surface import Part, mix, rgb
+from tapered import tapered_trousers
 
 # Wool shell from the turned hem to the collar base. The rig lifts the hem over each thigh.
 _COAT_SECTIONS = (
@@ -63,7 +61,7 @@ def _trench_coat(look):
         (1.580, .352, .243, 0., -.004, .43),
         (1.500, .366, .253, 0., -.005, .51),
         (1.408, .374, .262, 0., -.006, .62),
-        *_COAT_SECTIONS,
+        *(contour_rows(_COAT_SECTIONS) if look.soft_contours else _COAT_SECTIONS),
     )
 
     def wool_sculpt(p, color, a, i):
@@ -80,6 +78,8 @@ def _trench_coat(look):
             in_v = exp(-(p.x / max(v_width, .02)) ** 2) * ((front - .55) / .45)
             p.z -= .012 * in_v
         shade = 1. + .050 * sin(6. * a + .3) * flare - .10 * cinch
+        if look.soft_contours:
+            shade *= bust_light(look, p.x, p.y, front)
         return p, color * shade
 
     trench.loft(shell_sections, camel, 56, wool_sculpt, panel="shirt", open_hem=True)
@@ -116,6 +116,8 @@ def _trench_coat(look):
         (2.556, .084, .172),
         (2.610, .086, .130),
     )
+    if look.soft_contours:
+        lapel_profile = tuple(contour_rows(lapel_profile))
     for s in (-1, 1):
         lapel_rows = []
         for y, inner, outer in lapel_profile:
@@ -125,6 +127,8 @@ def _trench_coat(look):
                 lx = s * (inner + (outer - inner) * u)
                 lift = .007 + .008 * sin(pi * u)
                 shade = 1.05 + .09 * sin(pi * u) - .04 * u
+                if look.soft_contours:
+                    shade *= bust_light(look, lx, y, 1.)
                 row.append((_coat_front(lx, y, lift), camel * shade))
             lapel_rows.append(row[::s])
         trench.patch(lapel_rows, "canvas")
@@ -315,7 +319,7 @@ def _trench_sleeves(look):
         sleeves.loft(shell, camel, 32, sleeve_drape, panel="sleeve", mirror=s < 0)
 
         # Wide folded wrist cuff band tilted cleanly along the forearm angle.
-        def cuff_tilt(p, pigment, a, i):
+        def cuff_tilt(p, pigment, a, i, s=s):
             p.y += .015 * s * sin(a)
             return p, pigment
 
@@ -349,14 +353,13 @@ def _trench_sleeves(look):
 def _trench_outfit(look, lower=None):
     """Build the shared Autumn Edit outfit: belted trench coat, burgundy scarf and sleeves over `lower`.
 
-    `lower` is the list of parts below the coat. The default is slim trousers with lace-up ankle boots.
+    `lower` is the list of parts below the coat. The default is slim trousers with buckled ankle boots.
     """
     trench, clasp = _trench_coat(look)
     scarf = _scarf_and_turtleneck(look)
     sleeves = _trench_sleeves(look)
     if lower is None:
-        pants, _, _ = trousers(look, knee_pads=False, cargo_pockets=False, slim=True)
-        lower = [pants, *boots(look, dress_ankle, "5a262e", style="dress")]
+        lower = [tapered_trousers(look), *heels(look, BUCKLE)]
     return [trench, scarf, clasp, sleeves, arms(look, rolled=False), *lower]
 
 
@@ -395,12 +398,12 @@ def _knee_skirt_and_tights(look):
             (.820, .085, .94, -.020, .92), (.960, .076, .88, .004, .80), (1.060, .082, .85, .018, .76),
             (1.240, .098, .80, .006, .70), (1.520, .112, .75, -.008, .64), (1.760, .098, .64, -.014, .58),
         )], sheer, 24, panel="neutral", mirror=s < 0)
-    return [skirt, tights, *dress_boots(look, festival_ankle, "5a262e")]
+    return [skirt, tights, *heels(look, BUCKLE)]
 
 
 def mei_chic(look):
-    """Build Mei's Chic (Autumn Edit) look: centre-part hair, gold barrettes and belted camel trench coat."""
-    cap, lengths, _, pins = archivist.locks(look, front_ease=.042)
+    """Pair the camel trench with tucked trousers and tall oxblood boots."""
+    cap, lengths, _, pins = archivist.locks(look)
     return [cap, lengths, *_trench_outfit(look)], [(pins,)]
 
 

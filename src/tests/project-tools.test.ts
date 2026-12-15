@@ -52,12 +52,15 @@ test("the avatar CLI lists the current registry without launching Blender", () =
     expect(cli.stdout.toString()).toContain("--trial");
 });
 
-test("Blender checks independent hair, coats and skirts using the intended Studio cut and all leg options", async () => {
+test("Blender checks sleeve attachments, independent hair, coats and skirts using the intended Studio cut and all leg options", async () => {
     for (const study of cast) {
         const { default: encoded } = await study.load();
         const bindings = decodeLook(encoded).map(part => part.binding);
         const plan = candidateFit(study, encoded);
-        expect(hasClearancePair(plan)).toBe(bindings.includes("skirt") || bindings.includes("coat") || bindings.includes("waves"));
+        const sleeves = ["jun-scout", "ren-orchard", "rowan-keeper", "mei-faire"].includes(study.key);
+        if (sleeves) expect(plan.kit.some(part => part.panel === "sleeves")).toBeTrue();
+        expect(hasClearancePair(plan)).toBe(sleeves || bindings.includes("skirt") ||
+            bindings.includes("coat") || bindings.includes("waves"));
         if (typeof encoded === "string") throw new Error(`Missing motion groups: ${study.key}`);
         expect(() => candidateFit(study, { ...encoded, unexpected: "" })).toThrow("expected bound panels");
         expect(study.fits(plan.style)).toBeTrue();

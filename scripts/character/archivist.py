@@ -3,55 +3,51 @@
 from math import cos, exp, sin
 
 import numpy as np
-
 from detail import ramp, stroke
 from portrait import LIDS, SHEET_MIDLINE
 from surface import Part
 
 
 def expression(x, y):
-    """Paint Mei's delicate arched brows, tiny storybook nose, airy blush and gentle curved smile matching her cards."""
+    """Paint the brow arch, cheek color and rose lip wash on the shared face plate."""
     dx = x - SHEET_MIDLINE
     span = abs(dx)
-    outer = (span - 17.5) / 10
-    # Delicate, softly arched espresso brows.
-    brow = 72.4 - .95 * outer + np.where(outer > 0, 1.45, .38) * outer**2 + .16 * np.sign(dx)
-    weight = ramp(9.2, 13.8, span) * ramp(29.8, 22.4, span)
-    brow_w = .56 + .28 * ramp(9.0, 15.0, span) * ramp(25.8, 19.0, span)
-    ink = stroke(y - brow, brow_w) * weight * .88
-    # Delicate upper eyelid fold.
-    ink += .24 * stroke(y - 77.6 + .40 * outer - 1.25 * outer**2, .45) * weight
-    # Clean, delicate storybook nose dot (subtle shadow + soft tip highlight, no heavy bridge stripe).
-    ink += .30 * stroke(dx - .4, 1.45) * stroke(y - 102.6, .88)
-    blush = stroke(span - 18.8, 7.0) * stroke(y - 96.2, 3.8)
-    # Gentle, clean curved smile line with minimal lip shading (matching mei-turnaround).
-    smile = 114.3 - .024 * dx**2
-    mouth = stroke(y - smile, .60) * ramp(11.6, 8.2, span) * (1 - .28 * stroke(dx, 5.2))
-    upper_bow = 113.3 + .32 * stroke(dx, 2.2) + .018 * dx**2
-    upper_lip = .24 * stroke(y - upper_bow, .80) * ramp(9.6, 5.4, span)
-    lower_lip = .34 * stroke(y - smile - 1.35, 1.45) * stroke(dx, 6.4)
-    rose = .18 * blush + upper_lip + lower_lip
+    outer = (span - 18.) / 10
+    brow = 72.6 - 2.0 * outer + np.where(outer > 0, 3.2, .38) * outer**2
+    weight = ramp(8.4, 12.8, span) * ramp(30., 23., span)
+    brow_w = .52 + .66 * ramp(8., 14., span) * ramp(26., 18., span)
+    ink = stroke(y - brow, brow_w) * weight * .94
+    ink += .33 * stroke(y - 77.3 + .8 * outer - 1.3 * outer**2, .53) * weight
+    ink += .24 * stroke(span - 2.2, 1.05) * stroke(y - 102.6, .84)
+    blush = stroke(span - 18.4, 7.6) * stroke(y - 95.6 + .17 * (span - 18), 4.1)
+    # Let the lip color thin out at the corners, independently of the smile line.
+    smile = 114.2 - .013 * dx**2 + .26 * stroke(dx, 2.4)
+    mouth = stroke(y - smile, .65) * ramp(11.9, 8.5, span)
+    bow = 112.9 + .66 * stroke(dx, 1.7)
+    upper_lip = .87 * stroke(y - bow, 1.22) * ramp(10., 4.2, span)
+    lower_lip = .76 * stroke(y - smile - 1.35, 1.65) * stroke(dx, 6.7)
+    rose = .24 * blush + upper_lip + lower_lip
     # Neutral plate values correspond to a unit wash in portrait.face_ink.
-    wash = 1 - ink[..., None] * [.72, .80, .86] - rose[..., None] * [.02, .30, .28] - mouth[..., None] * [.48, .66, .64]
+    wash = 1 - ink[..., None] * [.72, .80, .86] - rose[..., None] * [.06, .48, .38] - mouth[..., None] * [.48, .66, .64]
     wash += stroke(dx, 1.3)[..., None] * stroke(y - 101.2, 1.1)[..., None] * [.10, .09, .08]
-    wash += stroke(dx, 3.2)[..., None] * stroke(y - 115.4, .65)[..., None] * [.16, .16, .14]
+    wash += stroke(dx + .65, 2.8)[..., None] * stroke(y - 115.6, .58)[..., None] * [.16, .16, .14]
     return np.maximum(0, wash) * [188, 123, 86]
 
 
 def irises(x, y):
-    """Paint Mei's warm, rounded deep espresso-brown eyes with soft upper-lid shadow and crisp glint."""
+    """Paint an amber crescent under the pupil and keep the reflections clear of the iris dye."""
     dx = x - SHEET_MIDLINE
     cx = np.where(dx < 0, LIDS[-1][2][0], LIDS[1][2][0])
     rx, ry = x - cx, y - 84.1
     radius = np.hypot(rx, ry)
-    ring = ramp(4.95, 4.25, radius)
+    ring = ramp(4.64, 4.05, radius)
     # Deep warm espresso-brown iris with subtle honey-chestnut warmth below the pupil.
     lower = ramp(83.2, 87.0, y)
     crescent = lower * ramp(4.20, 3.10, radius) * ramp(1.60, 2.40, radius)
     fibers = .95 + .05 * np.cos(14 * np.arctan2(ry, rx) + 1.1 * radius)
-    iris = ([44, 28, 20] + lower[..., None] * [78, 50, 24] + crescent[..., None] * [38, 28, 14]) * fibers[..., None]
+    iris = ([44, 28, 20] + lower[..., None] * [92, 63, 26] + crescent[..., None] * [68, 51, 24]) * fibers[..., None]
     rim = ramp(3.45, 4.25, radius) * ring
-    pupil = ramp(2.40, 1.65, radius)
+    pupil = ramp(2.24, 1.58, radius)
     iris *= (1 - .68 * rim[..., None]) * (1 - .84 * pupil[..., None])
     lid_shadow = ramp(84.2, 80.5, y)
     sclera = (1 - .20 * lid_shadow[..., None]) * [252, 248, 242]
@@ -62,19 +58,23 @@ def irises(x, y):
     return paint + (255 - paint) * glint[..., None]
 
 
-def locks(look, *, front_ease=0.):
-    cap = Part("Centre part", "hair", panel="lock")
+def locks(look):
+    cap = Part("Swept part", "hair", panel="lock")
     fall = Part("Silk lengths", "hair", "tresses", panel="lock")
     ribbon = Part("Coral knot")
     pins = Part("Gold barrettes", binding="pins")
     hair = look.hair
     # A pleated skirt flares at the hip, so long back hair must fall over it, not into it.
     # Recipes without pleats keep the original line. The offset grows from the shoulder blades down.
-    flare = .075 if look.pleat_count else 0.
+    flare = .096 if look.pleat_count else 0.
 
     def draped(points, *args, **kwargs):
-        lifted = [(x, y, z - flare*min(1., max(0., (2.12 - y)/.42))) for x, y, z in points]
-        return fall.stroke(lifted, *args, **kwargs)
+        def wave(x, y, z):
+            weight = min(1., max(0., (2.68 - y) / .48))
+            sway = sin(12 * (y - 1.72) + 10 * x)
+            clear = flare * min(1., max(0., (2.12 - y) / .42))
+            return x + weight * .038 * sway, y, z - clear - weight * (.023 + .025 * cos(13 * y + x * 8))
+        return fall.stroke([wave(*p) for p in points], *args, **kwargs)
 
     def satin(t, a, pigment):
         gleam = exp(-((t - .32 - .032 * sin(3 * a)) / .108) ** 2)
@@ -144,7 +144,14 @@ def locks(look, *, front_ease=0.):
                     (s * (.211 - .056 * k), 2.981, -.202 - .034 * k),
                     (s * (.195 - .052 * k), 2.842, -.246 - .028 * k)]
             cap.stroke(back, [.0012, .0034, .0036, .0012], hair * (.64 if k % 2 else 1.28), depth=.40, sides=5, steps=4)
-        # Softly curved ear- and cheek-framing rooted wisps (hugging the cheek, zero floating wires).
+        # Connect the temple sweep to the crown above the ear.
+        for k in range(3):
+            cap.stroke([(s * .089, 3.124, .035), (s * .190, 3.045, -.010 * k),
+                        (s * .232, 2.948, -.038 - .028 * k), (s * .228, 2.843, -.105 - .025 * k),
+                        (s * .178, 2.740, -.205), (s * .084, 2.658, -.272)],
+                       [.005, .029, .040, .035, .023, .001], hair * (1.1 - .09 * k),
+                       depth=.40, sides=8, steps=3, brush=satin)
+        # Cheek wisps.
         drop = .018 if s < 0 else 0.
         cap.stroke([(s * .148, 2.960, .178), (s * .206, 2.842, .134), (s * .198, 2.724, .112),
                     (s * .176, 2.642 - drop * .6, .102), (s * .154, 2.582 - drop, .096)],
@@ -155,48 +162,61 @@ def locks(look, *, front_ease=0.):
               (2.660, .208, .134, 0, -.174, .94), (2.800, .218, .124, 0, -.168, 1.06),
               (2.940, .190, .090, 0, -.146, .77)], hair, 36)
 
-    # Asymmetric side-swept bangs parted slightly to viewer's right (+x), sweeping softly over the left brow (matching cards).
-    bangs = [
-        # Main long side-sweep across viewer's left forehead down to cheek.
-        ([(.032, 3.080, .156), (-.024, 3.020, .222), (-.096, 2.926, .242), (-.162, 2.834, .196),
-          (-.192, 2.748, .134), (-.180, 2.668, .114)], [.011, .034, .034, .022, .011, .001], 1.14, .44),
-        # Shorter sweep framing viewer's right temple down toward the pins.
-        ([(.036, 3.076, .158), (.072, 3.026, .218), (.128, 2.944, .234), (.176, 2.862, .192),
-          (.196, 2.778, .132), (.188, 2.704, .114)], [.011, .030, .030, .019, .010, .001], 1.16, .44),
-        # Soft wispy forehead locks grazing right above the brows (asymmetric, airy, natural).
-        ([(.030, 3.064, .174), (-.006, 2.986, .236), (-.044, 2.904, .250), (-.076, 2.830, .242)],
-         [.007, .020, .018, .002], 1.08, .46),
-        ([(.034, 3.062, .174), (.022, 2.982, .238), (.002, 2.900, .252), (-.018, 2.834, .246)],
-         [.006, .015, .013, .002], 1.14, .46),
-        ([(.038, 3.066, .172), (.074, 2.996, .234), (.108, 2.922, .244), (.134, 2.852, .228)],
-         [.006, .015, .013, .002], 1.10, .46),
-    ]
-    for path, widths, shade, depth in bangs:
-        cap.stroke(path, widths, hair * shade, depth=depth, sides=7, steps=4, brush=satin)
-
-    # Layered cheek strands curving gently along the face (NO detached outer bracket wisps!).
-    for s in (-1, 1):
-        for k in range(3):
-            t = k / 2
-            asym = .014 if s < 0 else -.006
-            cap.stroke([(.016, 3.094, .148), (s * (.084 + .014 * t), 3.012, .220),
-                        (s * (.138 + .024 * t), 2.900 + asym - .015 * k, .216),
-                        (s * (.194 + .020 * t), 2.802 + asym - .016 * k, .160),
-                        (s * (.222 + .018 * t), 2.724 - .012 * k, .104),
-                        (s * (.204 + .016 * t), 2.632 + asym * .7 + .024 * t, .098),
-                        (s * (.168 + .018 * t), 2.576 + asym + .036 * t, .104)],
-                       [.005, .022, .019, .015, .011, .006, .001], hair * (1.14 - .12 * k),
-                       depth=.48, sides=7, steps=4, brush=satin)
+    # Sweep the longer side above the brow, then fold it back along the cheek.
+    # The shorter side tucks under the removable barrettes.
+    for side in (-1, 1):
+        left = side < 0
+        for k, shade in enumerate((1.16, .95, 1.24, 1.04)):
+            t = k / 3
+            drop = (.060 if left else .016) * (1 - t)
+            sweep = [
+                (.042, 3.097, .112),
+                (.041 + side * (.039 + .018 * t), 3.061 + .038 * t, .180),
+                (side * (.075 + .064 * t), 3.000 + .049 * t - drop, .235 - .024 * t),
+                (side * (.167 + .044 * t), 2.910 + .062 * t - drop, .197 - .034 * t),
+                (side * (.223 + .018 * t), 2.825 + .052 * t, .130 - .042 * t),
+                (side * (.206 + .031 * t), 2.719 + .020 * t, .099 - .043 * t),
+                (side * (.173 + .052 * t), 2.633 - drop, .113 - .045 * t),
+                (side * (.197 + .046 * t), 2.545 - drop + .053 * t, .087 - .030 * t),
+                (side * (.232 + .021 * t), 2.486 - drop + .092 * t, .039),
+            ]
+            cap.stroke(sweep, [.008, .029, .040, .035, .031, .023, .017, .010, .001],
+                       hair * shade, depth=.62, sides=9, steps=4, brush=satin)
+        # Loose tendrils break the outline above the ear and beside the jaw.
+        cap.stroke([(.040, 3.112, .098), (side * .124, 3.121, .139),
+                    (side * .225, 3.010, .126), (side * .256, 2.878, .072),
+                    (side * .226, 2.752, .092), (side * .228, 2.656, .092),
+                    (side * .260, 2.586, .065), (side * .237, 2.526, .037)],
+                   [.004, .011, .012, .008, .012, .009, .005, .001], hair * 1.14,
+                   depth=.7, sides=6, steps=4, brush=satin)
+    cap.stroke([(.041, 3.053, .188), (.025, 2.963, .240), (-.025, 2.888, .250),
+                (-.094, 2.842, .232), (-.154, 2.797, .181)],
+               [.006, .015, .012, .007, .001], hair * 1.16, depth=.56, steps=4, brush=satin)
+    # Let loose strands turn back past the temples without covering the gold pins.
+    for side in (-1, 1):
+        cap.stroke([(.041, 3.04, .156), (side*.108, 3.05, .203), (side*.189, 2.944, .180),
+                    (side*.267, 2.794, .109), (side*.291, 2.697, .063), (side*.257, 2.629, .061),
+                    (side*.230, 2.647, .081)],
+                   [.004, .011, .013, .013, .009, .004, .001], hair*1.19,
+                   depth=.58, sides=7, steps=4, brush=satin)
+        cap.stroke([(side*.101, 2.982, .182), (side*.162, 2.876, .174),
+                    (side*.195, 2.748, .140), (side*.213, 2.661, .126),
+                    (side*.189, 2.563, .102), (side*.191, 2.471, .075)],
+                   [.005, .012, .012, .009, .005, .001], hair*.72, depth=.60, sides=6, steps=4)
+        cap.stroke([(.037, 3.095, .080), (side*.076, 3.122, .138), (side*.163, 3.054, .186),
+                    (side*.236, 2.933, .147), (side*.259, 2.846, .087)],
+                   [.002, .005, .006, .004, .001], hair*1.49, depth=.48, sides=6, steps=4)
     cap.fit_head(look.head_scale)
 
     # Two parallel gold hairpins seated flush on viewer-right (+x) temple hair.
     def pin_gleam(t, a, pigment):
         return pigment * (1.04 + .15 * cos(a - .4) + .06 * sin(t * 3.14159))
 
-    for dy, dx, dz in ((0., 0., 0.), (.025, -.008, .006)):
-        pins.stroke([(.236 + dx, 2.914 + dy, .168 + dz), (.254 + dx, 2.925 + dy, .150 + dz),
-                     (.264 + dx, 2.935 + dy, .130 + dz), (.262 + dx, 2.945 + dy, .108 + dz),
-                     (.252 + dx, 2.953 + dy, .088 + dz)],
+    # The upper pin crosses a higher ridge. Arch both bars and bury their tips in the hair.
+    for dy, dx, dz in ((0., .004, .004), (.025, .001, .015)):
+        pins.stroke([(.176 + dx, 2.889 + dy, .214 + dz), (.209 + dx, 2.904 + dy, .202 + dz),
+                     (.235 + dx, 2.920 + dy, .177 + dz), (.252 + dx, 2.937 + dy, .144 + dz),
+                     (.243 + dx, 2.950 + dy, .104 + dz)],
                     [.0032, .0076, .0080, .0076, .0032], look.gold,
                     depth=.48, sides=6, steps=2, brush=pin_gleam)
     pins.fit_head(look.head_scale)
@@ -207,25 +227,36 @@ def locks(look, *, front_ease=0.):
             t = k / 2
             fall.stroke([
                 (s * (.102 + .008 * t), 2.946 - .008 * t, .016 + .008 * t),
-                (s * (.114 + .008 * t), 2.842, .014 + .006 * t),
-                (s * (.112 + .008 * t), 2.732, -.024 + .004 * t),
-                (s * (.106 + .010 * t), 2.630, -.084 - .004 * t),
-                (s * (.114 + .010 * t), 2.520, -.136 - .008 * t),
+                (s * (.136 + .006 * t), 2.842, .008 + .009 * t),
+                (s * (.131 + .010 * t), 2.732, -.034 + .010 * t),
+                (s * (.119 + .012 * t), 2.630, -.060 - .012 * t),
+                (s * (.119 + .010 * t), 2.520, -.118 - .008 * t),
                 (s * (.122 + .010 * t), 2.380, -.176 - .010 * t),
-            ], [.008, .014, .013, .011, .009, .002],
+            ], [.008, .022, .021, .021, .016, .002],
                 hair * (1.04 + .12 * sin(k * 1.9 + .5)), depth=.56, sides=8, steps=4, brush=satin)
 
     # Tapered inner back core, recessed behind the outer strands. It ends above the skirt waistband.
-    fall.loft([(2.050, .112, .026, 0, -.224, .74), (2.160, .134, .034, 0, -.218, .88),
+    fall.loft([(2.050, .047, .008, 0, -.286, .74), (2.160, .118, .026, 0, -.254, .88),
                (2.440, .148, .056, 0, -.196, .96), (2.660, .144, .068, 0, -.144, .92),
                (2.790, .132, .076, 0, -.132, .94), (2.883, .140, .076, 0, -.108, .82),
                (2.976, .092, .050, 0, -.086, .74)], hair, 36)
 
-    # Longer, richer 19-strand layered silky back hair reaching hip level (y = 1.66..1.84) with graceful V-feathered tips.
+    # The long face-framing lock bends over the shoulder, then curls off the vest.
+    for side in (-1, 1):
+        drop = .049 if side < 0 else 0.
+        path = [(side*.122, 2.859, .036), (side*.134, 2.766, .049),
+                (side*.115, 2.667, .070), (side*.122, 2.589, .127),
+                (side*.141, 2.51, .178), (side*.153, 2.443 - drop, .213),
+                (side*.136, 2.380 - drop, .239), (side*.108, 2.350 - drop, .247)]
+        fall.stroke(path, [.010, .020, .019, .017, .015, .012, .007, .001],
+                    hair*1.12, depth=.62, sides=9, steps=4, brush=satin)
+        fall.stroke([(x + .014*side, y, z + .006) for x, y, z in path[:-1]],
+                    [.003, .005, .006, .005, .005, .003, .001], hair*1.38, depth=.54, sides=6, steps=4)
+    # Stagger the tips so the longest locks form a shallow V.
     for j in range(-9, 10):
         x = j / 9
         edge = abs(x)
-        tip = 1.665 + .175 * edge + .042 * cos(4.5 * j)
+        tip = 1.635 + .206 * edge + .064 * cos(2.4 * j)
         draped([
             (.086 * x, 3.006, -.082),
             (.106 * x, 2.858, -.170 + .034 * edge),
@@ -235,7 +266,7 @@ def locks(look, *, front_ease=0.):
             (.164 * x + .008 * sin(j * 1.3), 2.060, -.254 - .008 * sin(j)),
             (.158 * x + .013 * sin(j), tip + .105, -.270),
             (.136 * x + .016 * sin(j), tip + .036, -.260),
-            (.112 * x + .018 * sin(j), tip, -.244),
+            (.122 * x + .036 * sin(j), tip, -.244),
         ], [.005, .027, .036, .040, .041, .036, .026, .012, .001], hair * (1.02 + .15 * sin(j * 3.7)),
             depth=.60, sides=10, steps=4,
             brush=lambda t, a, c, jj=j: c * (1 + .14 * cos(t * 17 + jj * .26) + .075 * sin(5 * a)))

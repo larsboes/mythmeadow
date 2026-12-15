@@ -5,7 +5,6 @@ from math import cos, pi, sin, tau
 from garment_templates import hair_sheen, tapered_lock
 from surface import Part, mix, rgb
 
-
 CHESTNUT = rgb("582632")
 HONEY = rgb("f6ae57")
 
@@ -99,6 +98,14 @@ def _fringe(hair, tone, cap):
         _lock(hair, tone * .88, [start, (side * .091, high - .004, .190),
               (side * .160, low + .020, .174), (side * .212, low - .035, .131),
               (side * .227, low - .106, .079)], [.014, .041, .052, .037, .006], side, .72)
+        # Wind lifts the tip above the brim. A darker hook separates it from the side curl.
+        _lock(hair, tone * 1.26, [(side*.12, low + .038, .192), (side*.202, low + .006, .207),
+              (side*.274, low - .008, .165), (side*.313, low + .021, .112),
+              (side*.302, low + .050, .098), (side*.279, low + .048, .095)],
+              [.004, .013, .015, .011, .005, .001], 1.6*side, .60, 4)
+        _lock(hair, tone * .71, [(side*.145, low + .024, .189), (side*.211, low - .013, .178),
+              (side*.268, low - .028, .121), (side*.296, low - .057, .082),
+              (side*.268, low - .082, .068)], [.003, .011, .009, .005, .001], side, .65, 4)
         if not cap:
             _lock(hair, tone * 1.22, [(.046, 3.008, .184), (side * .074, 3.022, .228),
                   (side * .150, 2.972, .232), (side * .218, 2.894, .197),
@@ -120,7 +127,9 @@ def _temples(hair, tone, side, bob):
         for i, (x, y, z) in enumerate(path):
             t = i / (len(path) - 1)
             offset = .014 * sin(pi * t) * sin(phase + 4 * t)
-            points.append((side * x + offset, y + side * .023 * t, z))
+            # Sweep back from the spectacle arm so the near curl clears the cheek.
+            sweep = .036 * min(1., max(0., (2.916 - y) / .094))
+            points.append((side * x + offset, y + side * .023 * t, z - sweep))
         size = 1 + .12 * side * sin(phase * 2)
         _lock(hair, tone * light, points, [w * size for w in widths], phase + side, .74, 4)
 
@@ -148,6 +157,10 @@ def _temples(hair, tone, side, bob):
     curl([(.179, 2.845, .072), (.225, 2.811, .061), (.251, 2.763, .033),
           (.237, 2.713, .055), (.206, 2.725, .080)],
          [.002, .0035, .0025, .0018, .001], 1.34, .58)
+    curl([(.136, 2.878, .108), (.163, 2.842, .135), (.191, 2.805, .113),
+          (.207, 2.765, .063), (.191, 2.729, .046), (.155, 2.717, .079),
+          (.152, 2.743, .104), (.177, 2.753, .103)],
+         [.006, .014, .012, .009, .008, .006, .004, .001], 1.31, .75)
     if bob:
         curl([(.157, 2.834, .008), (.146, 2.756, .040), (.178, 2.691, .066),
               (.206, 2.635, .035), (.173, 2.609, -.014), (.127, 2.626, -.006),
@@ -185,6 +198,7 @@ def _cascade(hair, tone, short, lapel):
                     across *= 1 - .12 * drop
                     seat = lapel(across, height, .028 + width * .75 + .027 * drop)[2]
                     depth += ease * (max(.155, seat) - depth + .009 * cos(angle))
+                    depth -= .047 * max(0., 1 - abs(height - 2.752) / .119)
                 else:
                     depth -= ease * max(0., .145 + .082 * drop + depth) - .014*ease*cos(angle)
             path.append((across, height, depth))

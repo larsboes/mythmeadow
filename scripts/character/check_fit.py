@@ -1,11 +1,11 @@
 """Check the quantized game poses. Diagnostic probes never change the measured surfaces or the verdict."""
 
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
-from mathutils.bvhtree import BVHTree
 import numpy as np
+from mathutils.bvhtree import BVHTree
 
 
 def mesh(points, faces):
@@ -96,7 +96,8 @@ def check(directory):
             pairs.append(("waves", "skirt"))
         if "bag" in bindings:
             pairs.extend([("bag", "arm"), ("bag", "skirt")])
-    if not pairs or not manifest["poses"]:
+    anchor = manifest.get("sleeveAnchor")
+    if not (pairs or anchor) or not manifest["poses"]:
         raise ValueError("No motion pairs or pose samples to check")
     checks = 0
     errors, worst, detached = [], {}, []
@@ -105,16 +106,15 @@ def check(directory):
         for index, (points, group) in enumerate(zip(load(pose), groups, strict=True)):
             tree = mesh(points, group["faces"])
             trees.setdefault(group["binding"], []).append((index, tree))
-            if group.get("panel"):
-                panels[group["panel"]] = tree, points, group["faces"]
-        if manifest["name"] == "mei-faire":
-            # The sleeve heads must meet the cardigan on both sides, even on a backswing.
+            panels[group.get("panel") or group["binding"]] = tree, points, group["faces"]
+        if anchor:
+            # The sleeve heads must meet the garment on both sides, even on a backswing.
             sleeve, points, faces = panels["sleeves"]
-            seams = sleeve.overlap(panels["blouse"][0])
+            seams = sleeve.overlap(panels[anchor][0])
             cap = points[:, 1].max() - .12
             sides = {np.sign(points[faces[i][0], 0]) for i, _ in seams if points[faces[i][0], 1] > cap}
             if sides != {-1, 1}:
-                errors.append(f"{pose}: detached cardigan sleeve")
+                errors.append(f"{pose}: detached sleeve at {anchor}")
                 detached.append(pose)
             checks += 2
         for a, b in pairs:

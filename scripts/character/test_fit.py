@@ -1,10 +1,11 @@
 """Exercise failure diagnostics in Blender with known contacts. No character assets required."""
 
 import json
-from pathlib import Path
 import sys
-from tempfile import TemporaryDirectory
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import ClassVar
 
 import numpy as np
 
@@ -15,9 +16,9 @@ from check_fit import check, probe
 
 class ClearanceTests(unittest.TestCase):
     # A triangle near the free end of a lock crosses a thin sleeve. The top point marks the root.
-    hair = [[0., 0., 0.], [1., 0., 0.], [0., .1, 0.], [0., 1., 0.]]
-    sleeve = [[.2, -.1, -.01], [.2, -.1, .01], [.2, .2, 0.]]
-    groups = [{"binding": "waves", "count": 4, "faces": [[0, 1, 2]]},
+    hair: ClassVar = [[0., 0., 0.], [1., 0., 0.], [0., .1, 0.], [0., 1., 0.]]
+    sleeve: ClassVar = [[.2, -.1, -.01], [.2, -.1, .01], [.2, .2, 0.]]
+    groups: ClassVar = [{"binding": "waves", "count": 4, "faces": [[0, 1, 2]]},
               {"binding": "arm", "panel": "sleeves", "count": 3, "faces": [[0, 1, 2]]}]
 
     def test_suggestion_does_not_turn_a_collision_into_a_pass(self):
@@ -63,6 +64,27 @@ class ClearanceTests(unittest.TestCase):
             self.assertEqual(len(report["errors"]), 1)
             self.assertEqual(report["contacts"][0]["panels"], ["trench", "leg"])
             self.assertIn("hem and lining", report["contacts"][0]["hint"])
+
+    def test_sleeves_need_contact_on_both_shoulders(self):
+        with TemporaryDirectory() as root:
+            directory = Path(root)
+            poses = ["original-rest", "original-run-2"]
+            groups = [{"binding": "body", "count": 6}, {"binding": "arm", "panel": "sleeves", "count": 6}]
+            for group in groups:
+                group["faces"] = [[0, 1, 2], [3, 4, 5]]
+            manifest = {"name": "fixture", "poses": poses, "sleeveAnchor": "body", "topology": groups}
+            (directory / "fit.json").write_text(json.dumps(manifest))
+            points = np.array([*self.hair[:3], *self.hair[:3], *self.sleeve, *self.sleeve], dtype=np.float32)
+            points[3:6, 0] *= -1
+            points[9:, 0] *= -1
+            points[6:, 1] *= .35
+            points.tofile(directory / "original-rest.bin")
+            points[9:, 2] += 1
+            points.tofile(directory / "original-run-2.bin")
+            with self.assertRaisesRegex(ValueError, "original-run-2: detached sleeve"):
+                check(directory)
+            report = json.loads((directory / "clearance.json").read_text())
+            self.assertEqual(report["detached"], ["original-run-2"])
 
     def test_reject_a_move_that_only_works_at_rest(self):
         def load(pose):

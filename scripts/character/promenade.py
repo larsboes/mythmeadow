@@ -2,7 +2,7 @@
 
 from math import cos, sin, tau
 
-from figure import TORSO, arms
+from figure import arms, fitted_shirt
 from garment_templates import open_hem_skirt
 from surface import Part, rgb
 
@@ -16,16 +16,14 @@ def blouse(look):
     def seam_stitch(t, a, tint):
         return tint * (.94 + .09 * sin(t * 46))
 
-    def knit(p, color, a, i):
+    def knit(p, color, a, i, pinch, blouse_ease):
         front = max(0., cos(a))
         strain = sin(8*a + p.y*7) + .42*sin(13*a - p.y*8) + .24*cos(5*a + p.y*4)
-        pinch = [.01, .022, .072, .064, .048, .024, .02, .026, .012, .008][i]
         # Soften the blouse tuck where it pools above the high waistband, while
         # keeping the tucked hem inside the band and the chest calm under the placket.
-        blouse_ease = [0., .001, .0055, .0035, .0015, 0., 0., 0., 0., 0.][i]
         radial = blouse_ease * (.75 + .25*cos(2*a)) + pinch * strain * .068
         p.x += radial * sin(a)
-        p.z += radial * cos(a) * (.65 if i in (5, 6, 7) and front > .5 else 1.)
+        p.z += radial * cos(a) * (.65 if 5 <= i <= 7 and front > .5 else 1.)
         if i == 2:
             p.y += .0045 * sin(3*a + .5) + .0025 * cos(7*a - .4)
         if i >= 8:
@@ -33,9 +31,11 @@ def blouse(look):
             p.z += .026*front**4
         return p, color*(1 + pinch*strain*.92 - .025*blouse_ease*10)
 
-    shell.loft(TORSO, indigo*1.17, 48, knit, "shirt")
+    pinch = [.01, .022, .072, .064, .048, .024, .02, .026, .012, .008]
+    ease = [0., .001, .0055, .0035, .0015, 0., 0., 0., 0., 0.]
+    fitted_shirt(shell, look, indigo*1.17, [pinch, ease], knit)
     for s in (-1, 1):
-        def line(path, widths, tint, brush=None):
+        def line(path, widths, tint, brush=None, s=s):
             facing.stroke([(x*s,y,z) for x,y,z in path], widths, tint, sides=6, brush=brush)
         # Fold a small petal lapel down from the neck. Piping follows its edge.
         rows = []

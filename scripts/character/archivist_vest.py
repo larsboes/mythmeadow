@@ -4,12 +4,12 @@ from dataclasses import replace
 from math import asin, cos, sin, sqrt, tau
 
 from archivist import locks
-from figure import arms
-from footwear import ankle, boots
+from figure import arms, bust_light
+from garment_templates import contour_rows
+from heels import BUTTON, heels
 from seed_faire import sleeves
 from surface import Part, rgb, section_at
-from trail import trousers
-
+from tapered import tapered_trousers
 
 # Tailored waistcoat sections from double-pointed hem to shoulder nape, with a defined feminine waist.
 _VEST_PROFILE = (
@@ -21,7 +21,10 @@ _VEST_PROFILE = (
     (2.180, .170, .137, 0.,  .002, 1.00, .000),
     (2.260, .180, .146, 0.,  .005, 1.05, .000),
     (2.345, .206, .168, 0.,  .014, 1.04, .001),
-    (2.395, .216, .174, 0.,  .019, 1.05, .036),
+    (2.365, .210, .171, 0.,  .016, 1.04, .015),
+    (2.385, .214, .174, 0.,  .018, 1.05, .030),
+    (2.405, .218, .175, 0.,  .019, 1.06, .043),
+    (2.428, .220, .176, 0.,  .020, 1.07, .056),
     (2.455, .222, .175, 0.,  .021, 1.08, .068),
     (2.515, .236, .158, 0.,  .014, 1.10, .092),
     (2.565, .226, .132, 0.,  .006, 1.06, .100),
@@ -68,21 +71,26 @@ def _bodice_and_blouse(look):
     # Tailored plum waistcoat shell with open V-neckline and double-pointed hem.
     vest_rows, vest_levels, chest_rows = [], [], []
     y_lo, y_hi = _VEST_PROFILE[0][0], _VEST_PROFILE[-1][0]
-    for i, (y, w, d, _, z, light, edge) in enumerate(_VEST_PROFILE):
-        angle = asin(edge / w) if edge > 0. else 0.
+    # Keep the first three hem rows intact: their index controls the cut of the points.
+    for i, (y, w, d, _, z, light, edge) in enumerate(contour_rows(_VEST_PROFILE, low=1.97)):
+        if edge < .001:
+            edge = 0.
+        angle = asin(edge / w)
         row = []
         for j in range(73):
             a = angle + (tau - 2. * angle) * j / 72.
             dy = _hem_offset(a, i)
             fold = .025 * sin(8. * a + 9. * y) * sin(2. * a) ** 2
             shade = light * (.95 + .09 * cos(a + .4) + fold)
+            shade *= bust_light(look, w * sin(a), y, cos(a))
             row.append(((w * sin(a), y + dy, z + d * cos(a)), plum * shade))
         vest_rows.append(row)
         vest_levels.append((y_hi - y) / (y_hi - y_lo))
 
         if edge > 0.:
             chest_rows.append([
-                (_front(edge * k / 18., y, -.001), slate * (.96 + .05 * cos(k * .9) - .14 * (k / 18.) ** 4))
+                (_front(edge * k / 18., y, -.001),
+                 slate * (.96 + .05 * cos(k * .9) - .14 * (k / 18.) ** 4) * bust_light(look, edge * k / 18., y, 1.))
                 for k in range(-18, 19)
             ])
 
@@ -102,36 +110,37 @@ def _bodice_and_blouse(look):
     )
     blouse.stroke([_front(0., y, .003) for y in (2.355, 2.445, 2.535, 2.610)], .0022, slate * .72, sides=5)
 
-    # Plum frog-knot clasp seated at the throat below the mandarin collar.
-    blouse.oval((0., 2.614, .106), (.011, .010, .008), plum * 1.05, 10, 5)
+    # Fold the silk tie under a brass collar stud.
     for s in (-1, 1):
         blouse.stroke([
-            (s * .008, 2.614, .105),
-            (s * .025, 2.622, .102),
-            (s * .034, 2.614, .097),
-            (s * .025, 2.606, .102),
-            (s * .008, 2.614, .105),
-        ], .0042, plum * .95, depth=.55, sides=6, steps=2)
+            (0., 2.612, .112), (s * .038, 2.636, .100), (s * .056, 2.618, .087),
+            (s * .041, 2.601, .105), (0., 2.612, .117),
+        ], [.008, .015, .012, .012, .006], plum * 1.12, depth=.55, steps=3)
+        blouse.stroke([_front(s * x, y, .010) for x, y in (
+            (.004, 2.612), (.020, 2.567), (.026, 2.513), (.019, 2.475 + .012 * s))],
+            [.007, .012, .012, .014], plum, depth=.42, steps=3)
+    buttons.oval((0., 2.612, .122), (.014, .016, .008), gold, 12, 6)
+    buttons.oval((0., 2.612, .128), (.008, .010, .005), rgb("914437"), 10, 5)
 
-    # Periwinkle blouse hem peeking cleanly beneath the waistcoat's front points and back vent.
-    def _blouse_hem(p, color, a, i):
-        if i <= 1:
-            side = abs(sin(a))
-            # Gently curved shirt-tail hem: slightly higher over the hips, fuller front and back.
-            p.y += .026 * (side ** 2) * (1. - .45 * i)
-        return p, color
-
-    blouse.loft([
-        (1.792, .272, .190, 0., -.002,  .90),
-        (1.838, .275, .192, 0., -.001, 1.03),
-        (1.908, .260, .182, 0.,  .000,  .96),
-        (1.980, .234, .168, 0.,  .000,  .78),
-    ], slate, 56, _blouse_hem)
-    blouse.stroke(
-        [(.273 * sin(a), 1.793 + .026 * sin(a) ** 2, -.002 + .191 * cos(a))
-         for a in [tau * j / 64 for j in range(65)]],
-        .0038, trim, sides=6, steps=1,
-    )
+    # The shirt bridges two trouser legs. Round the corners of the hem out
+    # over the thighs instead of pulling the whole back away from the seat.
+    hem = []
+    for y, w, d, z, value, ease in (
+        (1.792, .279, .174, -.010, .84, 1.),
+        (1.824, .276, .182, -.006, .98, .62),
+        (1.856, .270, .187, -.003, 1.03, .22),
+        (1.908, .260, .182,  .000, .96, 0.),
+        (1.980, .234, .168,  .000, .78, 0.),
+    ):
+        row = []
+        for j in range(64):
+            a = tau * j / 64
+            side = ease * sin(a) ** 2
+            point = (w * sin(a), y + .031 * side, z + d * cos(a) * (1 + .38 * side))
+            row.append((point, slate * value * (.9 + .1 * cos(a + .45))))
+        hem.append(row)
+    blouse.rings(hem, "neutral", [0.] * len(hem))
+    blouse.stroke([point for point, _ in hem[0]] + [hem[0][0][0]], .0038, trim, sides=6, steps=1)
 
     # Waistcoat piping along the V-neck, center placket, bottom hem, princess seams and welt pockets.
     vest.stroke([_front(0., y, .004) for y in (1.946, 2.04, 2.14, 2.24, 2.345)], .0026, plum * .56, sides=6)
@@ -149,16 +158,6 @@ def _bodice_and_blouse(look):
             [_front(s * x, y, .003) for x, y in ((.092, 1.885), (.082, 2.04), (.076, 2.18), (.088, 2.34), (.106, 2.48))],
             .0020, plum * .62, sides=5,
         )
-        # Angled welt hip pocket with dark slot and raised plum lip.
-        vest.stroke(
-            [_front(s * (.105 + .068 * t), 2.055 - .022 * t, .006) for t in (0., .5, 1.)],
-            [.0032, .0046, .0032], plum * .54, depth=.6,
-        )
-        vest.stroke(
-            [_front(s * (.105 + .068 * t), 2.047 - .022 * t, .008) for t in (0., .5, 1.)],
-            [.0042, .0062, .0042], plum * 1.18, depth=.48,
-        )
-
         # Embroidered golden botanical leaf sprigs curving up both chest fronts along the V-neck.
         stem_pts = [
             (.042, 2.352), (.062, 2.386), (.084, 2.420),
@@ -186,6 +185,15 @@ def _bodice_and_blouse(look):
         vest.stroke(welt, [.005, .008, .008, .005], plum * 1.14, depth=.45, sides=6)
         sprigs.stroke([(px, py + .005, pz + .002) for px, py, pz in welt],
                       .0020, gold * .95, depth=.5, sides=5)
+
+    # A watch chain hangs from the last button into the right welt.
+    for sag in (.044, .070):
+        links = []
+        for j in range(25):
+            t = j / 24
+            links.append(_front(.134 * t, 2.036 - .019 * t - sag * 4 * t * (1 - t), .012))
+        sprigs.stroke(links, .0026, gold, sides=5, steps=1)
+    buttons.oval(_front(.134, 2.017, .012), (.009, .009, .004), gold, 8, 4)
 
     # Four brass front buttons evenly spaced down the waistcoat closure.
     for y in (2.318, 2.224, 2.130, 2.036):
@@ -249,22 +257,15 @@ def _blouson_sleeves_and_ribbon(look):
     return cuffs, studs, arm_ribbon
 
 
-def _tailored_trousers(look):
-    """Build sleek charcoal tailored straight-leg trousers extending cleanly down to the ankle boots."""
-    pants, _, _ = trousers(look, knee_pads=False, cargo_pockets=False, slim=True)
-    return pants
-
-
 def archivist_vest(look):
     """Assemble Mei's signature Seed Archivist outfit and removable gold barrettes."""
     cap, lengths, _ribbon_back, pins = locks(look)
     vest, blouse, buttons, sprigs = _bodice_and_blouse(look)
     cuffs, studs, arm_ribbon = _blouson_sleeves_and_ribbon(look)
-    pants = _tailored_trousers(look)
     fixed = [
         cap, lengths,
         vest, blouse, buttons, sprigs,
         cuffs, studs, arm_ribbon, arms(look, rolled=True),
-        pants, *boots(look, ankle, "6e3d2e", style="oxford"),
+        tapered_trousers(look), *heels(look, BUTTON),
     ]
     return fixed, [(pins,)]

@@ -3,11 +3,38 @@
 from dataclasses import replace
 
 import numpy as np
-from mathutils import Vector
-
 from detail import PANELS
+from illustration import hair_ink, sleeve_ink, work_shirt, work_trousers
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 from portrait import eye, portrait
 from surface import Part
+
+
+def check_short_hair(parts):
+    """Every separately swept lock must meet the scalp, directly or through other hair."""
+    hair, = (part for part in parts if part.dye == "hair")
+    assert hair.binding == "body", "Short hair must follow the head"
+    links = [set() for _ in hair.points]
+    for face in hair.faces:
+        for index in face[1:]:
+            links[face[0]].add(index)
+            links[index].add(face[0])
+    # Each sweep has its own vertices. Link the intersecting surfaces as well.
+    tree = BVHTree.FromPolygons(hair.points, hair.faces)
+    for a, b in tree.overlap(tree):
+        i, j = hair.faces[a][0], hair.faces[b][0]
+        links[i].add(j)
+        links[j].add(i)
+    reached = {0}
+    pending = [0]
+    while pending:
+        for index in links[pending.pop()] - reached:
+            reached.add(index)
+            pending.append(index)
+    loose = set(range(len(links))) - reached
+    assert not loose, f"{hair.name}: {len(loose)} detached vertices starting at {hair.points[min(loose)]}"
+    print(f"{hair.name}: all {len(reached)} hair vertices connect to the scalp")
 
 
 def check_portrait(look, paint):
@@ -17,6 +44,12 @@ def check_portrait(look, paint):
         eye(ink, recipe, side, paint)
         return np.asarray(ink.colors)[:, :3]
 
+    # Test the two sides of each wrapped UV island before quantization hides small seams.
+    u, v = np.meshgrid(np.linspace(0, 1, 129), np.linspace(0, 1, 65))
+    for wash in (hair_ink(u, v), sleeve_ink(u, v, elbow=.55), sleeve_ink(u, v, elbow=.67, gathered=True),
+                 work_shirt(u, v), work_shirt(u, v, opened=True), work_trousers(u, v)):
+        np.testing.assert_allclose(wash[:, 0], wash[:, -1], atol=1e-8)
+        assert np.isfinite(wash).all() and 0 < wash.min() < 1 < wash.max(), "Missing shadow or highlight"
     alternate = replace(look, iris=Vector((.12, .52, .39)))
     for side in (-1, 1):
         original = colors(look, side)

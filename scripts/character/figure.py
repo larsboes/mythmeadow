@@ -1,9 +1,9 @@
 """Mira's arm line, relaxed hands and fitted torso in the shared rest pose."""
 
-from math import cos, exp, sin, sqrt
+from math import cos, exp, pi, sin, sqrt
 
+from garment_templates import contour_rows
 from surface import Part
-
 
 # Height, horizontal center, half-width, depth, forward center and light of the bare arm at each landmark. A sleeve
 # follows the same line as the skin it replaces, including at the rolled cuff.
@@ -34,10 +34,52 @@ TORSO = [
 ]
 
 
+def fitted_shirt(cloth, look, color, folds, sculpt):
+    """Interpolate the shirt's fold strengths alongside the rings that support the bust."""
+    sections = [(*row, i, *values) for i, (row, *values) in enumerate(zip(TORSO, *folds, strict=True))]
+    samples = list(contour_rows(sections, low=2.22, high=2.53))
+
+    def fabric(p, tint, a, i):
+        p, tint = sculpt(p, tint, a, *samples[i][6:])
+        return p, tint * bust_light(look, p.x, p.y, cos(a))
+
+    cloth.loft([row[:6] for row in samples], color, 48, fabric, "shirt")
+
+
+def _open_neckline(skin, look):
+    """Continue the exposed collarbones to the jaw in one surface, without a second neck under it."""
+    chin = 3.15 + (2.488 - 3.15) * look.head_scale
+
+    def sculpt(p, color, a, i):
+        x = abs(p.x)
+        front = max(0., cos(a))
+        ridge = exp(-((p.y - 2.58 - .25*x) / .010)**2) * (1 - exp(-(x / .018)**2))
+        hollow = exp(-(x / .021)**2 - ((p.y - 2.581) / .024)**2)
+        tendon = exp(-((x - .019 - .32*(p.y - 2.60)) / .009)**2 - ((p.y - 2.637) / .065)**2)
+        p.z += front * (.005*ridge - .004*hollow + .003*tendon)
+        shadow = min(1., max(0., (p.y - chin + .067 - .037*sin(a)**2) / .062))
+        light = (1 - .42*shadow) * (1 + front * (.14*ridge + .065*tendon - .17*hollow))
+        return p, color * light
+
+    neck = .065 * look.neck_width
+    skin.loft([(y, w, d, 0., z, v) for y, w, d, z, v in (
+        (2.467, .115, .149, .011, .78), (2.526, .137, .140, .008, .93),
+        (2.553, .151, .125, .006, 1.), (2.573, .148, .114, .006, 1.02),
+        (2.584, .135, .108, .006, 1.04), (2.596, .118, .102, .006, 1.05),
+        (2.606, .097, .096, .005, 1.04), (2.619, .080, .090, .004, 1.01),
+        (2.642, neck * 1.22, .083, .004, .99), (2.674, neck * 1.04, .077, .004, .99),
+        (2.698, neck, .074, .003, .98), (2.720, neck, .075, .003, .98),
+        (2.743, neck * 1.02, .076, .003, .96), (2.787, neck * 1.08, .078, .006, .91),
+        (2.814, neck * 1.14, .080, .006, .84))], look.skin, 52, sculpt)
+
+
 def neckline(skin, look):
     """Taper into the jaw. Warm the reflected light below the chin."""
     # The upper rows carry the chin's cast shadow. They were drawn under a head of NECK_HEAD_SCALE and move with
     # the chin, as Part.fit_head moves it, so a larger head keeps the shadow under its jaw.
+    if look.open_collar:
+        _open_neckline(skin, look)
+        return
     k = look.head_scale/NECK_HEAD_SCALE
 
     def shape(p, pigment, angle, i):
@@ -47,6 +89,8 @@ def neckline(skin, look):
         if 3 <= i <= 5:
             p.y += .047*k*(sqrt(.055+sin(angle)**2)-sqrt(.055))
         # The jaw casts a shorter shadow on a higher collar.
+        if look.build and i >= 2:
+            pigment *= 1. - .07 * sin(angle)**2 + .038*cos(5*angle)
         if look.high_collar and i >= 3:
             p.y -= .012*k
             pigment *= 1. - .06*max(0., -cos(angle))
@@ -65,7 +109,7 @@ def neckline(skin, look):
 def arms(look, *, rolled=False):
     skin = Part("Arms and hands", "skin", "arm")
     for side in (-1, 1):
-        def anatomy(p, color, a, i):
+        def anatomy(p, color, a, i, side=side):
             # Subtle bare-arm landmarks: cupped palm, ulnar styloid, brachioradialis,
             # elbow crease/olecranon and upper-arm taper; shoulder and cuff rows stay exact.
             outer = sin(a) * side
@@ -113,6 +157,11 @@ def arms(look, *, rolled=False):
                 if i == 14:
                     p.x -= side * .002 * lateral**3
                     light -= .045 * lateral**3
+            if look.build and 4 < i < ROLL:
+                # The wrist and rolled cuff stay fixed. Fill the intervening forearm.
+                swell = .005 * look.build * sin((i - 4) * pi / (ROLL - 4))
+                p.x += swell * sin(a)
+                p.z += swell * cos(a)
             if rolled:
                 light *= 1 - .34*max(0, i-ROLL+2)
             return p, color*light
@@ -162,8 +211,14 @@ def _side(z, sign):
     return min(1., max(0., (sign * z + .01) / .07))
 
 
-def _bust(x, y):
+def _bust(look, x, y):
     """Two soft mounds with the cloth bridging between them: fuller below the center, a long slope above."""
+    if look.soft_contours:
+        # Broad support under the fabric, with a shallower slope toward the collar.
+        dy = y - 2.393
+        height = exp(-(dy / (.126 if dy > 0 else .094)) ** 2)
+        fullness = .46 + .54 * exp(-((abs(x) - .080) / .078) ** 2)
+        return height * fullness * max(0., 1 - (x / .205) ** 2) ** 1.5
     dy = y - 2.405
     height = exp(-(dy / (.095 if dy > 0 else .058)) ** 2)
     lobes = .15 + .85 * exp(-((abs(x) - .082) / .056) ** 2)
@@ -173,7 +228,7 @@ def _bust(x, y):
 def _chest(x, y):
     """A broad, flat pectoral plate: full across the upper chest, a crisp lower edge, no separate lobes."""
     dy = y - 2.43
-    height = exp(-(dy / (.075 if dy > 0 else .04)) ** 2)
+    height = exp(-(dy / (.125 if dy > 0 else .095)) ** 2)
     return height * max(0., 1 - (x / .2) ** 4)
 
 
@@ -187,8 +242,8 @@ def bust_light(look, x, y, facing):
         return 1.
     step = .004
     amount = .026 * look.bust * min(1., facing / .5)
-    dzdx = amount * (_bust(x + step, y) - _bust(x - step, y)) / (2 * step)
-    dzdy = amount * (_bust(x, y + step) - _bust(x, y - step)) / (2 * step)
+    dzdx = amount * (_bust(look, x + step, y) - _bust(look, x - step, y)) / (2 * step)
+    dzdy = amount * (_bust(look, x, y + step) - _bust(look, x, y - step)) / (2 * step)
     # Light from above, a little from her right. A surface that turns down toward the floor goes dark.
     turn = .25 * dzdx * (1 if x > 0 else -1) * -.4 + .6 * -dzdy
     return 1 + max(-.42, min(.18, .70 * turn))
@@ -210,7 +265,19 @@ def shape_figure(parts, look):
         return
     def bell(y, center, width):
         return exp(-((y - center) / width) ** 2)
+    # Spread the waist suppression across the ribcage and lower the fullest part
+    # of the hip. The back curve must continue into the thigh below the shirt.
+    if look.soft_contours:
+        waist_span, hip_center, hip_span = .128, 1.82, .155
+    else:
+        waist_span, hip_center, hip_span = .085, 1.92, .09
     for part in parts:
+        if build and part.binding == "sleeves":
+            # Round the outer deltoid without translating the sleeve or its shoulder pivot.
+            for i, (x, y, z) in enumerate(part.points):
+                lateral = min(1., max(0., (abs(x) - .227) / .086))
+                cap = build * lateral * bell(z, 2.487, .153)
+                part.points[i] = x * (1 + .073*cap), y * (1 + .085*cap), z + .004*cap
         if part.binding in UNSHAPED:
             continue
         legs = part.binding in SEAT_ONLY
@@ -222,18 +289,24 @@ def shape_figure(parts, look):
                 shaped.append((bx, by, bz))
                 continue
             if not legs:
-                waist, hips = bell(y, 2.15, .085), bell(y, 1.92, .09)
+                waist, hips = bell(y, 2.15, waist_span), bell(y, hip_center, hip_span)
                 sx = 1 - waist_amount * (.11 * waist - .05 * hips) * reach
                 sz = 1 - waist_amount * (.06 * waist - .03 * hips) * reach
                 # The taper widens the ribcage under the arms and narrows from the waist down to the hips.
-                sx *= 1 + build * (.10 * bell(y, 2.42, .11) - .07 * bell(y, 2.08, .12) - .09 * bell(y, 1.9, .1)) * reach
+                sx *= 1 + build * (.088 * bell(y, 2.436, .16) - .018 * bell(y, 2.08, .14) - .072 * bell(y, 1.9, .1)) * reach
                 x, z = x * sx, (z - .005) * sz + .005
-                z += bust_amount * .026 * _bust(x, y) * _side(z, 1) * reach
+                z += bust_amount * .026 * _bust(look, x, y) * _side(z, 1) * reach
                 z += chest * .018 * _chest(x, y) * _side(z, 1) * reach
                 z -= build * .012 * bell(y, 2.42, .1) * _side(z, -1) * reach
             else:
                 # Trouser tops follow the narrower hips and fade out before the thigh.
-                x *= 1 - build * .09 * bell(y, 1.9, .1) * min(1., max(0., (y - 1.72) / .1)) * reach
-            z -= seat_amount * .024 * bell(y, 1.80, .085) * max(0., 1 - (x / .21) ** 2) * _side(z, -1) * reach
+                x *= 1 - build * .072 * bell(y, 1.9, .1) * min(1., max(0., (y - 1.72) / .1)) * reach
+            if look.soft_contours:
+                # The two sides share a shallow saddle under the back seam.
+                seat = bell(y, 1.725, .148) * (.66 + .34 * bell(abs(x), .103, .080))
+                seat *= max(0., 1 - (x / .295) ** 4)
+            else:
+                seat = bell(y, 1.80, .085) * max(0., 1 - (x / .21) ** 2)
+            z -= seat_amount * .024 * seat * _side(z, -1) * reach
             shaped.append((x, -z, y))
         part.points = shaped

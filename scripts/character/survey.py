@@ -4,16 +4,14 @@ from dataclasses import replace
 from math import cos, sin, tau
 
 import numpy as np
-
 from detail import stroke
 from figure import arms
-from footwear import boots
 from garment_templates import section_surface
+from heels import OXFORD, WALK, heels
 from kit_insignia import compass, contours, engraved_clasp
 from seed_faire import sleeves
 from surface import Part, rgb
 from trail import trousers
-
 
 # Tailored waistcoat sections from double-pointed tails to nape with a defined feminine waist.
 VEST = [
@@ -252,18 +250,6 @@ def laced(pair, trim, x, s, look, dark):
             trim.oval(guide[0], (.006, .006, .004), look.gold, 7, 4)
 
 
-def oxford_low(pair, trim, x, s, look, dark):
-    """Low laced leather brogue oxford collar sitting neatly below the ankle."""
-    pair.loft([
-        (.206, .073, .092, x, .002, .84),
-        (.224, .075, .094, x, .002, 1.08),
-        (.242, .072, .090, x, .001, .92),
-        (.246, .064, .082, x, .000, .70),
-    ], dark, 24, panel="leather")
-    pair.stroke([(x + .074 * sin(tau * j / 24), .238, .001 + .092 * cos(tau * j / 24)) for j in range(25)],
-                .0024, dark * .60, sides=5, steps=1)
-
-
 def evening(look):
     """Build Kit's Archive Evening (Légère) look: curly bob with gold pins, tweed waistcoat, ribbon bow and brogues."""
     from mapmaker import evening_hair
@@ -287,20 +273,20 @@ def evening(look):
         ], look.trousers * 1.06, 28, panel="leg", mirror=s < 0)
         pants.oval((x + s * .097, .366, .006), (.006, .011, .011), look.gold, 9, 4)
     return [*head_parts, *vest(look, bow=True), *sleeves(linen, look.skirt, lace=False), arms(look, rolled=True),
-            *map_case(look), pants, ankles, *boots(look, oxford_low, "6e3628", style="oxford")], choices
+            *map_case(look), pants, ankles, *heels(look, OXFORD)], choices
 
 
 def survey(look):
     from mapmaker import millinery
     linen = replace(look, coat=look.skirt)
-    pants, _, _ = trousers(look, knee_pads=False, cargo_pockets=True)
+    pants, _, _ = trousers(look, knee_pads=False, cargo_pockets=True, tucked=True)
     # Crisp rolled trouser cuff bands with outer brass cuff buttons resting neatly above her tall laced boots.
     for s in (-1, 1):
         x = s * look.stance
         pants.loft([
-            (.672, .102, .112, x, .001, .78), (.684, .109, .118, x, .001, 1.08),
-            (.714, .108, .117, x, .001, 1.04), (.726, .101, .111, x, .001, .80),
+            (.801, .090, .100, x, .001, .78), (.806, .097, .107, x, .001, 1.08),
+            (.830, .104, .113, x, .001, 1.04), (.836, .102, .111, x, .001, .80),
         ], look.trousers * 1.06, 28, panel="leg", mirror=s < 0)
-        pants.oval((x + s * .110, .700, .010), (.006, .011, .011), look.gold, 9, 4)
+        pants.oval((x + s * .101, .818, .010), (.006, .011, .011), look.gold, 9, 4)
     return [*millinery(look, front), *vest(look), *sleeves(linen, look.skirt, lace=False), arms(look, rolled=True),
-            *map_case(look), pants, *boots(look, laced, "773e30", style="oxford")], []
+            *map_case(look), pants, *heels(look, WALK, laced)], []

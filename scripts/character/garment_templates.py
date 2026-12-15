@@ -1,6 +1,7 @@
 """Reusable Blender garment and hair authoring templates shared across character outfits."""
 
-from math import cos, sin, sqrt
+from itertools import pairwise
+from math import ceil, cos, pi, sin, sqrt, tau
 
 from surface import section_at
 
@@ -30,11 +31,53 @@ def open_hem_skirt(part, sections, sample_row, *, panel="leg", mirror=False, cla
     return rows, levels
 
 
+def contour_rows(sections, low=1.6, high=2.55):
+    """Sample an ascending garment profile before shaping it. Keep every authored seam."""
+    yield sections[0]
+    for a, b in pairwise(sections):
+        if a[0] < high and b[0] > low:
+            count = ceil((b[0] - a[0]) / .025)
+            for i in range(1, count):
+                yield tuple(u + (v - u) * i / count for u, v in zip(a, b, strict=True))
+        yield b
+
+
 def section_surface(sections, x, y, *, side=1, lift=0.):
     """Project `(x, y)` onto the front (`side=1`) or back (`side=-1`) of an elliptical loft section."""
     w, d, _, z, _ = section_at(sections, y)
     ratio = min(.99, abs(x) / max(w, 1e-4))
     return (x, y, z + side * d * sqrt(max(0., 1. - ratio * ratio)) + side * lift)
+
+
+def folded_collar(cloth, front, pigment, thread, *, spread):
+    """Turn a shirt collar down over its stand and press a point on each side."""
+    rows = []
+    for y, w, d, light in ((2.593, .120, .112, .63), (2.675, .103, .100, .94),
+                           (2.681, .112, .105, 1.21), (2.651, .128, .123, 1.14),
+                           (2.605, .147, .129, .97), (2.585, .160, .128, .82)):
+        row = []
+        for i in range(41):
+            a = .56 + (tau - 1.12)*i/40
+            row.append(((w*sin(a), y - .032*max(0., cos(a))**3, d*cos(a)), pigment*light))
+        rows.append(row)
+    cloth.patch(rows, "canvas")
+    cloth.stroke([pt for pt, _ in rows[-1]], .003, pigment*.51, steps=1)
+    for side in (-1, 1):
+        leaf = []
+        for y, inner, outer, lift in ((2.505, .98, 1., .013), (2.539, .76, .97, .024),
+                                      (2.572, .52, .93, .029), (2.603, .40, .87, .026),
+                                      (2.630, .37, .77, .022), (2.661, .39, .56, .039)):
+            row = []
+            for j in range(9):
+                t = j/8
+                x = side*spread*(inner + t*(outer-inner))
+                roll = sin(t*pi)
+                row.append((front(x, y, lift + .009*roll), pigment*(1.16 + .12*roll - .24*t)))
+            leaf.append(row[::side])
+        cloth.patch(leaf, "canvas")
+        inner = [row[0 if side > 0 else -1][0] for row in leaf]
+        cloth.stroke(inner, .004, pigment*.58, sides=6)
+        cloth.stroke([(x, y+.003, z+.004) for x, y, z in inner], .0018, thread, sides=5)
 
 
 def hair_sheen(*, phase=0., wave_amp=.14, wave_freq=14., wave_offset=2.2,

@@ -1,16 +1,16 @@
 """Ren's painted features, tousled dark hair, cropped denim chore jacket and work boots."""
 
-from math import asin, cos, exp, pi, sin, sqrt, tau
+from math import asin, cos, pi, sin, sqrt, tau
 
 import numpy as np
-
 from detail import ramp, stroke
 from figure import ARM, ROLL, TORSO, arms
 from footwear import boots
+from garment_templates import folded_collar, hair_sheen
 from portrait import LIDS, SHEET_MIDLINE
+from short_hair import swept_crown
 from surface import Part, rgb, section_at
 from trail import trousers
-
 
 # Jacket torso ease over TORSO so the open denim shell clears the cable-knit sweater.
 _JACKET_DW = .015
@@ -29,25 +29,25 @@ def expression(x, y):
     dx = x - SHEET_MIDLINE
     span = np.abs(dx)
     outer = (span - 18.0) / 10.
-    brow = 70.8 - .75 * outer + 1.40 * outer**2 + .22 * np.sign(dx)
+    brow = 71.8 - 1.33 * outer + 1.40 * outer**2 + .22 * np.sign(dx)
     weight = ramp(6.4, 11.8, span) * ramp(31.5, 23.8, span)
     brow_w = 1.26 + .30 * ramp(9.5, 15.0, span) * ramp(26.5, 21.0, span)
     brows = stroke(y - brow, brow_w) * weight * .94
     ink = .28 * stroke(y - 77.4 + .45 * outer - 1.40 * outer**2, .56) * weight
     ink += .30 * stroke(span - 1.4, 1.05) * stroke(y - 102.8 + .20 * span, .86)
     blush = stroke(span - 18.8, 6.8) * stroke(y - 95.8, 3.8)
-    smile = 113.8 - .023 * dx**2
+    smile = 112.4 - .006 * dx**2
     upper = stroke(y - smile, .68) * ramp(12.6, 9.6, span)
     # Cheerful open grin: warm rose mouth interior with a soft upper-tooth highlight.
-    cavity = ramp(smile - .2, smile + .9, y) * ramp(smile + 3.4, smile + 2.0, y) * ramp(9.6, 6.8, span)
-    lower = stroke(y - (smile + 2.8), .62) * ramp(9.2, 6.4, span) * .62
-    teeth = stroke(y - (smile + 1.05), .65) * ramp(8.4, 5.4, span)
-    rose = .10 * blush + .58 * cavity + .24 * stroke(y - (smile + 3.6), 1.35) * stroke(dx, 6.8)
+    cavity = ramp(smile - .2, smile + .9, y) * ramp(smile + 5.3 - .03*dx**2, smile + 4.1 - .03*dx**2, y) * ramp(11.6, 8.8, span)
+    lower = stroke(y - (smile + 4.8 - .03*dx**2), .64) * ramp(11.1, 8.2, span) * .63
+    teeth = stroke(y - (smile + 1.25), 1.06) * ramp(10.2, 7.5, span)
+    rose = .10 * blush + 1.23 * cavity + .24 * stroke(y - (smile + 3.6), 1.35) * stroke(dx, 6.8)
     wash = (1. - brows[..., None] * [.78, .82, .84]
             - ink[..., None] * [.84, .82, .78]
-            - rose[..., None] * [.04, .34, .28]
+            - rose[..., None] * [.18, .41, .32]
             - (upper + lower)[..., None] * [.56, .70, .68])
-    wash += teeth[..., None] * [.22, .24, .23]
+    wash += teeth[..., None] * [.52, .69, .66]
     return np.clip(wash, .08, 1.32) * [188, 123, 86]
 
 
@@ -93,9 +93,7 @@ def _hair(look):
     hair = Part("Apprentice hair", "hair", panel="lock")
     tone = look.hair
 
-    def sheen(t, a, pigment):
-        glow = exp(-((t - .38 - .04 * sin(3. * a)) / .14)**2)
-        return pigment * (1. + .05 * cos(4. * a + t * 7.) + glow * (.18 + .08 * cos(6. * a)))
+    sheen = hair_sheen(wave_amp=.16, wave_freq=8., wave_offset=3.1, sheen_amp=.11)
 
     def tuft(points, widths, value=1., *, depth=.64, sides=8, steps=3):
         hair.stroke(points, widths, tone * value, depth=depth, sides=sides, steps=steps, brush=sheen)
@@ -106,11 +104,13 @@ def _hair(look):
         if i < 6:
             p.y += front**2 * (.34, .25, .16, .09, .04, .01)[i]
             p.z -= front * (.046, .036, .026, .018, .010, .004)[i]
+        if i < 2:
+            p.y += .023*sin(a*5 + .8) * (1-front)
         flow = 10. * a + 3.6 * (3.12 - p.y)
         return p, color * (1. + .045 * sin(flow) - .15 * front)
 
     hair.loft([
-        (2.535, .102, .095, 0, -.092, .74), (2.615, .182, .162, 0, -.076, .84),
+        (2.553, .105, .086, 0, -.104, .74), (2.614, .178, .152, 0, -.084, .84),
         (2.700, .222, .196, 0, -.052, .94), (2.790, .240, .218, 0, -.032, 1.00),
         (2.885, .246, .232, 0, -.022, 1.06), (2.975, .234, .230, 0, -.018, 1.08),
         (3.048, .184, .188, 0, -.018, 1.02), (3.092, .106, .114, 0, -.018, .92),
@@ -137,17 +137,14 @@ def _hair(look):
         tuft(path, widths, light, depth=.56, sides=8, steps=3)
 
     # Crown volume and playful windswept cowlicks on top.
-    tuft([(0., 3.05, .04), (-.06, 3.11, .02), (-.13, 3.10, -.01), (-.18, 3.05, -.03)],
-         [.014, .036, .030, .006], 1.14, depth=.66)
-    tuft([(.01, 3.06, .02), (.07, 3.11, .01), (.14, 3.08, -.02), (.20, 3.03, -.04)],
-         [.014, .034, .028, .006], 1.12, depth=.66)
-    tuft([(-.01, 3.07, -.02), (.02, 3.135, -.05), (.08, 3.145, -.09), (.13, 3.11, -.12)],
-         [.008, .020, .014, .003], 1.18, depth=.60, sides=6)
-
+    swept_crown(hair, tone, part=.085, lift=-.009, wind=.024)
     for s in (-1, 1):
         # Tapered sideburns tucked neatly in front of each ear.
-        tuft([(s * .175, 2.91, .162), (s * .224, 2.835, .135), (s * .234, 2.752, .106),
-              (s * .218, 2.685, .092)], [.012, .024, .018, .003], 1.02, depth=.56)
+        tuft([(s*.135, 2.922, .100), (s*.212, 2.879, .139), (s*.234, 2.821, .124),
+              (s*.233, 2.749, .103), (s*.219, 2.696, .092)],
+             [.012, .041, .037, .017, .001], 1.02, depth=.69)
+        tuft([(s*.159, 2.941, .086), (s*.224, 2.891, .131), (s*.256, 2.804, .080),
+              (s*.247, 2.756, .064)], [.013, .041, .027, .001], 1.24, depth=.7)
         # Layered temple and side-crown locks with windswept flicks.
         tuft([(s * .115, 3.00, .125), (s * .208, 2.945, .112), (s * .266, 2.872, .072),
               (s * .288, 2.815, .030), (s * .270, 2.780, -.005)],
@@ -162,19 +159,26 @@ def _hair(look):
         tuft([(s * .205, 2.755, -.035), (s * .260, 2.715, -.082), (s * .288, 2.700, -.122)],
              [.009, .018, .004], 1.12, depth=.58, sides=6)
 
+    # Turn the side layers across the nape, leaving the ear uncovered.
+    for s in (-1, 1):
+        for j in range(3):
+            z = -.051 - .046*j
+            tuft([(s*.120, 2.82, z), (s*.192, 2.752, z-.010), (s*.188, 2.677, z-.043),
+                  (s*.151, 2.624, z-.067), (s*.096, 2.58+.018*j, z-.069)],
+                 [.008, .041, .044, .030, .001], 1.23-.12*j)
     # Layered back crown and tapered nape locks hugging the neck cleanly.
     for j in range(-3, 4):
         x0 = .052 * j
         z_curve = -.212 + .008 * j * j
         tuft([(x0 * .85, 2.99, z_curve + .035), (x0 * 1.08, 2.88, z_curve - .028),
               (x0 * 1.12, 2.76, z_curve - .036), (x0 * .92, 2.64, z_curve + .002),
-              (x0 * .62, 2.555, z_curve + .046)],
+              (x0 * .92 + .017, 2.565 + .017*cos(j*2.7), z_curve + .065)],
              [.016, .036, .034, .022, .005], 1.04 + .06 * cos(j * 1.5), depth=.62)
     # Two lively upper-back tousled flicks visible in profile and rear views.
     for s in (-1, 1):
-        tuft([(s * .075, 2.94, -.195), (s * .125, 2.885, -.248), (s * .152, 2.855, -.286)],
+        tuft([(s * .075, 2.94, -.154), (s * .125, 2.885, -.248), (s * .152, 2.855, -.286)],
              [.010, .020, .004], 1.16, depth=.60, sides=6)
-        tuft([(s * .055, 2.82, -.215), (s * .095, 2.765, -.262), (s * .115, 2.742, -.290)],
+        tuft([(s * .055, 2.82, -.180), (s * .095, 2.765, -.262), (s * .115, 2.742, -.290)],
              [.010, .018, .004], 1.12, depth=.60, sides=6)
 
     hair.fit_head(look.head_scale)
@@ -256,26 +260,8 @@ def _jacket(look):
     denim.patch(hem_rows, "canvas")
 
     # Fold-down denim chore collar around the neck opening with pointed front tips.
-    collar_rows = []
-    for height, width, depth, gap, light in (
-        (2.582, .134, .132, .38, .68), (2.625, .122, .120, .44, .82),
-        (2.695, .132, .118, .54, .98), (2.714, .136, .122, .56, 1.08),
-        (2.718, .128, .115, .56, .74), (2.706, .118, .106, .54, .66),
-        (2.628, .108, .102, .44, .62), (2.582, .120, .116, .38, .54),
-    ):
-        row = []
-        for i in range(41):
-            a = gap + (tau - 2. * gap) * i / 40.
-            front = max(0., cos(a))
-            y = height - .040 * front**4
-            z = depth * cos(a) - .010 + .020 * front**4
-            row.append(((width * sin(a), y, z), teal * light))
-        collar_rows.append(row)
-    denim.patch(collar_rows, "canvas")
-    stitch.stroke([pt for pt, _ in collar_rows[3]], .0022, gold * .92, depth=.6, steps=1)
-
+    folded_collar(denim, _jacket_front, teal, gold*.82, spread=.165)
     for s in (-1, 1):
-        # Crisp front button placket edges and gold topstitching.
         placket = [_jacket_front(s * e, y, .005) for y, e in _OPENING]
         denim.stroke(placket, .012, teal * 1.06, depth=.44, sides=8)
         stitch.stroke([_jacket_front(s * (e + .011), y, .006) for y, e in _OPENING],
@@ -402,7 +388,7 @@ def _sleeves(look):
         cloth.loft(shell, teal, 32, sleeve_fold, "sleeve", mirror=s < 0)
 
         # Chunky rolled olive-green lining cuff around mid-forearm.
-        def olive_roll(p, pigment, a, i):
+        def olive_roll(p, pigment, a, i, s=s):
             wave = sin(3. * a + i * .65) + .4 * cos(6. * a - i * .4)
             p.y += .020 * s * sin(a) + .005 * wave
             p.x += .003 * sin(a) * wave
@@ -419,7 +405,7 @@ def _sleeves(look):
         ], olive, 28, olive_roll, panel="canvas", mirror=s < 0)
 
         # Ribbed cream sweater cuff peeking out cleanly below the rolled olive cuff.
-        def knit_cuff(p, pigment, a, i):
+        def knit_cuff(p, pigment, a, i, s=s):
             rib = cos(20. * a)
             p.y += .016 * s * sin(a)
             p.x += .0018 * rib * sin(a)

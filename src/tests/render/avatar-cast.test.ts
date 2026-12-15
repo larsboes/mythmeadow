@@ -6,6 +6,7 @@ import orchardRecipe from "../../../art/characters/ren-orchard.json";
 import keeper from "../../../art/characters/meshes/rowan-keeper";
 import keeperRecipe from "../../../art/characters/rowan-keeper.json";
 import { characters, collectionWardrobe, defaultWardrobe, readWardrobe, styleCollections } from "../../domain/characters";
+import { limit, steps } from "../../domain/tailoring";
 import { decodeLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { avatarTextureUrl } from "../../client/render/avatar/avatar-projection";
 import { spriteHeight, spriteView, spriteWidth } from "../../client/render/avatar/avatar-bake";
@@ -24,6 +25,110 @@ test("each cast row lists the optional panels in its own export", async () => {
         const { default: encoded } = await load();
         const panels = Object.keys(encoded).filter(name => !core.has(name));
         expect(panels.sort(), key).toEqual(Object.keys(pieces).sort());
+    }
+});
+
+const women = cast.filter(({ character }) => ["Mira", "Kit", "Mei"].includes(character));
+
+test("the fitted profiles keep the chin forward and the lower lip behind the upper lip", async () => {
+    for (const { key, load, recipe } of women) {
+        const head = decodeLook((await load()).default).find(part => part.binding === "body")!;
+        const scale = recipe.shape.head_scale;
+        // Sample the central strip in the unscaled head coordinates used by portrait.py.
+        const depth = (height: number) => Math.max(...head.vertices
+            .filter(([x, y]) => Math.abs(x) < .007 && Math.abs((y - 3.15) / scale + 3.15 - height) < .006)
+            .map(([, , z]) => z / scale));
+        const chin = depth(2.531), lower = depth(2.579), upper = depth(2.601), nose = depth(2.654);
+        expect(chin, key).toBeGreaterThan(.202);
+        expect(lower, key).toBeGreaterThan(chin + .01);
+        expect(upper, key).toBeGreaterThan(lower + .004);
+        expect(nose, key).toBeGreaterThan(upper + .01);
+    }
+});
+
+test("River Festival leaves the throat open, dyes it with the face and shows the bow beyond the crown", async () => {
+    const parts = decodeLook((await castStudy("mira-festival")!.load()).default);
+    const head = parts.find(part => part.binding === "body" && !part.panel)!;
+    const jacket = parts.find(part => part.panel === "bolero")!;
+    const trim = parts.find(part => part.panel === "sprigs")!;
+    // In the V between the shirt leaves, only the neck should reach the center.
+    const throat = ([x, y, z]: readonly [number, number, number]) =>
+        Math.abs(x) < .02 && y > 2.536 && y < 2.57 && z > .065;
+    expect(jacket.vertices.some(throat)).toBeFalse();
+    const exposed = head.vertices.flatMap((v, i) => throat(v) ? [head.paintMasks![i]!] : []);
+    expect(exposed.length).toBeGreaterThan(0);
+    for (const mask of exposed) expect(mask).toEqual([0, 0, 1]);
+    const crown = Math.max(...head.vertices.filter(([, y]) => y > 2.84).map(([x]) => x));
+    expect(trim.vertices.some(([x, y]) => y > 2.95 && x > crown + .025)).toBeTrue();
+});
+
+test("Mira’s and Mei’s fitted layers round into the waist and Mei’s trouser seat tapers into the thigh", async () => {
+    for (const [key, panel] of [
+        ["mira-promenade", "blouse"], ["mira-chic", "trench"], ["mira-festival", "bolero"],
+        ["mei-archivist", "bodice"], ["mei-chic", "trench"], ["mei-faire", "blouse"],
+    ] as const) {
+        const kit = decodeLook((await castStudy(key)!.load()).default);
+        const top = kit.find(part => part.panel === panel)!;
+        // A broad curve needs support on both sides of the peak, not a single projecting row.
+        const front = (height: number, band: number) => Math.max(...top.vertices
+            .filter(([x, y]) => Math.abs(x) < .14 && Math.abs(y - height) < band).map(v => v[2]));
+        const peak = front(2.4, .06);
+        for (const height of [2.35, 2.4, 2.45]) {
+            expect(front(height, .013), key).toBeGreaterThan(.88 * peak);
+        }
+        if (key !== "mei-archivist" && key !== "mei-chic") continue; // The other cuts have skirts.
+        const legs = kit.find(part => part.binding === "leg")!;
+        const back = (height: number) => Math.max(...legs.vertices
+            .filter(([, y]) => Math.abs(y - height) < .02).map(v => -v[2]));
+        expect(back(1.72), key).toBeGreaterThan(back(1.62) + .01);
+        expect(back(1.72), key).toBeGreaterThan(back(1.815));
+    }
+});
+
+test("Mira, Kit and Mei plant both heels and forefeet with daylight under the arches", async () => {
+    for (const study of women) {
+        const { key } = study;
+        const kit = decodeLook((await study.load()).default);
+        for (const value of [-limit, 0, limit]) {
+            const bootHeight = steps.indexOf(value);
+            const style = { ...defaultWardrobe, bootHeight };
+            study.dress(style);
+            const boot = tailorFigure(study, kit, style).find(part => part.binding === "boot")!;
+            for (const side of [-1, 1]) {
+                const foot = boot.vertices.filter(([x]) => x * side > 0);
+                const floor = (from: number, to: number) => Math.min(...foot
+                    .filter(([, , z]) => z >= from && z <= to).map(([, y]) => y));
+                const label = `${key} side=${side} bootHeight=${bootHeight}`;
+                expect(floor(-.12, -.02), label).toBeCloseTo(0, 4);
+                expect(floor(.12, .18), label).toBeCloseTo(0, 4);
+                const arch = floor(.022, .056);
+                expect(arch, label).toBeGreaterThan(.035);
+                expect(arch, label).toBeLessThan(.14);
+            }
+        }
+    }
+});
+
+test("the field trouser cuffs stay inside the shafts at both boot heights", async () => {
+    for (const key of ["kit-survey", "mira-study"] as const) {
+        const study = castStudy(key)!;
+        const kit = decodeLook((await study.load()).default);
+        for (const value of [-limit, limit]) {
+            const style = { ...defaultWardrobe, bootHeight: steps.indexOf(value) };
+            study.dress(style);
+            const parts = tailorFigure(study, kit, style);
+            const pants = parts.find(part => part.binding === "leg")!.vertices;
+            const boots = parts.find(part => part.binding === "boot")!.vertices;
+            const rim = Math.max(...boots.map(v => v[1]));
+            const tucked = pants.filter(([, y]) => y <= rim);
+            const label = `${key} height=${value}`;
+            expect(tucked.length, label).toBeGreaterThan(0);
+            // The narrowest part of the calf inside the cuff bounds the cloth, including raised seams.
+            for (const [x, , z] of tucked) {
+                const dx = Math.abs(x) - study.recipe.shape.stance;
+                expect(Math.hypot(dx / .09, z / .10), label).toBeLessThan(1);
+            }
+        }
     }
 });
 

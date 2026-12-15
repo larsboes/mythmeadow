@@ -1,16 +1,15 @@
 """Draw Mira's expression on the same curved planes that give her a profile."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable
+from itertools import pairwise
 from math import cos, exp, pi, sin, sqrt, tau
 
 import numpy as np
-from mathutils import Vector
-
 from detail import artwork, ramp, sample
-from surface import Part, mix, rgb
 from figure import neckline
-
+from mathutils import Vector
+from surface import Part, mix, rgb
 
 # Height, half-width, depth, centre and light. The chin turns under the lip rather
 # than continuing the slope of the nose down into the neck.
@@ -70,11 +69,15 @@ def relief(x, y, spacing, feminine=0., masculine=0.):
     lips = (.011*bump(.012, SMILE_HEIGHT+.011, .044, .014) + .013*bump(0, SMILE_HEIGHT-.012, .039, .013)
             - .002*bump(0, 2.62, .014, .012))
     if feminine:
-        cheek += .0048*feminine*bump(.116, 2.670, .082, .072)
-        bridge -= .0016*feminine*bump(0, 2.695, .030, .055)
-        tip -= .0024*feminine*bump(0, 2.657, .029, .028)
-        lips += (.0052*feminine*bump(.012, SMILE_HEIGHT+.011, .042, .014)
-                 + .0062*feminine*bump(0, SMILE_HEIGHT-.012, .038, .014))
+        # Carry the brow into the bridge and turn the tip back before the upper lip.
+        cheek += .0042*feminine*bump(.116, 2.670, .085, .081)
+        bridge += .0035*feminine*bump(.037, 2.795, .068, .031) - .002*bump(0, 2.729, .046, .044)
+        tip = (.019*bump(0, 2.654, .030, .022) + .008*bump(.024, 2.643, .018, .013)
+               - .004*bump(0, 2.627, .025, .010))
+        # The lower lip sits a little behind the upper one. Blend its shadow into a rounded chin.
+        lips = (.008*bump(0, 2.593, .057, .034) + .006*feminine*bump(.009, 2.601, .036, .012)
+                + .005*feminine*bump(0, 2.579, .035, .012) - .003*bump(0, 2.561, .042, .011)
+                + .009*bump(0, 2.531, .068, .022))
     if masculine:
         # A brow ridge over each eye, a filled bridge root for a straight profile, flatter cheeks and a forward chin.
         brow = .009*bump(.062, 2.796, .08, .02) + .004*bump(0, 2.79, .045, .02)
@@ -100,7 +103,7 @@ def jaw_width(look, y):
 
 
 def plane(x, y, look):
-    for a, b in zip(PROFILE, PROFILE[1:]):
+    for a, b in pairwise(PROFILE):
         if a[0] <= y <= b[0]:
             t = (y-a[0])/(b[0]-a[0])
             w, d, z = (p+t*(q-p) for p,q in zip(a[1:4], b[1:4]))
@@ -236,14 +239,25 @@ def face_light(x, y, look):
     if look.feminine_face:
         # Lighter shadows and warmer cheeks read softer and closer to the illustrated sheets.
         soft = .16*min(1., look.feminine_face/1.6)
-        shadow = shadow*(1-soft)
-        warmth = warmth*(1+1.5*soft)
+        # Keep the cast shadow under the fringe. A narrow edge on the nose and lower
+        # lip catches the same warm light as the highlights painted on the hair.
+        glint = np.exp(-((x+.007)/.010)**2 - ((dy+.091)/.007)**2)
+        glint += .70*np.exp(-((x+.003)/.021)**2 - ((y-SMILE_HEIGHT+.013)/.005)**2)
+        shadow = shadow*(1-soft) + .061*fringe + .046*temple - .26*glint
+        warmth = warmth*(1+.9*soft)
     if look.masculine_face:
         # Cooler cheeks, firmer planes and a shadow band under the brow ridge (see relief).
         firm = min(1., look.masculine_face/1.5)
         ridge = np.exp(-((abs(x)-.062)/.075)**2 - ((dy-.032)/.012)**2)
         shadow = shadow*(1+.18*firm) + .05*firm*ridge
         warmth = warmth*(1-.55*firm)
+        shadow += firm*(.082*bridge + .032*hollow + .059*tip - .056*chin)
+        if look.stubble:
+            # Fine, broken hairs fade up the cheek and stop short of the lower lip.
+            jaw = ramp(2.62 + .39*abs(x), 2.574 + .34*abs(x), y)
+            beard = np.maximum(jaw, ramp(.14, .18, abs(x))*ramp(2.758, 2.68, y))
+            grain = np.sin(946*x + 5*np.sin(635*y)) * np.sin(393*y - 117*x)
+            shadow += look.stubble * beard * (.11 + .16*ramp(.33, .85, grain))
     return 1 - shadow[..., None]*[.74, 1., 1.04] + warmth[..., None]*[.096, .046, .033]
 
 
@@ -291,8 +305,8 @@ def face_ink(look, sheet, sections, u, v):
     edge = .975 - .27*ramp(2.55,2.49,y)**2
     rim = ramp(edge,.998,abs(np.sin(angle))) * ramp(2.676,2.538,y)
     if look.feminine_face:
-        # Soften the dark underside chin rim so pale and medium complexions keep a gentle jawline.
-        rim = rim * (1. - .60*look.feminine_face*ramp(2.61, 2.51, y))
+        # Fade the jaw outline toward the chin without reversing it on the softest profiles.
+        rim *= 1. - .26*look.feminine_face*ramp(2.61, 2.51, y)
     return color*(1-rim[...,None]*[.12,.19,.2])
 
 
@@ -331,7 +345,8 @@ def portrait(look, sheet):
         if cos(angle) > 0:
             point.z += relief(x, y, look.eye_spacing, look.feminine_face, look.masculine_face)
             rose = exp(-((abs(x)-.121)/.058)**2 - ((y-2.667)/.049)**2)
-            color = mix(color, rgb("bd5944"), (.196 + .035*look.feminine_face if look.feminine_face else .196)*rose)
+            blush = .196 + .035*look.feminine_face - .065*look.masculine_face
+            color = mix(color, rgb("bd5944"), blush*rose)
             color = mix(color, rgb("f2ad78"), .14*exp(-((y-2.64)/.15)**2 - (x/.085)**2))
         # Turn the ink under the jaw, fading it out before it reaches the ear.
         underside = max(0., min(1., (2.628-y)/.11))
@@ -341,7 +356,7 @@ def portrait(look, sheet):
         return point, color * Vector(base[ring, column])
 
     sections = []
-    for a, b in zip(PROFILE, PROFILE[1:]):
+    for a, b in pairwise(PROFILE):
         # Concentrate the fallback pigment samples around the lips and brows.
         rows = 6 if 2.54 < a[0] < 2.62 or 2.75 < a[0] < 2.82 else 4
         for i in range(rows):

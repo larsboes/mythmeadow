@@ -4,14 +4,14 @@ from math import cos, sin, tau
 
 from autumn_coat import _COAT_SECTIONS, _trench_sleeves
 from figure import arms
-from footwear import boots, dress_ankle
 from garment_templates import open_hem_skirt, section_surface
+from heels import BUTTON, WALK, heels
 from kit_blowout import hair_choices
 from kit_clips import pearl_clip, tortoiseshell_barrette, velvet_bow
 from kit_insignia import compass
 from mapmaker import _glasses
 from surface import Part, rgb
-from trail import trousers
+from tapered import tapered_trousers
 
 
 def _finish(look, front, parts, clip, *, short=False, lapel=0.):
@@ -25,8 +25,7 @@ def _finish(look, front, parts, clip, *, short=False, lapel=0.):
 
 
 def _tailored(look):
-    pants, _, _ = trousers(look, knee_pads=False, cargo_pockets=False, slim=True)
-    return [pants, *boots(look, dress_ankle, "643d2b", style="dress")]
+    return [tapered_trousers(look), *heels(look, BUTTON)]
 
 
 def _neck(part, color):
@@ -177,4 +176,4 @@ def rose(look):
             (1.24, .098, .80, .006, .9), (1.52, .108, .75, -.008, .8), (1.76, .094, .64, -.014, .71),
         )], look.trousers, 24, mirror=s < 0)
     return _finish(look, front, [top, brass, tights, skirt, seam,
-                                 *boots(look, _riding, "382529", style="dress")], velvet_bow, short=True)
+                                 *heels(look, WALK, _riding)], velvet_bow, short=True)

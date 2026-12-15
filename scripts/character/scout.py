@@ -1,16 +1,16 @@
 """Jun's trail scout look: tousled hair, bandana, wrap tunic, gear and trail boots."""
 
-from math import cos, exp, pi, sin, sqrt, tau
+from math import cos, pi, sin, sqrt, tau
 
 import numpy as np
-
 from detail import ramp, stroke
 from figure import arms
 from footwear import boots
+from garment_templates import hair_sheen
 from portrait import LIDS, SHEET_MIDLINE
+from short_hair import swept_crown
 from surface import Part, mix, rgb, section_at
 from trail import trousers
-
 
 # Tunic sections run from the angled lower hem to the base of the stand collar.
 TUNIC = [
@@ -46,13 +46,13 @@ def expression(x, y):
     dx = x - SHEET_MIDLINE
     span = np.abs(dx)
     outer = (span - 18.0) / 10.
-    brow = 71.2 - 1.15 * outer + 1.10 * outer**2 + .22 * np.sign(dx)
+    brow = 72.3 - 1.95 * outer + 1.10 * outer**2 + .22 * np.sign(dx)
     weight = ramp(5.8, 11.4, span) * ramp(32.5, 24.5, span)
     brows = stroke(y - brow, 1.38) * weight * .92
     ink = .38 * stroke(y - 77.6 + .45 * outer - 1.35 * outer**2, .62) * weight
     ink += .48 * stroke(span - 2.1, .84) * stroke(y - 103.2 + .22 * span, .90)
     warmth = stroke(span - 19.5, 7.2) * stroke(y - 96.8, 4.4)
-    smile = 114.0 - .022 * dx**2
+    smile = 114.0 - .014 * dx**2
     mouth = stroke(y - smile, .78) * ramp(12.8, 9.6, span) * (1. - .38 * stroke(dx, 5.6))
     lip_shade = stroke(y - smile - 1.35, 1.45) * stroke(dx, 7.4)
     wash = (1. - brows[..., None] * [.78, .82, .84]
@@ -87,9 +87,7 @@ def _headgear(look):
     bandana = Part("Scout bandana", panel="canvas")
     dark, sage = look.hair, look.skirt
 
-    def sheen(t, a, pigment):
-        glow = exp(-((t - .40 - .05 * sin(3. * a)) / .16) ** 2)
-        return pigment * (1. + .06 * cos(4. * a + t * 8.) + glow * (.18 + .07 * cos(5. * a)))
+    sheen = hair_sheen(wave_amp=.16, wave_freq=8., wave_offset=3.1, sheen_amp=.11)
 
     def tuft(points, widths, value=1., *, depth=.64, sides=8, steps=3):
         hair.stroke(points, widths, dark * value, depth=depth, sides=sides, steps=steps, brush=sheen)
@@ -159,42 +157,33 @@ def _headgear(look):
     for path, widths, light in bangs:
         tuft(path, widths, light, depth=.54)
 
-    # Energetic tousled crown spikes and wavy cowlicks above the bandana.
-    crown_tufts = [
-        ([(-.020, 3.04, .06), (-.045, 3.13, .09), (-.088, 3.185, .07), (-.132, 3.172, .03)],
-         [.018, .042, .032, .005], 1.16),
-        ([(.018, 3.05, .04), (.052, 3.14, .06), (.104, 3.188, .03), (.150, 3.168, -.01)],
-         [.018, .042, .032, .005], 1.14),
-        ([(.000, 3.07, -.02), (.012, 3.165, -.01), (.038, 3.215, -.05), (.068, 3.195, -.09)],
-         [.016, .038, .028, .005], 1.20),
-        ([(-.068, 3.01, .02), (-.152, 3.09, .01), (-.226, 3.112, -.02), (-.264, 3.076, -.05)],
-         [.018, .040, .032, .005], 1.10),
-        ([(.066, 3.01, .01), (.154, 3.09, -.01), (.228, 3.106, -.04), (.268, 3.068, -.07)],
-         [.018, .040, .032, .005], 1.12),
-        ([(-.040, 3.02, -.11), (-.094, 3.10, -.16), (-.146, 3.118, -.21), (-.176, 3.078, -.23)],
-         [.018, .040, .030, .005], 1.06),
-        ([(.044, 3.02, -.11), (.098, 3.095, -.16), (.152, 3.112, -.21), (.182, 3.072, -.23)],
-         [.018, .040, .030, .005], 1.08),
-    ]
-    for path, widths, light in crown_tufts:
-        tuft(path, widths, light, depth=.68)
-
-    # Playful side flicks framing the temples/ears and layered back locks.
+    swept_crown(hair, dark, part=-.008, lift=.006, wind=-.042)
+    # Wind catches the outside edges above the band. Offset the turns across the part.
+    for j in range(7):
+        x = -.16 + .056*j
+        y = 3.127 + .046*sin(j*2.1)
+        tip = -.114 if j < 5 else .088
+        tuft([(x*.71, 2.982, .047), (x, y-.087, .108), (x+.27*tip, y, .125),
+              (x+.89*tip, y+.009, .093), (x+tip, y+.040, .053)],
+             [.010, .041, .023, .009, .001], 1.36)
+        tuft([(x*.71, 2.982, .047), (x-.012, y-.047, .109), (x+.25*tip, y+.026, .111),
+              (x+.91*tip, y+.028, .095)], [.008, .016, .009, .001], 1.51)
     for s in (-1, 1):
-        tuft([(s * .182, 2.94, .112), (s * .264, 2.912, .078), (s * .314, 2.898, .034),
-              (s * .328, 2.920, -.012)], [.014, .034, .026, .005], 1.14, depth=.62)
-        tuft([(s * .216, 2.86, .074), (s * .284, 2.828, .038), (s * .322, 2.804, -.010),
-              (s * .316, 2.832, -.052)], [.014, .032, .024, .005], 1.10, depth=.62)
-        tuft([(s * .210, 2.81, .026), (s * .266, 2.752, -.022), (s * .284, 2.708, -.078),
-              (s * .266, 2.684, -.118)], [.012, .028, .022, .005], 1.06, depth=.58)
-        tuft([(s * .168, 2.95, -.068), (s * .246, 2.910, -.126), (s * .282, 2.852, -.178),
-              (s * .276, 2.812, -.216)], [.016, .036, .028, .006], 1.04, depth=.64)
-
+        for j in range(3):
+            z = .111 - .085*j
+            tuft([(s*.137, 2.958, z), (s*.207, 3.004, z+.028), (s*.275, 2.967, z+.016),
+                  (s*.304, 2.913-.031*j, z), (s*.343, 2.92-.046*j, z-.032),
+                  (s*.338, 2.987-.052*j, z-.075)],
+                 [.010, .043, .034, .023, .013, .001], 1.23+.085*j)
+    for s in (-1, 1):
+        tuft([(s*.176, 2.85, .034), (s*.251, 2.825, .053), (s*.278, 2.76, .048),
+              (s*.246, 2.687, .048), (s*.277, 2.651, .020)],
+             [.014, .038, .034, .016, .001], 1.15)
     for j in range(-2, 3):
         x0 = .072 * j
-        tuft([(x0, 2.94, -.196), (x0 * 1.18, 2.86, -.244), (x0 * 1.10, 2.79, -.254),
+        tuft([(x0*.79, 2.94, -.152), (x0 * 1.18, 2.86, -.244), (x0 * 1.10, 2.79, -.254),
               (x0 * .92, 2.74, -.246)], [.016, .038, .032, .010], 1.06 + .05 * cos(j * 1.6), depth=.60)
-        tuft([(x0 * .85, 2.72, -.236), (x0 * .96, 2.65, -.228), (x0 * .82, 2.585, -.198),
+        tuft([(x0 * .70, 2.72, -.161), (x0 * .96, 2.65, -.228), (x0 * .82, 2.585, -.198),
               (x0 * .62, 2.548, -.162)], [.014, .030, .024, .006], .98 + .05 * sin(j * 1.5), depth=.56)
 
     for part in (hair, bandana):
@@ -249,12 +238,12 @@ def _tunic(look):
     # Dark charcoal undershirt band visible inside the open stand collar.
     undershirt.loft([
         (2.548, .092, .096, 0, .006, .78), (2.596, .086, .094, 0, .006, .96),
-        (2.644, .080, .090, 0, .005, 1.02), (2.678, .076, .087, 0, .005, .94),
+        (2.644, .086, .103, 0, .006, 1.02), (2.678, .083, .098, 0, .006, .94),
     ], charcoal, 32)
 
     # Asymmetric double-breasted wrap overlap panel hugging the front of the tunic.
     overlap_spec = [
-        (2.615, -.044, .048), (2.545, -.078, .122), (2.465, -.108, .162),
+        (2.615, .059, .070), (2.545, -.022, .122), (2.465, -.108, .162),
         (2.385, -.104, .168), (2.285, -.072, .156), (2.175, -.036, .148),
         (2.065, -.004, .154), (1.960,  .014, .182), (1.855,  .028, .212),
         (1.762,  .042, .220),
@@ -274,8 +263,10 @@ def _tunic(look):
     trim.stroke([pt for pt, _ in collar_rows[3]], .0048, sage * 1.06, depth=.8, sides=6, steps=1)
     for end in (0, -1):
         trim.stroke([collar_rows[r][end][0] for r in range(4)], .0044, sage * 1.02, depth=.8, sides=6, steps=1)
-    wrap_edge = [front(x0, y, .013) for y, x0, _ in overlap_spec]
-    trim.stroke(wrap_edge, .0054, sage * 1.06, depth=.75, sides=6, steps=2)
+    wrap_edge = [front(x0, y, .018) for y, x0, _ in overlap_spec]
+    trim.stroke(wrap_edge, .010, sage * 1.08, depth=.56, sides=8, steps=3)
+    tunic.stroke([front(x0 + .015, y, .016) for y, x0, _ in overlap_spec],
+                 .0032, slate*.53, depth=.65, sides=6)
     # Subtle lower under-flap piping peeking on the right front below the belt.
     under_edge = [front(x, y, .008) for x, y in [(-.024, 1.98), (-.052, 1.90), (-.082, 1.815)]]
     trim.stroke(under_edge, .0044, sage * .96, depth=.7, sides=6, steps=2)
@@ -324,7 +315,7 @@ def _sleeves(look):
     slate, sage = look.coat, look.skirt
 
     for s in (-1, 1):
-        def sleeve_folds(p, color, a, i):
+        def sleeve_folds(p, color, a, i, s=s):
             outer = s * sin(a)
             roll = sin(5. * a + i * .78) + .55 * cos(3. * a - i * .9)
             gather = .006 * roll if i < 6 else .0018 * roll
@@ -353,7 +344,7 @@ def _sleeves(look):
         ]
         cloth.loft(shell, slate, 36, sleeve_folds, "sleeve", mirror=s < 0)
 
-        def ribbed(p, color, a, i):
+        def ribbed(p, color, a, i, s=s):
             rib = cos(18. * a)
             p.y += .020 * s * sin(a)
             p.x += .0020 * rib * sin(a)
@@ -394,13 +385,11 @@ def _gear(look, clasp):
     clasp.stroke([(bx - .036, by, bz + .005), (bx + .012, by, bz + .006)], .0048, gold * 1.08, sides=6)
     pouch.stroke([front(.060, 1.974, .015), front(.060, 2.054, .015)], .012, dark_hide * 1.18, depth=.55)
 
-    # Diagonal leather shoulder strap over right shoulder (-X), hugging both chest and back cleanly.
+    # The front tab slips under the diagonal flap, leaving the two brass fasteners exposed.
     front_strap = [
         (-.146, 2.600, -.084), (-.146, 2.636, .004), (-.146, 2.604, .084),
-        *[front(x, y, .015) for x, y in (
-            (-.132, 2.548), (-.106, 2.468), (-.076, 2.382),
-            (-.044, 2.288), (-.014, 2.192), (.014, 2.096), (.034, 2.022),
-        )],
+        front(-.132, 2.548, .015), front(-.110, 2.489, .015),
+        front(-.084, 2.465, .004), front(-.063, 2.446, -.014),
     ]
     pouch.stroke(front_strap, .025, dark_hide, depth=.34, sides=8, steps=3)
     pouch.stroke([(x, y, z + .004) for x, y, z in front_strap], .019, hide, depth=.30, sides=8, steps=3, panel="strap")
