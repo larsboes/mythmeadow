@@ -1,0 +1,52 @@
+# Changelog
+
+Player-facing changes for each tagged release. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [the release rules](docs/releases.md#versions-and-tags). Add a line under **Unreleased** in the same pull request as the change.
+
+## [Unreleased]
+
+## [0.2.0] - 2026-12-15
+
+### Added
+
+- Six fitted Blender characters, with Signature, Chic and Légère outfits where they exist. Unsupported combinations keep the illustrated look.
+- Character creator guidance, a turntable preview and more palette dyes.
+- Kit's Nordic, Archive Evening and other Studio looks; Mira's River Festival look.
+- Farm owners can invite and revoke co-hosts from the **Cloud save** dialog. Players see a notice when another host has taken over their farm's saves.
+- A rope-bridge ravine in Suncrest Ridge.
+- `bun run bundle` builds a native executable with the game, room server and browser assets.
+- Third-party notices ship with the browser build.
+
+### Changed
+
+- The game is now called Mythmeadow. It was Fablefurrow up to v0.1.0.
+- Storybook starts on GPU terrain and sprites by default.
+- Wider character creator layout on desktop screens.
+- Readable one-line names on the valley map.
+
+### Fixed
+
+- Movement input survives cooldowns and frame stalls. Walking on HiDPI screens no longer lags.
+- Safari and WebKit keep short frames while terrain loads.
+- District seams draw in world depth order.
+- A damaged save no longer blocks a join, and a hidden tab can still join a farm.
+
+### Saves
+
+- Saves from v0.1.0 load. Browser storage keys that start with `fablefurrow:` move to `mythmeadow:` on first load.
+
+## [0.1.0] - 2026-11-28
+
+First friends playtest, released under the name Fablefurrow.
+
+### Added
+
+- A shared home farm with crops, cooking and dish boosts.
+- Creature befriending, training, farm breeding, hybrid hatches, shiny rolls and legendary creatures.
+- The Waking Valley chapters across the valley districts, with a valley map.
+- Co-op for up to six players per farm, with invites and cloud saves.
+- Storybook (2.5D) and Retro 2D (beta) views.
+- Docker Compose and Linux hosting with a private server image.
+
+[Unreleased]: https://github.com/larsboes/mythmeadow/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/larsboes/mythmeadow/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/larsboes/mythmeadow/releases/tag/v0.1.0

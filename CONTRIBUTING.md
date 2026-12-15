@@ -15,7 +15,7 @@ bun run dev
 ## Pick up work
 
 - Run `bun run status` and check [TODO.md](TODO.md) before picking up work. Check other sessions’ changes before choosing files.
-- Owner decisions and physical-device checks go to the standing issues ([#7](https://github.com/larsboes/mythmeadow/issues/7), [#8](https://github.com/larsboes/mythmeadow/issues/8)). Open a new issue only for work that spans several sessions or waits on a decision. Use the **Feature** template. The **Bug** template is for players and outside reporters; fix a bug you find yourself, or add a TODO line.
+- Small known gaps go to the standing issue [#8](https://github.com/larsboes/mythmeadow/issues/8). Open a new issue only for work that spans several sessions or waits on a decision. Use the **Feature** template. The **Bug** template is for players and outside reporters; fix a bug you find yourself, or add a TODO line.
 
 ## Make a change
 
@@ -24,7 +24,8 @@ bun run dev
 3. Follow the [verification table](AGENTS.md#verification) for each affected behavior. `bun run doctor --plan` lists the automated health checks.
 4. Stage only your own files. Other sessions can edit the same tree.
 5. Write commit subjects in the imperative, as one sentence about the change ("Keep keyboard focus through companion training"). No prefixes.
-6. When the work ships, remove its `TODO.md` line and record the result in [docs/](docs/README.md).
+6. Add a line under **Unreleased** in [CHANGELOG.md](CHANGELOG.md) for each change players notice.
+7. When the work ships, remove its `TODO.md` line and record the result in [docs/](docs/README.md).
 
 ## Open a pull request
 

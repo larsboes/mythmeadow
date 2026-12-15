@@ -9,17 +9,34 @@ A release is a tested Git tag deployed to a stable HTTPS game URL. **Send player
    ```
 
    Wait for the [Checks workflow](../.github/workflows/check.yml) on that commit too; it also builds and starts the Compose image.
-2. Pick an unused version tag and draft a pre-release in the private GitHub repo. For example, with the GitHub CLI:
+2. Pick the next version by [the rules below](#versions-and-tags). On a release branch, rename **Unreleased** in [CHANGELOG.md](../CHANGELOG.md) to that version with today's date, add a new empty **Unreleased** section, update the compare links and set `version` in [package.json](../package.json). Merge that pull request.
+3. Tag the merge commit on `main` after its Checks workflow passes. If other changes merged after step 1, run step 1 again on this commit. Then draft a pre-release in the private GitHub repo with the changelog section as its notes. For example, with the GitHub CLI:
 
    ```sh
-   tag=v0.1.0
-   git tag -a "$tag" -m "Mythmeadow $tag" &&
+   tag="v$(bun -p "require('./package.json').version")"
+   notes=$(awk -v v="${tag#v}" '/^## \[/{p=index($0, "[" v "]")>0; next} /^\[[^]]*\]: /{p=0} p' CHANGELOG.md)
+   [ -n "$notes" ] &&
+     git tag -a "$tag" -m "Mythmeadow $tag" &&
      git push origin "$tag" &&
-     gh release create "$tag" --verify-tag --draft --prerelease --generate-notes
+     gh release create "$tag" --verify-tag --draft --prerelease --title "Mythmeadow $tag" --notes "$notes"
    ```
 
-   Edit the notes to describe player changes, known issues, and save compatibility. Don’t move an existing release tag; cut a new one for fixes.
-3. If a host needs a prebuilt image, follow the optional step below. Deploy the tagged checkout or image and run the [HTTPS and save checks](hosting.md#verify-before-sharing) before publishing the private release notes or inviting the group.
+   Add known issues to the notes. Don’t move an existing release tag; cut a new one for fixes.
+4. If a host needs a prebuilt image, follow the optional step below. Deploy the tagged checkout or image and run the [HTTPS and save checks](hosting.md#verify-before-sharing) before publishing the private release notes or inviting the group.
+
+## Versions and tags
+
+Mythmeadow uses [Semantic Versioning](https://semver.org/) with annotated tags named `vMAJOR.MINOR.PATCH`. Before 1.0:
+
+| Change | Bump | Example |
+| --- | --- | --- |
+| New chapters, districts, mechanics or a save migration | Minor | `v0.1.0` → `v0.2.0` |
+| Fixes and art polish that keep saves as they are | Patch | `v0.2.0` → `v0.2.1` |
+| A build for testers before a minor release | Pre-release suffix | `v0.2.0-rc.1` |
+
+Every release must load the saves of the previous release. `1.0.0` is the first public release. After it, a change that drops support for older saves needs a new major version.
+
+The [repository rules test](../src/tests/repo-rules.test.ts) checks that the newest version in [CHANGELOG.md](../CHANGELOG.md) matches `version` in `package.json`. Tags are permanent. To withdraw a release, delete the GitHub release, keep the tag, and say so in the changelog entry of the next version.
 
 ## Before a public release
 
@@ -42,7 +59,7 @@ The public repository starts from a fresh history. Earlier commits stay in this 
 1. From a clean checkout of the release commit, export the tree into a new repository with one commit:
 
    ```sh
-   tag=v0.1.0
+   tag="v$(bun -p "require('./package.json').version")"
    out=$(mktemp -d) &&
      git archive "$tag" | tar -x -C "$out" &&
      git -C "$out" init -q -b main &&

@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { scripts } from "../../package.json";
+import { scripts, version } from "../../package.json";
 
 // Enforces AGENTS.md rules that a reviewer would otherwise check by hand.
 const root = join(import.meta.dirname, "../..");
-const markdown = ["README.md", "AGENTS.md", "TODO.md", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md", "LICENSE-ART.md", "NOTICE.md", "TRADEMARKS.md", ".github/pull_request_template.md",
+const markdown = ["README.md", "AGENTS.md", "TODO.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md", "LICENSE-ART.md", "NOTICE.md", "TRADEMARKS.md", ".github/pull_request_template.md",
     "art/characters/archive/illustrated/README.md",
     ...["docs", ".claude/skills"].flatMap(dir => readdirSync(join(root, dir), { recursive: true, encoding: "utf8" })
         .filter(file => file.endsWith(".md")).map(file => `${dir}/${file}`))];
@@ -43,6 +43,12 @@ test("documented Bun commands exist in package.json", () => {
             .map(([, name]) => `${doc} → bun run ${name}`);
     });
     expect(unknown).toEqual([]);
+});
+
+test("the newest changelog release matches the package version", () => {
+    const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8");
+    const releases = [...changelog.matchAll(/^## \[([^\]]+)\]/gm)].map(([, name]) => name!);
+    expect(releases.slice(0, 2)).toEqual(["Unreleased", version]);
 });
 
 test("source modules stay under 350 lines", () => {

@@ -7,8 +7,9 @@
 <!-- Commands you ran and what you looked at. Give measurements with their date and setup. -->
 
 - [ ] `bun run check`
-- [ ] Extra checks for the area I touched ([AGENTS.md](../AGENTS.md), section 1)
+- [ ] Extra checks for the area I touched ([AGENTS.md](../AGENTS.md#verification))
 - [ ] Docs and `TODO.md` describe the current state
+- [ ] `CHANGELOG.md` has a line under **Unreleased** if players notice the change
 
 ## Saves and replication
 

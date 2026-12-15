@@ -1,0 +1,16 @@
+# Groups pull requests in notes made by `gh release create --generate-notes`.
+# CHANGELOG.md stays the source for player-facing release notes.
+changelog:
+  exclude:
+    labels: [duplicate, invalid, wontfix]
+  categories:
+    - title: Saves and compatibility
+      labels: [saves]
+    - title: Features
+      labels: [enhancement]
+    - title: Fixes
+      labels: [bug, accessibility]
+    - title: Documentation
+      labels: [documentation]
+    - title: Other changes
+      labels: ["*"]
