@@ -1,5 +1,5 @@
 import { boutiquePrices, characters, collectionWardrobe, styleCollections, wardrobe, type WardrobeField } from "../../domain/characters";
-import { cast, castEnabled, fittedLook, type StudyName } from "../render/avatar/avatar-cast";
+import { offeredCast, castEnabled, fittedLook, type StudyName } from "../render/avatar/avatar-cast";
 import { el } from "../ui/dom";
 
 // The men’s secondary cards can still use illustrated models in a fitted build.
@@ -45,15 +45,19 @@ export function itemArt(field: WardrobeField, index: number, appearance = 0) {
 
 /** One full-length picture per cast entry, in bake:portraits order. */
 export function studioArt(key: StudyName | number) {
-    const column = typeof key === "number" ? cast.length + key : cast.findIndex(study => study.key === key);
-    const image = cell(column, cast.length + extraCards.length);
+    const column = typeof key === "number" ? offeredCast.length + key : offeredCast.findIndex(study => study.key === key);
+    const image = cell(column, offeredCast.length + extraCards.length);
     image.classList.add("fitted");
     return image;
 }
 
+/** The last column holds the unmodified illustration for the Signature hanger. */
+export const illustratedColumns = styleCollections.length + 1;
+
 /** Show the same cut the preset selects, including in an illustrated-only build. */
 export function collectionArt(appearance: number, column: number) {
     const character = characters[appearance]!.name;
-    const fitted = castEnabled(character) && fittedLook(character, collectionWardrobe(styleCollections[column]!, appearance));
-    return fitted ? studioArt(fitted) : cell(column, styleCollections.length, appearance, characters.length);
+    const collection = styleCollections[column];
+    const fitted = collection && castEnabled(character) && fittedLook(character, collectionWardrobe(collection, appearance));
+    return fitted ? studioArt(fitted) : cell(column, illustratedColumns, appearance, characters.length);
 }

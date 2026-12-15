@@ -10,6 +10,9 @@ ROOT = Path(__file__).resolve().parent.parent
 ART = ROOT / "art/characters"
 # Each source sheet needs a center line for the front, profile and rear.
 REGISTRATION = {
+    "linnea": ((323, 756, 1212), (194, 212, 228), (218, 186, 141), (241, 195, 161)),
+    "linnea-autumn": ((323, 756, 1212), (191, 144, 104), (218, 186, 141), (241, 195, 161)),
+    "linnea-personal": ((323, 756, 1212), (107, 170, 164), (218, 186, 141), (241, 195, 161)),
     "rowan": ((332, 765, 1216), (154, 83, 49), (68, 51, 38), (186, 131, 87)),
     "jun": ((317, 753, 1220), (58, 76, 99), (40, 35, 32), (166, 111, 67)),
     "mira": ((323, 756, 1212), (119, 119, 87), (77, 57, 48), (177, 119, 79)),
@@ -42,10 +45,18 @@ def mask_for(art):
     largest = np.argmax(np.bincount(labels.ravel())[1:]) + 1
     return ndi.binary_fill_holes(labels == largest)
 
-def aligned_panel(source, index, source_center, crop=None):
+def aligned_panel(source, index, source_center, crop=None, opaque=None):
     left, right = crop or CROPS[index]
     cropped = source[:, left:right]
-    shape = mask_for(cropped)
+    if opaque is None:
+        shape = mask_for(cropped)
+    else:
+        # Transparent renders expose the wall between locks. Continue the nearest pigment
+        # through those gaps before the reconstruction closes the silhouette.
+        ink = opaque[:, left:right]
+        nearest = ndi.distance_transform_edt(~ink, return_distances=False, return_indices=True)
+        cropped = cropped[nearest[0], nearest[1]]
+        shape = ndi.binary_fill_holes(ndi.binary_closing(ink, iterations=2))
     rows, cols = np.nonzero(shape)
     y0, y1 = rows.min(), rows.max()
     scale = (HEIGHT - 8) / (y1 - y0)
@@ -64,7 +75,9 @@ def aligned_panel(source, index, source_center, crop=None):
 def panels_for(name):
     centers = REGISTRATION[name][0]
     source = ART / 'archive' / 'illustrated' / f'{name}-turnaround.png'
-    rgb = np.asarray(Image.open(source).convert("RGB"), dtype=float)
+    sheet = np.asarray(Image.open(source).convert("RGBA"))
+    rgb = sheet[:, :, :3].astype(float)
+    opaque = sheet[:, :, 3] >= 128 if np.any(sheet[:, :, 3] < 128) else None
     assert rgb.shape == (1024, 1536, 3), f"Unexpected sheet dimensions for {name}"
     for i, center in enumerate(centers):
         crop = None
@@ -73,4 +86,4 @@ def panels_for(name):
                 crop = (603, 940)
             elif name.endswith("-autumn") or name in ("ren", "mei"):
                 crop = (625, 940)
-        yield aligned_panel(rgb, i, center, crop)
+        yield aligned_panel(rgb, i, center, crop, opaque)

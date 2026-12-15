@@ -199,7 +199,7 @@ The [review command](../scripts/avatar-review.ts) uses Playwright Chromium with 
 
 #### Guided wardrobe
 
-Run `bun run dev` and open <http://127.0.0.1:3010/?character=mei&solo=1>. To include the opening film in a development check, add `&intro=1`. The [dressing room](playing.md) works without a build flag. The [lookbook](../src/client/views/lookbook.ts) pairs Signature, Chic and Légère with sleeve and ease settings. It adds the other fitted cuts from the cast table. The illustrated build uses the original cards. The editor keeps character drafts in memory. Saved looks still use the existing item and fitting slots.
+Run `bun run dev` and open <http://127.0.0.1:3010/?character=mei&solo=1>. To include the opening film in a development check, add `&intro=1`. The [dressing room](playing.md) works without a build flag. The [lookbook](../src/client/views/lookbook.ts) pairs Signature, Chic and Légère with sleeve and ease settings. It adds the other fitted cuts from the cast table. The [rack](../src/client/views/outfit-rack.ts) and [outfit rail](../src/client/views/outfit-rail.ts) share the lookbook’s outfit actions. Use `offeredCast` for new selections and sheet order. Keep the full `cast` for decoding old Kit wardrobes, including Nordic styles now offered on Linnea. Only character creation and the home wardrobe allow whole outfits. Keep manual zoom separate from face framing when the model changes. Fitted cards use the Studio garment colors on a fresh draft and retain compatible dyes and shoes on an edited draft. The illustrated build uses the original cards. The editor keeps character drafts in memory. Saved looks still use the existing item and fitting slots.
 
 ```sh
 bun run test:e2e wardrobe.e2e
@@ -212,11 +212,13 @@ bun run review:avatar --motion kit autumn --set ease=6 sleeve=1 hair=6 skin=1 or
 The [illustration archive](../art/characters/archive/illustrated/README.md) holds the original sheets for each look. Use `uv run scripts/reconstruct-avatars.py mei mei-autumn mei-personal` to rebuild Mei’s meshes, projections and dye masks. For the [outfit thumbnails](../art/characters/ui/wardrobe.webp), keep the rows in character order and the columns in lookbook order. Run this in Bash or Zsh from the repo root:
 
 ```sh
-magick montage art/characters/archive/illustrated/{rowan,jun,mira,kit,ren,mei}{,-autumn,-personal}-turnaround.png \
-    -crop 444x520+105+0 +repage -tile 3x6 -geometry '198x232+0+0' -quality 76 art/characters/ui/wardrobe.webp
+magick montage art/characters/archive/illustrated/{rowan,jun,mira,kit,ren,mei,linnea}{,-autumn,-personal}-turnaround.png \
+    -crop 444x520+105+0 +repage -tile 3x7 -geometry '198x232+0+0' -quality 76 art/characters/ui/wardrobe.webp
 ```
 
 The side drawing includes an arm across the hip. Never project that strip onto the trousers or skirt. Keep the exclusion in the preview, software rasterizer and [fallback pigment bake](../scripts/reconstruct-avatars.py) together. Run `uv run scripts/reconstruct-avatars.py` for the whole cast after changing the bake.
+
+Linnea’s [turnarounds](../art/characters/archive/illustrated/README.md) are projections from her fitted models. Use them for fallback reconstruction, never as independent optimizer targets. Run `uv run scripts/reconstruct-avatars.py linnea linnea-autumn linnea-personal` for those meshes. The [coastal generator](../scripts/character/coastal.py) fits garments to each character’s recipe. The [travel table](../src/client/render/avatar/avatar-travel.ts) maps extra tops to illustrated layers.
 
 #### Review the Blender cast
 

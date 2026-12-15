@@ -1,6 +1,6 @@
 import { characters, styleCollections, type Wardrobe } from "../../domain/characters";
 import { playChime } from "../audio";
-import { mountAvatarPreview, paintAvatarPortrait } from "../render/avatar/avatar-render";
+import { mountAvatarPreview, paintAvatarPortrait, type PreviewFocus } from "../render/avatar/avatar-render";
 import { signatureFor } from "../render/avatar/avatar-signatures";
 import { btn, el, setPressed, setText } from "../ui/dom";
 
@@ -29,8 +29,9 @@ export function mountTurntableView(options: {
     lookArtwork.href = new URL("../../../art/characters/concepts/mira-autumn-illustration.webp", import.meta.url).href;
 
     let preview: ReturnType<typeof mountAvatarPreview> | undefined;
-    let lookingAtFace = false;
-    let lookingAtShoes = false;
+    const torso = root.querySelector<HTMLButtonElement>("#detail-zoom")!;
+    const shoes = root.querySelector<HTMLButtonElement>("#shoe-zoom")!;
+    let focus: PreviewFocus = "full";
     let poseIndex = 0;
 
     function dressingPreview() {
@@ -38,9 +39,12 @@ export function mountTurntableView(options: {
             turntable,
             root.querySelector<HTMLCanvasElement>("#look-preview")!,
             root.querySelector<HTMLCanvasElement>("#look-fallback")!,
-            (zoomed) => {
-                lookingAtFace = zoomed;
-                setPressed(closeUp, zoomed);
+            next => {
+                focus = next;
+                setPressed(closeUp, next === "face");
+                setPressed(fullLength, next === "full");
+                setPressed(shoes, next === "shoes");
+                setPressed(torso, next === "torso");
             },
         );
     }
@@ -53,18 +57,16 @@ export function mountTurntableView(options: {
     root.querySelector<HTMLButtonElement>("#zoom-in")!.onclick = () => dressingPreview().zoomBy(1.3);
     // A synthetic click during dialog teardown would dismiss the HUD menu that owns focus.
     function setCloseUp(enabled: boolean) {
-        if (enabled === lookingAtFace && !lookingAtShoes) return;
-        lookingAtShoes = false;
-        lookingAtFace = enabled;
-        setPressed(closeUp, enabled);
-        dressingPreview().zoomFace(enabled);
+        if (enabled) dressingPreview().frame("face");
+        else if (focus === "face" || focus === "shoes") dressingPreview().frame("full");
     }
     fullLength.onclick = () => {
-        lookingAtShoes = false;
-        dressingPreview().zoomFace(false);
+        dressingPreview().frame("full");
         dressingPreview().showFront();
     };
-    closeUp.onclick = () => setCloseUp(!lookingAtFace);
+    closeUp.onclick = () => dressingPreview().frame(focus === "face" ? "full" : "face");
+    torso.onclick = () => dressingPreview().frame("torso");
+    shoes.onclick = () => dressingPreview().frame("shoes");
     poseToggle.onclick = () => {
         poseIndex = (poseIndex + 1) % POSES.length;
         const next = POSES[poseIndex]!;
@@ -92,8 +94,7 @@ export function mountTurntableView(options: {
 
     return {
         showShoes() {
-            lookingAtShoes = true;
-            dressingPreview().showShoes();
+            dressingPreview().frame("shoes");
         },
         setCloseUp,
         syncSelected: (selectedLook: number) => {

@@ -7,6 +7,7 @@ export const characters = [
     { name: "Kit", role: "Mapmaker", coat: "#805873", skin: "#ecc3a3", hair: "#9a512e", accent: "#e1abc3", headwear: "cap", outfit: 3, hairStyle: 3, build: .86, fieldBag: true },
     { name: "Ren", role: "Orchard apprentice", coat: "#437373", skin: "#d3a37c", hair: "#302c31", accent: "#d1bc83", headwear: "none", outfit: 4, hairStyle: 11, build: .92, fieldBag: false },
     { name: "Mei", role: "Seed archivist", coat: "#78536c", skin: "#deae8b", hair: "#302a30", accent: "#ca827c", headwear: "none", outfit: 3, hairStyle: 8, build: .86, fieldBag: false },
+    { name: "Linnea", role: "Coastal photographer", coat: "#233956", skin: "#f1c3a1", hair: "#daba8d", accent: "#deaa57", headwear: "none", outfit: 2, hairStyle: 8, build: .88, fieldBag: false },
 ] as const;
 
 /** Append-only after the original footwear slots. The keys identify Mira’s interchangeable meshes. */
@@ -67,6 +68,10 @@ export const wardrobe = {
         "Fjord cashmere", "Boulevard coat", "Rose tweed",
         "Creekside", "Ferry Day", "Wayfarer", "Gallery Day", "Harbour Walk",
         "Coastal Express", "Sunday Social", "Cider Terrace",
+        "Nordic Breeze", "Riviera", "Rose Garden", "Archipelago",
+        "Afternoon Tea", "Pearl Cashmere", "Camellia Tweed", "Reading Terrace",
+        "Sound Crossing", "Poppy Picnic",
+        "Inlet Morning", "Cloud Cashmere", "Orchid Tweed",
     ],
     trousers: ["Signature", "Espresso", "Charcoal", "Cream wool", "Oxblood velvet", "Forest", "Indigo"],
     footwear: ["Signature", "Ankle boots", "Leather brogues", "Thigh-high boots", "Suede loafers", "Creek wellies", "Trail clogs",
@@ -256,7 +261,7 @@ export function encodeWardrobe(style: Wardrobe) {
 }
 
 export type StyleCollection = (typeof styleCollections)[number];
-const autumnHairstyles = [4, 2, 7, 7, 4, 7] as const;
+const autumnHairstyles = [4, 2, 7, 7, 4, 7, 7] as const;
 const personalLooks = [
     { name: "Cider Market", hairStyle: 4, footwear: 1 },
     { name: "Ridge Runner", hairStyle: 4, footwear: 1 },
@@ -264,6 +269,7 @@ const personalLooks = [
     { name: "Archive Evening", hairStyle: 2, footwear: 2 },
     { name: "Orchard Social", hairStyle: 6, footwear: 4 },
     { name: "Seed Faire", hairStyle: 8, footwear: 1 },
+    { name: "Midsummer", hairStyle: 8, footwear: 0 },
 ] as const;
 
 export function collectionName(collection: StyleCollection, appearance: number) {

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { expectSole } from "./sole";
-import { travelLooks } from "../../client/render/avatar/avatar-travel";
+import { wearsSneakers } from "../../client/render/avatar/avatar-travel";
 import scout from "../../../art/characters/meshes/jun-scout";
 import scoutRecipe from "../../../art/characters/jun-scout.json";
 import orchard from "../../../art/characters/meshes/ren-orchard";
@@ -30,7 +30,7 @@ test("each cast row lists the optional panels in its own export", async () => {
     }
 });
 
-const women = cast.filter(({ character }) => ["Mira", "Kit", "Mei"].includes(character));
+const women = cast.filter(({ character }) => ["Mira", "Kit", "Mei", "Linnea"].includes(character));
 
 test("the fitted profiles keep the chin forward and the lower lip behind the upper lip", async () => {
     for (const { key, load, recipe } of women) {
@@ -87,7 +87,7 @@ test("Mira’s and Mei’s fitted layers round into the waist and Mei’s trouse
     }
 });
 
-test("Mira, Kit and Mei plant heels and forefeet with flat sneakers and open arches on heels", async () => {
+test("The women plant heels and forefeet with flat sneakers and open arches on heels", async () => {
     for (const study of women) {
         const { key } = study;
         const kit = decodeLook((await study.load()).default);
@@ -98,7 +98,7 @@ test("Mira, Kit and Mei plant heels and forefeet with flat sneakers and open arc
             const boot = tailorFigure(study, kit, style).find(part => part.binding === "boot")!;
             for (const side of [-1, 1]) {
                 const foot = boot.vertices.filter(([x]) => x * side > 0);
-                const sneakers = key === "kit-harbour" || travelLooks.some(look => look.key === key);
+                const sneakers = wearsSneakers(style, key);
                 expectSole(foot, sneakers, `${key} side=${side} bootHeight=${bootHeight}`);
             }
         }

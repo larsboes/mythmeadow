@@ -1,4 +1,4 @@
-"""Hair clips for Kit's sleek cut, one per Nordic outfit. Each sits on the crown shell above the left temple.
+"""Hair clips for the Nordic sleek cut, one per Nordic outfit. Each sits on the crown shell above the left temple.
 They are their own piece, so the crown stays fully hair-dyed."""
 
 from math import cos, pi, sin

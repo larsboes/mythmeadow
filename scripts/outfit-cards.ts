@@ -1,8 +1,8 @@
 /** Browser side of bake:portraits. Keep previews out of the first-play mesh download. */
 import { characters, collectionWardrobe, defaultWardrobe, shoeChoice, styleCollections, wardrobe } from "../src/domain/characters";
-import { detailCells, detailColumns, detailRows, extraCards } from "../src/client/views/outfit-art";
+import { detailCells, detailColumns, detailRows, extraCards, illustratedColumns } from "../src/client/views/outfit-art";
 import { fittedPortraitCell, renderFittedPortrait } from "../src/client/render/avatar/avatar-portraits";
-import { cast, castEnabled, castStudy, signatureWardrobe } from "../src/client/render/avatar/avatar-cast";
+import { offeredCast, castEnabled, castStudy, signatureWardrobe } from "../src/client/render/avatar/avatar-cast";
 import { renderCard } from "../src/client/render/avatar/avatar-card";
 import { signatureFor } from "../src/client/render/avatar/avatar-signatures";
 
@@ -30,8 +30,10 @@ async function sheet(columns: number, rows: number, width: number, height: numbe
 export async function bakeCards(fitted: boolean): Promise<Record<string, string>> {
     if (characters.some(c => castEnabled(c.name) !== fitted)) throw new Error("Wrong cast for outfit cards");
     if (!fitted) return {
-        "collection-cards": await sheet(styleCollections.length, characters.length, 144, 240, (ctx, column, id) =>
-            renderCard(ctx, id, collectionWardrobe(styleCollections[column]!, id))),
+        "collection-cards": await sheet(illustratedColumns, characters.length, 144, 240, (ctx, column, id) => {
+            const preset = styleCollections[column];
+            return renderCard(ctx, id, preset ? collectionWardrobe(preset, id) : defaultWardrobe);
+        }),
     };
     const mira = characters.findIndex(({ name }) => name === "Mira");
     return {
@@ -41,10 +43,10 @@ export async function bakeCards(fitted: boolean): Promise<Record<string, string>
             if (!study) throw new Error(`Missing fitted portrait for ${characters[id]!.name}`);
             await renderFittedPortrait(ctx, study.key);
         }),
-        "studio-cards": await sheet(cast.length + extraCards.length, 1, 144, 240, async (ctx, column) => {
-            const study = cast[column];
+        "studio-cards": await sheet(offeredCast.length + extraCards.length, 1, 144, 240, async (ctx, column) => {
+            const study = offeredCast[column];
             if (!study) {
-                const extra = extraCards[column - cast.length]!;
+                const extra = extraCards[column - offeredCast.length]!;
                 return renderCard(ctx, extra.appearance, extra.style);
             }
             const style = { ...defaultWardrobe };

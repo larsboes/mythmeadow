@@ -12,15 +12,17 @@ export { avatarFaces } from "./avatar-raster";
 const bodyView: View = { yaw: .34, tilt: .08, center: 1.59, zoom: .56 };
 const MIN_ZOOM = .46;
 const MAX_ZOOM = 3.4;
-const MIN_CENTER = .45;
+const MIN_CENTER = .24;
 const MAX_CENTER = 3.05;
 const MIN_TILT = -.22;
 const MAX_TILT = .34;
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 
+export type PreviewFocus = "full" | "face" | "torso" | "shoes" | "manual";
+
 export function mountAvatarPreview(
     stage: HTMLElement, canvas: HTMLCanvasElement, fallback: HTMLCanvasElement,
-    onZoomChange?: (zoomed: boolean) => void,
+    onZoomChange?: (focus: PreviewFocus) => void,
 ) {
     let graphics: ReturnType<typeof mountAvatarGl>;
     try { graphics = mountAvatarGl(canvas); } catch { graphics = undefined; }
@@ -30,9 +32,12 @@ export function mountAvatarPreview(
     const view = { ...bodyView };
     const target = { ...bodyView };
     let signature: SignatureName | undefined;
-    let closeUp = false;
-    let shoeView = false;
-    let lastZoomed = false;
+    let focus: PreviewFocus = "full";
+    const setFocus = (next: PreviewFocus) => {
+        if (next === focus) return;
+        focus = next;
+        onZoomChange?.(next);
+    };
     let joints: ReturnType<typeof rigJoints> | undefined;
     let faceCenter = 2.64;
     let projection: HTMLImageElement | undefined;
@@ -44,14 +49,6 @@ export function mountAvatarPreview(
     const reducedMotion = typeof window !== "undefined" && typeof window.matchMedia === "function"
         ? window.matchMedia("(prefers-reduced-motion: reduce)") : undefined;
 
-    const notifyZoom = () => {
-        const zoomed = !shoeView && target.zoom > 1.05;
-        if (zoomed !== lastZoomed) {
-            lastZoomed = zoomed;
-            closeUp = zoomed;
-            onZoomChange?.(zoomed);
-        }
-    };
     const draw = () => {
         if (graphics) graphics.draw(view, projection, dyes, signature);
         else {
@@ -97,7 +94,6 @@ export function mountAvatarPreview(
         }
     };
     const schedule = (instant = false) => {
-        notifyZoom();
         if (instant || reducedMotion?.matches || typeof requestAnimationFrame !== "function") {
             if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
             snapToTarget();
@@ -113,14 +109,31 @@ export function mountAvatarPreview(
         faces = undefined;
         graphics?.upload(poseAvatar(model, pose, joints));
     };
-    const frame = (instant = false) => {
+    // The square canvas can extend beyond a tall mirror. Keep both shoes and shoulders in view.
+    let aspect = 1;
+    function frame(next: Exclude<PreviewFocus, "manual">) {
+        setFocus(next);
+        yawVelocity = 0;
         const framing = signature ? signatures[signature] : undefined;
-        shoeView = false;
-        target.tilt = closeUp ? 0 : poseTilt();
-        target.center = closeUp ? faceCenter : bodyView.center;
-        target.zoom = closeUp ? framing?.zoom ?? 1.65 : bodyView.zoom;
-        schedule(instant);
-    };
+        const width = Math.min(1, aspect);
+        if (next === "shoes") {
+            const zoom = Math.min(2.45, 2.23 * aspect);
+            Object.assign(target, { center: .86 / zoom, zoom, tilt: .06 });
+        }
+        if (next === "face") {
+            const zoom = Math.min(framing?.zoom ?? 1.65, 3 * width);
+            Object.assign(target, { center: Math.min(faceCenter, 3.27 - .87 / zoom), zoom, tilt: 0 });
+        }
+        if (next === "torso") Object.assign(target, { center: 2.16, zoom: Math.min(1.36, 1.5 * width), tilt: .015 });
+        if (next === "full") Object.assign(target, { center: bodyView.center, zoom: bodyView.zoom, tilt: poseTilt() });
+        schedule();
+    }
+    new ResizeObserver(entries => {
+        const { width, height } = entries[0]!.contentRect;
+        if (!width || !height) return;
+        aspect = width / height;
+        if (focus !== "manual") frame(focus);
+    }).observe(stage.parentElement!);
     const zoomAt = (factor: number, cursorNormY = 0) => {
         const prevZoom = target.zoom;
         const nextZoom = clamp(prevZoom * factor, MIN_ZOOM, MAX_ZOOM);
@@ -134,6 +147,7 @@ export function mountAvatarPreview(
             const fullRatio = clamp((nextZoom - bodyView.zoom) / (1.2 - bodyView.zoom), 0, 1);
             target.center = clamp(bodyView.center + (target.center - bodyView.center) * fullRatio, MIN_CENTER, MAX_CENTER);
         }
+        setFocus("manual");
         target.zoom = nextZoom;
         if (nextZoom <= bodyView.zoom + .12) target.tilt = poseTilt();
         schedule();
@@ -180,6 +194,7 @@ export function mountAvatarPreview(
                 zoomAt(next.dist / pinch.dist, normY);
                 if (rect.height) {
                     const panY = (next.midY - pinch.midY) * (2 / (rect.height * target.zoom));
+                    setFocus("manual");
                     target.center = clamp(target.center + panY, MIN_CENTER, MAX_CENTER);
                     schedule();
                 }
@@ -197,6 +212,7 @@ export function mountAvatarPreview(
         yawVelocity = clamp(yawDelta / dt, -8, 8);
         const rect = stage.getBoundingClientRect();
         if (target.zoom > .78 && rect.height) {
+            if (dy) setFocus("manual");
             target.center = clamp(target.center + dy * (2 / (rect.height * target.zoom)), MIN_CENTER, MAX_CENTER);
             view.center = target.center;
         } else {
@@ -235,20 +251,15 @@ export function mountAvatarPreview(
 
     stage.addEventListener("dblclick", (event) => {
         yawVelocity = 0;
-        if (target.zoom > .95) {
-            closeUp = false;
-            frame();
+        if (focus !== "full" && (focus !== "manual" || target.zoom > .95)) {
+            frame("full");
             return;
         }
         const rect = stage.getBoundingClientRect();
         const normY = rect.height ? ((event.clientY - rect.top) / rect.height) * 2 - 1 : 0;
-        const framing = signature ? signatures[signature] : undefined;
-        const clickedY = bodyView.center - normY / bodyView.zoom;
-        closeUp = true;
-        target.tilt = 0;
-        target.zoom = framing?.zoom ?? 2.2;
-        target.center = clamp(normY < -.2 ? faceCenter : clickedY, MIN_CENTER, MAX_CENTER);
-        schedule();
+        const clickedY = target.center - normY / target.zoom;
+        if (clickedY < .62) target.yaw = .82;
+        frame(clickedY > 2.65 ? "face" : clickedY < .62 ? "shoes" : "torso");
     });
 
     stage.addEventListener("keydown", (event) => {
@@ -258,8 +269,9 @@ export function mountAvatarPreview(
         else if (event.key === "ArrowDown") { target.center = clamp(target.center - .18, MIN_CENTER, MAX_CENTER); }
         else if (event.key === "+" || event.key === "=") { zoomAt(1.25); event.preventDefault(); return; }
         else if (event.key === "-" || event.key === "_") { zoomAt(1 / 1.25); event.preventDefault(); return; }
-        else if (event.key === "0" || event.key === "Home") { closeUp = false; target.yaw = 0; frame(); event.preventDefault(); return; }
+        else if (event.key === "0" || event.key === "Home") { target.yaw = 0; frame("full"); event.preventDefault(); return; }
         else return;
+        if (event.key === "ArrowUp" || event.key === "ArrowDown") setFocus("manual");
         event.preventDefault();
         schedule();
     });
@@ -273,13 +285,7 @@ export function mountAvatarPreview(
             joints = next && rigJoints(next, style);
             faceCenter = next ? signatures[next]!.center : 2.64;
             faceCenter = fitHeight(style, faceCenter);
-            if (closeUp) {
-                const framing = signature ? signatures[signature] : undefined;
-                target.center = faceCenter;
-                target.zoom = Math.max(target.zoom, framing?.zoom ?? 1.65);
-                view.center = target.center;
-                view.zoom = target.zoom;
-            }
+            if (focus === "face") frame("face");
             const upload = () => {
                 if (generation !== id) return;
                 dyes = next ? signatureDyes(next, style) : undefined;
@@ -312,12 +318,9 @@ export function mountAvatarPreview(
             target.yaw = (target.yaw + angle) % (2 * Math.PI);
             schedule();
         },
-        showShoes() {
-            shoeView = true;
-            closeUp = false;
-            yawVelocity = 0;
-            Object.assign(target, { center: .35, zoom: 2.45, tilt: .06, yaw: .82 });
-            schedule();
+        frame(next: Exclude<PreviewFocus, "manual">) {
+            if (next === "shoes") target.yaw = .82;
+            frame(next);
         },
         showFront(back = false) {
             yawVelocity = 0;
@@ -328,15 +331,10 @@ export function mountAvatarPreview(
             yawVelocity = 0;
             zoomAt(factor, target.zoom <= .7 ? -.28 : 0);
         },
-        zoomFace(on: boolean) {
-            yawVelocity = 0;
-            closeUp = on;
-            frame();
-        },
         setPose(next: "calm" | "poised" | "heroic") {
             pose = next === "calm" ? "rest" : next;
             uploadPose();
-            target.tilt = closeUp ? 0 : poseTilt();
+            if (focus === "full") target.tilt = poseTilt();
             schedule();
         },
     };

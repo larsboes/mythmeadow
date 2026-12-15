@@ -50,6 +50,23 @@ export function candidateFit(study: Study, encoded: MeshModule["default"]): Pose
 
 // Rowan's shirt shares the body mesh. The other sleeve heads meet separate garment panels.
 const sleeveAnchors: Partial<Record<Study["key"], FittedMesh["panel"] | "body">> = {
+    "linnea-coastal": "blouse",
+    "linnea-stockholm": "jacket",
+    "linnea-fjord": "tunic", "linnea-boulevard": "trench", "linnea-tweed": "jacket",
+    "linnea-midsummer": "blouse",
+    "linnea-breeze": "tunic",
+    "linnea-riviera": "blouse",
+    "linnea-rose": "jacket",
+    "linnea-islands": "blouse",
+    "mei-tea": "blouse",
+    "mei-pearl": "tunic",
+    "mei-camellia": "jacket",
+    "mei-terrace": "blouse",
+    "kit-sound": "blouse",
+    "kit-poppy": "blouse",
+    "mira-inlet": "blouse",
+    "mira-cloud": "tunic",
+    "mira-orchid": "jacket",
     "jun-coast": "blouse", "ren-sunday": "blouse", "rowan-linen": "blouse",
     "mei-gallery": "blouse", "kit-harbour": "blouse",
     "mira-wayfarer": "blouse", "mira-creekside": "blouse", "mira-chic": "trench",

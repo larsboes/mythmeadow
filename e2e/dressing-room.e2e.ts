@@ -31,6 +31,7 @@ async function visit(page: Page, tabs: string[], id = "visit-style-shop") {
     await opener.click();
     const modal = page.locator("#style-shop");
     await expect(modal).toBeVisible();
+    await expect(modal.locator("#outfit-rack")).toBeVisible({ visible: tabs.includes("Looks") });
     await expect(modal.locator("#wardrobe-tabs button:visible")).toHaveText(tabs);
     return async (apply = false) => {
         await modal.locator(apply ? "#apply-style" : "#close-style-shop").click();
@@ -80,6 +81,92 @@ test("personal cards switch with the character and saved previews restore the ac
     await expect(saved).toHaveAttribute("aria-pressed", "true");
     await page.locator("#undo-style").click();
     await expect(saved).toHaveAttribute("aria-pressed", "false");
+});
+
+test("filtering keeps the outfit, and a pinned photo swaps the whole draft for this character only", async ({ dressing: page }) => {
+    test.skip(!castEnabled("Linnea"), "Requires the fitted Nordic collection");
+    await page.locator(".look").filter({ hasText: "Linnea" }).click();
+    const button = (name: string) => page.getByRole("button", { name, exact: true });
+    const top = page.locator("#style-top");
+    const pin = page.locator(".pinned-look");
+    await button("Copper · Fair").click();
+    await button("Pin look").click();
+    await expect.poll(() => pin.locator("canvas").evaluate((node: HTMLCanvasElement) =>
+        node.getContext("2d")!.getImageData(0, 0, node.width, node.height).data.some(value => value > 0))).toBe(true);
+    await button("Nordic").click();
+    await expect(top).toHaveValue("0");
+    await expect(page.locator(".lookbook .edits button:visible")).toHaveCount(3);
+    await button("Try previous outfit").click();
+    await expect(top).toHaveValue("19");
+    await button("Try next outfit").click();
+    await expect(top).toHaveValue("17");
+    await button("Natural").click();
+    await button("Swap with pinned look: Coastal Morning").click();
+    await expect(top).toHaveValue("0");
+    await expect(page.locator("#style-hair")).toHaveValue("6");
+    await expect(pin).toHaveAccessibleName("Swap with pinned look: Fjord Cashmere");
+    await page.locator("#undo-style").click();
+    await expect(top).toHaveValue("17");
+    await page.locator("#redo-style").click();
+    await expect(top).toHaveValue("0");
+    await page.locator(".look").filter({ hasText: "Kit" }).click();
+    await expect(pin).toBeHidden();
+    await page.locator(".look").filter({ hasText: "Linnea" }).click();
+    await pin.click();
+    await expect(top).toHaveValue("17");
+    await expect(page.locator("#style-hair")).toHaveValue("0");
+    await button("Unpin").click();
+    await expect(pin).toBeHidden();
+});
+
+test("Linnea’s rack and gallery share a draft without resetting the camera", async ({ dressing: page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator(".look").filter({ hasText: "Linnea" }).click();
+    const rack = page.locator("#outfit-rack");
+    const top = page.locator("#style-top");
+    const hooks = rack.locator(".hanger");
+    const fitted = castEnabled("Linnea");
+    await expect(hooks).toHaveCount(3);
+    await expect(hooks.first()).toHaveAttribute("aria-pressed", "true");
+    const focus = async (id: string) => {
+        await page.locator("#" + id).click();
+        await expect(page.locator(".view-actions [aria-pressed=true]")).toHaveId(id);
+    };
+    await focus("face-zoom");
+    await hooks.nth(1).click();
+    await expect(hooks.nth(1)).toBeFocused();
+    await expect(top).toHaveValue("1");
+    await expect(page.locator("#face-zoom")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#equip-price")).toBeVisible();
+    await page.locator("#undo-style").click();
+    await expect(top).toHaveValue("0");
+    await focus("detail-zoom");
+    await hooks.last().click();
+    await expect(top).toHaveValue("4");
+    await expect(page.locator("#detail-zoom")).toHaveAttribute("aria-pressed", "true");
+    await focus("shoe-zoom");
+    if (fitted) {
+        const next = rack.getByRole("button", { name: "Next hanger" });
+        await next.click();
+        await expect(top).toHaveValue("4");
+        await rack.getByRole("button", { name: "Try on Nordic Breeze" }).click();
+        await expect(page.locator(".lookbook .edits button[aria-pressed=true]")).toHaveText("Nordic Breeze");
+        await expect(top).toHaveValue("28");
+    }
+    await expect(page.locator("#shoe-zoom")).toHaveAttribute("aria-pressed", "true");
+    await focus("full-length");
+    await page.locator("#turntable").press("+");
+    await expect(page.locator(".view-actions [aria-pressed=true]")).toHaveCount(0);
+    await hooks.last().click();
+    await expect(page.locator(".view-actions [aria-pressed=true]")).toHaveCount(0);
+    await page.locator("#turntable").press("Home");
+    await expect(page.locator("#full-length")).toHaveAttribute("aria-pressed", "true");
+    if (!fitted) await hooks.first().click();
+    await enter(page);
+    const close = await visit(page, ["Looks", "Studio", "Face", "Hair", "Clothing", "Accessories", "Boutique"]);
+    await expect(page.locator("#model-name")).toHaveText("Linnea");
+    await expect(top).toHaveValue(fitted ? "28" : "0");
+    await close();
 });
 
 test("bedroom mirror edits only face and hair, with cancel, apply and paid previews", async ({ dressing: page }) => {

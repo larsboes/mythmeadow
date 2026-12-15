@@ -23,8 +23,8 @@ test("each wardrobe control changes actual avatar geometry or materials", () => 
     }
 });
 
-test("all wardrobe options keep the illustrated base and its original texture coordinates", () => {
-    for (const [i, preset] of characters.entries()) {
+for (const [i, preset] of characters.entries()) {
+    test(`${preset.name}: all wardrobe options keep the illustrated base and its original texture coordinates`, () => {
         const baseModel = avatarModel(i, defaultWardrobe);
         const signature = baseModel[0]!;
         expect(signature.vertexColors?.length, preset.name).toBe(signature.vertices.length);
@@ -48,8 +48,8 @@ test("all wardrobe options keep the illustrated base and its original texture co
                 expect((mesh.textureVertices ?? mesh.vertices) === drawing.vertices).toBe(true);
             }
         }
-    }
-});
+    });
+}
 
 test("all exported base characters have finite, nondegenerate shaded faces", () => {
     for (const [i, preset] of characters.entries()) {

@@ -7,6 +7,9 @@ import { dyePixel, hairProjection, signatures, type AvatarDyes, type SignatureNa
 
 // Illustrated looks share a multi-view projection. Fitted Blender looks have their own UV detail image instead.
 const urls: Partial<Record<SignatureName, string>> = {
+    "linnea": new URL("../../../../art/characters/concepts/linnea-projection.webp", import.meta.url).href,
+    "linnea-autumn": new URL("../../../../art/characters/concepts/linnea-autumn-projection.webp", import.meta.url).href,
+    "linnea-personal": new URL("../../../../art/characters/concepts/linnea-personal-projection.webp", import.meta.url).href,
     rowan: new URL("../../../../art/characters/concepts/rowan-projection.webp", import.meta.url).href,
     jun: new URL("../../../../art/characters/concepts/jun-projection.webp", import.meta.url).href,
     mira: new URL("../../../../art/characters/concepts/mira-projection.webp", import.meta.url).href,

@@ -1,4 +1,4 @@
-"""Kit's Nordic collection: powder cashmere, camel walking coat and a rose tweed suit."""
+"""Nordic patterns for Linnea and saved Kit wardrobes: powder cashmere, camel walking coat and a rose tweed suit."""
 
 from math import cos, sin, tau
 
@@ -66,7 +66,7 @@ def _handbag(front, gold):
     return bag
 
 
-def boulevard(look):
+def boulevard(look, finish=_finish):
     coat = Part("Camel walking coat", "coat", "trench")
     buttons = Part("Brass fasteners", binding="clasp")
     scarf = Part("Ivory roll neck", binding="scarf")
@@ -98,7 +98,7 @@ def boulevard(look):
         coat.stroke([front(s*x, y, .008) for x, y in ((.17, 1.935), (.202, 1.812), (.237, 1.70))],
                     .013, look.coat * 1.14, depth=.44)
     _buttons(buttons, front, look.gold, -.086, [2.208, 2.051, 1.894, 1.737])
-    return _finish(look, front, [coat, buttons, scarf, inset, _handbag(front, look.gold), *_tailored(look)], tortoiseshell_barrette, lapel=.021)
+    return finish(look, front, [coat, buttons, scarf, inset, _handbag(front, look.gold), *_tailored(look)], tortoiseshell_barrette, lapel=.021)
 
 
 def _jacket(look, knit):
@@ -140,9 +140,9 @@ def _jacket(look, knit):
     return top, brass, front
 
 
-def fjord(look):
+def fjord(look, finish=_finish):
     top, brass, front = _jacket(look, True)
-    return _finish(look, front, [top, brass, *_tailored(look)], pearl_clip)
+    return finish(look, front, [top, brass, *_tailored(look)], pearl_clip)
 
 
 def _riding(pair, trim, x, s, look, dark):
@@ -154,7 +154,7 @@ def _riding(pair, trim, x, s, look, dark):
     trim.oval((x*.90 + s*.101, .932, .006), (.006, .013, .012), look.gold, 10, 5)
 
 
-def rose(look):
+def rose(look, finish=_finish):
     top, brass, front = _jacket(look, False)
     skirt = Part("Rose tweed skirt", "coat", "skirt")
     seam = Part("Hem braid", binding="stitches")
@@ -175,5 +175,5 @@ def rose(look):
             (.81, .083, .94, -.019, .94), (.96, .078, .88, .004, .90), (1.06, .082, .85, .018, .91),
             (1.24, .098, .80, .006, .9), (1.52, .108, .75, -.008, .8), (1.76, .094, .64, -.014, .71),
         )], look.trousers, 24, mirror=s < 0)
-    return _finish(look, front, [top, brass, tights, skirt, seam,
+    return finish(look, front, [top, brass, tights, skirt, seam,
                                  *heels(look, WALK, _riding)], velvet_bow, short=True)

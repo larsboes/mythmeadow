@@ -9,21 +9,39 @@ export const travelLooks = [
 
 export const travelLook = (style: Wardrobe) => travelLooks.find(row => wardrobe.top[style.top] === row.label);
 
-/** These fitted trips use the signature haircut, not Mira’s interchangeable footwear. */
-export const excursions = [
-    { key: "mei-gallery", label: "Gallery Day", overlay: 6, sneakers: false },
-    { key: "kit-harbour", label: "Harbour Walk", overlay: 7, sneakers: true },
-    { key: "jun-coast", label: "Coastal Express", overlay: 7, sneakers: true },
-    { key: "ren-sunday", label: "Sunday Social", overlay: 9, sneakers: true },
-    { key: "rowan-linen", label: "Cider Terrace", overlay: 15, sneakers: true },
-] as const;
+/** Personal fitted tops and their nearest illustrated underlayers. */
+export const excursions = {
+    "mei-gallery": { label: "Gallery Day", overlay: 6, sneakers: false },
+    "kit-harbour": { label: "Harbour Walk", overlay: 7, sneakers: true },
+    "jun-coast": { label: "Coastal Express", overlay: 7, sneakers: true },
+    "ren-sunday": { label: "Sunday Social", overlay: 9, sneakers: true },
+    "rowan-linen": { label: "Cider Terrace", overlay: 15, sneakers: true },
+    "linnea-breeze": { label: "Nordic Breeze", overlay: 6, sneakers: true },
+    "linnea-riviera": { label: "Riviera", overlay: 6, sneakers: true },
+    "linnea-rose": { label: "Rose Garden", overlay: 2, sneakers: true },
+    "linnea-islands": { label: "Archipelago", overlay: 9, sneakers: true },
+    "mei-tea": { label: "Afternoon Tea", overlay: 6, sneakers: true },
+    "mei-pearl": { label: "Pearl Cashmere", overlay: 7, sneakers: false },
+    "mei-camellia": { label: "Camellia Tweed", overlay: 2, sneakers: false },
+    "mei-terrace": { label: "Reading Terrace", overlay: 9, sneakers: true },
+    "kit-sound": { label: "Sound Crossing", overlay: 6, sneakers: true },
+    "kit-poppy": { label: "Poppy Picnic", overlay: 11, sneakers: true },
+    "mira-inlet": { label: "Inlet Morning", overlay: 6, sneakers: true },
+    "mira-cloud": { label: "Cloud Cashmere", overlay: 7, sneakers: true },
+    "mira-orchid": { label: "Orchid Tweed", overlay: 2, sneakers: true },
+} as const;
 
-export const excursionLook = (style: Wardrobe) => excursions.find(row => wardrobe.top[style.top] === row.label);
+export const personalTops = [
+    ...travelLooks, ...Object.entries(excursions).map(([key, row]) => ({ key, ...row })),
+];
+
+export const excursionLook = (style: Wardrobe) => Object.values(excursions).find(row => wardrobe.top[style.top] === row.label);
 
 /** An explicit pair overrides the sole of the outfit. */
-export function wearsSneakers(style: Wardrobe) {
+export function wearsSneakers(style: Wardrobe, key?: string) {
     const pair = shoeChoice(style.footwear);
-    return pair ? pair.key === "sneakers" : !!(travelLook(style) || excursionLook(style)?.sneakers);
+    return pair ? pair.key === "sneakers" : key === "linnea-coastal" || key === "linnea-stockholm" || key === "linnea-midsummer" ||
+        !!(travelLook(style) || excursionLook(style)?.sneakers);
 }
 
 /** Match the cut against its own shoe slot, and retain an explicit pair across Studio changes. */

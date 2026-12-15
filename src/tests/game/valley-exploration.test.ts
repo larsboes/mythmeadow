@@ -25,13 +25,15 @@ test("an explorer reaches Lantern Reach, earns levels, and recruits a second com
     const room = host.create()!;
     const firstSeat = await host.join(room.code, room.creator);
     const secondSeat = await host.join(room.code);
+    const thirdSeat = await host.join(room.code);
+    const third = await createApp({ defaults: false, plugins: [thirdSeat.plugin] });
     const first = await createApp({ defaults: false, plugins: [firstSeat.plugin] });
     const second = await createApp({ defaults: false, plugins: [secondSeat.plugin] });
     try {
         const tick = () => {
             for (let i = 0; i < 16; i++) {
                 host.pump(Time.FIXED_DT);
-                for (const app of [first, second]) {
+                for (const app of [first, second, third]) {
                     app.world.step(Time.FIXED_DT);
                     app.world.resource(FarmSession).client?.update();
                 }
@@ -81,6 +83,19 @@ test("an explorer reaches Lantern Reach, earns levels, and recruits a second com
         expect(own().players).toEqual(expect.arrayContaining([
             expect.objectContaining({ slot: friend.snapshot()!.ownSlot, appearance: mei }),
         ]));
+
+        const photographer = third.world.resource(FarmSession).client!;
+        const linnea = characters.findIndex(row => row.name === "Linnea");
+        photographer.chooseAppearance(linnea);
+        tick();
+        const slot = photographer.snapshot()!.ownSlot;
+        expect(own().players).toContainEqual(expect.objectContaining({ slot, appearance: linnea, top: 0 }));
+        for (const label of wardrobe.top.slice(28)) {
+            const top = wardrobe.top.indexOf(label);
+            photographer.restyle(HOME_WARDROBE, { ...defaultWardrobe, top });
+            tick();
+            expect(friend.snapshot()!.players).toContainEqual(expect.objectContaining({ slot, appearance: linnea, top }));
+        }
 
         for (const label of ["Gallery Day", "Harbour Walk", "Coastal Express", "Sunday Social", "Cider Terrace"] as const) {
             const style = { ...defaultWardrobe, top: wardrobe.top.indexOf(label) };
@@ -197,6 +212,7 @@ test("an explorer reaches Lantern Reach, earns levels, and recruits a second com
     } finally {
         first.dispose();
         second.dispose();
+        third.dispose();
         host.dispose();
     }
 });

@@ -6,7 +6,7 @@ import {
 } from "../../domain/characters";
 import type { CloudSave } from "../../domain/cloud-save";
 import { styleShops } from "../../domain/map";
-import { cast, castEnabled, signatureWardrobe } from "../render/avatar/avatar-cast";
+import { offeredCast, castEnabled, signatureWardrobe } from "../render/avatar/avatar-cast";
 import { loadLook, persistRestoredCloudState, readNamedLooks, type SavedProfile } from "../storage/profile";
 import { setText } from "../ui/dom";
 import { buttonList } from "../ui/keyed-list";
@@ -181,7 +181,7 @@ export function mountWardrobeView(options: {
         stylePanels.sync(selectedLook);
         namedLooks.sync();
         studio.sync(selectedLook);
-        book.sync(selectedLook, openShop?.kind);
+        book.sync(selectedLook, openShop?.kind, mirror);
         syncPurse();
         const personalOption = stylePanels.personalOption();
         if (personalOption) setText(personalOption, collectionName(styleCollections[3], selectedLook));
@@ -198,7 +198,7 @@ export function mountWardrobeView(options: {
         const available = availableFields();
         const character = characters[selectedLook]!.name;
         const fitted = !openShop && !mirror && castEnabled(character)
-            ? cast.filter(study => study.character === character)
+            ? offeredCast.filter(study => study.character === character)
             : [];
         if (fitted.length) {
             const pick = fitted[Math.floor(Math.random() * fitted.length)]!;

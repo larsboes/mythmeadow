@@ -17,7 +17,7 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
 #equip-price { color: #ffdd96; font-size: .88rem; }
 #create { box-shadow: inset 0 1px #fff2c3, 0 4px 12px #11241d70; }
 .looks, .edits, .palette-pairs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .55rem; }
-.looks { grid-template-columns: repeat(6,minmax(0,1fr)); margin-bottom: .6rem; }
+.looks { grid-template-columns: repeat(7,minmax(0,1fr)); margin-bottom: .6rem; }
 .looks .look {
     display: grid; grid-template-columns: 3.2rem 1fr; align-items: center; gap: .1rem .5rem; text-align: left;
     background: #284739; color: #f4edd8; padding: .45rem; border: 1px solid #496957; border-radius: 12px;
@@ -39,10 +39,10 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
     background: #f3e5c4; box-shadow: inset 0 0 0 1px #c99d62;
 }
 .mirror-stage {
-    --furniture: url("../../../art/characters/ui/rack.svg");
+    position: relative; --furniture: url("../../../art/characters/ui/rack.svg");
     width: 100%; height: 62dvh; min-height: 0; display: grid; place-items: center;
     container-type: size; overflow: clip; grid-template-columns: minmax(0, 1fr);
-    background: var(--furniture) 100% 58% / 25% 94% no-repeat,
+    background: var(--furniture) 99% 50% / clamp(5.1rem, 26%, 43cqh) 94% no-repeat,
         #f6dbac url("../../../art/characters/ui/mirror.svg") center / 100% 100% no-repeat;
 }
 [data-room="salon"] .mirror-stage, [data-room="mirror"] .mirror-stage {
@@ -52,10 +52,39 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
 [data-room="boutique"] .mirror-stage { background-color: #b27878; background-blend-mode: normal, soft-light; }
 [data-room="home"] .mirror-stage { background-color: #bfd9ca; background-blend-mode: normal, luminosity; }
 [data-room="salon"] .mirror-stage { background-color: #e8ad90; background-blend-mode: normal, soft-light; }
+#outfit-rack {
+    position: absolute; right: 1%; top: 3%; height: 94%; width: clamp(5.1rem, 26%, 43cqh);
+    display: grid; grid-template-rows: 15% 43% 13% 1fr; justify-items: center;
+}
+.hangers { grid-row: 2; display: flex; width: 94%; }
+.hangers .hanger {
+    position: relative; display: grid; place-items: center; padding: 0; width: 33.333%; min-width: 0;
+    background: transparent; border: 0; box-shadow: none; border-radius: 6px;
+}
+.hangers .hanger::before {
+    content: ""; position: absolute; inset: 3% 28% 78%; border: 2px solid #6d4532; border-bottom: 0;
+    border-radius: 50% 50% 0 0;
+}
+.hangers .hanger[aria-pressed=true] { background: #ffe2a573; box-shadow: inset 0 0 0 2px #884c28; }
+.hangers .hanger:is(:hover, :focus-visible) { z-index: 1; background: #fff3ced9; outline: 2px solid #375340; }
+.hanger .cut-art {
+    position: absolute; top: -5%; width: 175%; height: 123%; pointer-events: none; background-color: transparent;
+    clip-path: polygon(42% 19%,58% 19%,68% 22%,71% 30%,64% 31%,61% 28%,60% 41%,69% 59%,31% 59%,40% 41%,39% 28%,36% 31%,29% 30%,32% 22%);
+}
+.hanger:is(:hover,:focus-visible) span { transform: translateY(-4%) scale(1.13); }
+.hanger-label {
+    grid-row: 3; align-self: center; text-align: center; font-size: clamp(.65rem, 2.5cqh, .83rem);
+    line-height: 1.07; background: #ffebc4; padding: .18rem .3rem; border: 1px solid #936536; border-radius: .4rem;
+}
+.rack-arrows { grid-row: 4; display: flex; gap: .3rem; align-self: end; padding-bottom: 5%; }
+.rack-arrows button { padding: 0; width: clamp(1.8rem, 7cqh, 2.4rem); aspect-ratio: 1; font: bold 1.35rem/1 Georgia,serif; }
 .portrait-name { padding: .38rem; display: flex; align-items: baseline; gap: .55rem; }
 .portrait-name strong { font: 500 1.7rem Georgia, serif; }
 .portrait-name span { font-size: .83rem; }
 .turntable { display: grid; place-items: center; width: 100%; width: 100cqh; aspect-ratio: 1; cursor: grab; touch-action: none; overscroll-behavior: contain; }
+.mirror-stage:has(#outfit-rack:not([hidden])):has(+ .view-actions #full-length[aria-pressed=false]) .turntable {
+    translate: clamp(-12cqw, calc(24cqw - 33cqh), 0px);
+}
 .turntable:active { cursor: grabbing; }
 .turntable:focus-visible { outline: 2px solid #274c3d; outline-offset: 2px; border-radius: 12px; }
 .turntable canvas { grid-area: 1 / 1; background: transparent; height: 100%; }
@@ -93,9 +122,38 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
 .wardrobe nav button { flex: auto; padding: .6rem .45rem; background: transparent; }
 .lookbook h3 { margin: 0; color: #ffedc4; font: 500 1.55rem/1.1 Georgia, serif; }
 .fit-studio p, .fit-studio small { margin: 0; font-size: .87rem; line-height: 1.4; color: #d3dec9; }
-.lookbook > .edits { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.6rem), 1fr)); gap: .45rem; }
+.lookbook > .edits { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .52rem; }
+.look-rail { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: .25rem;
+    color: #2a4337; background: #faebce; border-radius: 12px; padding: .3rem; text-align: center; }
+.look-rail strong, .look-rail small { display: block; }
+.look-rail strong { font: 600 1.15rem Georgia,serif; }
+.look-rail button { padding: .4rem; min-width: 2.45rem; min-height: 2.55rem; }
+.look-rail button:not(.pin-look) { background: transparent; color: #254637; font: bold 1.45rem/1 Georgia,serif; }
+.look-rail button:focus-visible { outline-color: #9c542b; }
+.look-filters { display: flex; flex-wrap: wrap; gap: .25rem; }
+.look-filters button { flex: auto; padding: .52rem .45rem; border-radius: 2rem; }
+.mirror-stage .pinned-look {
+    position: absolute; top: 14%; left: 2%; width: min(21%, 32cqh); min-width: 3.75rem;
+    padding: .32rem; background: #fff2d6; color: #294536; rotate: -5deg; border-radius: 3px;
+    box-shadow: 1px 5px 8px #5537266b; font-size: clamp(.67rem, 2.3cqh, .86rem);
+}
+.pinned-look::before { content: ""; position: absolute; top: -.35rem; left: 47%; width: .75rem; aspect-ratio: 1;
+    border-radius: 50%; background: radial-gradient(circle at 30% 25%, #f5ac78, #973b31 68%); box-shadow: 1px 2px 3px #55372666; }
+.pinned-look canvas { width: 100%; height: auto; background: #ddd9b9; }
+@container (aspect-ratio < 1 / 1) {
+    .mirror-stage .pinned-look { top: 3%; width: 17%; font-size: .73rem; }
+}
+@container (width < 21rem) {
+    .mirror-stage .pinned-look strong { display: none; }
+}
+.pinned-look strong { display: block; overflow-wrap: anywhere; margin: .25rem 0; }
+.pinned-look small { font-weight: 700; text-decoration: underline; }
+.pinned-look:is(:hover, :focus-visible) { rotate: 0deg; outline: 2px solid #284d3d; }
+.lookbook .edits button { position: relative; }
+.lookbook .edits button[aria-pressed=true]::before { content: "✓" / ""; position: absolute; top: .4rem; right: .4rem;
+    display: grid; place-items: center; color: white; background: #315746; width: 1.4rem; aspect-ratio: 1; border-radius: 50%; }
 .lookbook > .edits button { justify-items: center; align-content: stretch; grid-template-rows: auto auto 1fr; }
-.lookbook > .edits .cut-art { width: min(100%, clamp(4.4rem, 11dvh, 7rem)); }
+.lookbook > .edits .cut-art { width: min(100%, clamp(4rem, 10dvh, 7rem)); background-color: #f7e9cc; }
 .lookbook > .edits strong { align-self: center; font-size: 1rem; }
 .lookbook > .edits small { font-size: .72rem; }
 .edits button:has(.cut-art) { background: #345747; }
@@ -126,8 +184,7 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
 .nordic:not([hidden]) { display: grid; gap: .55rem; }
 .nordic .edits button { grid-template-columns: auto 1fr; align-items: center; padding: .3rem; }
 .nordic .cut-art { grid-row: span 2; width: 3.2rem; }
-.nordic strong { align-self: end; }
-.nordic small { align-self: start; }
+.nordic strong { align-self: center; font-size: .99rem; }
 .nordic .studio-choices button { padding: .45rem; }
 .edits button { padding: .24rem .24rem .6rem; display: grid; gap: .3rem; align-content: start; border-radius: 12px; }
 .outfit-art { display: block; aspect-ratio: 198/232; border-radius: 9px;
@@ -189,18 +246,18 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
 .swatches .swatch[style] { background-image: none; }
 .swatches .swatch[aria-pressed=true]:not([style]) { background: linear-gradient(135deg, #fff1ca 50%, #8ea386 50%); }
 .swatches .swatch[aria-pressed=true] { outline: 2px solid #f3cd80; outline-offset: 2px; }
-@media (max-width: 1000px) {
+@media (max-width: 1160px) {
     .look small { display: none; }
     .looks .look { grid-template-columns: 1fr; justify-items: center; }
     .look canvas { width: 2.8rem; }
 }
 @media (max-width: 760px) {
     main:has(#picker:not([hidden])) { width: calc(100% - 1rem); margin: 10px auto; }
-    .looks { gap: .28rem; }
+    .looks { gap: .16rem; }
     .looks .look { padding: .32rem .1rem; }
-    .look strong { font: 600 clamp(.74rem, 3.6vw, .85rem) Georgia, serif; }
+    .look strong { font: 600 clamp(.65rem, 3vw, .85rem) Georgia, serif; }
     .look canvas { width: min(2.6rem, 94%); }
-    .look strong { overflow-wrap: anywhere; }
+    .look strong { letter-spacing: -.025em; }
     .dressing-room { grid-template-columns: minmax(0,1fr); gap: .55rem; padding: .5rem; }
     .wardrobe, .wardrobe-content { gap: .6rem; }
     .preset-picker summary { position: static; }
@@ -209,9 +266,9 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
     .portrait figcaption { display: none; }
     .mirror-stage { height: min(28svh, 80vw); }
     .view-actions { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); width: 100%; gap: .16rem; padding: .24rem; }
-    .view-actions button { padding: .5rem .1rem; font-size: .76rem; min-height: 2.5rem; }
+    .view-actions button { padding: .5rem .05rem; font-size: clamp(.66rem, 3.1vw, .76rem); min-height: 2.5rem; }
     .view-actions :is(#show-front, #show-back, #face-zoom) { grid-column: span 2; }
-    .view-actions :is(#full-length, #pose-toggle) { grid-column: span 3; }
+    .view-actions :is(#full-length, #pose-toggle) { grid-column: span 2; }
     .wardrobe :is(input, select, button, summary) { scroll-margin-top: calc(28svh + 8rem); }
     .wardrobe nav button { min-width: 22%; padding: .65rem .12rem; font-size: .76rem; }
     .palette-pairs button { flex-direction: column; font-size: .78rem; }

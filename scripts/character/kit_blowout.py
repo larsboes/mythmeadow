@@ -1,6 +1,7 @@
 """Two fitted textures for Kit, sharing a hairline and separate crown and length bindings."""
 
 from dataclasses import replace
+from itertools import pairwise
 from math import cos, exp, pi, sin
 
 from kit_curls import curls, root_layer
@@ -65,7 +66,7 @@ _SHELL = _shell_sections()
 
 
 def _ring(rings, y):
-    for low, high in zip(rings, rings[1:]):
+    for low, high in pairwise(rings):
         if low[0] <= y <= high[0]:
             t = (y - low[0]) / (high[0] - low[0])
             return [a + (b - a)*t for a, b in zip(low, high)]
@@ -132,10 +133,12 @@ def _shell(crown, tone, scale):
     crown.loft(sections, tone, 72, strands)
 
 
-def _part(look):
+def _part(look, *, swept=False):
     crown = Part("Center part", "hair", "smooth", panel="lock")
     tone = look.hair
-    fit = lambda y: _fitted(y, look.head_scale)  # noqa: E731
+    def fit(y):
+        return _fitted(y, look.head_scale)
+
     root_layer(crown, tone * .95)
     _shell(crown, tone, look.head_scale)
     for s in (-1, 1):
@@ -145,7 +148,7 @@ def _part(look):
         widths = [.011, .032, .046, .044, .033, .027, .013, .001]
         _ribbon(crown, on_shell(sweep, widths, .58), widths, tone * 1.08, .6*s, height=fit)
         # A low curtain turns past the frame, covering the join with the free strands.
-        for k in range(3):
+        for k in range(0 if swept else 3):
             offset = k*.013
             curtain = [(s*.009, 3.038, .184), (s*.074, 3.040 + offset, .215),
                        (s*.165, 2.98 + offset, .225), (s*(.214 + offset), 2.878, .175 - offset),
@@ -191,9 +194,9 @@ def _back_strand(u, phase, bottom, clearance, scale, lift=0.):
     return [(x, y, _behind_shell(x, y, z, scale, clearance + lift)) for x, y, z in path]
 
 
-def _lengths(look, front, short):
+def _lengths(look, front, short, *, gathered=False):
     locks = Part("Brushed lengths", "hair", "tresses", panel="lock")
-    bottom = 2.20 if short else 1.964
+    bottom = 2.41 if gathered else 2.20 if short else 1.964
     head = (0., _fitted(_HEAD[1], look.head_scale), _HEAD[2] * look.head_scale)
     # Under-layer: shorter, slightly deeper honey. It fills the gaps in the top layer.
     for i in range(-4, 5):
@@ -214,6 +217,9 @@ def _lengths(look, front, short):
             stray = [(x + side*.022*sin(pi*min(1., max(0., (2.9 - y)/.75))), y, z - .006) for x, y, z in path[2:]]
             _ribbon(locks, stray, [.002, .003, .0035, .0035, .0035, .003, .003, .0025, .002, .0015, .001, .0005],
                     mix(look.hair, _GLEAM, .2), phase, .8, head=head)
+    if gathered:
+        locks.occlusion = .4
+        return locks
     for s in (-1, 1):
         # Face-framing sheets start under the curtain and fall straight. The last centimetres turn toward the lapel.
         for k in range(2):

@@ -1,6 +1,7 @@
 import { characters, chooseWardrobeItem, shoeChoice, styleCollections, wardrobe, type Wardrobe, type WardrobeField } from "../../domain/characters";
 import { castEnabled, castStudy } from "../render/avatar/avatar-cast";
-import { excursions, travelLooks } from "../render/avatar/avatar-travel";
+import { nordicLooks } from "../render/avatar/avatar-nordic";
+import { personalTops } from "../render/avatar/avatar-travel";
 import { hasDetailArt, itemArt } from "./outfit-art";
 import { btn, el, setPressed, setSelectOptions, setText } from "../ui/dom";
 
@@ -120,8 +121,9 @@ export function buildWardrobePanels(options: {
             for (const option of controls.get("footwear")!.options) {
                 if (shoeChoice(Number(option.value))) option.hidden = !mira && !option.selected;
             }
-            for (const cut of [...excursions, ...travelLooks]) {
-                const option = controls.get("top")!.options[wardrobe.top.indexOf(cut.label)]!;
+            for (const cut of [...personalTops, ...nordicLooks]) {
+                const index = "top" in cut ? cut.top : wardrobe.top.indexOf(cut.label);
+                const option = controls.get("top")!.options[index]!;
                 option.hidden = !option.selected && (!castEnabled(character) || castStudy(cut.key)?.character !== character);
             }
             pictures.forEach((buttons, field) => buttons.forEach((button, index) => {

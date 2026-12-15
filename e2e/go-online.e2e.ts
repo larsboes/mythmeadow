@@ -103,7 +103,10 @@ test("a solo owner goes online without reloading, five friends join by code, and
         }
         await page.getByRole("button", { name: "Valley map", exact: true }).click();
         await expect(page.locator(".map-player-pin")).toHaveCount(SPAWN_TILES.length);
-        for (const { name } of characters.slice(1)) await expect(page.locator(`.map-player-pin[title="${name}"]`)).toHaveCount(1);
+        // The playable cast can outnumber the seats. The rejected guest must not get a pin.
+        const expected = farmers.map((_, seat) => seat ? characters[seat % characters.length]!.name : "You");
+        await expect.poll(() => page.locator(".map-player-pin").evaluateAll(pins =>
+            pins.map(pin => pin.getAttribute("title")).sort())).toEqual(expected.sort());
         await page.getByRole("button", { name: "Close map" }).click();
         await page.screenshot({ path: info.outputPath("six-on-the-farm.png") });
     } finally {

@@ -22,7 +22,7 @@ export function fitJoints(joints: RigJoints, style: Wardrobe): RigJoints {
     return { hip: at(joints.hip), knee: at(joints.knee), shoulder: at(joints.shoulder), elbow: at(joints.elbow) };
 }
 
-function shape(style: Wardrobe, mesh: FittedMesh, recipe: Recipe) {
+function shape(style: Wardrobe, mesh: FittedMesh, recipe: Recipe, sneakers: boolean) {
     const arm = mesh.binding === "arm";
     const skirt = mesh.binding === "skirt";
     const boot = mesh.binding === "boot";
@@ -40,7 +40,7 @@ function shape(style: Wardrobe, mesh: FittedMesh, recipe: Recipe) {
     const locks = adjustment(style.hairLength) * .078;
     const sleeve = adjustment(style.sleeve) * .07;
     const pair = shoeChoice(style.footwear)?.key;
-    const low = pair ? pair !== "lace" : wearsSneakers(style);
+    const low = pair ? pair !== "lace" : sneakers;
     const shaft = low ? 0 : adjustment(style.bootHeight) * .085;
     // Preserve the artist's smooth normals across split UV seams. Use the
     // inverse horizontal scales for the fitted surface instead of re-welding it.
@@ -159,9 +159,10 @@ export function tailorFigure(study: Study, kit: FittedMesh[], style: Wardrobe): 
     // Normalize to the actual base pigment of each outfit's sleeved layer.
     const sleevePigment = study.sleeve ? recipe.pigments[study.sleeve] : undefined;
     const shirtLight = sleevePigment ? sleevePigment.reduce((sum, c) => sum + c, 0) / 765 : .27;
-    const shoeLight = wearsSneakers(style) ? .93 : .38;
+    const sneakers = wearsSneakers(style, study.key);
+    const shoeLight = sneakers ? .93 : .38;
     return pieces.map(piece => {
-        const mesh = reshape ? shape(style, piece, recipe) : piece;
+        const mesh = reshape ? shape(style, piece, recipe, sneakers) : piece;
         return recolor ? { ...mesh, vertexColors: paint(style, mesh, shirtLight, shoeLight) } : mesh;
     });
 }

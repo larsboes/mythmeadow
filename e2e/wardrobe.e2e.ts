@@ -3,19 +3,24 @@ import { castEnabled } from "./cast";
 import { expect, test } from "./browser-test";
 import { startFarmServer } from "./farm-server";
 
-test("Kit can swap Nordic textures and outfits without losing her dye", async ({ page }) => {
-    test.skip(!castEnabled("Kit"), "Requires Kit’s fitted collection");
+test("Linnea owns the Nordic wardrobe and can swap hair textures without losing dye", async ({ page }) => {
+    test.skip(!castEnabled("Linnea"), "Requires Linnea’s fitted collection");
     const farm = await startFarmServer();
     try {
         await page.goto(`${farm.url}?character=kit&solo=1`);
         await page.locator("#enter-valley").click();
         const nordic = page.getByRole("region", { name: "Nordic collection" });
+        await expect(nordic).toBeHidden();
+        await expect(page.locator(".studio-cuts").getByRole("button", { name: "Fjord Cashmere" })).toHaveCount(0);
+        await expect(page.locator("#style-top option").nth(17)).toHaveJSProperty("hidden", true);
+        await page.locator(".look").filter({ hasText: "Linnea" }).click();
+        await expect(nordic).toBeVisible();
         const choose = (name: RegExp) => nordic.getByRole("button", { name }).click();
         const natural = page.getByRole("button", { name: "Natural", exact: true }).locator("span").first();
         const swatch = () => natural.evaluate(node => getComputedStyle(node).backgroundImage);
-        const copper = await swatch();
+        const blonde = await swatch();
         await choose(/Boulevard/);
-        expect(await swatch()).not.toBe(copper);
+        expect(await swatch()).toBe(blonde);
         await expect(nordic.getByRole("button", { name: "Straight" })).toHaveAttribute("aria-pressed", "true");
         await page.getByRole("button", { name: /Copper · Fair/ }).click();
         await choose(/Curly/);
@@ -27,9 +32,9 @@ test("Kit can swap Nordic textures and outfits without losing her dye", async ({
         await expect(page.locator("#style-hair")).toHaveValue("6");
         await page.locator("#undo-style").click();
         await expect(nordic.getByRole("button", { name: "Curly" })).toHaveAttribute("aria-pressed", "true");
-        await page.locator(".look").filter({ hasText: "Mei" }).click();
-        await expect(nordic).toBeHidden();
         await page.locator(".look").filter({ hasText: "Kit" }).click();
+        await expect(nordic).toBeHidden();
+        await page.locator(".look").filter({ hasText: "Linnea" }).click();
         await expect(nordic.getByRole("button", { name: /Rose Tweed/ })).toHaveAttribute("aria-pressed", "true");
     } finally {
         await farm.close();
@@ -57,7 +62,8 @@ test("the lookbook keeps each character's draft and undoes fit and palette chang
             await tab("Looks").click();
         }
         await choose("Mei");
-        await page.getByRole("button", { name: /Légère/ }).click();
+        await page.getByRole("group", { name: "Outfits", exact: true })
+            .getByRole("button", { name: "Légère Seed Faire", exact: true }).click();
         await page.getByRole("button", { name: /Blonde/ }).click();
         await ready();
         await picker.screenshot({ path: info.outputPath("legere.png") });

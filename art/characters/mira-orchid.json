@@ -1,0 +1,80 @@
+{
+  "pigments": {
+    "skin": [
+      188,
+      123,
+      86
+    ],
+    "hair": [
+      69,
+      49,
+      45
+    ],
+    "iris": [
+      166,
+      112,
+      55
+    ],
+    "coat": [
+      140,
+      83,
+      106
+    ],
+    "skirt": [
+      227,
+      188,
+      156
+    ],
+    "gold": [
+      247,
+      179,
+      73
+    ],
+    "trousers": [
+      52,
+      50,
+      71
+    ],
+    "boots": [
+      246,
+      245,
+      240
+    ]
+  },
+  "shape": {
+    "head_scale": 0.625,
+    "jaw": 0.83,
+    "chin": 0.86,
+    "eye_spacing": 0.097,
+    "eye_width": 0.048,
+    "smile": 0.0055,
+    "smirk": 0.0035,
+    "brow_lift": 0.004,
+    "stance": 0.211,
+    "weave": 2.48,
+    "pleat_count": 8,
+    "neck_width": 0.82,
+    "hourglass": 1.22,
+    "feminine_face": 1.6,
+    "bust": 2.85,
+    "seat": 1.35,
+    "soft_contours": true,
+    "polished_detail": true,
+    "open_collar": false,
+    "high_collar": true
+  },
+  "joints": {
+    "hip": 1.66,
+    "knee": 1.043,
+    "shoulder": 2.536,
+    "elbow": 2.17
+  },
+  "sprite": {
+    "center": 1.435,
+    "zoom": 0.532
+  },
+  "portrait": {
+    "center": 2.861,
+    "zoom": 2.527
+  }
+}

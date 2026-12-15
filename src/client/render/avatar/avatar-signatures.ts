@@ -27,6 +27,12 @@ const fitted: Partial<Record<StudyName, Source>> = Object.fromEntries(cast.filte
 
 export const signatures = {
     ...fitted,
+    "linnea": { load: () => import("../../../../art/characters/meshes/linnea"), center: 2.88, zoom: 2.48,
+        base: [[194, 212, 228], [218, 186, 141], [241, 195, 161]] },
+    "linnea-autumn": { load: () => import("../../../../art/characters/meshes/linnea-autumn"), center: 2.88, zoom: 2.48,
+        base: [[191, 144, 104], [218, 186, 141], [241, 195, 161]] },
+    "linnea-personal": { load: () => import("../../../../art/characters/meshes/linnea-personal"), center: 2.88, zoom: 2.48,
+        base: [[107, 170, 164], [218, 186, 141], [241, 195, 161]] },
     rowan: { load: () => import("../../../../art/characters/meshes/rowan"), center: 2.81, zoom: 2.26, base: [[154, 83, 49], [68, 51, 38], [186, 131, 87]] },
     jun: { load: () => import("../../../../art/characters/meshes/jun"), center: 2.87, zoom: 2.50, base: [[58, 76, 99], [40, 35, 32], [166, 111, 67]] },
     mira: { load: () => import("../../../../art/characters/meshes/mira"), center: 2.88, zoom: 2.55, base: [[119, 119, 87], [77, 57, 48], [177, 119, 79]] },
@@ -53,7 +59,8 @@ export type SignatureName = keyof typeof signatures;
 /** Illustrated cuts whose locks extend past the cheek on the registered turnaround. */
 export function hairProjection(signature?: SignatureName) {
     if (signature === "kit-autumn" || signature === "kit-personal") return "curls";
-    if (signature === "mira-autumn" || signature === "mei-autumn" || signature === "mei" ||
+    if (signature === "linnea" || signature === "linnea-autumn" || signature === "linnea-personal" ||
+        signature === "mira-autumn" || signature === "mei-autumn" || signature === "mei" ||
         signature === "mira-personal" || signature === "mei-personal") return "long";
     return "standard";
 }

@@ -5,6 +5,22 @@ import wayfarer from "../../../../art/characters/mira-wayfarer.json";
 import coast from "../../../../art/characters/jun-coast.json";
 import sunday from "../../../../art/characters/ren-sunday.json";
 import linen from "../../../../art/characters/rowan-linen.json";
+import coastal from "../../../../art/characters/linnea-coastal.json";
+import stockholm from "../../../../art/characters/linnea-stockholm.json";
+import midsummer from "../../../../art/characters/linnea-midsummer.json";
+import breeze from "../../../../art/characters/linnea-breeze.json";
+import riviera from "../../../../art/characters/linnea-riviera.json";
+import roseGarden from "../../../../art/characters/linnea-rose.json";
+import islands from "../../../../art/characters/linnea-islands.json";
+import tea from "../../../../art/characters/mei-tea.json";
+import pearl from "../../../../art/characters/mei-pearl.json";
+import camellia from "../../../../art/characters/mei-camellia.json";
+import terrace from "../../../../art/characters/mei-terrace.json";
+import sound from "../../../../art/characters/kit-sound.json";
+import poppy from "../../../../art/characters/kit-poppy.json";
+import inlet from "../../../../art/characters/mira-inlet.json";
+import cloud from "../../../../art/characters/mira-cloud.json";
+import orchid from "../../../../art/characters/mira-orchid.json";
 import { excursions, miraCut, travelLooks } from "./avatar-travel";
 import miraChic from "../../../../art/characters/mira-chic.json";
 import miraFestival from "../../../../art/characters/mira-festival.json";
@@ -13,6 +29,9 @@ import harbour from "../../../../art/characters/kit-harbour.json";
 import mei from "../../../../art/characters/mei-faire.json";
 import meiArchivist from "../../../../art/characters/mei-archivist.json";
 import meiChic from "../../../../art/characters/mei-chic.json";
+import linneaFjord from "../../../../art/characters/linnea-fjord.json";
+import linneaBoulevard from "../../../../art/characters/linnea-boulevard.json";
+import linneaTweed from "../../../../art/characters/linnea-tweed.json";
 import fjord from "../../../../art/characters/kit-fjord.json";
 import boulevard from "../../../../art/characters/kit-boulevard.json";
 import rose from "../../../../art/characters/kit-rose.json";
@@ -23,11 +42,11 @@ import kitEvening from "../../../../art/characters/kit-evening.json";
 import scout from "../../../../art/characters/jun-scout.json";
 import orchard from "../../../../art/characters/ren-orchard.json";
 import keeper from "../../../../art/characters/rowan-keeper.json";
-import { characters, defaultWardrobe, wardrobe, type Wardrobe } from "../../../domain/characters";
+import { characters, defaultWardrobe, styleCollections, wardrobe, type Wardrobe } from "../../../domain/characters";
 import type { RigJoints } from "./avatar-rig";
 import {
-    archivistPieces, dressAutumn, dressEvening, dressFestival, dressMei, dressMira, dressSignature,
-    eveningPieces, fairePieces, festivalPieces, fitsAutumn, fitsEvening, fitsFaire, fitsFestival,
+    archivistPieces, collectionCut, dressFestival, dressMei, dressMira, dressSignature,
+    eveningPieces, fairePieces, festivalPieces, fitsFaire, fitsFestival,
     keeperPieces, longHairTrenchPieces, meiChicPieces, miraLook, orchardPieces, scoutPieces, summerPieces, surveyPieces,
     travelCut, nordicCut, nordicPieces, trenchPieces, wearsSignature, type PieceTable,
 } from "./avatar-study";
@@ -42,7 +61,7 @@ export type Recipe = {
     sprite: { center: number; zoom: number }; portrait: { center: number; zoom: number };
 };
 
-function excursion({ label }: typeof excursions[number]) {
+function excursion({ label }: { label: typeof wardrobe.top[number] }) {
     const top = wardrobe.top.indexOf(label);
     return {
         fits: (style: Wardrobe) => style.top === top && wearsSignature({ ...style, top: 0 }),
@@ -53,6 +72,19 @@ function excursion({ label }: typeof excursions[number]) {
     };
 }
 
+function miraExcursion(cut: typeof excursions[keyof typeof excursions]) {
+    const { fits, dress } = excursion(cut);
+    return miraCut(fits, dress);
+}
+
+const autumn = collectionCut("Mira", styleCollections[0]);
+const pinned = { tresses: fairePieces.tresses, pins: fairePieces.pins };
+const summer = { sleeves: fairePieces.sleeves, clasp: fairePieces.clasp };
+const linenSet = { ...summer, blouse: fairePieces.blouse, scarf: trenchPieces.scarf };
+const dayDress = { ...linenSet, stitches: fairePieces.stitches };
+const wool = { ...summer, tunic: scoutPieces.tunic };
+const street = { ...trenchPieces, case: surveyPieces.case };
+const tweed = { ...summer, jacket: orchardPieces.jacket, stitches: fairePieces.stitches };
 const weekend = { blouse: fairePieces.blouse, sleeves: fairePieces.sleeves, clasp: fairePieces.clasp };
 const travel = { hat: summerPieces.hat, clasp: summerPieces.clasp };
 const crossbody = { ...travel, blouse: summerPieces.blouse, bag: { binding: "bag" } } as const;
@@ -69,7 +101,7 @@ export const cast = [
         load: () => import("../../../../art/characters/meshes/mira-promenade") },
     { key: "mira-chic", character: "Mira", recipe: miraChic, outfit: "coat",
         pieces: { ...dress, trench: trenchPieces.trench, clasp: trenchPieces.clasp, sleeves: trenchPieces.sleeves }, scalp: 2.98, sleeve: "coat",
-        ...miraCut(style => fitsAutumn(2, style), style => dressAutumn(2, style)),
+        ...miraCut(autumn.fits, autumn.dress),
         load: () => import("../../../../art/characters/meshes/mira-chic") },
     { key: "mira-festival", character: "Mira", recipe: miraFestival, outfit: "coat", pieces: festivalPieces, scalp: 2.98, sleeve: "coat",
         ...miraCut(fitsFestival, dressFestival),
@@ -84,46 +116,103 @@ export const cast = [
         pieces: { ...crossbody, stitches: summerPieces.stitches, sleeves: fairePieces.sleeves }, ...travelCut(travelLooks[2]),
         load: () => import("../../../../art/characters/meshes/mira-wayfarer") },
     { key: "jun-coast", character: "Jun", recipe: coast, outfit: "coat", pieces: weekend, scalp: 2.96, sleeve: "coat",
-        ...excursion(excursions[2]), load: () => import("../../../../art/characters/meshes/jun-coast") },
+        ...excursion(excursions["jun-coast"]), load: () => import("../../../../art/characters/meshes/jun-coast") },
     { key: "ren-sunday", character: "Ren", recipe: sunday, outfit: "coat", pieces: weekend, scalp: 2.96, sleeve: "coat",
-        ...excursion(excursions[3]), load: () => import("../../../../art/characters/meshes/ren-sunday") },
+        ...excursion(excursions["ren-sunday"]), load: () => import("../../../../art/characters/meshes/ren-sunday") },
     { key: "rowan-linen", character: "Rowan", recipe: linen, outfit: "coat", pieces: weekend, scalp: 2.88, sleeve: "coat",
-        ...excursion(excursions[4]), load: () => import("../../../../art/characters/meshes/rowan-linen") },
+        ...excursion(excursions["rowan-linen"]), load: () => import("../../../../art/characters/meshes/rowan-linen") },
     { key: "mei-gallery", character: "Mei", recipe: gallery, outfit: "skirt", pieces: fairePieces, scalp: 3.002, sleeve: "coat",
-        ...excursion(excursions[0]), load: () => import("../../../../art/characters/meshes/mei-gallery") },
+        ...excursion(excursions["mei-gallery"]), load: () => import("../../../../art/characters/meshes/mei-gallery") },
     { key: "kit-harbour", character: "Kit", recipe: harbour, outfit: "coat", scalp: 2.96, sleeve: "coat",
         pieces: { blouse: fairePieces.blouse, sleeves: fairePieces.sleeves, tresses: fairePieces.tresses,
             scarf: trenchPieces.scarf, clasp: fairePieces.clasp },
-        ...excursion(excursions[1]), load: () => import("../../../../art/characters/meshes/kit-harbour") },
+        ...excursion(excursions["kit-harbour"]), load: () => import("../../../../art/characters/meshes/kit-harbour") },
     { key: "mei-archivist", character: "Mei", recipe: meiArchivist, outfit: "coat", pieces: archivistPieces, scalp: 3.002, sleeve: "skirt",
         fits: wearsSignature, dress: dressSignature, load: () => import("../../../../art/characters/meshes/mei-archivist") },
     { key: "mei-chic", character: "Mei", recipe: meiChic, outfit: "coat", pieces: meiChicPieces, scalp: 3.002, sleeve: "coat",
-        fits: (style: Wardrobe) => fitsAutumn(5, style), dress: (style: Wardrobe) => dressAutumn(5, style),
+        ...collectionCut("Mei", styleCollections[0]),
         load: () => import("../../../../art/characters/meshes/mei-chic") },
     { key: "mei-faire", character: "Mei", recipe: mei, outfit: "skirt", pieces: fairePieces, scalp: 3.002, sleeve: "coat",
         fits: fitsFaire, dress: dressMei, load: () => import("../../../../art/characters/meshes/mei-faire") },
     { key: "kit-survey", character: "Kit", recipe: survey, outfit: "coat", pieces: surveyPieces, scalp: 2.92, sleeve: "skirt",
         fits: wearsSignature, dress: dressSignature, load: () => import("../../../../art/characters/meshes/kit-survey") },
     { key: "kit-chic", character: "Kit", recipe: kitChic, outfit: "coat", pieces: longHairTrenchPieces, scalp: 2.96, sleeve: "coat",
-        fits: (style: Wardrobe) => fitsAutumn(3, style), dress: (style: Wardrobe) => dressAutumn(3, style),
+        ...collectionCut("Kit", styleCollections[0]),
         load: () => import("../../../../art/characters/meshes/kit-chic") },
     { key: "kit-evening", character: "Kit", recipe: kitEvening, outfit: "coat", pieces: eveningPieces, scalp: 2.96, sleeve: "skirt",
-        fits: fitsEvening, dress: dressEvening, load: () => import("../../../../art/characters/meshes/kit-evening") },
+        ...collectionCut("Kit", styleCollections[3]), load: () => import("../../../../art/characters/meshes/kit-evening") },
     { key: "jun-scout", character: "Jun", recipe: scout, outfit: "coat", pieces: scoutPieces, scalp: 2.96, sleeve: "coat",
         fits: wearsSignature, dress: dressSignature, load: () => import("../../../../art/characters/meshes/jun-scout") },
     { key: "ren-orchard", character: "Ren", recipe: orchard, outfit: "coat", pieces: orchardPieces, scalp: 2.96, sleeve: "coat",
         fits: wearsSignature, dress: dressSignature, load: () => import("../../../../art/characters/meshes/ren-orchard") },
     { key: "rowan-keeper", character: "Rowan", recipe: keeper, outfit: "coat", pieces: keeperPieces, scalp: 2.88, sleeve: "coat",
         fits: wearsSignature, dress: dressSignature, load: () => import("../../../../art/characters/meshes/rowan-keeper") },
-    { key: nordicLooks[0].key, character: "Kit", recipe: fjord, outfit: "coat", scalp: 2.96, sleeve: "coat",
+    { key: nordicLooks[0].legacy, character: "Kit", recipe: fjord, outfit: "coat", scalp: 2.96, sleeve: "coat",
         pieces: { ...nordicPieces, tunic: scoutPieces.tunic }, ...nordicCut(nordicLooks[0]),
         load: () => import("../../../../art/characters/meshes/kit-fjord") },
-    { key: nordicLooks[1].key, character: "Kit", recipe: boulevard, outfit: "coat", scalp: 2.96, sleeve: "coat",
+    { key: nordicLooks[1].legacy, character: "Kit", recipe: boulevard, outfit: "coat", scalp: 2.96, sleeve: "coat",
         pieces: { ...nordicPieces, ...trenchPieces, case: surveyPieces.case }, ...nordicCut(nordicLooks[1]),
         load: () => import("../../../../art/characters/meshes/kit-boulevard") },
-    { key: nordicLooks[2].key, character: "Kit", recipe: rose, outfit: "coat", scalp: 2.96, sleeve: "coat",
+    { key: nordicLooks[2].legacy, character: "Kit", recipe: rose, outfit: "coat", scalp: 2.96, sleeve: "coat",
         pieces: { ...nordicPieces, jacket: orchardPieces.jacket, stitches: summerPieces.stitches }, ...nordicCut(nordicLooks[2]),
         load: () => import("../../../../art/characters/meshes/kit-rose") },
+    { key: "linnea-coastal", character: "Linnea", recipe: coastal, outfit: "skirt", scalp: 2.96, sleeve: "coat",
+        pieces: { ...dayDress, ...pinned }, fits: wearsSignature, dress: dressSignature,
+        load: () => import("../../../../art/characters/meshes/linnea-coastal") },
+    { key: "linnea-stockholm", character: "Linnea", recipe: stockholm, outfit: "coat", scalp: 2.96, sleeve: "coat",
+        pieces: { ...tweed, ...pinned }, ...collectionCut("Linnea", styleCollections[0]),
+        load: () => import("../../../../art/characters/meshes/linnea-stockholm") },
+    { key: "linnea-midsummer", character: "Linnea", recipe: midsummer, outfit: "skirt", scalp: 2.96, sleeve: "coat",
+        pieces: { ...dayDress, ...pinned }, ...collectionCut("Linnea", styleCollections[3]),
+        load: () => import("../../../../art/characters/meshes/linnea-midsummer") },
+    { key: "linnea-breeze", character: "Linnea", recipe: breeze, outfit: "coat", scalp: 2.96, sleeve: "coat",
+        pieces: { ...wool, stitches: fairePieces.stitches, ...pinned }, ...excursion(excursions["linnea-breeze"]),
+        load: () => import("../../../../art/characters/meshes/linnea-breeze") },
+    { key: "linnea-riviera", character: "Linnea", recipe: riviera, outfit: "skirt", scalp: 2.96, sleeve: "coat",
+        pieces: { ...dayDress, ...pinned }, ...excursion(excursions["linnea-riviera"]),
+        load: () => import("../../../../art/characters/meshes/linnea-riviera") },
+    { key: "linnea-rose", character: "Linnea", recipe: roseGarden, outfit: "coat", scalp: 2.96, sleeve: "coat",
+        pieces: { ...summer, jacket: orchardPieces.jacket, ...pinned }, ...excursion(excursions["linnea-rose"]),
+        load: () => import("../../../../art/characters/meshes/linnea-rose") },
+    { key: "linnea-islands", character: "Linnea", recipe: islands, outfit: "coat", scalp: 2.96, sleeve: "coat",
+        pieces: { ...linenSet, ...pinned }, ...excursion(excursions["linnea-islands"]),
+        load: () => import("../../../../art/characters/meshes/linnea-islands") },
+    { key: nordicLooks[0].key, character: "Linnea", recipe: linneaFjord, outfit: "coat", scalp: 2.96, sleeve: "coat",
+        pieces: { ...nordicPieces, ...wool }, ...nordicCut(nordicLooks[0]),
+        load: () => import("../../../../art/characters/meshes/linnea-fjord") },
+    { key: nordicLooks[1].key, character: "Linnea", recipe: linneaBoulevard, outfit: "coat", scalp: 2.96, sleeve: "coat",
+        pieces: { ...nordicPieces, ...street }, ...nordicCut(nordicLooks[1]),
+        load: () => import("../../../../art/characters/meshes/linnea-boulevard") },
+    { key: nordicLooks[2].key, character: "Linnea", recipe: linneaTweed, outfit: "coat", scalp: 2.96, sleeve: "coat",
+        pieces: { ...nordicPieces, ...tweed }, ...nordicCut(nordicLooks[2]),
+        load: () => import("../../../../art/characters/meshes/linnea-tweed") },
+    { key: "mei-tea", character: "Mei", recipe: tea, outfit: "skirt", scalp: 2.96, sleeve: "coat",
+        pieces: { ...dayDress, ...pinned }, ...excursion(excursions["mei-tea"]),
+        load: () => import("../../../../art/characters/meshes/mei-tea") },
+    { key: "mei-pearl", character: "Mei", recipe: pearl, outfit: "coat", scalp: 2.96, sleeve: "coat",
+        pieces: { ...wool, ...pinned }, ...excursion(excursions["mei-pearl"]),
+        load: () => import("../../../../art/characters/meshes/mei-pearl") },
+    { key: "mei-camellia", character: "Mei", recipe: camellia, outfit: "coat", scalp: 2.96, sleeve: "coat",
+        pieces: { ...tweed, ...pinned }, ...excursion(excursions["mei-camellia"]),
+        load: () => import("../../../../art/characters/meshes/mei-camellia") },
+    { key: "mei-terrace", character: "Mei", recipe: terrace, outfit: "coat", scalp: 2.96, sleeve: "coat",
+        pieces: { ...linenSet, ...pinned }, ...excursion(excursions["mei-terrace"]),
+        load: () => import("../../../../art/characters/meshes/mei-terrace") },
+    { key: "kit-sound", character: "Kit", recipe: sound, outfit: "skirt", scalp: 2.96, sleeve: "coat",
+        pieces: { ...dayDress, tresses: fairePieces.tresses }, ...excursion(excursions["kit-sound"]),
+        load: () => import("../../../../art/characters/meshes/kit-sound") },
+    { key: "kit-poppy", character: "Kit", recipe: poppy, outfit: "skirt", scalp: 2.96, sleeve: "coat",
+        pieces: { ...dayDress, tresses: fairePieces.tresses }, ...excursion(excursions["kit-poppy"]),
+        load: () => import("../../../../art/characters/meshes/kit-poppy") },
+    { key: "mira-inlet", character: "Mira", recipe: inlet, outfit: "skirt", scalp: 0, sleeve: "coat",
+        pieces: dayDress, ...miraExcursion(excursions["mira-inlet"]),
+        load: () => import("../../../../art/characters/meshes/mira-inlet") },
+    { key: "mira-cloud", character: "Mira", recipe: cloud, outfit: "coat", scalp: 0, sleeve: "coat",
+        pieces: wool, ...miraExcursion(excursions["mira-cloud"]),
+        load: () => import("../../../../art/characters/meshes/mira-cloud") },
+    { key: "mira-orchid", character: "Mira", recipe: orchid, outfit: "coat", scalp: 0, sleeve: "coat",
+        pieces: tweed, ...miraExcursion(excursions["mira-orchid"]),
+        load: () => import("../../../../art/characters/meshes/mira-orchid") },
 ] as const satisfies readonly {
     key: string; character: string; recipe: Recipe; outfit: Pigment; pieces: PieceTable; scalp: number; sleeve?: Pigment;
     fits: (style: Wardrobe) => boolean; dress: (style: Wardrobe) => void; load: () => Promise<MeshModule>;
@@ -140,6 +229,9 @@ export function castEnabled(character: string) {
 
 export type Study = typeof cast[number];
 export type StudyName = Study["key"];
+
+/** The loader also knows retired cuts so old rooms and saved looks keep their art. */
+export const offeredCast = cast.filter(row => !nordicLooks.some(n => n.legacy === row.key));
 
 const studies = new Map<string, Study>(cast.map(study => [study.key, study]));
 

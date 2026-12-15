@@ -31,8 +31,14 @@ test("the illustrated travel collar wraps outside the blouse when a haircut chan
 
 test("Trips append distinct fitted tops and preserve dyes, saves, fallbacks and original proportions", async () => {
     expect(wardrobe.top.slice(23, 28)).toEqual(["Gallery Day", "Harbour Walk", "Coastal Express", "Sunday Social", "Cider Terrace"]);
-    for (const { key, label, overlay, sneakers } of excursions) {
-        const study = castStudy(key)!;
+    expect(characters.map(row => row.name)).toEqual(["Rowan", "Jun", "Mira", "Kit", "Ren", "Mei", "Linnea"]);
+    expect(wardrobe.top.slice(28, 41)).toEqual([
+        "Nordic Breeze", "Riviera", "Rose Garden", "Archipelago", "Afternoon Tea", "Pearl Cashmere", "Camellia Tweed",
+        "Reading Terrace", "Sound Crossing", "Poppy Picnic", "Inlet Morning", "Cloud Cashmere", "Orchid Tweed",
+    ]);
+    for (const [name, { label, overlay, sneakers }] of Object.entries(excursions)) {
+        const study = castStudy(name)!;
+        const { key } = study;
         const id = characters.findIndex(row => row.name === study.character);
         const style = { ...defaultWardrobe, hair: 3, coat: 1, shoeDye: 4, hips: 2, bag: 1, hairStyle: 4 };
         study.dress(style);

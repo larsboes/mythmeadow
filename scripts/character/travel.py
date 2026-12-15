@@ -46,7 +46,7 @@ _FERRY = ((1.191, .455, .351), (1.316, .433, .337), (1.506, .398, .303), (1.63, 
 _CHIC = ((.997, .401, .345), (1.13, .384, .342), (1.28, .360, .322), (1.43, .342, .282), (1.63, .331, .253))
 
 
-def _skirt(tone, cut, *, dye="coat"):
+def _skirt(tone, cut, *, dye="coat", pattern=None):
     shell = Part("Travel skirt", dye, "skirt")
     seam = Part("Turned edge", binding="stitches")
     hem, width, depth = cut[0]
@@ -62,6 +62,8 @@ def _skirt(tone, cut, *, dye="coat"):
             flare = (.016 if cut is _WAYFARER else .012)*t**1.4*fold
             sway = t*t*(.014*sin(3*a+.7)+.008*cos(6*a))
             light = (.96+.09*cos(a+.5))*(1+.11*fold*t)
+            if pattern:
+                light *= pattern(a, y)
             row.append((((w+flare)*sin(a), y+sway, (d+flare)*cos(a)), tone*light))
         return row
 

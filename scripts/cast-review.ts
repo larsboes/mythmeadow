@@ -29,7 +29,8 @@ export function castPlan(names: string[]): Entry[] {
             const { mesh, fitted } = row.cards[i]!;
             const id = card.collection ? `${base}-${card.collection.id}` : base;
             plan.push({ id, character, title: card.name, mesh, fitted, sheet: `${id}-turnaround.png`,
-                sameOutfit: mesh !== "mira-wayfarer" && mesh !== "mira-chic",
+                // Linnea’s projections come from the fitted models, not independent target drawings.
+                sameOutfit: base !== "linnea" && mesh !== "mira-wayfarer" && mesh !== "mira-chic",
                 choice: { appearance, select: { source: "card", label: card.name, style: cardLook(appearance, card) } } });
         }
         for (const mesh of row.studio) {

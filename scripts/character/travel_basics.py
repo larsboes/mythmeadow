@@ -58,7 +58,7 @@ def cap_sleeves(look):
     return sleeves
 
 
-def dress_sleeves(look):
+def dress_sleeves(look, *, cuff=None, turned=False):
     """Short set-in sleeves with a folded return, a pitched cuff and a soft shoulder line."""
     sleeves = Part("Ivory short sleeves", binding="sleeves")
     for s in (-1, 1):
@@ -72,19 +72,26 @@ def dress_sleeves(look):
             (2.608, .177, .031, .034, 0., .98),
         ]
 
+        if turned:
+            sections[5:7] = [(2.369, .26, .084, .093, -.004, 1.03),
+                             (2.374, .26, .081, .090, -.004, .93),
+                             (2.375, .26, .080, .089, -.004, .89)]
+
         def drape(p, color, a, i, side=s):
             outer = side*sin(a)
             pull = exp(-((p.y-2.435-.044*outer)/.072)**2)
             crease = sin(55*p.y+3*outer) * pull
             p.y += .017*outer*max(0., (2.49-p.y)/.18)
             p.z += .004*crease*cos(a)
+            if cuff is not None and i <= (6 if turned else 5):
+                color = cuff * (1 + .08*cos(18*a) - .07*(i == 5))
             return p, color*(1 + .071*crease + .034*cos(a))
 
         sleeves.loft([(y, w, d, x*s, z, v) for y, x, w, d, z, v in sections],
                      look.coat, 36, drape, "canvas", open_hem=True)
         for y, shade in ((2.324, .76), (2.328, 1.10)):
             sleeves.stroke([(s*.268+.082*sin(a), y+.015*s*sin(a), -.005+.09*cos(a))
-                            for a in (tau*j/36 for j in range(37))], .0016, look.coat*shade, sides=5, steps=1)
+                            for a in (tau*j/36 for j in range(37))], .0016, (look.coat if cuff is None else cuff)*shade, sides=5, steps=1)
     return sleeves
 
 

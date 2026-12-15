@@ -52,6 +52,14 @@ test("Mira's fitted studio stays experimental and restores a custom look", async
         await shoes.selectOption({ label: "Lace-up boots" });
         await expect(page.locator("#style-bootHeight")).toBeVisible();
         await shoes.selectOption({ label: "Pumps" });
+        await page.locator("#wardrobe-tabs").getByRole("button", { name: "Looks", exact: true }).click();
+        await page.getByRole("button", { name: "Signature Wayfarer", exact: true }).click();
+        await expect(page.locator("#style-footwear")).toHaveValue("8");
+        await expect(page.locator(".look-rail strong")).toHaveText("Wayfarer");
+        await page.locator("#outfit-rack").getByRole("button", { name: "Try on River Festival" }).click();
+        await expect(page.locator("#style-footwear")).toHaveValue("8");
+        await expect(page.locator("#style-top")).toHaveValue("4");
+        await studio.click();
         await wayfarer.click();
         await expect(shoes).toHaveValue("8");
         await expect(wayfarer).toHaveAttribute("aria-pressed", "true");

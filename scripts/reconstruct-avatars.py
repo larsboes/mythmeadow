@@ -19,11 +19,20 @@ from scipy import ndimage as ndi
 from skimage.measure import marching_cubes
 
 sys.dont_write_bytecode = True
-from turnarounds import ART, HEIGHT, REGISTRATION, ROOT, SOLE, TARGET_CENTERS, TARGET_HALVES, panels_for
+from turnarounds import (
+    ART,
+    HEIGHT,
+    REGISTRATION,
+    ROOT,
+    SOLE,
+    TARGET_CENTERS,
+    TARGET_HALVES,
+    panels_for,
+)
 
 # Same registration as hairProjection in avatar-signatures.ts.
 CURLS = {"kit-autumn", "kit-personal"}
-LONG_HAIR = CURLS | {"mei", "mira-autumn", "mei-autumn", "mira-personal", "mei-personal"}
+LONG_HAIR = CURLS | {"linnea", "linnea-autumn", "linnea-personal", "mei", "mira-autumn", "mei-autumn", "mira-personal", "mei-personal"}
 
 
 def extend_ink(art, silhouette, index, *, copper=False):
@@ -226,6 +235,14 @@ def paint_masks(color, points, references, name):
         if name != "kit":
             crown = 1 - smoothstep(47, 60, y)
             hair = np.maximum(hair, crown)
+    if name.split("-")[0] == "linnea":
+        # Flax hair is lighter than the shared shadow cutoff. Exclude the front of the face.
+        cheek = smoothstep(5, 29, z) * smoothstep(40, 58, y) * (1 - smoothstep(36, 48, abs(x)))
+        hair = upper * likeness(hair_rgb, .12, .32) * (1 - cheek)
+        if name != "linnea-autumn":
+            skirt = smoothstep(344, 397, y) * (1 - smoothstep(584, 621, y))
+            coat = skirt * likeness(coat_rgb, .08, .27)
+            skin = np.maximum(skin, smoothstep(584, 620, y) * likeness(skin_rgb, .07, .27))
     hair *= 1 - skin
     coat *= 1 - np.maximum(hair, skin)
     masks = np.c_[coat, hair, skin]
@@ -238,7 +255,9 @@ def bake(name):
     atlas = np.zeros((1024, 1536, 3), dtype="uint8")
     panels, masks = [], []
     for i, (art, mask) in enumerate(panels_for(name)):
-        paint = extend_ink(art, mask, i, copper=name in CURLS)
+        # The alpha-masked renders already have edge bleed. Paper removal would erase
+        # the pearl buttons, platinum highlights and ribbing of the ivory sweater.
+        paint = art if name.split("-")[0] == "linnea" else extend_ink(art, mask, i, copper=name in CURLS)
         x = TARGET_CENTERS[i] - TARGET_HALVES[i]
         atlas[:, x:x + paint.shape[1]] = paint
         panels.append(paint)

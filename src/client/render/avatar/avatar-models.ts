@@ -12,6 +12,7 @@ import { ellipsoid, rgb, smooth, thread, tint, type Mesh, type Vec3 } from "../m
 
 /** Registration points for each illustrated base mesh and its variants. */
 export const fittings = {
+    linnea: { eyes: [[-.057, 2.898], [.057, 2.898]], boot: .21, scalp: 2.984, neck: 2.70, cut: 2.73, complexion: [241, 195, 161] },
     rowan: { eyes: [[-.057, 2.898], [.065, 2.898]], boot: .40, scalp: 2.99, neck: 2.70, cut: 2.73, complexion: [211, 153, 109] },
     jun: { eyes: [[-.051, 2.895], [.067, 2.895]], boot: .43, scalp: 3.005, neck: 2.72, cut: 2.746, complexion: [194, 136, 91] },
     mira: { eyes: [[-.049, 2.903], [.075, 2.903]], boot: .66, scalp: 3.014, neck: 2.72, cut: 2.75, complexion: [187, 124, 88] },
@@ -30,7 +31,7 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
     if (study) return tailorFigure(study, baseParts, selection);
     // The alternate drawings wear ankle shoes, even on characters whose field boots reach the knee.
     const fit: AvatarFitting = signature === name ? fittings[name] : { ...fittings[name], boot: .32,
-        drapedHair: name === "mira" && hairProjection(signature) === "long",
+        drapedHair: (name === "mira" || name === "linnea") && hairProjection(signature) === "long",
         curlInset: hairProjection(signature) === "curls" ? .025 : 0 };
     const style = overlaysFor(appearance, selection, signature);
     if (style.onePiece) {

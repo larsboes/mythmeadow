@@ -69,7 +69,7 @@ function signatureField(field: WardrobeField, value: number) {
 }
 
 /**
- * Kit, Jun, Ren and Rowan each have one signature outfit: the character's default wardrobe.
+ * Check a fitted cut built on the default wardrobe.
  * Only dyes may change; any other garment needs the illustrated base.
  */
 export function wearsSignature(style: Wardrobe) {
@@ -129,39 +129,17 @@ export function dressFestival(style: Wardrobe) {
     }
 }
 
-const kitIdx = characters.findIndex(character => character.name === "Kit");
-const archiveEvening = collectionWardrobe(styleCollections[3], kitIdx);
-
-/** Kit's Archive Evening (Légère) cut: curly bob with pins, tweed waistcoat, bishop sleeves and brogues. */
-export function fitsEvening(style: Wardrobe) {
-    return wardrobeFields.every(field => style[field] === archiveEvening[field] ||
-        field === "coat" || field === "hair" || field === "skin" || field === "shoeDye");
-}
-
-/** Restore Kit's Archive Evening look without clearing dyes or measurements. */
-export function dressEvening(style: Wardrobe) {
-    for (const field of wardrobeFields) {
-        if (field !== "coat" && field !== "hair" && field !== "skin" && field !== "shoeDye") {
-            style[field] = archiveEvening[field];
-        }
-    }
-}
-
-/** Chic selects the character’s own coat while preserving dyes. */
-export function fitsAutumn(characterIndex: number, style: Wardrobe) {
-    const chic = collectionWardrobe(styleCollections[0], characterIndex);
-    return wardrobeFields.every(field => style[field] === chic[field] ||
-        field === "coat" || field === "hair" || field === "skin" || field === "shoeDye");
-}
-
-/** Restore the Autumn edit without clearing dyes or measurements. */
-export function dressAutumn(characterIndex: number, style: Wardrobe) {
-    const chic = collectionWardrobe(styleCollections[0], characterIndex);
-    for (const field of wardrobeFields) {
-        if (field !== "coat" && field !== "hair" && field !== "skin" && field !== "shoeDye") {
-            style[field] = chic[field];
-        }
-    }
+/** Collection presets keep the wearer’s dyes and measurements. */
+export function collectionCut(character: string, collection: typeof styleCollections[0] | typeof styleCollections[3]) {
+    const id = characters.findIndex(row => row.name === character);
+    const outfit = collectionWardrobe(collection, id);
+    const fixed = wardrobeFields.filter(field => !signatureField(field, 1));
+    return {
+        fits: (style: Wardrobe) => fixed.every(field => style[field] === outfit[field]),
+        dress(style: Wardrobe) {
+            for (const field of fixed) style[field] = outfit[field];
+        },
+    };
 }
 
 /** Optional Blender pieces: the rig binding each follows and, if optional, the wardrobe that shows it. */

@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { cast, castStudy } from "../src/client/render/avatar/avatar-cast";
+import { offeredCast, castStudy } from "../src/client/render/avatar/avatar-cast";
 import { signatureFor, signatures } from "../src/client/render/avatar/avatar-signatures";
 import { cardLook, outfits } from "../src/client/views/lookbook";
 import { characters, collectionWardrobe, styleCollections, type Wardrobe } from "../src/domain/characters";
@@ -45,7 +45,7 @@ export function wardrobeStatus() {
         }
         const cards = outfits.map(card => ({ name: card.name, ...resolve(cardLook(index, card)) }));
         const collections = styleCollections.map(set => ({ id: set.id, ...resolve(collectionWardrobe(set, index)) }));
-        const studio = cast.filter(row => row.character === name && row.key in signatures).map(row => row.key);
+        const studio = offeredCast.filter(row => row.character === name && row.key in signatures).map(row => row.key);
         return { name, cards, collections, studio };
     });
 }

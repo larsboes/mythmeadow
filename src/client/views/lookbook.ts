@@ -3,12 +3,14 @@ import {
     wardrobe, wardrobeFields, type StyleShop, type Wardrobe, type WardrobeField,
 } from "../../domain/characters";
 import { blowout, nordicLook, nordicLooks } from "../render/avatar/avatar-nordic";
-import { cast, castEnabled, castStudy, fittedLook, signatureWardrobe } from "../render/avatar/avatar-cast";
+import { offeredCast, castEnabled, castStudy, fittedLook, signatureWardrobe } from "../render/avatar/avatar-cast";
 import { playChime } from "../audio";
 import { collectionArt, extraCards, studioArt } from "./outfit-art";
 import { steps } from "../../domain/tailoring";
 import { btn, el, setPressed, setText } from "../ui/dom";
 
+import { mountRack } from "./outfit-rack";
+import { mountOutfitRail, outfitGroup, type Outfit } from "./outfit-rail";
 import { lookCopy } from "./studio";
 
 /** Card order matches both the illustrated sheet and the fitted cards. */
@@ -20,7 +22,13 @@ export const outfits = [
 
 /** Start from this character’s own clothes and haircut, with the card’s fit. */
 export function cardLook(appearance: number, { collection, ease, sleeve }: typeof outfits[number]) {
-    const look = collection ? collectionWardrobe(collection, appearance) : signatureWardrobe(appearance);
+    const character = characters[appearance]!.name;
+    const fresh = signatureWardrobe(appearance);
+    const preset = collection ? collectionWardrobe(collection, appearance) : fresh;
+    const key = castEnabled(character) && fittedLook(character, preset);
+    // Fitted cards use the garment's own colors, not the illustrated collection's dye.
+    if (key) castStudy(key)!.dress(fresh);
+    const look = key ? fresh : preset;
     look.ease = steps.indexOf(ease);
     look.sleeve = steps.indexOf(sleeve);
     return look;
@@ -99,18 +107,23 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
     const items = wardrobeFields.filter(key => !["face", "skin", "hair", "eyes", "marks", "brows"].includes(key));
     let appearance = 0;
     const heading = panel.querySelector<HTMLElement>("#personal-heading")!;
+    const syncRack = mountRack(root);
+    let hangers: Outfit[] = [];
     let cards: (() => void)[] = [];
     function personalCards(id: number) {
         const character = characters[id]!;
         setText(heading, `${character.name}’s wardrobe`);
+        hangers = [];
         edits.replaceChildren();
+        cuts.replaceChildren();
         const fitted = castEnabled(character.name);
         const featured = new Set<string>();
         const primary = outfits.map((preset, i) => {
             const look = cardLook(id, preset);
             const key = fitted && fittedLook(character.name, look);
             if (key) featured.add(key);
-            const caption = preset.collection ? collectionName(preset.collection, id)
+            const caption = key && character.name === "Linnea" ? lookCopy[key].label
+                : preset.collection ? collectionName(preset.collection, id)
                 : key ? lookCopy[key].label : character.role;
             const extra = extraCards.findIndex(row => row.appearance === id && row.preset === preset.collection);
             const image = fitted && (key || extra >= 0) ? studioArt(key || extra) : el("span", { className: "outfit-art" });
@@ -118,25 +131,35 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
                 image.style.backgroundPositionX = `${i * 100 / (outfits.length - 1)}%`;
                 image.style.backgroundPositionY = `${id * 100 / (characters.length - 1)}%`;
             }
-            const card = btn([image, el("small", { text: preset.name }), el("strong", { text: caption })], () => {
-                for (const field of items) style[field] = look[field];
+            const study = key ? castStudy(key) : undefined;
+            const wear = () => {
+                // Use the Studio cut so compatible accessories, dyes and explicit shoes survive.
+                if (study) study.dress(style);
+                else for (const field of items) style[field] = look[field];
                 style.ease = look.ease;
                 style.sleeve = look.sleeve;
                 onChange();
-            });
+            };
+            const selected = () => study ? study.fits(style) : items.every(field => style[field] === look[field]);
+            const card = btn([image, el("small", { text: preset.name }), el("strong", { text: caption })], wear);
             edits.append(card);
-            return () => setPressed(card, items.every(field => style[field] === look[field]));
+            const column = preset.collection ? styleCollections.indexOf(preset.collection) : styleCollections.length;
+            hangers.push({ card, group: outfitGroup(key || undefined, i), label: key ? lookCopy[key].label : preset.name,
+                image: fitted ? image : collectionArt(id, column), wear, selected });
+            return () => setPressed(card, selected());
         });
         if (!fitted) return primary;
-        const extras = cast.filter(row => row.character === character.name && !featured.has(row.key)
-            && !nordicLooks.some(n => n.key === row.key));
-        for (const row of extras) {
-            const card = btn([studioArt(row.key), el("strong", { text: lookCopy[row.key].label })], () => {
-                row.dress(style);
-                onChange();
-            });
-            edits.append(card);
-            primary.push(() => setPressed(card, row.fits(style)));
+        for (const row of offeredCast) {
+            if (row.character !== character.name || featured.has(row.key)) continue;
+            const label = lookCopy[row.key].label;
+            const image = studioArt(row.key);
+            const wear = () => { row.dress(style); onChange(); };
+            const selected = () => row.fits(style);
+            const isNordic = nordicLooks.some(n => n.key === row.key);
+            const card = btn([image, el("strong", { text: label })], wear);
+            hangers.push({ label, image, wear, selected, card, group: isNordic ? "Nordic" : outfitGroup(row.key) });
+            (isNordic ? cuts : edits).append(card);
+            primary.push(() => setPressed(card, selected()));
         }
         return primary;
     }
@@ -146,15 +169,7 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
     nordic.setAttribute("aria-label", "Nordic collection");
     nordic.append(el("h3", { text: "Nordic" }), cuts, textures);
     edits.after(nordic);
-    const nordicCards = nordicLooks.map((row, i) => {
-        const { dress, fits } = castStudy(row.key)!;
-        const card = btn([studioArt(row.key), el("strong", { text: outfits[i]!.name }), el("small", { text: row.label })], () => {
-            dress(style);
-            onChange();
-        });
-        cuts.append(card);
-        return () => setPressed(card, fits(style));
-    });
+    const syncRail = mountOutfitRail(root, style, onChange, nordic);
     const textureButtons = [["Straight", blowout], ["Curly", 0]] as const;
     const haircuts = textureButtons.map(([name, hairStyle]) => {
         const button = btn(name, () => {
@@ -183,13 +198,14 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
     });
     return {
         panel,
-        sync(id: number, shop?: StyleShop) {
+        sync(id: number, shop?: StyleShop, mirror = false) {
             if (!cards.length || appearance !== id) cards = personalCards(id);
             appearance = id;
+            syncRack(hangers, !shop && !mirror);
             syncCollections(id, shop);
-            nordic.hidden = characters[id]!.name !== "Kit" || !castEnabled("Kit");
+            syncRail(hangers, id, !shop && !mirror);
             textures.hidden = !nordicLook(style);
-            for (const update of [...cards, ...nordicCards, ...haircuts, ...chips]) update();
+            for (const update of [...cards, ...haircuts, ...chips]) update();
         },
     };
 }

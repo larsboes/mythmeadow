@@ -15,6 +15,7 @@ from apprentice import orchard
 from archivist import expression, irises
 from archivist_vest import archivist_vest
 from autumn_coat import kit_chic, mei_chic
+from coastal import capsule
 from detail import artwork, bake, festival_skirt
 from fieldwear import satchel, shirt, sleeves
 from figure import shape_figure
@@ -24,6 +25,8 @@ from heels import WALK, heels
 from illustration import fitted_front, sleeve_ink, work_shirt, work_trousers
 from keeper import keeper
 from kit_nordic import boulevard, fjord, rose
+from linnea import expression as coastal_expression
+from mapmaker import irises as iris_shape
 from mira_shoes import shoe_parts
 from portrait import FacePlate, face_plate, portrait
 from promenade import blouse, skirt
@@ -113,10 +116,35 @@ def promenade(look):
     return fixed, [(plait, bow), (waves(look),), (stockings,), (shafts,), (boater(look),), (crossbody(look),)]
 
 
-def face_art(outfit):
-    if outfit in (faire, archivist_vest, mei_chic, gallery):
+COASTAL = {
+    "linnea-fjord": ("linnea", "fjord"),
+    "linnea-boulevard": ("linnea", "boulevard"),
+    "linnea-tweed": ("linnea", "rose"),
+    "linnea-coastal": ("linnea", "coastal"),
+    "linnea-stockholm": ("linnea", "walking-suit"),
+    "linnea-midsummer": ("linnea", "bloom"),
+    "linnea-breeze": ("linnea", "knit-skirt"),
+    "linnea-riviera": ("linnea", "riviera"),
+    "linnea-rose": ("linnea", "tweed-trousers"),
+    "linnea-islands": ("linnea", "linen"),
+    "mei-tea": ("mei", "coastal"),
+    "mei-pearl": ("mei", "knit"),
+    "mei-camellia": ("mei", "tweed"),
+    "mei-terrace": ("mei", "linen"),
+    "kit-sound": ("kit", "coastal"),
+    "kit-poppy": ("kit", "bloom"),
+    "mira-inlet": ("mira", "coastal"),
+    "mira-cloud": ("mira", "knit-trousers"),
+    "mira-orchid": ("mira", "tweed-skirt"),
+}
+
+
+def face_art(outfit, character=None):
+    if character == "linnea":
+        return FacePlate(coastal_expression, iris_shape)
+    if character == "mei" or outfit in (faire, archivist_vest, mei_chic, gallery):
         return FacePlate(expression, irises)
-    if outfit in (survey, kit_chic, evening, boulevard, fjord, rose, harbour):
+    if character == "kit" or outfit in (survey, kit_chic, evening, boulevard, fjord, rose, harbour):
         import mapmaker
         return FacePlate(mapmaker.expression, mapmaker.irises)
     if outfit in (scout, coast):
@@ -175,12 +203,13 @@ def generate(output, look, check=False):
                 area.spaces.active.shading.color_type = "VERTEX"
     roles = {key: {"paint": {"attribute": "Pigment"}, "masks": {key: 1} if key != "fixed" else {}}
              for key in ("skin", "hair", "coat", "fixed")}
-    outfit = OUTFITS[output.name]
+    trip = COASTAL.get(output.name)
+    outfit = partial(capsule, character=trip[0], design=trip[1]) if trip else OUTFITS[output.name]
     if outfit is promenade:
         look = replace(look, open_collar=True)
     originals = CHARACTERS / "archive" / "illustrated"
     sheet = artwork(originals / "mira-turnaround.png") if outfit is field else None
-    paint = face_art(outfit)
+    paint = face_art(outfit, trip[0] if trip else None)
     from fit_controls import controls_for, fit_parts
     look, controls = controls_for(output, look)
     if check:
@@ -205,7 +234,7 @@ def generate(output, look, check=False):
     output.mkdir(parents=True, exist_ok=True)
     texture = bake(sheet, complexion, summer=outfit is promenade,
                    faire_folds=look.pleat_count if outfit is faire else 0,
-                   panels=_PAINT.get(outfit, {}),
+                   panels=(_CHECKED if trip and trip[1].split("-")[0] in ("tweed", "rose") else _PAINT.get(outfit, {})),
                    polished=look.polished_detail)
     manifest = {"name": output.name, "detail": texture, "roles": roles, "parts": rules}
     (output / "look.json").write_text(json.dumps(manifest, indent=2) + "\n")

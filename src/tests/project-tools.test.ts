@@ -7,7 +7,7 @@ import { decodeLook } from "../client/render/avatar/avatar-mesh-codec";
 import { gallery } from "../../scripts/cast-gallery";
 import { castPlan } from "../../scripts/cast-review";
 import { gates } from "../../scripts/doctor";
-import { cast, castEnabled } from "../client/render/avatar/avatar-cast";
+import { cast, castEnabled, offeredCast } from "../client/render/avatar/avatar-cast";
 import { signatureFor } from "../client/render/avatar/avatar-signatures";
 import { outfits } from "../client/views/lookbook";
 import { characters } from "../domain/characters";
@@ -20,7 +20,7 @@ test("the cast book covers every card and every enabled Studio mesh without dupl
         expect(rows.filter(row => row.choice.select?.source === "card").map(row => row.title))
             .toEqual(outfits.map(card => card.name));
         const meshes = rows.filter(row => row.fitted).map(row => row.mesh);
-        const enabled = cast.filter(row => row.character === name && castEnabled(name)).map(row => row.key);
+        const enabled = offeredCast.filter(row => row.character === name && castEnabled(name)).map(row => row.key);
         expect([...new Set(meshes)].sort()).toEqual(enabled.sort());
         for (const row of rows) {
             const { appearance, select } = row.choice;
@@ -57,7 +57,8 @@ test("Blender checks sleeve attachments, independent hair, coats and skirts usin
         const { default: encoded } = await study.load();
         const bindings = decodeLook(encoded).map(part => part.binding);
         const plan = candidateFit(study, encoded);
-        const sleeves = ["mei-gallery", "kit-harbour", "jun-coast", "ren-sunday", "rowan-linen",
+        const sleeves = study.key.startsWith("linnea-") || ["mei-tea", "mei-pearl", "mei-camellia", "mei-terrace",
+            "mira-inlet", "mira-cloud", "mira-orchid", "kit-sound", "kit-poppy", "mei-gallery", "kit-harbour", "jun-coast", "ren-sunday", "rowan-linen",
             "jun-scout", "ren-orchard", "rowan-keeper", "mei-faire", "mira-creekside", "mira-chic", "mira-wayfarer"].includes(study.key);
         if (sleeves) expect(plan.kit.some(part => part.panel === "sleeves")).toBeTrue();
         expect(hasClearancePair(plan)).toBe(sleeves || bindings.includes("skirt") ||
