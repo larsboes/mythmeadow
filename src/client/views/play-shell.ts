@@ -20,10 +20,14 @@ export function mountPlayShell(root: HTMLElement, farmSection: HTMLElement) {
     const soundToggle = root.querySelector<HTMLButtonElement>("#sound-toggle")!;
     const doc = root.ownerDocument;
 
-    soundToggle.onclick = () => {
-        setSoundEnabled(!isSoundEnabled());
+    const showSound = () => {
         soundToggle.setAttribute("aria-pressed", String(isSoundEnabled()));
         soundToggle.textContent = isSoundEnabled() ? "Sound: On" : "Sound: Off";
+    };
+    showSound();
+    soundToggle.onclick = () => {
+        setSoundEnabled(!isSoundEnabled());
+        showSound();
     };
 
     root.addEventListener("click", (event) => {

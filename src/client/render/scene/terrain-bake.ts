@@ -1,6 +1,7 @@
 import { Zone } from "../../../domain/map";
 import { districts } from "../../../domain/valley-map";
 import { drawingCanvas } from "../canvas";
+import { sceneMeasure, traceScene } from "../../scene-performance";
 import { districtRock } from "./district-themes";
 import { districtCanvasSize, OX, OY, projectWorld, type SceneState } from "./projection";
 import type { TerrainLayer } from "./scenery";
@@ -49,13 +50,16 @@ export function prepareTerrain(state: SceneState, district: number, tier: Terrai
             canvas.width = 0;
         },
         advance(releaseGround: () => void) {
+            const start = performance.now();
             if (!groundFinished) {
                 groundFinished = inDistrict(() => Boolean(paint.next().done));
+                if (traceScene) sceneMeasure("terrain-unit", start, { district, tier, phase: "ground" });
                 if (groundFinished && ground) releaseGround();
                 return undefined;
             }
             // Only the ground raster is scaled. Keep the scenery already emitted by this pass.
             const result = inDistrict(() => cuts.next());
+            if (traceScene) sceneMeasure("terrain-unit", start, { district, tier, phase: "cut" });
             if (!result.done) return undefined;
             const chunk = createSceneChunk(state, district, canvas, layers, m, scale);
             chunk.cutBytes = result.value;
