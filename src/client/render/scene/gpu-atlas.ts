@@ -1,3 +1,4 @@
+import { sceneMeasure, traceScene } from "../../scene-performance";
 import { createProgram } from "../gpu-program";
 import type { SpriteRows } from "../sprite-pixels";
 import { HEIGHT, WIDTH } from "./projection";
@@ -9,7 +10,13 @@ export type AtlasQuad = readonly [
 
 export const atlasCell = 192;
 const hiResCell = atlasCell * 2;
-const retainedLayers = 256;
+/**
+ * A least-recently-used cache, not a frame's working set. On 2026-12-15 an eight-district tour
+ * (`bun run shot --perf` with revisits) used at most 96 layers in one frame and a held walk 63.
+ * 256 layers cost 18 MiB more than 128 without changing walk frame times. A frame that needs more
+ * than this falls back to the transient layers.
+ */
+const retainedLayers = 128;
 const transientLayers = 72;
 const hiResBase = retainedLayers + transientLayers;
 const hiResLayers = 12;
@@ -130,6 +137,8 @@ export function createSpriteAtlas(gl: WebGL2RenderingContext) {
     let frame = 0;
     let index = 0;
     let transient = 0;
+    // `?perf=1` counters: retained layers used this frame, and uploads and evictions since the last draw.
+    let usedLayers = 0, uploads = 0, evictions = 0;
     let cameraX = 0, cameraY = 0, zoom = 1;
 
     function uploadTo(source: AtlasSource, targetUnit: number, targetTexture: WebGLTexture, layer: number, maxCell: number) {
@@ -175,6 +184,7 @@ export function createSpriteAtlas(gl: WebGL2RenderingContext) {
         if (source.width > atlasCell || source.height > atlasCell) return retainedHiRes(source);
         const existing = indexes.get(source);
         if (existing !== undefined) {
+            if (slots[existing]!.lastUsed !== frame) usedLayers++;
             slots[existing]!.lastUsed = frame;
             return existing;
         }
@@ -184,7 +194,10 @@ export function createSpriteAtlas(gl: WebGL2RenderingContext) {
             const previous = slots[slot]!;
             if (previous.lastUsed === frame) return temporary(source);
             indexes.delete(previous.source);
+            evictions++;
         }
+        usedLayers++;
+        uploads++;
         uploadTo(source, unit, texture, slot, atlasCell);
         indexes.set(source, slot);
         slots[slot] = { source, lastUsed: frame };
@@ -205,6 +218,7 @@ export function createSpriteAtlas(gl: WebGL2RenderingContext) {
             zoom = scale;
             frame++;
             index = 0;
+            usedLayers = 0;
             transient = 0;
             gl.activeTexture(unit);
             gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
@@ -230,6 +244,12 @@ export function createSpriteAtlas(gl: WebGL2RenderingContext) {
             index++;
         },
         draw() {
+            if (traceScene) {
+                sceneMeasure("atlas-frame", performance.now(), {
+                    usedLayers, retainedLayers: slots.length, capacity, transient, uploads, evictions,
+                });
+                uploads = evictions = 0;
+            }
             if (!index) return;
             gl.useProgram(program);
             gl.uniform3f(camera, cameraX, cameraY, zoom);

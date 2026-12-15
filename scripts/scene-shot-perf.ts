@@ -17,6 +17,7 @@ type Residency = {
 };
 
 type GpuResidency = { districts: number; fullDistricts: number; bytes: number };
+type AtlasFrame = { usedLayers: number; retainedLayers: number; capacity: number; transient: number; uploads: number; evictions: number };
 
 type BakeTarget ={ district: number; tier: "reduced" | "full"; urgent: boolean };
 type Sample = { name: string; ms: number; detail?: {
@@ -31,7 +32,7 @@ export async function collectShotPerf(page: Page) {
         const samples: Sample[] = [];
         const observer = new PerformanceObserver((list) => {
             for (const entry of list.getEntries() as PerformanceMeasure[]) {
-                if (/^mythmeadow:(terrain-|scene-frame|district-paint|hud-update|save-progress)/.test(entry.name)) {
+                if (/^mythmeadow:(terrain-|atlas-|scene-frame|district-paint|hud-update|save-progress)/.test(entry.name)) {
                     samples.push({ name: entry.name.slice("mythmeadow:".length), ms: entry.duration, detail: entry.detail });
                 }
             }
@@ -78,12 +79,21 @@ export async function printShotPerf(page: Page) {
         console.log(`GPU terrain textures: ${textures.length} uploads · peak ${(peak / 1024 ** 2).toFixed(1)} MiB nominal · ` +
             `peak ${Math.max(...textures.map(({ fullDistricts }) => fullDistricts))} full districts resident`);
     }
+    const atlas = samples.filter(({ name }) => name === "atlas-frame").map(({ detail }) => detail as AtlasFrame);
+    if (atlas.length) {
+        const peak = (value: (frame: AtlasFrame) => number) => Math.max(...atlas.map(value));
+        const sum = (value: (frame: AtlasFrame) => number) => atlas.reduce((total, frame) => total + value(frame), 0);
+        console.log(`Sprite atlas: peak ${peak((f) => f.usedLayers)} retained layers in one frame · ` +
+            `${peak((f) => f.retainedLayers)}/${atlas[0]!.capacity} layers filled · peak ${peak((f) => f.transient)} transient · ` +
+            `${sum((f) => f.uploads)} uploads · ${sum((f) => f.evictions)} evictions · ` +
+            `${atlas.filter((f) => f.uploads).length} frames with uploads`);
+    }
     let clippedTexels = 0;
     let clippingFrames = 0;
     const groups = new Map<string, number[]>([["terrain-slice", []], ["scene-frame", []],
         ["scene-frame with reduced", []], ["scene-frame without reduced", []]]);
     for (const { name, ms, detail } of samples) {
-        if (name === "terrain-residency") continue;
+        if (name === "terrain-residency" || name === "atlas-frame") continue;
         const keys = [name];
         if (name === "scene-frame") {
             if (detail?.district !== undefined) keys.push(`${name} district=${detail.district}`);
