@@ -14,8 +14,8 @@ bun run dev
 
 ## Pick up work
 
-- Run `bun run status` and check [TODO.md](TODO.md) before picking up work. Check other sessions’ changes before choosing files.
-- Small known gaps go to the standing issue [#8](https://github.com/larsboes/mythmeadow/issues/8). Open a new issue only for work that spans several sessions or waits on a decision. Use the **Feature** template. The **Bug** template is for players and outside reporters; fix a bug you find yourself, or add a TODO line.
+- Run `bun run status` before picking up work. It lists the open [issues](https://github.com/larsboes/mythmeadow/issues); those labeled `now` come first. Accepted work sits in the [Next milestone](https://github.com/larsboes/mythmeadow/milestone/1). Check other sessions’ changes before choosing files.
+- Small known gaps go to the standing issue [#8](https://github.com/larsboes/mythmeadow/issues/8). Open a new issue only for work that spans several sessions or waits on a decision. Use the **Feature** template. The **Bug** template is for players and outside reporters; fix a bug you find yourself, or add it to #8.
 
 ## Make a change
 
@@ -25,7 +25,7 @@ bun run dev
 4. Stage only your own files. Other sessions can edit the same tree.
 5. Write commit subjects in the imperative, as one sentence about the change ("Keep keyboard focus through companion training"). No prefixes.
 6. Add a line under **Unreleased** in [CHANGELOG.md](CHANGELOG.md) for each change players notice.
-7. When the work ships, remove its `TODO.md` line and record the result in [docs/](docs/README.md).
+7. Close the issue from the pull request (`Closes #N`) and record the result in [docs/](docs/README.md).
 
 ## Open a pull request
 

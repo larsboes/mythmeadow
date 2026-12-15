@@ -1,4 +1,4 @@
-/** Read the checkout and game registries. No network, asset generation or saved reports. */
+/** Read the checkout, game registries and open GitHub issues. No asset generation or saved reports. */
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -18,11 +18,21 @@ function git(...args: string[]) {
     return result.stdout.toString();
 }
 
-/** Keep roadmap order. Read only the open items in the current section. */
-export function currentWork(markdown: string) {
-    const now = markdown.split(/^## Now[ \t]*\r?$/m)[1]?.split(/^## /m)[0];
-    if (now === undefined) throw new Error("TODO.md needs a ## Now section");
-    return [...now.matchAll(/^- \[ \] (.+)$/gm)].map(([, item]) => item!.replace(/\*\*/g, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1"));
+type Issue = { number: number; title: string; labels: readonly { name: string }[] };
+
+/** Order open issues: the `now` label first, then by number. Reads `gh issue list --json` output. */
+export function currentWork(json: string) {
+    const issues = JSON.parse(json) as Issue[];
+    const now = (issue: Issue) => issue.labels.some(label => label.name === "now");
+    return issues.toSorted((a, b) => Number(now(b)) - Number(now(a)) || a.number - b.number)
+        .map(issue => `#${issue.number} ${issue.title}${now(issue) ? " (now)" : ""}`);
+}
+
+/** Open issues through the GitHub CLI. Offline or signed out, report that instead of failing. */
+function openIssues() {
+    const gh = Bun.spawnSync(["gh", "issue", "list", "--state", "open", "--limit", "50", "--json", "number,title,labels"],
+        { cwd: root, stderr: "pipe" });
+    return gh.success ? currentWork(gh.stdout.toString()) : undefined;
 }
 
 /** Resolve fresh drafts through the same selectors as the editor, including build overrides. */
@@ -70,11 +80,11 @@ function snapshot(paths: string[]) {
             seeds: SEEDS.length, forageSpots: FORAGE_SPOTS.length },
         mode: import.meta.env.VITE_AVATAR_STUDY || "default",
         wardrobe: wardrobeStatus(),
-        now: currentWork(readFileSync(join(root, "TODO.md"), "utf8")),
+        issues: openIssues(),
     };
 }
 
-function report({ git, skills, world, mode, wardrobe, now }: ReturnType<typeof snapshot>) {
+function report({ git, skills, world, mode, wardrobe, issues }: ReturnType<typeof snapshot>) {
     const cards = wardrobe.flatMap(row => row.cards);
     const fitted = cards.filter(card => card.fitted).length;
     const table = [["Character", ...outfits.map(card => card.name), "Other Studio looks"],
@@ -91,7 +101,7 @@ function report({ git, skills, world, mode, wardrobe, now }: ReturnType<typeof s
         Object.entries(world).map(([label, count]) => `${label}: ${count}`).join(" · "),
         `Wardrobe (${mode}): ${fitted}/${cards.length} fresh cards use Blender`,
         ...table.map(row => row.map((cell, i) => cell.padEnd(widths[i]!)).join("  ").trimEnd()),
-        "", "Now · TODO.md", ...now.map(item => `- ${item.split(": ")[0]}`),
+        "", "Open issues · gh issue list", ...(issues ? issues.map(item => `- ${item}`) : ["gh is unavailable or signed out."]),
         "", "Inventory only. Verify with bun run check or bun run doctor. Use bun run status --help for options.",
     ].join("\n");
 }

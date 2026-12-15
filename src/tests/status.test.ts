@@ -4,11 +4,11 @@ import { cast, castEnabled, fittedLook } from "../client/render/avatar/avatar-ca
 import { signatureFor } from "../client/render/avatar/avatar-signatures";
 import { characters, defaultWardrobe, styleCollections } from "../domain/characters";
 
-test("the handoff lists open Now items in order, not completed or future work", () => {
-    const doc = "# Plan\n## Now\n- [ ] **Try** [this](a.md)\n- [x] Done\n- [ ] Verify\n## Next\n- [ ] Later";
-    expect(currentWork(doc)).toEqual(["Try this", "Verify"]);
-    expect(currentWork(doc.replaceAll("\n", "\r\n"))).toEqual(["Try this", "Verify"]);
-    expect(() => currentWork("# Missing section")).toThrow("## Now");
+test("the handoff lists issues labeled now first, then the rest by number", () => {
+    const issue = (number: number, title: string, ...labels: string[]) => ({ number, title, labels: labels.map(name => ({ name })) });
+    const json = JSON.stringify([issue(31, "Detail"), issue(8, "Follow-ups"), issue(29, "Lag", "bug", "now")]);
+    expect(currentWork(json)).toEqual(["#29 Lag (now)", "#8 Follow-ups", "#31 Detail"]);
+    expect(currentWork("[]")).toEqual([]);
 });
 
 test("path hints include overlapping skills, not just the first owner", () => {

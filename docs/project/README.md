@@ -2,7 +2,7 @@
 
 Mythmeadow gives friends a browser farm whose crops, creatures, and story choices change the same valley. The next milestone is a complete friends playtest, not a larger feature count. Players should enter without waiting for the film, walk without lag, grow and offer a crop, and know what to do after the chapter ends.
 
-These notes hold design direction, plans, and decisions. What the game does today is in the [playing guide](../playing.md). The work queue is [TODO.md](../../TODO.md); do not keep a second backlog here.
+These notes hold design direction, plans, and decisions. What the game does today is in the [playing guide](../playing.md). The work queue is the [GitHub issues](https://github.com/larsboes/mythmeadow/issues); do not keep a second backlog here.
 
 | Note | What it owns |
 | --- | --- |
