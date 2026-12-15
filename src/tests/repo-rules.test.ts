@@ -10,6 +10,18 @@ const markdown = ["README.md", "AGENTS.md", "TODO.md", "CHANGELOG.md", "CONTRIBU
     ...["docs", ".claude/skills", "Mythmeadow-Vault"].flatMap(dir => readdirSync(join(root, dir), { recursive: true, encoding: "utf8" })
         .filter(file => file.endsWith(".md")).map(file => `${dir}/${file}`))];
 
+/** Tracked files and their folders. A gitignored local file exists here but not in a checkout. */
+const tracked = (() => {
+    const git = Bun.spawnSync(["git", "ls-files"], { cwd: root });
+    if (git.exitCode !== 0) return undefined;
+    const paths = new Set<string>();
+    for (const file of git.stdout.toString().split("\n").filter(Boolean)) {
+        for (let path = file; path !== "."; path = dirname(path)) paths.add(path);
+    }
+    return paths;
+})();
+const isTracked = (target: string) => !tracked || tracked.has(relative(root, target).replace(/\/$/, "")) || relative(root, target) === "";
+
 /** GitHub's heading anchor: lowercase, punctuation removed, spaces as hyphens. */
 const anchor = (heading: string) => heading.trim().toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, "").replace(/ /g, "-");
 
@@ -25,7 +37,7 @@ test("repo links in the docs point at files and headings that exist", () => {
             .filter((link) => {
                 const [path, hash] = link.split("#");
                 const target = path ? join(root, dirname(doc), path) : join(root, doc);
-                if (!existsSync(target)) return true;
+                if (!existsSync(target) || !isTracked(target)) return true;
                 return Boolean(hash) && target.endsWith(".md") && !headings(target).has(hash!);
             })
             .map((link) => `${doc} → ${link}`);
