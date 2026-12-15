@@ -90,7 +90,15 @@
 }
 
 /* Tools */
-.world-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; inline-size: min(26rem, calc(100vw - 36px)); }
+.world-bar { display: grid; gap: .55rem; inline-size: min(26rem, calc(100vw - 36px)); }
+/* Each group is a labelled row of actions; a group with nothing to do here disappears. */
+.tool-group { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+.tool-group:not(:has(> :is(button, select):not([hidden]))) { display: none; }
+.tool-group > legend {
+    float: inline-start; inline-size: 100%; margin-block-end: .1rem; padding: 0;
+    font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-faint);
+}
+.tool-group + .tool-group { padding-block-start: .5rem; border-block-start: 1px solid var(--edge); }
 
 /* Companions: rows read as cards with the name first, facts as tags and the level as a bar. */
 #companions .list-row {

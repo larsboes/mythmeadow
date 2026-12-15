@@ -210,15 +210,24 @@
                     <details id="tools-panel" class="hud-disclosure" data-icon="tools" name="farm-hud" hidden>
                         <summary>Tools</summary>
                         <div class="world-bar" id="world-bar">
-                            <select id="seed-select" aria-label="Seed type"></select>
-                            <button id="garden-action" type="button" disabled>Plant plot</button>
-                            <button id="forage-action" type="button" hidden>Forage</button>
-                            <button id="fish-action" type="button" hidden>Cast line</button>
-                            <button id="sell-crop" type="button" disabled>Sell crop (+30c)</button>
-                            <button id="feed-companion" type="button" hidden>Feed companion (+20 XP)</button>
-                            <button id="shop-request" type="button" hidden>Deliver crop (+50c)</button>
-                            <select id="decor-select" aria-label="Farm decor"></select>
-                            <button id="place-decor" type="button">Place decor</button>
+                            <fieldset class="tool-group">
+                                <legend>Garden</legend>
+                                <select id="seed-select" aria-label="Seed type"></select>
+                                <button id="garden-action" type="button" disabled>Plant plot</button>
+                                <button id="sell-crop" type="button" disabled>Sell crop (+30c)</button>
+                                <button id="shop-request" type="button" hidden>Deliver crop (+50c)</button>
+                            </fieldset>
+                            <fieldset class="tool-group">
+                                <legend>Gather</legend>
+                                <button id="forage-action" type="button" hidden>Forage</button>
+                                <button id="fish-action" type="button" hidden>Cast line</button>
+                                <button id="feed-companion" type="button" hidden>Feed companion (+20 XP)</button>
+                            </fieldset>
+                            <fieldset class="tool-group" id="tool-crafts">
+                                <legend>Decor &amp; crafts</legend>
+                                <select id="decor-select" aria-label="Farm decor"></select>
+                                <button id="place-decor" type="button">Place decor</button>
+                            </fieldset>
                         </div>
                     </details>
                     <details id="companion-panel" class="hud-disclosure" data-icon="companions" name="farm-hud" hidden>
