@@ -3,3 +3,5 @@
 *.png binary
 *.webp binary
 *.patch -text
+# The project vault holds private planning and provenance notes; `git archive` leaves it out of the public export.
+Fablefurrow-Vault/ export-ignore
