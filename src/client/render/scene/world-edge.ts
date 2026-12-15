@@ -124,9 +124,9 @@ function paintUnderside(ctx: RasterContext | undefined, state: Projector, run: E
     }
 }
 
-const exposedEdges = (state: Projector) => districtEdges(state.zone).filter(({ shared }) => !shared);
+const exposedEdges = (state: Projector) => districtEdges(state.zone).filter(({ shared, gap }) => !shared && !gap);
 
-function maskGround(ctx: RasterContext, state: Projector, inset: number) {
+export function maskGround(ctx: RasterContext, state: Projector, inset: number) {
     const { size, origin } = districts[state.zone]!;
     const [originX, originY] = projectTile(state, 0, 0);
     const transform = ctx.getTransform();
