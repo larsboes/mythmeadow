@@ -21,23 +21,26 @@ test("Continue restores two Mosskip with their own XP and the selected companion
         const rows = panel.locator(".training-party .list-row");
         await panel.locator("summary").click();
         await expect(rows).toHaveCount(2);
-        await expect(rows.nth(0)).toContainText("Mosskip #1 · Lv. 3 · 24 XP · Meadow · Active");
+        const tags = (row: number) => rows.nth(row).locator(".list-row-tags .tag");
+        await expect(rows.nth(0).locator(".list-row-label")).toHaveText("Mosskip #1");
+        await expect(tags(0)).toHaveText(["Lv. 3", "24 XP", "Meadow", "Active"]);
+        await expect(rows.nth(0).getByRole("progressbar", { name: "Next level at 42 XP" })).toBeVisible();
         await rows.nth(1).getByRole("button", { name: "Switch to #2" }).click();
-        await expect(rows.nth(1)).toContainText("Mosskip #2 · Lv. 1 · 0 XP · Shiny · Meadow · Active");
+        await expect(tags(1)).toHaveText(["Lv. 1", "0 XP", "Shiny", "Meadow", "Active"]);
 
         await farm.restart();
         await page.reload();
         await page.getByRole("button", { name: /^Continue/ }).click();
         await panel.locator("summary").click();
         await expect(rows).toHaveCount(2);
-        await expect(rows.nth(0)).toContainText("Mosskip #1 · Lv. 3 · 24 XP · Meadow");
-        await expect(rows.nth(1)).toContainText("Mosskip #2 · Lv. 1 · 0 XP · Shiny · Meadow · Active");
+        await expect(tags(0)).toHaveText(["Lv. 3", "24 XP", "Meadow"]);
+        await expect(tags(1)).toHaveText(["Lv. 1", "0 XP", "Shiny", "Meadow", "Active"]);
 
         await page.locator("#game-menu > summary").click();
         await page.getByRole("button", { name: "Town & Bonds", exact: true }).click();
         const journal = page.locator("#hub-dex .list-row").filter({ hasText: "Mosskip" });
         await expect(journal).toHaveCount(2);
-        await expect(journal.nth(1)).toContainText("0 XP · Shiny · Meadow · Active");
+        await expect(journal.nth(1).locator(".list-row-tags .tag")).toHaveText(["Lv. 1", "0 XP", "Shiny", "Meadow", "Active"]);
     } finally {
         await farm.close();
     }

@@ -82,6 +82,20 @@ export function buttonList(root: HTMLElement, fallback?: () => HTMLElement | und
 }
 
 /** Update labels in a journal or other plain list without replacing existing entries. */
+/** Mount checklist items whose `data-done` state is styled and whose text reads "Done:" to assistive technology. */
+export function checkList(root: HTMLUListElement) {
+    return keyedList<Item & { label: string; done: boolean }>(root, () => {
+        const state = el("span", { className: "visually-hidden" });
+        const label = el("span");
+        const node = el("li", undefined, state, label);
+        return { node, update: ({ label: text, done }) => {
+            node.dataset.done = String(done);
+            setText(state, done ? "Done: " : "");
+            setText(label, text);
+        } };
+    });
+}
+
 export function textList(root: HTMLUListElement) {
     return keyedList<Item & { label: string }>(root, () => {
         const node = el("li");

@@ -9,7 +9,7 @@ import { hasFerryLead, valleyGuidance } from "../../domain/valley-guidance";
 import type { FarmClient, FarmSnapshot, PlayerPosition } from "../../game/schema";
 import { btn, setText } from "../ui/dom";
 import { retainFocus } from "../ui/focus";
-import { buttonList, textList } from "../ui/keyed-list";
+import { buttonList, checkList, textList } from "../ui/keyed-list";
 import { statusText } from "../ui/status";
 
 /** Own the quest disclosure and only regenerate journal entries when story facts change. */
@@ -33,7 +33,8 @@ export function mountStoryView(root: HTMLDetailsElement, navigation: {
     const ionaLine = root.querySelector<HTMLElement>("#iona-line")!;
     const announceObjective = statusText(root.querySelector<HTMLElement>("#objective")!);
     const marketStatus = root.querySelector<HTMLElement>("#market-status")!;
-    const announceMarket = statusText(marketStatus);
+    const announceMarket = statusText(marketStatus.querySelector<HTMLElement>(".quest-guide-text")!);
+    const updateSteps = checkList(marketStatus.querySelector<HTMLUListElement>(".quest-steps")!);
     const nextStep = btn("", () => {});
     marketStatus.after(nextStep);
     const donate = root.querySelector<HTMLButtonElement>("#donate-market")!;
@@ -100,6 +101,7 @@ export function mountStoryView(root: HTMLDetailsElement, navigation: {
         const guide = valleyGuidance(snapshot, wild, own);
         marketStatus.hidden = !guide;
         announceMarket(guide?.text ?? "");
+        updateSteps((guide?.steps ?? []).map(({ text, done }) => ({ key: text, label: text, done })));
         const action = guide?.action;
         retainFocus(nextStep, () => {
             nextStep.hidden = !action || !own;

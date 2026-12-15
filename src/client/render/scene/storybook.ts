@@ -11,8 +11,9 @@ import { createForegroundStaging } from "./foreground";
 import { createGpuTerrain, type TerrainMode } from "./gpu-terrain";
 import { ionaStageOffsetX } from "./npc-actor";
 import { paintFloatingPopups } from "./popups";
+import { avatarLift, avatarPosition, avatarStrideActive } from "./avatar-motion";
 import {
-    atGround, avatarLift, avatarPosition, avatarStrideActive, displayAvatar, ellipse, groundHeight, HEIGHT, projectWorld, tileCenter, TOOL_ANIMATION_MS, WIDTH,
+    atGround, displayAvatar, ellipse, groundHeight, HEIGHT, projectWorld, tileCenter, TOOL_ANIMATION_MS, WIDTH,
     type DistrictDraw, type Draw, type Point, type SceneState,
 } from "./projection";
 import { paintDistrictLighting } from "./lighting";

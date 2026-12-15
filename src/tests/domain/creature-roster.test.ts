@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import {
-    activeCreature, addCreature, emptyRoster, grantCreatureXp, levelFor, nextLevelXp,
+    activeCreature, addCreature, emptyRoster, grantCreatureXp, levelFor, levelProgress, nextLevelXp,
     packCreature, ROSTER_CAP, switchCreature, TRAINING_XP_CAP, unpackRoster,
 } from "../../domain/creature-roster";
 import { species } from "../../domain/species";
@@ -50,4 +50,14 @@ test("new wildlife can share packed saves with existing species", () => {
         expect(activeCreature(restored)!.shiny).toBe(true);
         expect(restored.entries[0]).toEqual(tidequorum.entries[0]!);
     }
+});
+
+test("level progress counts from the start of the current level and stops at the cap", () => {
+    expect(levelProgress(0)).toEqual({ gained: 0, span: nextLevelXp(0) });
+    const level = levelFor(30);
+    const start = 30 - levelProgress(30).gained;
+    expect(levelFor(start)).toBe(level);
+    expect(levelFor(start - 1)).toBe(level - 1);
+    expect(start + levelProgress(30).span!).toBe(nextLevelXp(30));
+    expect(levelProgress(TRAINING_XP_CAP).span).toBeUndefined();
 });

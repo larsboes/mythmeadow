@@ -3,22 +3,18 @@ import { readWardrobe, type Wardrobe } from "../../domain/characters";
 import { homesteadIntent } from "../../domain/homestead-save";
 import { isPersonalProgress } from "../../domain/personal-save";
 import type { Tile } from "../../domain/map";
-import { Result } from "../../domain/progression";
-import { gateHint } from "../../domain/valley-gates";
-import { gateAhead, routeTo, sameTile, valleyAccess, type ValleyPosition } from "../../domain/valley-map";
+import { valleyAccess, type ValleyPosition } from "../../domain/valley-map";
 import { checkpointPayload, type Checkpoint } from "../../game/checkpoint";
-import type { FarmClient, FarmSnapshot, MoveRequest } from "../../game/schema";
+import type { FarmClient, FarmSnapshot } from "../../game/schema";
 import type { SceneFrame } from "../render/scene/scene-frame";
 import type { SavedProfile } from "../storage/profile";
 import { createProgressSaver, type FarmEntry } from "./progress";
 import { roomDeadline, RoomError, roomRefusal, roomUnavailable, waitForRoom } from "./admission";
 import type { LocalRoom } from "./local-room";
 import { loadRoomRuntime, mountMovementInput } from "./room";
-import { movementSent, sceneMeasure, traceScene } from "../scene-performance";
-import { confirmedStepAnimationMs, manualStepInterval, previewWindowMs, routeStepIntervalMs } from "../movement-timing";
-import { predictStep, previewContinuousStep, previewResolved, type MovePreview, type PendingMovePreview, type PreviewEnd } from "./movement-preview";
-import type { RetryTap } from "./movement-intent";
-import { createWalkRoute } from "./walk-route";
+import { sceneMeasure, traceScene } from "../scene-performance";
+import type { MovePreview, PreviewEnd } from "./movement-preview";
+import { createStepSender } from "./step-sender";
 
 export type SceneUpdater = (frame: SceneFrame) => void;
 
@@ -94,8 +90,6 @@ export async function connectFarmSession(options: {
         deadline.signal.removeEventListener("abort", onTimeout);
     };
     if (admissionError) rejectReady?.(admissionError);
-    let lastMove = -Infinity;
-    let nextManualMoveAt = -Infinity;
     let previousFrame: number | undefined;
     let lastUiAt = -Infinity;
     let lastHudSnapshot: FarmSnapshot | undefined;
@@ -105,17 +99,8 @@ export async function connectFarmSession(options: {
     let lastSceneRetro = false;
     let lastSceneMarker: Tile | undefined;
     let activeMarker: Tile | undefined;
-    let walkFeedback = "";
-    const walkRoute = createWalkRoute((from, to, access) => {
-        const started = traceScene ? performance.now() : 0;
-        const path = routeTo(from, to, access);
-        if (traceScene) sceneMeasure("route-plan", started, { from: from.zone, to: to.zone });
-        return path;
-    });
-    let pendingPreview: PendingMovePreview | undefined;
-    let pendingTap: { request: MoveRequest; retry: RetryTap; expiresAt: number } | undefined;
     let latestSnapshot: FarmSnapshot | undefined;
-    const predictionEnabled = new URLSearchParams(location.search).get("prediction") !== "0";
+    const steps = createStepSender(options);
 
     const getClient = () => joined.world.resource(FarmSession).client;
 
@@ -125,87 +110,6 @@ export async function connectFarmSession(options: {
         cancelAnimationFrame(frame);
         options.localRoom?.dispose();
         joined.dispose();
-    }
-
-    function startPreview(preview: MovePreview, now: number, request: MoveRequest) {
-        pendingPreview = { ...preview, expiresAt: now + previewWindowMs, request };
-        options.setMovePreview(preview);
-    }
-
-    function sendManualStep(snapshot: FarmSnapshot, session: FarmClient, now: number) {
-        let step = options.movementInput.currentStep(now);
-        if (snapshot.training.result === Result.Active) {
-            options.movementInput.discardTap();
-            pendingTap = undefined;
-            return;
-        }
-        if (now < nextManualMoveAt) return;
-        if (pendingTap) {
-            if (now >= pendingTap.expiresAt || !pendingTap.request.connectionCurrent()) pendingTap = undefined;
-            else if (pendingTap.request.cooldownRejected()) {
-                const retried = pendingTap.retry(now);
-                pendingTap = undefined;
-                if (retried) {
-                    if (traceScene) sceneMeasure("movement-tap-retry", now);
-                    step = options.movementInput.currentStep(now);
-                }
-            }
-        }
-        if (!step) return;
-        const own = snapshot.players.find(({ slot }) => slot === snapshot.ownSlot);
-        const access = valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.roster);
-        const gate = own && gateAhead(own, step.dx, step.dz, access);
-        if (gate) {
-            // The room would refuse the step anyway; say what opens the way instead.
-            options.movementInput.discardTap();
-            nextManualMoveAt = now + manualStepInterval(step.running);
-            walkFeedback = gateHint(gate);
-            return;
-        }
-        const request = session.move(step.dx, step.dz, step.running);
-        if (!request) return;
-        lastMove = performance.now();
-        const retry = options.movementInput.consumeTap(step.running);
-        pendingTap = retry && { request, retry, expiresAt: lastMove + previewWindowMs };
-        nextManualMoveAt = lastMove + manualStepInterval(step.running);
-        walkFeedback = "";
-        if (traceScene) sceneMeasure("manual-step-send", lastMove);
-        movementSent(step.dx, step.dz, step.pressedAt);
-        if (!predictionEnabled || pendingPreview || !own) return;
-        const preview = predictStep(own, step.dx, step.dz, step.running, access);
-        if (preview) startPreview(preview, lastMove, request);
-    }
-
-    function sendRouteStep(snapshot: FarmSnapshot, own: FarmSnapshot["players"][number] | undefined, session: FarmClient, now: number) {
-        const target = options.getWalkTarget();
-        if (!target) { walkRoute.clear(); return; }
-        options.movementInput.discardTap();
-        if (!own || options.movementInput.currentStep(now) || !options.canMove()) return;
-        walkFeedback = "";
-        if (sameTile(own, target) || snapshot.training.result === Result.Active) {
-            options.clearWalkTarget();
-            walkRoute.clear();
-            return;
-        }
-        if (now - lastMove < routeStepIntervalMs) return;
-        const step = walkRoute.next(own, target, valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.roster), now);
-        if (step === "unreachable") {
-            walkFeedback = "No walking route to that spot.";
-            options.clearWalkTarget();
-            walkRoute.clear();
-            return;
-        }
-        if (!step) return;
-        const [dx, dz] = step.direction;
-        const request = session.move(dx, dz);
-        if (!request) return;
-        lastMove = performance.now();
-        nextManualMoveAt = lastMove + manualStepInterval(false);
-        walkRoute.sent(step, lastMove, request.cooldownRejected);
-        movementSent(dx, dz);
-        if (!predictionEnabled || pendingPreview) return;
-        const preview = previewContinuousStep(own, step.to, dx, dz, false);
-        if (preview) startPreview({ ...preview, durationMs: confirmedStepAnimationMs(false) }, lastMove, request);
     }
 
     const update = (now: number) => {
@@ -218,12 +122,7 @@ export async function connectFarmSession(options: {
         const snapshot = session?.snapshot();
         latestSnapshot = snapshot;
         if (entered && !snapshot?.selected) {
-            options.movementInput.discardTap();
-            pendingTap = undefined;
-            if (pendingPreview) {
-                pendingPreview = undefined;
-                options.setMovePreview(undefined, "reset");
-            }
+            steps.reset();
         }
         if (snapshot) {
             if (!chosen) {
@@ -245,16 +144,16 @@ export async function connectFarmSession(options: {
 
             const own = snapshot.players.find((player) => player.slot === snapshot.ownSlot);
             const hudContext = options.hudContext();
-            if (now - lastUiAt >= 45 && (snapshot !== lastHudSnapshot || hudContext !== lastHudContext || walkFeedback !== lastHudFeedback)) {
+            if (now - lastUiAt >= 45 && (snapshot !== lastHudSnapshot || hudContext !== lastHudContext || steps.feedback() !== lastHudFeedback)) {
                 lastUiAt = now;
                 if (own && snapshot !== lastHudSnapshot) saveProgress(snapshot, own);
                 const hudStarted = traceScene ? performance.now() : 0;
-                activeMarker = options.onUpdateHud(snapshot, session!, walkFeedback);
+                activeMarker = options.onUpdateHud(snapshot, session!, steps.feedback());
                 if (traceScene) sceneMeasure("hud-update", hudStarted, { district: snapshot.zone });
                 lastHudSnapshot = snapshot;
                 lastHudContext = hudContext;
-                lastHudFeedback = walkFeedback;
-                if (walkFeedback && (options.getWalkTarget() || now - lastMove < 220)) walkFeedback = "";
+                lastHudFeedback = steps.feedback();
+                steps.settleFeedback(now);
             }
             const retro = options.retroMode();
             if (snapshot !== lastSceneSnapshot || retro !== lastSceneRetro || activeMarker !== lastSceneMarker) {
@@ -276,14 +175,10 @@ export async function connectFarmSession(options: {
             // rAF timestamps describe the start of the frame, even after earlier callbacks stalled it.
             // Pace sends on the same wall clock as the keydown path, not on that stale timestamp.
             const moveNow = performance.now();
-            const previewEnd = pendingPreview && previewResolved(pendingPreview, own, moveNow);
-            if (previewEnd) {
-                pendingPreview = undefined;
-                options.setMovePreview(undefined, previewEnd);
-            }
+            steps.resolvePreview(own, moveNow);
             // The visual origin must reflect the latest confirmation before either input path predicts another step.
-            sendRouteStep(snapshot, own, session!, moveNow);
-            sendManualStep(snapshot, session!, moveNow);
+            steps.sendRouteStep(snapshot, own, session!, moveNow);
+            steps.sendManualStep(snapshot, session!, moveNow);
         }
     };
 
@@ -303,7 +198,7 @@ export async function connectFarmSession(options: {
             options.onBindClient(getClient);
             options.movementInput.onPress(() => {
                 const session = getClient();
-                if (latestSnapshot?.selected && session) sendManualStep(latestSnapshot, session, performance.now());
+                if (latestSnapshot?.selected && session) steps.sendManualStep(latestSnapshot, session, performance.now());
             });
             performance.mark("mythmeadow:joined");
             performance.measure("mythmeadow:room-join", "mythmeadow:join-start", "mythmeadow:joined");
