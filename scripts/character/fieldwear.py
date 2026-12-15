@@ -2,7 +2,7 @@
 
 from math import cos, pi, sin
 
-from figure import ARM, ROLL, TORSO, arms
+from figure import ARM, ROLL, arms, fitted_shirt
 from surface import Part, rgb
 
 
@@ -38,9 +38,8 @@ def shirt(look):
     olive, cream, gold = look.coat, rgb("eed6b6"), look.gold
     seam = olive * .53
 
-    def fold(p, tint, a, i):
+    def fold(p, tint, a, i, crease):
         wave = sin(7*a + 3*p.y) + .5*cos(13*a - 5*p.y)
-        crease = [.02, .03, .17, .12, .064, .035, .048, .07, .01, 0][i]
         p.z += cos(a) * crease * wave * .08
         p.x += sin(a)*(.007 + .009*crease*wave)
         if i == 2:
@@ -52,7 +51,8 @@ def shirt(look):
             p.z -= .058 * max(0., cos(a))**10
         return p, tint*(1 + crease * wave)
 
-    cloth.loft(TORSO, olive, 48, fold, "shirt")
+    crease = [.02, .03, .17, .12, .064, .035, .048, .07, .01, 0]
+    fitted_shirt(cloth, look, olive, [crease], fold)
 
     collar(cloth, trim, olive)
     # Let the undershirt dip below the bare neck between the lapels.
@@ -106,7 +106,7 @@ def sleeves(look):
         shell.append((2.505,.062,.067,s*.239,0,.91))
         cloth.loft(shell, look.coat, 28, sleeve, "sleeve", mirror=s < 0)
         # Bind the folded yoke edge to the same swing as the shoulder seam.
-        def yoke(p, pigment, a, i):
+        def yoke(p, pigment, a, i, s=s):
             p.y += .028*s*sin(a)*(1-i/5) + .008*cos(a*3)
             return p, pigment*(1+.05*sin(5*a))
         cloth.loft([(2.444,.09,.099,s*.251,0,.66),(2.454,.09,.101,s*.25,0,.97),
@@ -115,7 +115,7 @@ def sleeves(look):
                    look.coat*.82, 28, yoke, panel="canvas")
         cloth.stroke([(s*.176,2.594,.045),(s*.232,2.557,.082),(s*.269,2.505,.094),
                       (s*.286,2.472,.089)], [.002,.003,.003,.001], look.coat*1.22)
-        def turn(p, pigment, a, i):
+        def turn(p, pigment, a, i, s=s):
             p.y += .018*s*sin(a) + .007*sin(3*a+i*.6)
             return p, pigment*(1+.07*sin(5*a-i*.6))
 

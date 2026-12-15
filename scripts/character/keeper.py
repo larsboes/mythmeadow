@@ -1,16 +1,16 @@
 """Rowan's orchard keeper look: calm amber eyes, straw sun hat, rust work shirt, olive overalls and tool holster."""
 
-from math import cos, exp, pi, sin, sqrt, tau
+from math import cos, pi, sin, sqrt, tau
 
 import numpy as np
-
 from detail import ramp, stroke
 from figure import ARM, ROLL, arms
 from footwear import boots
+from garment_templates import folded_collar, hair_sheen
 from portrait import LIDS, SHEET_MIDLINE
+from short_hair import under_brim
 from surface import Part, mix, rgb, section_at
 from trail import _leg_point, trousers
-
 
 # Sturdy work-shirt torso sections from hip tuck to collar base.
 SHIRT = [
@@ -35,7 +35,7 @@ def expression(x, y):
     dx = x - SHEET_MIDLINE
     span = np.abs(dx)
     outer = (span - 18.0) / 10.
-    brow = 71.1 - .55 * outer + 1.15 * outer**2 + .22 * np.sign(dx)
+    brow = 72.3 - 1.43 * outer + 1.15 * outer**2 + .22 * np.sign(dx)
     weight = ramp(6.4, 11.8, span) * ramp(31.5, 23.5, span)
     brow_w = 1.24 + .24 * ramp(9.5, 15., span) * ramp(26., 20., span)
     brows = stroke(y - brow, brow_w) * weight * .92
@@ -96,9 +96,7 @@ def _hair(look):
     hair = Part("Keeper hair", "hair", panel="lock")
     dark = look.hair
 
-    def sheen(t, a, pigment):
-        glow = exp(-((t - .40 - .04 * sin(3 * a)) / .15) ** 2)
-        return pigment * (1. + .04 * cos(5 * a + t * 7.) + glow * (.14 + .06 * cos(6 * a)))
+    sheen = hair_sheen(wave_amp=.16, wave_freq=8., wave_offset=3.1, sheen_amp=.11)
 
     def lock(points, widths, value=1., *, depth=.64, sides=8, steps=3):
         hair.stroke(points, widths, dark * value, depth=depth, sides=sides, steps=steps, brush=sheen)
@@ -109,45 +107,30 @@ def _hair(look):
         if i < 5:
             p.y += front ** 2 * (.26, .19, .11, .04, .01)[i]
             p.z -= front * (.048, .038, .026, .016, .008)[i]
+        if i == 0:
+            p.y += .017*cos(a*4 + .9)*(1-front)
         return p, color * (1. + .04 * sin(8 * a + 4. * (3.04 - p.y)) - .14 * front)
 
     hair.loft([
-        (2.50, .114, .096, 0, -.106, .74), (2.59, .184, .150, 0, -.088, .84),
+        (2.553, .082, .073, 0, -.109, .74), (2.602, .156, .147, 0, -.086, .84),
         (2.69, .224, .188, 0, -.060, .94), (2.79, .238, .212, 0, -.036, 1.00),
         (2.89, .236, .222, 0, -.026, 1.04), (2.97, .214, .212, 0, -.022, 1.04),
         (3.04, .162, .166, 0, -.022, .98), (3.08, .074, .078, 0, -.022, .92),
     ], dark, 32, scalp)
 
-    # Tousled layered bangs peeking from beneath the hat brim, parting gently over the brow.
-    bangs = [
-        ([(-.015, 2.945, .195), (-.045, 2.905, .232), (-.092, 2.855, .236),
-          (-.134, 2.815, .224), (-.158, 2.792, .206)], [.012, .030, .030, .020, .005], 1.12),
-        ([(.012, 2.945, .198), (.052, 2.905, .232), (.100, 2.858, .234),
-          (.142, 2.816, .220), (.166, 2.792, .200)], [.012, .030, .030, .020, .005], 1.10),
-        ([(.005, 2.942, .202), (-.008, 2.892, .234), (-.032, 2.842, .236),
-          (-.052, 2.804, .230)], [.010, .022, .018, .004], 1.16),
-        ([(.018, 2.940, .200), (.030, 2.890, .233), (.020, 2.842, .235),
-          (.006, 2.808, .232)], [.009, .019, .015, .004], 1.06),
-        ([(-.068, 2.938, .202), (-.126, 2.895, .224), (-.180, 2.846, .200),
-          (-.216, 2.800, .162), (-.228, 2.768, .128)], [.012, .028, .028, .018, .005], 1.04),
-        ([(.070, 2.938, .200), (.128, 2.894, .222), (.182, 2.845, .196),
-          (.218, 2.798, .160), (.230, 2.766, .126)], [.012, .028, .028, .018, .005], 1.04),
-    ]
-    for path, widths, light in bangs:
-        lock(path, widths, light, depth=.54, sides=8, steps=3)
-
+    under_brim(hair, dark)
     for s in (-1, 1):
         # Tousled temple locks and windswept side tips curving around the ears.
-        lock([(s * .152, 2.905, .172), (s * .218, 2.855, .156), (s * .256, 2.798, .112),
+        lock([(s * .132, 2.89, .096), (s * .218, 2.855, .156), (s * .256, 2.798, .112),
               (s * .264, 2.742, .062), (s * .252, 2.704, .036)],
              [.014, .032, .032, .022, .006], 1.10, depth=.64)
-        lock([(s * .198, 2.860, .118), (s * .258, 2.798, .086), (s * .282, 2.740, .042),
+        lock([(s * .160, 2.860, .088), (s * .258, 2.798, .086), (s * .282, 2.740, .042),
               (s * .274, 2.685, .004), (s * .250, 2.658, -.016)],
              [.013, .028, .028, .018, .005], 1.14, depth=.66)
         # Casual outward-flicking side wisps.
-        lock([(s * .238, 2.785, .078), (s * .280, 2.748, .048), (s * .302, 2.728, .014),
+        lock([(s * .198, 2.785, .058), (s * .280, 2.748, .048), (s * .302, 2.728, .014),
               (s * .292, 2.744, -.018)], [.008, .016, .012, .003], 1.18, depth=.58, sides=6)
-        lock([(s * .224, 2.725, .012), (s * .260, 2.670, -.036), (s * .268, 2.625, -.078),
+        lock([(s * .194, 2.725, .012), (s * .260, 2.670, -.036), (s * .268, 2.625, -.078),
               (s * .246, 2.602, -.106)], [.010, .020, .016, .004], 1.08, depth=.60, sides=6)
         # Back-side tousled layers tapering toward the nape.
         for k, shift in enumerate((.028, -.010)):
@@ -162,9 +145,9 @@ def _hair(look):
     for j in range(-3, 4):
         x0 = .052 * j
         flick = .018 * sin(j * 1.9)
-        lock([(x0, 2.835, -.208), (x0 * 1.08 + flick * .4, 2.750, -.226),
-              (x0 * .98 + flick, 2.662, -.216), (x0 * .82 + flick * 1.3, 2.586, -.190),
-              (x0 * .74 + flick * 1.6, 2.548, -.174)],
+        lock([(x0*.83, 2.835, -.158), (x0 * 1.08 + flick * .4, 2.750, -.226),
+              (x0 * .98 + flick, 2.662, -.216), (x0 * .84 + flick, 2.593, -.193 + .006*j),
+              (x0 * .66 + flick * 1.5, 2.546 + .018*cos(1.7*j), -.157 + .009*j)],
              [.014, .028, .026, .016, .004], 1.04 + .06 * cos(j * 1.5), depth=.58)
 
     hair.fit_head(look.head_scale)
@@ -264,30 +247,8 @@ def _shirt_and_overalls(look):
     shirt.loft(SHIRT, rust, 48, shirt_fold, "shirt")
 
     # Folded-down work-shirt collar with open V-notch at the throat.
-    collar_rows = []
-    for height, width, depth, gap, light in [
-        (2.582, .134, .128, .28, .72), (2.626, .120, .118, .36, .88),
-        (2.688, .126, .116, .48, 1.04), (2.706, .124, .116, .52, 1.08),
-        (2.704, .112, .106, .52, .74), (2.624, .104, .098, .38, .66),
-        (2.582, .120, .114, .28, .56),
-    ]:
-        row = []
-        for i in range(41):
-            a = gap + (tau - 2. * gap) * i / 40
-            front = max(0., cos(a))
-            y = height - .042 * front ** 4
-            z = depth * cos(a) - .010 + .020 * front ** 4
-            row.append(((width * sin(a), y, z), rust * light))
-        collar_rows.append(row)
-    shirt.patch(collar_rows)
-    for end in (0, -1):
-        shirt.stroke([row[end][0] for row in collar_rows[:4]], .0038, rust_seam, depth=.7)
-
-    # Front shirt collar lapels and center placket above the overall bib.
+    folded_collar(shirt, _front, rust, rust_seam, spread=.136)
     for s in (-1, 1):
-        shirt.stroke([(s * .078, 2.675, .092), (s * .086, 2.615, .128),
-                      (s * .072, 2.555, .162), (s * .018, 2.515, .182)],
-                     [.006, .022, .020, .006], rust * 1.08, depth=.38)
         shirt.stroke([(s * .016, 2.515, .184), (s * .016, 2.430, .196)], .0024, rust_seam, depth=.5)
     shirt.stroke([(0., 2.512, .185), (0., 2.430, .196)], .0032, rust_seam, depth=.5)
     for by in (2.492, 2.452):
@@ -512,7 +473,7 @@ def _sleeves(look):
                      [.002, .0032, .0032, .0014], rust * .62, depth=.6)
 
         # Thick rolled cream-lined cuff sitting cleanly above the bare forearm.
-        def cuff_roll(p, pigment, a, i):
+        def cuff_roll(p, pigment, a, i, s=s):
             p.y += .016 * s * sin(a) + .006 * sin(3. * a + i * .55)
             return p, pigment * (1. + .06 * sin(5. * a - i * .55))
 

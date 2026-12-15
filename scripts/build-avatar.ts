@@ -48,15 +48,21 @@ export function candidateFit(study: Study, encoded: MeshModule["default"]): Pose
     return { study, style, kit };
 }
 
-/** An embedded hair or garment surface cannot be isolated by the pair checker. */
-export function hasClearancePair({ kit }: PoseFit) {
-    return kit.some(part => part.binding === "skirt" || part.binding === "coat" || part.binding === "waves");
+// Rowan's shirt shares the body mesh. The other sleeve heads meet separate garment panels.
+const sleeveAnchors: Partial<Record<Study["key"], FittedMesh["panel"] | "body">> = {
+    "mei-faire": "blouse", "jun-scout": "tunic", "ren-orchard": "jacket", "rowan-keeper": "body",
+};
+
+/** Check both surfaces that must stay apart and sleeve seams that must stay joined. */
+export function hasClearancePair({ kit, study }: PoseFit) {
+    return !!sleeveAnchors[study.key] || kit.some(part => part.binding === "skirt" || part.binding === "coat" || part.binding === "waves");
 }
 
 /** Pose the verified export with the actual game rig, then check triangle intersections in Blender. */
 export async function checkFit(dir: string, { study, kit: parts, style: base }: PoseFit) {
-    // Keep both leg options, even when only one is visible. The blouse anchors the sleeve attachment check.
-    const kit = parts.filter(({ binding, panel }) => binding !== "body" || panel === "blouse");
+    const sleeveAnchor = sleeveAnchors[study.key];
+    // Keep both leg options, even when only one is visible.
+    const kit = parts.filter(({ binding, panel }) => binding !== "body" || (panel ?? binding) === sleeveAnchor);
     const { key: name, recipe: { joints } } = study;
     console.info(`Checking garment clearance: ${name} in ${dir}`);
     const poses: RigPose[] = ["rest", "poised", "heroic", ...gaitFrames.flatMap(frame =>
@@ -86,7 +92,7 @@ export async function checkFit(dir: string, { study, kit: parts, style: base }: 
             samples.push(sample);
         }
     }
-    await Bun.write(join(dir, "fit.json"), JSON.stringify({ name, topology, poses: samples }));
+    await Bun.write(join(dir, "fit.json"), JSON.stringify({ name, topology, poses: samples, sleeveAnchor }));
     await blender("character/check_fit.py", dir);
 }
 
@@ -131,9 +137,9 @@ async function main() {
                 failures.push(study.key);
             }
         } else if (mode === "fit" && selected.size) {
-            throw new Error(`${study.key} has no independent skirt, coat or waves binding to check.`);
+            throw new Error(`${study.key} has no motion pair or sleeve attachment to check.`);
         } else if (mode === "trial") {
-            console.info("No independent skirt, coat or waves binding. No clearance test ran. Inspect in motion.");
+            console.info("No motion pair or sleeve attachment. No clearance test ran. Inspect in motion.");
         }
     }
     if (failures.length) throw new Error(`Garment clearance failed: ${failures.join(", ")}`);

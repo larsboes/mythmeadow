@@ -1,11 +1,12 @@
 """Bake garment-local ink washes. Mid-grey leaves the dyed vertex pigment unchanged."""
 
-from math import tau
 import os
 import tempfile
+from math import tau
 
 import bpy
 import numpy as np
+from illustration import hair_ink, sleeve_ink
 
 # Width and height match the runtime's existing texture staging canvas. Insets keep
 # bilinear samples on their island, even along the back seam of a tapered sleeve.
@@ -290,40 +291,8 @@ def tailored_wash(panel, u, v):
     return shade[..., None] * [1.02, 1., .98]
 
 
-def bodice_wash(panel, u, v):
-    """Paint a fitted cropped jacket: princess seams and topstitching, with no horizontal folds.
-
-    The coat wash places waist and bust folds for a long garment. On a cropped bodice those land across
-    the chest as horizontal bands, so this wash has no horizontal folds.
-    """
-    a = tau * (u - .5)
-    x, front = np.sin(a), np.cos(a)
-    grain = np.sin(367*u + 7*np.sin(29*v)) * np.sin(311*v + 13*np.sin(22*u))
-    twill = .020*grain + .016*np.cos(960*u + 240*v)
-    if panel == "sleeve":
-        outer_seam = stroke(abs(x) - .88, .016)
-        stitch = stroke(abs(x) - .84, .009) * ramp(-.4, .4, np.cos(v * tau * 40))
-        shade = 1 + twill - .20*outer_seam + .16*stitch + .05*front
-        return shade[..., None] * [1., 1., 1.]
-    # The bolero's levels run from the collar (v = 0) to the hem (v = 1); work in height from the hem instead.
-    v = 1 - v
-    # The seam swings out over the bust and back in at the waist.
-    # It passes over the bust apex (sin .34 on the bolero), narrows to the waist and opens to the shoulder.
-    seam_x = .27 + .08*np.exp(-((v - .55) / .18)**2) + .16*ramp(.78, 1., v)
-    princess = stroke(abs(x) - seam_x, .012) * ramp(.05, .15, v) * ramp(.95, .85, v)
-    p_stitch = stroke(abs(x) - seam_x + .03, .007) * ramp(-.4, .4, np.cos(v * tau * 44)) * ramp(.05, .15, v)
-    side_seam = stroke(abs(x) - .86, .016)
-    hem_stitch = stroke(v - .06, .007) * ramp(-.4, .4, np.cos(u * tau * 52))
-    shade = 1 + twill - .22*princess + .16*p_stitch - .22*side_seam + .18*hem_stitch
-    return shade[..., None] * [1., 1., 1.]
-
-
-def festival_wash(panel, u, v):
-    """Paint rich deep-indigo tailored drape folds for Mira's River Festival skirt (3D gold waves sit on top)."""
-    if panel in ("shirt", "sleeve"):
-        return bodice_wash(panel, u, v)
-    if panel != "leg":
-        return tailored_wash(panel, u, v)
+def festival_skirt(u, v):
+    """Indigo drape under the raised gold waves."""
     a = tau * (u - .5)
     grain = np.sin(367 * u + 7 * np.sin(29 * v)) * np.sin(311 * v + 13 * np.sin(22 * u))
     twill = .020 * grain + .018 * np.cos(880 * u + 220 * v)
@@ -332,21 +301,6 @@ def festival_wash(panel, u, v):
     hem_shadow = .16 * stroke(v - .965, .012)
     shade = 1 + twill + drape - hem_shadow
     return shade[..., None] * [1., 1., 1.]
-
-
-def silk_rich(u, v):
-    """Layered lustrous hair strands with fine flyaway grain, deep parting crevices and dual sheen ribbons."""
-    a = tau * u
-    flow = a + .062 * np.sin(7 * v + 2 * a) + .030 * np.sin(15 * v + a)
-    ribbon1 = v - .30 - .046 * np.sin(3 * flow + .25) - .022 * np.cos(8 * flow)
-    ribbon2 = v - .66 - .038 * np.sin(4 * flow - .5) - .018 * np.cos(10 * flow)
-    wisps = np.sin(19 * flow + 3 * v) + .72 * np.sin(31 * flow - 5 * v) + .38 * np.cos(47 * flow + 7 * v)
-    threads = stroke(np.sin(9 * flow + 1.8 * v), .14) * ramp(-.35, .80, np.cos(5 * flow + 9 * v))
-    fine_part = stroke(np.sin(4 * flow + 1.1 * v), .07) * ramp(.08, .52, v) * ramp(.96, .74, v)
-    value = 1.02 + .046 * wisps - .20 * threads - .15 * fine_part - .11 * stroke(np.cos(flow) - .14, .28)
-    shine1 = stroke(ribbon1, .088) * (.17 + .068 * wisps) + .095 * stroke(ribbon1, .030)
-    shine2 = stroke(ribbon2, .072) * (.09 + .035 * wisps)
-    return value[..., None] + (shine1 + shine2)[..., None] * [.82, .80, .86]
 
 
 def polished_tailored_wash(panel, u, v):
@@ -384,23 +338,11 @@ def polished_tailored_wash(panel, u, v):
                  - waist_fold + waist_light - .18*hem_line + .09*hem_stitch)
         return shade[..., None] * [1., 1., 1.]
     if panel == "sleeve":
-        outer_seam = stroke(abs(x) - .89, .013)
-        outer_stitch = stroke(abs(x) - .86, .006) * ramp(-.35, .45, np.cos(v * tau * 54))
-        elbow1 = v - .50 + .062*x - .022*np.cos(2*a)
-        elbow2 = v - .58 - .048*x + .016*np.cos(a)
-        forearm = v - .75 + .030*np.sin(3*a)
-        cuff_seam = stroke(v - .90, .010)
-        cuff_stitch = stroke(v - .928, .005) * ramp(-.35, .45, np.cos(u * tau * 50))
-        shade = (1 + twill - .20*outer_seam + .11*outer_stitch
-                 - .20*stroke(elbow1, .024) + .12*stroke(elbow1 + .038, .032)
-                 - .16*stroke(elbow2, .020) + .09*stroke(elbow2 - .030, .028)
-                 - .12*stroke(forearm, .022) + .07*stroke(forearm + .028, .028)
-                 - .20*cuff_seam + .11*cuff_stitch)
-        return shade[..., None] * [1., 1., 1.]
+        return sleeve_ink(u, v, elbow=.55)
     return tailored_wash(panel, u, v)
 
 
-def bake(source, complexion, *, summer=False, faire_folds=0, plaid=None, festival=False, polished=False):
+def bake(source, complexion, *, panels, summer=False, faire_folds=0, polished=False):
     """Pin the UV texture inside the editable blend for the normal offline exporter."""
     atlas = np.ones((HEIGHT, WIDTH, 4), dtype=np.float32)
     for key, (left, top, width, height) in PANELS.items():
@@ -411,22 +353,15 @@ def bake(source, complexion, *, summer=False, faire_folds=0, plaid=None, festiva
         # channel precision for soft transitions on the cheek and under the brow.
         if key == "skin":
             pigment = np.round(complexion(u, v)*128)
-        elif plaid and key == "shirt":
-            pigment = np.round(plaid(u,v)*32)*4
-        elif plaid and key == "leg":
-            wash = polished_tailored_wash("leg", u, v) if polished else tailored_wash("leg", u, v)
-            pigment = np.round(wash*32)*4
-        elif (faire_folds or plaid or (source is None and not summer)) and key == "lock":
-            pigment = np.round((silk_rich(u, v) if polished else silk(u, v))*64)*2
+        elif key in panels:
+            pigment = np.round(panels[key](u, v)*32)*4
+        elif source is None and not summer and key == "lock":
+            pigment = np.round((hair_ink(u, v) if polished else silk(u, v))*64)*2
         elif source is None and key in ("leg", "shirt", "sleeve", "gaiter"):
             if summer:
                 wash = summer_wash(key,u,v)
-            elif festival:
-                wash = festival_wash(key,u,v)
             elif faire_folds:
                 wash = faire_wash(key,u,v,faire_folds)
-            elif plaid:
-                wash = polished_tailored_wash(key,u,v) if polished else tailored_wash(key,u,v)
             else:
                 wash = polished_tailored_wash(key,u,v) if polished else tailored_wash(key,u,v)
             pigment = np.round(wash*32)*4

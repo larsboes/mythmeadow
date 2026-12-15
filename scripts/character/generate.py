@@ -1,36 +1,39 @@
 """Build the editable rest pose and a manifest for the existing offline avatar exporter."""
 
-from dataclasses import dataclass
 import json
-from pathlib import Path
 import sys
+from dataclasses import dataclass
+from functools import partial
+from pathlib import Path
 
 import bpy
 from mathutils import Vector
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from detail import artwork, bake
-from fieldwear import satchel, shirt, sleeves
-from figure import shape_figure
-from hair import hair
-from portrait import FacePlate, face_plate, portrait
-from surface import shade_seams
-from trail import trousers
-from footwear import ankle, boots, gaiter
-from promenade import blouse, skirt
-from summer import boater, crossbody, legs
-from waves import waves
+from apprentice import orchard
 from archivist import expression, irises
 from archivist_vest import archivist_vest
 from autumn_coat import kit_chic, mei_chic, mira_chic
-from river_festival import river_festival
-from seed_faire import faire
-from survey import checks, evening, survey
-from kit_nordic import boulevard, fjord, rose
-from scout import scout
-from apprentice import orchard
+from detail import artwork, bake, festival_skirt
+from fieldwear import satchel, shirt, sleeves
+from figure import shape_figure
+from footwear import gaiter
+from hair import hair
+from heels import WALK, heels
+from illustration import fitted_front, sleeve_ink, work_shirt, work_trousers
 from keeper import keeper
+from kit_nordic import boulevard, fjord, rose
+from portrait import FacePlate, face_plate, portrait
+from promenade import blouse, skirt
+from river_festival import river_festival
+from scout import scout
+from seed_faire import faire
+from summer import boater, crossbody, legs, ribbon_boots
+from surface import shade_seams
+from survey import checks, evening, survey
+from trail import trousers
+from waves import waves
 
 
 @dataclass(frozen=True)
@@ -59,15 +62,18 @@ class Look:
     eye_opening: float = 1.
     neck_width: float = 1.
     high_collar: bool = False
+    open_collar: bool = False
     feminine_face: float = 0.
     # The men's counterpart: brow ridge, straight bridge, square jaw and forward chin (see portrait.relief).
     masculine_face: float = 0.
+    stubble: float = 0.
     # Expression asymmetry: lift the mouth corner and the brow on the face's left (+x) side.
     smirk: float = 0.
     brow_lift: float = 0.
     hourglass: float = 0.
     bust: float = 0.
     seat: float = 0.
+    soft_contours: bool = False
     # Opt-in for the men's figures: an athletic taper and a flat chest plate (see figure.shape_figure).
     build: float = 0.
     chest: float = 0.
@@ -85,8 +91,8 @@ def recipe(name):
 
 
 def field(look):
-    return [*hair(look), *shirt(look), *sleeves(look), *trousers(look),
-            *boots(look, gaiter, "503b32"), *satchel(look)], []
+    return [*hair(look), *shirt(look), *sleeves(look), *trousers(look, tucked=True),
+            *heels(look, WALK, gaiter), *satchel(look)], []
 
 
 def promenade(look):
@@ -98,7 +104,7 @@ def promenade(look):
     # Keep independently paintable panels separate even when they share a joint.
     shell.binding, facing.binding = "blouse", "collar"
     clasp.binding, stitches.binding = "clasp", "stitches"
-    fixed = [crown, shell, facing, arms, band, clasp, pleats, stitches, thighs, *boots(look, ankle, "39303a", style="dress")]
+    fixed = [crown, shell, facing, arms, band, clasp, pleats, stitches, thighs, *ribbon_boots(look)]
     return fixed, [(plait, bow), (waves(look),), (stockings,), (shafts,), (boater(look),), (crossbody(look),)]
 
 
@@ -128,6 +134,22 @@ OUTFITS = {
 }
 
 
+# Open jackets start at the front edge. Closed coats and vests have their UV seam at the back.
+_PUFF = partial(sleeve_ink, elbow=.67, gathered=True)
+_CHECKED = {"shirt": checks, "sleeve": _PUFF}
+_WORK = {"leg": work_trousers, "sleeve": partial(sleeve_ink, elbow=.69, gathered=True)}
+_PAINT = {
+    orchard: {**_WORK, "shirt": partial(work_shirt, opened=True)},
+    scout: {**_WORK, "shirt": work_shirt},
+    keeper: {**_WORK, "shirt": work_shirt},
+    river_festival: {"shirt": partial(fitted_front, waist=.78, chest=.31),
+                     "sleeve": partial(sleeve_ink, elbow=.78), "leg": festival_skirt},
+    archivist_vest: {"shirt": partial(fitted_front, waist=.63, chest=.24), "sleeve": _PUFF},
+    faire: {"sleeve": _PUFF},
+    survey: _CHECKED, evening: _CHECKED, rose: {"shirt": checks},
+}
+
+
 def generate(output, look, check=False):
     if bpy.app.online_access:
         raise ValueError("start Blender with --offline-mode")
@@ -154,6 +176,9 @@ def generate(output, look, check=False):
     if controls:
         fit_parts([*fixed, *(part for group in choices for part in group)], controls)
     shape_figure([*fixed, *(part for group in choices for part in group)], look)
+    if check and outfit in (keeper, orchard, scout):
+        from check_portrait import check_short_hair
+        check_short_hair(fixed)
     parts = [*head, *fixed]
     rules = [part.build() for part in parts]
     shade_seams(parts)
@@ -165,8 +190,7 @@ def generate(output, look, check=False):
     output.mkdir(parents=True, exist_ok=True)
     texture = bake(sheet, complexion, summer=outfit is promenade,
                    faire_folds=look.pleat_count if outfit is faire else 0,
-                   plaid=checks if outfit in (survey, evening, rose) else None,
-                   festival=outfit is river_festival,
+                   panels=_PAINT.get(outfit, {}),
                    polished=look.polished_detail)
     manifest = {"name": output.name, "detail": texture, "roles": roles, "parts": rules}
     (output / "look.json").write_text(json.dumps(manifest, indent=2) + "\n")

@@ -3,11 +3,10 @@
 from math import asin, cos, sin, sqrt, tau
 
 from archivist import locks
-from figure import TORSO, arms
-from footwear import ankle, boots
-from garment_templates import open_hem_skirt
+from figure import TORSO, arms, bust_light
+from garment_templates import contour_rows, open_hem_skirt
+from heels import BOW, heels
 from surface import Part, rgb, section_at
-
 
 # Front edges of the cardigan. Both fabrics meet at this seam instead of
 # layering a flat shirt over the rounded sweater.
@@ -29,18 +28,20 @@ def cardigan(look):
     embroidery = Part("Cardigan wheat", binding="sprigs")
     cream, cord = rgb("fae6ce"), rgb("933535")
     rows, linen, levels = [], [], []
-    for y, edge in OPENING:
+    opening = list(contour_rows(OPENING))
+    for y, edge in opening:
         w, d, _, z, light = section_at(TORSO, y)
         angle = asin(edge/w) if y >= 2.321 else 0
         row = []
         for j in range(73):
             a = angle+(tau-2*angle)*j/72
             fold = sin(9*a+12*y)*sin(3*a)**2
-            row.append(((w*sin(a), y, z+d*cos(a)),look.coat*light*(.95+.09*cos(a+.4)+.04*fold)))
+            shade = light * (.95 + .09*cos(a+.4) + .04*fold) * bust_light(look, w*sin(a), y, cos(a))
+            row.append(((w*sin(a), y, z+d*cos(a)), look.coat * shade))
         rows.append(row)
         levels.append((2.644-y)/(2.644-1.995))
         if y >= 2.321:
-            linen.append([(front(edge*i/20,y),cream*(.97+.046*cos(i*1.43)-.18*(i/20)**6))
+            linen.append([(front(edge*i/20,y),cream*(.97+.046*cos(i*1.43)-.18*(i/20)**6) * bust_light(look, edge*i/20, y, 1.))
                           for i in range(-20,21)])
     top.patch(rows,"shirt",levels)
     pearl.patch(linen)
@@ -60,9 +61,9 @@ def cardigan(look):
     pearl.stroke([(.074*sin(a),2.639,.006+.097*cos(a)) for a in [tau*i/48 for i in range(49)]],
                  .006,cord,sides=7,steps=1)
     for s in (-1,1):
-        edge = [front(s*e,y,.004) for y,e in OPENING if y >= 2.321]
+        edge = [front(s*e,y,.004) for y,e in opening if y >= 2.321]
         top.stroke(edge,.013,look.coat*1.08,depth=.61,sides=10)
-        top.stroke([front(s*(e+.013),y,.006) for y,e in OPENING if y >= 2.321],
+        top.stroke([front(s*(e+.013),y,.006) for y,e in opening if y >= 2.321],
                    .0022,look.coat*.58,sides=6)
         top.stroke([front(s*.019,y,.009 if y<2.11 else .004) for y,e in OPENING if 2.03<=y<=2.321],
                    .0022,look.coat*.55,sides=5)
@@ -70,8 +71,8 @@ def cardigan(look):
         bow = [(0,2.638,.111),(s*.052,2.61,.127),(s*.076,2.57,.156),
                (s*.047,2.558,.163),(s*.019,2.592,.141),(0,2.638,.111)]
         pearl.stroke(bow,.008,cord,depth=.57,sides=8,steps=4)
-        pearl.stroke([front(s*x,y,.013) for x,y in [(0,2.628),(.019,2.577),(.028,2.54),
-                     (.031,2.49),(.039,2.433)]],[.006,.007,.008,.009,.009],cord,depth=.46)
+        pearl.stroke([front(s*x,y,.004) for x,y in [(0,2.628),(.019,2.577),(.028,2.54),
+                     (.031,2.49),(.035,2.461),(.039,2.429)]],[.006,.007,.008,.009,.009,.009],cord,depth=.46)
         for k in range(8):
             y = 2.108 + k * .036
             x = .074 + .044 * (k / 7) ** 1.45
@@ -100,7 +101,7 @@ def sleeves(look, cream, *, lace=True):
     trim = Part("Scalloped linen", binding="arm") if lace else None
     studs = Part("Cuff buttons", binding="studs")
     for s in (-1,1):
-        def puff(p, color, a, i):
+        def puff(p, color, a, i, s=s):
             outer = s * sin(a)
             roll = sin(6*a+i*.68)+.6*sin(3*a-i)
             gather = .005*roll if i<6 else .001*roll
@@ -124,7 +125,7 @@ def sleeves(look, cream, *, lace=True):
                  (2.566,.063,.08,.202*s,.003,1.08),(2.59,.049,.067,.182*s,.002,1.06),
                  (2.604,.02,.031,.146*s,.002,.99)]
         cuffs.loft(shell,look.coat,36,puff,"sleeve",mirror=s<0)
-        def cuff(p,c,a,i):
+        def cuff(p, c, a, i, s=s):
             p.y += .022*s*sin(a)
             return p,c
         cuffs.loft([(1.943,.064,.067,.383*s,-.006,.67),(1.953,.066,.07,.38*s,-.006,1.12),
@@ -188,7 +189,7 @@ def skirt(look):
         thread.oval(guide[-1],(.009,.019,.009),look.gold,10,5)
     pleats.oval((.146,1.988,.178),(.02,.022,.015),look.skirt*1.55)
     for k in range(folds):
-        def stitch(i, j):
+        def stitch(i, j, k=k):
             x, y, z = rows[i][(k * 10 + j) % (folds * 10)][0]
             return x * 1.009, y, z * 1.009
 
@@ -213,9 +214,9 @@ def faire(look):
     calves = Part("Legs", "skin", "leg")
     for s in (-1,1):
         calves.loft([(y,w,w*1.13,s*look.stance*shift,z,v) for y,w,shift,z,v in [
-            (.195,.057,1.,0,.79),(.34,.059,1.,-.01,1.),(.52,.069,.988,-.019,1.05),
+            (.190,.050,1.,0,.79),(.34,.059,1.,-.01,1.),(.52,.069,.988,-.019,1.05),
             (.68,.085,.97,-.03,.96),(.79,.091,.95,-.025,.81),(.96,.078,.88,.004,.62),
             (1.06,.085,.86,.021,.63),(1.23,.105,.81,.006,.56),(1.54,.12,.76,-.01,.5),
             (1.79,.103,.64,-.016,.45)]],look.skin,24)
     cap, lengths, ribbon, pins = locks(look)
-    return [cap, lengths, ribbon, *cardigan(look), *skirt(look), calves, *boots(look, ankle, "69313c", style="dress")], [(pins,)]
+    return [cap, lengths, ribbon, *cardigan(look), *skirt(look), calves, *heels(look, BOW)], [(pins,)]

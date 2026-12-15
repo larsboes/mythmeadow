@@ -4,7 +4,6 @@ from math import cos, exp, pi, sin
 
 from surface import Part, mix, rgb, section_at
 
-
 _LEG_SECTIONS = (
     (.623, .073, .081, 1.000,  .000,  .73),
     (.678, .089, .097, 1.000,  .002,  .91),
@@ -25,8 +24,18 @@ _LEG_SECTIONS = (
     (1.941, .108, .122, .602,  .000,  .95),
 )
 
-def _leg_point(x_stance, y, a, lift=0.):
-    w, d, offset, z, _ = section_at(_LEG_SECTIONS, y)
+# Extend below the shortest boot and release the gathered folds above the tallest one.
+_TUCKED_LEG = (
+    (.548, .060, .068, 1., .000, .65),
+    (.678, .069, .077, 1., .000, .91),
+    (.760, .073, .082, 1., .000, 1.02),
+    (.805, .084, .092, 1., .000, .96),
+    *_LEG_SECTIONS[4:],
+)
+
+
+def _leg_point(x_stance, y, a, lift=0., sections=_LEG_SECTIONS):
+    w, d, offset, z, _ = section_at(sections, y)
     return (x_stance * offset + (w + lift) * sin(a), y, z + (d + lift) * cos(a))
 
 
@@ -181,11 +190,8 @@ def _slim_point(x_stance, y, a, lift=0.):
     return (x_stance * offset + (w + lift) * sin(a), y, z + (d + lift) * cos(a))
 
 
-def trousers(look, *, knee_pads=True, cargo_pockets=True, slim=False):
-    pants = Part("Cargo trousers", binding="leg")
-    studs = Part("Pocket rivets", binding="leg")
-    belt = Part("Belt and loops")
-    plum, gold = look.trousers, look.gold
+def trouser_top(pants, plum):
+    """Join the legs under the waistband and add the fly and seat seams."""
 
     def pelvis_sculpt(p, color, a, i):
         back = max(0., -cos(a))
@@ -209,6 +215,14 @@ def trousers(look, *, knee_pads=True, cargo_pockets=True, slim=False):
     pants.stroke([(0, 1.742, .103), (0, 1.806, .143), (0, 1.875, .164), (0, 1.957, .157)], .004, plum * .55)
     pants.stroke([(.009, 1.801, .141), (.044, 1.827, .155), (.045, 1.953, .157)], .0025, plum * 1.32)
     pants.stroke([(0, 1.735, -.096), (0, 1.820, -.151), (0, 1.895, -.164), (0, 1.956, -.157)], .0035, plum * .56)
+
+
+def trousers(look, *, knee_pads=True, cargo_pockets=True, slim=False, tucked=False):
+    pants = Part("Cargo trousers", binding="leg")
+    studs = Part("Pocket rivets", binding="leg")
+    belt = Part("Belt and loops")
+    plum, gold = look.trousers, look.gold
+    trouser_top(pants, plum)
 
     if slim:
         for s in (-1, 1):
@@ -262,11 +276,17 @@ def trousers(look, *, knee_pads=True, cargo_pockets=True, slim=False):
     belt.stroke([(-.041, 1.987, .174), (.012, 1.987, .174)], .005, gold)
     belt.stroke([(.064, 1.952, .162), (.064, 2.022, .159)], .011, leather_belt * 1.14, depth=.55)
 
+    sections = _TUCKED_LEG if tucked else _LEG_SECTIONS
+    calf_seam = (.70, .76, .805, .86) if tucked else (.70, .86)
+
+    def seam(x, y, a, lift):
+        return _leg_point(x, y, a, lift, sections)
+
     for s in (-1, 1):
         x = look.stance * s
 
-        def gathered(p, color, a, i):
-            if i == 0 or i == len(_LEG_SECTIONS) - 1:
+        def gathered(p, color, a, i, s=s):
+            if i == 0 or i == len(sections) - 1 or (tucked and i <= 3):
                 return p, color
             outer = s * sin(a)
             front = cos(a)
@@ -298,7 +318,7 @@ def trousers(look, *, knee_pads=True, cargo_pockets=True, slim=False):
             return p, color * (1. + shade)
 
         pants.loft(
-            [(y, w, d, x * offset, z, value) for y, w, d, offset, z, value in _LEG_SECTIONS],
+            [(y, w, d, x * offset, z, value) for y, w, d, offset, z, value in sections],
             plum, 28, gathered, "leg", mirror=s < 0,
         )
 
@@ -316,29 +336,29 @@ def trousers(look, *, knee_pads=True, cargo_pockets=True, slim=False):
 
         # Illustrated blousing fold shadow/highlight pairs above the gaiter and mid-shin.
         pants.stroke(
-            [_leg_point(x, .784, -s * .85, .002), _leg_point(x, .744, 0., .003), _leg_point(x, .722, s * .85, .002)],
+            [seam(x, .784, -s * .85, .002), seam(x, .744, 0., .003), seam(x, .722, s * .85, .002)],
             [.0015, .009, .0015], plum * .64,
         )
         pants.stroke(
-            [_leg_point(x, .800, -s * .85, .002), _leg_point(x, .762, 0., .003), _leg_point(x, .736, s * .85, .002)],
+            [seam(x, .800, -s * .85, .002), seam(x, .762, 0., .003), seam(x, .736, s * .85, .002)],
             [.0012, .005, .0012], plum * 1.28,
         )
         pants.stroke(
-            [_leg_point(x, .894, -s * .72, .002), _leg_point(x, .868, s * .08, .003), _leg_point(x, .848, s * .82, .002)],
+            [seam(x, .894, -s * .72, .002), seam(x, .868, s * .08, .003), seam(x, .848, s * .82, .002)],
             [.0012, .0065, .0012], plum * .68,
         )
         # Popliteal compression creases behind the knee.
         for ky, kw in ((1.032, .006), (1.106, .005)):
             pants.stroke(
-                [_leg_point(x, ky + .012, pi - .68, .002),
-                 _leg_point(x, ky, pi, .002),
-                 _leg_point(x, ky + .010, pi + .68, .002)],
+                [seam(x, ky + .012, pi - .68, .002),
+                 seam(x, ky, pi, .002),
+                 seam(x, ky + .010, pi + .68, .002)],
                 [.0015, kw, .0015], plum * .58,
             )
 
         # Outer side seam topstitch along the calf and lower thigh.
         pants.stroke(
-            [_leg_point(x, y, s * (pi / 2), .002) for y in (.70, .86, 1.04, 1.22, 1.34)],
+            [seam(x, y, s * (pi / 2), .002) for y in (*calf_seam, 1.04, 1.22, 1.34)],
             .0024, plum * .62, depth=.6,
         )
 

@@ -1,8 +1,15 @@
 """Fittings for the Promenade set, separate from the blouse and skirt."""
 
+from dataclasses import replace
 from math import cos, sin, tau
 
+from heels import RIBBON, heels
 from surface import Part, rgb
+
+
+def ribbon_boots(look):
+    """Match the removable riding shafts, with a knot in the skirt color."""
+    return heels(replace(look, boots=rgb("352c37"), coat=look.skirt), RIBBON)
 
 
 def legs(look):
@@ -16,7 +23,7 @@ def legs(look):
             (1.302,.112,.127,.795,.003,1.08),(1.391,.12,.134,.782,-.003,.94),
             (1.472,.126,.14,.77,-.009,.72),(1.592,.132,.143,.752,-.014,.66),
             (1.736,.129,.124,.697,-.017,.63),(1.825,.099,.106,.61,-.015,.58)]], look.skin, 28)
-        calf = [(.204,.064,.073,1.,.004,.69),(.284,.065,.076,1.,0,.79),(.344,.058,.067,1.,-.01,1.),
+        calf = [(.204,.050,.056,1.,0,.69),(.284,.054,.062,1.,0,.79),(.344,.058,.067,1.,-.006,1.),
                 (.415,.061,.071,.995,-.012,1.04),(.537,.071,.082,.987,-.021,1.05),
                 (.682,.087,.102,.976,-.031,1.08),(.784,.093,.106,.958,-.025,1.14),
                 (.861,.088,.094,.92,-.017,1.),(.966,.077,.089,.88,.004,.92),
@@ -24,12 +31,17 @@ def legs(look):
                 (1.095,.084,.1,.847,.018,1.06),(1.148,.091,.11,.828,.012,1.),
                 (1.225,.106,.123,.815,.007,1.16),(1.252,.108,.125,.801,.006,1.04)]
         for part, dye, ease, panel in [(stockings, rgb("46414c"),0,"sleeve"), (shafts, rgb("352c37"),.012,"leather")]:
-            rows = [(y,w+ease,d+ease,offset*x,z,v) for y,w,d,offset,z,v in calf]
+            # The stocking and removable shaft both tuck into the same short boot.
+            rows = []
+            for y, w, d, offset, z, v in calf:
+                extra = ease * min(1., max(0., (y - .26) / .20))
+                rows.append((y, w + extra, d + extra, offset*x, z, v))
             part.loft(rows, dye, 28, panel=panel)
             part.loft([(y,w+ease,w+.017+ease,.803*x,.006,v) for y,w,v in [
                 (1.207,.105,.63),(1.213,.111,1.02),(1.243,.112,.94),(1.25,.114,1.32),
                 (1.257,.113,.91),(1.26,.105,.66)]], dye, 28, panel="canvas")
-        shafts.stroke([(x*offset+side*(w+.012),y,z) for y,w,_,offset,z,_ in calf], .003, rgb("8e634b"))
+            if part is shafts:
+                shafts.stroke([(cx+side*w,y,z) for y,w,_,cx,z,_ in rows], .003, rgb("8e634b"))
         shafts.oval((x*.803+side*.124,1.231,.008),(.005,.011,.012), look.gold, 8, 4)
     return thighs, stockings, shafts
 
