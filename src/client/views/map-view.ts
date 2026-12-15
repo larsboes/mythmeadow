@@ -207,7 +207,10 @@ export function mountValleyMap(
             return { element, key };
         }));
     const playerPins = new Map<number, { element: HTMLElement; zone: number; x: number; z: number }>();
-    const legend = el("p", { className: "map-gate-legend", text: "◇ Locked gate · ◆ Passable gate" });
+    // Swatches share the pin colors in play.css but not the pin classes, which count players and gates.
+    const legend = el("ul", { className: "map-gate-legend" }, ...([
+        ["is-you", "You"], ["is-landmark", "Landmark"], ["is-gate", "Locked gate"], ["is-gate is-open", "Passable gate"],
+    ] as const).map(([pin, label]) => el("li", {}, el("span", { className: `map-legend-swatch ${pin}` }), label)));
     container.replaceChildren(board, legend, detail);
 
     function updateStructure() {

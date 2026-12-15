@@ -54,13 +54,18 @@
 .valley-map-board .map-region-node[aria-pressed="true"] { background: #14241c66; border-color: #f6d992cc; }
 .map-landmark-pin, .map-player-pin, .map-gate-pin { position: absolute; left: var(--px); top: var(--py); pointer-events: none; z-index: 3; }
 .map-landmark-pin, .map-player-pin { transform: translate(-50%, -50%); border-radius: 999px; }
-.map-gate-pin { width: 10px; height: 10px; transform: translate(-50%, -50%) rotate(45deg);
+.map-gate-pin, .map-legend-swatch.is-gate { width: 10px; height: 10px; transform: translate(-50%, -50%) rotate(45deg);
     background: #2a2d21; border: 2px solid #ffe494; box-shadow: 0 0 0 1px #202c22; }
-.map-gate-pin[data-passable="true"] { background: #a8e6cf; border-color: #d7f6e5; }
+.map-gate-pin[data-passable="true"], .map-legend-swatch.is-gate.is-open { background: #a8e6cf; border-color: #d7f6e5; }
 .map-gate-list, .map-gate-legend { margin: 0; font-size: .85rem; color: #e7edda; }
 .map-gate-list { margin-block-start: .35rem; padding-inline-start: 1.2rem; }
-.map-landmark-pin { width: 6px; height: 6px; background: #fff3d1cc; border: 1px solid #26362a; }
+.map-landmark-pin, .map-legend-swatch.is-landmark { border-radius: 999px; width: 6px; height: 6px; background: #fff3d1cc; border: 1px solid #26362a; }
 .map-arena-pin { width: 9px; height: 9px; background: #d3b080; }
 .map-arena-pin.is-legendary { background: #f3c46e; border: 2px solid #743f2d; }
 .map-player-pin { z-index: 5; width: 9px; height: 9px; background: #a8e6cf; border: 1.5px solid #162b23; box-shadow: 0 0 6px #00000088; }
-.map-player-pin.is-self { width: 11px; height: 11px; background: #f6d992; border: 2px solid #1b3126; box-shadow: 0 0 0 3px #f6d99244, 0 0 8px #000000aa; }
+.map-player-pin.is-self, .map-legend-swatch.is-you { border-radius: 999px; width: 11px; height: 11px; background: #f6d992; border: 2px solid #1b3126; box-shadow: 0 0 0 3px #f6d99244, 0 0 8px #000000aa; }
+/* The legend lays the pin swatches out in a row. */
+.map-gate-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; padding: 0; list-style: none; }
+.map-gate-legend li { display: inline-flex; align-items: center; gap: .45rem; }
+.map-legend-swatch { display: inline-block; flex: none; }
+.map-legend-swatch.is-gate { transform: rotate(45deg); }

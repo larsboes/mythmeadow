@@ -56,3 +56,8 @@ dialog .list-row-progress::-moz-progress-bar { background: #e5bd6d; }
 dialog .list-row-actions { flex-wrap: wrap; justify-content: end; }
 dialog .list-row-actions button { padding: .38em .7em; font-size: .82rem; }
 dialog .list-row button:disabled { opacity: 1; background: transparent; color: #9fb09a; box-shadow: inset 0 0 0 1px var(--dialog-edge); }
+
+/* A disabled dialog action reads as unavailable, not as a faded primary button. */
+dialog footer button:disabled, .valley-map-detail button:disabled {
+    opacity: 1; background: transparent; color: var(--dialog-soft); box-shadow: inset 0 0 0 1px var(--dialog-edge);
+}
