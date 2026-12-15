@@ -66,6 +66,7 @@ Run `bun run doctor` for code, portraits, editor and first-play checks. The brow
 - [Development](docs/development.md): Running the server, test setup, rendering, and benchmarks.
 - [Architecture](docs/README.md): Room and world design notes.
 - [TODO.md](TODO.md): What's next.
+- [CHANGELOG.md](CHANGELOG.md): What changed in each release.
 - [CONTRIBUTING.md](CONTRIBUTING.md): Branches, checks, and pull requests.
 - [Project notes](docs/project/README.md): Design direction, playtest plan, and release clearance.
 - [Project vault](Mythmeadow-Vault/Home.md): Dated decisions, measurements, and private material. It ships with the repository, not in the Docker image.

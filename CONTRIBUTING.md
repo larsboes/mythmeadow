@@ -24,7 +24,8 @@ bun run dev
 3. Follow the [verification table](AGENTS.md#verification) for each affected behavior. `bun run doctor --plan` lists the automated health checks.
 4. Stage only your own files. Other sessions can edit the same tree.
 5. Write commit subjects in the imperative, as one sentence about the change ("Keep keyboard focus through companion training"). No prefixes.
-6. When the work ships, remove its `TODO.md` line and record the result in [docs/](docs/README.md).
+6. Add a line under **Unreleased** in [CHANGELOG.md](CHANGELOG.md) for each change players notice.
+7. When the work ships, remove its `TODO.md` line and record the result in [docs/](docs/README.md).
 
 ## Open a pull request
 
