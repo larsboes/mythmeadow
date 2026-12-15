@@ -11,15 +11,17 @@ const [x, z] = mosskip.tile!;
 export const willowbankStarterSite = { zone: mosskip.zone!, x, z };
 
 const marketTasks: readonly { bit: number; text: string; tip?: string }[] = [
-    { bit: Market.Produce, text: "donate two crops at the market court",
+    { bit: Market.Produce, text: "Donate two crops at the market court",
         tip: "If you need crops, plant, water, and harvest at Home Farm using Tools." },
-    { bit: Market.Dye, text: `inspect the ${RIVER_DYE_TERRACES.name} in southern Lantern Reach` },
-    { bit: Market.Trial, text: "win a Willowbank practice match" },
+    { bit: Market.Dye, text: `Inspect the ${RIVER_DYE_TERRACES.name} in southern Lantern Reach` },
+    { bit: Market.Trial, text: "Win a Willowbank practice match" },
 ];
 
 export type GuideAction = { kind: "map" | "companions" | "tools" | "town" } |
     { kind: "walk"; label: string; target: ValleyPosition };
-export type Guidance = { text: string; action?: GuideAction };
+/** One task of a multi-part goal. Done tasks stay listed so the player sees progress. */
+export type GuideStep = { text: string; done: boolean };
+export type Guidance = { text: string; steps?: readonly GuideStep[]; action?: GuideAction };
 
 /** Suggest a next action, without adding a gate or recording any tutorial progress. */
 export function willowbankGuidance({ story, zone, market, atmosphere, training }: {
@@ -55,8 +57,7 @@ export function willowbankGuidance({ story, zone, market, atmosphere, training }
         };
     }
 
-    const remaining = marketTasks.filter(({ bit }) => !(market & bit));
-    const checklist = `Reopen Willowbank market — ${remaining.map(({ text }) => text).join(" · ")}.`;
-    const tips = chapterComplete ? remaining.flatMap(({ tip }) => tip ? [tip] : []) : [];
-    return { text: [checklist, ...tips].join(" ") };
+    const steps = marketTasks.map(({ bit, text }) => ({ text, done: Boolean(market & bit) }));
+    const tips = chapterComplete ? marketTasks.flatMap(({ bit, tip }) => tip && !(market & bit) ? [tip] : []) : [];
+    return { text: ["Reopen Willowbank market.", ...tips].join(" "), steps };
 }

@@ -16,6 +16,7 @@ const quest = (page: Page) => page.locator("#chapter");
 const objective = (page: Page) => quest(page).locator("#objective");
 const guidance = (page: Page) => quest(page).locator("#market-status");
 const companions = (page: Page) => page.locator("#companion-panel");
+const rosterTags = (page: Page) => companions(page).locator(".training-party .list-row-tags .tag");
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const mosskip = tile(Zone.Willowbank, species.find(({ key }) => key === "mosskip")!.tile!);
 const terraces = tile(RIVER_DYE_TERRACES.zone, RIVER_DYE_TERRACES.tile);
@@ -145,7 +146,7 @@ async function winMossCourt(page: Page) {
     const court = districtArena(Zone.Mistwood)!;
     await followLead(page, "Walk to Moss Court", tile(court.zone, court.tile));
     await button(page, "Open Companions").click();
-    await expect(companions(page)).toContainText("Lv. 3 · 30 XP");
+    await expect(rosterTags(page)).toContainText(["Lv. 3", "30 XP"]);
     await button(page, "Enter Moss Court").click();
     await button(page, "Moss Hop").click();
     for (let turn = 0; turn < 3; turn++) await button(page, "Strike").click();
@@ -244,10 +245,12 @@ test("Rainmantle leads through the shared market, the Ferry Light, and Moss Cour
         await page.keyboard.press("Enter");
         await expect(practice).toBeFocused();
         await open(quest(page));
-        const checklist = "donate two crops at the market court · inspect the River-dye terraces";
+        const step = (seat: Page, text: string) => guidance(seat).locator(".quest-steps li").filter({ hasText: text });
         for (const seat of [page, guest]) {
             await expect(guidance(seat)).toBeVisible();
-            await expect(guidance(seat)).toContainText(checklist);
+            await expect(step(seat, "Win a Willowbank practice match")).toHaveAttribute("data-done", "true");
+            await expect(step(seat, "Donate two crops at the market court")).toHaveAttribute("data-done", "false");
+            await expect(step(seat, "Inspect the River-dye terraces")).toHaveAttribute("data-done", "false");
         }
         await page.screenshot({ path: info.outputPath("market-after-practice.png") });
 
@@ -265,8 +268,11 @@ test("Rainmantle leads through the shared market, the Ferry Light, and Moss Cour
         await open(quest(page));
         await button(page, "Donate 2 crops").click();
         await expect(inventory).toHaveText("0");
-        const stillNeeded = "Reopen Willowbank market — inspect the River-dye terraces in southern Lantern Reach.";
-        for (const seat of [page, guest]) await expect(guidance(seat)).toHaveText(stillNeeded);
+        for (const seat of [page, guest]) {
+            await expect(step(seat, "Donate two crops at the market court")).toHaveAttribute("data-done", "true");
+            await expect(guidance(seat).locator('.quest-steps li[data-done="false"]'))
+                .toHaveText(["Inspect the River-dye terraces in southern Lantern Reach"]);
+        }
 
         await reachDistrict(page, Zone.LanternReach, 20_000);
         await walk(page, terraces);
@@ -289,7 +295,7 @@ test("Rainmantle leads through the shared market, the Ferry Light, and Moss Cour
         await open(quest(page));
         await expect(guidance(page)).toHaveText(restored);
         await open(companions(page));
-        await expect(companions(page)).toContainText("Lv. 2 · 10 XP");
+        await expect(rosterTags(page)).toContainText(["Lv. 2", "10 XP"]);
 
         await open(quest(page));
         await restoreFerry(page);
