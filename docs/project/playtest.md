@@ -1,6 +1,6 @@
 # First friends playtest
 
-Use desktop for the first remote session and repeat the critical controls on physical iPhone and Android before widening access. Start with a fresh save on a disposable instance of the [private draft](https://github.com/larsboes/fablefurrow/pull/10) and follow its [playing guide](../playing.md). Use a separate browser profile for the guest. The full route is Chapter One, Willowbank market, Ferry Light, Battle Pavilion, and Moss Court. The earlier checkpoint (private project archive) records the baseline invite and Willowbank runs.
+Use desktop for the first remote session and repeat the critical controls on physical iPhone and Android before widening access. Start with a fresh save on a disposable instance of the [private draft](https://github.com/larsboes/mythmeadow/pull/10) and follow its [playing guide](../playing.md). Use a separate browser profile for the guest. The full route is Chapter One, Willowbank market, Ferry Light, Battle Pavilion, and Moss Court. The earlier checkpoint (private project archive) records the baseline invite and Willowbank runs.
 
 | Check | Pass |
 | --- | --- |
