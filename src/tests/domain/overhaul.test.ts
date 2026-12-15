@@ -33,6 +33,11 @@ test("old wardrobes and homesteads load alongside versioned saves", () => {
     expect(homesteadIntent({ version: 99 })).toBeUndefined();
 });
 
+// Four full client apps tick one room. Locally the test runs in about 1.5 s; CI runners took
+// 5.5 s on 2026-12-15 (runs on 9ed6c35 and 0cfa982), past Bun's 5 s default. The timeout
+// only stops a hung test. It is not a budget.
+const FOUR_PLAYER_TIMEOUT_MS = 20_000;
+
 test("four players share crossing, market contributions, a waypoint and the return route", async () => {
     const host = await local(farm, { rooms: true, seed: 31, faults: { minDelay: 0, maxDelay: 0, loss: 0, duplication: 0 } });
     const room = host.create()!;
@@ -171,4 +176,4 @@ test("four players share crossing, market contributions, a waypoint and the retu
         for (const app of apps) app.dispose();
         host.dispose();
     }
-});
+}, FOUR_PLAYER_TIMEOUT_MS);
