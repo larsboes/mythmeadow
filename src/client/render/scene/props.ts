@@ -188,11 +188,11 @@ export function paintDistrictSigns(state: SceneState, emit: MarkSink, actors?: D
     if (zone === Zone.Farm) {
         paintStoryScenery(state, emit);
     } else if (zone === Zone.Willowbank) {
-        if (ferry === Ferry.Ridge) signal(ferryCrossings.ridge.from, "ridge-from");
+        if (ferry === Ferry.Ridge) signal(ferryCrossings.ridge.from, "To Mistwood");
     } else if (zone === Zone.LanternReach) {
-        if (ferry === Ferry.Creek) signal(ferryCrossings.creek.from, "creek-from");
+        if (ferry === Ferry.Creek) signal(ferryCrossings.creek.from, "Ferry to Mistwood");
     } else if (zone === Zone.Mistwood) {
-        if (ferry === Ferry.Creek) signal(ferryCrossings.creek.to, "creek-to");
-        if (ferry === Ferry.Ridge) signal(ferryCrossings.ridge.to, "ridge-to");
+        if (ferry === Ferry.Creek) signal(ferryCrossings.creek.to, "Ferry to Lantern Reach");
+        if (ferry === Ferry.Ridge) signal(ferryCrossings.ridge.to, "To Willowbank");
     }
 }

@@ -2,7 +2,8 @@ import { readWardrobe } from "../../../domain/characters";
 import type { Tile } from "../../../domain/map";
 import { paintAvatarModelSprite } from "../avatar/avatar-sprites";
 import type { Heading } from "./heading";
-import { ellipse, groundHeight, tileCenter, type DistrictDraw, type SceneState } from "./projection";
+import { worldTile } from "../../../domain/valley-map";
+import { cameraAvatar, ellipse, groundHeight, tileCenter, type DistrictDraw, type SceneState } from "./projection";
 import { bakeSceneSprite } from "./scenery";
 
 const badgeScale = 3;
@@ -55,6 +56,18 @@ const villagers = {
             marks: 3, brows: 3, neckwear: 1, footwear: 6, bag: 2 }) },
 } as const satisfies Record<string, { name: string; appearance: number; heading: Heading; size: number; style: ReturnType<typeof readWardrobe> }>;
 
+/** A villager's name shows while the local player is within this many tiles in each direction. */
+const VILLAGER_NAME_RANGE = 3;
+
+/** Show names up close only, so distant badges neither cover shop signs nor clip at the view edge. */
+function nearLocalPlayer(state: SceneState, tile: Tile) {
+    const own = cameraAvatar(state);
+    if (!own) return false;
+    // Avatar tracks are already in world tiles; the villager's tile is local to the district being drawn.
+    const [vx, vz] = worldTile(state.zone, ...tile);
+    return Math.max(Math.abs(own.x - vx), Math.abs(own.z - vz)) <= VILLAGER_NAME_RANGE;
+}
+
 /** Stage Iona to the left of the cottage door, inside her interaction tile. */
 export const ionaStageOffsetX = -26;
 
@@ -70,7 +83,8 @@ export function villagerActor(state: SceneState, tile: Tile, role: keyof typeof 
     const [worldCenter, worldBase] = tileCenter(state, stage, lift);
     const wx = worldCenter + (iona ? ionaStageOffsetX : 0), wy = worldBase + 1;
     const breath = state.motion.matches || state.reducedEffects ? 0 : Math.sin(now / 880 + tile[0]) * .56;
-    const showBadge = !state.marker || state.marker[0] !== tile[0] || state.marker[1] !== tile[1];
+    const marked = state.marker?.[0] === tile[0] && state.marker[1] === tile[1];
+    const showBadge = !marked && nearLocalPlayer(state, tile);
     return {
         tile: stage, depth: stage[0] + stage[1] + 1.03, rasterSize: 100,
         atlasPaint: (atlas) => {

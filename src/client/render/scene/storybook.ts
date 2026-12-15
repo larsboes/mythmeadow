@@ -4,7 +4,7 @@ import { districts } from "../../../domain/valley-map";
 import { terrainPaintedMark } from "../../scene-performance";
 import { paintDistrictActors } from "./actors";
 import { deckAvatarDepth, paintRopeBridges } from "./rope-bridge";
-import { paintAvatar } from "./avatar-actor";
+import { localAvatarSize, paintAvatar } from "./avatar-actor";
 import { paintValleyBackdrop } from "./backdrop";
 import type { StorybookView } from "./camera";
 import { createForegroundStaging } from "./foreground";
@@ -233,11 +233,16 @@ export function createStorybookRenderer(
         }
         state.zone = previous;
         let moving = false;
+        state.seeThrough = undefined;
         for (const [slot, confirmed] of state.avatars) {
             const track = displayAvatar(state, slot, confirmed);
             const [x, z] = avatarPosition(track, now, motion.matches);
             const lift = avatarLift(track, now, motion.matches);
             const anchor = projectWorld(x + .5, z + .5, lift);
+            if (slot === state.ownSlot) {
+                const [ax, ay] = anchor, half = localAvatarSize * .3;
+                state.seeThrough = { left: ax - half, right: ax + half, top: ay - localAvatarSize, bottom: ay, depth: x + z + 1 };
+            }
             if (!visible(anchor, 100, 100)) continue;
             actors.push({
                 depth: x + z + 1 + (track.deck ? deckAvatarDepth : 0), order: 2, anchor, sprites: true,

@@ -1,11 +1,13 @@
 import type { RasterContext } from "../sprite-pixels";
 import type { Tile } from "../../../domain/map";
 import { districts, districtTile, neighborTile } from "../../../domain/valley-map";
+import { isEnclosedGap } from "../../../domain/world-gaps";
 import { districtGrassMid } from "./district-themes";
 import { farmArtRandom } from "./farm-scatter";
 import { ellipse, projectTile, SX, SY, type Projector } from "./projection";
 
-export type EdgeRun = { start: Tile; along: Tile; outward: Tile; length: number; shared: boolean; neighbor?: number };
+/** `gap` marks an unshared run that faces an enclosed gap between districts, not the end of the valley. */
+export type EdgeRun = { start: Tile; along: Tile; outward: Tile; length: number; shared: boolean; gap: boolean; neighbor?: number };
 
 /** Blend two `#rrggbb` colors by `t` in `[0, 1]`. */
 export function mixHex(a: string, b: string, t = 0.5): string {
@@ -27,16 +29,17 @@ function classifyEdges(district: number): EdgeRun[] {
     const runs: EdgeRun[] = [];
     for (const [origin, along, outward] of sides) {
         const [x, z] = origin, [dx, dz] = along, [nx, nz] = outward;
-        const neighborAt = (i: number) => districtTile(
-            Math.floor(ox + x + dx * (i + .5) + nx * .1), Math.floor(oz + z + dz * (i + .5) + nz * .1),
-        )?.zone;
+        const outside = (i: number) => [Math.floor(ox + x + dx * (i + .5) + nx * .1), Math.floor(oz + z + dz * (i + .5) + nz * .1)] as const;
+        // A neighboring zone, -1 for an enclosed gap, or undefined at the end of the valley.
+        const neighborAt = (i: number) => districtTile(...outside(i))?.zone ?? (isEnclosedGap(...outside(i)) ? -1 : undefined);
         let index = 0;
         while (index < size) {
-            const neighbor = neighborAt(index);
-            const shared = neighbor !== undefined;
+            const key = neighborAt(index);
             let end = index + 1;
-            while (end < size && neighborAt(end) === neighbor) end++;
-            runs.push({ start: [x + dx * index, z + dz * index], along, outward, length: end - index, shared, neighbor });
+            while (end < size && neighborAt(end) === key) end++;
+            const neighbor = key === -1 ? undefined : key;
+            runs.push({ start: [x + dx * index, z + dz * index], along, outward, length: end - index,
+                shared: neighbor !== undefined, gap: key === -1, neighbor });
             index = end;
         }
     }

@@ -14,6 +14,7 @@ import { addPlant } from "./foliage";
 import { createMarkBatch } from "./mark-batch";
 import { paintGladeFeatures } from "./glade-props";
 import { edgeClouds } from "./world-edge";
+import { addGapTrees } from "./gap-forest";
 import { addTerrainCover, routeLanterns } from "./terrain-cover";
 
 type OutlyingTownBuilding = Exclude<(typeof TOWN_BUILDINGS)[number], { zone: typeof Zone.Willowbank }>;
@@ -49,6 +50,7 @@ function* addFarmPlanting(state: SceneState, ground: CanvasRenderingContext2D, l
 /** Emit Home Farm scenery and paint props baked directly into the ground. */
 export function* paintFarmScenery(state: SceneState, background: CanvasRenderingContext2D, layers: TerrainLayer[]) {
     addEdgeClouds(state, layers);
+    addGapTrees(state, background, layers, outerFarmCrowns);
     yield* addFarmPlanting(state, background, layers);
     yield* addTerrainCover(state, background, layers, outerFarmCrowns, 0xfab1e);
     paintGladeFeatures(state, background, layers, meadowFeatures(Zone.Farm));
@@ -81,6 +83,7 @@ export function* paintTrailScenery(state: SceneState, background: CanvasRenderin
     const zone = state.zone;
     const theme = districtTheme(zone);
     addEdgeClouds(state, layers);
+    addGapTrees(state, background, layers, theme.crowns);
     yield* addDistrictPlanting(state, background, layers, theme);
     yield* addTerrainCover(state, background, layers, theme.crowns, theme.seed, theme.snowline);
 

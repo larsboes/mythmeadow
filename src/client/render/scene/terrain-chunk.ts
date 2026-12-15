@@ -40,7 +40,8 @@ export function createSceneChunk(state: SceneState, district: number, canvas: HT
         };
         if ("sprite" in layer) {
             const treeKey = layer.treeId !== undefined ? (district << 12) | layer.treeId : undefined;
-            return { ...position, treeKey, ...worldRaster(state, layer, x + pad, y) };
+            const fadeDepth = layer.foliage ? position.depth : undefined;
+            return { ...position, treeKey, ...worldRaster(state, layer, x + pad, y, fadeDepth) };
         }
         return {
             ...position,

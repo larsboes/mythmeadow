@@ -118,5 +118,5 @@ export function addPlant(state: SceneState, shadows: MarkBatch, layers: TerrainL
         sprite = makePlant(nativeSize, kind, variant);
         specimens.set(key, sprite);
     }
-    placeSceneSprite(state, layers, tile, sprite, size / nativeSize, treeId);
+    placeSceneSprite(state, layers, tile, sprite, size / nativeSize, treeId, !shrub);
 }
