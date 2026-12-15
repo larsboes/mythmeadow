@@ -17,7 +17,7 @@ type Residency = {
 };
 
 type GpuResidency = { districts: number; fullDistricts: number; bytes: number };
-type AtlasFrame = { usedLayers: number; retainedLayers: number; capacity: number; transient: number; uploads: number; evictions: number };
+type AtlasFrame = { usedSprites: number; layers: number; cells: number; capacity: number; transient: number; batches: number; uploads: number; evictions: number };
 
 type BakeTarget ={ district: number; tier: "reduced" | "full"; urgent: boolean };
 type Sample = { name: string; ms: number; detail?: {
@@ -83,8 +83,8 @@ export async function printShotPerf(page: Page) {
     if (atlas.length) {
         const peak = (value: (frame: AtlasFrame) => number) => Math.max(...atlas.map(value));
         const sum = (value: (frame: AtlasFrame) => number) => atlas.reduce((total, frame) => total + value(frame), 0);
-        console.log(`Sprite atlas: peak ${peak((f) => f.usedLayers)} retained layers in one frame · ` +
-            `${peak((f) => f.retainedLayers)}/${atlas[0]!.capacity} layers filled · peak ${peak((f) => f.transient)} transient · ` +
+        console.log(`Sprite atlas: peak ${peak((f) => f.usedSprites)} retained sprites in one frame · ` +
+            `peak ${peak((f) => f.cells)} sprites in ${peak((f) => f.layers)}/${atlas[0]!.capacity} layers · peak ${peak((f) => f.transient)} transient · peak ${peak((f) => f.batches)} batches · ` +
             `${sum((f) => f.uploads)} uploads · ${sum((f) => f.evictions)} evictions · ` +
             `${atlas.filter((f) => f.uploads).length} frames with uploads`);
     }
