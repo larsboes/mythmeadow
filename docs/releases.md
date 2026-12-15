@@ -53,7 +53,7 @@ The public repository starts from a fresh history. Earlier commits stay in this 
 2. Check the export before you push it. Each command must print nothing. The bracketed letters keep the pattern from matching this page:
 
    ```sh
-   git -C "$out" grep -n -i -E '<third-party names>' -- . ':!art/characters/meshes' ':!Fablefurrow-Vault'
+   git -C "$out" grep -n -i -E '<third-party names>' -- . ':!art/characters/meshes' ':!Mythmeadow-Vault'
    git -C "$out" ls-files | grep -E '\.(sqlite|env)$|(^|/)\.env'
    ```
 

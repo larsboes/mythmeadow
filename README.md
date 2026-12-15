@@ -15,7 +15,7 @@ Storybook (2.5D) is the game's look and gets all new art. Retro 2D is a beta vie
 You need repository access, Git and [Bun](https://bun.com/docs/installation). Use the version in [package.json](package.json).
 
 ```sh
-git clone https://github.com/larsboes/fablefurrow.git
+git clone https://github.com/larsboes/mythmeadow.git
 cd mythmeadow
 bun install --frozen-lockfile
 bun run dev

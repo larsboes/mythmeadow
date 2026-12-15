@@ -15,7 +15,7 @@ bun run dev
 ## Pick up work
 
 - Run `bun run status` and check [TODO.md](TODO.md) before picking up work. Check other sessions’ changes before choosing files.
-- Owner decisions and physical-device checks go to the standing issues ([#7](https://github.com/larsboes/fablefurrow/issues/7), [#8](https://github.com/larsboes/fablefurrow/issues/8)). Open a new issue only for work that spans several sessions or waits on a decision. Use the **Feature** template. The **Bug** template is for players and outside reporters; fix a bug you find yourself, or add a TODO line.
+- Owner decisions and physical-device checks go to the standing issues ([#7](https://github.com/larsboes/mythmeadow/issues/7), [#8](https://github.com/larsboes/mythmeadow/issues/8)). Open a new issue only for work that spans several sessions or waits on a decision. Use the **Feature** template. The **Bug** template is for players and outside reporters; fix a bug you find yourself, or add a TODO line.
 
 ## Make a change
 

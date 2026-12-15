@@ -15,7 +15,7 @@ Shallot can run CPU-only engine compositions without a WebGPU device. Its fixed 
 
 ## Shared-harvest prototype
 
-The standalone game lives at `the checkout`. From the game repo, run `bun install --frozen-lockfile` and `bun run dev` to serve the prototype on `http://127.0.0.1:3010`. Bun installs dependencies, runs Shallot's room server and runs the tests. Vite builds the browser bundle. The game pins Shallot at `24f52e6f` through the engine fork because that revision exposes the room API. [Mythmeadow on GitHub](https://github.com/larsboes/fablefurrow)
+The standalone game lives at `the checkout`. From the game repo, run `bun install --frozen-lockfile` and `bun run dev` to serve the prototype on `http://127.0.0.1:3010`. Bun installs dependencies, runs Shallot's room server and runs the tests. Vite builds the browser bundle. The game pins Shallot at `24f52e6f` through the engine fork because that revision exposes the room API. [Mythmeadow on GitHub](https://github.com/larsboes/mythmeadow)
 
 The integration test passed with real WebSockets. Two clients tried the same crop, exactly one received it, and a late joiner saw the harvested plot. Lars's two-tab Chrome check of the first prototype showed the same harvested plot in both tabs with separate inventories. The Canvas 2D demo now draws the crop in the isometric scene and sends the same harvest action. The client join fix was verified against a first frame timestamp earlier than registration.
 
