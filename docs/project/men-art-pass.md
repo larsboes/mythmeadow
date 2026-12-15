@@ -1,6 +1,6 @@
 # Art pass: Jun, Ren and Rowan
 
-Open task. The women's pass closed on 2026-12-15, so this one can start.
+In progress. Open work: [#37 faces](https://github.com/larsboes/mythmeadow/issues/37), [#38 shoulders](https://github.com/larsboes/mythmeadow/issues/38), [#39 hair and stubble](https://github.com/larsboes/mythmeadow/issues/39) and [#40 clothing detail](https://github.com/larsboes/mythmeadow/issues/40).
 
 ## Owner feedback · 2026-12-14
 
@@ -11,12 +11,9 @@ Open task. The women's pass closed on 2026-12-15, so this one can start.
 - More detailed clothing: seams, folds, trims, buttons, and tweed, knit or leather texture.
 - Style reference: a sharply dressed, fit gentleman in tailored country wear. Keep it suitable for an all-ages game.
 
-## Starting point
+## Current state
 
-Done on 2026-12-15: the three recipes use `build` and `chest` instead of the women's `bust`, and the face settings have a firmer jaw and chin, less open eyes and a wider neck. The shoulders, face sculpt, brows, stubble and hair are still open: they need geometry changes in `portrait.py`, the atlas and the arm rows.
-
-
-Branch `handoff/cast-men` holds commit `c567462`, 41 commits behind `main` on 2026-12-15 and conflicting in `figure.py` and three meshes. It holds an unfinished Agy pass on `scout.py`, `apprentice.py`, `keeper.py` and shared generator files (`portrait.py`, `figure.py`, `detail.py`, `trail.py`, `generate.py`). Nothing on it is verified. Rebase it on `main`, or restart from `main` and reuse only what holds up.
+Jun, Ren and Rowan use `build` and `chest` instead of the women's `bust`. Their face settings have a firmer jaw and chin, less open eyes and a wider neck. Each issue above says what an earlier unverified attempt tried.
 
 ## Rules
 
