@@ -20,6 +20,7 @@
  *   --perf            Print terrain and frame timings from the ?perf=1 marks.
  *   --worker-terrain  Opt in to worker terrain and wait for the arrival bake (except with --perf).
  *   --reduced-terrain Capture the active district at reduced detail for comparison with a default shot.
+ *   --renderer canvas Draw with Canvas 2D instead of the default WebGL path, to tell renderer bugs from art bugs.
  *   --dpr <n>         Device pixel ratio (default 1). Use 2 for HiDPI captures such as README images.
  *
  * Districts are reached on foot, or by fast travel once discovered, in the order given.
@@ -67,6 +68,8 @@ const walkText = option("walk");
 const holds = walkText === undefined ? undefined : parseHolds(walkText);
 const atText = option("at");
 const spot = atText === undefined ? undefined : parseSpot(atText);
+const renderer = option("renderer");
+if (renderer !== undefined && renderer !== "canvas") throw new Error("--renderer takes only canvas; WebGL is the default.");
 const dpr = Number(option("dpr") ?? 1);
 if (!(dpr > 0)) throw new Error("--dpr needs a positive number.");
 if (spot && (dewfin || dishBoost || captureRoster || breeding)) throw new Error("--at seeds its own save; drop the roster and dish options.");
@@ -156,6 +159,7 @@ try {
     const url = new URL(farm.url);
     if (perf) url.searchParams.set("perf", "1");
     else url.searchParams.set("terrainDetail", reducedTerrain ? "reduced" : "inspect");
+    if (renderer) url.searchParams.set("renderer", renderer);
     if (workerTerrain) url.searchParams.set("terrainWorker", requireWorkerTerrain ? "wait" : "1");
     if (spot) await seedSpot(farm.databasePath, page, spot);
     await page.goto(url.href);
