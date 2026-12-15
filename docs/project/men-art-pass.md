@@ -13,7 +13,7 @@ Open task. The women's pass runs first. Start this one after it merges.
 
 ## Starting point
 
-Branch `handoff/cast-men`, commit `6157bf0`. It holds an unfinished Agy pass on `scout.py`, `apprentice.py`, `keeper.py` and shared generator files (`portrait.py`, `figure.py`, `detail.py`, `trail.py`, `generate.py`). Nothing on it is verified. Rebase it on `main` after the women's pass, or restart from `main` and reuse only what holds up.
+Branch `handoff/cast-men`, commit `c567462`, rebased onto `main` on 2026-12-15. It holds an unfinished Agy pass on `scout.py`, `apprentice.py`, `keeper.py` and shared generator files (`portrait.py`, `figure.py`, `detail.py`, `trail.py`, `generate.py`). Nothing on it is verified. Rebase it on `main` after the women's pass, or restart from `main` and reuse only what holds up.
 
 ## Rules
 

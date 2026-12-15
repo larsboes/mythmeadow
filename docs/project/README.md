@@ -8,6 +8,7 @@ These notes hold design direction, plans, and decisions. What the game does toda
 | --- | --- |
 | [The Waking Valley](design/waking-valley.md) | Narrative and creature direction |
 | [Feature ideas](design/feature-ideas.md) | Playtest proposals, each with a player problem |
+| [System expansions](design/system-expansions.md) | Ideas to deepen breeding, legendaries, profiles, shiny boosts and dishes after the first loop is stable |
 | [Browser and engine plan](design/engine-plan.md) | Engine decision history (historical commands and pins) |
 | [First friends playtest](playtest.md) | What to verify in the first remote session |
 | [Owner decisions](owner-decisions.md) | Open choices with options and a recommendation |
