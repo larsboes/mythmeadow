@@ -95,7 +95,7 @@ as manual hosting. The test checks the advertised address and still opens the co
 a second browser context. Omit the override to check automatic selection; a same-machine guest
 does not verify access from a second device.
 
-To reproduce renderer CPU pressure locally, run `CI=1 E2E_CPU_THROTTLE=2.5 bun run test:e2e`. `E2E_CPU_THROTTLE` is a Chromium renderer slowdown multiplier; unset it to run at normal speed. It does not throttle the Bun room server or reproduce the runner's shared CPU and graphics environment. Higher rates can also disrupt sprint and reversal timing, independently of room entry.
+To reproduce renderer CPU pressure locally, run `CI=1 E2E_CPU_THROTTLE=2.5 bun run test:e2e`. `E2E_CPU_THROTTLE` is a Chromium renderer slowdown multiplier; unset it to run at normal speed. It does not throttle the Bun room server or reproduce the runner's shared CPU and graphics environment. Run it before pushing movement, room-tick or renderer-scheduling changes. CI does not run it, because the Chromium suites run locally only. On 2026-12-15 the full suite passed at 2.5× (59 tests, 8.1 min), and the coast-stairs sprint-reversal test passed at 3× and 4×.
 
 ## Rooms and saves
 
