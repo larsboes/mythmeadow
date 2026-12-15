@@ -3,7 +3,7 @@
 !package.json
 !bun.lock
 !patches/
-!patches/shallot-request-guard.patch
+!patches/shallot-room-host.patch
 !index.html
 !tsconfig.json
 !src/
