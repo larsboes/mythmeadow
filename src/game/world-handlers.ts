@@ -11,18 +11,19 @@ import { Action, Avatar, MOVE_INTERVAL, MoveClock, RUN_INTERVAL, Story, Trail, W
 import { townHandlers } from "./town-handlers";
 import { grantPath, valleyContext, type ValleyHandler } from "./valley-context";
 
-const move: ValleyHandler = ({ world, seat, plot, tick, requestId, action, x, z, zone, dx, dz, story, roster }) => {
+const move: ValleyHandler = ({ world, seat, plot, tick, requestId, action, x, z, zone, deck, dx, dz, story, roster }) => {
     const clock = world.storage(MoveClock);
     if (tick < clock.nextTick.get(seat)) {
         clock.cooldownRejectedId.set(seat, requestId);
         return;
     }
     const { market, ferry } = world.get(plot, Trail)!;
-    const next = valleyStep({ zone, x, z }, dx, dz, valleyAccess(story, market, ferry, roster));
+    const next = valleyStep({ zone, x, z, deck }, dx, dz, valleyAccess(story, market, ferry, roster));
     if (!next) return;
     const positions = world.storage(Avatar);
     positions.x.set(seat, next.x);
     positions.z.set(seat, next.z);
+    positions.deck.set(seat, next.deck ?? 0);
     if (next.zone !== zone) positions.zone.set(seat, next.zone);
     const running = action === Action.Run;
     positions.running.set(seat, Number(running));
@@ -56,6 +57,7 @@ const worldHandlers: Partial<Record<number, ValleyHandler>> = {
         avatar.x.set(seat, arrivalX);
         avatar.z.set(seat, arrivalZ);
         avatar.zone.set(seat, dx);
+        avatar.deck.set(seat, 0);
         avatar.running.set(seat, 0);
         world.storage(MoveClock).nextTick.set(seat, tick + MOVE_INTERVAL);
     },

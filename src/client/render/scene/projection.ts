@@ -8,6 +8,7 @@ import type { Tile } from "../../../domain/map";
 import type { StoryState } from "../../../domain/story";
 import type { ValleyTime, ValleyWeather } from "../../../domain/valley-events";
 import { standingLevel } from "../../../domain/terrain/grid";
+import { spanAt } from "../../../domain/terrain/spans";
 import { districts, worldTile } from "../../../domain/valley-map";
 import { confirmedStepAnimationMs } from "../../movement-timing";
 import { SX, SY, type Heading } from "./heading";
@@ -68,6 +69,8 @@ export type AvatarCorner = AvatarLiftWaypoint & {
 
 export type AvatarTrack = {
     zone: number;
+    /** 1 while the avatar stands on a rope-bridge deck; it then draws above the deck tile. */
+    deck?: number;
     fromX: number;
     fromZ: number;
     fromLift: number;
@@ -158,6 +161,12 @@ export function tileCenter(state: Projector, tile: Tile, height = 0): Point {
 export function groundHeight(zone: number, x: number, z: number) {
     const tile = districts[zone]?.tile(Math.floor(x), Math.floor(z));
     return standingLevel(tile) * LEVEL_HEIGHT;
+}
+
+/** Standing height in pixels of a walker: a rope-bridge deck's level, or the ground below it. */
+export function standHeight(position: { zone: number; x: number; z: number; deck?: number }) {
+    const span = position.deck ? spanAt(districts[position.zone]?.spans ?? [], position.x, position.z) : undefined;
+    return span ? span.level * LEVEL_HEIGHT : groundHeight(position.zone, position.x, position.z);
 }
 
 /** Paint something anchored to one tile at that tile's ground height. */

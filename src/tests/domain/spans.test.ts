@@ -21,14 +21,14 @@ describe("rope bridge spans", () => {
 
     test("a walker climbs on from an end tile, crosses, and steps off the far end", () => {
         let at = spanStep(spans, { x: 1, z: 1 }, 1, 0);
-        expect(at).toEqual({ x: 2, z: 1, deck: true });
+        expect(at).toEqual({ x: 2, z: 1, deck: 1 });
         at = spanStep(spans, at!, 1, 0);
-        expect(at).toEqual({ x: 3, z: 1, deck: true });
+        expect(at).toEqual({ x: 3, z: 1, deck: 1 });
         expect(spanStep(spans, at!, 1, 0)).toEqual({ x: 4, z: 1 });
     });
 
     test("a walker on the deck can turn back but not step off sideways", () => {
-        const deck = { x: 2, z: 1, deck: true };
+        const deck = { x: 2, z: 1, deck: 1 };
         expect(spanStep(spans, deck, -1, 0)).toEqual({ x: 1, z: 1 });
         expect(spanStep(spans, deck, 0, 1)).toBeNull();
         expect(spanStep(spans, deck, 0, -1)).toBeNull();

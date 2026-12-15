@@ -3,6 +3,7 @@ import { IONA, Stage } from "../../../domain/story";
 import { districts } from "../../../domain/valley-map";
 import { terrainPaintedMark } from "../../scene-performance";
 import { paintDistrictActors } from "./actors";
+import { deckAvatarDepth, paintRopeBridges } from "./rope-bridge";
 import { paintAvatar } from "./avatar-actor";
 import { paintValleyBackdrop } from "./backdrop";
 import type { StorybookView } from "./camera";
@@ -216,6 +217,7 @@ export function createStorybookRenderer(
             const localActors: DistrictDraw[] = [];
             if (district === state.zone) paintDistrictSigns(state, emitMark, localActors);
             paintDistrictActors(state, now, localActors, hiRes);
+            paintRopeBridges(state, localActors);
             for (const actor of localActors) {
                 const anchor = tileCenter(state, actor.tile, (actor.elevation ?? 0) + groundHeight(district, ...actor.tile));
                 if (!visible(anchor, 70, 105)) continue;
@@ -238,7 +240,7 @@ export function createStorybookRenderer(
             const anchor = projectWorld(x + .5, z + .5, lift);
             if (!visible(anchor, 100, 100)) continue;
             actors.push({
-                depth: x + z + 1, order: 2, anchor, sprites: true,
+                depth: x + z + 1 + (track.deck ? deckAvatarDepth : 0), order: 2, anchor, sprites: true,
                 paint: () => paintAvatar(state, slot, track, x, z, now, lift, hiRes),
             });
             moving ||= !motion.matches && (avatarStrideActive(track, now) ||

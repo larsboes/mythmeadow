@@ -93,6 +93,7 @@ async function capture(page: Page, name: string, zone: number, serve = false) {
             await page.waitForTimeout(260);
         }
     }
+    if (keys.length) console.log(`Confirmed tile after keys: ${await page.locator("#place-name").getAttribute("data-tile")}`);
     if (zoom) {
         await page.mouse.move(640, 420);
         for (let i = 0; i < zoom; i++) {

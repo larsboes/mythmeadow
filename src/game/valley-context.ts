@@ -19,6 +19,8 @@ export type ValleyContext = {
     readonly x: number;
     readonly z: number;
     readonly zone: number;
+    /** 1 while the seat stands on a rope-bridge deck above (x, z). */
+    readonly deck: number;
     readonly inventory: Readonly<ReturnType<typeof readInventory>>;
     readonly roster: CreatureRoster;
     readonly story: Readonly<ReturnType<typeof readStory>>;
@@ -33,9 +35,9 @@ const readStory = (world: World, plot: number) => world.get(plot, Story)!;
 /** Read the seat and plot after validation; omitted arguments belong to actions that do not use them. */
 export function valleyContext(world: World, seat: number, plot: number, tick: number, values: readonly number[], requestId: number): ValleyContext {
     const [action = -1, dx = 0, dz = 0] = values;
-    const { x, z, zone } = world.get(seat, Avatar)!;
+    const { x, z, zone, deck } = world.get(seat, Avatar)!;
     return {
-        world, seat, plot, tick, requestId, action, dx, dz, values, x, z, zone,
+        world, seat, plot, tick, requestId, action, dx, dz, values, x, z, zone, deck,
         inventory: readInventory(world, seat),
         roster: readRoster(world, seat),
         story: readStory(world, plot),

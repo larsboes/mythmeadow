@@ -14,7 +14,7 @@ export function previewContinuousStep(from: ValleyPosition, to: ValleyPosition, 
     const [x, z] = worldTile(from.zone, from.x, from.z);
     const [nextX, nextZ] = worldTile(to.zone, to.x, to.z);
     if (nextX - x !== dx || nextZ - z !== dz) return;
-    return { from: { zone: from.zone, x: from.x, z: from.z }, to, running };
+    return { from: { zone: from.zone, x: from.x, z: from.z, deck: from.deck }, to, running };
 }
 
 /** A pending preview ends on movement, a cooldown refusal, a timeout, or seat/link replacement. */

@@ -10,8 +10,8 @@ import { Market } from "./valley-events";
 import { CROSSING, Form, IONA, OFFERING_STONE, SLUICE, Stage, type StoryState } from "./story";
 import { marketSquare, nightKeepers } from "./willowbank";
 
-/** A tile in a district. `deck` is true while the walker stands on a rope bridge above that tile. */
-export type ValleyPosition = { zone: number; x: number; z: number; deck?: boolean };
+/** A tile in a district. `deck` is 1 while the walker stands on a rope bridge above that tile, as the room replicates it. */
+export type ValleyPosition = { zone: number; x: number; z: number; deck?: number };
 export type ValleyAccess = {
     reed: boolean; ridge: boolean; ferryCreek: boolean; ferryRidge: boolean;
     briar: boolean; ember: boolean; light: boolean; wake: boolean;
@@ -184,7 +184,7 @@ export function valleyStep(from: ValleyPosition, dx: number, dz: number, access:
     }
     const span = spanStep(districts[from.zone]?.spans ?? [], from, dx, dz);
     if (span === null) return;
-    if (span) return span.deck ? { zone: from.zone, x: span.x, z: span.z, deck: true } : { zone: from.zone, x: span.x, z: span.z };
+    if (span) return span.deck ? { zone: from.zone, x: span.x, z: span.z, deck: 1 } : { zone: from.zone, x: span.x, z: span.z };
     const next = neighborTile(from, dx, dz);
     if (!next || !walkable(next, access)) return;
     const here = terrainAt(from), there = terrainAt(next)!;

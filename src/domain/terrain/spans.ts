@@ -13,8 +13,8 @@ export type Span = {
     readonly level: number;
 };
 
-/** A tile, and whether the walker stands on a span's deck above it. */
-export type SpanPosition = { readonly x: number; readonly z: number; readonly deck?: boolean };
+/** A tile, and `deck: 1` while the walker stands on a span's deck above it. */
+export type SpanPosition = { readonly x: number; readonly z: number; readonly deck?: number };
 
 const along = (span: Span, x: number, z: number) => span.axis === "x" ? [x, z] : [z, x];
 
@@ -39,13 +39,28 @@ export function spanStep(spans: readonly Span[], from: SpanPosition, dx: number,
         const span = spanAt(spans, from.x, from.z);
         if (!span) return undefined;
         if ((span.axis === "x" ? dz : dx) !== 0) return null;
-        return spanAt(spans, x, z) === span ? { x, z, deck: true } : { x, z };
+        return spanAt(spans, x, z) === span ? { x, z, deck: 1 } : { x, z };
     }
     const span = spanAt(spans, x, z);
     if (!span) return undefined;
     const [run, cross] = along(span, from.x, from.z);
     const atEnd = cross === span.line && (run === span.from || run === span.to);
-    return atEnd ? { x, z, deck: true } : undefined;
+    return atEnd ? { x, z, deck: 1 } : undefined;
+}
+
+/** Tiles kept free of scenery on each side of a span's line, so trees on the floor do not hide the deck or a walker beneath it. */
+export const spanClearance = 4;
+
+/**
+ * Every tile within `spanClearance` of a span's line, end tiles included. Scenery stays off them, so
+ * the deck, its ends and the floor walk beneath it stay open and in view.
+ */
+export function spanTiles(spans: readonly Span[]): [number, number][] {
+    return spans.flatMap((span) => Array.from({ length: span.to - span.from + 1 }, (_, i) =>
+        Array.from({ length: spanClearance * 2 + 1 }, (_, j): [number, number] => {
+            const run = span.from + i, lane = span.line - spanClearance + j;
+            return span.axis === "x" ? [run, lane] : [lane, run];
+        })).flat());
 }
 
 /** Reject span data that would strand a walker or bridge nothing. Throws, so a bad map fails at import. */

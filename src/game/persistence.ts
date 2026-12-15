@@ -45,6 +45,8 @@ function restoreCheckpoint(world: World, plot: number, seat: number, resume?: Va
     avatar.zone.set(seat, zone);
     avatar.x.set(seat, x);
     avatar.z.set(seat, z);
+    // A checkpoint keeps no deck flag, so a player saved mid-bridge resumes on the ground below.
+    avatar.deck.set(seat, 0);
     return safe;
 }
 

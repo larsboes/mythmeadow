@@ -3,7 +3,7 @@ import { generateMeadowFoliage, type GladeFeature, type TreeSpec } from "../mead
 import { findFalls, isRocky, type Fall } from "./analysis";
 import { Ground } from "./ground";
 import { canClimb, parseTerrain, type TerrainGrid, type TerrainSource, type TerrainTile } from "./grid";
-import { validateSpans, type Span } from "./spans";
+import { spanTiles, validateSpans, type Span } from "./spans";
 
 type TileRule = (x: number, z: number) => boolean;
 
@@ -123,7 +123,7 @@ export function defineRegion(config: RegionConfig): Region {
             isOpen: (x, z) => terrain.is(x, z, "open"),
             canStep: (fx, fz, tx, tz) => canClimb(tile(fx, fz)!, tile(tx, tz)!),
             isRocky: (x, z) => isRocky(terrain, x, z),
-            reserved: [...config.reserved ?? [config.arrival, ...config.targets], ...borderGaps(footprint)],
+            reserved: [...config.reserved ?? [config.arrival, ...config.targets], ...borderGaps(footprint), ...spanTiles(spans)],
             treeTarget: config.scenery.trees,
             bushTarget: config.scenery.bushes,
             featureTarget: config.scenery.features,

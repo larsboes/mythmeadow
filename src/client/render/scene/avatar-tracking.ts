@@ -7,7 +7,7 @@ import { movementConfirmed, movementPreviewCancelled, movementPreviewed, sceneMe
 import { gaitPhase } from "../avatar/avatar-gait";
 import { stepHeading, type Heading } from "./heading";
 import {
-    avatarHeading, avatarLift, avatarPosition, avatarStride, groundHeight,
+    avatarHeading, avatarLift, avatarPosition, avatarStride, groundHeight, standHeight,
     type AvatarCorner, type AvatarLiftWaypoint, type AvatarTrack, type SceneState,
 } from "./projection";
 
@@ -126,7 +126,7 @@ export function setMovePreview(state: TrackingState, step?: MovePreview, end: Pr
     const [x, z] = worldTile(step.to.zone, step.to.x, step.to.z);
     const target = {
         x, z, direction: stepHeading(fromX, fromZ, x, z), running: Number(step.running),
-        toLift: groundHeight(step.to.zone, step.to.x, step.to.z),
+        toLift: standHeight(step.to), deck: step.to.deck,
     };
     const next = beginStep(track, target, now, state.motion.matches);
     const remaining = track.running && track.durationMs !== undefined &&
@@ -189,8 +189,8 @@ export function syncAvatarTracks(state: TrackingState, players: readonly PlayerP
         }
         const adjacent = track && Math.abs(track.x - x) + Math.abs(track.z - z) === 1;
         const direction = track ? stepHeading(track.x, track.z, x, z) : 0;
-        const toLift = groundHeight(player.zone, player.x, player.z);
-        const target = { x, z, toLift, direction, running };
+        const toLift = standHeight(player);
+        const target = { x, z, toLift, direction, running, deck: player.deck };
         const motion = matchesPreview ? preview : track && (adjacent || overtookPreview) ?
             beginStep(preview ?? track, target, now, state.motion.matches) : {
                 fromX: x, fromZ: z, fromLift: toLift, startedAt: now, stridePhase: .25, strideWeight: 0, strideLift: toLift,

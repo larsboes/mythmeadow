@@ -22,7 +22,7 @@ const wardrobeComponents = Object.fromEntries(
 ) as Record<keyof Wardrobe, typeof u32>;
 
 export const Avatar = component("FarmAvatar", {
-    slot: u32, x: u32, z: u32, zone: u32, appearance: u32, activeCompanion: u32, companionShiny: u32, running: u32, toolUse: u32, ...wardrobeComponents,
+    slot: u32, x: u32, z: u32, zone: u32, deck: u32, appearance: u32, activeCompanion: u32, companionShiny: u32, running: u32, toolUse: u32, ...wardrobeComponents,
 });
 export const Trail = component("WillowbankTrail", { discovered: u32, market: u32, clock: u32, ferry: u32 });
 export const Waypoint = component("ValleyWaypoint", { district: u32, until: u32 });
@@ -82,7 +82,10 @@ export const MOVE_INTERVAL = 7;
 export const RUN_INTERVAL = 5;
 
 export type PlayerPosition = {
-    slot: number; x: number; z: number; zone: number; appearance: number;
+    slot: number; x: number; z: number; zone: number;
+    /** 1 while the player stands on a rope-bridge deck above (x, z). */
+    deck?: number;
+    appearance: number;
     activeCompanion: number; companionShiny: number; running: number; toolUse: number;
 } & Wardrobe;
 
