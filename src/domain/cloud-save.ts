@@ -12,6 +12,9 @@ export const cohostGrantLimit = 6;
 /** Longest co-host name, in UTF-16 code units after trimming. */
 export const cohostNameLimit = 24;
 
+/** Room refusal for a co-host token that the owner revoked or that never existed. */
+export const revokedCohostReason = "This co-host invite was revoked.";
+
 /** A co-host invite token. It reopens the owner's homestead until the owner revokes it. */
 export function validCohostGrant(value: unknown): value is string {
     return typeof value === "string" && /^cohost:[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/.test(value);

@@ -23,6 +23,8 @@ export function createFarmSessionLifecycle(options: {
     soloRequested: boolean;
     canUseSaveKey: boolean;
     createCredential: () => string | undefined;
+    /** A co-host grant opens the owner's record on the server, never a farm hosted in this tab. */
+    requiresServer?: boolean;
     status: (text: string) => void;
     startEntry: Pick<ReturnType<typeof mountStartEntry>, "update" | "setBusy">;
     wardrobeView: Pick<ReturnType<typeof mountWardrobeView>, "getSelection" | "hasUnownedInStyle" | "buyMissingItems">;
@@ -80,6 +82,9 @@ export function createFarmSessionLifecycle(options: {
                 }
             }
             if (!code && !reservation) {
+                if (options.requiresServer && mode === "homestead") {
+                    throw new RoomError("A co-host invite opens the farm on its server. Check that the server is running.");
+                }
                 if (!options.canUseSaveKey) throw new RoomError("Could not start a temporary chapter. Check that the LAN host is running.");
                 localRoom = await openLocalRoom(credential);
             }

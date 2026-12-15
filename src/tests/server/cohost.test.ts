@@ -1,8 +1,8 @@
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
-import { cohostGrantLimit } from "../../domain/cloud-save";
+import { cohostGrantLimit, revokedCohostReason } from "../../domain/cloud-save";
 import { farm } from "../../game/farm";
-import { revokedCohostReason, withHomesteadPersistence } from "../../game/persistence";
+import { withHomesteadPersistence } from "../../game/persistence";
 import { hashAccountKey } from "../../server/cloud-api";
 import { cohostGrants, cohostPath } from "../../server/cohost-api";
 import { openStoredRoom, willow, worldSave } from "../game/checkpoint-fixture";

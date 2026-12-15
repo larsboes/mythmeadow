@@ -28,6 +28,8 @@ export function mountCloudSave(options: {
     restore: (profile: CloudSave | undefined, homestead: CloudHomestead, preserveLocalWorld: boolean) => void;
     canRestore: () => boolean;
     canSync: () => boolean;
+    onOpen?: () => void;
+    onClose?: () => void;
 }) {
     const { root } = options;
     const button = root.querySelector<HTMLButtonElement>("#open-cloud")!;
@@ -164,8 +166,12 @@ export function mountCloudSave(options: {
             keyField.value = "";
             setBusy(busy);
             if (!options.canSync()) show("Cloud save is disabled in a temporary chapter.");
+            options.onOpen?.();
         },
-        onClose: () => { keyField.value = ""; },
+        onClose: () => {
+            keyField.value = "";
+            options.onClose?.();
+        },
     });
     return {
         queue,

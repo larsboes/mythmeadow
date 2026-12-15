@@ -1,6 +1,6 @@
 import type { World } from "@dylanebert/shallot/ecs";
 import type { Game } from "@dylanebert/shallot/multiplayer";
-import { validAccountKey, validCohostGrant } from "../domain/cloud-save";
+import { revokedCohostReason, validAccountKey, validCohostGrant } from "../domain/cloud-save";
 import { SPAWN_TILES, Zone } from "../domain/map";
 import { offshoreCheckpoint } from "../domain/offshore";
 import { Result } from "../domain/progression";
@@ -17,7 +17,6 @@ import { Avatar, CreatureTraining, Inventory, Plot, Story, Trail } from "./schem
 export type FarmStore = { saved: string | null; write(data: string): boolean | void };
 /** Maps a live co-host grant token to the hashed owner id it reopens. */
 export type CohostResolver = (token: string) => string | undefined;
-export const revokedCohostReason = "This co-host invite was revoked.";
 const saveInterval = 15;
 const [homeX, homeZ] = SPAWN_TILES[0];
 const home = { zone: Zone.Farm, x: homeX, z: homeZ };

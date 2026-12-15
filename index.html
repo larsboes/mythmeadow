@@ -256,6 +256,18 @@
                 <button id="cloud-close" type="button">Close</button>
             </div>
             <p id="cloud-status" role="status"></p>
+            <section id="cohosts" aria-labelledby="cohost-title" hidden>
+                <h3 id="cohost-title">Co-hosts</h3>
+                <p>A co-host can reopen and save this farm while you are away. Revoke an invite to stop that.</p>
+                <form id="cohost-form" class="actions">
+                    <label for="cohost-name">Friend’s name</label>
+                    <input id="cohost-name" autocomplete="off" required>
+                    <button type="submit">Create invite link</button>
+                </form>
+                <input id="cohost-link" type="text" readonly hidden aria-label="Co-host invite link">
+                <ul id="cohost-list"></ul>
+                <p id="cohost-status" role="status"></p>
+            </section>
         </dialog>
         <dialog id="valley-map" aria-labelledby="valley-map-title">
             <div class="valley-map-content">
