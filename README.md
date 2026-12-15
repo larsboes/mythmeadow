@@ -77,8 +77,7 @@ Run `bun run doctor` for code, portraits, editor and first-play checks. The brow
 - [Issues](https://github.com/larsboes/mythmeadow/issues) and the [Next milestone](https://github.com/larsboes/mythmeadow/milestone/1): What's next.
 - [CHANGELOG.md](CHANGELOG.md): What changed in each release.
 - [CONTRIBUTING.md](CONTRIBUTING.md): Branches, checks, and pull requests.
-- [Project notes](docs/project/README.md): Design direction, playtest plan, and release clearance.
-- [Project vault](Mythmeadow-Vault/Home.md): Dated decisions, measurements, and private material. It ships with the repository, not in the Docker image.
+- [Project notes](docs/project/README.md): Current focus, design direction, the dated log, playtest plan, and release clearance.
 - [SECURITY.md](SECURITY.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): Reporting vulnerabilities and conduct problems.
 
 ## License

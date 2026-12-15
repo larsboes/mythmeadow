@@ -1,7 +1,5 @@
 node_modules/
 dist/
-/Mythmeadow-Vault/.obsidian/workspace*.json
-/Mythmeadow-Vault/.obsidian/plugins/
 /test-results/
 /playwright-report/
 /avatar-review/
