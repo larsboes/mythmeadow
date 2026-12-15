@@ -42,6 +42,7 @@ export function buildFarmSnapshot(world: World, tick: number): FarmSnapshot | un
             return waypoint.until > trail.clock ? [{ slot: world.get(eid, Avatar)!.slot, zone: waypoint.district }] : [];
         }),
         harvested: world.get(plot, Plot)!.harvested !== 0,
+        superseded: world.get(plot, Plot)!.superseded !== 0,
         crops: inv.crops,
         foraged: inv.foraged,
         fished: inv.fished,

@@ -28,7 +28,6 @@ const FarmPersistence = {
         ownerSeat: undefined as number | undefined,
         store: undefined as FarmStore | undefined,
         now: undefined as undefined | (() => number),
-        superseded: false,
         resume: undefined as ValleyPosition | undefined,
         serialized: "",
         lastTick: -Infinity,
@@ -53,11 +52,6 @@ function readWorldCheckpoint(world: World, plot: number, resume?: ValleyPosition
     return { ...readHomestead(world, plot), resume };
 }
 
-/** True once a newer claim of this room's homestead stopped its saves. */
-export function checkpointSuperseded(world: World) {
-    return world.resource(FarmPersistence).superseded;
-}
-
 /** Flush the current authoritative checkpoint before handing a solo world to the server. */
 export function persistCheckpoint(world: World, force = true) {
     const state = world.resource(FarmPersistence);
@@ -77,9 +71,9 @@ export function persistCheckpoint(world: World, force = true) {
     state.lastTick = tick;
     if (serialized === state.serialized) return;
     if (state.store.write(JSON.stringify({ ...checkpoint, writtenAt: state.now!() })) === false) {
-        // Another host reopened this homestead. Its room owns the checkpoint now; stop writing here.
+        // Another host reopened this homestead. Its room owns the checkpoint now; stop writing and tell the players.
         state.store = undefined;
-        state.superseded = true;
+        world.storage(Plot).superseded.set(plot, 1);
         return;
     }
     state.serialized = serialized;

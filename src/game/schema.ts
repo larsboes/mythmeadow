@@ -12,7 +12,8 @@ import { species } from "../domain/species";
 import type { StoryState } from "../domain/story";
 import type { valleyAtmosphere } from "../domain/valley-events";
 
-export const Plot = component("FarmPlot", { harvested: u32 });
+/** `superseded` is 1 once a newer claim of this homestead stopped the room's saves. */
+export const Plot = component("FarmPlot", { harvested: u32, superseded: u32 });
 export const Story = component("ValleyStory", { stage: u32, channel: u32, form: u32, experience: u32, proposal: u32 });
 export const IonaAside = component("IonaAside", { stage: u32, line: text(IONA_LINE_BYTES) });
 
@@ -87,6 +88,8 @@ export type PlayerPosition = {
 
 export type FarmSnapshot = {
     harvested: boolean;
+    /** Another host reopened this homestead, so this room no longer saves. */
+    superseded: boolean;
     crops: number;
     foraged: number;
     fished: number;

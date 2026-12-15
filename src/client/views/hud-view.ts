@@ -113,6 +113,7 @@ export function mountHudView(options: {
     let updateMap: ReturnType<typeof mountValleyMap> | undefined;
     let getClient: () => FarmClient | undefined = () => undefined;
 
+    let announcedSuperseded = false;
     return {
         fieldCrownsEl: fieldCrowns,
         harvestEl: harvest,
@@ -167,6 +168,10 @@ export function mountHudView(options: {
             };
         },
         update(snapshot: FarmSnapshot, client: FarmClient, walkFeedback: string): Tile | undefined {
+            if (snapshot.superseded && !announcedSuperseded) {
+                announcedSuperseded = true;
+                options.status("Another host reopened this farm, so this room no longer saves. Choose Continue again to play on the saved farm.");
+            }
             const onTrail = snapshot.zone !== Zone.Farm;
             const inReach = snapshot.zone === Zone.LanternReach;
             const inMistwood = snapshot.zone === Zone.Mistwood;

@@ -84,5 +84,6 @@ test("a room stops saving once a newer claim supersedes its record", async () =>
         room.tick();
         expect(room.writes.length).toBe(accepted + 1);
         expect(record.saved).toBe(kept);
+        expect(room.player().snapshot()?.superseded).toBe(true);
     } finally { room.close(); }
 });
