@@ -152,7 +152,7 @@ Try `?fireflies=webgpu` or `?fireflies=canvas` to compare the optional night-fir
 
 ### Compare candidate fits
 
-Start with `bun run optimize:avatar --help`. Choose a fitted card with a matching [registered sheet](../scripts/turnarounds.py). The command excludes Studio-only outfits because a signature sheet is not a reference for a different cut. Use the [trial](#trial-a-fitted-look) and [gallery](#cast-gallery) for those.
+Start with `bun run optimize:avatar --help`. Choose a fitted cut with a matching [registered sheet](../scripts/turnarounds.py). The [gallery plan](../scripts/cast-review.ts) tracks the original cut independently of the card. Mira’s illustrated sheet matches Creek Guide, not Wayfarer. Her old closed coat is not a reference for the new open coat. Use the [trial](#trial-a-fitted-look) and [gallery](#cast-gallery) for those.
 
 ```sh
 bun run optimize:avatar mei-faire
@@ -175,7 +175,7 @@ For a belted coat, use the [trench generator](../scripts/character/autumn_coat.p
 
 ### Diagnose a fit failure
 
-Run `bun run build:avatar --fit` on existing meshes, or add `--only mei-faire` to isolate a look. The [game rig](../scripts/build-avatar.ts) samples the Studio preset and boundary fits at rest, in dressing poses, walking and sprinting. The [checker](../scripts/character/check_fit.py) compares independent hair against arms, coats and their hardware against legs, skirts against legs, boots, arms and hair, and moving bags against skirts and arms. The `sleeveAnchors` table also requires both sleeve caps to touch their garment throughout the motion. Seed Faire uses the blouse panel, Jun the tunic, Ren the jacket and Rowan the work shirt in the body mesh. These checks detect a detached sleeve, not an awkward fold.
+Run `bun run build:avatar --fit` on existing meshes, or add `--only mei-faire` to isolate a look. The [game rig](../scripts/build-avatar.ts) samples the Studio preset and boundary fits at rest, in dressing poses, walking and sprinting. The [checker](../scripts/character/check_fit.py) compares independent hair against arms, coats and their hardware against legs, skirts against legs, boots, arms and hair, and moving bags against skirts and arms. The `sleeveAnchors` table also requires both sleeve caps to touch their garment throughout the motion. Wayfarer, Creekside and Seed Faire use the blouse panel, Mira’s Chic look the open coat, Jun the tunic, Ren the jacket and Rowan the work shirt in the body mesh. These checks detect a detached sleeve, not an awkward fold.
 
 Open `clearance.json` in the printed look directory. `errors` lists every failed check. Each contact names the panels, affected sample count and pose with the most triangle pairs. `restBounds` locates those triangles on the moving piece in the original rest pose (X across, Y up, Z forward). The triangle count is not penetration depth or a measure of visible damage.
 
@@ -254,7 +254,9 @@ Use the [Mira study](project/owner-decisions.md#character-art-direction--2026-12
 
 ```sh
 VITE_AVATAR_STUDY=off bun run review:avatar --motion mira   # illustrated reference
-bun run review:study                  # Creek Guide
+bun run review:study                  # Wayfarer with white sneakers
+bun run review:study --set footwear=8 # Wayfarer with pumps
+bun run review:study --set top=0      # Creek Guide
 bun run review:study --set top=6 hairStyle=2  # Summer Promenade
 bun run review:study --set top=6 hairStyle=2 headwear=2 bag=1
 bun run review:study market-promenade # saved rose outfit and tall boots
@@ -266,11 +268,15 @@ Open <http://127.0.0.1:3010/?character=mira&solo=1> for the interactive review. 
 
 For the close-ups, start with `portrait.png`. Compare it with the left and right three-quarter views and profiles (`portrait-*.png`). The zoom stays fixed through the turn.
 
+[Fresh wardrobes](../src/client/render/avatar/avatar-cast.ts) use Wayfarer for fitted Mira. The Signature card, chooser portrait and **Reset all** use the same selection. Do not change the default saved slots: a zero top still means Creek Guide. With the fitted cast disabled, Mira starts in the original illustration. Run `bun run bake:portraits` to update the chooser and the three [Mira cards](../art/characters/ui/mira-cards.webp). Keep the illustrated sheet for other characters and fallback builds.
+
+Rebuild the [shared shoe kit](../scripts/character/mira_shoes.py) with `bun run build:avatar --only mira-wayfarer`. It reads the field trousers, Chic tights and Festival calves from their respective recipes. The exporter writes UVs without a second texture. [Shoe fitting](../src/client/render/avatar/avatar-shoes.ts) replaces the rigid pair and adds the exposed instep or cuff. Festival needs a calf baked without the original boots’ shadow. The original preset stays in its own mesh.
+
 Select Mira and open **Studio** in the character creator or farm wardrobe. The salon and tailor still change only their own items. Switching between **Creek Guide** and **Summer Promenade** keeps compatible accessories, dyes and measurements. The usual Boutique prices apply when you equip the look.
 
 - **Body** changes the proportions. The center of each slider is the original fit.
 - **Hair & clips** adjusts highlights and the clip’s type, side and color. Choose **Bouncy waves** under **Hair** with Summer Promenade to change the length and volume.
-- **Outfit** changes the fit, fabric and boots. Creek Guide has adjustable rolled sleeves. Summer Promenade has separate blouse, skirt, embroidery and button controls. Under **Clothing**, use **Top dye** for the skirt and **Shoe dye** for the boots. The original skirt is terracotta.
+- **Outfit** changes the fit, fabric and shoes. A choice under **Shoes** follows Mira across Studio cuts. **Outfit shoes** restores the preset. Creek Guide has adjustable rolled sleeves. Summer Promenade has separate blouse, skirt, embroidery and button controls. Under **Clothing**, use **Top dye** for the skirt and **Shoe dye** for the shoes. The original skirt is terracotta.
 
 **Save look** records the entire fit. Loading a named look restores its measurements too. **Reset fit** clears the Studio adjustments without removing wardrobe items. **Reset all** resets both. The **Signature** card only changes the outfit, its cut and the matching hairstyle.
 
@@ -282,7 +288,9 @@ You can still dye the coat, hair and skin. Try `bun run review:study --set coat=
 
 To change the study, edit the [recipe](../art/characters/mira-study.json) or the [Blender geometry](../scripts/character/generate.py). The recipe sets pigments, facial proportions, stance, braid weave, joint heights and framing.
 
-Both outfits use the same [torso and arm sections](../scripts/character/figure.py) and [shoe construction](../scripts/character/heels.py). Keep the heel and forefoot on the ground, leave the arch open and bind the shoe to `boot`. The [lugged work boots](../scripts/character/footwear.py) use a separate pattern. Fit the [field sleeves](../scripts/character/fieldwear.py) to the arm before shaping the cuffs. The [summer skirt](../scripts/character/promenade.py) turns back under the hem. Keep it open so a cap cannot bridge the legs. The [loose waves](../scripts/character/waves.py) share the crown with the braid.
+Mira’s [travel cuts](../scripts/character/travel.py) use the [knits and trainers](../scripts/character/travel_basics.py). Each has its own saved top. The [travel table](../src/client/render/avatar/avatar-travel.ts) maps the top to a Studio label and an illustrated substitute for incompatible combinations. The crossbody bag belongs to the walking sets. The boater and jewelry are optional. Choosing a cut never grants a Boutique item. Chic uses an open coat over a knee-length dress. Keep the coat dye separate from the dress.
+
+Creek Guide and Summer Promenade use the same [torso and arm sections](../scripts/character/figure.py) and [shoe construction](../scripts/character/heels.py). Keep the heel and forefoot on the ground, leave the arch open and bind the shoe to `boot`. The [lugged work boots](../scripts/character/footwear.py) use a separate pattern. Creek Guide uses the [trouser wash](../scripts/character/illustration.py) instead of sampling knee patches from the old drawing. Keep the shaft pigment local to each boot. Blender vectors mutate in place with `*=`. Fit the [field sleeves](../scripts/character/fieldwear.py) to the arm before shaping the cuffs. The [summer skirt](../scripts/character/promenade.py) turns back under the hem. Keep it open so a cap cannot bridge the legs. The [loose waves](../scripts/character/waves.py) share the crown with the braid.
 
 To adjust the [eyes](../scripts/character/portrait.py), set the half-width of each eye with `eye_width`. Use `eye_spacing` for the distance from the midline to each eye’s center. Adjust `smile` to raise or lower the corners of the mouth along the skin.
 

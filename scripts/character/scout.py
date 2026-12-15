@@ -513,7 +513,7 @@ def scout(look):
     """Build Jun's complete trail scout outfit."""
     tunic, undershirt, trim, clasp = _tunic(look)
     pouch = _gear(look, clasp)
-    pants, _, studs = trousers(look, knee_pads=False, cargo_pockets=True)
+    pants, _, studs = trousers(look)
     return [
         *_headgear(look),
         tunic, undershirt, trim, clasp,

@@ -14,9 +14,9 @@ type Result = Row & { controls: Controls; clearance: "passed" | "failed" | "not-
 const size = 512;
 const usage = "Usage: bun run optimize:avatar <look> | --evaluate";
 
-/** Derive comparable outfits from the card the editor actually selects, never a substitute sheet. */
+/** Compare only against a sheet of the same cut, even when the Signature card changes. */
 export function targets() {
-    return castPlan([]).filter(row => row.fitted && row.choice.select.source === "card")
+    return castPlan([]).filter(row => row.fitted && row.sameOutfit)
         .map(({ character, sheet, mesh }) => ({ character, sheet, mesh }));
 }
 
@@ -104,7 +104,7 @@ if (import.meta.main) {
     const { values, positionals } = parseArgs({ args: process.argv.slice(2), allowPositionals: true,
         options: { evaluate: { type: "boolean" }, help: { type: "boolean" } } });
     if (values.help) {
-        console.info(usage + "\nRegistered cards: " + targets().map(row => row.mesh).join(", "));
+        console.info(usage + "\nMatching originals: " + targets().map(row => row.mesh).join(", "));
         process.exit(0);
     }
     const row = targets().find(row => row.mesh === positionals[0]);

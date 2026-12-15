@@ -21,6 +21,22 @@ test("Mira's fitted studio stays experimental and restores a custom look", async
             await expect(page.locator("#style-stature")).toBeVisible();
             return;
         }
+        const wayfarer = panel.getByRole("button", { name: "Wayfarer", exact: true });
+        await expect(wayfarer).toHaveAttribute("aria-pressed", "true");
+        await expect(page.locator("#style-top")).toHaveValue("22");
+        await panel.getByRole("button", { name: "Creek Guide" }).click();
+        await expect(page.locator("#style-top")).toHaveValue("0");
+        await page.locator("#wardrobe-tabs").getByRole("button", { name: "Looks", exact: true }).click();
+        await page.getByRole("button", { name: "Signature Wayfarer", exact: true }).click();
+        await expect(page.locator("#style-top")).toHaveValue("22");
+        await studio.click();
+        for (const label of ["Creekside", "Ferry Day", "Wayfarer"]) {
+            const cut = panel.getByRole("button", { name: label, exact: true });
+            await cut.click();
+            await expect(cut).toHaveAttribute("aria-pressed", "true");
+        }
+        await page.locator("#undo-style").click();
+        await expect(panel.getByRole("button", { name: "Ferry Day" })).toHaveAttribute("aria-pressed", "true");
         await summer.click();
         await page.locator("#style-stature").fill("3");
         await page.locator("#style-waist").fill("-2");
@@ -30,6 +46,17 @@ test("Mira's fitted studio stays experimental and restores a custom look", async
         await page.locator("#style-ornamentSide").selectOption({ label: "Right" });
         await page.locator("#style-ornamentDye").selectOption({ label: "River blue" });
         await panel.getByRole("button", { name: "Outfit" }).click();
+        const shoes = panel.getByRole("combobox", { name: "Shoes", exact: true });
+        await shoes.selectOption({ label: "White sneakers" });
+        await expect(page.locator("#style-bootHeight")).toBeHidden();
+        await shoes.selectOption({ label: "Lace-up boots" });
+        await expect(page.locator("#style-bootHeight")).toBeVisible();
+        await shoes.selectOption({ label: "Pumps" });
+        await wayfarer.click();
+        await expect(shoes).toHaveValue("8");
+        await expect(wayfarer).toHaveAttribute("aria-pressed", "true");
+        await summer.click();
+        await expect(shoes).toHaveValue("8");
         await page.locator("#style-hem").fill("2");
         await page.locator("#style-blouseDye").selectOption({ label: "Forest" });
         await page.locator("#style-skirtFinish").selectOption({ label: "Satin" });
@@ -43,6 +70,7 @@ test("Mira's fitted studio stays experimental and restores a custom look", async
         await expect(page.locator("#style-hem")).toHaveValue("0");
         await page.locator(".look").filter({ hasText: "Rowan" }).click();
         await expect(summer).toBeHidden();
+        await expect(shoes).toBeHidden();
         await expect(studio).toBeVisible();
         await page.reload();
         await page.locator("#enter-valley").click();
@@ -52,6 +80,7 @@ test("Mira's fitted studio stays experimental and restores a custom look", async
         await expect(page.locator("#style-stature")).toHaveValue("3");
         await expect(page.locator("#style-waist")).toHaveValue("-2");
         await expect(page.locator("#style-ornament")).toHaveValue("1");
+        await expect(page.locator("#style-footwear")).toHaveValue("8");
         await expect(page.locator("#style-hem")).toHaveValue("2");
         await page.setViewportSize({ width: 390, height: 844 });
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -64,6 +93,11 @@ test("Mira's fitted studio stays experimental and restores a custom look", async
         await page.locator("#visit-style-shop").click();
         await studio.click();
         await expect(page.locator("#style-waist")).toHaveValue("-2");
+        await panel.getByRole("button", { name: "Outfit" }).click();
+        await expect(shoes).toHaveValue("8");
+        await shoes.selectOption({ label: "Outfit shoes" });
+        await expect(page.locator("#style-footwear")).toHaveValue("0");
+        await panel.getByRole("button", { name: "Body", exact: true }).click();
         await page.locator("#style-waist").fill("1");
         await page.locator("#apply-style").click();
         await expect.poll(() => page.evaluate(() =>

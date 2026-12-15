@@ -1,4 +1,4 @@
-import { chooseWardrobeItem, styleCollections, wardrobe, type Wardrobe, type WardrobeField } from "../../domain/characters";
+import { chooseWardrobeItem, shoeChoice, styleCollections, wardrobe, type Wardrobe, type WardrobeField } from "../../domain/characters";
 import { btn, el, setPressed, setSelectOptions } from "../ui/dom";
 
 /** Wardrobe tabs in order. The Boutique tab follows them. */
@@ -78,8 +78,11 @@ export function buildWardrobePanels(options: {
     return {
         panels,
         /** Show the current `style` in every select and swatch. */
-        sync() {
+        sync(mira: boolean) {
             controls.forEach((control, field) => { control.value = String(style[field]); });
+            for (const option of controls.get("footwear")!.options) {
+                if (shoeChoice(Number(option.value))) option.hidden = !mira && !option.selected;
+            }
             swatchGroups.forEach((buttons, field) => {
                 buttons.forEach((button, index) => setPressed(button, style[field] === index));
             });

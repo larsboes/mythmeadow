@@ -7,7 +7,7 @@
         "skirt": [188, 78, 51],
         "gold": [247, 179, 73],
         "trousers": [94, 70, 78],
-        "boots": [165, 121, 76]
+        "boots": [134, 87, 56]
     },
     "shape": { "head_scale": 0.625, "jaw": 0.83, "chin": 0.86, "eye_spacing": 0.097, "eye_width": 0.048, "smile": 0.0055, "smirk": 0.0035, "brow_lift": 0.004, "stance": 0.211, "weave": 2.48, "pleat_count": 14, "neck_width": 0.82, "hourglass": 1.22, "feminine_face": 1.6, "bust": 2.85, "seat": 1.35, "soft_contours": true, "polished_detail": true },
     "joints": { "hip": 1.66, "knee": 1.043, "shoulder": 2.536, "elbow": 2.17 },

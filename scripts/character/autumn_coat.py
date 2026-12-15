@@ -1,19 +1,17 @@
 """Autumn Edit (Chic): belted camel trench coat and burgundy knit scarf.
 
-Kit and Mei tuck their trousers into buckled boots. Mira wears a knee-length skirt with sheer tights.
+Kit and Mei tuck their trousers into buckled boots.
 """
 
 from math import cos, exp, pi, sin, tau
 
 import archivist
-import hair
 import mapmaker
-import waves
 from figure import ARM, arms, bust_light
-from garment_templates import contour_rows, open_hem_skirt, section_surface
+from garment_templates import contour_rows, section_surface
 from heels import BUCKLE, heels
 from kit_insignia import compass, contours
-from surface import Part, mix, rgb
+from surface import Part, rgb
 from tapered import tapered_trousers
 
 # Wool shell from the turned hem to the collar base. The rig lifts the hem over each thigh.
@@ -294,7 +292,7 @@ def _scarf_and_turtleneck(look):
     return scarf
 
 
-def _trench_sleeves(look):
+def trench_sleeves(look):
     """Build full-length tailored camel wool coat sleeves with folded cuff bands at the wrist."""
     sleeves = Part("Trench sleeves", "coat", binding="sleeves")
     camel = look.coat
@@ -350,69 +348,16 @@ def _trench_sleeves(look):
     return sleeves
 
 
-def _trench_outfit(look, lower=None):
-    """Build the shared Autumn Edit outfit: belted trench coat, burgundy scarf and sleeves over `lower`.
-
-    `lower` is the list of parts below the coat. The default is slim trousers with buckled ankle boots.
-    """
+def _trench_outfit(look):
     trench, clasp = _trench_coat(look)
-    scarf = _scarf_and_turtleneck(look)
-    sleeves = _trench_sleeves(look)
-    if lower is None:
-        lower = [tapered_trousers(look), *heels(look, BUCKLE)]
-    return [trench, scarf, clasp, sleeves, arms(look, rolled=False), *lower]
-
-
-def _knee_skirt_and_tights(look):
-    """Build a burgundy A-line wool skirt that shows below the trench, sheer dark tights and heeled ankle boots."""
-    # The skirt starts just under the trench hem (y = 1.408) and is deep enough at the front to clear
-    # the thigh in a sprint. Nothing of it shows above the hem, so it has no waistband.
-    skirt = Part("Burgundy wool skirt", "coat", "skirt")
-    wool = look.skirt
-    skirt_sections = (
-        (.990, .392, .338, 0., .004, .62),
-        (1.010, .396, .342, 0., .004, .98),
-        (1.120, .378, .336, 0., .006, 1.02),
-        (1.260, .354, .322, 0., .008, 1.03),
-        (1.360, .334, .300, 0., .006, 1.00),
-        (1.400, .324, .282, 0., .004, .96),
-        (1.430, .314, .266, 0., .002, .90),
-    )
-    sides = 56
-
-    def ring(section, t):
-        y, w, d, _, z, light = section
-        row = []
-        for j in range(sides):
-            a = tau * j / sides
-            fold = (.006 * sin(8. * a + .3) + .003 * cos(5. * a)) * t ** 1.2
-            row.append((((w + fold) * sin(a), y, z + (d + fold) * cos(a)), wool * light * (1 + .05 * sin(8. * a + .3) * t)))
-        return row
-
-    open_hem_skirt(skirt, skirt_sections, ring, clamp_level=True)
-    tights = Part("Sheer dark tights", binding="leg")
-    sheer = mix(look.skin, look.trousers * .55, .78)
-    for s in (-1, 1):
-        tights.loft([(y, w, w * 1.12, s * look.stance * shift, z, v) for y, w, shift, z, v in (
-            (.340, .059, 1.00, -.010, .96), (.500, .066, .99, -.018, 1.04), (.680, .080, .97, -.026, 1.00),
-            (.820, .085, .94, -.020, .92), (.960, .076, .88, .004, .80), (1.060, .082, .85, .018, .76),
-            (1.240, .098, .80, .006, .70), (1.520, .112, .75, -.008, .64), (1.760, .098, .64, -.014, .58),
-        )], sheer, 24, panel="neutral", mirror=s < 0)
-    return [skirt, tights, *heels(look, BUCKLE)]
+    return [trench, _scarf_and_turtleneck(look), clasp, trench_sleeves(look), arms(look),
+            tapered_trousers(look), *heels(look, BUCKLE)]
 
 
 def mei_chic(look):
     """Pair the camel trench with tucked trousers and tall oxblood boots."""
     cap, lengths, _, pins = archivist.locks(look)
     return [cap, lengths, *_trench_outfit(look)], [(pins,)]
-
-
-def mira_chic(look):
-    """Build Mira's Chic (Autumn Edit) look: swept crown with loose waves and belted camel trench coat."""
-    crown, _, _ = hair.hair(look)
-    loose = waves.waves(look)
-    loose.binding = "body"
-    return [crown, loose, *_trench_outfit(look, _knee_skirt_and_tights(look))], []
 
 
 def kit_chic(look):

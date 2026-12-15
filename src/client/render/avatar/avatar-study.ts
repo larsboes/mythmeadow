@@ -1,5 +1,6 @@
+import { miraCut, travelLook, type travelLooks } from "./avatar-travel";
 import { blowout, nordicLook, type nordicLooks } from "./avatar-nordic";
-import { characters, collectionWardrobe, defaultWardrobe, styleCollections, wardrobeFields, type Wardrobe, type WardrobeField } from "../../../domain/characters";
+import { characters, collectionWardrobe, defaultWardrobe, styleCollections, wardrobe, wardrobeFields, type Wardrobe, type WardrobeField } from "../../../domain/characters";
 import { ellipsoid, thread, type Vec3 } from "../mesh";
 import type { RigMesh } from "./avatar-rig";
 
@@ -82,6 +83,21 @@ export function dressSignature(style: Wardrobe) {
     }
 }
 
+/** Preserve dyes, fit and an equipped boater. Never add a paid hat when choosing a cut. */
+export function travelCut(row: typeof travelLooks[number]) {
+    const accepts = (field: WardrobeField, value: number) => signatureField(field, value) ||
+        fittings[field]?.[value] !== undefined || (field === "headwear" && (value === 1 || value === clothes.headwear));
+    const fits = (style: Wardrobe) => travelLook(style) === row &&
+        wardrobeFields.every(field => field === "top" || accepts(field, style[field]));
+    function dress(style: Wardrobe) {
+        for (const field of wardrobeFields) {
+            if (!accepts(field, style[field])) style[field] = defaultWardrobe[field];
+        }
+        style.top = wardrobe.top.indexOf(row.label);
+    }
+    return miraCut(fits, dress);
+}
+
 /** A Nordic top and either texture replace only the two corresponding signature slots. */
 export function nordicCut({ top }: typeof nordicLooks[number]) {
     const fits = (style: Wardrobe) => style.top === top && wardrobeFields.every(field =>
@@ -131,14 +147,14 @@ export function dressEvening(style: Wardrobe) {
     }
 }
 
-/** Chic (Autumn edit) uses the belted camel trench coat while preserving dyes. */
+/** Chic selects the character’s own coat while preserving dyes. */
 export function fitsAutumn(characterIndex: number, style: Wardrobe) {
     const chic = collectionWardrobe(styleCollections[0], characterIndex);
     return wardrobeFields.every(field => style[field] === chic[field] ||
         field === "coat" || field === "hair" || field === "skin" || field === "shoeDye");
 }
 
-/** Restore the Autumn edit trench coat without clearing dyes or measurements. */
+/** Restore the Autumn edit without clearing dyes or measurements. */
 export function dressAutumn(characterIndex: number, style: Wardrobe) {
     const chic = collectionWardrobe(styleCollections[0], characterIndex);
     for (const field of wardrobeFields) {
@@ -276,19 +292,22 @@ export function studyJewelry(style: Wardrobe, headScale = REFERENCE_HEAD_SCALE):
         }
     }
     const neck = fittings.neckwear?.[style.neckwear] ?? accessory;
-    if (neck === "pendant") {
-        cord("#674029", [[-.069, 2.672, .037], [-.055, 2.656, .069], [-.036, 2.645, .092],
-            [0, 2.638, .106], [.036, 2.645, .092], [.055, 2.656, .069], [.069, 2.672, .037]], .0025);
-        bead("#edb658", [0, 2.63, .108], [.007, .01, .005]);
-    } else if (neck === "choker") {
+    if (neck === "pendant" || neck === "choker") {
+        // Follow the collarbone flare in figure.py and close the chain behind the nape.
+        const pendant = neck === "pendant";
         const path: Vec3[] = [];
-        for (let k = -8; k <= 8; k++) {
-            const a = k * .19;
-            const point: Vec3 = [Math.sin(a) * .069, 2.678 - .009 * Math.cos(a), .004 + Math.cos(a) * .092];
+        for (let k = -24; k <= 24; k++) {
+            const a = k * Math.PI / 24;
+            const front = Math.max(0, Math.cos(a));
+            const drop = pendant ? front ** 2 : front * .24;
+            const point: Vec3 = [
+                Math.sin(a) * (.058 + .014 * drop), 2.686 - .048 * drop, .004 + Math.cos(a) * (.080 + .011 * drop),
+            ];
             path.push(point);
-            if (Math.abs(k) <= 4) bead("#f4efe6", point, [.0055, .0055, .0055]);
+            if (!pendant && Math.abs(k) <= 9 && k % 2 === 0) bead("#f4efe6", point, [.0055, .0055, .0055]);
         }
-        cord("#e3bc68", path, .0025);
+        cord(pendant ? "#79502a" : "#e3bc68", path, .002);
+        if (pendant) bead("#edb658", [0, 2.63, .096], [.007, .01, .005]);
     }
     return pieces;
 }

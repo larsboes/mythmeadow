@@ -497,7 +497,7 @@ def orchard(look):
     """Build Ren's orchard apprentice outfit: hair, cable-knit sweater, chore jacket, trousers and boots."""
     denim, stitch, brass = _jacket(look)
     belt = _belt(look, brass)
-    pants, _, _ = trousers(look, knee_pads=False, cargo_pockets=False)
+    pants, _, _ = trousers(look, cargo_pockets=False)
     _extend_trousers(pants, look)
     return [
         _hair(look),

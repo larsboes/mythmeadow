@@ -253,7 +253,7 @@ def boots(look, cuff, leather):
 
 def gaiter(pair, trim, x, s, look, dark):
     gold, leather = look.gold, look.boots * 1.13
-    dark *= .58
+    dark = dark * .58  # The other boot still needs the original leather pigment.
     # 4. Sculpted slouched field gaiters (exact vertical span for detail.py UV panel).
     gaiter_rows = [
         (.196, .081, .102, .010,  .72),

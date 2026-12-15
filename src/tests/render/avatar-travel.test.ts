@@ -1,0 +1,103 @@
+import { expect, test } from "bun:test";
+import { characters, decodeWardrobe, defaultWardrobe, encodeWardrobe, wardrobe } from "../../domain/characters";
+import { readCloudSave } from "../../domain/cloud-save";
+import { castEnabled, castStudy, fittedLook, signatureWardrobe } from "../../client/render/avatar/avatar-cast";
+import { decodeLook } from "../../client/render/avatar/avatar-mesh-codec";
+import { overlaysFor, signatureFor } from "../../client/render/avatar/avatar-signatures";
+import { tailorFigure } from "../../client/render/avatar/avatar-tailoring";
+import { travelLooks } from "../../client/render/avatar/avatar-travel";
+
+const mira = characters.findIndex(row => row.name === "Mira");
+
+test("a fresh Signature selects Wayfarer without migrating saved Creek Guide or other characters", () => {
+    const fresh = signatureWardrobe(mira);
+    expect(signatureFor(mira, fresh)).toBe(castEnabled("Mira") ? "mira-wayfarer" : "mira");
+    expect(fresh).toEqual({ ...defaultWardrobe, top: castEnabled("Mira") ? 22 : 0 });
+    for (const index of characters.keys()) if (index !== mira) expect(signatureWardrobe(index)).toEqual(defaultWardrobe);
+    expect(decodeWardrobe(encodeWardrobe(defaultWardrobe))?.top).toBe(0);
+});
+
+test("Mira’s travel cuts append to the catalog without replacing Creek Guide or changing saved dyes and fit", () => {
+    expect(fittedLook("Mira", defaultWardrobe)).toBe("mira-study");
+    expect(wardrobe.top.slice(19, 23)).toEqual(["Rose tweed", "Creekside", "Ferry Day", "Wayfarer"]);
+    const keep = { earrings: 1, neckwear: 2, skin: 1, hair: 5, shoeDye: 2, waist: 3, coat: 1 };
+    const style = { ...defaultWardrobe, ...keep, headwear: 3, onePiece: 1 };
+    for (const { key, label, overlay } of travelLooks) {
+        castStudy(key)!.dress(style);
+        expect(style).toMatchObject({ ...keep, top: wardrobe.top.indexOf(label), onePiece: 0, headwear: 0 });
+        expect(signatureFor(mira, style)).toBe(castEnabled("Mira") ? key : "mira-autumn");
+        expect(fittedLook("Kit", style)).toBeUndefined();
+        const saved = encodeWardrobe(style);
+        const cloud = readCloudSave({ appearance: mira, style: saved, looks: [{ name: label, style: saved }],
+            boutique: { crowns: 25, owned: {} } });
+        expect(decodeWardrobe(cloud?.style)).toEqual(style);
+        expect(decodeWardrobe(cloud?.looks[0]?.style)).toEqual(style);
+        const mixed = { ...style, hairStyle: 3 };
+        expect(signatureFor(mira, mixed)).toBe("mira-autumn");
+        expect(overlaysFor(mira, mixed, "mira-autumn").top).toBe(overlay);
+    }
+});
+
+test("Wayfarer keeps the ivory jersey’s shading when dyed and leaves the skirt alone", async () => {
+    const study = castStudy("mira-wayfarer")!;
+    const style = { ...defaultWardrobe, blouseDye: 1 };
+    study.dress(style);
+    const kit = decodeLook((await study.load()).default);
+    const dyed = tailorFigure(study, kit, style);
+    const blouse = kit.findIndex(part => part.panel === "blouse");
+    const sleeves = kit.findIndex(part => part.panel === "sleeves");
+    expect(kit[sleeves]!.binding).toBe("arm");
+    const hem = Math.min(...kit[sleeves]!.vertices.map(v => v[1]));
+    expect(hem).toBeGreaterThan(study.recipe.joints.elbow);
+    expect(hem).toBeLessThan(study.recipe.joints.shoulder - .18);
+    expect(dyed[sleeves]!.vertexColors).not.toEqual(kit[sleeves]!.vertexColors);
+    const skirt = kit.findIndex(part => part.binding === "skirt");
+    expect(dyed[skirt]!.vertexColors).toEqual(kit[skirt]!.vertexColors);
+    const colors = dyed[blouse]!.vertexColors!;
+    expect(colors).not.toEqual(kit[blouse]!.vertexColors);
+    expect(colors.filter(c => c.some(v => v >= 1)).length).toBeLessThan(colors.length / 2);
+});
+
+test("Mira can add the boater independently of the bag, skirt and hair", async () => {
+    for (const { key } of travelLooks) {
+        const study = castStudy(key)!;
+        const style = { ...defaultWardrobe };
+        study.dress(style);
+        const kit = decodeLook((await study.load()).default);
+        const worn = (headwear: number) => kit.filter(part => !part.wear || part.wear({ ...style, headwear }));
+        expect(worn(0).some(part => part.panel === "hat")).toBeFalse();
+        expect(worn(2)).toHaveLength(worn(0).length + 1);
+        expect(study.fits({ ...style, headwear: 2 })).toBeTrue();
+        expect(study.fits({ ...style, headwear: 3 })).toBeFalse();
+        style.headwear = 2;
+        study.dress(style);
+        expect(style.headwear).toBe(2);
+        expect(worn(0).some(part => part.binding === "skirt")).toBe(key !== "mira-creekside");
+        expect(worn(0).some(part => part.binding === "bag")).toBe(key !== "mira-ferry");
+        expect(worn(0).some(part => part.binding === "waves")).toBe(key === "mira-ferry");
+    }
+});
+
+test("the swept fringe fits inside the tilted boater above the brim", async () => {
+    for (const key of ["mira-promenade", ...travelLooks.map(row => row.key)]) {
+        const parts = decodeLook((await castStudy(key)!.load()).default);
+        // Undo the hat's tilt to measure the narrowest side of its crown, away from the sunglasses.
+        const level = ([x, y, z]: readonly number[]) => y! - .079*x! + .028*z!;
+        const hat = parts.find(part => part.panel === "hat")!;
+        const band = hat.vertices.filter(p => Math.abs(level(p) - 3.110) < .001 && p[2] < 0);
+        const radius = Math.max(...band.map(([x]) => Math.abs(x)));
+        const hair = parts.flatMap(part => part.vertices.filter((v, i) => part.paintMasks![i]![1] && level(v) >= 3.083));
+        expect(hair.length, key).toBeGreaterThan(0);
+        expect(Math.max(...hair.map(([x, , z]) => Math.hypot(x, z+.015))), key).toBeLessThan(radius);
+    }
+});
+
+test("Chic’s sand coat stays open from collar to hem over a separately colored dress", async () => {
+    const kit = decodeLook((await castStudy("mira-chic")!.load()).default);
+    const coat = kit.find(part => part.panel === "trench")!;
+    expect(coat.vertices.some(([x, , z]) => Math.abs(x) < .045 && z > .05)).toBeFalse();
+    for (const panel of [kit.find(part => part.panel === "bodice")!, kit.find(part => part.binding === "skirt")!]) {
+        expect(panel.paintMasks!.every(([dye]) => !dye)).toBeTrue();
+        expect(panel.vertices.some(([x, , z]) => Math.abs(x) < .025 && z > .12)).toBeTrue();
+    }
+});

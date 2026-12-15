@@ -1,5 +1,6 @@
-import { characters, type Wardrobe } from "../../domain/characters";
+import { characters, defaultWardrobe, shoeChoice, shoeChoices, wardrobe, type Wardrobe } from "../../domain/characters";
 import { fitFields, limit, steps, tailoring, type FitField } from "../../domain/tailoring";
+import { travelLook, travelLooks } from "../render/avatar/avatar-travel";
 import { nordicLooks } from "../render/avatar/avatar-nordic";
 import { cast, type StudyName } from "../render/avatar/avatar-cast";
 import type { PieceTable } from "../render/avatar/avatar-study";
@@ -18,7 +19,7 @@ export const studioGroups = [
     { name: "Outfit", fields: [
         ["ease", "Top fit"], ["sleeve", "Sleeve length"], ["topFinish", "Top fabric"], ["blouseDye", "Blouse color"],
         ["hem", "Skirt length"], ["flare", "Flare"], ["pleats", "Pleat depth"], ["skirtFinish", "Skirt fabric"],
-        ["trim", "Embroidery"], ["buttons", "Buttons"], ["bootHeight", "Boot height"], ["bootFinish", "Boot leather"],
+        ["trim", "Embroidery"], ["buttons", "Buttons"], ["bootHeight", "Boot height"], ["bootFinish", "Shoe finish"],
     ] },
 ] as const satisfies readonly { name: string; fields: readonly [FitField, string][] }[];
 
@@ -26,6 +27,9 @@ const skirtOnly = new Set<FitField>(["hem", "flare", "pleats", "skirtFinish"]);
 // A character can have several cuts. The selected cut owns the guidance and controls.
 type Copy = { prompt: string; activeHelp: string; idleHelp: string };
 export const lookCopy: Record<StudyName, { label: string; copy?: Copy }> = {
+    [travelLooks[0].key]: travelLooks[0],
+    [travelLooks[1].key]: travelLooks[1],
+    [travelLooks[2].key]: travelLooks[2],
     "mira-study": { label: "Creek Guide" },
     "mira-promenade": { label: "Summer Promenade" },
     "mira-chic": { label: "Autumn Edit" },
@@ -110,6 +114,21 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
         return { button, entries };
     });
 
+    const shoes = el("select");
+    const shoeRow = el("label", {}, el("span", { text: "Shoes" }), shoes);
+    setSelectOptions(shoes, ["Outfit shoes", ...shoeChoices.map(({ label }) => ({ label, value: String(wardrobe.footwear.indexOf(label)) }))]);
+    shoes.onchange = () => {
+        const original = { ...defaultWardrobe };
+        if (shoes.value === "0") {
+            const cut = cast.find(study => study.character === "Mira" && study.fits(style));
+            if (!cut) return;
+            cut.dress(original);
+        }
+        style.footwear = Number(shoes.value) || original.footwear;
+        onChange();
+    };
+    controls.prepend(shoeRow);
+
     function sync(id = appearance) {
         appearance = id;
         const character = characters[id]!;
@@ -117,7 +136,11 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
         const active = looks.find(study => study.fits(style));
         const signature = active?.key;
         const copy = signature && lookCopy[signature].copy;
-        const promenade = signature === "mira-promenade";
+        const travel = !!active && !!travelLook(style);
+        const pair = shoeChoice(style.footwear);
+        shoeRow.hidden = studioGroups[selected]?.name !== "Outfit" || active?.character !== "Mira";
+        shoes.value = pair ? String(style.footwear) : "0";
+        const skirtDye = active?.outfit === "skirt" && (travel || signature === "mira-promenade");
         const panels: PieceTable = active?.pieces ?? {};
         const parts = Object.values(panels);
         const skirt = parts.some(part => part.binding === "skirt");
@@ -139,7 +162,7 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
         setText(help, !signature ? idle ?? `Choose an outfit above to restore ${character.name}’s fitted look.` :
             copy ? copy.activeHelp :
             selected === 1 ? (looseHair ? "Adjust hair length and volume here." : "Choose a clip or adjust the highlights.") :
-            promenade ? "Top dye colors the skirt. Change boots and shoe dye in Clothing." : "Change shirt and shoe dyes in Clothing.");
+            skirtDye ? "Top dye colors the skirt. Change shoe dye in Clothing." : "Change top and shoe dyes in Clothing.");
         sections.forEach(({ button, entries }, i) => {
             setPressed(button, selected === i);
             for (const { field, row, input, value } of entries) {
@@ -147,7 +170,8 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
                     (field === "blouseDye" && !("blouse" in panels || "sleeves" in panels)) ||
                     (field === "buttons" && !("clasp" in panels || "studs" in panels)) ||
                     (field === "trim" && !("stitches" in panels || "sprigs" in panels)) ||
-                    (field === "sleeve" && promenade) ||
+                    (field === "sleeve" && (travel || signature === "mira-promenade")) ||
+                    (field === "bootHeight" && (pair ? pair.key !== "lace" : travel)) ||
                     ((field === "hairLength" || field === "volume") && active && !looseHair) ||
                     ((field === "ornamentSide" || field === "ornamentDye") && !style.ornament);
                 if (input instanceof HTMLInputElement) {

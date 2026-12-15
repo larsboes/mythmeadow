@@ -1,13 +1,13 @@
 import {
     characters, chooseWardrobeItem, collectionClothes, collectionHair, collectionName, collectionWardrobe,
     decodeWardrobe, defaultWardrobe, encodeWardrobe, HOME_WARDROBE, isCharacter,
-    lookFields, shopFields, styleCollections, wardrobe, wardrobeFields,
+    lookFields, shoeChoices, shopFields, styleCollections, wardrobe, wardrobeFields,
     type Wardrobe, type WardrobeField,
 } from "../../domain/characters";
 import type { CloudSave } from "../../domain/cloud-save";
 import { styleShops } from "../../domain/map";
 import { playChime } from "../audio";
-import { cast, castEnabled } from "../render/avatar/avatar-cast";
+import { cast, castEnabled, signatureWardrobe } from "../render/avatar/avatar-cast";
 import { loadLook, persistRestoredCloudState, readNamedLooks, type SavedProfile } from "../storage/profile";
 import { btn, setPressed, setText } from "../ui/dom";
 import { buttonList } from "../ui/keyed-list";
@@ -59,7 +59,7 @@ export function mountWardrobeView(options: {
     const requestedCollection = styleCollections.find(({ id }) => id === options.pageParams.get("look"));
     const style: Wardrobe = requestedCollection
         ? collectionWardrobe(requestedCollection, selectedLook)
-        : isCharacter(requestedLook) ? { ...defaultWardrobe } : remembered.style;
+        : isCharacter(requestedLook) ? signatureWardrobe(selectedLook) : remembered.style;
 
     const boutique = createBoutiqueController({
         shouldSave: options.shouldSave,
@@ -85,7 +85,7 @@ export function mountWardrobeView(options: {
             if (id === selectedLook) return;
             drafts.set(selectedLook, { ...style });
             selectedLook = id;
-            Object.assign(style, drafts.get(id) ?? defaultWardrobe);
+            Object.assign(style, drafts.get(id) ?? signatureWardrobe(id));
             namedLooks.clearSelection();
             history.reset();
             updateLook();
@@ -175,7 +175,7 @@ export function mountWardrobeView(options: {
     function updateLook(range = false) {
         history.record(range);
         turntableView.updatePreview(selectedLook, style, !picker.hidden || Boolean(beforeShop));
-        stylePanels.sync();
+        stylePanels.sync(characters[selectedLook]!.name === "Mira" && castEnabled("Mira"));
         studio.sync(selectedLook);
         book.sync(selectedLook);
         syncPurse();
@@ -196,7 +196,8 @@ export function mountWardrobeView(options: {
     buySelected.onclick = () => { boutique.buyMissingItems(style, availableFields()); };
 
     resetLook.onclick = () => {
-        for (const field of editableFields()) style[field] = defaultWardrobe[field];
+        const initial = signatureWardrobe(selectedLook);
+        for (const field of editableFields()) style[field] = initial[field];
         updateLook();
     };
     root.querySelector<HTMLButtonElement>("#surprise-look")!.onclick = () => {
@@ -214,7 +215,11 @@ export function mountWardrobeView(options: {
             updateLook();
             return;
         }
-        for (const field of available) style[field] = Math.floor(Math.random() * wardrobe[field].length);
+        for (const field of available) {
+            // The random mix uses the illustrated catalog, not Mira’s fitted pairs.
+            const count = wardrobe[field].length - (field === "footwear" ? shoeChoices.length : 0);
+            style[field] = Math.floor(Math.random() * count);
+        }
         // Avoid conflicting layered slots (one-piece vs separates, or duplicate glasses/neckwear/bags).
         for (const field of ["onePiece", "accessory"] as const) {
             if (available.includes(field)) chooseWardrobeItem(style, field, style[field]);

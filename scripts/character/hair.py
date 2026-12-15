@@ -75,7 +75,7 @@ def hair(look):
     lock([(.057,3.024,.141), (.098,3.133,.152), (.14,3.146,.115), (.161,3.117,.094)],
          [.009,.014,.006,.001], 1.14)
     for side in (-1, 1):
-        def sweep(points, widths, value):
+        def sweep(points, widths, value, side=side):
             lock([(side*x, y, z) for x, y, z in points], widths, value)
         sweep([(.179, 2.976, .19), (.255, 2.86, .146), (.241, 2.731, .077),
                (.247, 2.65, .057), (.279, 2.568, .032)], [.018, .036, .027, .015, .002], .99)
@@ -209,5 +209,13 @@ def hair(look):
                       [.009,.014,.013,.012,.008], look.gold, depth=.43)
         ribbon.stroke([(.197,2.382,.268),(.197+s*.026,2.316,.28),(.197+s*.04,2.259+s*.025,.268)],
                       [.009,.014,.009], look.gold, depth=.3)
-    ribbon.oval((.197,2.38,.254), (.03,.021,.036), look.gold)
+        # A turned edge catches the light along the inside of each silk loop.
+        ribbon.stroke([(.197, 2.38, .278), (.197+s*.041, 2.386, .283), (.197+s*.052, 2.361, .275),
+                       (.197+s*.039, 2.355, .272)], [.001, .004, .003, .001], look.gold*1.29)
+        plait.stroke([(.197+s*.013, 2.369, .26), (.194+s*.034, 2.302, .254),
+                      (.19+s*.043, 2.236, .23), (.165+s*.049, 2.162, .195),
+                      (.173+s*.05, 2.135, .184)], [.003, .006, .004, .002, .0006],
+                     brown*1.32, sides=6, steps=3, brush=brush)
+    ribbon.oval((.197, 2.38, .269), (.019, .016, .017), look.gold*.83)
+    ribbon.oval((.197, 2.38, .282), (.011, .012, .006), look.gold*1.32)
     return crown, plait, ribbon

@@ -17,6 +17,7 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 - The game overlays share one look. Quest, Tools, Companions and Menu have icons. Crops and crowns show as badges. The Willowbank market goals are a checklist that marks finished tasks. Companion rows show level, affinity and other tags, with a bar toward the next level. Town & Bonds shows rank stats as tiles, bonds as bars and descriptions on their own line.
 - Willowbank's houses and the farm cottage have flower boxes, shutters, door pots and a stone plinth. Sunwheat grows wheat ears, Moonberry and Tea Leaf grow as leafy shrubs, Lantern Pumpkin is ribbed, and seedlings show real leaves.
 - Creatures are shaded smoothly with cool, painted shadows, and their eyes catch the light.
+- Mira starts in Wayfarer, a short-sleeved dress with white sneakers. Saved Creek Guide outfits stay equipped. Studio adds Creekside and Ferry Day, and a Shoes choice that Mira keeps across her fitted outfits.
 
 ## [0.2.0] - 2026-12-15
 

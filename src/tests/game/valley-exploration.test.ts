@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { createApp } from "@dylanebert/shallot/app";
 import { Time } from "@dylanebert/shallot/ecs";
 import { local } from "@dylanebert/shallot/multiplayer";
-import { characters, defaultWardrobe, HOME_WARDROBE, collectionClothes, collectionHair, styleCollections } from "../../domain/characters";
+import { characters, defaultWardrobe, wardrobe, HOME_WARDROBE, collectionClothes, collectionHair, styleCollections } from "../../domain/characters";
 import { farm, FarmSession } from "../../game/farm";
 import { CreatureRandom } from "../../game/creature-random";
 import { FARM_GATE, styleShops, Zone } from "../../domain/map";
@@ -81,6 +81,18 @@ test("an explorer reaches Lantern Reach, earns levels, and recruits a second com
         expect(own().players).toEqual(expect.arrayContaining([
             expect.objectContaining({ slot: friend.snapshot()!.ownSlot, appearance: mei }),
         ]));
+
+        const travel = { ...defaultWardrobe, top: wardrobe.top.indexOf("Wayfarer"),
+            footwear: wardrobe.footwear.indexOf("Pumps"), waist: 3 };
+        player.restyle(HOME_WARDROBE, travel);
+        tick();
+        expect(friend.snapshot()!.players).toContainEqual(expect.objectContaining({ slot: own().ownSlot, ...travel }));
+        player.restyle(HOME_WARDROBE, { ...travel, top: wardrobe.top.length });
+        tick();
+        expect(position()).toMatchObject(travel);
+        player.restyle(HOME_WARDROBE, { ...travel, footwear: wardrobe.footwear.length });
+        tick();
+        expect(position()).toMatchObject(travel);
 
         const adjusted = { ...style, stature: 2, ornament: 4, bootFinish: 1 };
         player.restyle(HOME_WARDROBE, adjusted);

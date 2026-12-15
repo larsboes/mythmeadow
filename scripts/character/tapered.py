@@ -1,6 +1,6 @@
-"""Pressed trousers tucked inside ankle boots."""
+"""Pressed trousers with tucked or cropped cuffs."""
 
-from math import cos, exp, sin
+from math import cos, exp, pi, sin, tau
 
 from surface import Part
 from trail import trouser_top
@@ -32,14 +32,35 @@ _SECTIONS = (
 )
 
 
-def tapered_trousers(look):
+def tapered_trousers(look, *, cropped=False):
     pants = Part("Pressed twill", binding="leg")
     cloth = look.trousers
-    trouser_top(pants, cloth)
+    if cropped:
+        sections = ((.408, .080, .091, 1., -.006, .64), (.416, .083, .094, 1., -.006, 1.14),
+                    (.448, .083, .094, 1., -.007, 1.), (.457, .082, .093, 1., -.007, .85),
+                    (.547, .082, .094, .99, -.009, 1.02), *_SECTIONS[5:16],
+                    (1.670, .151, .157, .745, -.015, 1.01), (1.72, .153, .164, .73, -.015, 1.),
+                    (1.766, .153, .173, .72, -.011, 1.), (1.824, .148, .176, .69, -.008, 1.04),
+                    (1.889, .138, .171, .64, -.003, 1.06), (1.94, .124, .161, .57, 0., 1.),
+                    (1.995, .102, .153, .47, 0., .94))
+        pants.stroke([(0., 1.758, .148), (0., 1.82, .17), (0., 1.88, .17), (0., 1.958, .16)],
+                     .0025, cloth*.56, sides=5)
+    else:
+        trouser_top(pants, cloth)
+        sections = _SECTIONS
     for side in (-1, 1):
-        rows = [(y, w, d, side * look.stance * shift, z, light) for y, w, d, shift, z, light in _SECTIONS]
+        rows = [(y, w, d, side * look.stance * shift, z, light) for y, w, d, shift, z, light in sections]
 
-        def drape(p, color, a, i, side=side):
+        def drape(p, color, a, i, side=side, rows=rows):
+            if cropped and p.y > 1.62:
+                # The short top exposes the seat. Open the two inseams into matching
+                # half-ellipses instead of covering the thigh ends with a third shell.
+                u = ((side*a + pi/2) % tau)/tau
+                half = pi*min(1., u*32/31)
+                join = min(1., (p.y-1.62)/.146)
+                _, w, d, cx, z, _ = rows[i]
+                p.x += join*((cx+side*w)*sin(half)-p.x)
+                p.z += join*(z+d*cos(half)-p.z)
             # Break the pressed ridge at the knee. Tilt the compression folds toward the inseam.
             front = cos(a)
             knee = exp(-((p.y - 1.045) / .094) ** 2)
@@ -50,7 +71,7 @@ def tapered_trousers(look):
             return p, color * (1 + .16 * press + .12 * fold)
 
         pants.loft(rows, cloth, 32, drape, "leg", mirror=side < 0)
-        # The inset stripe follows the outseam and disappears into the boot.
+        # The inset stripe runs from the cuff to the hip.
         edge = [(x + side * w, y, z) for y, w, _, x, z, _ in rows[:-2]]
         pants.stroke(edge, .006, cloth * .59, sides=6)
         pants.stroke([(x + side * .002, y, z + .008) for x, y, z in edge], .0024, cloth * 1.38, sides=5)

@@ -2,7 +2,7 @@
 
 import json
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
 
@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from apprentice import orchard
 from archivist import expression, irises
 from archivist_vest import archivist_vest
-from autumn_coat import kit_chic, mei_chic, mira_chic
+from autumn_coat import kit_chic, mei_chic
 from detail import artwork, bake, festival_skirt
 from fieldwear import satchel, shirt, sleeves
 from figure import shape_figure
@@ -24,15 +24,17 @@ from heels import WALK, heels
 from illustration import fitted_front, sleeve_ink, work_shirt, work_trousers
 from keeper import keeper
 from kit_nordic import boulevard, fjord, rose
+from mira_shoes import shoe_parts
 from portrait import FacePlate, face_plate, portrait
 from promenade import blouse, skirt
 from river_festival import river_festival
 from scout import scout
 from seed_faire import faire
-from summer import boater, crossbody, legs, ribbon_boots
+from summer import boater, crossbody, legs, walking_boots
 from surface import shade_seams
 from survey import checks, evening, survey
 from trail import trousers
+from travel import creekside, ferry, mira_chic, wayfarer
 from waves import waves
 
 
@@ -91,7 +93,8 @@ def recipe(name):
 
 
 def field(look):
-    return [*hair(look), *shirt(look), *sleeves(look), *trousers(look, tucked=True),
+    pants, belt, _ = trousers(look, cargo_pockets=False, tucked=True)
+    return [*hair(look), *shirt(look), *sleeves(look), pants, belt,
             *heels(look, WALK, gaiter), *satchel(look)], []
 
 
@@ -104,7 +107,7 @@ def promenade(look):
     # Keep independently paintable panels separate even when they share a joint.
     shell.binding, facing.binding = "blouse", "collar"
     clasp.binding, stitches.binding = "clasp", "stitches"
-    fixed = [crown, shell, facing, arms, band, clasp, pleats, stitches, thighs, *ribbon_boots(look)]
+    fixed = [crown, shell, facing, arms, band, clasp, pleats, stitches, thighs, *walking_boots(look)]
     return fixed, [(plait, bow), (waves(look),), (stockings,), (shafts,), (boater(look),), (crossbody(look),)]
 
 
@@ -128,6 +131,7 @@ def face_art(outfit):
 
 OUTFITS = {
     "mira-study": field, "mira-promenade": promenade, "mira-chic": mira_chic, "mira-festival": river_festival,
+    "mira-creekside": creekside, "mira-ferry": ferry, "mira-wayfarer": wayfarer,
     "mei-faire": faire, "mei-archivist": archivist_vest, "mei-chic": mei_chic,
     "kit-fjord": fjord, "kit-boulevard": boulevard, "kit-rose": rose,
     "kit-chic": kit_chic, "kit-survey": survey, "kit-evening": evening, "jun-scout": scout, "ren-orchard": orchard, "rowan-keeper": keeper,
@@ -139,6 +143,9 @@ _PUFF = partial(sleeve_ink, elbow=.67, gathered=True)
 _CHECKED = {"shirt": checks, "sleeve": _PUFF}
 _WORK = {"leg": work_trousers, "sleeve": partial(sleeve_ink, elbow=.69, gathered=True)}
 _PAINT = {
+    # The tucked legs already carry sculpted creases. Keep the wash light where they meet.
+    field: {"leg": lambda u, v: 1 + .32*(work_trousers(u, v)-1)},
+    mira_chic: {"shirt": partial(fitted_front, waist=.47, chest=.19)},
     orchard: {**_WORK, "shirt": partial(work_shirt, opened=True)},
     scout: {**_WORK, "shirt": work_shirt},
     keeper: {**_WORK, "shirt": work_shirt},
@@ -163,6 +170,8 @@ def generate(output, look, check=False):
     roles = {key: {"paint": {"attribute": "Pigment"}, "masks": {key: 1} if key != "fixed" else {}}
              for key in ("skin", "hair", "coat", "fixed")}
     outfit = OUTFITS[output.name]
+    if outfit is promenade:
+        look = replace(look, open_collar=True)
     originals = CHARACTERS / "archive" / "illustrated"
     sheet = artwork(originals / "mira-turnaround.png") if outfit is field else None
     paint = face_art(outfit)
@@ -194,6 +203,10 @@ def generate(output, look, check=False):
                    polished=look.polished_detail)
     manifest = {"name": output.name, "detail": texture, "roles": roles, "parts": rules}
     (output / "look.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    if outfit is wayfarer:
+        shoes = shoe_parts(look, recipe("mira-study"), recipe("mira-chic"), recipe("mira-festival"))
+        bundle = {"name": "mira-shoes", "roles": roles, "shared_detail": True, "parts": shoes}
+        (output / "shoes.json").write_text(json.dumps(bundle, indent=2) + "\n")
     bpy.ops.wm.save_as_mainfile(filepath=str(output / "look.blend"), compress=True)
 
 

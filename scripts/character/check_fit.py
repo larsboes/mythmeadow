@@ -95,7 +95,9 @@ def check(directory):
         if "waves" in bindings:
             pairs.append(("waves", "skirt"))
         if "bag" in bindings:
-            pairs.extend([("bag", "arm"), ("bag", "skirt")])
+            pairs.append(("bag", "skirt"))
+    if "bag" in bindings:
+        pairs.append(("bag", "arm"))
     anchor = manifest.get("sleeveAnchor")
     if not (pairs or anchor) or not manifest["poses"]:
         raise ValueError("No motion pairs or pose samples to check")

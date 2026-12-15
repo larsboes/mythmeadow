@@ -1,77 +1,17 @@
-"""A petal-collar blouse and a wrap skirt with turned knife pleats."""
+"""A sleeveless knit and a wrap skirt with turned knife pleats."""
 
 from math import cos, sin, tau
 
-from figure import arms, fitted_shirt
+from figure import arms
 from garment_templates import open_hem_skirt
 from surface import Part, rgb
+from travel_basics import knit
 
 
 def blouse(look):
-    indigo, edge = rgb("393645"), rgb("231e2b")
-    pearl, brass = rgb("ffe7bd"), look.gold*.9
-    shell = Part("Summer blouse")
-    facing = Part("Petal collar")
-
-    def seam_stitch(t, a, tint):
-        return tint * (.94 + .09 * sin(t * 46))
-
-    def knit(p, color, a, i, pinch, blouse_ease):
-        front = max(0., cos(a))
-        strain = sin(8*a + p.y*7) + .42*sin(13*a - p.y*8) + .24*cos(5*a + p.y*4)
-        # Soften the blouse tuck where it pools above the high waistband, while
-        # keeping the tucked hem inside the band and the chest calm under the placket.
-        radial = blouse_ease * (.75 + .25*cos(2*a)) + pinch * strain * .068
-        p.x += radial * sin(a)
-        p.z += radial * cos(a) * (.65 if 5 <= i <= 7 and front > .5 else 1.)
-        if i == 2:
-            p.y += .0045 * sin(3*a + .5) + .0025 * cos(7*a - .4)
-        if i >= 8:
-            p.y -= .044*front**4 + .018*sin(a)**2
-            p.z += .026*front**4
-        return p, color*(1 + pinch*strain*.92 - .025*blouse_ease*10)
-
-    pinch = [.01, .022, .072, .064, .048, .024, .02, .026, .012, .008]
-    ease = [0., .001, .0055, .0035, .0015, 0., 0., 0., 0., 0.]
-    fitted_shirt(shell, look, indigo*1.17, [pinch, ease], knit)
-    for s in (-1, 1):
-        def line(path, widths, tint, brush=None, s=s):
-            facing.stroke([(x*s,y,z) for x,y,z in path], widths, tint, sides=6, brush=brush)
-        # Fold a small petal lapel down from the neck. Piping follows its edge.
-        rows = []
-        for r_idx, (y, inner, outer, z, value) in enumerate([
-            (2.498,.063,.068,.181,.73),(2.512,.036,.091,.179,.98),(2.534,.011,.113,.166,1.08),
-            (2.574,.004,.144,.146,1.18),(2.603,.032,.123,.123,1.01),(2.629,.061,.092,.078,.9),
-        ]):
-            row = []
-            curl = .003 * sin(r_idx * tau / 10)
-            for i in range(13):
-                u = i / 12
-                x = inner+(outer-inner)*u
-                tip = curl * (u * u)
-                row.append(((s*x, y + tip*.4, z - .044*(x/.15)**2 + .009*sin(i*tau/24) + tip), indigo*value))
-            rows.append(row[::s])
-        facing.patch(rows)
-        for end in (0,-1):
-            facing.stroke([row[end][0] for row in rows], [.0022,.003,.0032,.0032,.0028,.002],
-                          rgb("dbac76"), sides=6)
-        line([(.006,2.573,.146),(.036,2.596,.127),(.072,2.618,.081),(.086,2.635,0),(.07,2.621,-.078)],
-             [.004,.01,.011,.011,.006], edge)
-        line([(.157,2.478,.15),(.135,2.368,.148),(.104,2.219,.111),(.12,2.088,.125)],
-             .002, edge, brush=seam_stitch)
-        # Staggered soft tuck folds where the blouse gathers into the high waist.
-        for y, dx, dz, tilt, peak in [
-            (2.094, .003, .002, .016, .0055),
-            (2.122, -.004, .004, .021, .0058),
-            (2.152, .002, -.002, .018, .0046),
-        ]:
-            line([(.162+dx, y, .070+dz), (.108+dx*.5, y+tilt, .114+dz), (.054, y+tilt+.006, .139)],
-                 [.001, peak, .001], indigo*1.34)
-    facing.stroke([(0,2.568,.146),(0,2.51,.181),(0,2.454,.197),(0,2.36,.189),(0,2.265,.16)],
-                  [.009,.008,.007,.006,.004], edge, depth=.34, brush=seam_stitch)
-    for y,z,r in [(2.566,.151,.012),(2.506,.191,.006),(2.443,.201,.006),(2.379,.197,.006)]:
-        facing.oval((0,y,z),(r,r,.006), brass, 10, 5)
-        facing.oval((0,y+.001,z+.004),(.56*r,.56*r,.004), pearl, 8, 4)
+    shell = Part("Ink jersey")
+    facing = Part("Bound boat neck")
+    knit(look, shell, facing, rgb("353543"), scoop=.057, piping=rgb("d69d63"))
     return shell, facing, arms(look)
 
 

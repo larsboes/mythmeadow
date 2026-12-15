@@ -1,4 +1,8 @@
 import mira from "../../../../art/characters/mira-study.json";
+import creekside from "../../../../art/characters/mira-creekside.json";
+import ferry from "../../../../art/characters/mira-ferry.json";
+import wayfarer from "../../../../art/characters/mira-wayfarer.json";
+import { miraCut, travelLooks } from "./avatar-travel";
 import miraChic from "../../../../art/characters/mira-chic.json";
 import miraFestival from "../../../../art/characters/mira-festival.json";
 import mei from "../../../../art/characters/mei-faire.json";
@@ -14,13 +18,13 @@ import kitEvening from "../../../../art/characters/kit-evening.json";
 import scout from "../../../../art/characters/jun-scout.json";
 import orchard from "../../../../art/characters/ren-orchard.json";
 import keeper from "../../../../art/characters/rowan-keeper.json";
-import type { Wardrobe } from "../../../domain/characters";
+import { characters, defaultWardrobe, type Wardrobe } from "../../../domain/characters";
 import type { RigJoints } from "./avatar-rig";
 import {
     archivistPieces, dressAutumn, dressEvening, dressFestival, dressMei, dressMira, dressSignature,
     eveningPieces, fairePieces, festivalPieces, fitsAutumn, fitsEvening, fitsFaire, fitsFestival,
     keeperPieces, longHairTrenchPieces, meiChicPieces, miraLook, orchardPieces, scoutPieces, summerPieces, surveyPieces,
-    nordicCut, nordicPieces, trenchPieces, wearsSignature, type PieceTable,
+    travelCut, nordicCut, nordicPieces, trenchPieces, wearsSignature, type PieceTable,
 } from "./avatar-study";
 
 /** Bound exports also supply the UV detail image. */
@@ -33,25 +37,35 @@ export type Recipe = {
     sprite: { center: number; zoom: number }; portrait: { center: number; zoom: number };
 };
 
-/**
- * One row per fitted Blender look. `outfit` names the pigment that the coat dye recolors, `scalp` the
- * height where fitted hair clips sit (0 keeps the illustrated clip), and `sleeve` the pigment of the
- * sleeved layer that fabric finishes are normalized to. A look applies when `fits` accepts the wardrobe;
- * other wardrobes fall back to the illustrated base.
- */
+const travel = { hat: summerPieces.hat, clasp: summerPieces.clasp };
+const crossbody = { ...travel, blouse: summerPieces.blouse, bag: { binding: "bag" } } as const;
+const dress = { bodice: archivistPieces.bodice, stitches: summerPieces.stitches };
+
+/** Each cut owns its wardrobe match, dye reference, clip height and lazy mesh loader.
+ * Unsupported combinations use the illustrated base. A zero scalp keeps illustrated clips. */
 export const cast = [
     { key: "mira-study", character: "Mira", recipe: mira, outfit: "coat", pieces: {}, scalp: 0, sleeve: undefined,
-        fits: (style: Wardrobe) => miraLook(style) === "study", dress: (style: Wardrobe) => dressMira(style, false),
+        ...miraCut(style => miraLook(style) === "study", style => dressMira(style, false)),
         load: () => import("../../../../art/characters/meshes/mira-study") },
     { key: "mira-promenade", character: "Mira", recipe: mira, outfit: "skirt", pieces: summerPieces, scalp: 0, sleeve: undefined,
-        fits: (style: Wardrobe) => miraLook(style) === "promenade", dress: (style: Wardrobe) => dressMira(style, true),
+        ...miraCut(style => miraLook(style) === "promenade", style => dressMira(style, true)),
         load: () => import("../../../../art/characters/meshes/mira-promenade") },
-    { key: "mira-chic", character: "Mira", recipe: miraChic, outfit: "coat", pieces: trenchPieces, scalp: 2.98, sleeve: "coat",
-        fits: (style: Wardrobe) => fitsAutumn(2, style), dress: (style: Wardrobe) => dressAutumn(2, style),
+    { key: "mira-chic", character: "Mira", recipe: miraChic, outfit: "coat",
+        pieces: { ...dress, trench: trenchPieces.trench, clasp: trenchPieces.clasp, sleeves: trenchPieces.sleeves }, scalp: 2.98, sleeve: "coat",
+        ...miraCut(style => fitsAutumn(2, style), style => dressAutumn(2, style)),
         load: () => import("../../../../art/characters/meshes/mira-chic") },
     { key: "mira-festival", character: "Mira", recipe: miraFestival, outfit: "coat", pieces: festivalPieces, scalp: 2.98, sleeve: "coat",
-        fits: fitsFestival, dress: dressFestival,
+        ...miraCut(fitsFestival, dressFestival),
         load: () => import("../../../../art/characters/meshes/mira-festival") },
+    { key: travelLooks[0].key, character: "Mira", recipe: creekside, outfit: "coat", scalp: 0, sleeve: "coat",
+        pieces: { ...crossbody, sleeves: fairePieces.sleeves }, ...travelCut(travelLooks[0]),
+        load: () => import("../../../../art/characters/meshes/mira-creekside") },
+    { key: travelLooks[1].key, character: "Mira", recipe: ferry, outfit: "coat", scalp: 0, sleeve: undefined,
+        pieces: { ...travel, ...dress, waves: festivalPieces.waves }, ...travelCut(travelLooks[1]),
+        load: () => import("../../../../art/characters/meshes/mira-ferry") },
+    { key: travelLooks[2].key, character: "Mira", recipe: wayfarer, outfit: "skirt", scalp: 0, sleeve: "coat",
+        pieces: { ...crossbody, stitches: summerPieces.stitches, sleeves: fairePieces.sleeves }, ...travelCut(travelLooks[2]),
+        load: () => import("../../../../art/characters/meshes/mira-wayfarer") },
     { key: "mei-archivist", character: "Mei", recipe: meiArchivist, outfit: "coat", pieces: archivistPieces, scalp: 3.002, sleeve: "skirt",
         fits: wearsSignature, dress: dressSignature, load: () => import("../../../../art/characters/meshes/mei-archivist") },
     { key: "mei-chic", character: "Mei", recipe: meiChic, outfit: "coat", pieces: meiChicPieces, scalp: 3.002, sleeve: "coat",
@@ -108,6 +122,14 @@ export function castStudy(name: string): Study | undefined {
 /** The fitted look this character wears in this wardrobe, whether or not the build enables it. */
 export function fittedLook(character: string, style: Wardrobe): StudyName | undefined {
     return cast.find(study => study.character === character && study.fits(style))?.key;
+}
+
+/** Fresh choices only. Never reinterpret the zero-filled slots of a saved outfit. */
+export function signatureWardrobe(appearance: number): Wardrobe {
+    const style = { ...defaultWardrobe };
+    const character = characters[appearance]?.name;
+    if (character === "Mira" && castEnabled(character)) castStudy("mira-wayfarer")!.dress(style);
+    return style;
 }
 
 /** Matching panel names identify bindings, not a figure: different recipes can share the same cut. */

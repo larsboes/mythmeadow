@@ -49,24 +49,8 @@ def cut(source, x, y, base):
     return np.where(texel[..., 2:] > 154, 1., np.clip(wash, .34, 1.53))
 
 
-def fabric(panel, source, x, front, v):
-    """Tailor the folds from one strip per component. No side-view pixels are used."""
-    if panel == "leg":
-        y = 421 + v*369
-        h = [386, 455, 482, 568, 612, 655, 690, 754, 792, 817]
-        # Keep the source strip inside the pocket seam. The kneepad belongs to the trouser panel.
-        left = np.interp(y, h, [346, 335, 338, 348, 351, 349, 351, 354, 362, 365])
-        right = np.interp(y, h, [372, 385, 386, 391, 404, 405, 403, 413, 411, 409])
-        fy = cut(source, left+(right-left)*(.5+.5*x), y, (89, 64, 69))
-        # The bag covers the outer right hip on the back panel. Take the other leg
-        # and follow its centre through the knee rather than copying the bag twice.
-        center = np.interp(y, [421, 469, 565, 645, 719, 790], [1171, 1174, 1167, 1161, 1146, 1140])
-        by = cut(source, center - x*25, y, (89, 64, 69))
-        paint = np.where(front[..., None] > 0, fy, by)
-        # Keep the stitched geometry legible over the painted crease. Cut the
-        # contrast at the hips where the two strips otherwise form a dark X.
-        strength = .2+.51*ramp(.39,.73,v)
-        return 1+(paint-1)*strength[...,None]
+def fabric(panel, source, x, v):
+    """Sample the original shirt and gaiters, not the retired trouser pads."""
     if panel == "shirt":
         y = 173 + v*175
         # Sample the clear half of the back either side of the diagonal strap.
@@ -127,7 +111,7 @@ def pattern(panel, source, u, v):
         edge = stroke(abs(v-.06),.016) + stroke(abs(v-.94),.016)
         stitch = (stroke(abs(v-.095),.009) + stroke(abs(v-.905),.009)) * ramp(-.4,.4,np.cos(u*tau*44))
         return (1 + weave + .06*np.sin(5*a+2*v) - .18*edge + .18*stitch)[..., None] * [1., 1., 1.]
-    paint = fabric(panel, source, x, front, v)
+    paint = fabric(panel, source, x, v)
     seam = stroke(abs(x)-.819,.018)
     stitch = stroke(abs(x)-.77,.013)*ramp(-.4,.4,np.cos(v*tau*38))
     detail = 1 + weave - .34*seam + .32*stitch

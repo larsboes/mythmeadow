@@ -1,0 +1,93 @@
+import { expect, test } from "bun:test";
+import { characters, decodeWardrobe, defaultWardrobe, encodeWardrobe, shoeChoices, wardrobe } from "../../domain/characters";
+import { limit, steps } from "../../domain/tailoring";
+import { cast, castEnabled, fittedLook } from "../../client/render/avatar/avatar-cast";
+import { loadSignatureMesh, signatureFor, signatureParts } from "../../client/render/avatar/avatar-signatures";
+import { tailorFigure } from "../../client/render/avatar/avatar-tailoring";
+import { avatarPoseTransform } from "../../client/render/avatar/avatar-rig";
+import { gaitFrames, gaitPose } from "../../client/render/avatar/avatar-gait";
+
+const mira = characters.findIndex(row => row.name === "Mira");
+const outfits = cast.filter(row => row.character === "Mira");
+
+test("changing Mira’s fitted cut preserves a saved shoe choice, not a paid riding boot", () => {
+    expect(wardrobe.footwear.slice(6)).toEqual(["Trail clogs", "White sneakers", "Pumps", "Lace-up boots"]);
+    expect(outfits).toHaveLength(7);
+    for (const { label } of shoeChoices) {
+        const footwear = wardrobe.footwear.indexOf(label);
+        const style = { ...defaultWardrobe, footwear, shoeDye: 2, waist: 1 };
+        for (const study of outfits) {
+            study.dress(style);
+            expect(style).toMatchObject({ footwear, shoeDye: 2, waist: 1 });
+            expect(decodeWardrobe(encodeWardrobe(style))).toEqual(style);
+            expect(fittedLook("Mira", style)).toBe(study.key);
+            const base = { ...defaultWardrobe };
+            study.dress(base);
+            expect(base.footwear).toBe(["mira-festival", "mira-chic"].includes(study.key) ? 1 : 0);
+            expect(signatureFor(mira, style)).toBe(signatureFor(mira, base));
+            expect(fittedLook("Mira", { ...style, hairStyle: 11 })).toBeUndefined();
+        }
+    }
+});
+
+test.if(castEnabled("Mira"))("removing Festival boots removes the baked cuff shadow, not the calf dye", async () => {
+    const key = "mira-festival";
+    await loadSignatureMesh(key);
+    const style = { ...defaultWardrobe, footwear: wardrobe.footwear.indexOf("Pumps") };
+    const leg = signatureParts(key, style).find(part => part.binding === "leg")!;
+    expect(leg.paintMasks!.every(mask => mask[2] === 1)).toBeTrue();
+    const red = (height: number) => {
+        const ring = leg.vertexColors!.filter((_, i) => Math.abs(leg.vertices[i]![1] - height) < .001);
+        return ring.reduce((sum, color) => sum + color[0], 0) / ring.length;
+    };
+    expect(Math.abs(red(.34) - red(.50))).toBeLessThan(.09);
+});
+
+test.if(castEnabled("Mira"))("one grounded pair per outfit, with no gaps at the ankles or dye on the legs", async () => {
+    for (const study of outfits) {
+        const { key } = study;
+        await loadSignatureMesh(key);
+        for (const { label } of shoeChoices) {
+            const style = { ...defaultWardrobe, footwear: wardrobe.footwear.indexOf(label) };
+            study.dress(style);
+            const parts = signatureParts(key, style);
+            expect(parts.some(p => p.panel === "shaft")).toBeFalse();
+            expect(parts.filter(p => p.binding === "boot")).toHaveLength(1);
+            const index = parts.findIndex(p => p.binding === "boot");
+            const shoe = parts[index]!;
+            const dyed = tailorFigure(study, parts, { ...style, shoeDye: 2 });
+            expect(dyed[index]!.vertexColors).not.toEqual(shoe.vertexColors);
+            for (const [i, part] of parts.entries()) {
+                if (part.binding === "leg") expect(dyed[i]!.vertexColors).toEqual(part.vertexColors);
+            }
+            for (const value of [-limit, limit]) {
+                const kit = tailorFigure(study, parts, { ...style, bootHeight: steps.indexOf(value) });
+                const boot = kit[index]!;
+                if (label !== "Lace-up boots") expect(boot.vertices).toEqual(shoe.vertices);
+                for (const side of [-1, 1]) {
+                    const foot = boot.vertices.filter(([x]) => x*side > 0);
+                    const floor = (lo: number, hi: number) => Math.min(...foot.filter(v =>
+                        v[2] >= lo && v[2] <= hi).map(v => v[1]));
+                    expect(floor(-.12, -.02)).toBeCloseTo(0, 4);
+                    expect(floor(.12, .18)).toBeCloseTo(0, 4);
+                    expect(floor(.022, .056)).toBeGreaterThan(.035);
+                    let reach = Math.max(...foot.map(v => v[1]));
+                    const legs = kit.filter(part => part.binding === "leg").map(part => {
+                        const heights = part.vertices.filter(([x]) => side*x > 0).map(v => v[1]);
+                        return { low: Math.min(...heights), high: Math.max(...heights) };
+                    }).sort((a, b) => a.low - b.low);
+                    for (const leg of legs) if (leg.low < reach) reach = Math.max(reach, leg.high);
+                    expect(reach, key + " " + label).toBeGreaterThan(study.recipe.joints.knee);
+                    const heel = foot.find(v => v[1] < .001 && v[2] < -.02)!;
+                    const toe = foot.find(v => v[1] < .001 && v[2] > .12)!;
+                    const span = (a: typeof heel, b: typeof heel) => Math.hypot(a[1]-b[1], a[2]-b[2]);
+                    for (const frame of gaitFrames) {
+                        const pose = avatarPoseTransform(gaitPose("run", frame), study.recipe.joints);
+                        expect(span(pose(heel, undefined, boot.binding), pose(toe, undefined, boot.binding)))
+                            .toBeCloseTo(span(heel, toe), 6);
+                    }
+                }
+            }
+        }
+    }
+});

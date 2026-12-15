@@ -2,7 +2,7 @@
 
 from math import cos, exp, pi, sin
 
-from surface import Part, mix, rgb, section_at
+from surface import Part, rgb, section_at
 
 _LEG_SECTIONS = (
     (.623, .073, .081, 1.000,  .000,  .73),
@@ -37,60 +37,6 @@ _TUCKED_LEG = (
 def _leg_point(x_stance, y, a, lift=0., sections=_LEG_SECTIONS):
     w, d, offset, z, _ = section_at(sections, y)
     return (x_stance * offset + (w + lift) * sin(a), y, z + (d + lift) * cos(a))
-
-
-def _add_knee_pad(pants, x_stance, plum):
-    """Build a sculpted hexagonal knee reinforcement pad and stitched border."""
-    pad_base = mix(plum * .82, rgb("5f4939"), .56)
-    stitch = rgb("866342")
-    y_lo, y_hi = 1.006, 1.242
-    n_rows, n_cols = 9, 9
-    rows = []
-
-    def half_span(u):
-        # Wider across the upper-mid kneecap, tapering to blunt shield tips.
-        if u < .58:
-            t = u / .58
-            return .15 + .52 * (t * (1.35 - .35 * t))
-        t = (u - .58) / .42
-        return .67 - .50 * (t * t)
-
-    for r in range(n_rows):
-        u = r / (n_rows - 1)
-        y = y_lo + (y_hi - y_lo) * u
-        span = half_span(u)
-        # Subtle horizontal articulation crease across the knee bend.
-        dart = exp(-((u - .46) / .11) ** 2)
-        edge_v = sin(pi * u)
-        row = []
-        for c in range(n_cols):
-            v = 2. * c / (n_cols - 1) - 1.
-            a = v * span
-            edge_h = max(0., 1. - v * v)
-            bevel = (edge_v * edge_h) ** .45
-            lift = .0015 + .0075 * bevel - .0022 * dart * edge_h
-            pt = _leg_point(x_stance, y, a, lift)
-            # Slight directional top-front highlight and articulation crease shadow.
-            shade = .92 + .16 * cos(a + .35) + .08 * (u - .5) - .14 * dart * edge_h - .12 * (1. - bevel)
-            row.append((pt, pad_base * shade))
-        rows.append(row)
-
-    pants.patch(rows)
-
-    border = (
-        [rows[r][0][0] for r in range(n_rows)]
-        + [rows[-1][c][0] for c in range(1, n_cols)]
-        + [rows[r][-1][0] for r in range(n_rows - 2, -1, -1)]
-        + [rows[0][c][0] for c in range(n_cols - 2, -1, -1)]
-    )
-    pants.stroke(border, .0038, stitch, depth=.65, steps=2)
-    # Subtle side dart tacks across the bend.
-    for side in (-1, 1):
-        pants.stroke(
-            [_leg_point(x_stance, 1.114, side * .62, .005),
-             _leg_point(x_stance, 1.112, side * .34, .0075)],
-            [.0026, .0014], pad_base * .68, depth=.6,
-        )
 
 
 def _add_cargo_pocket(pants, studs, s, plum, gold):
@@ -217,7 +163,7 @@ def trouser_top(pants, plum):
     pants.stroke([(0, 1.735, -.096), (0, 1.820, -.151), (0, 1.895, -.164), (0, 1.956, -.157)], .0035, plum * .56)
 
 
-def trousers(look, *, knee_pads=True, cargo_pockets=True, slim=False, tucked=False):
+def trousers(look, *, cargo_pockets=True, slim=False, tucked=False):
     pants = Part("Cargo trousers", binding="leg")
     studs = Part("Pocket rivets", binding="leg")
     belt = Part("Belt and loops")
@@ -301,7 +247,7 @@ def trousers(look, *, knee_pads=True, cargo_pockets=True, slim=False, tucked=Fal
                 droop = -.008 * max(0., wave) * (1. if i in (2, 4) else .45)
                 shade = .11 * wave
             elif i <= 9:
-                # Knee zone: keep front smooth for the knee pad, crease behind the knee.
+                # Keep the front smooth and crease behind the knee.
                 back_fold = sin(26. * p.y + .7 * outer) * back
                 amp = .0025 * (1. - .6 * max(0., front))
                 droop = .004 * back_fold
@@ -329,10 +275,6 @@ def trousers(look, *, knee_pads=True, cargo_pockets=True, slim=False, tucked=Fal
                      [.002, .0038, .002], plum * .54, depth=.6)
         pants.stroke([(s * .160, 1.944, .129), (s * .216, 1.892, .114), (s * .251, 1.838, .087)],
                      [.0015, .0022, .0015], plum * 1.24, depth=.6)
-
-        # Sculpted knee pad + stitched rim.
-        if knee_pads:
-            _add_knee_pad(pants, x, plum)
 
         # Illustrated blousing fold shadow/highlight pairs above the gaiter and mid-shin.
         pants.stroke(

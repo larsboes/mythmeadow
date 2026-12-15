@@ -2,12 +2,12 @@
 
 import argparse
 import base64
-from fnmatch import fnmatchcase
 import json
-from pathlib import Path
 import re
 import struct
 import sys
+from fnmatch import fnmatchcase
+from pathlib import Path
 
 import bmesh
 import bpy
@@ -209,7 +209,7 @@ def main():
     parser.add_argument("output", type=Path, help="output directory")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
     config = json.loads(args.manifest.read_text())
-    keys(config, {"name", "atlas", "detail", "roles", "parts"})
+    keys(config, {"name", "atlas", "detail", "shared_detail", "roles", "parts"})
     name = config["name"]
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name):
         raise ValueError("output name must be a lowercase, hyphen-separated slug")
@@ -222,6 +222,10 @@ def main():
         raise ValueError("input has unpacked Blender libraries")
     atlas = config.get("atlas")
     detail = config.get("detail")
+    # Interchangeable parts sample the worn outfit's atlas. Export UVs without a second image URL.
+    shared = config.get("shared_detail", False)
+    if not isinstance(shared, bool) or (shared and (atlas or detail)):
+        raise ValueError("shared_detail requires a boolean and no separate atlas")
     if atlas and detail:
         raise ValueError("choose a projection atlas or a UV detail atlas")
     paint = Paint()
@@ -229,7 +233,7 @@ def main():
     pieces = {}
     for obj, options, piece in selected_parts(config):
         try:
-            pieces.setdefault(piece, []).append(quantize_layer(evaluated_layer(obj, options, paint, atlas, detail)))
+            pieces.setdefault(piece, []).append(quantize_layer(evaluated_layer(obj, options, paint, atlas, detail or shared)))
         except (ValueError, KeyError, TypeError, np.linalg.LinAlgError) as error:
             raise ValueError(f"{obj.name}: {error}") from error
     if None in pieces and len(pieces) > 1:

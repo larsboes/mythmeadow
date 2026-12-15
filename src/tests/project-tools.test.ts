@@ -57,10 +57,10 @@ test("Blender checks sleeve attachments, independent hair, coats and skirts usin
         const { default: encoded } = await study.load();
         const bindings = decodeLook(encoded).map(part => part.binding);
         const plan = candidateFit(study, encoded);
-        const sleeves = ["jun-scout", "ren-orchard", "rowan-keeper", "mei-faire"].includes(study.key);
+        const sleeves = ["jun-scout", "ren-orchard", "rowan-keeper", "mei-faire", "mira-creekside", "mira-chic", "mira-wayfarer"].includes(study.key);
         if (sleeves) expect(plan.kit.some(part => part.panel === "sleeves")).toBeTrue();
         expect(hasClearancePair(plan)).toBe(sleeves || bindings.includes("skirt") ||
-            bindings.includes("coat") || bindings.includes("waves"));
+            bindings.includes("coat") || bindings.includes("waves") || bindings.includes("bag"));
         if (typeof encoded === "string") throw new Error(`Missing motion groups: ${study.key}`);
         expect(() => candidateFit(study, { ...encoded, unexpected: "" })).toThrow("expected bound panels");
         expect(study.fits(plan.style)).toBeTrue();
@@ -76,7 +76,9 @@ test("the optimizer rejects invalid controls and cannot substitute a signature f
     await expect(buildLook("unused", cast[0]!, "write", { jaw: Infinity })).rejects.toThrow("trial-only");
     const sheets = targets();
     expect(sheets.map(row => row.mesh)).toEqual(castPlan([])
-        .filter(row => row.fitted && row.choice.select.source === "card").map(row => row.mesh));
+        .filter(row => row.fitted && row.sameOutfit).map(row => row.mesh));
+    expect(sheets.filter(row => row.character === "Mira").map(row => row.mesh).sort())
+        .toEqual(castEnabled("Mira") ? ["mira-festival", "mira-study"] : []);
     expect(sheets.some(({ mesh }) => mesh === "mira-promenade")).toBeFalse();
     for (const invalid of [{ sweep: Infinity }, { jaw: -1 }, { unknown: 0 }, [], null, { depth: "1" }]) {
         expect(() => readControls(invalid)).toThrow();
