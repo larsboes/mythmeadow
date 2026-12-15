@@ -45,6 +45,8 @@ for (const { key } of nordicLooks) test(`${key} selects one crown and one moving
         const parts = all.filter(part => !part.wear || part.wear(style));
         const hair = parts.filter(part => part.paintMasks!.some(mask => mask[1]));
         expect(hair.map(part => part.panel)).toEqual([root, length]);
+        // Each outfit's clip sits on the sleek crown and must not float over the curls.
+        expect(parts.some(part => part.panel === "clip")).toBe(hairStyle === blowout);
         expect(hair.map(part => part.binding)).toEqual(["body", "waves"]);
         expect(hair.every(part => part.paintMasks!.every(mask => mask[1] === 1))).toBeTrue();
         if (!enabled) continue;

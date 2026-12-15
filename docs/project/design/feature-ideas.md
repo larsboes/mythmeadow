@@ -14,12 +14,14 @@ Use the existing crops, room roles, and companion rules in each test. [The Wakin
 
 ## Kit’s Nordic collection
 
-Kit stays the mapmaker in both collections. Her glasses, face and compass carry over. The [Nordic cuts](../../../src/client/render/avatar/avatar-nordic.ts) pair Scandinavian knits with French tailoring. The straight cut has a center part, darker roots and champagne lengths that bend at the ends. Switching to curls keeps the dye.
+Kit stays the mapmaker in both collections. Her glasses, face and compass carry over. The [Nordic cuts](../../../src/client/render/avatar/avatar-nordic.ts) pair Scandinavian knits with French tailoring. The straight cut has a center part, a smooth crown with one shared shine band, layered lengths with honey lowlights and flat face-framing pieces. The default colour is Blonde · Ivory. Switching to curls keeps the dye.
 
 | Cut | Outfit |
 | --- | --- |
-| Signature · Fjord Cashmere | Powder-blue cashmere, cream trousers and leather boots |
-| Chic · Boulevard Coat | Roomy camel coat, ivory knit and structured handbag |
-| Légère · Rose Tweed | Dusty rose tweed jacket, matching skirt and dark knee-high boots |
+| Signature · Fjord Cashmere | Powder-blue cashmere, cream trousers, leather boots and a pearl clip |
+| Chic · Boulevard Coat | Roomy camel coat, ivory knit, structured handbag and a tortoiseshell barrette |
+| Légère · Rose Tweed | Dusty rose tweed jacket, matching skirt, dark knee-high boots and a velvet bow |
+
+The [clips](../../../scripts/character/kit_clips.py) are worn with the straight cut only.
 
 Compare both hair textures in copper and blonde. Check the [wardrobe playtest](../playtest.md#wardrobe-review) before judging the silhouettes at play scale.

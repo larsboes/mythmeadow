@@ -7,20 +7,21 @@ from figure import arms
 from footwear import boots, dress_ankle
 from garment_templates import open_hem_skirt, section_surface
 from kit_blowout import hair_choices
+from kit_clips import pearl_clip, tortoiseshell_barrette, velvet_bow
 from kit_insignia import compass
 from mapmaker import _glasses
 from surface import Part, rgb
 from trail import trousers
 
 
-def _finish(look, front, parts, *, short=False, lapel=0.):
+def _finish(look, front, parts, clip, *, short=False, lapel=0.):
     metal = _glasses(look)
     metal.fit_head(look.head_scale)
     for s in (-1, 1):
         metal.oval((s*.115, 2.845, .042), (.006, .006, .005), look.gold, 10, 5)
     pin = compass(lambda x, y, lift: front(x, y, lift + lapel), look.gold)
     fixed = [metal, pin, *parts, arms(look, rolled=False), _trench_sleeves(look)]
-    return fixed, hair_choices(look, front, short=short)
+    return fixed, hair_choices(look, front, short=short, clip=clip)
 
 
 def _tailored(look):
@@ -98,7 +99,7 @@ def boulevard(look):
         coat.stroke([front(s*x, y, .008) for x, y in ((.17, 1.935), (.202, 1.812), (.237, 1.70))],
                     .013, look.coat * 1.14, depth=.44)
     _buttons(buttons, front, look.gold, -.086, [2.208, 2.051, 1.894, 1.737])
-    return _finish(look, front, [coat, buttons, scarf, inset, _handbag(front, look.gold), *_tailored(look)], lapel=.021)
+    return _finish(look, front, [coat, buttons, scarf, inset, _handbag(front, look.gold), *_tailored(look)], tortoiseshell_barrette, lapel=.021)
 
 
 def _jacket(look, knit):
@@ -142,7 +143,7 @@ def _jacket(look, knit):
 
 def fjord(look):
     top, brass, front = _jacket(look, True)
-    return _finish(look, front, [top, brass, *_tailored(look)])
+    return _finish(look, front, [top, brass, *_tailored(look)], pearl_clip)
 
 
 def _riding(pair, trim, x, s, look, dark):
@@ -176,4 +177,4 @@ def rose(look):
             (1.24, .098, .80, .006, .9), (1.52, .108, .75, -.008, .8), (1.76, .094, .64, -.014, .71),
         )], look.trousers, 24, mirror=s < 0)
     return _finish(look, front, [top, brass, tights, skirt, seam,
-                                 *boots(look, _riding, "382529", style="dress")], short=True)
+                                 *boots(look, _riding, "382529", style="dress")], velvet_bow, short=True)

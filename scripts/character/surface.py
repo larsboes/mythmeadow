@@ -36,6 +36,8 @@ class Part:
         self.binding = binding
         self.name = name
         self.dye = dye
+        # Scales the baked occlusion wash. Layered hair ribbons darken each other; lower it there.
+        self.occlusion = 1.
         self.points = []
         self.colors = []
         self.faces = []
@@ -96,8 +98,12 @@ class Part:
         self.loft([(y + h * sin(a), w * cos(a), d * cos(a), x, z, .98 + .15 * sin(a))
                    for a in angles], color, sides, sculpt)
 
-    def stroke(self, guide, width, color, *, depth=1., sides=7, steps=2, brush=None, panel=None):
-        """Sweep a tapered elliptical nib along a Catmull-Rom guide without twisting at bends."""
+    def stroke(self, guide, width, color, *, depth=1., sides=7, steps=2, brush=None, panel=None, normal=None):
+        """Sweep a tapered elliptical nib along a Catmull-Rom guide without twisting at bends.
+
+        normal(point) turns the nib's flat side to a surface at every sample, so a hair sheet lies on
+        the head. depth scales the nib along that normal.
+        """
         widths = width if isinstance(width, (list, tuple)) else [width] * len(guide)
         controls = [Vector((*p, r)) for p, r in zip(guide, widths, strict=True)]
         samples = []
@@ -112,6 +118,11 @@ class Part:
         front = Vector((0, 0, 1))
         for i, sample in enumerate(samples):
             tangent = (samples[min(len(samples)-1, i+1)] - samples[max(0, i-1)]).xyz.normalized()
+            if normal:
+                lay = Vector(normal(sample.xyz))
+                lay -= tangent * lay.dot(tangent)
+                if lay.length > 1e-6:
+                    front = lay.normalized()
             if abs(front.dot(tangent)) > .999:
                 front = tangent.orthogonal().normalized()
             across = tangent.cross(front).normalized()
@@ -197,6 +208,6 @@ def shade_seams(parts, surroundings=()):
                 if distance is not None:
                     shadow += cosine * (1 - distance/.125)
             # Keep some warm reflected light in creases, particularly under the fringe.
-            strength = min(1., shadow / (len(rays)/4))
+            strength = min(1., shadow / (len(rays)/4)) * part.occlusion
             r, g, b, _ = brush.color_srgb
             brush.color_srgb = (r*(1-.36*strength), g*(1-.47*strength), b*(1-.39*strength), 1.)

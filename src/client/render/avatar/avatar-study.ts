@@ -184,9 +184,11 @@ export const fairePieces = {
 const straight = (style: Wardrobe) => style.hairStyle === blowout;
 const curly = (style: Wardrobe) => !style.hairStyle;
 
-/** Both cuts have fixed roots and moving ends. Never show the two shells together. */
+/** Both cuts have fixed roots and moving ends. Never show the two shells together.
+ * The outfit's hair clip sits on the sleek crown only. */
 export const nordicPieces = {
     smooth: { binding: "body", wear: straight }, tresses: { binding: "waves", wear: straight },
+    clip: { binding: "body", wear: straight },
     ringlets: { binding: "body", wear: curly }, waves: { binding: "waves", wear: curly },
     sleeves: fairePieces.sleeves, clasp: fairePieces.clasp,
 } as const;
