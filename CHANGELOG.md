@@ -14,6 +14,7 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 - Jun, Ren and Rowan have an athletic taper and a flat chest instead of the women's figure shape, a firmer jaw and chin, a brow ridge, a straighter nose and less blush.
 - Sound starts off. Turning it on is remembered in the browser.
+- Willowbank's houses and the farm cottage have flower boxes, shutters, door pots and a stone plinth. Sunwheat grows wheat ears, Moonberry and Tea Leaf grow as leafy shrubs, Lantern Pumpkin is ribbed, and seedlings show real leaves.
 
 ## [0.2.0] - 2026-12-15
 
