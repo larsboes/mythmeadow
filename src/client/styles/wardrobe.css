@@ -85,6 +85,9 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
 .lookbook h3 { margin: 0; color: #ffedc4; font: 500 1.55rem/1.1 Georgia, serif; }
 .lookbook p, .fit-studio p, .fit-studio small { margin: 0; font-size: .87rem; line-height: 1.4; color: #d3dec9; }
 .lookbook p { margin-top: -.35rem; }
+.nordic:not([hidden]) { display: grid; gap: .55rem; }
+.nordic .edits button { padding: .4rem .1rem .55rem; }
+.nordic .studio-choices button { padding: .45rem; }
 .edits button { padding: .24rem .24rem .6rem; display: grid; gap: .3rem; align-content: start; border-radius: 12px; }
 .outfit-art { display: block; aspect-ratio: 198/232; border-radius: 9px;
     background: #faf2e2 url("../../../art/characters/ui/wardrobe.webp") no-repeat; background-size: 300% auto; }

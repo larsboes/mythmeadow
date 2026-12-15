@@ -3,6 +3,39 @@ import { castEnabled } from "./cast";
 import { expect, test } from "./browser-test";
 import { startFarmServer } from "./farm-server";
 
+test("Kit can swap Nordic textures and outfits without losing her dye", async ({ page }) => {
+    test.skip(!castEnabled("Kit"), "Requires Kit’s fitted collection");
+    const farm = await startFarmServer();
+    try {
+        await page.goto(`${farm.url}?character=kit&solo=1`);
+        await page.locator("#enter-valley").click();
+        const nordic = page.getByRole("region", { name: "Nordic collection" });
+        const choose = (name: RegExp) => nordic.getByRole("button", { name }).click();
+        const natural = page.getByRole("button", { name: "Natural", exact: true }).locator("span").first();
+        const swatch = () => natural.evaluate(node => getComputedStyle(node).backgroundImage);
+        const copper = await swatch();
+        await choose(/Boulevard/);
+        expect(await swatch()).not.toBe(copper);
+        await expect(nordic.getByRole("button", { name: "Straight" })).toHaveAttribute("aria-pressed", "true");
+        await page.getByRole("button", { name: /Copper · Fair/ }).click();
+        await choose(/Curly/);
+        await choose(/Rose Tweed/);
+        await expect(page.locator("#style-hairStyle")).toHaveValue("0");
+        await expect(page.locator("#style-hair")).toHaveValue("6");
+        await choose(/Straight/);
+        await expect(page.locator("#style-hairStyle")).toHaveValue("7");
+        await expect(page.locator("#style-hair")).toHaveValue("6");
+        await page.locator("#undo-style").click();
+        await expect(nordic.getByRole("button", { name: "Curly" })).toHaveAttribute("aria-pressed", "true");
+        await page.locator(".look").filter({ hasText: "Mei" }).click();
+        await expect(nordic).toBeHidden();
+        await page.locator(".look").filter({ hasText: "Kit" }).click();
+        await expect(nordic.getByRole("button", { name: /Rose Tweed/ })).toHaveAttribute("aria-pressed", "true");
+    } finally {
+        await farm.close();
+    }
+});
+
 test("the lookbook keeps each character's draft and undoes fit and palette changes", async ({ page }, info) => {
     const farm = await startFarmServer();
     try {
@@ -82,7 +115,8 @@ test("the lookbook keeps each character's draft and undoes fit and palette chang
             await page.locator(".fit-studio").getByRole("button", { name: "Body" }).click();
         }
         await tab("Looks").click();
-        await page.getByRole("button", { name: /Chic/ }).click();
+        await page.getByRole("group", { name: "Outfits", exact: true })
+            .getByRole("button", { name: "Chic Autumn edit", exact: true }).click();
         await page.getByRole("button", { name: /Copper/ }).click();
         await ready();
         await expect(page.locator("#style-ease")).toHaveValue("-2");

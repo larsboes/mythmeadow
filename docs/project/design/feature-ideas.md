@@ -11,3 +11,15 @@ Try the shared delivery board first if friends understand their personal Quest s
 | Field specimen card | Discovering a species gives a name, but a player may struggle to remember where to take a returning friend to see it. | Give one discovered species a card with its observed district and landmark silhouette. See whether players find it again without using the full map or an external guide. |
 
 Use the existing crops, room roles, and companion rules in each test. [The Waking Valley](waking-valley.md)
+
+## Kit’s Nordic collection
+
+Kit stays the mapmaker in both collections. Her glasses, face and compass carry over. The [Nordic cuts](../../../src/client/render/avatar/avatar-nordic.ts) pair Scandinavian knits with French tailoring. The straight cut has a center part, darker roots and champagne lengths that bend at the ends. Switching to curls keeps the dye.
+
+| Cut | Outfit |
+| --- | --- |
+| Signature · Fjord Cashmere | Powder-blue cashmere, cream trousers and leather boots |
+| Chic · Boulevard Coat | Roomy camel coat, ivory knit and structured handbag |
+| Légère · Rose Tweed | Dusty rose tweed jacket, matching skirt and dark knee-high boots |
+
+Compare both hair textures in copper and blonde. Check the [wardrobe playtest](../playtest.md#wardrobe-review) before judging the silhouettes at play scale.

@@ -2,6 +2,8 @@ import {
     characters, collectionName, collectionWardrobe, defaultWardrobe, lookFields, styleCollections,
     wardrobe, wardrobeFields, type Wardrobe,
 } from "../../domain/characters";
+import { blowout, nordicLook, nordicLooks } from "../render/avatar/avatar-nordic";
+import { castEnabled, castStudy, fittedLook } from "../render/avatar/avatar-cast";
 import { steps } from "../../domain/tailoring";
 import { btn, el, setPressed, setText } from "../ui/dom";
 
@@ -53,6 +55,30 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
             setText(caption, collection ? collectionName(collection, appearance) : characters[appearance]!.role);
         };
     });
+    const nordic = el("section", { className: "nordic" });
+    const cuts = el("div", { className: "edits" });
+    const textures = el("div", { className: "studio-choices" });
+    nordic.setAttribute("aria-label", "Nordic collection");
+    nordic.append(el("h3", { text: "Nordic" }), cuts, textures);
+    edits.after(nordic);
+    const nordicCards = nordicLooks.map((row, i) => {
+        const { dress, fits } = castStudy(row.key)!;
+        const card = btn([el("strong", { text: outfits[i]!.name }), el("small", { text: row.label })], () => {
+            dress(style);
+            onChange();
+        });
+        cuts.append(card);
+        return () => setPressed(card, fits(style));
+    });
+    const textureButtons = [["Straight", blowout], ["Curly", 0]] as const;
+    const haircuts = textureButtons.map(([name, hairStyle]) => {
+        const button = btn(name, () => {
+            style.hairStyle = hairStyle;
+            onChange();
+        });
+        textures.append(button);
+        return () => setPressed(button, style.hairStyle === hairStyle);
+    });
     const chips = palettes.map(({ name, hair, skin }) => {
         const sample = el("span");
         const button = btn([sample, el("span", { text: name })], () => {
@@ -62,8 +88,10 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
         pairs.append(button);
         return () => {
             const character = characters[appearance]!;
-            const dye = wardrobe.hair[hair].color || character.hair;
-            const tone = wardrobe.skin[skin].color || character.skin;
+            const key = castEnabled(character.name) && fittedLook(character.name, style);
+            const pigments = key ? castStudy(key)!.recipe.pigments : undefined;
+            const dye = wardrobe.hair[hair].color || (pigments ? `rgb(${pigments.hair})` : character.hair);
+            const tone = wardrobe.skin[skin].color || (pigments ? `rgb(${pigments.skin})` : character.skin);
             sample.style.background = `linear-gradient(115deg, ${dye} 50%, ${tone} 50%)`;
             setPressed(button, hair === style.hair && skin === style.skin);
         };
@@ -72,7 +100,9 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
         panel,
         sync(id: number) {
             appearance = id;
-            for (const update of [...cards, ...chips]) update();
+            nordic.hidden = characters[id]!.name !== "Kit" || !castEnabled("Kit");
+            textures.hidden = !nordicLook(style);
+            for (const update of [...cards, ...nordicCards, ...haircuts, ...chips]) update();
         },
     };
 }

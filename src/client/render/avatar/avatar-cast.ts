@@ -4,6 +4,10 @@ import miraFestival from "../../../../art/characters/mira-festival.json";
 import mei from "../../../../art/characters/mei-faire.json";
 import meiArchivist from "../../../../art/characters/mei-archivist.json";
 import meiChic from "../../../../art/characters/mei-chic.json";
+import fjord from "../../../../art/characters/kit-fjord.json";
+import boulevard from "../../../../art/characters/kit-boulevard.json";
+import rose from "../../../../art/characters/kit-rose.json";
+import { nordicLooks } from "./avatar-nordic";
 import survey from "../../../../art/characters/kit-survey.json";
 import kitChic from "../../../../art/characters/kit-chic.json";
 import kitEvening from "../../../../art/characters/kit-evening.json";
@@ -16,7 +20,7 @@ import {
     archivistPieces, dressAutumn, dressEvening, dressFestival, dressMei, dressMira, dressSignature,
     eveningPieces, fairePieces, festivalPieces, fitsAutumn, fitsEvening, fitsFaire, fitsFestival,
     keeperPieces, longHairTrenchPieces, meiChicPieces, miraLook, orchardPieces, scoutPieces, summerPieces, surveyPieces,
-    trenchPieces, wearsSignature, type PieceTable,
+    nordicCut, nordicPieces, trenchPieces, wearsSignature, type PieceTable,
 } from "./avatar-study";
 
 /** Bound exports also supply the UV detail image. */
@@ -68,6 +72,15 @@ export const cast = [
         fits: wearsSignature, dress: dressSignature, load: () => import("../../../../art/characters/meshes/ren-orchard") },
     { key: "rowan-keeper", character: "Rowan", recipe: keeper, outfit: "coat", pieces: keeperPieces, scalp: 2.88, sleeve: "coat",
         fits: wearsSignature, dress: dressSignature, load: () => import("../../../../art/characters/meshes/rowan-keeper") },
+    { key: nordicLooks[0].key, character: "Kit", recipe: fjord, outfit: "coat", scalp: 2.96, sleeve: "coat",
+        pieces: { ...nordicPieces, tunic: scoutPieces.tunic }, ...nordicCut(nordicLooks[0]),
+        load: () => import("../../../../art/characters/meshes/kit-fjord") },
+    { key: nordicLooks[1].key, character: "Kit", recipe: boulevard, outfit: "coat", scalp: 2.96, sleeve: "coat",
+        pieces: { ...nordicPieces, ...trenchPieces, case: surveyPieces.case }, ...nordicCut(nordicLooks[1]),
+        load: () => import("../../../../art/characters/meshes/kit-boulevard") },
+    { key: nordicLooks[2].key, character: "Kit", recipe: rose, outfit: "coat", scalp: 2.96, sleeve: "coat",
+        pieces: { ...nordicPieces, jacket: orchardPieces.jacket, stitches: summerPieces.stitches }, ...nordicCut(nordicLooks[2]),
+        load: () => import("../../../../art/characters/meshes/kit-rose") },
 ] as const satisfies readonly {
     key: string; character: string; recipe: Recipe; outfit: Pigment; pieces: PieceTable; scalp: number; sleeve?: Pigment;
     fits: (style: Wardrobe) => boolean; dress: (style: Wardrobe) => void; load: () => Promise<MeshModule>;

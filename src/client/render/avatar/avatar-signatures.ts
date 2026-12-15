@@ -1,4 +1,5 @@
 import { characters, collectionClothes, collectionHair, styleCollections, wardrobe, type Wardrobe } from "../../../domain/characters";
+import { nordicLook } from "./avatar-nordic";
 import { adjustment } from "../../../domain/tailoring";
 import { rgb, type Vec3 } from "../mesh";
 import { cast, castEnabled, castStudy, fittedLook, type MeshModule, type StudyName } from "./avatar-cast";
@@ -135,9 +136,10 @@ export function overlaysFor(appearance: number, style: Wardrobe, signature: Sign
             return { ...style, top: 0, headwear: 0, hairStyle: 0, trousers: 0, footwear: 0, accessory: 0 };
         }
         const clothes = autumn.clothes;
+        const nordic = nordicLook(style);
         return {
             ...style,
-            top: style.top === clothes.top && !style.onePiece ? 0 : style.top,
+            top: style.top === clothes.top && !style.onePiece ? 0 : nordic?.overlay ?? style.top,
             trousers: style.trousers === clothes.trousers && !style.bottom ? 0 : style.trousers,
             footwear: style.footwear === clothes.footwear && !style.shoeDye ? 0 : style.footwear,
         };

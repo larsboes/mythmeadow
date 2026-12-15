@@ -23,6 +23,8 @@ Use [the status command](../development.md#project-status) to identify the expec
 
 For Kit, turn to profile. Check the [curls](../../scripts/character/kit_curls.py) behind each ear and under the cap brim. Compare the upper-back ends on Signature with the waist-length curls on Chic and the pinned bob on Légère. Can you see both pins against the hair? Check that the glasses leave her eyes clear. Walk and run. The ends of both long cuts should swing clear of the sleeves. The bob and pins should stay together. In profile, check that the front curls follow the lapels. Watch the trouser pocket as Kit sprints. It should stay below the map case. In close-up, check the [compass rose, contour stitching and engraved buckles](../../scripts/character/kit_insignia.py). Change the button color. The compass should keep its brass rim and dark enamel face.
 
+Choose **Kit → Looks → Nordic**. Try [each cut](design/feature-ideas.md#kits-nordic-collection) in copper and blonde. Switch between **Straight** and **Curly** without changing the dye. Turn to profile and run. Look for gaps behind the ears, hair crossing the glasses or sleeves, and boots breaking through the skirt. Change outfits, undo, then reload a named look. Check the texture and dye on a second player’s screen. The original cards above Nordic should still restore Kit’s three original cuts.
+
 Choose **Bouncy waves** on Kit’s Signature outfit. Turn the illustrated model from front to profile. Check the curls by her ears for pale streaks and the neckline for spikes. Restore Signature and check that the cap returns.
 
 For Mei, switch between the archivist’s waistcoat, the trench and Seed Faire. Check that the selected garment, not the previous one, determines the help text and dye controls.

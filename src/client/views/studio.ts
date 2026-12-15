@@ -1,5 +1,6 @@
 import { characters, type Wardrobe } from "../../domain/characters";
 import { fitFields, limit, steps, tailoring, type FitField } from "../../domain/tailoring";
+import { nordicLooks } from "../render/avatar/avatar-nordic";
 import { cast, type StudyName } from "../render/avatar/avatar-cast";
 import type { PieceTable } from "../render/avatar/avatar-study";
 import { signatures } from "../render/avatar/avatar-signatures";
@@ -41,6 +42,9 @@ export const lookCopy: Record<StudyName, { label: string; copy?: Copy }> = {
         idleHelp: "Choose Field Survey for the fitted waistcoat, curls, cap and map case." } },
     "kit-chic": { label: "Autumn Edit" },
     "kit-evening": { label: "Archive Evening" },
+    [nordicLooks[0].key]: nordicLooks[0],
+    [nordicLooks[1].key]: nordicLooks[1],
+    [nordicLooks[2].key]: nordicLooks[2],
     "jun-scout": { label: "Trail Scout", copy: {
         prompt: "Adjust the wrap tunic, sleeves, piping and trail boots.",
         activeHelp: "Top dye colors the tunic. Change sleeves, trim and boots here.",

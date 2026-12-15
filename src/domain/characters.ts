@@ -57,6 +57,7 @@ export const wardrobe = {
         "Gentleman tweed & vest", "Fair Isle vest & shirt", "Denim chore & tartan",
         "Floral asymmetric gown", "Ivory corset evening", "Polka-dot cocktail", "Field jacket & henley",
         "Linen field shirt", "Quilted orchard vest",
+        "Fjord cashmere", "Boulevard coat", "Rose tweed",
     ],
     trousers: ["Signature", "Espresso", "Charcoal", "Cream wool", "Oxblood velvet", "Forest", "Indigo"],
     footwear: ["Signature", "Ankle boots", "Leather brogues", "Thigh-high boots", "Suede loafers", "Creek wellies", "Trail clogs"],

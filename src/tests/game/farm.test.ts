@@ -6,6 +6,7 @@ import { client } from "@dylanebert/shallot/multiplayer";
 import { serveRooms } from "@dylanebert/shallot/multiplayer/bun";
 import { farm, FarmSession } from "../../game/farm";
 import { Avatar, MoveClock } from "../../game/schema";
+import { defaultWardrobe, wardrobe } from "../../domain/characters";
 import { FARM_GATE, Zone } from "../../domain/map";
 
 test("invited players share positions and can harvest once from beside the crop", async () => {
@@ -70,7 +71,9 @@ test("invited players share positions and can harvest once from beside the crop"
         await until(() => first()?.snapshot()?.players.length === 2 &&
             second()?.snapshot()?.players.length === 2);
 
-        first()!.chooseAppearance(3);
+        const nordic = { ...defaultWardrobe, top: wardrobe.top.indexOf("Rose tweed"),
+            hairStyle: wardrobe.hairStyle.indexOf("Long sleek"), hair: 6 };
+        first()!.chooseAppearance(3, nordic);
         second()!.chooseAppearance(0);
         await until(() => first()?.snapshot()?.selected === true &&
             second()?.snapshot()?.selected === true);
@@ -80,6 +83,8 @@ test("invited players share positions and can harvest once from beside the crop"
             expect.objectContaining({ slot: firstPlayer.ownSlot, appearance: 3 }),
             expect.objectContaining({ slot: secondPlayer.ownSlot, appearance: 0 }),
         ]));
+        expect(secondPlayer.players.find(player => player.slot === firstPlayer.ownSlot))
+            .toMatchObject({ appearance: 3, ...nordic });
         expect(firstPlayer.ownSlot).not.toBe(secondPlayer.ownSlot);
         expect(firstPlayer.players).toEqual(expect.arrayContaining(secondPlayer.players));
         expect(firstPlayer.canReachCrop).toBe(false);

@@ -1,3 +1,4 @@
+import { blowout, nordicLook, type nordicLooks } from "./avatar-nordic";
 import { characters, collectionWardrobe, defaultWardrobe, styleCollections, wardrobeFields, type Wardrobe, type WardrobeField } from "../../../domain/characters";
 import { ellipsoid, thread, type Vec3 } from "../mesh";
 import type { RigMesh } from "./avatar-rig";
@@ -81,6 +82,19 @@ export function dressSignature(style: Wardrobe) {
     }
 }
 
+/** A Nordic top and either texture replace only the two corresponding signature slots. */
+export function nordicCut({ top }: typeof nordicLooks[number]) {
+    const fits = (style: Wardrobe) => style.top === top && wardrobeFields.every(field =>
+        field === "top" || signatureField(field, style[field]) || (field === "hairStyle" && style.hairStyle === blowout));
+    function dress(style: Wardrobe) {
+        const keepCurls = nordicLook(style) && !style.hairStyle;
+        dressSignature(style);
+        style.top = top;
+        style.hairStyle = keepCurls ? 0 : blowout;
+    }
+    return { fits, dress };
+}
+
 const miraIdx = characters.findIndex(character => character.name === "Mira");
 const riverFestival = collectionWardrobe(styleCollections[3], miraIdx);
 
@@ -142,7 +156,7 @@ export type FittedMesh = RigMesh & {
     panel?: keyof typeof summerPieces | keyof typeof fairePieces | keyof typeof surveyPieces |
         keyof typeof eveningPieces | keyof typeof scoutPieces | keyof typeof orchardPieces |
         keyof typeof keeperPieces | keyof typeof archivistPieces | keyof typeof meiChicPieces |
-        keyof typeof trenchPieces | keyof typeof festivalPieces;
+        keyof typeof trenchPieces | keyof typeof festivalPieces | keyof typeof nordicPieces;
     wear?: (style: Wardrobe) => boolean;
 };
 /** Match the optional Blender pieces to rig bindings and saved wardrobe slots. */
@@ -165,6 +179,16 @@ export const fairePieces = {
     sleeves: { binding: "arm" }, studs: { binding: "arm" }, sprigs: { binding: "body" },
     tresses: { binding: "waves" },
     pins: { binding: "body", wear: (style: Wardrobe) => !style.ornament },
+} as const;
+
+const straight = (style: Wardrobe) => style.hairStyle === blowout;
+const curly = (style: Wardrobe) => !style.hairStyle;
+
+/** Both cuts have fixed roots and moving ends. Never show the two shells together. */
+export const nordicPieces = {
+    smooth: { binding: "body", wear: straight }, tresses: { binding: "waves", wear: straight },
+    ringlets: { binding: "body", wear: curly }, waves: { binding: "waves", wear: curly },
+    sleeves: fairePieces.sleeves, clasp: fairePieces.clasp,
 } as const;
 
 /** Kit’s sleeve buttons follow her arms. The vest and map case stay on the torso. */
