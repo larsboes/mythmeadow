@@ -1,6 +1,6 @@
 # Art pass: Jun, Ren and Rowan
 
-Open task. The women's pass runs first. Start this one after it merges.
+Open task. The women's pass closed on 2026-12-15, so this one can start.
 
 ## Owner feedback · 2026-12-14
 
@@ -13,7 +13,7 @@ Open task. The women's pass runs first. Start this one after it merges.
 
 ## Starting point
 
-Branch `handoff/cast-men` holds commit `c567462`, 41 commits behind `main` on 2026-12-15 and conflicting in `figure.py` and three meshes. It holds an unfinished Agy pass on `scout.py`, `apprentice.py`, `keeper.py` and shared generator files (`portrait.py`, `figure.py`, `detail.py`, `trail.py`, `generate.py`). Nothing on it is verified. Rebase it on `main` after the women's pass, or restart from `main` and reuse only what holds up.
+Branch `handoff/cast-men` holds commit `c567462`, 41 commits behind `main` on 2026-12-15 and conflicting in `figure.py` and three meshes. It holds an unfinished Agy pass on `scout.py`, `apprentice.py`, `keeper.py` and shared generator files (`portrait.py`, `figure.py`, `detail.py`, `trail.py`, `generate.py`). Nothing on it is verified. Rebase it on `main`, or restart from `main` and reuse only what holds up.
 
 ## Rules
 
