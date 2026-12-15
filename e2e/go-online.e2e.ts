@@ -34,6 +34,7 @@ test("a solo owner goes online without reloading, five friends join by code, and
     const farmers = [page];
     try {
         await startSolo(page, server.url);
+        const owner = await page.locator("#model-name").textContent();
         await page.keyboard.press("ArrowDown");
         await page.keyboard.down("ArrowRight");
         try { await expect(harvest(page)).toBeEnabled(); }
@@ -80,7 +81,7 @@ test("a solo owner goes online without reloading, five friends join by code, and
             farmers.push(friend);
             if (seat === 1) {
                 await friend.getByRole("button", { name: "Valley map", exact: true }).click();
-                await expect(friend.locator(`.map-player-pin[title="${characters[0].name}"]`)).toHaveCount(1);
+                await expect(friend.locator(`.map-player-pin[title="${owner}"]`)).toHaveCount(1);
                 await friend.getByRole("button", { name: "Close map" }).click();
             }
             if (isNearCrop(spawn[0], spawn[1])) {

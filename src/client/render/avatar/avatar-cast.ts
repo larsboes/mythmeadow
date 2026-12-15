@@ -253,6 +253,12 @@ export function signatureWardrobe(appearance: number): Wardrobe {
     return style;
 }
 
+/** Only for a missing profile. Explicit character links and valid saves take precedence. */
+export function freshLook() {
+    const appearance = characters.findIndex(row => row.name === "Mira");
+    return { appearance, style: signatureWardrobe(appearance) };
+}
+
 /** Matching panel names identify bindings, not a figure: different recipes can share the same cut. */
 export function piecesFor(keys: readonly string[]): PieceTable | undefined {
     return cast.find(study => {

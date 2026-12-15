@@ -9,7 +9,7 @@ These notes hold direction, plans, decisions and the dated record. What the game
 Set by the owner on 2026-12-15. The issues own the details.
 
 - **Stability first.** Walking lag ([#29](https://github.com/larsboes/mythmeadow/issues/29)) is the only issue labeled `now`. Headless Chromium has not reproduced it ([log](log.md#walking-hitches-2026-12-14)).
-- **Characters.** The dressing room and the character looks are being overhauled in a parallel session. The men's art waits on [#38](https://github.com/larsboes/mythmeadow/issues/38)–[#40](https://github.com/larsboes/mythmeadow/issues/40) and the [men's art pass](men-art-pass.md).
+- **Characters.** See the [dressing room](../playing.md#controls-and-outfits) for current controls and the [wardrobe review](playtest.md#wardrobe-review) for the next playtest. The men's art waits on [#38](https://github.com/larsboes/mythmeadow/issues/38)–[#40](https://github.com/larsboes/mythmeadow/issues/40) and the [men's art pass](men-art-pass.md).
 - **Overlays.** The UI pass shipped in #49–#54. What is left is in [#52](https://github.com/larsboes/mythmeadow/issues/52).
 - **Systems wait.** Breeding, legendaries, profiles, shiny boosts and dishes ship thin. Their [expansions](design/system-expansions.md) wait until the first loop is stable ([systems review](archive/systems-review-2026-12-15.md)).
 

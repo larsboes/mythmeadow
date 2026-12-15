@@ -1,12 +1,12 @@
 import {
     characters, chooseWardrobeItem, collectionName, collectionWardrobe,
-    decodeWardrobe, defaultWardrobe, encodeWardrobe, HOME_WARDROBE, isCharacter,
+    decodeWardrobe, encodeWardrobe, HOME_WARDROBE, isCharacter,
     lookFields, shopFields, styleCollections, wardrobe, wardrobeFields,
     type Wardrobe, type WardrobeField,
 } from "../../domain/characters";
 import type { CloudSave } from "../../domain/cloud-save";
 import { styleShops } from "../../domain/map";
-import { offeredCast, castEnabled, signatureWardrobe } from "../render/avatar/avatar-cast";
+import { castEnabled, freshLook, offeredCast, signatureWardrobe } from "../render/avatar/avatar-cast";
 import { loadLook, persistRestoredCloudState, readNamedLooks, type SavedProfile } from "../storage/profile";
 import { setText } from "../ui/dom";
 import { buttonList } from "../ui/keyed-list";
@@ -282,8 +282,9 @@ export function mountWardrobeView(options: {
             };
         },
         restoreCloudData(remote: CloudSave | undefined, hasHomestead: boolean, preserveLocalWorld: boolean) {
+            const fresh = freshLook();
             const save = remote ?? {
-                appearance: 0, style: encodeWardrobe(defaultWardrobe), looks: [],
+                appearance: fresh.appearance, style: encodeWardrobe(fresh.style), looks: [],
                 personal: undefined, boutique: { crowns: 600, owned: {} },
             };
             selectedLook = save.appearance;

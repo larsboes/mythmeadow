@@ -1,7 +1,30 @@
-import { characters } from "../src/domain/characters";
+import { characters, defaultWardrobe, encodeWardrobe } from "../src/domain/characters";
 import { castEnabled } from "./cast";
 import { expect, test } from "./browser-test";
 import { startFarmServer } from "./farm-server";
+
+test("a fresh wardrobe starts with Mira but keeps saved Rowan and Creek Guide outfits", async ({ page }) => {
+    const farm = await startFarmServer();
+    try {
+        const open = async (name: string, top: number, query = "") => {
+            await page.goto(farm.url + "?solo=1" + query);
+            await page.locator("#enter-valley").click();
+            await expect(page.locator("#model-name")).toHaveText(name);
+            await expect(page.locator("#style-top")).toHaveValue(String(top));
+        };
+        const freshTop = castEnabled("Mira") ? 22 : 0;
+        await open("Mira", freshTop);
+        for (const appearance of [0, 2]) {
+            await page.evaluate(saved => localStorage.setItem("mythmeadow:wardrobe", JSON.stringify(saved)),
+                { appearance, style: encodeWardrobe(defaultWardrobe) });
+            await open(characters[appearance]!.name, 0);
+        }
+        await open("Mira", freshTop, "&character=mira");
+        await open("Kit", 0, "&character=kit");
+    } finally {
+        await farm.close();
+    }
+});
 
 test("Linnea owns the Nordic wardrobe and can swap hair textures without losing dye", async ({ page }) => {
     test.skip(!castEnabled("Linnea"), "Requires Linnea’s fitted collection");

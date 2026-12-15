@@ -162,6 +162,9 @@ export async function measureFirstPlay(page: Page, url: string, mode: EntryMode)
         return {
             responses: responses.length + 1,
             encodedBytes: responses.reduce((bytes, entry) => bytes + entry.encodedBodySize, navigation.encodedBodySize),
+            largestAssets: responses.filter(entry => new URL(entry.name).pathname.startsWith("/assets/"))
+                .toSorted((a, b) => b.encodedBodySize - a.encodedBodySize).slice(0, 5)
+                .map(entry => ({ path: new URL(entry.name).pathname, bytes: entry.encodedBodySize })),
         };
     }, firstMoveAt);
     const windowMs = 300;

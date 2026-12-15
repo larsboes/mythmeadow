@@ -20,7 +20,7 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 - Willowbank's houses and the farm cottage have flower boxes, shutters, door pots and a stone plinth. Sunwheat grows wheat ears, Moonberry and Tea Leaf grow as leafy shrubs, Lantern Pumpkin is ribbed, and seedlings show real leaves.
 - Creatures are shaded smoothly with cool, painted shadows, and their eyes catch the light.
 - Tools groups its actions under Garden, Gather and Decor & crafts, and hides a group with nothing to do. The valley map legend shows the real pins. On the title screen, Cloud save and Sound are quiet outlines so Enter the Valley stands out.
-- Mira starts in Wayfarer, a short-sleeved dress with white sneakers. Saved Creek Guide outfits stay equipped. Studio adds Creekside and Ferry Day, and a Shoes choice that Mira keeps across her fitted outfits.
+- Fresh starts select Mira in Wayfarer, a white shirt minidress with a slim petrol belt and flat sneakers. Saved characters and outfits stay equipped. Studio adds Creekside and Ferry Day, and a Shoes choice that Mira keeps across her fitted outfits.
 
 ## [0.2.0] - 2026-12-15
 

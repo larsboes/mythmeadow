@@ -60,7 +60,7 @@ def cap_sleeves(look):
 
 def dress_sleeves(look, *, cuff=None, turned=False):
     """Short set-in sleeves with a folded return, a pitched cuff and a soft shoulder line."""
-    sleeves = Part("Ivory short sleeves", binding="sleeves")
+    sleeves = Part("Set-in short sleeves", binding="sleeves")
     for s in (-1, 1):
         sections = [
             (2.338, .264, .072, .077, -.005, .68), (2.309, .27, .075, .082, -.006, .75),

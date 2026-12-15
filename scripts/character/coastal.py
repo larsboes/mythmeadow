@@ -13,7 +13,7 @@ from linnea import camera_pin, half_up
 from mapmaker import chic_hair
 from surface import Part, rgb
 from tapered import tapered_trousers
-from travel import _FERRY, _WAYFARER, _skirt, _waist
+from travel import _FERRY, _PANELLED, _skirt, _waist
 from travel_basics import bare_legs, cap_sleeves, dress_sleeves, knit, trainers
 
 
@@ -127,7 +127,7 @@ def _summer(look, character, design):
         def stripe(a, y):
             return 1 - .115*cos(24*a)
 
-        skirt, hem = _skirt(look.skirt, _WAYFARER if layered else _FERRY,
+        skirt, hem = _skirt(look.skirt, _PANELLED if layered else _FERRY,
                             pattern=stripe if layered else None)
         if design == "bloom":
             # Anchor the embroidered daisies on the actual folds, including the back.

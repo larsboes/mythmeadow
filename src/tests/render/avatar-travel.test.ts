@@ -94,7 +94,7 @@ test("Mira’s travel cuts append to the catalog without replacing Creek Guide o
     }
 });
 
-test("Wayfarer keeps the ivory jersey’s shading when dyed and leaves the skirt alone", async () => {
+test("Wayfarer has a white shirt and mini hem with independent dyes and shaded sleeves", async () => {
     const study = castStudy("mira-wayfarer")!;
     const style = { ...defaultWardrobe, blouseDye: 1 };
     study.dress(style);
@@ -109,6 +109,14 @@ test("Wayfarer keeps the ivory jersey’s shading when dyed and leaves the skirt
     expect(dyed[sleeves]!.vertexColors).not.toEqual(kit[sleeves]!.vertexColors);
     const skirt = kit.findIndex(part => part.binding === "skirt");
     expect(dyed[skirt]!.vertexColors).toEqual(kit[skirt]!.vertexColors);
+    const { hip, knee } = study.recipe.joints;
+    const edge = Math.min(...kit[skirt]!.vertices.map(v => v[1]));
+    expect(edge).toBeGreaterThan((hip + knee) / 2);
+    expect(edge).toBeLessThan(hip - .2);
+    for (const pigment of [study.recipe.pigments.coat, study.recipe.pigments.skirt]) {
+        expect(Math.min(...pigment)).toBeGreaterThan(240);
+        expect(Math.max(...pigment) - Math.min(...pigment)).toBeLessThan(10);
+    }
     const colors = dyed[blouse]!.vertexColors!;
     expect(colors).not.toEqual(kit[blouse]!.vertexColors);
     expect(colors.filter(c => c.some(v => v >= 1)).length).toBeLessThan(colors.length / 2);

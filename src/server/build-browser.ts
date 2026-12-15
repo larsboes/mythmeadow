@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { build } from "vite";
+import { meshBundle } from "./mesh-bundle";
 import type { BrowserFiles } from "./serve";
 
 const root = resolve(import.meta.dirname, "../..");
@@ -32,7 +33,8 @@ export async function buildBrowser(): Promise<BrowserFiles> {
     const bundle = await build({
         root,
         configFile: false,
-        worker: { format: "es" },
+        plugins: [meshBundle()],
+        worker: { format: "es", plugins: () => [meshBundle()] },
         build: { write: false, target: "es2022", license: { fileName: noticesPath.slice(1) } },
         logLevel: "error",
     });

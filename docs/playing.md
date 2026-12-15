@@ -25,7 +25,7 @@ Linnea, the coastal photographer, starts in **Coastal Morning**. Look for the ca
 
 Under **Looks**, use the filters to narrow the gallery. Fitted cards keep compatible accessories, dyes and Mira’s chosen shoes, just like **Studio**. The arrows beside the outfit name try on the previous or next look. Choose **Pin look** to put a photo beside the mirror. Try another outfit, then select the photo to swap the two drafts. **Unpin** removes the photo. Pins are temporary. Use **Save & load looks** to keep an outfit.
 
-Mira’s **Signature** is **Wayfarer**, a short-sleeved dress with white sneakers. **Looks** also includes **Creek Guide**, **Creekside** and **Ferry Day**. Saved Creek Guide outfits stay equipped. Try **Gallery Day** on Mei, **Harbour Walk** on Kit, **Coastal Express** on Jun, **Sunday Social** on Ren or **Cider Terrace** on Rowan. These are optional outfits, not new defaults.
+With no saved character, the chooser starts on Mira. Her **Signature** is **Wayfarer**, a white shirt minidress with a slim petrol belt and flat white sneakers. **Looks** also includes **Creek Guide**, **Creekside** and **Ferry Day**. Saved Creek Guide outfits stay equipped. Try **Gallery Day** on Mei, **Harbour Walk** on Kit, **Coastal Express** on Jun, **Sunday Social** on Ren or **Cider Terrace** on Rowan. These are optional outfits, not new defaults.
 
 In **Studio → Outfit → Shoes**, choose **White sneakers**, **Pumps** or **Lace-up boots**. Mira keeps that pair when you switch fitted outfits in Studio. Select **Outfit shoes** to use each outfit’s own pair again. Change the color in **Clothing → Shoe dye**.
 
