@@ -28,7 +28,7 @@ See the [hosting guide](hosting.md) for Docker Compose, the Linux installer, HTT
 
 ## Project status
 
-Start with `bun run status` after switching branches or picking up another session’s work. It reads local Git refs, the worktree, the game registries and open **Now** items in [TODO.md](../TODO.md). It does not fetch, start a server, check CI or run tests. Use `bun run` to list the commands. [Run the checks](#tests) before handing off.
+Start with `bun run status` after switching branches or picking up another session’s work. It reads local Git refs, the worktree, the game registries and the open issues through `gh`, with issues labeled `now` first. It does not fetch, start a server, check CI or run tests. Use `bun run` to list the commands. [Run the checks](#tests) before handing off.
 
 The table reports the mesh selected for each [outfit card](../src/client/views/lookbook.ts) on a fresh draft. **Other Studio looks** lists fitted looks not selected by those cards. An illustrated result is a supported fallback, not a missing file. A haircut or accessory can change the result. For a particular saved combination, [capture the actual look](#review-a-character-look).
 

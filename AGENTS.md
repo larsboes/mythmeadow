@@ -2,7 +2,7 @@
 
 ## Start with the checkout
 
-1. Run `bun run status` before editing. Check the branch, recent commits, local changes and [current priorities](TODO.md#now). Local refs are not proof that a push or merge happened. Do not assume a branch, a running server or the state in an old handoff.
+1. Run `bun run status` before editing. Check the branch, recent commits, local changes and the open issues it lists (`now` first). Local refs are not proof that a push or merge happened. Do not assume a branch, a running server or the state in an old handoff.
 2. Identify the files you own. For planned work, run `bun run status --for src/domain/regions/home-farm.ts` with your own paths. Read **all** matching skills. The hints come from [skill metadata](docs/development.md#project-status), not from a fixed task list. Check the behavior too. A UI change that alters saved values also needs save checks.
 3. Reproduce the problem or define an observable acceptance check. Trace the existing owner through its callers before adding code. For parallel work, [divide ownership](docs/development.md#stage-parallel-work) including generated outputs. Do not reset, stash, overwrite or stage another session’s edits.
 4. Use the Bun version in [package.json](package.json) and the [test setup](docs/development.md#tests). Use `bun run` to discover scripts. Use `bun run status --json` for exact wardrobe routes and matched files. Neither command runs checks.
@@ -42,5 +42,5 @@ Use `bun run doctor --plan` to see which checks the [health command](docs/develo
 - Use strict TypeScript with verbatim module syntax. Prefer narrow types and readonly data tables. No `any` or suppressed errors without a documented reason. Prefer early returns. Keep functions small and modules focused. Aim below 300 lines. Split mixed responsibilities before the [source limit](src/tests/repo-rules.test.ts).
 - Use tables and shared loops for variants. Reuse typed storage and JSON helpers, mesh math, projection, sprite caches and [drawingCanvas](src/client/render/canvas.ts). Accept a root when mounting views. No top-level DOM queries or inline `style.cssText`. Use [shared UI](src/client/ui) and [CSS](src/client/styles).
 - Finish callers, tests, cleanup and docs together. Preserve unrelated comments. Document new public APIs and explain non-obvious invariants. Remove obsolete code, unused exports and debug logs.
-- Name the constant or command instead of copying a derived value. Date measurements and record the command. Keep active work in [the roadmap](TODO.md#how-work-is-tracked), not in this guide. Follow its issue limits and remove shipped items.
+- Name the constant or command instead of copying a derived value. Date measurements and record the command. Keep active work in GitHub issues, not in this guide. Close an issue when its work ships.
 - Before a handoff, check `git diff --check` and rerun `bun run status`. Report what changed, proof, unverified work, parallel edits and the next action. Use explicit paths for staging and commits. Follow [contribution rules](CONTRIBUTING.md#make-a-change). Never push, merge, publish or deploy without approval.

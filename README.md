@@ -33,7 +33,7 @@ For friends on other networks, see [Host Mythmeadow](docs/hosting.md). Use Docke
 
 ## Project status
 
-Start with `bun run status` to see what changed, which outfits use Blender and what’s next in [the roadmap](TODO.md). It suggests project skills for the changed files. For planned work, pass your own paths.
+Start with `bun run status` to see what changed, which outfits use Blender and the open issues. It suggests project skills for the changed files. For planned work, pass your own paths.
 
 | Question | Command |
 | --- | --- |
@@ -65,7 +65,7 @@ Run `bun run doctor` for code, portraits, editor and first-play checks. The brow
 - [Playing guide](docs/playing.md): Chapters, co-op, outfits, and saves.
 - [Development](docs/development.md): Running the server, test setup, rendering, and benchmarks.
 - [Architecture](docs/README.md): Room and world design notes.
-- [TODO.md](TODO.md): What's next.
+- [Issues](https://github.com/larsboes/mythmeadow/issues) and the [Next milestone](https://github.com/larsboes/mythmeadow/milestone/1): What's next.
 - [CHANGELOG.md](CHANGELOG.md): What changed in each release.
 - [CONTRIBUTING.md](CONTRIBUTING.md): Branches, checks, and pull requests.
 - [Project notes](docs/project/README.md): Design direction, playtest plan, and release clearance.
