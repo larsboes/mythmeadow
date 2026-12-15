@@ -14,6 +14,7 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 - Jun, Ren and Rowan have an athletic taper and a flat chest instead of the women's figure shape, a firmer jaw and chin, a brow ridge, a straighter nose and less blush.
 - Sound starts off. Turning it on is remembered in the browser.
+- The game overlays share one look. Quest, Tools, Companions and Menu have icons. Crops and crowns show as badges. The Willowbank market goals are a checklist that marks finished tasks. Companion rows show level, affinity and other tags, with a bar toward the next level. Town & Bonds shows rank stats as tiles, bonds as bars and descriptions on their own line.
 - Willowbank's houses and the farm cottage have flower boxes, shutters, door pots and a stone plinth. Sunwheat grows wheat ears, Moonberry and Tea Leaf grow as leafy shrubs, Lantern Pumpkin is ribbed, and seedlings show real leaves.
 
 ## [0.2.0] - 2026-12-15
