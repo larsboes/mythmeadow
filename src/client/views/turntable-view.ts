@@ -51,16 +51,20 @@ export function mountTurntableView(options: {
     root.querySelector<HTMLButtonElement>("#show-front")!.onclick = () => dressingPreview().showFront();
     root.querySelector<HTMLButtonElement>("#zoom-out")!.onclick = () => dressingPreview().zoomBy(1 / 1.3);
     root.querySelector<HTMLButtonElement>("#zoom-in")!.onclick = () => dressingPreview().zoomBy(1.3);
+    // A synthetic click during dialog teardown would dismiss the HUD menu that owns focus.
+    function setCloseUp(enabled: boolean) {
+        if (enabled === lookingAtFace && !lookingAtShoes) return;
+        lookingAtShoes = false;
+        lookingAtFace = enabled;
+        setPressed(closeUp, enabled);
+        dressingPreview().zoomFace(enabled);
+    }
     fullLength.onclick = () => {
         lookingAtShoes = false;
         dressingPreview().zoomFace(false);
         dressingPreview().showFront();
     };
-    closeUp.onclick = () => {
-        lookingAtFace = !lookingAtFace;
-        setPressed(closeUp, lookingAtFace);
-        dressingPreview().zoomFace(lookingAtFace);
-    };
+    closeUp.onclick = () => setCloseUp(!lookingAtFace);
     poseToggle.onclick = () => {
         poseIndex = (poseIndex + 1) % POSES.length;
         const next = POSES[poseIndex]!;
@@ -91,12 +95,7 @@ export function mountTurntableView(options: {
             lookingAtShoes = true;
             dressingPreview().showShoes();
         },
-        setCloseUp(enabled: boolean) {
-            if (lookingAtShoes && preview) {
-                lookingAtShoes = false;
-                preview.zoomFace(enabled);
-            } else if (lookingAtFace !== enabled) closeUp.click();
-        },
+        setCloseUp,
         syncSelected: (selectedLook: number) => {
             lookButtons.forEach((button, index) => setPressed(button, index === selectedLook));
         },

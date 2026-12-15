@@ -1,5 +1,5 @@
 /**
- * Render chooser portraits, Mira’s lookbook and full-length outfit cards.
+ * Render chooser portraits, outfits, hairstyles and item pictures.
  * The editor loads these sheets instead of downloading each mesh and detail image before play.
  * Run after a mesh or preset changes. `--check` fails if a stored sheet is out of date.
  *

@@ -1,8 +1,8 @@
 import { characters, chooseWardrobeItem, shoeChoice, styleCollections, wardrobe, type Wardrobe, type WardrobeField } from "../../domain/characters";
 import { castEnabled, castStudy } from "../render/avatar/avatar-cast";
 import { excursions, travelLooks } from "../render/avatar/avatar-travel";
-import { detailFields, itemArt, type DetailField } from "./outfit-art";
-import { btn, el, setPressed, setSelectOptions } from "../ui/dom";
+import { hasDetailArt, itemArt } from "./outfit-art";
+import { btn, el, setPressed, setSelectOptions, setText } from "../ui/dom";
 
 /** Wardrobe tabs in order. The Boutique tab follows them. */
 export const WARDROBE_SECTIONS: readonly { name: string; fields: readonly [WardrobeField, string][] }[] = [
@@ -25,7 +25,6 @@ const SWATCH_FIELDS: ReadonlySet<WardrobeField> = new Set(["skin", "hair", "eyes
 /** One select per field, plus swatches for colors. Changes write into `style` and call `onChange`. */
 export function buildWardrobePanels(options: {
     style: Wardrobe;
-    activeSection: number;
     price: (field: WardrobeField, index: number) => { price: number } | undefined;
     owned: (field: WardrobeField, index: number) => boolean;
     showShoes: () => void;
@@ -34,6 +33,7 @@ export function buildWardrobePanels(options: {
     const { style } = options;
     const controls = new Map<WardrobeField, HTMLSelectElement>();
     const swatchGroups = new Map<WardrobeField, HTMLButtonElement[]>();
+    const prices: (() => void)[] = [];
     const pictures = new Map<WardrobeField, HTMLButtonElement[]>();
     let pictured: number | undefined;
     const choose = (field: WardrobeField, index: number) => {
@@ -42,9 +42,8 @@ export function buildWardrobePanels(options: {
         options.onChange();
     };
 
-    const panels = WARDROBE_SECTIONS.map(({ fields }, sectionIndex) => {
+    const panels = WARDROBE_SECTIONS.map(({ fields }) => {
         const panel = el("div", { className: "style-panel" });
-        panel.hidden = sectionIndex !== options.activeSection;
         for (const [field, name] of fields) {
             const row = el("div", { className: "style-field" });
             const label = el("label", { text: name });
@@ -54,8 +53,14 @@ export function buildWardrobePanels(options: {
             setSelectOptions(control, list.map((entry, index) => {
                 const baseLabel = typeof entry === "string" ? entry : entry.name;
                 const info = options.price(field, index);
+                if (info) prices.push(() => {
+                    const caption = options.owned(field, index) ? baseLabel : `${baseLabel} (${info.price}c)`;
+                    setText(control.options[index]!, caption);
+                    const button = pictures.get(field)?.[index];
+                    if (button) setText(button.lastElementChild as HTMLElement, caption);
+                });
                 return {
-                    label: info && !options.owned(field, index) ? `${baseLabel} (${info.price}c)` : baseLabel,
+                    label: baseLabel,
                     id: field === "top" && index === styleCollections[3].clothes.top ? "personal-outfit" : undefined,
                 };
             }));
@@ -63,11 +68,11 @@ export function buildWardrobePanels(options: {
             controls.set(field, control);
             label.htmlFor = control.id;
             row.append(label, control);
-            if (field === "hairStyle" || detailFields.some(item => field === item)) {
+            if (field === "hairStyle" || hasDetailArt(field)) {
                 const shelf = el("div", { className: "item-shelf" });
                 const buttons = list.map((_, index) => {
                     const caption = el("span", { text: control.options[index]!.label });
-                    const image = field === "hairStyle" ? el("span") : itemArt(field as DetailField, index);
+                    const image = field === "hairStyle" ? el("span") : itemArt(field, index);
                     return btn([image, caption], () => choose(field, index));
                 });
                 shelf.append(...buttons);
@@ -102,17 +107,22 @@ export function buildWardrobePanels(options: {
 
     return {
         panels,
+        pick(field: WardrobeField) {
+            const choices = Array.from(controls.get(field)!.options).filter(option => !option.hidden);
+            return Number(choices[Math.floor(Math.random() * choices.length)]!.value);
+        },
         /** Show the current `style` in every select and swatch. */
         sync(appearance: number) {
             const character = characters[appearance]!.name;
             const mira = character === "Mira" && castEnabled(character);
+            prices.forEach(update => update());
             controls.forEach((control, field) => { control.value = String(style[field]); });
             for (const option of controls.get("footwear")!.options) {
                 if (shoeChoice(Number(option.value))) option.hidden = !mira && !option.selected;
             }
             for (const cut of [...excursions, ...travelLooks]) {
                 const option = controls.get("top")!.options[wardrobe.top.indexOf(cut.label)]!;
-                option.hidden = !option.selected && castStudy(cut.key)?.character !== character;
+                option.hidden = !option.selected && (!castEnabled(character) || castStudy(cut.key)?.character !== character);
             }
             pictures.forEach((buttons, field) => buttons.forEach((button, index) => {
                 if (field === "hairStyle" && pictured !== appearance) {

@@ -1,7 +1,7 @@
 import {
     characters, chooseWardrobeItem, collectionName, collectionWardrobe,
     decodeWardrobe, defaultWardrobe, encodeWardrobe, HOME_WARDROBE, isCharacter,
-    lookFields, shoeChoices, shopFields, styleCollections, wardrobe, wardrobeFields,
+    lookFields, shopFields, styleCollections, wardrobe, wardrobeFields,
     type Wardrobe, type WardrobeField,
 } from "../../domain/characters";
 import type { CloudSave } from "../../domain/cloud-save";
@@ -69,7 +69,11 @@ export function mountWardrobeView(options: {
         catalogEl: boutiqueCatalog,
         fallbackFocus: () => tabs.querySelector<HTMLButtonElement>('[aria-pressed="true"]') ?? undefined,
         onQueueCloud: options.onQueueCloud,
-        onStyleChanged: () => updateLook(),
+        onStyleChanged: (field) => {
+            if (field === "footwear") turntableView.showShoes();
+            else if (field) turntableView.setCloseUp(field === "hairStyle" || field === "headwear");
+            updateLook();
+        },
     });
     let activeSection = 0;
     let mirror = false;
@@ -100,7 +104,7 @@ export function mountWardrobeView(options: {
     const updateTabs = buttonList(tabs);
 
     const stylePanels = buildWardrobePanels({
-        style, activeSection, showShoes: turntableView.showShoes,
+        style, showShoes: turntableView.showShoes,
         price: (field, index) => boutique.itemPrice(field, index),
         owned: (field, index) => boutique.isOwned(field, index),
         onChange: () => updateLook(),
@@ -113,8 +117,12 @@ export function mountWardrobeView(options: {
 
     function selectSection(index: number) {
         const available = availableFields();
-        const visible = TABS.map(({ name, fields }) => fields.length
-            ? fields.some(([field]) => available.includes(field)) : !mirror && (!openShop || name === "Boutique" && available.some(field => wardrobe[field].some((_, i) => boutique.itemPrice(field, i)))));
+        const visible = TABS.map(({ name, fields }) => {
+            if (fields.length) return fields.some(([field]) => available.includes(field));
+            if (mirror) return false;
+            if (!openShop) return true;
+            return name === "Boutique" && available.some(field => wardrobe[field].some((_, i) => boutique.itemPrice(field, i)));
+        });
         activeSection = visible[index] ? index : visible.indexOf(true);
         updateTabs(TABS.map(({ name }, i) => ({
             key: i, label: name, pressed: i === activeSection, hidden: !visible[i], onClick: () => selectSection(i),
@@ -127,13 +135,14 @@ export function mountWardrobeView(options: {
         boutiqueCatalog.hidden = current !== "Boutique";
         more.hidden = current !== "Looks" && !(openShop?.kind === "tailor" && current === "Clothing");
         saved.hidden = !!openShop || mirror;
-        dressing.dataset.room = current === "Boutique" ? "boutique" : mirror ? "mirror"
-            : openShop?.kind ?? (beforeShop ? "home" : "entry");
+        dressing.dataset.room = openShop?.kind ?? (mirror ? "mirror" : current === "Boutique" ? "boutique"
+            : beforeShop ? "home" : "entry");
+        setText(resetLook, mirror ? "Reset face & hair" : openShop ? "Reset selection" : "Reset all");
         next.hidden = Boolean(openShop) || mirror || current === "Boutique";
         const step = TABS[activeSection + 1]?.name;
         setText(next, current === "Looks" ? "Next: Adjust the fit →" :
             current === "Accessories" ? "Review your look →" : `Next: ${step} →`);
-        turntableView.setCloseUp(current === "Hair" || current === "Face" || (current === "Studio" && studio.hairSelected()));
+        turntableView.setCloseUp(openShop?.kind === "salon" || current === "Hair" || current === "Face" || (current === "Studio" && studio.hairSelected()));
         syncPurse();
     }
     next.onclick = () => {
@@ -156,7 +165,11 @@ export function mountWardrobeView(options: {
     });
 
     function syncPurse() {
-        const price = boutique.updateBuyButton(style, availableFields());
+        const price = boutique.updateBuyButton(style, availableFields(), selectedLook);
+        if (beforeShop) {
+            setText(shopApply, price ? `Buy & apply (${price}c)` : "Apply look");
+            shopApply.disabled = price > boutique.getCrowns();
+        }
         purse.hidden = buySelected.hidden && boutiqueCatalog.hidden;
         equipPrice.hidden = buySelected.hidden || Boolean(beforeShop);
         if (!equipPrice.hidden) setText(equipPrice, `New items: ${price} Crowns`);
@@ -196,11 +209,7 @@ export function mountWardrobeView(options: {
             updateLook();
             return;
         }
-        for (const field of available) {
-            // The random mix uses the illustrated catalog, not Mira’s fitted pairs.
-            const count = wardrobe[field].length - (field === "footwear" ? shoeChoices.length : 0);
-            style[field] = Math.floor(Math.random() * count);
-        }
+        for (const field of available) style[field] = stylePanels.pick(field);
         // Avoid conflicting layered slots (one-piece vs separates, or duplicate glasses/neckwear/bags).
         for (const field of ["onePiece", "accessory"] as const) {
             if (available.includes(field)) chooseWardrobeItem(style, field, style[field]);

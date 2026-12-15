@@ -1,6 +1,6 @@
 /** Browser side of bake:portraits. Keep previews out of the first-play mesh download. */
 import { characters, collectionWardrobe, defaultWardrobe, shoeChoice, styleCollections, wardrobe } from "../src/domain/characters";
-import { detailCells, extraCards } from "../src/client/views/outfit-art";
+import { detailCells, detailColumns, detailRows, extraCards } from "../src/client/views/outfit-art";
 import { fittedPortraitCell, renderFittedPortrait } from "../src/client/render/avatar/avatar-portraits";
 import { cast, castEnabled, castStudy, signatureWardrobe } from "../src/client/render/avatar/avatar-cast";
 import { renderCard } from "../src/client/render/avatar/avatar-card";
@@ -53,13 +53,23 @@ export async function bakeCards(fitted: boolean): Promise<Record<string, string>
             if (signatureFor(id, style) !== study.key) throw new Error(`Wrong fitted card for ${study.key}`);
             await renderCard(ctx, id, style);
         }),
-        "hair-cards": await sheet(wardrobe.hairStyle.length, characters.length, 136, 136, (ctx, hairStyle, id) =>
-            renderCard(ctx, id, hairStyle ? { ...defaultWardrobe, hairStyle, headwear: 1 } : signatureWardrobe(id),
-                { yaw: .45, tilt: .02, center: 2.81, zoom: 1.88 })),
-        "item-cards": await sheet(detailCells.length, 1, 136, 136, (ctx, column) => {
-            const { field, index } = detailCells[column]!;
+        "hair-cards": await sheet(wardrobe.hairStyle.length, characters.length, 136, 136, (ctx, hairStyle, id) => {
+            // Show the tie, bun or ribbon instead of hiding it behind the portrait.
+            const rear = [5, 8, 10].includes(hairStyle);
+            const yaw = rear ? 2.2 : hairStyle === 7 || hairStyle === 3 ? 1.45 : hairStyle ? .92 : .45;
+            return renderCard(ctx, id, hairStyle ? { ...defaultWardrobe, hairStyle, headwear: 1 } : signatureWardrobe(id),
+                { yaw, tilt: .02, center: 2.81, zoom: 1.88 });
+        }),
+        "item-cards": await sheet(detailColumns, detailRows, 136, 136, async (ctx, column, row) => {
+            const item = detailCells[row * detailColumns + column];
+            if (!item) return;
+            const { field, index } = item;
             const style = field === "footwear" && shoeChoice(index) ? signatureWardrobe(mira) : { ...defaultWardrobe };
             style[field] = index;
+            if (field === "top" || field === "trousers") {
+                return renderCard(ctx, mira, style, { yaw: .23, tilt: .02,
+                    center: field === "top" ? 2.03 : 1.03, zoom: 1.03 });
+            }
             const face = field === "headwear" || field === "eyewear" || field === "earrings" ||
                 field === "accessory" && [4, 6, 8].includes(index);
             const chest = field === "neckwear" || field === "accessory" && [2, 5, 7, 9].includes(index);

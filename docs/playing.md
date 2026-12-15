@@ -16,16 +16,18 @@ If walking stutters on a fast computer, a browser extension may be slowing the g
 
 On a phone or tablet, tap a tile to walk there, tap an arrow to step once, or hold an arrow to keep walking. **Run** toggles sprinting; **Interact** advances available dialogue or performs a nearby action. **Valley map**, **Quest**, and **Tools** are still available on screen. In short landscape viewports, the movement pad sits beside the scene.
 
-1. Pick a character. **Looks** shows their **Signature** outfit, a fitted **Chic** coat and a relaxed **Légère** version of their personal outfit. Open **More outfits** to compare full-length previews on your character. Pick a picture to try the outfit. Try a color pair or choose hair color and skin tone separately in **Hair** and **Face**.
-2. Follow **Next** or jump to any section. **Studio** adjusts proportions, hair, clips and garment fit. Drag sideways to turn. Scroll, pinch or use **−** and **+** to zoom. Drag vertically to move up and down when zoomed in. Double-click to focus or zoom back out. With the preview focused, use the arrow keys to turn and pan, **+** or **−** to zoom and **Home** to reset the view.
-3. **Clothing** and **Accessories** let you mix pieces. A one-piece replaces your top and bottom. A signature accessory replaces only the item in the same slot. Check the price before you start or apply a look. Equipping unowned Boutique items costs Crowns.
-4. Switch characters to compare drafts. Each draft lasts until you leave the editor. **Save & load looks** keeps an outfit and its measurements for use on any character. **Undo** and **Redo** apply to edits on the current character, not purchases or saved looks.
+1. Pick a portrait, then an outfit in **Looks**. You can start playing now. For a different hairstyle or color, open **Hair**. **Face** includes skin tone. **More outfits** shows other collections on your character.
+2. Follow **Next** or jump to any section. **Studio** adjusts proportions, hair, clips and garment fit. Drag sideways to turn or select **Back**. **Full length** resets the view. Scroll, pinch or use **−** and **+** to zoom. Drag vertically to move up and down when zoomed in. Double-click to focus or zoom back out. With the preview focused, use the arrow keys to turn and pan, **+** or **−** to zoom and **Home** to reset the view.
+3. **Clothing** and **Accessories** let you mix pieces. Choose a shoe picture to see it up close. Under an accessory, open **Pictures** to compare options. A one-piece replaces your top and bottom. A signature accessory replaces only the item in the same slot. Check the price before you start or apply a look. Equipping unowned Boutique items costs Crowns.
+4. Switch characters to compare drafts. Each draft lasts until you leave the editor. **Save & load looks** shows your saved outfits on the selected character. Choose a picture to restore the clothes and measurements. **Undo** and **Redo** apply to edits on the current character, not purchases or saved looks.
 
-Mira’s **Signature** is **Wayfarer**, a short-sleeved dress with white sneakers. Open **Studio** for **Creek Guide**, **Creekside** (ankle trousers) or **Ferry Day** (travel dress). All three travel cuts accept the straw hat, earrings and a necklace. Saved Creek Guide outfits stay equipped.
+Mira’s **Signature** is **Wayfarer**, a short-sleeved dress with white sneakers. **Looks** also includes **Creek Guide**, **Creekside** and **Ferry Day**. Saved Creek Guide outfits stay equipped. Try **Gallery Day** on Mei, **Harbour Walk** on Kit, **Coastal Express** on Jun, **Sunday Social** on Ren or **Cider Terrace** on Rowan. These are optional outfits, not new defaults.
 
 In **Studio → Outfit → Shoes**, choose **White sneakers**, **Pumps** or **Lace-up boots**. Mira keeps that pair when you switch fitted outfits in Studio. Select **Outfit shoes** to use each outfit’s own pair again. Change the color in **Clothing → Shoe dye**.
 
-Use **Menu** to reopen the farm wardrobe or visit a nearby shop.
+At Home Farm, open **Menu → Wardrobe** for the full editor or **Bedroom mirror** for hair and face only. In Willowbank, stand by the shop door and open **Menu**. **The Copper Comb** changes hairstyles and hair color. **Vale & Hem** changes clothing and accessories without changing your haircut. Each shop shows only its own Boutique items.
+
+Try an item before you pay. **Cancel** discards the preview. It does not refund a purchase. **Buy & apply** shows the cost of items you don’t own yet.
 
 In **Boutique**, press **Enter** to try on a focused item, then press **Tab** to move to the next item.
 

@@ -4,11 +4,30 @@ import { characters, decodeWardrobe, defaultWardrobe, encodeWardrobe, wardrobe }
 import { readCloudSave } from "../../domain/cloud-save";
 import { castEnabled, castStudy, fittedLook, signatureWardrobe } from "../../client/render/avatar/avatar-cast";
 import { decodeLook } from "../../client/render/avatar/avatar-mesh-codec";
-import { overlaysFor, signatureFor } from "../../client/render/avatar/avatar-signatures";
+import { avatarModel } from "../../client/render/avatar/avatar-models";
+import { loadSignatureMesh, overlaysFor, signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { tailorFigure } from "../../client/render/avatar/avatar-tailoring";
 import { excursions, travelLooks } from "../../client/render/avatar/avatar-travel";
 
 const mira = characters.findIndex(row => row.name === "Mira");
+
+test("the illustrated travel collar wraps outside the blouse when a haircut changes the model", async () => {
+    const style = { ...defaultWardrobe, top: wardrobe.top.indexOf("Wayfarer"), hairStyle: 1 };
+    const signature = signatureFor(mira, style)!;
+    expect(signature).toBe("mira-autumn");
+    await loadSignatureMesh(signature);
+    const model = avatarModel(mira, style);
+    const blouse = model.find(mesh => mesh.color === "#292a32")!;
+    const collar = model.find(mesh => mesh.color === "#f4eee4")!;
+    const edge = Math.min(...collar.vertices.map(v => v[1]));
+    const front = (y: number) => Math.max(...blouse.vertices.filter(v => v[1] === y).map(v => v[2]));
+    const levels = [...new Set(blouse.vertices.map(v => v[1]))].sort((a, b) => b - a);
+    const [high, low] = [levels[0]!, levels[1]!];
+    const surface = front(low) + (front(high) - front(low)) * (edge - low) / (high - low);
+    const lip = Math.max(...collar.vertices.filter(v => v[1] === edge).map(v => v[2]));
+    expect(lip - surface).toBeGreaterThan(0);
+    expect(lip - surface).toBeLessThan(.012);
+});
 
 test("Trips append distinct fitted tops and preserve dyes, saves, fallbacks and original proportions", async () => {
     expect(wardrobe.top.slice(23, 28)).toEqual(["Gallery Day", "Harbour Walk", "Coastal Express", "Sunday Social", "Cider Terrace"]);

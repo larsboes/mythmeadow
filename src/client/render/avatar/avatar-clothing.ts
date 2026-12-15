@@ -29,12 +29,14 @@ export function appendAvatarClothing(
         const skirtTone = coatTone;
         fitRing(blouse, [[1.92, .262, .212, .008], [2.16, .282, .228, .010],
             [2.44, .302, .208, -.005], [2.60, .142, .132, -.008]]);
-        fitRing("#f4eee4", [[2.57, .128, .126, -.008], [2.63, .112, .114, -.008]]);
-        line("#f4eee4", [[-.095, 2.56, .115], [-.045, 2.53, .142], [0, 2.55, .145],
-            [.045, 2.53, .142], [.095, 2.56, .115]], .010);
-        soft("#1e1f24", [0, 2.52, .142], [.046, .024, .018]);
-        line("#1e1f24", [[-.016, 2.51, .148], [-.034, 2.41, .185]], .008);
-        line("#1e1f24", [[.016, 2.51, .148], [.034, 2.41, .185]], .008);
+        // Follow the shoulder slope. An inset neck band and a straight thread disappear into this loft.
+        fitRing("#f4eee4", [[2.54, .208, .166, -.007], [2.59, .159, .143, -.008],
+            [2.605, .144, .136, -.008], [2.63, .112, .114, -.008]]);
+        for (const sign of [-1, 1]) {
+            line("#1e1f24", [[.012 * sign, 2.532, .165], [.025 * sign, 2.479, .189],
+                [.035 * sign, 2.43, .205]], .006);
+        }
+        soft("#d8ae64", [0, 2.535, .165], [.019, .018, .008]);
         const around = 64, rows = 20;
         const hem = 1.44, waist = 1.97;
         const pleats: Mesh = { color: skirt, vertices: [], faces: [], vertexColors: [] };
