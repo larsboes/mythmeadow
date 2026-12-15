@@ -24,11 +24,14 @@ def waves(look):
         y = 2.10 + .126*u*u + .058*sin(i*1.93 + .4) - .022*u
         z = -.252 + .054*u*u - .024*cos(2*i + .35)
         drift = .026*sin(i*2.7 + .45)
-        path = [(.32*x,3.041,-.052),(.69*x,2.966,-.116),(.91*x-.016,2.834,z+.056),
-                (x+.015,2.689,z+.034),(x*1.18+.021,2.564,z+.019),
-                (x*1.24-.013,2.443,z-.044),(x*1.26-.021,2.338+drift,z-.056*abs(u)),
-                (x*1.15+drift,y+.069,z-.046*abs(u)),(x*1.27+.019,y,z-.075),(x*1.33+.007,y+.037,z-.088)]
-        lock(path, [.007,.032,.052,.061,.064,.058,.049,.035,.015,.001],
+        # The locks root across the crown and pass over its back, not into it, so the crown does not read as a bun.
+        # The S-wave swings twice as wide as the strand jitter, so the mass shows large, slow waves.
+        path = [(.52*x,3.058,-.080),(.74*x,2.966,-.190),(.91*x-.016,2.834,z+.040),
+                (x+.030,2.689,z+.034),(x*1.18+.042,2.564,z+.019),
+                (x*1.24-.026,2.443,z-.044),(x*1.26-.042,2.338+drift,z-.056*abs(u)),
+                (x*1.15+drift*2,y+.069,z-.046*abs(u)),(x*1.27+.038,y,z-.075),(x*1.33+.014,y+.037,z-.088)]
+        # Wide enough that neighbouring locks overlap into one mass.
+        lock(path, [.020,.046,.068,.080,.084,.076,.064,.046,.020,.001],
              1.01+.13*cos(i*2.1+.4), depth=.58, phase=i*.7)
         if i % 2:
             ribbon = [(px - .015 + .011*sin(k*1.1 + i), py + .014, pz - .030 - .006*cos(k + i))
