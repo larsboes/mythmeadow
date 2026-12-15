@@ -168,15 +168,14 @@ export const fairePieces = {
 } as const;
 
 /** Kit’s sleeve buttons follow her arms. The vest and map case stay on the torso. */
-export const surveyPieces = {
+const waistcoatPieces = {
     vest: { binding: "body" }, case: { binding: "body" }, sleeves: fairePieces.sleeves,
     studs: fairePieces.studs, clasp: fairePieces.clasp, sprigs: fairePieces.sprigs,
 } as const;
 
-/** Kit’s Archive Evening look adds removable temple hairpins to her waistcoat kit. */
-export const eveningPieces = {
-    ...surveyPieces, pins: fairePieces.pins,
-} as const;
+/** Only the long cuts have free lengths below the shoulder. The pinned bob follows the head. */
+export const surveyPieces = { ...waistcoatPieces, tresses: fairePieces.tresses } as const;
+export const eveningPieces = { ...waistcoatPieces, pins: fairePieces.pins } as const;
 
 /** Jun’s wrap tunic, rolled sleeves, belt pouch and brass compass. */
 export const scoutPieces = {
@@ -209,10 +208,9 @@ export const trenchPieces = {
     sleeves: fairePieces.sleeves, clasp: { binding: "coat" },
 } as const;
 
-/** Mei’s Autumn trench coat with her moving back hair and temple barrettes. */
-export const meiChicPieces = {
-    ...trenchPieces, tresses: fairePieces.tresses, pins: fairePieces.pins,
-} as const;
+/** Kit and Mei wear the trench with free curls or tresses. Only Mei has removable pins. */
+export const longHairTrenchPieces = { ...trenchPieces, tresses: fairePieces.tresses } as const;
+export const meiChicPieces = { ...longHairTrenchPieces, pins: fairePieces.pins } as const;
 
 /** Mira’s River Festival bolero, 3/4 sleeves, crimson sash, wrap skirt and silk-ribbon waves. */
 export const festivalPieces = {

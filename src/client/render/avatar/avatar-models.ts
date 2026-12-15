@@ -5,9 +5,9 @@ import { appendAvatarAccessories } from "./avatar-accessories";
 import { tailorIllustration } from "./avatar-illustration-fit";
 import { tailorFigure } from "./avatar-tailoring";
 import { appendAvatarClothing } from "./avatar-clothing";
-import { appendAvatarHairAndHats } from "./avatar-hair";
+import { appendAvatarHairAndHats, type AvatarFitting } from "./avatar-hair";
 import { fitUnderlyingHair } from "./avatar-hair-fit";
-import { overlaysFor, signatureFor, signatureParts } from "./avatar-signatures";
+import { hairProjection, overlaysFor, signatureFor, signatureParts } from "./avatar-signatures";
 import { ellipsoid, rgb, smooth, thread, tint, type Mesh, type Vec3 } from "../mesh";
 
 /** Registration points for each illustrated base mesh and its variants. */
@@ -29,7 +29,8 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
     const study = castStudy(signature);
     if (study) return tailorFigure(study, baseParts, selection);
     // The alternate drawings wear ankle shoes, even on characters whose field boots reach the knee.
-    const fit = signature === name ? fittings[name] : { ...fittings[name], boot: .32 };
+    const fit: AvatarFitting = signature === name ? fittings[name] : { ...fittings[name], boot: .32,
+        curlInset: hairProjection(signature) === "curls" ? .025 : 0 };
     const style = overlaysFor(appearance, selection, signature);
     if (style.onePiece) {
         style.top = [0, 11, 13, 17][style.onePiece]!;
@@ -111,7 +112,8 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
         if (customHair) {
             // Lower the illustration's original locks into the fitted silhouette without repainting skin.
             const fringe = smooth(fit.neck - .18, fit.neck + .06, y);
-            paint(hairTone, hairMask * fringe * .88, light * (.80 + source[1] * .26));
+            const strength = fit.curlInset ? .18 : .88;
+            paint(hairTone, hairMask * fringe * strength, light * (.80 + source[1] * .26));
         }
         if ((style.marks === 2 || style.marks === 3) && z > .03) {
             const jawY = fit.neck + .065;

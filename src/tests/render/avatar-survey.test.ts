@@ -32,6 +32,82 @@ test("Field Survey preserves compatible adjustments and falls back for other gar
     expect(signatureFor(id, collectionWardrobe(styleCollections[0], id))).toBe(enabled ? "kit-chic" : "kit-autumn");
 });
 
+test("Kit’s dyed curls reach the belt, upper back or collar without coloring the Evening pins", async () => {
+    const lengths = [
+        ["kit-chic", joints.hip, joints.elbow],
+        ["kit-survey", joints.elbow, joints.shoulder],
+        ["kit-evening", joints.shoulder, study.scalp],
+    ] as const;
+    for (const [name, low, high] of lengths) {
+        const parts = decodeLook((await castStudy(name)!.load()).default);
+        const body = parts.find(part => part.binding === "body" && !part.panel)!;
+        const fall = parts.find(part => part.panel === "tresses");
+        const hair = fall ?? body;
+        const curls = hair.vertices.filter((_, i) => hair.paintMasks![i]![1]);
+        const tip = Math.min(...curls.map(([, y]) => y));
+        expect(tip, name).toBeGreaterThan(low);
+        expect(tip, name).toBeLessThan(high);
+        if (name !== "kit-evening") {
+            expect(fall?.binding).toBe("waves");
+            const tipIndex = hair.vertices.findIndex(([, y]) => y === tip);
+            const root = hair.vertices.findIndex(([, y]) => y > joints.shoulder + .14);
+            expect(root).toBeGreaterThanOrEqual(0);
+            for (const gait of ["walk", "run"] as const) {
+                const depths = gaitFrames.map(frame => {
+                    const moved = poseAvatar([hair], gaitPose(gait, frame), joints)[0]!;
+                    expect(moved.vertices[root]).toEqual(hair.vertices[root]);
+                    expect(moved.textureVertices).toBe(hair.vertices);
+                    return moved.vertices[tipIndex]![2];
+                });
+                expect(Math.max(...depths) - Math.min(...depths), name).toBeGreaterThan(.005);
+            }
+            continue;
+        }
+        expect(fall).toBeUndefined();
+        const pins = parts.find(part => part.panel === "pins")!;
+        expect(pins.paintMasks!.every(([, hair]) => !hair)).toBeTrue();
+        expect(pins.vertices.some(([x, y, z]) => curls.some(([u, v, w]) =>
+            Math.hypot(u - x, v - y, w - z) < .012))).toBeTrue();
+    }
+});
+
+test("Kit’s compass stays undyed and each loose front curl rests near its lapel", async () => {
+    for (const name of ["kit-survey", "kit-chic", "kit-evening"] as const) {
+        const parts = decodeLook((await castStudy(name)!.load()).default);
+        const body = parts.find(part => part.binding === "body" && !part.panel)!;
+        const dial = body.paintMasks!.filter((_, i) => {
+            const [x, y, z] = body.vertices[i]!;
+            return Math.hypot(x - .097, y - 2.488) < .029 && z > .153;
+        });
+        expect(dial.length, name).toBeGreaterThan(0);
+        expect(dial.every(mask => mask.every(value => !value)), name).toBeTrue();
+        if (name === "kit-evening") continue;
+
+        const hair = parts.find(part => part.panel === "tresses")!;
+        const shell = parts.find(part => part.panel === "vest" || part.panel === "trench")!;
+        for (const side of [-1, 1]) {
+            const lapel = shell.vertices.filter(([x, y, z]) => side * x > 0 && z > .065 && y > 2.35 && y < 2.57);
+            const near = hair.vertices.some(([x, y, z]) => side * x > 0 && z > .107 && y > 2.39 && y < 2.53 &&
+                lapel.some(([u, v, w]) => Math.hypot(x - u, y - v, z - w) < .020));
+            expect(near, name).toBeTrue();
+        }
+    }
+});
+
+test("the moving cargo flap stays below Kit’s map case", () => {
+    const bag = kit.find(part => part.panel === "case")!;
+    const leg = kit.find(part => part.binding === "leg")!;
+    const hem = Math.min(...bag.vertices.map(([, y]) => y));
+    // The outer flap extends beyond the thigh on the case side.
+    const flap = leg.vertices.flatMap(([x], i) => x > .30 ? [i] : []);
+    expect(flap.length).toBeGreaterThan(0);
+    for (const gait of ["walk", "run"] as const) for (const frame of gaitFrames) {
+        const pose = gaitPose(gait, frame);
+        const moved = poseAvatar([leg], pose, joints)[0]!;
+        expect(Math.max(...flap.map(i => moved.vertices[i]![1])), pose).toBeLessThan(hem);
+    }
+});
+
 test("Field Survey keeps the linen sleeves, buttons and piping independently colored", () => {
     const groups = [
         { selection: { blouseDye: 3 }, panels: ["sleeves"] },

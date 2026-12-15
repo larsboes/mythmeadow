@@ -3,7 +3,7 @@ import type { AvatarFace } from "./avatar-raster";
 import type { Vec3 } from "../mesh";
 import { drawingCanvas } from "../canvas";
 
-import { dyePixel, signatures, type AvatarDyes, type SignatureName } from "./avatar-signatures";
+import { dyePixel, hairProjection, signatures, type AvatarDyes, type SignatureName } from "./avatar-signatures";
 
 // Illustrated looks share a multi-view projection. Fitted Blender looks have their own UV detail image instead.
 const urls: Partial<Record<SignatureName, string>> = {
@@ -74,12 +74,6 @@ export function readAvatarTexturePixels(image: HTMLImageElement): ImageData | un
     return pixels;
 }
 
-export function usesLongHairProjection(signature?: SignatureName) {
-    return signature === "mira-autumn" || signature === "kit-autumn" ||
-        signature === "mei-autumn" || signature === "mei" || signature === "mei-personal" ||
-        signature === "kit-personal" || signature === "mira-personal";
-}
-
 export type AvatarProjection = { texture: ImageData; dyes: AvatarDyes; signature: SignatureName };
 
 function sample(source: Uint8ClampedArray, row: number, nextRow: number,
@@ -134,7 +128,7 @@ export function paintIllustratedAvatar(ctx: RasterContext, faces: AvatarFace[],
         data.fill(0);
     }
     const source = art?.texture.data;
-    const longAutumnHair = art && usesLongHairProjection(art.signature);
+    const hairView = hairProjection(art?.signature);
     const scale = 1004 / 3.16;
     const clamp = (value: number) => Math.max(0, Math.min(1, value));
     const smoothstep = (lower: number, upper: number, value: number) => {
@@ -223,13 +217,23 @@ export function paintIllustratedAvatar(ctx: RasterContext, faces: AvatarFace[],
                 side = side * (1 - head) + headProfile * head * .28;
                 side *= 1 - faceGuard;
                 front = front * (1 - faceGuard) + faceGuard;
-                if (longAutumnHair) {
+                let profileZ = pz;
+                if (hairView !== "standard") {
                     // Frontal/rear painting matches the wide locks. The profile
                     // sheet has exposed skin and collar at the same depth.
                     const locks = smoothstep(29, 56, Math.abs(px)) *
                         (1 - smoothstep(195, 262, py)) * smoothstep(51, 82, py);
                     side *= 1 - .96 * locks;
                     front = front * (1 - locks) + smoothstep(-35, 4, pz) * locks;
+                    // At the outer bend, the front drawing stretches a single column across the curls.
+                    // Use the profile behind the ear, never over the face or the collar.
+                    if (hairView === "curls") {
+                        const wrap = smoothstep(29, 49, Math.abs(px)) * smoothstep(.32, .78, Math.abs(nx)) *
+                            (1 - smoothstep(24, 54, pz)) * (1 - smoothstep(153, 212, py));
+                        side += (1 - side) * wrap;
+                        const shift = .38 * Math.max(0, pz + 71) + .45 * Math.max(0, pz + 32);
+                        profileZ -= shift * smoothstep(0, .18, wrap) * (1 - profileWeight);
+                    }
                 }
                 const profile = profileWeight * (1 - smoothstep(163, 228, py));
                 side += (1 - side) * profile;
@@ -238,7 +242,7 @@ export function paintIllustratedAvatar(ctx: RasterContext, faces: AvatarFace[],
                 const av = vRow - row;
                 const rowStart = row * 1536;
                 const nextStart = nextRow * 1536;
-                const uf = 323 + px, ur = 1212 - px, us = 756 + pz;
+                const uf = 323 + px, ur = 1212 - px, us = 756 + profileZ;
                 const xf = Math.floor(uf), xr = Math.floor(ur), xs = Math.floor(us);
                 const [ma, mb, mc] = paintMasks;
                 const weight = textureWeights ? textureWeights[0] * u + textureWeights[1] * v + textureWeights[2] * w : 1;

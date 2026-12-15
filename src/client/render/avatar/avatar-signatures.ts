@@ -47,6 +47,14 @@ export const signatures = {
 
 export type SignatureName = keyof typeof signatures;
 
+/** Illustrated cuts whose locks extend past the cheek on the registered turnaround. */
+export function hairProjection(signature?: SignatureName) {
+    if (signature === "kit-autumn" || signature === "kit-personal") return "curls";
+    if (signature === "mira-autumn" || signature === "mei-autumn" || signature === "mei" ||
+        signature === "mira-personal" || signature === "mei-personal") return "long";
+    return "standard";
+}
+
 /** A Blender look carries its own joints and sprite framing; illustrated bases use the shared rig. */
 const fitFor = (name: SignatureName) => castStudy(name)?.recipe;
 

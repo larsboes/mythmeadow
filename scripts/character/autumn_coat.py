@@ -10,6 +10,7 @@ from figure import ARM, arms
 from footwear import boots, dress_ankle, dress_boots
 from garment_templates import open_hem_skirt, section_surface
 import hair
+from kit_insignia import compass, contours
 import mapmaker
 from river_festival import festival_ankle
 from surface import Part, mix, rgb
@@ -413,7 +414,24 @@ def mira_chic(look):
 
 def kit_chic(look):
     """Build Kit's Chic (Autumn Edit) look: full cascading auburn spirals, bronze spectacles and belted camel trench coat."""
-    curls = mapmaker._hair(look, cap=False)
-    glasses = mapmaker._glasses(look)
-    glasses.fit_head(look.head_scale)
-    return [curls, glasses, *_trench_outfit(look)], []
+    trench, scarf, *rest = _trench_outfit(look)
+    # Kit folds the scarf across the collar. The two edges tuck behind the lapel rolls.
+    for s, lift in ((1, .012), (-1, .021)):
+        rows = []
+        for y, center, width in ((2.437, -.025, .014), (2.498, .002, .040), (2.565, .035, .043),
+                                 (2.606, .047, .033), (2.634, .058, .017)):
+            row = []
+            for j in range(-8, 9):
+                u = j / 8
+                fold = cos(2 * pi * u + 8 * (y - 2.5))
+                tuck = max(0., y - 2.586) * .70
+                p = _coat_front(s * center + width * u, y, lift + .004 * fold - tuck)
+                row.append((p, look.skirt * (1.05 + .14 * fold - .13 * u*u)))
+            rows.append(row)
+        scarf.patch(rows, "gaiter", [1., .70, .38, .16, 0.])
+        scarf.stroke([row[0][0] for row in rows], .0024, look.skirt * 1.28, sides=5)
+        for x, y in ((.133, 1.834), (.192, 1.689)):
+            trench.stroke([_coat_front(s * (x + dx), y + .38 * dx, .012) for dx in (-.011, .011)],
+                          .003, look.coat * .64, sides=5, steps=1)
+    contours(trench, _coat_front, -.185, 1.85, .006, look.coat * 1.31)
+    return [*mapmaker.chic_hair(look, _coat_front), trench, scarf, compass(_coat_front, look.gold), *rest], []

@@ -15,7 +15,7 @@ import type { RigJoints } from "./avatar-rig";
 import {
     archivistPieces, dressAutumn, dressEvening, dressFestival, dressMei, dressMira, dressSignature,
     eveningPieces, fairePieces, festivalPieces, fitsAutumn, fitsEvening, fitsFaire, fitsFestival,
-    keeperPieces, meiChicPieces, miraLook, orchardPieces, scoutPieces, summerPieces, surveyPieces,
+    keeperPieces, longHairTrenchPieces, meiChicPieces, miraLook, orchardPieces, scoutPieces, summerPieces, surveyPieces,
     trenchPieces, wearsSignature, type PieceTable,
 } from "./avatar-study";
 
@@ -57,7 +57,7 @@ export const cast = [
         fits: fitsFaire, dress: dressMei, load: () => import("../../../../art/characters/meshes/mei-faire") },
     { key: "kit-survey", character: "Kit", recipe: survey, outfit: "coat", pieces: surveyPieces, scalp: 2.92, sleeve: "skirt",
         fits: wearsSignature, dress: dressSignature, load: () => import("../../../../art/characters/meshes/kit-survey") },
-    { key: "kit-chic", character: "Kit", recipe: kitChic, outfit: "coat", pieces: trenchPieces, scalp: 2.96, sleeve: "coat",
+    { key: "kit-chic", character: "Kit", recipe: kitChic, outfit: "coat", pieces: longHairTrenchPieces, scalp: 2.96, sleeve: "coat",
         fits: (style: Wardrobe) => fitsAutumn(3, style), dress: (style: Wardrobe) => dressAutumn(3, style),
         load: () => import("../../../../art/characters/meshes/kit-chic") },
     { key: "kit-evening", character: "Kit", recipe: kitEvening, outfit: "coat", pieces: eveningPieces, scalp: 2.96, sleeve: "skirt",

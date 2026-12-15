@@ -1,5 +1,5 @@
 import { defaultWardrobe } from "../../../domain/characters";
-import { cast, type StudyName } from "./avatar-cast";
+import { cast, castStudy, type StudyName } from "./avatar-cast";
 import { loadAvatarTexture, readAvatarTexturePixels } from "./avatar-projection";
 import { avatarFaces, paintFaces } from "./avatar-raster";
 import { loadSignatureMesh, signatureDyes, signatureFor, signatureParts, signatures } from "./avatar-signatures";
@@ -72,9 +72,11 @@ export async function renderFittedPortrait(ctx: CanvasRenderingContext2D, name: 
     const framing = signatures[name];
     if (!framing) throw new Error(`The ${name} look is not enabled in this build.`);
     const [, image] = await Promise.all([loadSignatureMesh(name), loadAvatarTexture(name)]);
-    const faces = avatarFaces(signatureParts(name, defaultWardrobe));
+    const style = { ...defaultWardrobe };
+    castStudy(name)!.dress(style);
+    const faces = avatarFaces(signatureParts(name, style));
     const texture = image && readAvatarTexturePixels(image);
-    const art = texture && { texture, signature: name, dyes: signatureDyes(name, defaultWardrobe) };
+    const art = texture && { texture, signature: name, dyes: signatureDyes(name, style) };
     paintFaces(ctx, faces, { yaw: .18, tilt: .02, center: framing.center, zoom: framing.zoom }, art, { supersample: 2 });
 }
 

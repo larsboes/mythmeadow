@@ -3,6 +3,7 @@ import { adjustment } from "../../../domain/tailoring";
 import { rgb, smooth, type Vec3 } from "../mesh";
 import { fittedClip } from "./avatar-clip-fit";
 import type { AvatarFitting } from "./avatar-hair";
+import { hairEnvelope } from "./avatar-hair-fit";
 import { standardJoints, type RigMesh } from "./avatar-rig";
 import { fabricChannel, fitHeight } from "./avatar-tailoring";
 
@@ -56,7 +57,8 @@ export function tailorIllustration(parts: RigMesh[], style: Wardrobe, fit: Avata
             const shirt = smooth(1.8, 2.16, y) * smooth(2.52, 2.3, y);
             const width = build * torso + shoulders * shoulder + hips * seat + waist * belt * (1 - arm);
             const loose = ease * shirt * (1 - arm);
-            const hair = part === 0 ? mesh.paintMasks![i]![1] : Number(layers && part < layers.hairEnd);
+            const hair = part === 0 ? hairEnvelope(mesh.vertices[i]!, mesh.paintMasks![i]![1], fit) :
+                Number(layers && part < layers.hairEnd);
             const fullness = volume * hair * smooth(fit.scalp + .11, fit.scalp - .07, y);
             const sx = 1 + width + loose + fullness;
             const sz = 1 + width * .68 + loose + fullness;

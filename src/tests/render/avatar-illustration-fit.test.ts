@@ -55,6 +55,34 @@ for (const [id, character] of characters.entries()) {
     });
 }
 
+test("Kit’s illustrated curls keep neighboring highlights attached after a haircut", async () => {
+    const id = characters.findIndex(character => character.name === "Kit");
+    for (const style of [
+        { ...defaultWardrobe, hairStyle: 2 },
+        { ...defaultWardrobe, hairStyle: 2, hairLength: 4, volume: 4 },
+        { ...collectionWardrobe(styleCollections[3], id), hairStyle: 1 },
+    ]) {
+        const name = signatureFor(id, style)!;
+        expect(["kit-autumn", "kit-personal"]).toContain(name);
+        await loadSignatureMesh(name);
+        const mesh = avatarModel(id, style)[0]!;
+        const original = mesh.textureVertices!;
+        // A seam that stretches farther than a whole original triangle draws a spike at the neck.
+        let longest = 0, stretch = 0;
+        for (const face of mesh.faces) for (const [i, a] of face.entries()) {
+            if (original[a]![1] < 2.32) continue;
+            const b = face[(i + 1) % 3]!;
+            const length = (points: typeof original) =>
+                Math.hypot(...points[a]!.map((v, axis) => v - points[b]![axis]!));
+            const before = length(original);
+            longest = Math.max(longest, before);
+            stretch = Math.max(stretch, length(mesh.vertices) - before);
+        }
+        expect(longest).toBeGreaterThan(0);
+        expect(stretch, name).toBeLessThan(longest);
+    }
+});
+
 test("Kit’s blonde dye reaches the lit curls without washing out the field cap", async () => {
     for (const name of ["kit", "kit-autumn", "kit-personal"] as const) {
         await loadSignatureMesh(name);

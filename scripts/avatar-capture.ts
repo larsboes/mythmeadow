@@ -91,7 +91,7 @@ async function reviewLook(browser: Browser, origin: string, dir: string, choice:
                         await page.locator("#wardrobe-tabs").getByRole("button", { name: "Studio", exact: true }).click();
                     }
                     const button = source === "card"
-                        ? page.locator(".edits button").filter({ has: page.getByText(label, { exact: true }) })
+                        ? page.getByRole("group", { name: "Outfits", exact: true }).locator("button").filter({ has: page.getByText(label, { exact: true }) })
                         : page.locator(".fit-studio").getByRole("button", { name: label, exact: true });
                     await button.click();
                     await expect(button).toHaveAttribute("aria-pressed", "true");

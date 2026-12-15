@@ -8,6 +8,8 @@ export type AvatarFitting = {
     scalp: number;
     neck: number;
     cut: number;
+    /** Inset of a replacement lock where it meets a continuous painted curl. */
+    curlInset?: number;
     complexion: readonly [number, number, number];
 };
 
@@ -52,7 +54,8 @@ export function appendAvatarHairAndHats(
             const [nx, ny, nz] = mesh.normals![index]!;
             const strand = Math.sin(17 * Math.atan2(nx, nz) + (y - fit.scalp) * 5);
             const sheen = Math.max(0, -.55 * nx + .68 * ny + .48 * nz);
-            const shade = .76 + .32 * sheen + strand * .042;
+            const shade = fit.curlInset ? .74 + .58 * sheen + strand * .21 + .15 * Math.sin(66 * y + nx * 2) :
+                .76 + .32 * sheen + strand * .042;
             return [Math.min(1, hairTone[0] * shade), Math.min(1, hairTone[1] * shade), Math.min(1, hairTone[2] * shade)];
         });
         parts.push(mesh);
@@ -70,19 +73,39 @@ export function appendAvatarHairAndHats(
                     [scalp + .03, .042, .040, .092, sign * .058],
                     [scalp + .07, .032, .036, .045, sign * .025],
                 ], 14);
+                const inset = fit.curlInset ?? 0;
+                const sideDrop = inset ? .30 : drop;
                 hairLock([
-                    [scalp - drop, .018, .022, .020, sign * (.145 + wave)],
-                    [scalp - drop * .65, .044, .048, -.005, sign * (.152 + wave * .6)],
-                    [scalp - drop * .32, .052, .056, -.028, sign * .148],
+                    inset ? [scalp - sideDrop, .003, .005, -.105, sign * (.121 - inset)] :
+                        [scalp - sideDrop, .018, .022, .020, sign * (.145 + wave)],
+                    [scalp - sideDrop * .65, .044, .048, inset ? -.063 : -.005, sign * (.152 + wave * .6 - inset)],
+                    [scalp - sideDrop * .32, .052, .056, -.028, sign * .148],
                     [scalp + .01, .048, .055, -.035, sign * .118],
                 ], 16);
             }
-            hairLock([
-                [scalp - drop * .96, .118, .042, -.142],
-                [scalp - drop * .50, .150, .058, -.152],
-                [scalp - drop * .15, .156, .064, -.142],
-                [scalp + .05, .132, .058, -.104],
-            ], 22);
+            if (fit.curlInset) {
+                // Extend the painted ends with overlapping locks, not a flat hem behind the neck.
+                for (let i = -3; i <= 3; i++) {
+                    const path: Ring[] = [];
+                    const length = drop - .008 * i * i + .018 * Math.sin(i * 2);
+                    for (let j = 0; j <= 14; j++) {
+                        const t = j / 14;
+                        const phase = 17 * t + 1.7 * i;
+                        const radius = .002 + .031 * smooth(0, .42, t);
+                        const x = .038 * i + wave * Math.sin(phase);
+                        const z = -.166 + .003 * i * i + wave * Math.cos(phase);
+                        path.push([scalp - length * (1 - t), radius, radius, z, x]);
+                    }
+                    hairLock(path, 12);
+                }
+            } else {
+                hairLock([
+                    [scalp - drop * .96, .118, .042, -.142],
+                    [scalp - drop * .50, .150, .058, -.152],
+                    [scalp - drop * .15, .156, .064, -.142],
+                    [scalp + .05, .132, .058, -.104],
+                ], 22);
+            }
         } else if (hairstyle === 3) {
             for (const sign of [-1, 1]) {
                 hairLock([

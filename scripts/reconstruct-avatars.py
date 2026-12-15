@@ -21,7 +21,12 @@ from skimage.measure import marching_cubes
 sys.dont_write_bytecode = True
 from turnarounds import ART, HEIGHT, REGISTRATION, ROOT, SOLE, TARGET_CENTERS, TARGET_HALVES, panels_for
 
-def extend_ink(art, silhouette, index):
+# Same registration as hairProjection in avatar-signatures.ts.
+CURLS = {"kit-autumn", "kit-personal"}
+LONG_HAIR = CURLS | {"mei", "mira-autumn", "mei-autumn", "mira-personal", "mei-personal"}
+
+
+def extend_ink(art, silhouette, index, *, copper=False):
     # Extend solid texels past the outlines to avoid sampling cream backdrop
     # as the model turns. Preserve eye whites in the frontal panel.
     yy, xx = np.indices(silhouette.shape)
@@ -32,11 +37,23 @@ def extend_ink(art, silhouette, index):
                (art[:, :, 0] - art[:, :, 1] < 21))
     head_backing = (yy < 175) & (art[:, :, 2] > 109) & (art[:, :, 0] - art[:, :, 1] < 20)
     backing = (neutral | head_backing) & ~eye_area
+    if copper:
+        # Pale edges inside a loop survive the silhouette fill. Sampling them along a
+        # tangent projects a single background pixel across the whole side of the head.
+        outer = (abs(xx - half) > 42, xx < half - 28, True)[index]
+        pale = (art[:, :, 1] > .71 * art[:, :, 0]) & (art[:, :, 2] > 86)
+        backing |= outer & (yy < 204) & pale
     inner = ndi.binary_erosion(silhouette, iterations=3) & ~backing
     ink = inner & ((distance > 53) | eye_area)
     nearest = ndi.distance_transform_edt(~ink, return_distances=False, return_indices=True)
     projected = art[nearest[0], nearest[1]]
     projected[inner] = art[inner]
+    if copper:
+        # Soften only the extrapolated paint. Keep every interior brush stroke sharp.
+        collar = 227
+        fade = smoothstep(0, 7, ndi.distance_transform_edt(~inner[:collar])) * (1 - smoothstep(181, collar, yy[:collar]))
+        blurred = ndi.gaussian_filter(projected[:collar], (5, 5, 0))
+        projected[:collar] += (blurred - projected[:collar]) * fade[..., None]
     return projected
 
 def spans(row):
@@ -124,7 +141,7 @@ def project_color(panels, masks, points, normals, name):
     x, y, z = points.T
     front = sample(panels[0], masks[0], TARGET_HALVES[0] + x, y)
     rear = sample(panels[2], masks[2], TARGET_HALVES[2] - x, y)
-    profile = sample(panels[1], masks[1], TARGET_HALVES[1] + z, y)
+    profile_z = z
     nx, _, nz = normals.T
     head = 1 - smoothstep(143, 176, y)
     fw = smoothstep(-.46, .46, nz) * (1 - head) + smoothstep(-13, 18, z) * head
@@ -135,13 +152,20 @@ def project_color(panels, masks, points, normals, name):
     side *= 1 - .42 * smoothstep(144, 180, y) * (1 - smoothstep(435, 476, y))
     head_profile = (1 - smoothstep(15, 37, z)) * smoothstep(-46, -24, z)
     side = side * (1 - head) + head_profile * head
-    if name in ("mei", "mira-autumn", "kit-autumn", "mei-autumn", "mira-personal", "kit-personal", "mei-personal"):
+    if name in LONG_HAIR:
         locks = smoothstep(29, 56, abs(x)) * (1 - smoothstep(195, 262, y)) * smoothstep(51, 82, y)
         side *= 1 - .96 * locks
         fw = fw * (1 - locks) + smoothstep(-35, 4, z) * locks
         face = (1 - smoothstep(36, 54, abs(x))) * smoothstep(48, 67, y) * (1 - smoothstep(141, 163, y)) * smoothstep(0, 22, z)
         side *= 1 - face
         fw = fw * (1 - face) + face
+        if name in CURLS:
+            wrap = (smoothstep(29, 49, abs(x)) * smoothstep(.32, .78, abs(nx)) *
+                    (1 - smoothstep(24, 54, z)) * (1 - smoothstep(153, 212, y)))
+            side += (1 - side) * wrap
+            shift = .38 * np.maximum(0, z + 71) + .45 * np.maximum(0, z + 32)
+            profile_z = z - shift * smoothstep(0, .18, wrap)
+    profile = sample(panels[1], masks[1], TARGET_HALVES[1] + profile_z, y)
     return (front * fw[:, None] + rear * (1 - fw[:, None])) * (1 - side[:, None]) + profile * side[:, None]
 
 def paint_masks(color, points, references, name):
@@ -180,7 +204,7 @@ def paint_masks(color, points, references, name):
         upper *= smoothstep(48, 79, y) * (1 - smoothstep(64, 91, abs(x)))
     if name == "kit":
         upper *= smoothstep(45, 73, y) * smoothstep(15, 39, r - b)
-    if name in ("mira-autumn", "kit-autumn", "mei", "mei-autumn", "mira-personal", "kit-personal", "mei-personal"):
+    if name in LONG_HAIR:
         upper = np.maximum(upper, (1 - smoothstep(250, 283, y)) *
                            np.maximum(1 - smoothstep(-28, -5, z), smoothstep(24, 52, abs(x))))
     if name == "mira":
@@ -214,7 +238,7 @@ def bake(name):
     atlas = np.zeros((1024, 1536, 3), dtype="uint8")
     panels, masks = [], []
     for i, (art, mask) in enumerate(panels_for(name)):
-        paint = extend_ink(art, mask, i)
+        paint = extend_ink(art, mask, i, copper=name in CURLS)
         x = TARGET_CENTERS[i] - TARGET_HALVES[i]
         atlas[:, x:x + paint.shape[1]] = paint
         panels.append(paint)

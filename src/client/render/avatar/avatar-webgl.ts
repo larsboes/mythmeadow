@@ -1,8 +1,7 @@
 import { createProgram } from "../gpu-program";
 import type { Mesh } from "../mesh";
-import { usesLongHairProjection } from "./avatar-projection";
 import type { View } from "./avatar-raster";
-import type { AvatarDyes, SignatureName } from "./avatar-signatures";
+import { hairProjection, type AvatarDyes, type SignatureName } from "./avatar-signatures";
 import { avatarVertexStride, packAvatarVertices } from "./avatar-vertex-buffer";
 
 /** The WebGL2 avatar preview: one shaded mesh with optional projected texture and dyes. Undefined without WebGL2. */
@@ -49,7 +48,8 @@ export function mountAvatarGl(canvas: HTMLCanvasElement) {
         in vec3 mask;
         uniform sampler2D projection;
         uniform bool useProjection;
-        uniform bool autumnFit;
+        uniform bool longLocks;
+        uniform bool curlWrap;
         uniform vec4 view;
         uniform mat3 dyes;
         uniform vec3 hairLight;
@@ -105,17 +105,26 @@ export function mountAvatarGl(canvas: HTMLCanvasElement) {
             side = mix(side, headProfile * .28, head);
             side *= 1. - faceGuard;
             front = mix(front, 1., faceGuard);
-            if (autumnFit) {
+            float profileWeight = smoothstep(.83, .91, abs(sin(view.x)));
+            float profileZ = point.z;
+            if (longLocks) {
                 float locks = smoothstep(29., 56., abs(point.x)) *
                     (1. - smoothstep(195., 262., row)) * smoothstep(51., 82., row);
                 side *= 1. - .96 * locks;
                 front = mix(front, smoothstep(-35., 4., point.z), locks);
+                if (curlWrap) {
+                    float wrap = smoothstep(29., 49., abs(point.x)) * smoothstep(.32, .78, abs(modelNormal.x)) *
+                        (1. - smoothstep(24., 54., point.z)) * (1. - smoothstep(153., 212., row));
+                    side = mix(side, 1., wrap);
+                    float shift = .38 * max(0., point.z + 71.) + .45 * max(0., point.z + 32.);
+                    profileZ -= shift * smoothstep(0., .18, wrap) * (1. - profileWeight);
+                }
             }
             // Use the profile drawing when the front view would stretch across the cheek.
-            float profile = smoothstep(.83, .91, abs(sin(view.x))) * (1. - smoothstep(163., 228., row));
+            float profile = profileWeight * (1. - smoothstep(163., 228., row));
             side = mix(side, 1., profile);
             vec3 base = mix(painting(vec2(1212. - point.x, row)), painting(vec2(323. + point.x, row)), front);
-            vec3 rgb = mix(base, painting(vec2(756. + point.z, row)), side);
+            vec3 rgb = mix(base, painting(vec2(756. + profileZ, row)), side);
             // Hair in the front drawing may be an ear or cheek in profile.
             float hair = mask.y * (1. - profile * smoothstep(.42, .65, rgb.g));
             // On copper curls use the actual paint to separate highlights from a plum brim or a cheek.
@@ -164,7 +173,8 @@ export function mountAvatarGl(canvas: HTMLCanvasElement) {
     }
     const viewLocation = gl.getUniformLocation(program, "view");
     const useProjection = gl.getUniformLocation(program, "useProjection");
-    const autumnFit = gl.getUniformLocation(program, "autumnFit");
+    const longLocks = gl.getUniformLocation(program, "longLocks");
+    const curlWrap = gl.getUniformLocation(program, "curlWrap");
     const lightLocation = gl.getUniformLocation(program, "hairLight");
     const dyeLocation = gl.getUniformLocation(program, "dyes");
     gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -194,7 +204,9 @@ export function mountAvatarGl(canvas: HTMLCanvasElement) {
         draw(view: View, projection: HTMLImageElement | undefined, dyes: AvatarDyes | undefined, signature?: SignatureName) {
             const painted = Boolean(projection && textured === projection && dyes);
             gl.uniform1i(useProjection, Number(painted));
-            gl.uniform1i(autumnFit, Number(usesLongHairProjection(signature)));
+            const hairView = hairProjection(signature);
+            gl.uniform1i(longLocks, Number(hairView !== "standard"));
+            gl.uniform1i(curlWrap, Number(hairView === "curls"));
             if (painted && dyes) {
                 gl.uniformMatrix3fv(dyeLocation, false, [...dyes.coat, ...(dyes.hair ?? [-1, -1, -1]), ...dyes.skin]);
                 gl.uniform3f(lightLocation, dyes.light, dyes.highlights, Number(dyes.copper ?? false));
