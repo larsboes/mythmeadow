@@ -50,6 +50,14 @@ export function nextLevelXp(xp: number) {
     return thresholds[levelFor(xp)];
 }
 
+/** XP gained since the current level began, and the span to the next level. No span at the level cap. */
+export function levelProgress(xp: number): { gained: number; span?: number } {
+    const level = levelFor(xp);
+    const start = thresholds[level - 1]!;
+    const next = thresholds[level];
+    return { gained: xp - start, span: next === undefined ? undefined : next - start };
+}
+
 // Packed u32: bits 0–22 species index, 23–30 XP, 31 shiny. Used by both profiles and ECS.
 const speciesMask = 0x7fffff;
 const xpShift = 23;
