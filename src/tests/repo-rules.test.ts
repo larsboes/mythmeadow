@@ -7,7 +7,7 @@ import { scripts, version } from "../../package.json";
 const root = join(import.meta.dirname, "../..");
 const markdown = ["README.md", "AGENTS.md", "TODO.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md", "LICENSE-ART.md", "NOTICE.md", "TRADEMARKS.md", ".github/pull_request_template.md",
     "art/characters/archive/illustrated/README.md",
-    ...["docs", ".claude/skills"].flatMap(dir => readdirSync(join(root, dir), { recursive: true, encoding: "utf8" })
+    ...["docs", ".claude/skills", "Mythmeadow-Vault"].flatMap(dir => readdirSync(join(root, dir), { recursive: true, encoding: "utf8" })
         .filter(file => file.endsWith(".md")).map(file => `${dir}/${file}`))];
 
 /** GitHub's heading anchor: lowercase, punctuation removed, spaces as hyphens. */
@@ -36,8 +36,8 @@ test("repo links in the docs point at files and headings that exist", () => {
 test("documented Bun commands exist in package.json", () => {
     const unknown = markdown.flatMap(doc => {
         const text = readFileSync(join(root, doc), "utf8");
-        // Prototype records explicitly preserve historical commands and pins.
-        if (text.includes("> [!NOTE] Prototype record")) return [];
+        // Prototype records and the dated vault preserve historical commands and pins.
+        if (text.includes("> [!NOTE] Prototype record") || doc.startsWith("Mythmeadow-Vault/")) return [];
         return [...text.matchAll(/\bbun run ([\w:-]+)/g)]
             .filter(([, name]) => !Object.hasOwn(scripts, name!))
             .map(([, name]) => `${doc} → bun run ${name}`);
