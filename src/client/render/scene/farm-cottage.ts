@@ -4,6 +4,7 @@ import { farmLight } from "./farm-details";
 import { farmArtRandom } from "./farm-scatter";
 import { ellipse, projectTile, shape, type Point, type SceneState } from "./projection";
 import { drawingCanvas } from "../canvas";
+import { blooms, blossomRow } from "./willow-dressing";
 
 type Surface = (across: number, height: number) => Point;
 
@@ -118,6 +119,14 @@ export function addFarmCottage(state: SceneState, layers: TerrainLayer[]) {
         shape(context, [corner(width + .025, .53, 30), corner(width + .025, 1.03, 30),
             corner(width + .025, 1.03, 32), corner(width + .025, .53, 32)], "#79543e");
         shape(context, [corner(width + 0.02, 0.47, 15), corner(width + 0.02, 1.09, 15), corner(width + 0.02, 1.09, 20), corner(width + 0.02, 0.47, 20)], "#7b5338");
+        const random = farmArtRandom(977);
+        blossomRow(context, random, blooms.marigold, corner(width + .03, .5, 21), corner(width + .03, 1.06, 21), 6);
+        for (const across of [.4, 1.2]) {
+            const [px, py] = front(across, 0);
+            ellipse(context, px, py + 2, 5, 2, "#26402e40");
+            panel(context, (a, h) => corner(a, depth + .16, h), across - .08, across + .08, 0, 7, "#a35f3e");
+            blossomRow(context, random, blooms.rose, corner(across - .08, depth + .16, 8), corner(across + .08, depth + .16, 8), 2);
+        }
     };
     const [anchorX, anchorY] = corner(width, depth);
     const raster = { left: Math.floor(anchorX) - 85, top: Math.floor(anchorY) - 155, width: 170, height: 180 };
