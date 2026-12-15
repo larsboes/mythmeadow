@@ -166,3 +166,52 @@ export function cropTerrainCoverage(bounds: TexelRect, spans: Uint16Array): Texe
         right: Math.min(right, bounds.right), bottom: Math.min(bottom + guard, bounds.bottom),
     };
 }
+
+/** One horizontal slice of a district raster: draw `core`, sampled from a texture copied from `source`. */
+export type TerrainBand = { core: TexelRect; source: TexelRect };
+
+/**
+ * Split a raster into row bands cropped to their ink. Each source rectangle adds `terrainFilterGuard`
+ * rows above and below its core, so linear filtering at a seam reads the same texels as one texture.
+ * Bands without ink in their source rows are left out.
+ */
+export function terrainBands(width: number, height: number, spans: Uint16Array, bandRows: number): TerrainBand[] {
+    const guard = terrainFilterGuard;
+    const bands: TerrainBand[] = [];
+    for (let top = 0; top < height; top += bandRows) {
+        const bottom = Math.min(height, top + bandRows);
+        const rows = { left: 0, top: Math.max(0, top - guard), right: width, bottom: Math.min(height, bottom + guard) };
+        const ink = cropTerrainCoverage(rows, spans);
+        if (!ink) continue;
+        bands.push({
+            core: { left: ink.left, top, right: ink.right, bottom },
+            source: { left: ink.left, top: rows.top, right: ink.right, bottom: rows.bottom },
+        });
+    }
+    return bands;
+}
+
+/**
+ * Row spans of a raster `factor` times larger than the scanned one, widened by `margin` texels on
+ * every side. The full tier paints the same layers as the reduced tier, so its ink stays inside the
+ * scaled spans of the reduced raster; the margin covers antialiasing at the smaller scale.
+ */
+export function scaleTerrainSpans(spans: Uint16Array, factor: number, width: number, height: number, margin: number) {
+    const sourceRows = spans.length / 2;
+    const scaled = new Uint16Array(height * 2);
+    for (let y = 0; y < height; y++) {
+        const first = Math.max(0, Math.floor((y - margin) / factor));
+        const last = Math.min(sourceRows - 1, Math.floor((y + margin) / factor));
+        let left = Infinity, right = -Infinity;
+        for (let row = first; row <= last; row++) {
+            const begin = spans[row * 2]!, end = spans[row * 2 + 1]!;
+            if (begin === end) continue;
+            left = Math.min(left, begin);
+            right = Math.max(right, end);
+        }
+        if (right < left) continue;
+        scaled[y * 2] = Math.max(0, Math.floor(left * factor) - margin);
+        scaled[y * 2 + 1] = Math.min(width, Math.ceil(right * factor) + margin);
+    }
+    return scaled;
+}

@@ -134,6 +134,11 @@ export function createStorybookRenderer(
         }
     }
 
+    function measuredInk(district: number) {
+        const chunk = terrain.reducedChunk(district);
+        return chunk?.coverage && { spans: chunk.coverage, scale: chunk.scale };
+    }
+
     function draw(now: number, view: StorybookView, nearby: readonly number[], paintParticles: boolean, approach?: TerrainApproach) {
         const { x: camX, y: camY, zoom, halfWidth, halfHeight } = view;
         const visible = ([x, y]: Point, horizontal: number, vertical: number) =>
@@ -157,7 +162,8 @@ export function createStorybookRenderer(
         let painted: SceneChunk[] = [];
         if (gpu) {
             try {
-                const { count, uploaded } = gpu.draw(groundChunks, camX, camY, zoom, context.canvas.width, context.canvas.height, state.timeMode, detail);
+                const { count, uploaded } = gpu.draw(groundChunks, camX, camY, zoom, context.canvas.width, context.canvas.height,
+                    state.timeMode, detail, measuredInk);
                 painted = groundChunks.slice(0, count);
                 gpuCanvas.hidden = false;
                 // Pre-upload at most one full-tier exit beyond the camera, only on frames that did not already upload terrain.
@@ -189,7 +195,8 @@ export function createStorybookRenderer(
                 }
             }
         }
-        scanCoverage(gpu ? [] : painted);
+        // GPU mode measures the reduced rasters only: their ink bounds both tiers' textures.
+        scanCoverage(gpu ? ground.flatMap((id) => terrain.reducedChunk(id) ?? []) : painted);
         recordPaintedTerrain(painted);
         const actors: Draw[] = [];
         const marks: Draw[] = [];
