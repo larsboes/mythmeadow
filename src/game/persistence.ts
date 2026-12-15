@@ -1,6 +1,6 @@
 import type { World } from "@dylanebert/shallot/ecs";
 import type { Game } from "@dylanebert/shallot/multiplayer";
-import { validAccountKey } from "../domain/cloud-save";
+import { validAccountKey, validCohostGrant } from "../domain/cloud-save";
 import { SPAWN_TILES, Zone } from "../domain/map";
 import { offshoreCheckpoint } from "../domain/offshore";
 import { Result } from "../domain/progression";
@@ -10,8 +10,14 @@ import { readRoster } from "./creature-state";
 import { loadHomestead, readHomestead } from "./homestead";
 import { Avatar, CreatureTraining, Inventory, Plot, Story, Trail } from "./schema";
 
-/** One owner's durable checkpoint bytes. Null indicates a missing record. */
-export type FarmStore = { saved: string | null; write(data: string): void };
+/**
+ * One owner's durable checkpoint bytes. Null indicates a missing record.
+ * `write` returns false once a newer claim of the same homestead has superseded this room.
+ */
+export type FarmStore = { saved: string | null; write(data: string): boolean | void };
+/** Maps a live co-host grant token to the hashed owner id it reopens. */
+export type CohostResolver = (token: string) => string | undefined;
+export const revokedCohostReason = "This co-host invite was revoked.";
 const saveInterval = 15;
 const [homeX, homeZ] = SPAWN_TILES[0];
 const home = { zone: Zone.Farm, x: homeX, z: homeZ };
@@ -23,6 +29,7 @@ const FarmPersistence = {
         ownerSeat: undefined as number | undefined,
         store: undefined as FarmStore | undefined,
         now: undefined as undefined | (() => number),
+        superseded: false,
         resume: undefined as ValleyPosition | undefined,
         serialized: "",
         lastTick: -Infinity,
@@ -47,6 +54,11 @@ function readWorldCheckpoint(world: World, plot: number, resume?: ValleyPosition
     return { ...readHomestead(world, plot), resume };
 }
 
+/** True once a newer claim of this room's homestead stopped its saves. */
+export function checkpointSuperseded(world: World) {
+    return world.resource(FarmPersistence).superseded;
+}
+
 /** Flush the current authoritative checkpoint before handing a solo world to the server. */
 export function persistCheckpoint(world: World, force = true) {
     const state = world.resource(FarmPersistence);
@@ -65,16 +77,27 @@ export function persistCheckpoint(world: World, force = true) {
     const serialized = JSON.stringify(checkpoint);
     state.lastTick = tick;
     if (serialized === state.serialized) return;
-    state.store.write(JSON.stringify({ ...checkpoint, writtenAt: state.now!() }));
+    if (state.store.write(JSON.stringify({ ...checkpoint, writtenAt: state.now!() })) === false) {
+        // Another host reopened this homestead. Its room owns the checkpoint now; stop writing here.
+        state.store = undefined;
+        state.superseded = true;
+        return;
+    }
     state.serialized = serialized;
 }
 
 /** Keep the authoritative checkpoint with the same revision-guarded record as the shared world. */
-export function withHomesteadPersistence(game: Game, claim: (owner: string) => FarmStore, now: () => number): Game {
+export function withHomesteadPersistence(game: Game, claim: (owner: string) => FarmStore, now: () => number,
+    resolveCohost?: CohostResolver): Game {
     return {
         ...game,
         async onAuth(credential, signal) {
             if (credential === null) return { playerId: `guest:${crypto.randomUUID()}` };
+            if (resolveCohost && validCohostGrant(credential)) {
+                // A co-host session claims and writes the owner's record, as the owner decided on 2026-12-15.
+                const owner = signal.aborted ? undefined : resolveCohost(credential);
+                return owner ? { playerId: `owner:${owner}` } : { reason: revokedCohostReason };
+            }
             if (signal.aborted || !validAccountKey(credential)) return { reason: "Invalid farm owner key." };
             const key = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(credential));
             const owner = Array.from(new Uint8Array(key), (byte) => byte.toString(16).padStart(2, "0")).join("");

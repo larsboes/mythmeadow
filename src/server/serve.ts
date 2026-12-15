@@ -1,4 +1,5 @@
 import { cloudApi, cloudSaveBodyLimit } from "./cloud-api";
+import { cohostGrants, cohostPath } from "./cohost-api";
 import { acceptedEncoding, createCompressionCache } from "./compression";
 import { Database } from "bun:sqlite";
 import { parseArgs } from "node:util";
@@ -44,15 +45,15 @@ export async function serveFablefurrow(files: BrowserFiles) {
     db.run("PRAGMA journal_mode = WAL");
     db.run("CREATE TABLE IF NOT EXISTS homesteads (owner TEXT PRIMARY KEY, data TEXT, revision INTEGER NOT NULL)");
     const handleCloud = cloudApi(db);
+    const cohosts = cohostGrants(db);
     const claimHomestead = db.transaction((owner: string) => {
         const row = db.query(`INSERT INTO homesteads (owner, revision) VALUES (?, 1)
             ON CONFLICT(owner) DO UPDATE SET revision = revision + 1
             RETURNING data, revision`).get(owner) as { data: string | null; revision: number };
         return {
             saved: row.data,
-            write: (data: string) => {
-                db.run("UPDATE homesteads SET data = ? WHERE owner = ? AND revision = ?", [data, owner, row.revision]);
-            },
+            write: (data: string) =>
+                db.run("UPDATE homesteads SET data = ? WHERE owner = ? AND revision = ?", [data, owner, row.revision]).changes > 0,
         };
     });
 
@@ -64,7 +65,7 @@ export async function serveFablefurrow(files: BrowserFiles) {
     const key = process.env.FABLEFURROW_GEMINI_API_KEY;
     const model = process.env.FABLEFURROW_GEMINI_MODEL;
     const storyGame = key && model ? withIonaDialogue(geminiIonaWriter(key, model)) : farm;
-    const game = withHomesteadPersistence(storyGame, claimHomestead, Date.now);
+    const game = withHomesteadPersistence(storyGame, claimHomestead, Date.now, cohosts.resolve);
     const server = serveRooms(game, {
         hostname,
         port,
@@ -79,6 +80,7 @@ export async function serveFablefurrow(files: BrowserFiles) {
                 // Shallot types the callback synchronously. Bun fetch accepts its returned Promise.
                 return handleCloud(request) as unknown as Response;
             }
+            if (path === cohostPath || path.startsWith(`${cohostPath}/`)) return cohosts.handle(request) as unknown as Response;
             if (request.method !== "GET") return;
             // For the reverse proxy and uptime checks; it does not touch rooms or the database.
             if (path === "/healthz") return new Response("ok", { headers: { "Cache-Control": "no-store" } });

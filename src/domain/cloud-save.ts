@@ -7,6 +7,16 @@ export function validAccountKey(value: unknown): value is string {
     return typeof value === "string" && /^home:[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/.test(value);
 }
 
+/** Co-host grants an owner can hold at once. Revoke one to issue another. */
+export const cohostGrantLimit = 6;
+/** Longest co-host name, in UTF-16 code units after trimming. */
+export const cohostNameLimit = 24;
+
+/** A co-host invite token. It reopens the owner's homestead until the owner revokes it. */
+export function validCohostGrant(value: unknown): value is string {
+    return typeof value === "string" && /^cohost:[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/.test(value);
+}
+
 export type CloudSave = {
     appearance: number;
     style: ReturnType<typeof encodeWardrobe>;

@@ -1,3 +1,5 @@
+import { cohostPath } from "./cohost-api";
+
 export const cloudSavePath = "/api/cloud-save";
 
 const maxPeers = 256;
@@ -62,7 +64,8 @@ export function requestPolicy(publicUrl?: string, now: () => number = performanc
         const url = new URL(request.url);
         const upgrade = request.headers.has("Upgrade");
         const route = url.pathname;
-        if (!upgrade && route !== "/rooms" && route !== cloudSavePath) return;
+        const account = route === cloudSavePath || route === cohostPath || route.startsWith(`${cohostPath}/`);
+        if (!upgrade && route !== "/rooms" && !account) return;
         if (upgrade && (route !== "/game" || request.method !== "GET" || url.searchParams.get("intent") !== "join")) {
             return new Response("Game endpoint unavailable.", { status: 404 });
         }
@@ -70,7 +73,7 @@ export function requestPolicy(publicUrl?: string, now: () => number = performanc
             return new Response("Use POST to reserve an invite.", { status: 405, headers: { Allow: "POST" } });
         }
         if (!allowedBrowser(request, publicOrigin)) return new Response("Origin refused.", { status: 403 });
-        const take = route === cloudSavePath ? saves : admit;
+        const take = account ? saves : admit;
         if (!take(peerAddress ?? "unknown", now())) {
             return Response.json({ message: "Too many requests. Try again shortly." }, {
                 status: 429, headers: { "Retry-After": "1", "Cache-Control": "no-store" },

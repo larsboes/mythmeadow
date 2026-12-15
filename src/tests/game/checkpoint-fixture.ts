@@ -22,12 +22,18 @@ export const openRoom = (saved: unknown, owner: boolean) =>
     openStoredRoom({ saved: JSON.stringify(saved) ?? null }, owner);
 
 /** Start a disposable room with an optional owner and a shared in-memory record. */
-export async function openStoredRoom(record: { saved: string | null }, owner: boolean) {
+export async function openStoredRoom(record: { saved: string | null }, owner: boolean, accept = () => true) {
     const writes: string[] = [];
     let claims = 0;
     const wrapper = withHomesteadPersistence(farm, () => {
         claims++;
-        return { saved: record.saved, write: (data) => { record.saved = data; writes.push(data); } };
+        return { saved: record.saved, write: (data) => {
+            writes.push(data);
+            // `accept` returning false models a newer claim of the same homestead.
+            if (!accept()) return false;
+            record.saved = data;
+            return true;
+        } };
     }, () => 12345);
     let firstSeat = true;
     const game: Game = { ...wrapper, onAuth: undefined,

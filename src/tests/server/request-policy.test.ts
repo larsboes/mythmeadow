@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { serveRooms } from "@dylanebert/shallot/multiplayer/bun";
 import { farm } from "../../game/farm";
+import { cohostPath } from "../../server/cohost-api";
 import { cloudSavePath, requestPolicy } from "../../server/request-policy";
 
 const peer = "127.0.0.1";
@@ -19,6 +20,10 @@ test("the game requires the correct upgrade path, reservation method, and public
     expect(decide("/rooms", "POST", { Origin: "null" })).toBe(403);
     expect(decide(cloudSavePath, "GET", { "Sec-Fetch-Site": "same-site" })).toBe(403);
     expect(decide(cloudSavePath, "GET", { Host: "localhost:3010", Origin: "http://localhost:3010" })).toBeUndefined();
+    // Co-host grant management follows the same origin rules as cloud saves.
+    expect(decide(cohostPath, "POST", { "Sec-Fetch-Site": "cross-site" })).toBe(403);
+    expect(decide(`${cohostPath}/${"a".repeat(64)}`, "DELETE", { "Sec-Fetch-Site": "same-site" })).toBe(403);
+    expect(decide(cohostPath, "GET", { Host: "localhost:3010", Origin: "http://localhost:3010" })).toBeUndefined();
     expect(decide("/game?intent=join", "GET", { Upgrade: "websocket", Host: "farm.example", Origin: origin })).toBeUndefined();
     expect(decide("/healthz", "GET", { Upgrade: "websocket" })).toBe(404);
     expect(decide("/game", "GET", { Upgrade: "websocket" })).toBe(404);
