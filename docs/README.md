@@ -1,10 +1,27 @@
-# Mythmeadow Documentation
+# Mythmeadow documentation
 
-- [Playing guide](playing.md) — Controls, chapters, co-op, and saves.
-- [Hosting](hosting.md) — Docker Compose, Linux installer, HTTPS, and backups.
-- [Releases](releases.md) — Versions, tested tags, private images, and sharing the game.
-- [Development](development.md) — Dependencies, browser tests, rendering, and benchmarks.
-- [Room architecture](room-architecture.md) — Intents, replication, solo and server hosts, and saves.
-- [World & terrain architecture](world-architecture.md) — Authored terrain, rendering, caching, and the valley map.
-- [Project notes](project/README.md) — Design direction, playtest plan, owner decisions, and release clearance.
-- [Project backlog](https://github.com/larsboes/mythmeadow/issues), [engineering guide](../AGENTS.md), and [contributing](../CONTRIBUTING.md).
+All Mythmeadow documentation lives in this folder. Start with the group that matches what you want to do.
+
+## Play and host
+
+| Document | Read when you |
+| --- | --- |
+| [Playing guide](playing.md) | Learn the controls, chapters, co-op and saves |
+| [Hosting](hosting.md) | Run a server: Docker Compose, the Linux installer, HTTPS and backups |
+| [Releases](releases.md) | Cut a version, test a tag, build an image or publish the game |
+
+## Build
+
+| Document | Read when you |
+| --- | --- |
+| [Development](development.md) | Set up, run the checks, render, benchmark or generate art |
+| [Room architecture](room-architecture.md) | Change intents, replication, solo and server hosts, or saves |
+| [World and terrain architecture](world-architecture.md) | Change authored terrain, rendering, caching or the valley map |
+| [Engineering guide](../AGENTS.md) and [contributing](../CONTRIBUTING.md) | Make a change and open a pull request |
+
+## Plan and decide
+
+| Document | Read when you |
+| --- | --- |
+| [Project notes](project/README.md) | Need the current focus, design direction, owner decisions, release audits or the dated [log](project/log.md) |
+| [GitHub issues](https://github.com/larsboes/mythmeadow/issues) | Look for the next piece of work |

@@ -2,20 +2,56 @@
 
 Mythmeadow gives friends a browser farm whose crops, creatures, and story choices change the same valley. The next milestone is a complete friends playtest, not a larger feature count. Players should enter without waiting for the film, walk without lag, grow and offer a crop, and know what to do after the chapter ends.
 
-These notes hold design direction, plans, and decisions. What the game does today is in the [playing guide](../playing.md). The work queue is the [GitHub issues](https://github.com/larsboes/mythmeadow/issues); do not keep a second backlog here.
+These notes hold direction, plans, decisions and the dated record. What the game does today is in the [playing guide](../playing.md). The work queue is the [GitHub issues](https://github.com/larsboes/mythmeadow/issues); do not keep a second backlog here.
 
-| Note | What it owns |
+## Current focus
+
+Set by the owner on 2026-12-15. The issues own the details.
+
+- **Stability first.** Walking lag ([#29](https://github.com/larsboes/mythmeadow/issues/29)) is the only issue labeled `now`. Headless Chromium has not reproduced it ([log](log.md#walking-hitches-2026-12-14)).
+- **Characters.** The dressing room and the character looks are being overhauled in a parallel session. The men's art waits on [#38](https://github.com/larsboes/mythmeadow/issues/38)–[#40](https://github.com/larsboes/mythmeadow/issues/40) and the [men's art pass](men-art-pass.md).
+- **Overlays.** The UI pass shipped in #49–#54. What is left is in [#52](https://github.com/larsboes/mythmeadow/issues/52).
+- **Systems wait.** Breeding, legendaries, profiles, shiny boosts and dishes ship thin. Their [expansions](design/system-expansions.md) wait until the first loop is stable ([systems review](archive/systems-review-2026-12-15.md)).
+
+## Notes
+
+| Note | Read when you |
 | --- | --- |
-| [The Waking Valley](design/waking-valley.md) | Narrative and creature direction |
-| [Feature ideas](design/feature-ideas.md) | Playtest proposals, each with a player problem |
-| [System expansions](design/system-expansions.md) | Ideas to deepen breeding, legendaries, profiles, shiny boosts and dishes after the first loop is stable |
-| [Browser and engine plan](design/engine-plan.md) | Engine decision history (historical commands and pins) |
-| [First friends playtest](playtest.md) | What to verify in the first remote session |
-| [Owner decisions](owner-decisions.md) | Open choices with options and a recommendation |
-| [NOTICE](../../NOTICE.md) | How the art was made, and third-party software notices |
+| [Log](log.md) | Need the dated record: decisions, measurements and open questions, newest first |
+| [Owner decisions](owner-decisions.md) | Need an open choice with options and a recommendation, or the direction the owner set |
+| [First friends playtest](playtest.md) | Prepare or run a remote session |
+| [Men's art pass](men-art-pass.md) | Work on Jun, Ren or Rowan |
+| [The Waking Valley](design/waking-valley.md) | Write story, places or creatures |
+| [Feature ideas](design/feature-ideas.md) | Propose a feature; each idea names its player problem |
+| [System expansions](design/system-expansions.md) | Plan deeper breeding, legendaries, profiles, shiny boosts or dishes |
+| [Browser and engine plan](design/engine-plan.md) | Question the engine choice (historical commands and pins) |
+| [Whiteboard sources](design/whiteboard/README.md) | Need the original team sketches |
+| [Release decisions](release/decisions.md) | Prepare a release: licences, title, hosting and the public tree |
+| [Asset provenance](release/asset-provenance.md) | Check where an art asset came from |
+| [Dependency notices](release/dependency-notices.md) | Check a package licence or a container notice |
+| [NOTICE](../../NOTICE.md) | Need the public summary of the art and third-party notices |
 
-**Scope.** Finish the first playable loop before you expand village building, farming depth, companion progression, or arena formats. Keep the current Shallot and Storybook defaults while evidence is gathered. An engine migration is a separate decision.
+### Archive
 
-**Team and title.** The team whiteboard proposes roles for art and world direction, gameplay, co-op and hosting, and narrative; confirm them together. Mythmeadow is a working title, not a cleared mark.
+Finished work, kept as written history. These notes describe old paths and branches; do not follow them as instructions.
 
-**Private material.** The project vault, [`Mythmeadow-Vault/`](../../Mythmeadow-Vault/Home.md), ships inside this repository and is committed to no Docker image or release artifact. It keeps the material that contributors do not need in `docs/project/`: the team whiteboard and its Excalidraw source, the early draft images, an imported engine brainstorm, the long-run agent brief and log, a historical reconciliation patch, and the detailed release audits (asset provenance, dependency and container notices, the working-title search). Links marked "private archive" or "local evidence, not in the repo" point there, to the vault or to the owner's machine. The release name check skips the vault.
+| Note | What it records |
+| --- | --- |
+| [Systems review, 2026-12-15](archive/systems-review-2026-12-15.md) | Which of five proposed systems shipped, and the order of work the owner set |
+| [Codex run brief](archive/codex-run-brief.md) and [log](archive/codex-run-log.md) | The long agent run of 2026-12-02 and its evidence |
+| [Rex handoffs](archive/rex-handoffs.md) | The 2026-12-02 and 2026-12-11 session checkpoints |
+| [Engine brainstorm](archive/engine-brainstorm.md) | The imported planning chat behind the engine and title choices |
+
+## Scope
+
+Finish the first playable loop before you expand village building, farming depth, companion progression, or arena formats. Keep the current Shallot and Storybook defaults while evidence is gathered. An engine migration is a separate decision.
+
+**Team and title.** The team whiteboard proposes roles for art and world direction, gameplay, co-op and hosting, and narrative; confirm them together. Mythmeadow is a working title, not a cleared mark ([release decisions](release/decisions.md)).
+
+## Keep the record
+
+- Add a dated entry to the [log](log.md) when a decision, a measurement or an open question changes. Name the command behind each measurement. Say "unverified" when you did not check a cause.
+- Cite a source for each claim: a repository path with a line, an upstream URL, or a decision and its date.
+- Name local-only evidence (`avatar-review/`, `/tmp`) as plain text, not as a link. The [repo rules test](../../src/tests/repo-rules.test.ts) checks every link in `docs/`.
+- Everything in `docs/` ships with the public repository. The Docker image copies only the entry files, `src/` and `art/`. Keep personal data, real player saves and screenshots of them out of `docs/`.
+- The archive, the whiteboard and the asset provenance note name the games that inspired early drafts, as history. The [release name check](../releases.md#publish-the-public-repository) skips them; keep such names out of every other file.
