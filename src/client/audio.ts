@@ -1,4 +1,8 @@
-let soundEnabled = true;
+import { readStorage, writeStorage } from "./storage/local";
+
+/** Sound starts off. A player who turns it on keeps that choice on this browser. */
+const soundStorageKey = "mythmeadow:sound";
+let soundEnabled = readStorage(soundStorageKey) === "on";
 let retroAudio = false;
 let audioCtx: AudioContext | undefined;
 let ambienceGain: GainNode | undefined;
@@ -18,6 +22,7 @@ function updateAmbience() {
 
 export function setSoundEnabled(enabled: boolean) {
     soundEnabled = enabled;
+    writeStorage(soundStorageKey, enabled ? "on" : "off");
     updateAmbience();
     if (soundEnabled) void playChime("soft");
 }

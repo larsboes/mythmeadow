@@ -4,6 +4,10 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Changed
+
+- Sound starts off. Turning it on is remembered in the browser.
+
 ## [0.2.0] - 2026-12-15
 
 ### Added

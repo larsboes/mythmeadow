@@ -10,6 +10,10 @@ A plain HTTP LAN link offers **Fresh chapter (temporary)** or **Join farm**. To 
 
 Walk with **WASD** or the **arrow keys**, hold **Shift** to run, or click a tile to route there. Press **Enter** to advance dialogue, **E** to interact nearby, **Q**/**T**/**C** for Quest/Tools/Companions, **M**/**H** for Map/Town & Bonds, **V** to switch between Storybook and the Retro 2D beta view, and **?** for the full shortcut list. Use **Tab** to move between controls and **Escape** to close an open panel.
 
+Sound starts off. Select **Sound: Off** at the top to turn it on; the game remembers the choice in this browser.
+
+If walking stutters on a fast computer, a browser extension may be slowing the game's drawing. Extensions that record or capture page canvases are the usual cause. Turn off the extension's site access for the game, or try a private window without extensions.
+
 On a phone or tablet, tap a tile to walk there, tap an arrow to step once, or hold an arrow to keep walking. **Run** toggles sprinting; **Interact** advances available dialogue or performs a nearby action. **Valley map**, **Quest**, and **Tools** are still available on screen. In short landscape viewports, the movement pad sits beside the scene.
 
 1. Pick a character. **Looks** shows their **Signature** outfit, a fitted **Chic** coat and a relaxed **Légère** version of their personal outfit. Try a color pair or choose hair color and skin tone separately in **Hair** and **Face**.
