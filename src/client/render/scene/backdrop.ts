@@ -6,6 +6,8 @@ const PAD_X = 96;
 const PAD_Y = 72;
 const BACKDROP_W = WIDTH + PAD_X * 2;
 const BACKDROP_H = HEIGHT + PAD_Y * 2;
+/** Raster texels per scene pixel. The sky and clouds are soft gradients, so linear upscaling hides it. */
+const BACKDROP_SCALE = .5;
 
 /** Sky over a sea of cloud: everything beyond the districts is visibly not (yet) land. */
 const palettes: Record<ValleyTime, { skyTop: string; skyLow: string; cloud: string; shade: string; glow: string }> = {
@@ -42,7 +44,8 @@ function cloudBank(ctx: CanvasRenderingContext2D, y: number, height: number, col
 }
 
 function buildBackdrop(time: ValleyTime) {
-    const { canvas, context: ctx } = drawingCanvas(BACKDROP_W, BACKDROP_H);
+    const { canvas, context: ctx } = drawingCanvas(Math.ceil(BACKDROP_W * BACKDROP_SCALE), Math.ceil(BACKDROP_H * BACKDROP_SCALE));
+    ctx.scale(BACKDROP_SCALE, BACKDROP_SCALE);
     const p = palettes[time];
     const sky = ctx.createLinearGradient(0, 0, 0, BACKDROP_H);
     sky.addColorStop(0, p.skyTop);
@@ -64,7 +67,7 @@ function buildBackdrop(time: ValleyTime) {
     return canvas;
 }
 
-/** Backdrop raster size and parallax padding, without building a canvas. */
+/** Backdrop size in scene pixels and parallax padding, without building a canvas. */
 export const backdropSize = { width: BACKDROP_W, height: BACKDROP_H, padX: PAD_X, padY: PAD_Y } as const;
 
 /** Return the cached cloud-sea backdrop canvas and its parallax padding for Canvas or WebGL compositing. */
@@ -92,5 +95,5 @@ export function paintValleyBackdrop(
     const { canvas: backdrop } = valleyBackdrop(time);
     const ox = Math.max(-PAD_X, Math.min(PAD_X, (WIDTH / 2 - camX) * .08));
     const oy = Math.max(-PAD_Y, Math.min(PAD_Y, (HEIGHT / 2 - camY) * .06));
-    context.drawImage(backdrop, -PAD_X + ox, -PAD_Y + oy);
+    context.drawImage(backdrop, -PAD_X + ox, -PAD_Y + oy, BACKDROP_W, BACKDROP_H);
 }
