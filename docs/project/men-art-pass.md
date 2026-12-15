@@ -1,6 +1,6 @@
 # Art pass: Jun, Ren and Rowan
 
-In progress. Open work: [#38 shoulders](https://github.com/larsboes/mythmeadow/issues/38), [#39 hair and stubble](https://github.com/larsboes/mythmeadow/issues/39) and [#40 clothing detail](https://github.com/larsboes/mythmeadow/issues/40).
+Paused by the owner on 2026-12-15. Open work: [#38 shoulders](https://github.com/larsboes/mythmeadow/issues/38), [#39 hair and stubble](https://github.com/larsboes/mythmeadow/issues/39) and [#40 clothing detail](https://github.com/larsboes/mythmeadow/issues/40).
 
 ## Owner feedback · 2026-12-14
 
