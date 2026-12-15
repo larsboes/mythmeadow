@@ -9,11 +9,13 @@ from surface import Part, rgb
 def collar(cloth, trim, olive):
     """Fold one continuous strip from one lapel around the nape to the other."""
     rows = []
+    # The stand rises close to the neck, as on the sheet, from base rows that sit on the shoulders.
+    # Its front edges stay clear of the throat so the chin shadow reads against bare skin.
     for height, width, depth, gap, light in [
-        (2.576, .138, .135, .30, .65), (2.626, .124, .122, .38, .77),
-        (2.714, .145, .121, .59, .93), (2.728, .152, .124, .62, 1.07),
-        (2.736, .151, .125, .63, .72), (2.736, .143, .118, .63, .65),
-        (2.722, .136, .112, .63, .9), (2.624, .112, .104, .39, .64),
+        (2.576, .138, .135, .30, .65), (2.626, .112, .112, .38, .77),
+        (2.714, .098, .100, .66, .93), (2.728, .101, .103, .69, 1.07),
+        (2.736, .100, .102, .70, .72), (2.736, .094, .096, .70, .65),
+        (2.722, .089, .092, .70, .9), (2.624, .100, .098, .39, .64),
         (2.576, .127, .12, .30, .53),
     ]:
         row = []
