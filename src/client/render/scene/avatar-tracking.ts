@@ -7,9 +7,10 @@ import { movementConfirmed, movementPreviewCancelled, movementPreviewed, sceneMe
 import { gaitPhase } from "../avatar/avatar-gait";
 import { stepHeading, type Heading } from "./heading";
 import {
-    avatarHeading, avatarLift, avatarPosition, avatarStride, groundHeight, standHeight,
-    type AvatarCorner, type AvatarLiftWaypoint, type AvatarTrack, type SceneState,
-} from "./projection";
+    avatarHeading, avatarLift, avatarPosition, avatarStride,
+    type AvatarCorner, type AvatarLiftWaypoint, type AvatarTrack,
+} from "./avatar-motion";
+import { groundHeight, standHeight, type SceneState } from "./projection";
 
 type TrackingState = Pick<SceneState, "avatars" | "ownSlot" | "movePreview" | "invalidate"> & {
     motion: Pick<MediaQueryList, "matches">;

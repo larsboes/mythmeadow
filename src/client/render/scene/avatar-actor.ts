@@ -7,7 +7,8 @@ import { Zone } from "../../../domain/zone";
 import { paintAvatarModelSprite } from "../avatar/avatar-sprites";
 import { companionSprite } from "../creature-view";
 import { projectedHeading, SX, SY } from "./heading";
-import { avatarHeading, avatarStride, ellipse, projectWorld, TOOL_ANIMATION_MS, type AvatarTrack, type SceneState } from "./projection";
+import { avatarHeading, avatarStride, type AvatarTrack } from "./avatar-motion";
+import { ellipse, projectWorld, TOOL_ANIMATION_MS, type SceneState } from "./projection";
 import { bakeSceneSprite } from "./scenery";
 
 /** Sprite height in Storybook world units before camera zoom. */

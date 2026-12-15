@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { keyboardStepAnimationMs, manualStepInterval } from "../../client/movement-timing";
 import { setMovePreview, syncAvatarTracks } from "../../client/render/scene/avatar-tracking";
-import { avatarPosition } from "../../client/render/scene/projection";
+import { avatarPosition } from "../../client/render/scene/avatar-motion";
 import { readWardrobe } from "../../domain/characters";
 import { Zone } from "../../domain/map";
 
