@@ -18,6 +18,7 @@
  *   --breeding        Breed at the cottage path; capture the egg and a hybrid portrait sheet.
  *   --dish-boost      Cook and serve a tart at the first requested district (or Home Farm if none).
  *   --perf            Print terrain and frame timings from the ?perf=1 marks.
+ *   --memory          Print live pixel memory and the JS heap after each arrival, then the largest owners.
  *   --worker-terrain  Opt in to worker terrain and wait for the arrival bake (except with --perf).
  *   --reduced-terrain Capture the active district at reduced detail for comparison with a default shot.
  *   --renderer canvas Draw with Canvas 2D instead of the default WebGL path, to tell renderer bugs from art bugs.
@@ -39,6 +40,7 @@ import { terrainPaintedMark, terrainWorkerReadyMark } from "../src/client/scene-
 import { collectShotPerf, printShotPerf } from "./scene-shot-perf";
 import { parseSpot, seedSpot } from "./shot-spot";
 import { parseHolds, traceWalk } from "./shot-walk";
+import { printMemoryLedger, printMemoryTotal, sampleMemory, traceMemory } from "./shot-memory";
 
 const args = process.argv.slice(2);
 const option = (name: string) => {
@@ -57,6 +59,7 @@ const settle = Number(option("settle") ?? 2500);
 const captureMap = flag("map");
 const mapDistrict = option("map-district");
 const perf = flag("perf");
+const memory = flag("memory");
 const dewfin = flag("dewfin");
 const captureRoster = flag("roster");
 const breeding = flag("breeding");
@@ -143,6 +146,11 @@ try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: dpr });
     const page = await context.newPage();
     if (perf) await collectShotPerf(page);
+    if (memory) await traceMemory(page);
+    let peakPixels = 0;
+    const recordMemory = async (label: string) => {
+        if (memory) peakPixels = Math.max(peakPixels, printMemoryTotal(label, await sampleMemory(page)));
+    };
     if (dewfin || dishBoost || captureRoster || breeding) {
         const mosskip = species.findIndex(({ key }) => key === "mosskip");
         const entries = [
@@ -163,6 +171,10 @@ try {
     if (workerTerrain) url.searchParams.set("terrainWorker", requireWorkerTerrain ? "wait" : "1");
     if (spot) await seedSpot(farm.databasePath, page, spot);
     await page.goto(url.href);
+    if (memory) {
+        await page.getByRole("button", { name: /^(Enter the Valley|Continue)/ }).first().waitFor();
+        await recordMemory("intro");
+    }
     if (spot) {
         await page.getByRole("button", { name: /^Continue/ }).click();
         const tile = `${spot.zone}:${spot.x}:${spot.z}`;
@@ -175,6 +187,7 @@ try {
         await page.locator("#place-name").filter({ hasText: "Home Farm" }).waitFor();
         await capture(page, "farm", Zone.Farm, dishBoost && !stops.length);
     }
+    await recordMemory("farm");
     if (holds) {
         await traceWalk(page, holds);
         await page.screenshot({ path: file("walk") });
@@ -189,6 +202,11 @@ try {
         const { name, arrival: [x, z] } = districts[zone]!;
         console.log(`Confirmed arrival: ${name} (${x}, ${z})`);
         await capture(page, name, zone, dishBoost && index === 0);
+        await recordMemory(name);
+    }
+    if (memory) {
+        console.log(`Memory peak: ${(peakPixels / 1024 ** 2).toFixed(1)} MiB pixels. Largest owners at the end:`);
+        printMemoryLedger(await sampleMemory(page), 40);
     }
     if (captureRoster) {
         const panel = page.locator("#companion-panel");
