@@ -14,6 +14,7 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 - Jun, Ren and Rowan have an athletic taper and a flat chest instead of the women's figure shape, a firmer jaw and chin, a brow ridge, a straighter nose and less blush.
 - Sound starts off. Turning it on is remembered in the browser.
+- Creatures are shaded smoothly with cool, painted shadows, and their eyes catch the light.
 
 ## [0.2.0] - 2026-12-15
 
