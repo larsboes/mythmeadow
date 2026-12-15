@@ -8,6 +8,9 @@
  *   --keys <steps>    Key presses after each arrival, such as "ArrowUp*9,ArrowRight*2".
  *   --zoom <n>        Mouse-wheel notches to zoom out (default 0).
  *   --settle <ms>     Wait before each screenshot (default 2500).
+ *   --at "<District> x,z"  Continue a seeded, fully opened save at this tile instead of a new farm. Writes <prefix>-at.png.
+ *   --walk <steps>    After the first capture, hold keys such as "ArrowUp:3000,ArrowLeft+Shift:1500" and report
+ *                     frame intervals and hitches with their tiles. Writes <prefix>-walk.png at the end.
  *   --map             Also capture the valley map dialog.
  *   --map-district    Select this district in the map capture without walking there.
  *   --dewfin          Seed a water companion to capture Shellbank.
@@ -33,6 +36,8 @@ import { personalFixture } from "../src/tests/fixtures/personal";
 import { districts } from "../src/domain/valley-map";
 import { terrainPaintedMark, terrainWorkerReadyMark } from "../src/client/scene-performance";
 import { collectShotPerf, printShotPerf } from "./scene-shot-perf";
+import { parseSpot, seedSpot } from "./shot-spot";
+import { parseHolds, traceWalk } from "./shot-walk";
 
 const args = process.argv.slice(2);
 const option = (name: string) => {
@@ -58,8 +63,13 @@ const dishBoost = flag("dish-boost");
 const workerTerrain = flag("worker-terrain");
 const requireWorkerTerrain = workerTerrain && !perf;
 const reducedTerrain = flag("reduced-terrain");
+const walkText = option("walk");
+const holds = walkText === undefined ? undefined : parseHolds(walkText);
+const atText = option("at");
+const spot = atText === undefined ? undefined : parseSpot(atText);
 const dpr = Number(option("dpr") ?? 1);
 if (!(dpr > 0)) throw new Error("--dpr needs a positive number.");
+if (spot && (dewfin || dishBoost || captureRoster || breeding)) throw new Error("--at seeds its own save; drop the roster and dish options.");
 if (reducedTerrain && (workerTerrain || perf)) throw new Error("--reduced-terrain is a visual comparison, not a worker or perf run.");
 const stops = args.map((name) => {
     const zone = districts.findIndex((district) => district.name === name);
@@ -147,11 +157,25 @@ try {
     if (perf) url.searchParams.set("perf", "1");
     else url.searchParams.set("terrainDetail", reducedTerrain ? "reduced" : "inspect");
     if (workerTerrain) url.searchParams.set("terrainWorker", requireWorkerTerrain ? "wait" : "1");
+    if (spot) await seedSpot(farm.databasePath, page, spot);
     await page.goto(url.href);
-    await page.getByRole("button", { name: /^Enter the Valley/ }).click();
-    await page.getByRole("button", { name: "Create farm", exact: true }).click();
-    await page.locator("#place-name").filter({ hasText: "Home Farm" }).waitFor();
-    await capture(page, "farm", Zone.Farm, dishBoost && !stops.length);
+    if (spot) {
+        await page.getByRole("button", { name: /^Continue/ }).click();
+        const tile = `${spot.zone}:${spot.x}:${spot.z}`;
+        await page.locator("#place-name").and(page.locator(`[data-tile="${tile}"]`)).waitFor();
+        console.log(`Confirmed resume: ${districts[spot.zone]!.name} (${spot.x}, ${spot.z})`);
+        await capture(page, "at", spot.zone);
+    } else {
+        await page.getByRole("button", { name: /^Enter the Valley/ }).click();
+        await page.getByRole("button", { name: "Create farm", exact: true }).click();
+        await page.locator("#place-name").filter({ hasText: "Home Farm" }).waitFor();
+        await capture(page, "farm", Zone.Farm, dishBoost && !stops.length);
+    }
+    if (holds) {
+        await traceWalk(page, holds);
+        await page.screenshot({ path: file("walk") });
+        console.log(file("walk"));
+    }
     if (breeding) {
         await captureBreeding(page, file);
         await page.locator("#companion-panel > summary").click();

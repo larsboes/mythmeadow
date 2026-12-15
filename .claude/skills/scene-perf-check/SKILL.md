@@ -14,6 +14,7 @@ Use [the profiling procedure](../../../docs/development.md#measure-first-play-se
 
 - **First play:** `bun run bench:first-play --mode skip`. Compare animation-frame intervals, input latency, confirmed tiles and held and crossing samples. Use `bun run test:e2e first-play-budget` for the enforced budget. Never relax a threshold to pass.
 - **Walking and baking:** `bun run shot --perf --out test-results/perf "Willowbank" "Clover Hollow"`. Check `terrain-slice` for the district and raster tier. A scheduling budget does not preempt a running work unit. Compare `terrain-residency` and `scene-frame` across tiers. For the worker path, add `--worker-terrain` and check the worker-backed district count.
+- **Walking hitches:** `bun run shot --perf --at "Home Farm 3,21" --walk "ArrowDown:4000,ArrowLeft:3000"` holds keys from a fixed tile and prints frame percentiles and each hitch with its tile.
 - **GPU:** verify actual GPU draws on the same route. A Canvas avatar trace, a successful upload or a renderer preference is not proof of a GPU draw. Keep headless timings separate from [device measurements](../../../docs/development.md#check-the-terrain-cache-on-iphone).
 
 Run the [visual checks](../visual-check/SKILL.md) and `bun run check`. Report the command, path evidence and remaining uncertainty. A run that missed the changed path measures nothing.
