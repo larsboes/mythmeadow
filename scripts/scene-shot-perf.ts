@@ -16,7 +16,7 @@ type Residency = {
     cutBytes?: number;
 };
 
-type GpuResidency = { districts: number; fullDistricts: number; bytes: number };
+type GpuResidency = { event: "upload" | "band"; districts: number; fullDistricts: number; banded: number; bytes: number };
 type AtlasFrame = { usedSprites: number; layers: number; cells: number; capacity: number; transient: number; batches: number; uploads: number; evictions: number };
 
 type BakeTarget ={ district: number; tier: "reduced" | "full"; urgent: boolean };
@@ -76,8 +76,9 @@ export async function printShotPerf(page: Page) {
     const textures = samples.filter(({ name }) => name === "terrain-gpu-residency").map(({ detail }) => detail as GpuResidency);
     if (textures.length) {
         const peak = Math.max(...textures.map(({ bytes }) => bytes));
-        console.log(`GPU terrain textures: ${textures.length} uploads · peak ${(peak / 1024 ** 2).toFixed(1)} MiB nominal · ` +
-            `peak ${Math.max(...textures.map(({ fullDistricts }) => fullDistricts))} full districts resident`);
+        const uploads = textures.filter(({ event }) => event === "upload").length;
+        console.log(`GPU terrain textures: ${uploads} uploads · ${textures.length - uploads} cropped to bands · ` +
+            `peak ${(peak / 1024 ** 2).toFixed(1)} MiB · peak ${Math.max(...textures.map(({ fullDistricts }) => fullDistricts))} full districts resident`);
     }
     const atlas = samples.filter(({ name }) => name === "atlas-frame").map(({ detail }) => detail as AtlasFrame);
     if (atlas.length) {

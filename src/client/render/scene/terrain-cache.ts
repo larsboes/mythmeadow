@@ -252,6 +252,10 @@ export function createTerrainCache(state: SceneState) {
         fullChunk(district: number) {
             return full.get(district);
         },
+        /** The permanent reduced raster. GPU mode measures its ink to crop both tiers' textures. */
+        reducedChunk(district: number) {
+            return reduced.get(district);
+        },
         /** Count frames that actually composited reduced pixels, not requests for them. */
         recordFrame(painted: readonly SceneChunk[], fullTexture?: (id: number) => boolean) {
             if (!traceScene) return false;
