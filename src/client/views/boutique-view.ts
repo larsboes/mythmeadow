@@ -1,6 +1,7 @@
 import {
     boutiquePrices, chooseWardrobeItem, wardrobe, type Wardrobe, type WardrobeField,
 } from "../../domain/characters";
+import { itemArt } from "./outfit-art";
 import { playChime } from "../audio";
 import { loadBoutique, saveBoutiqueState, type BoutiqueState } from "../storage/profile";
 import { btn, el, setText } from "../ui/dom";
@@ -11,6 +12,9 @@ type CatalogItem = {
     key: string;
     label: string;
     tag: string;
+    field: WardrobeField;
+    index: number;
+    appearance: number;
     priceLabel: string;
     pressed: boolean;
     onTry(): void;
@@ -25,7 +29,7 @@ export function createBoutiqueController(options: {
     catalogEl: HTMLElement;
     fallbackFocus: () => HTMLElement | undefined;
     onQueueCloud: () => void;
-    onStyleChanged: () => void;
+    onStyleChanged: (tried?: WardrobeField) => void;
 }) {
     const boutique: BoutiqueState = loadBoutique();
 
@@ -92,12 +96,18 @@ export function createBoutiqueController(options: {
     let lastTried: HTMLButtonElement | undefined;
     const updateCatalog = keyedList<CatalogItem>(options.catalogEl, ({ tag, label }) => {
         const price = el("small");
+        const picture = el("span", { className: "boutique-picture" });
+        let pictured: number | undefined;
         const node = btn([
-            el("span", { className: "boutique-tag", text: tag }),
+            picture, el("span", { className: "boutique-tag", text: tag }),
             el("strong", { text: label }),
             price,
         ], () => {}, { className: "boutique-item" });
         return { node, update(item) {
+            if (pictured !== item.appearance) {
+                pictured = item.appearance;
+                picture.replaceChildren(itemArt(item.field, item.index, pictured));
+            }
             syncButton(node, { pressed: item.pressed, onClick: () => {
                 lastTried = node;
                 item.onTry();
@@ -106,7 +116,7 @@ export function createBoutiqueController(options: {
         } };
     }, options.fallbackFocus);
 
-    function renderCatalog(style: Wardrobe, fields: readonly WardrobeField[]) {
+    function renderCatalog(style: Wardrobe, fields: readonly WardrobeField[], appearance: number) {
         const items: CatalogItem[] = [];
         for (const field of fields) {
             const prices = boutiquePrices[field];
@@ -116,12 +126,12 @@ export function createBoutiqueController(options: {
                 const entry = wardrobe[field][index];
                 const label = typeof entry === "string" ? entry : entry?.name ?? "";
                 items.push({
-                    key: `${field}:${index}`, label, tag: info.tag,
+                    key: `${field}:${index}`, label, tag: info.tag, field, index, appearance,
                     priceLabel: isOwned(field, index) ? "Owned · Try on" : `${info.price} Crowns · Try on`,
                     pressed: style[field] === index,
                     onTry() {
                         chooseWardrobeItem(style, field, index);
-                        options.onStyleChanged();
+                        options.onStyleChanged(field);
                     },
                 });
             }
@@ -129,7 +139,7 @@ export function createBoutiqueController(options: {
         updateCatalog(items);
     }
 
-    function updateBuyButton(style: Wardrobe, fields: readonly WardrobeField[]) {
+    function updateBuyButton(style: Wardrobe, fields: readonly WardrobeField[], appearance: number) {
         syncPurse();
         const { missing, total } = unownedInStyle(style, fields);
         const buy = options.buySelectedEl;
@@ -137,7 +147,7 @@ export function createBoutiqueController(options: {
             buy.hidden = missing.length === 0;
             buy.disabled = total > boutique.crowns;
             setText(buy, total > boutique.crowns ? `Need ${total} Crowns` : `Buy selected (${total}c)`);
-            if (!options.catalogEl.hidden) renderCatalog(style, fields);
+            if (!options.catalogEl.hidden) renderCatalog(style, fields, appearance);
         }, () => {
             if (lastTried && !options.catalogEl.hidden && options.catalogEl.contains(lastTried) &&
                 lastTried.getAttribute("aria-pressed") === "true") return lastTried;

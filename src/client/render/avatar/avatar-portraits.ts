@@ -1,5 +1,5 @@
 import { defaultWardrobe } from "../../../domain/characters";
-import { cast, castStudy, signatureWardrobe, type StudyName } from "./avatar-cast";
+import { castStudy, signatureWardrobe, type StudyName } from "./avatar-cast";
 import { loadAvatarTexture, readAvatarTexturePixels } from "./avatar-projection";
 import { avatarFaces, paintFaces } from "./avatar-raster";
 import { loadSignatureMesh, signatureDyes, signatureFor, signatureParts, signatures } from "./avatar-signatures";
@@ -11,7 +11,7 @@ type Sheet = { url: string; cell: readonly [number, number]; sharpen: boolean };
 const illustrated: Sheet = {
     url: new URL("../../../../art/characters/ui/chooser-portraits.webp", import.meta.url).href, cell: [100, 90], sharpen: true,
 };
-/** Fitted Blender looks, one cell per `cast` row, rendered by `bun run bake:portraits` at the chooser size. */
+/** Fitted Blender looks, one cell per character, rendered by `bun run bake:portraits` at the chooser size. */
 export const fittedPortraitCell = [160, 144] as const;
 const fitted: Sheet = {
     url: new URL("../../../../art/characters/ui/fitted-portraits.webp", import.meta.url).href, cell: fittedPortraitCell, sharpen: false,
@@ -68,7 +68,7 @@ async function paintSheetCell(ctx: CanvasRenderingContext2D, sheet: Sheet, index
  * Render a fitted look's portrait from its mesh and UV detail image. This loads megabytes,
  * so the chooser reads the baked sheet and only falls back to this when the sheet is missing.
  */
-export async function renderFittedPortrait(ctx: CanvasRenderingContext2D, name: StudyName, outfit = false) {
+export async function renderFittedPortrait(ctx: CanvasRenderingContext2D, name: StudyName) {
     const framing = signatures[name];
     if (!framing) throw new Error(`The ${name} look is not enabled in this build.`);
     const [, image] = await Promise.all([loadSignatureMesh(name), loadAvatarTexture(name)]);
@@ -77,18 +77,17 @@ export async function renderFittedPortrait(ctx: CanvasRenderingContext2D, name: 
     const faces = avatarFaces(signatureParts(name, style));
     const texture = image && readAvatarTexturePixels(image);
     const art = texture && { texture, signature: name, dyes: signatureDyes(name, style) };
-    const view = outfit ? { yaw: .06, tilt: 0, center: 2.27, zoom: .98 }
-        : { yaw: .18, tilt: .02, center: framing.center, zoom: framing.zoom };
+    const view = { yaw: .18, tilt: .02, center: framing.center, zoom: framing.zoom };
     paintFaces(ctx, faces, view, art, { supersample: 2 });
 }
 
 /** Paint a character's chooser portrait in its default wardrobe: the fitted look if the build has one, else the drawing. */
 export function paintAvatarPortrait(ctx: CanvasRenderingContext2D, appearance: number) {
     const name = signatureFor(appearance, signatureWardrobe(appearance));
-    const index = cast.findIndex(study => study.key === name);
-    if (index >= 0 && name && name in signatures) {
-        void paintSheetCell(ctx, fitted, index)
-            .catch(() => renderFittedPortrait(ctx, cast[index]!.key))
+    const study = name && castStudy(name);
+    if (study && study.key in signatures) {
+        void paintSheetCell(ctx, fitted, appearance)
+            .catch(() => renderFittedPortrait(ctx, study.key))
             .catch(() => paintSheetCell(ctx, illustrated, appearance));
         return;
     }

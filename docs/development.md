@@ -45,7 +45,7 @@ By default the skill hints cover staged, unstaged and untracked files. A rename 
 
 ## Project health
 
-Run `bun run doctor --plan` to list the checks or `bun run doctor` to execute them. The [plan](../scripts/doctor.ts) checks the default build, not an avatar override or a prebuilt executable. It runs the code checks, compares the chooser sheet with a fresh Chromium bake and exercises the editor, accessibility and first-play budget. Install [headless Chromium](#tests) first.
+Run `bun run doctor --plan` to list the checks or `bun run doctor` to execute them. The [plan](../scripts/doctor.ts) checks the default build, not an avatar override or a prebuilt executable. It runs the code checks, compares the portrait and wardrobe sheets with a fresh Chromium bake and exercises the editor, accessibility and first-play budget. Install [headless Chromium](#tests) first.
 
 `bun run doctor --full --plan` previews the extended checks. `bun run doctor --full` needs uv, Blender and a working LAN interface. It runs the offline scoring tests, checks generated assets byte for byte and runs the complete browser suite. Both modes keep failures visible, continue with the other checks and exit nonzero if any command fails. Neither mode repairs files. Wait for parallel asset writers to finish before checking freshness. Inspect the [cast gallery](#cast-gallery), default renderer and physical devices separately.
 
@@ -199,7 +199,7 @@ The [review command](../scripts/avatar-review.ts) uses Playwright Chromium with 
 
 #### Guided wardrobe
 
-Run `bun run dev` and open <http://127.0.0.1:3010/?character=mei&solo=1>. To include the opening film in a development check, add `&intro=1`. The [dressing room](playing.md) works without a build flag. The [lookbook](../src/client/views/lookbook.ts) pairs each outfit with sleeve and ease settings. The card images come from the original illustrations, even when the preview uses Blender. The editor keeps character drafts in memory. Saved looks still use the existing item and fitting slots.
+Run `bun run dev` and open <http://127.0.0.1:3010/?character=mei&solo=1>. To include the opening film in a development check, add `&intro=1`. The [dressing room](playing.md) works without a build flag. The [lookbook](../src/client/views/lookbook.ts) pairs Signature, Chic and Légère with sleeve and ease settings. It adds the other fitted cuts from the cast table. The illustrated build uses the original cards. The editor keeps character drafts in memory. Saved looks still use the existing item and fitting slots.
 
 ```sh
 bun run test:e2e wardrobe.e2e
@@ -224,12 +224,17 @@ The [normal build](project/owner-decisions.md#character-art-direction--2026-12-1
 
 The [cast table](../src/client/render/avatar/avatar-cast.ts) lists every fitted look once: its character, recipe, optional pieces, the wardrobe it accepts, and its mesh. To add a look, add a row there, give it a label in [Studio](../src/client/views/studio.ts), and register its generator in [the offline build](../scripts/character/generate.py). Studio reads the selected row’s panels to show the matching garment controls. Pass that same row to [tailoring](../src/client/render/avatar/avatar-tailoring.ts). Never infer a recipe from visible pieces: a clip can replace pins, and different figures can share one coat pattern. [Cast tests](../src/tests/render/avatar-cast.test.ts) compare each row with its exported panels and check sleeve fit and dye after a clip change.
 
-The character chooser shows each fitted look from a [portrait sheet](../art/characters/ui/fitted-portraits.webp), so it does not download every mesh before play. After a mesh or recipe changes, run `bun run bake:portraits` and review the sheet. `bun run bake:portraits --check` fails when the sheet is out of date.
+The [dressing room](../src/client/views/wardrobe-view.ts) moves between the entry page and the in-game dialog. It edits a draft. The bedroom mirror uses the home wardrobe action but edits only Face and Hair. Town shops use [shopFields](../src/domain/characters.ts) for the controls, catalog, purchase total and permitted changes. Keep the room’s own validation in place.
+
+[Bake the pictures](../scripts/outfit-cards.ts) with `bun run bake:portraits` after changing meshes, recipes, presets or ordering. Review the sheets and run `bun run bake:portraits --check`. The client loads the [portraits](../art/characters/ui/fitted-portraits.webp) and [pictures](../src/client/views/outfit-art.ts) without loading the entire cast. [Saved looks](../src/client/views/named-looks.ts) use the same [renderer](../src/client/render/avatar/avatar-card.ts) on demand, with the selected character’s proportions and the saved measurements and dyes.
+
+- [Studio cards](../art/characters/ui/studio-cards.webp) follow cast order, then `extraCards` for illustrated alternatives. [More outfits](../art/characters/ui/collection-cards.webp) uses character rows and `styleCollections` columns unless a fitted card matches.
+- [Hairstyles](../art/characters/ui/hair-cards.webp) use character rows. [Item pictures](../art/characters/ui/item-cards.webp) follow `detailCells` across each row. These are samples. Check the live preview for the exact outfit, dye and accessories.
 
 ```sh
 bun test src/tests/render/avatar-*.test.ts
 VITE_AVATAR_STUDY=off bun test src/tests/render/avatar-*.test.ts
-bun run test:e2e wardrobe mira-studio
+bun run test:e2e wardrobe mira-studio dressing-room outfit-links
 ```
 
 #### Review generated Mei
@@ -268,7 +273,9 @@ Open <http://127.0.0.1:3010/?character=mira&solo=1> for the interactive review. 
 
 For the close-ups, start with `portrait.png`. Compare it with the left and right three-quarter views and profiles (`portrait-*.png`). The zoom stays fixed through the turn.
 
-[Fresh wardrobes](../src/client/render/avatar/avatar-cast.ts) use Wayfarer for fitted Mira. The Signature card, chooser portrait and **Reset all** use the same selection. Do not change the default saved slots: a zero top still means Creek Guide. With the fitted cast disabled, Mira starts in the original illustration. Run `bun run bake:portraits` to update the chooser and the three [Mira cards](../art/characters/ui/mira-cards.webp). Keep the illustrated sheet for other characters and fallback builds.
+[Fresh wardrobes](../src/client/render/avatar/avatar-cast.ts) use Wayfarer for fitted Mira. The Signature card, chooser portrait and **Reset all** use the same selection. Do not change the default saved slots: a zero top still means Creek Guide. With the fitted cast disabled, Mira starts in the original illustration. Keep the archived illustrations for fallback builds.
+
+[Gallery Day and Harbour Walk](../scripts/character/rail.py) and the [men’s travel outfits](../scripts/character/weekend.py) use the original characters’ proportions and joints. The [travel table](../src/client/render/avatar/avatar-travel.ts) maps each saved top to an illustrated substitute. Do not select a new default when adding a top.
 
 Rebuild the [shared shoe kit](../scripts/character/mira_shoes.py) with `bun run build:avatar --only mira-wayfarer`. It reads the field trousers, Chic tights and Festival calves from their respective recipes. The exporter writes UVs without a second texture. [Shoe fitting](../src/client/render/avatar/avatar-shoes.ts) replaces the rigid pair and adds the exposed instep or cuff. Festival needs a calf baked without the original boots’ shadow. The original preset stays in its own mesh.
 

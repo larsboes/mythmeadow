@@ -1,6 +1,6 @@
 import { characters, collectionClothes, collectionHair, shoeChoice, styleCollections, wardrobe, type Wardrobe } from "../../../domain/characters";
 import { fitMiraShoes, loadMiraShoes } from "./avatar-shoes";
-import { travelLook } from "./avatar-travel";
+import { excursionLook, travelLook } from "./avatar-travel";
 import { nordicLook } from "./avatar-nordic";
 import { adjustment } from "../../../domain/tailoring";
 import { rgb, type Vec3 } from "../mesh";
@@ -138,7 +138,7 @@ export function overlaysFor(appearance: number, style: Wardrobe, signature: Sign
             return { ...style, top: 0, headwear: 0, hairStyle: 0, trousers: 0, footwear: 0, accessory: 0 };
         }
         const clothes = autumn.clothes;
-        const collection = nordicLook(style) ?? travelLook(style);
+        const collection = nordicLook(style) ?? travelLook(style) ?? excursionLook(style);
         return {
             ...style,
             top: style.top === clothes.top && !style.onePiece ? 0 : collection?.overlay ?? style.top,

@@ -19,6 +19,10 @@ Pickup is confirmed by the awarded item or crop and its disappearance for both p
 
 ## Wardrobe review
 
+Try Gallery Day, Harbour Walk, Coastal Express, Sunday Social and Cider Terrace on their respective characters. Compare each to Signature in profile and at a sprint. Change hair, undo it and check that the fitted outfit returns. Save a look. Switch characters and check the saved picture before you load it.
+
+At Home Farm, use **Bedroom mirror** to preview a paid hairstyle. Cancel and check the balance, outfit and keyboard focus. Apply a free hair color. Reopen **Wardrobe** and check the saved cards and hair color. In Willowbank, try **The Copper Comb** and **Vale & Hem**. Check their catalogs separately. Buying a hairstyle should remove its price from the hair picker. Trying an outfit at the tailor must leave the haircut alone.
+
 Use [the status command](../development.md#project-status) to identify the expected model for each fresh outfit. Open the [cast gallery](../development.md#cast-gallery) to compare the original sheets, profiles and movement. In Chrome, compare Signature, Chic and Légère, then the remaining Studio buttons. Turn, zoom, pan and reset. Check whether each outfit offers the correct garment controls. Change a haircut to trigger an illustrated fallback, then select the fitted outfit again. Verify the saved look in Storybook.
 
 For Kit, turn to profile. Check the [curls](../../scripts/character/kit_curls.py) behind each ear and under the cap brim. Compare the upper-back ends on Signature with the waist-length curls on Chic and the pinned bob on Légère. Can you see both pins against the hair? Check that the glasses leave her eyes clear. Walk and run. The ends of both long cuts should swing clear of the sleeves. The bob and pins should stay together. In profile, check that the front curls follow the lapels. Watch the trouser pocket as Kit sprints. It should stay below the map case. In close-up, check the [compass rose, contour stitching and engraved buckles](../../scripts/character/kit_insignia.py). Change the button color. The compass should keep its brass rim and dark enamel face.
@@ -35,7 +39,7 @@ Compare [Jun, Ren and Rowan](men-art-pass.md) with their illustrated signatures 
 
 Turn Mira, Kit and Mei to both profiles. Check the nose, lips and chin in close-up. Kit’s curls should clear her glasses. Check Mei’s gold pins against the swept fringe.
 
-For each fitted Mira outfit, try **Studio → Outfit → Shoes**. Switch from white sneakers to pumps, then to lace-up boots. Check the instep and both ankles in profile. The stockings should meet the shoes. River Festival should have no dark band where the original boots ended. Change outfits, save a named look and reopen it on the farm. Check that the selected pair stays on. Choose **Outfit shoes** to restore the preset.
+For each fitted Mira outfit, try **Studio → Outfit → Shoes**. Switch from white sneakers to pumps, then to lace-up boots. Check both ankles in profile. The sneakers should rest flat from heel to forefoot, with only the toe turning up. Check that the pumps retain an open arch. The stockings should meet the shoes. River Festival should have no dark band where the original boots ended. Change outfits, save a named look and reopen it on the farm. Check that the selected pair stays on. Choose **Outfit shoes** to restore the preset.
 
 At full length, check each pair of [heels](../../scripts/character/heels.py) for contact at the heel and ball of the foot. Look for daylight under the arch. Move **Studio → Outfit → Boot height** to both limits. Check the trouser seams at the tops of Mira’s and Kit’s field boots. The [tapered trousers](../../scripts/character/tapered.py) should stay inside the shafts. On Summer Promenade, check the stocking and riding boot options for fabric showing through the ankle. Try a different haircut, then undo it to restore the fitted look.
 

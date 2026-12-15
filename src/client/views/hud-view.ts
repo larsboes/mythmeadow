@@ -31,7 +31,7 @@ type WardrobeApi = {
     getCrowns: () => number;
     spendCrowns: (amount: number) => boolean;
     awardCrowns: (amount: number, reason: string) => void;
-    openStyleShop: (opener: HTMLElement, index: number, appearance: number, outfit: Wardrobe, apply: (style: Wardrobe) => void) => void;
+    openStyleShop: (opener: HTMLElement, index: number, appearance: number, outfit: Wardrobe, apply: (style: Wardrobe) => void, mirror?: boolean) => void;
 };
 
 export function mountHudView(options: {
@@ -53,6 +53,7 @@ export function mountHudView(options: {
     const fieldCrowns = root.querySelector<HTMLOutputElement>("#field-crowns")!;
     const playerPath = root.querySelector<HTMLElement>("#player-path")!;
     const timeWeather = root.querySelector<HTMLElement>("#time-weather")!;
+    const mirror = root.querySelector<HTMLButtonElement>("#open-mirror")!;
     const visitShop = root.querySelector<HTMLButtonElement>("#visit-style-shop")!;
     const placeName = root.querySelector<HTMLElement>("#place-name")!;
     const showRegion = mountRegionBanner(root.querySelector<HTMLElement>("#region-banner")!);
@@ -196,11 +197,14 @@ export function mountHudView(options: {
             const nearbyShop = own && snapshot.training.result !== Result.Active
                 ? (snapshot.zone === Zone.Farm ? HOME_WARDROBE : valleyShopNear(own, snapshot.market, snapshot.atmosphere.phase)) : -1;
             bondVisit.update(snapshot, client, nearbyShop);
+            mirror.hidden = nearbyShop !== HOME_WARDROBE;
             visitShop.hidden = nearbyShop < 0;
             if (nearbyShop >= 0) {
                 setText(visitShop, nearbyShop === HOME_WARDROBE ? "Wardrobe" : `Visit ${styleShops[nearbyShop]!.name}`);
-                visitShop.onclick = () => options.wardrobeView.openStyleShop(visitShop, nearbyShop, own!.appearance, readWardrobe(own!), (outfit) =>
-                    client.restyle(nearbyShop, outfit));
+                const visit = (opener: HTMLButtonElement) => options.wardrobeView.openStyleShop(opener, nearbyShop,
+                    own!.appearance, readWardrobe(own!), outfit => client.restyle(nearbyShop, outfit), opener === mirror);
+                visitShop.onclick = () => visit(visitShop);
+                mirror.onclick = () => visit(mirror);
             }
 
             const landmark = onTrail && own ? landmarkNear(snapshot.zone, own.x, own.z, snapshot.discovered) : -1;

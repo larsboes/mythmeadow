@@ -58,7 +58,7 @@ def irises(x, y):
     return paint + (255 - paint) * glint[..., None]
 
 
-def locks(look):
+def locks(look, *, skirt_ease=.096, flare_start=2.12):
     cap = Part("Swept part", "hair", panel="lock")
     fall = Part("Silk lengths", "hair", "tresses", panel="lock")
     ribbon = Part("Coral knot")
@@ -66,13 +66,13 @@ def locks(look):
     hair = look.hair
     # A pleated skirt flares at the hip, so long back hair must fall over it, not into it.
     # Recipes without pleats keep the original line. The offset grows from the shoulder blades down.
-    flare = .096 if look.pleat_count else 0.
+    flare = skirt_ease if look.pleat_count else 0.
 
     def draped(points, *args, **kwargs):
         def wave(x, y, z):
             weight = min(1., max(0., (2.68 - y) / .48))
             sway = sin(12 * (y - 1.72) + 10 * x)
-            clear = flare * min(1., max(0., (2.12 - y) / .42))
+            clear = flare * min(1., max(0., (flare_start-y)/(flare_start-1.70)))
             return x + weight * .038 * sway, y, z - clear - weight * (.023 + .025 * cos(13 * y + x * 8))
         return fall.stroke([wave(*p) for p in points], *args, **kwargs)
 

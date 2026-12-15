@@ -9,6 +9,23 @@ export const travelLooks = [
 
 export const travelLook = (style: Wardrobe) => travelLooks.find(row => wardrobe.top[style.top] === row.label);
 
+/** These fitted trips use the signature haircut, not Mira’s interchangeable footwear. */
+export const excursions = [
+    { key: "mei-gallery", label: "Gallery Day", overlay: 6, sneakers: false },
+    { key: "kit-harbour", label: "Harbour Walk", overlay: 7, sneakers: true },
+    { key: "jun-coast", label: "Coastal Express", overlay: 7, sneakers: true },
+    { key: "ren-sunday", label: "Sunday Social", overlay: 9, sneakers: true },
+    { key: "rowan-linen", label: "Cider Terrace", overlay: 15, sneakers: true },
+] as const;
+
+export const excursionLook = (style: Wardrobe) => excursions.find(row => wardrobe.top[style.top] === row.label);
+
+/** An explicit pair overrides the sole of the outfit. */
+export function wearsSneakers(style: Wardrobe) {
+    const pair = shoeChoice(style.footwear);
+    return pair ? pair.key === "sneakers" : !!(travelLook(style) || excursionLook(style)?.sneakers);
+}
+
 /** Match the cut against its own shoe slot, and retain an explicit pair across Studio changes. */
 export function miraCut(fits: (style: Wardrobe) => boolean, dress: (style: Wardrobe) => void) {
     const original = { ...defaultWardrobe };

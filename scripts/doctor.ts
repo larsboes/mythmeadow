@@ -9,7 +9,7 @@ type Gate = readonly [keyof typeof scripts, ...string[]];
 export function gates(full: boolean): Gate[] {
     const checks: Gate[] = [["check"], ["bake:portraits", "--check"]];
     if (full) checks.push(["test:avatar-tools"], ["build:avatar", "--check"], ["test:e2e"]);
-    else checks.push(["test:e2e", "wardrobe", "mira-studio", "accessibility", "first-play-budget"]);
+    else checks.push(["test:e2e", "wardrobe", "mira-studio", "dressing-room", "outfit-links", "accessibility", "first-play-budget"]);
     return checks;
 }
 

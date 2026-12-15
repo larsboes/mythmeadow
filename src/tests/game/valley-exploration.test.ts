@@ -82,6 +82,12 @@ test("an explorer reaches Lantern Reach, earns levels, and recruits a second com
             expect.objectContaining({ slot: friend.snapshot()!.ownSlot, appearance: mei }),
         ]));
 
+        for (const label of ["Gallery Day", "Harbour Walk", "Coastal Express", "Sunday Social", "Cider Terrace"] as const) {
+            const style = { ...defaultWardrobe, top: wardrobe.top.indexOf(label) };
+            player.restyle(HOME_WARDROBE, style);
+            tick();
+            expect(friend.snapshot()!.players).toContainEqual(expect.objectContaining({ slot: own().ownSlot, ...style }));
+        }
         const travel = { ...defaultWardrobe, top: wardrobe.top.indexOf("Wayfarer"),
             footwear: wardrobe.footwear.indexOf("Pumps"), waist: 3 };
         player.restyle(HOME_WARDROBE, travel);

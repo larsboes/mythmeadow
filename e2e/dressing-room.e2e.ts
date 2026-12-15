@@ -1,0 +1,144 @@
+import type { Page } from "@playwright/test";
+import { boutiquePrices, wardrobe } from "../src/domain/characters";
+import { Zone } from "../src/domain/map";
+import { expect, test as browserTest } from "./browser-test";
+import { castEnabled } from "./cast";
+import { startFarmServer } from "./farm-server";
+import { holdUntil, reachDistrict, waitForTile } from "./map-route";
+
+const test = browserTest.extend<{ dressing: Page }>({
+    dressing: async ({ page }, use) => {
+        const farm = await startFarmServer();
+        try {
+            await page.goto(`${farm.url}?character=mira&solo=1`);
+            await page.locator("#enter-valley").click();
+            await use(page);
+        } finally {
+            await farm.close();
+        }
+    },
+});
+
+async function enter(page: Page) {
+    await page.locator("#create").click();
+    await waitForTile(page, { zone: Zone.Farm, x: 3, z: 4 });
+}
+
+async function visit(page: Page, tabs: string[], id = "visit-style-shop") {
+    const menu = page.locator("#game-menu");
+    if (!await menu.evaluate((node: HTMLDetailsElement) => node.open)) await menu.locator("summary").first().click();
+    const opener = page.locator(`#${id}`);
+    await opener.click();
+    const modal = page.locator("#style-shop");
+    await expect(modal).toBeVisible();
+    await expect(modal.locator("#wardrobe-tabs button:visible")).toHaveText(tabs);
+    return async (apply = false) => {
+        await modal.locator(apply ? "#apply-style" : "#close-style-shop").click();
+        await expect(modal).toBeHidden();
+        await expect(opener).toBeFocused();
+        if (await menu.evaluate((node: HTMLDetailsElement) => node.open)) await menu.locator("summary").first().click();
+    };
+}
+
+test("personal cards switch with the character and saved previews restore the actual cut", async ({ dressing: page }) => {
+    const stage = page.locator(".mirror-stage");
+    // A built SVG served as JavaScript leaves a blank wall even though the CSS URL resolves.
+    await stage.evaluate(async element => {
+        const urls = [...getComputedStyle(element).backgroundImage.matchAll(/url\("([^"]+)"\)/g)];
+        if (urls.length !== 2) throw new Error("Missing furniture or mirror");
+        for (const match of urls) {
+            const image = new Image();
+            image.src = match[1]!;
+            await image.decode();
+        }
+    });
+    const outfits = page.getByRole("group", { name: "Outfits", exact: true });
+    for (const [name, label] of [["Kit", "Harbour Walk"], ["Jun", "Coastal Express"], ["Rowan", "Cider Terrace"],
+        ["Ren", "Sunday Social"], ["Mei", "Gallery Day"]] as const) {
+        await page.locator(".look").filter({ hasText: name }).click();
+        const card = outfits.getByRole("button", { name: label });
+        if (!castEnabled(name)) {
+            await expect(card).toHaveCount(0);
+            continue;
+        }
+        await card.click();
+        await expect(card).toBeFocused();
+        await expect(card).toHaveAttribute("aria-pressed", "true");
+        await expect(page.locator("#style-top")).toHaveValue(String(wardrobe.top.indexOf(label)));
+    }
+    await page.locator(".saved-picker summary").click();
+    await page.locator("#look-name").fill("Weekend");
+    const top = await page.locator("#style-top").inputValue();
+    await page.locator("#save-look").click();
+    const saved = page.locator(".saved-cards").getByRole("button", { name: "Weekend" });
+    await expect.poll(() => saved.locator("canvas").evaluate((node: HTMLCanvasElement) =>
+        node.getContext("2d")!.getImageData(0, 0, node.width, node.height).data.some(value => value > 0))).toBe(true);
+    await outfits.getByRole("button", { name: /Légère/ }).click();
+    await expect(saved).toHaveAttribute("aria-pressed", "false");
+    await saved.click();
+    await expect(page.locator("#style-top")).toHaveValue(top);
+    await expect(saved).toHaveAttribute("aria-pressed", "true");
+    await page.locator("#undo-style").click();
+    await expect(saved).toHaveAttribute("aria-pressed", "false");
+});
+
+test("bedroom mirror edits only face and hair, with cancel, apply and paid previews", async ({ dressing: page }) => {
+    const top = page.locator("#style-top");
+    const first = await top.inputValue();
+    await enter(page);
+    const mirror = () => visit(page, ["Face", "Hair"], "open-mirror");
+    const cancel = await mirror();
+    await expect(page.locator(".saved-picker")).toBeHidden();
+    await expect(page.locator(".preset-picker")).toBeHidden();
+    const choices = page.getByRole("group", { name: "Hairstyle", exact: true }).getByRole("button");
+    const price = boutiquePrices.hairStyle![1]!.price;
+    await choices.nth(1).click();
+    await expect(page.locator("#apply-style")).toContainText(`${price}c`);
+    const balance = await page.locator("#crowns-balance").textContent();
+    await cancel();
+    const apply = await mirror();
+    await expect(page.locator("#style-hairStyle")).toHaveValue("0");
+    await expect(page.locator("#crowns-balance")).toHaveText(balance!);
+    await page.locator("#style-hair").selectOption("6");
+    await expect(top).toHaveValue(first);
+    await apply(true);
+    const close = await visit(page, ["Looks", "Studio", "Face", "Hair", "Clothing", "Accessories", "Boutique"]);
+    await expect(page.locator("#style-hair")).toHaveValue("6");
+    await expect(top).toHaveValue(first);
+    await close();
+});
+
+test("Willowbank shops share the mirror but not the catalog or editable fields", async ({ dressing: page }) => {
+    await enter(page);
+    const zone = Zone.Willowbank;
+    await reachDistrict(page, zone, 20_000);
+    await holdUntil(page, "ArrowDown", { zone, x: 6, z: 4 });
+    await page.keyboard.press("ArrowLeft");
+    await waitForTile(page, { zone, x: 5, z: 4 });
+    const close = await visit(page, ["Clothing", "Accessories", "Boutique"]);
+    await expect(page.locator("#open-mirror")).toBeHidden();
+    await page.locator(".preset-picker summary").click();
+    await page.locator("#style-collections").getByRole("button", { name: "Estate tailoring" }).click();
+    await expect(page.locator("#style-hairStyle")).toHaveValue("0");
+    const boutique = page.locator("#wardrobe-tabs").getByText("Boutique");
+    await boutique.click();
+    const catalog = page.locator("#boutique-catalog");
+    await expect(catalog.locator(".hair-card")).toHaveCount(0);
+    await expect(catalog.locator(".item-card").first()).toBeVisible();
+    await close();
+    await holdUntil(page, "ArrowLeft", { zone, x: 3, z: 4 });
+    await holdUntil(page, "ArrowDown", { zone, x: 3, z: 6 });
+    const leave = await visit(page, ["Hair", "Boutique"]);
+    await expect(page.locator(".preset-picker")).toBeHidden();
+    await expect(page.locator(".saved-picker")).toBeHidden();
+    await boutique.click();
+    await expect(catalog.locator(".hair-card")).toHaveCount(Object.keys(boutiquePrices.hairStyle!).length);
+    await expect(catalog.locator(".item-card")).toHaveCount(0);
+    await expect(page.locator("#face-zoom")).toHaveAttribute("aria-pressed", "true");
+    await catalog.getByRole("button").first().click();
+    await page.locator("#buy-selected").click();
+    await page.locator("#wardrobe-tabs").getByText("Hair").click();
+    await expect(page.getByRole("group", { name: "Hairstyle", exact: true }).getByRole("button").nth(1))
+        .toHaveText(wardrobe.hairStyle[1]);
+    await leave();
+});

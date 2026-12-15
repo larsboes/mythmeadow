@@ -50,6 +50,8 @@ export function candidateFit(study: Study, encoded: MeshModule["default"]): Pose
 
 // Rowan's shirt shares the body mesh. The other sleeve heads meet separate garment panels.
 const sleeveAnchors: Partial<Record<Study["key"], FittedMesh["panel"] | "body">> = {
+    "jun-coast": "blouse", "ren-sunday": "blouse", "rowan-linen": "blouse",
+    "mei-gallery": "blouse", "kit-harbour": "blouse",
     "mira-wayfarer": "blouse", "mira-creekside": "blouse", "mira-chic": "trench",
     "mei-faire": "blouse", "jun-scout": "tunic", "ren-orchard": "jacket", "rowan-keeper": "body",
 };

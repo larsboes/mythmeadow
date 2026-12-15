@@ -1,0 +1,84 @@
+/** Browser side of bake:portraits. Keep previews out of the first-play mesh download. */
+import { characters, collectionWardrobe, defaultWardrobe, shoeChoice, styleCollections, wardrobe } from "../src/domain/characters";
+import { detailCells, detailColumns, detailRows, extraCards } from "../src/client/views/outfit-art";
+import { fittedPortraitCell, renderFittedPortrait } from "../src/client/render/avatar/avatar-portraits";
+import { cast, castEnabled, castStudy, signatureWardrobe } from "../src/client/render/avatar/avatar-cast";
+import { renderCard } from "../src/client/render/avatar/avatar-card";
+import { signatureFor } from "../src/client/render/avatar/avatar-signatures";
+
+async function sheet(columns: number, rows: number, width: number, height: number,
+    paint: (ctx: CanvasRenderingContext2D, column: number, row: number) => Promise<void>) {
+    const cell = document.createElement("canvas");
+    cell.width = width;
+    cell.height = height;
+    const ctx = cell.getContext("2d", { willReadFrequently: true })!;
+    const atlas = document.createElement("canvas");
+    atlas.width = width * columns;
+    atlas.height = height * rows;
+    const target = atlas.getContext("2d")!;
+    for (let row = 0; row < rows; row++) {
+        for (let column = 0; column < columns; column++) {
+            ctx.clearRect(0, 0, width, height);
+            await paint(ctx, column, row);
+            target.drawImage(cell, column * width, row * height);
+        }
+    }
+    return atlas.toDataURL("image/webp", .86);
+}
+
+/** Render the two build modes independently so overlays never replace a fitted choice or vice versa. */
+export async function bakeCards(fitted: boolean): Promise<Record<string, string>> {
+    if (characters.some(c => castEnabled(c.name) !== fitted)) throw new Error("Wrong cast for outfit cards");
+    if (!fitted) return {
+        "collection-cards": await sheet(styleCollections.length, characters.length, 144, 240, (ctx, column, id) =>
+            renderCard(ctx, id, collectionWardrobe(styleCollections[column]!, id))),
+    };
+    const mira = characters.findIndex(({ name }) => name === "Mira");
+    return {
+        "fitted-portraits": await sheet(characters.length, 1, ...fittedPortraitCell, async (ctx, id) => {
+            const key = signatureFor(id, signatureWardrobe(id));
+            const study = key && castStudy(key);
+            if (!study) throw new Error(`Missing fitted portrait for ${characters[id]!.name}`);
+            await renderFittedPortrait(ctx, study.key);
+        }),
+        "studio-cards": await sheet(cast.length + extraCards.length, 1, 144, 240, async (ctx, column) => {
+            const study = cast[column];
+            if (!study) {
+                const extra = extraCards[column - cast.length]!;
+                return renderCard(ctx, extra.appearance, extra.style);
+            }
+            const style = { ...defaultWardrobe };
+            study.dress(style);
+            const id = characters.findIndex(c => c.name === study.character);
+            if (signatureFor(id, style) !== study.key) throw new Error(`Wrong fitted card for ${study.key}`);
+            await renderCard(ctx, id, style);
+        }),
+        "hair-cards": await sheet(wardrobe.hairStyle.length, characters.length, 136, 136, (ctx, hairStyle, id) => {
+            // Show the tie, bun or ribbon instead of hiding it behind the portrait.
+            const rear = [5, 8, 10].includes(hairStyle);
+            const yaw = rear ? 2.2 : hairStyle === 7 || hairStyle === 3 ? 1.45 : hairStyle ? .92 : .45;
+            return renderCard(ctx, id, hairStyle ? { ...defaultWardrobe, hairStyle, headwear: 1 } : signatureWardrobe(id),
+                { yaw, tilt: .02, center: 2.81, zoom: 1.88 });
+        }),
+        "item-cards": await sheet(detailColumns, detailRows, 136, 136, async (ctx, column, row) => {
+            const item = detailCells[row * detailColumns + column];
+            if (!item) return;
+            const { field, index } = item;
+            const style = field === "footwear" && shoeChoice(index) ? signatureWardrobe(mira) : { ...defaultWardrobe };
+            style[field] = index;
+            if (field === "top" || field === "trousers") {
+                return renderCard(ctx, mira, style, { yaw: .23, tilt: .02,
+                    center: field === "top" ? 2.03 : 1.03, zoom: 1.03 });
+            }
+            const face = field === "headwear" || field === "eyewear" || field === "earrings" ||
+                field === "accessory" && [4, 6, 8].includes(index);
+            const chest = field === "neckwear" || field === "accessory" && [2, 5, 7, 9].includes(index);
+            const shoes = field === "footwear";
+            return renderCard(ctx, mira, style, {
+                yaw: shoes ? .81 : field === "earrings" ? 1.14 : .23, tilt: .03,
+                center: shoes ? .30 : face ? 2.84 : chest ? 2.53 : 2.06,
+                zoom: shoes ? 2.85 : face ? 2.05 : chest ? 3.2 : 1.42,
+            });
+        }),
+    };
+}

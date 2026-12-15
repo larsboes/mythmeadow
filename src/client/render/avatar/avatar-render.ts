@@ -31,6 +31,7 @@ export function mountAvatarPreview(
     const target = { ...bodyView };
     let signature: SignatureName | undefined;
     let closeUp = false;
+    let shoeView = false;
     let lastZoomed = false;
     let joints: ReturnType<typeof rigJoints> | undefined;
     let faceCenter = 2.64;
@@ -44,7 +45,7 @@ export function mountAvatarPreview(
         ? window.matchMedia("(prefers-reduced-motion: reduce)") : undefined;
 
     const notifyZoom = () => {
-        const zoomed = target.zoom > 1.05;
+        const zoomed = !shoeView && target.zoom > 1.05;
         if (zoomed !== lastZoomed) {
             lastZoomed = zoomed;
             closeUp = zoomed;
@@ -114,6 +115,7 @@ export function mountAvatarPreview(
     };
     const frame = (instant = false) => {
         const framing = signature ? signatures[signature] : undefined;
+        shoeView = false;
         target.tilt = closeUp ? 0 : poseTilt();
         target.center = closeUp ? faceCenter : bodyView.center;
         target.zoom = closeUp ? framing?.zoom ?? 1.65 : bodyView.zoom;
@@ -310,9 +312,16 @@ export function mountAvatarPreview(
             target.yaw = (target.yaw + angle) % (2 * Math.PI);
             schedule();
         },
-        showFront() {
+        showShoes() {
+            shoeView = true;
+            closeUp = false;
             yawVelocity = 0;
-            target.yaw = 0;
+            Object.assign(target, { center: .35, zoom: 2.45, tilt: .06, yaw: .82 });
+            schedule();
+        },
+        showFront(back = false) {
+            yawVelocity = 0;
+            target.yaw = back ? Math.PI : 0;
             schedule();
         },
         zoomBy(factor: number) {
