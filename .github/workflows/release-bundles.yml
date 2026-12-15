@@ -1,0 +1,51 @@
+name: Attach game executables to a release
+
+# Opt-in only. Run against a tested release tag whose GitHub release already exists (docs/releases.md).
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-bundles-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bundles:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+      - name: Build one executable per platform
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo 'Select a version tag such as v0.2.0.' >&2
+            exit 1
+          fi
+          for target in linux-x64 linux-arm64 darwin-arm64 windows-x64; do
+            bun run bundle --target "bun-$target" "dist/mythmeadow-$TAG-$target"
+          done
+          cd dist && sha256sum mythmeadow-* > SHA256SUMS
+      - name: Smoke-test the Linux executable
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          MYTHMEADOW_DB="$RUNNER_TEMP/smoke.sqlite" "dist/mythmeadow-$TAG-linux-x64" --port 3010 &
+          for _ in $(seq 30); do grep -q '<title>Mythmeadow' <<<"$(curl --silent http://127.0.0.1:3010/ || true)" && exit 0; sleep 1; done
+          echo 'The executable did not serve the game.' >&2
+          exit 1
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: gh release upload "$TAG" dist/mythmeadow-* dist/SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber

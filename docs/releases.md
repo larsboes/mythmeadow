@@ -22,7 +22,8 @@ A release is a tested Git tag deployed to a stable HTTPS game URL. **Send player
    ```
 
    Add known issues to the notes. Don’t move an existing release tag; cut a new one for fixes.
-4. If a host needs a prebuilt image, follow the optional step below. Deploy the tagged checkout or image and run the [HTTPS and save checks](hosting.md#verify-before-sharing) before publishing the private release notes or inviting the group.
+4. Attach the game executables: run the [release bundles workflow](../.github/workflows/release-bundles.yml) against the tag, for example `gh workflow run release-bundles.yml --ref "$tag"`. It runs the checks, builds one executable each for Linux x64 and arm64, macOS on Apple silicon and Windows x64, starts the Linux one, and uploads them with `SHA256SUMS`. Before you share a platform, start its executable on that platform once; CI starts only the Linux one.
+5. If a host needs a prebuilt image, follow the optional step below. Deploy the tagged checkout or image and run the [HTTPS and save checks](hosting.md#verify-before-sharing) before publishing the private release notes or inviting the group.
 
 ## Versions and tags
 

@@ -25,11 +25,20 @@ Open <http://127.0.0.1:3010>. If the opening film appears, select **Enter the Va
 
 Walk with **WASD** or the **arrow keys**, or click a tile. Use **E** to interact, **M** for the valley map, and **?** for all shortcuts.
 
-For local play without a development server, run `bun run bundle` once and start `./dist/mythmeadow`. This native executable already contains the game, room server, and browser assets. See [Run a standalone bundle](docs/development.md#run-a-standalone-bundle).
-
 To play with friends on the same network, stop `bun run dev` and run `bun run lan` instead. Open your farm at the local URL as usual, then use **Menu → Copy invite**. See [Play on your local network](docs/development.md#play-on-your-local-network) for setup and troubleshooting.
 
 For friends on other networks, see [Host Mythmeadow](docs/hosting.md). Use Docker Compose or the Linux installer, then serve the game over HTTPS. **Players only need a browser and a farm invite.** To deploy a tested version rather than the development branch, see [Releases](docs/releases.md).
+
+### Play a release build
+
+Each [release](https://github.com/larsboes/mythmeadow/releases) has one executable per platform: Linux x64 and arm64, macOS on Apple silicon and Windows x64. It holds the game, the room server and the browser files, so you need no Bun, Git or checkout. While the repository is private, only people with access can download it. Download the one for your computer, check it against `SHA256SUMS`, and start it from the folder where your saves should go:
+
+```sh
+chmod +x mythmeadow-vX.Y.Z-darwin-arm64       # macOS and Linux only
+./mythmeadow-vX.Y.Z-darwin-arm64              # add --lan to invite friends on your network
+```
+
+Open <http://127.0.0.1:3010>. The executables are not signed: macOS asks you to allow the app in **System Settings → Privacy & Security**, and Windows SmartScreen asks you to confirm. To build the executable from a checkout instead, run `bun run bundle` and start `./dist/mythmeadow` ([standalone bundle](docs/development.md#run-a-standalone-bundle)).
 
 ## Project status
 
