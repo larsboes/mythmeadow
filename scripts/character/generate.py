@@ -60,6 +60,8 @@ class Look:
     neck_width: float = 1.
     high_collar: bool = False
     feminine_face: float = 0.
+    # The men's counterpart: brow ridge, straight bridge, square jaw and forward chin (see portrait.relief).
+    masculine_face: float = 0.
     # Expression asymmetry: lift the mouth corner and the brow on the face's left (+x) side.
     smirk: float = 0.
     brow_lift: float = 0.

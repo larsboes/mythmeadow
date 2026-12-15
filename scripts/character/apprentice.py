@@ -31,8 +31,8 @@ def expression(x, y):
     outer = (span - 18.0) / 10.
     brow = 70.8 - .75 * outer + 1.40 * outer**2 + .22 * np.sign(dx)
     weight = ramp(6.4, 11.8, span) * ramp(31.5, 23.8, span)
-    brow_w = .96 + .24 * ramp(9.5, 15.0, span) * ramp(26.5, 21.0, span)
-    brows = stroke(y - brow, brow_w) * weight * .88
+    brow_w = 1.26 + .30 * ramp(9.5, 15.0, span) * ramp(26.5, 21.0, span)
+    brows = stroke(y - brow, brow_w) * weight * .94
     ink = .28 * stroke(y - 77.4 + .45 * outer - 1.40 * outer**2, .56) * weight
     ink += .30 * stroke(span - 1.4, 1.05) * stroke(y - 102.8 + .20 * span, .86)
     blush = stroke(span - 18.8, 6.8) * stroke(y - 95.8, 3.8)
@@ -42,7 +42,7 @@ def expression(x, y):
     cavity = ramp(smile - .2, smile + .9, y) * ramp(smile + 3.4, smile + 2.0, y) * ramp(9.6, 6.8, span)
     lower = stroke(y - (smile + 2.8), .62) * ramp(9.2, 6.4, span) * .62
     teeth = stroke(y - (smile + 1.05), .65) * ramp(8.4, 5.4, span)
-    rose = .26 * blush + .58 * cavity + .24 * stroke(y - (smile + 3.6), 1.35) * stroke(dx, 6.8)
+    rose = .10 * blush + .58 * cavity + .24 * stroke(y - (smile + 3.6), 1.35) * stroke(dx, 6.8)
     wash = (1. - brows[..., None] * [.78, .82, .84]
             - ink[..., None] * [.84, .82, .78]
             - rose[..., None] * [.04, .34, .28]

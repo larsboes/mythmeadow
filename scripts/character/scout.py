@@ -57,7 +57,7 @@ def expression(x, y):
     lip_shade = stroke(y - smile - 1.35, 1.45) * stroke(dx, 7.4)
     wash = (1. - brows[..., None] * [.78, .82, .84]
             - ink[..., None] * [.88, .86, .82]
-            - warmth[..., None] * [.03, .18, .22]
+            - warmth[..., None] * [.02, .08, .10]
             - lip_shade[..., None] * [.14, .28, .28]
             - mouth[..., None] * [.58, .72, .70])
     wash += stroke(dx, 3.4)[..., None] * stroke(y - 115.6, .66)[..., None] * [.18, .18, .16]

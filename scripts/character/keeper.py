@@ -37,8 +37,8 @@ def expression(x, y):
     outer = (span - 18.0) / 10.
     brow = 71.1 - .55 * outer + 1.15 * outer**2 + .22 * np.sign(dx)
     weight = ramp(6.4, 11.8, span) * ramp(31.5, 23.5, span)
-    brow_w = .96 + .18 * ramp(9.5, 15., span) * ramp(26., 20., span)
-    brows = stroke(y - brow, brow_w) * weight * .86
+    brow_w = 1.24 + .24 * ramp(9.5, 15., span) * ramp(26., 20., span)
+    brows = stroke(y - brow, brow_w) * weight * .92
     ink = .30 * stroke(y - 77.4 + .45 * outer - 1.35 * outer**2, .56) * weight
     ink += .28 * stroke(span - 1.5, 1.05) * stroke(y - 102.8 + .18 * span, .90)
     blush = stroke(span - 19.0, 7.6) * stroke(y - 96.4, 4.4)
@@ -48,7 +48,7 @@ def expression(x, y):
     warmth = .22 * blush + .34 * lip
     # Neutral plate values correspond to a unit wash in portrait.face_ink.
     wash = (1. - brows[..., None] * [.74, .82, .86] - ink[..., None] * [.82, .84, .82]
-            - warmth[..., None] * [.04, .24, .22] - mouth[..., None] * [.48, .64, .62])
+            - warmth[..., None] * [.03, .12, .11] - mouth[..., None] * [.48, .64, .62])
     wash += stroke(dx, 3.6)[..., None] * stroke(y - 115.4, .66)[..., None] * [.18, .19, .17]
     return np.maximum(0., wash) * [188, 123, 86]
 
