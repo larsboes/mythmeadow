@@ -16,7 +16,9 @@ type Residency = {
     cutBytes?: number;
 };
 
-type BakeTarget = { district: number; tier: "reduced" | "full"; urgent: boolean };
+type GpuResidency = { districts: number; fullDistricts: number; bytes: number };
+
+type BakeTarget ={ district: number; tier: "reduced" | "full"; urgent: boolean };
 type Sample = { name: string; ms: number; detail?: {
     district?: number; reduced?: boolean; retro?: boolean; clippedTerrainTexels?: number; first?: BakeTarget; last?: BakeTarget;
 } & Partial<Residency> };
@@ -68,6 +70,13 @@ export async function printShotPerf(page: Page) {
             `${peak((s) => s.maxActiveReducedRun ?? 0)} frames in the live active district · ` +
             `consecutive-frame downgrades: ${peak((s) => s.visibleDowngrades ?? 0)} · ` +
             `active district missing: ${peak((s) => s.missingActiveFrames ?? 0)} frames`);
+    }
+    // Each sample is one district texture upload; its duration is the upload time.
+    const textures = samples.filter(({ name }) => name === "terrain-gpu-residency").map(({ detail }) => detail as GpuResidency);
+    if (textures.length) {
+        const peak = Math.max(...textures.map(({ bytes }) => bytes));
+        console.log(`GPU terrain textures: ${textures.length} uploads · peak ${(peak / 1024 ** 2).toFixed(1)} MiB nominal · ` +
+            `peak ${Math.max(...textures.map(({ fullDistricts }) => fullDistricts))} full districts resident`);
     }
     let clippedTexels = 0;
     let clippingFrames = 0;

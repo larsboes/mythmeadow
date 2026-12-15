@@ -1,11 +1,18 @@
 import type { ValleyTime } from "../../../domain/valley-events";
+import { sceneMeasure, traceScene } from "../../scene-performance";
 import { valleyBackdrop } from "./backdrop";
 import { createProgram } from "../gpu-program";
 import { createSpriteAtlas, type SpriteAtlas } from "./gpu-atlas";
 import { HEIGHT, WIDTH } from "./projection";
 import type { TerrainChunk } from "./terrain-chunk";
 
-const districtLimit = 13;
+/**
+ * Nominal RGBA bytes of district textures kept after they leave the frame. Districts drawn in the
+ * current frame stay resident even above it. Without a budget every visited district keeps a full
+ * texture (85.3 MiB for all 13, `bun run terrain`). An evicted district bakes again on return, as on
+ * Canvas. `?gpuTerrainMiB=<n>` overrides the budget to compare it on a phone (#42).
+ */
+const textureBudget = (Number(new URLSearchParams(globalThis.location?.search).get("gpuTerrainMiB")) || 48) * 1024 ** 2;
 
 export type TerrainMode = "canvas" | "gpu" | "unavailable";
 
@@ -47,7 +54,10 @@ export function createGpuTerrain(canvas: HTMLCanvasElement) {
         throw new Error("Could not initialize the GPU terrain pass.");
     }
 
+    // Insertion order is least recently used first: every use deletes and sets its entry again.
     const resident = new Map<number, { texture: WebGLTexture; scale: number; width: number; height: number }>();
+    let residentBytes = 0;
+    const usedThisFrame = new Set<number>();
     const backdrops = new Map<ValleyTime, WebGLTexture>();
     let detailSlot: { texture: WebGLTexture; canvas: HTMLCanvasElement; width: number; height: number } | undefined;
     let foreground: SpriteAtlas | undefined;
@@ -95,6 +105,7 @@ export function createGpuTerrain(canvas: HTMLCanvasElement) {
     }
 
     function ensureUploaded(chunk: TerrainChunk) {
+        usedThisFrame.add(chunk.district);
         const existing = resident.get(chunk.district);
         if (existing) {
             resident.delete(chunk.district);
@@ -105,15 +116,35 @@ export function createGpuTerrain(canvas: HTMLCanvasElement) {
             }
             // Upgrade from reduced to full detail and release the smaller texture.
             gl.deleteTexture(existing.texture);
-        } else if (resident.size === districtLimit) {
-            const oldest = resident.keys().next().value!;
-            gl.deleteTexture(resident.get(oldest)!.texture);
-            resident.delete(oldest);
+            residentBytes -= existing.width * existing.height * 4;
         }
+        const start = performance.now();
         const texture = uploadTexture(chunk.canvas);
         const entry = { texture, scale: chunk.scale, width: chunk.canvas.width, height: chunk.canvas.height };
         resident.set(chunk.district, entry);
+        residentBytes += entry.width * entry.height * 4;
+        evictOverBudget();
+        recordResidency(start);
         return { ...entry, uploaded: true };
+    }
+
+    /** Release least recently used textures until the budget fits. Textures used this frame always stay. */
+    function evictOverBudget() {
+        for (const [district, { texture, width, height }] of resident) {
+            if (residentBytes <= textureBudget) return;
+            if (usedThisFrame.has(district)) continue;
+            gl.deleteTexture(texture);
+            resident.delete(district);
+            residentBytes -= width * height * 4;
+        }
+    }
+
+    /** Nominal RGBA bytes of district textures. Excludes backdrops, the detail slot and the sprite atlas. */
+    function recordResidency(start: number) {
+        if (!traceScene) return;
+        let fullDistricts = 0;
+        for (const { scale } of resident.values()) if (scale === 1) fullDistricts++;
+        sceneMeasure("terrain-gpu-residency", start, { districts: resident.size, fullDistricts, bytes: residentBytes });
     }
 
     function drawTexture(texture: WebGLTexture, x: number, y: number, width: number, height: number) {
@@ -132,6 +163,7 @@ export function createGpuTerrain(canvas: HTMLCanvasElement) {
             if (entry?.scale !== 1) return;
             gl.deleteTexture(entry.texture);
             resident.delete(district);
+            residentBytes -= entry.width * entry.height * 4;
         },
         preupload(chunk: TerrainChunk) {
             if (gl.isContextLost()) return false;
@@ -144,6 +176,9 @@ export function createGpuTerrain(canvas: HTMLCanvasElement) {
             if (canvas.height !== height) canvas.height = height;
             gl.viewport(0, 0, width, height);
             gl.clear(gl.COLOR_BUFFER_BIT);
+            // Mark the whole frame first, so an upload never evicts a district drawn later in it.
+            usedThisFrame.clear();
+            for (const { district } of chunks) usedThisFrame.add(district);
             gl.useProgram(program);
             gl.activeTexture(gl.TEXTURE0);
 
@@ -151,7 +186,7 @@ export function createGpuTerrain(canvas: HTMLCanvasElement) {
             const ox = Math.max(-padX, Math.min(padX, (WIDTH / 2 - x) * .08));
             const oy = Math.max(-padY, Math.min(padY, (HEIGHT / 2 - y) * .06));
             drawTexture(ensureBackdrop(time, bg), -padX + ox, -padY + oy, bg.width, bg.height);
-            const count = Math.min(chunks.length, districtLimit);
+            const count = chunks.length;
             let uploaded = false;
             for (let index = 0; index < count; index++) {
                 const chunk = chunks[index]!;
