@@ -27,28 +27,50 @@ export function companionSprite(index: number, shiny = false): HTMLCanvasElement
     return sprite;
 }
 
+/** Toward the camera, and toward the key light (upper left, in front). */
+const view: Vec3 = [.43, .47, .76];
+const sun: Vec3 = [-.38, .83, .42];
+/** Shadows lean toward a cool violet instead of only darkening, as in a painted storybook. */
+const shadowTint = [74, 70, 112] as const;
+
+function average(a: Vec3, b: Vec3, c: Vec3): Vec3 {
+    const x = a[0] + b[0] + c[0], y = a[1] + b[1] + c[1], z = a[2] + b[2] + c[2];
+    const length = Math.hypot(x, y, z) || 1;
+    return [x / length, y / length, z / length];
+}
+
+/** Lit color: full base color in the key light, mixed toward the shadow tint away from it, plus a warm rim. */
+function storybookShade(rgb: readonly number[], key: number, rim: number) {
+    const light = .7 + .36 * key;
+    const shadow = (1 - key) * .22;
+    const channel = (index: number, warm: number) => Math.min(255, Math.round(
+        rgb[index]! * light * (1 - shadow) + shadowTint[index]! * shadow + rim * warm));
+    return `rgb(${channel(0, 255)} ${channel(1, 232)} ${channel(2, 184)})`;
+}
+
 function bakeCreature(key: string, shiny = false) {
     const started = traceScene ? performance.now() : 0;
     const meshes = creatures[key]!;
     // Supersample the sprite for crisp edges at scene scale and keep it small enough for the atlas.
     const width = 176, height = 192, ss = 2;
     const { canvas: ssCanvas, context: ssCtx } = drawingCanvas(width * ss, height * ss);
-    const faces = meshes.flatMap(({ vertices, faces, color }) => {
+    const faces = meshes.flatMap(({ vertices, faces, color, normals }) => {
         const [r, g, b] = [1, 3, 5].map((start) => parseInt(color.slice(start, start + 2), 16));
         const lightness = .21 * r! + .72 * g! + .07 * b!;
         // One rose-toned ramp for every species, retaining contrast between its mesh parts.
         const rgb = shiny ? [24 + .9 * lightness, 10 + .62 * lightness, 32 + .82 * lightness] : [r!, g!, b!];
         return faces.flatMap(([i, j, k]) => {
             const points = [vertices[i]!, vertices[j]!, vertices[k]!] as const;
-            const [x, y, z] = faceNormal(...points);
-            const facing = x * .43 + y * .47 + z * .76;
-            if (facing <= 0) return [];
-            const light = .66 + .38 * Math.max(0, -x * .38 + y * .83 + z * .42);
-            const rim = Math.pow(1 - Math.max(0, facing), 2.2) * .14;
+            const flat = faceNormal(...points);
+            if (flat[0] * view[0] + flat[1] * view[1] + flat[2] * view[2] <= 0) return [];
+            // Light from the averaged vertex normals where the mesh has them, so curved parts shade smoothly.
+            const [x, y, z] = normals ? average(normals[i]!, normals[j]!, normals[k]!) : flat;
+            const facing = Math.max(0, x * view[0] + y * view[1] + z * view[2]);
+            const key = Math.max(0, x * sun[0] + y * sun[1] + z * sun[2]);
+            const rim = Math.pow(1 - facing, 2.2) * .14;
             const depth = points.reduce((total, [px, py, pz]) =>
-                total + px * .43 + py * .47 + pz * .76, 0);
-            const shade = (v: number, c: number) => Math.min(255, Math.round(v * light + rim * c));
-            return [{ points, color: `rgb(${shade(rgb[0]!, 255)} ${shade(rgb[1]!, 232)} ${shade(rgb[2]!, 184)})`, depth }];
+                total + px * view[0] + py * view[1] + pz * view[2], 0);
+            return [{ points, color: storybookShade(rgb, key, rim), depth }];
         });
     }).sort((a, b) => a.depth - b.depth);
     const project = ([x, y, z]: Vec3): [number, number] =>
