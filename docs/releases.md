@@ -39,7 +39,7 @@ General farming, creature training, and venue mechanics are not the same as copy
 
 The public repository starts from a fresh history. Earlier commits stay in this private repository.
 
-1. From a clean checkout of the release commit, export the tree into a new repository with one commit. [`.gitattributes`](../.gitattributes) marks the project vault `export-ignore`, so `git archive` leaves it out:
+1. From a clean checkout of the release commit, export the tree into a new repository with one commit.:
 
    ```sh
    tag=v0.1.0
