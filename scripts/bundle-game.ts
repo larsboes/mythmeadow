@@ -4,10 +4,10 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildBrowser } from "../src/server/build-browser";
 
-const [output = "dist/fablefurrow", ...extra] = Bun.argv.slice(2);
+const [output = "dist/mythmeadow", ...extra] = Bun.argv.slice(2);
 if (extra.length) throw new Error("Usage: bun run bundle [output-file]");
 const out = resolve(output);
-const stage = await mkdtemp(join(tmpdir(), "fablefurrow-bundle-"));
+const stage = await mkdtemp(join(tmpdir(), "mythmeadow-bundle-"));
 try {
     const files = await buildBrowser();
     const imports: string[] = [], entries: string[] = [];
@@ -22,9 +22,9 @@ try {
     const server = fileURLToPath(new URL("../src/server/serve.ts", import.meta.url));
     const entry = join(stage, "start.ts");
     await Bun.write(entry, [
-        `import { serveFablefurrow } from ${JSON.stringify(server)};`,
+        `import { serveMythmeadow } from ${JSON.stringify(server)};`,
         ...imports,
-        `await serveFablefurrow(new Map([${entries.join(",\n")}]));`,
+        `await serveMythmeadow(new Map([${entries.join(",\n")}]));`,
     ].join("\n"));
     await mkdir(dirname(out), { recursive: true });
     const compile = Bun.spawn([process.execPath, "build", "--compile", "--no-compile-autoload-dotenv",

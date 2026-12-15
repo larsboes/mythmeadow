@@ -11,7 +11,7 @@ import { selectDistrict, waitForTile } from "./map-route";
 
 async function createFarm(page: Page, url: string, personal: number[]) {
     await page.addInitScript((personal) => {
-        const key = "fablefurrow:profile";
+        const key = "mythmeadow:profile";
         if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ personal }));
     }, personal);
     await page.goto(url);

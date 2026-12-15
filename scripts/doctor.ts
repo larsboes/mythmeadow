@@ -26,8 +26,8 @@ if (import.meta.main) {
     // A health report is for the default build, not a local study or a previously bundled executable.
     const env = { ...process.env };
     delete env.VITE_AVATAR_STUDY;
-    delete env.FABLEFURROW_TEST_EXECUTABLE;
-    delete env.FABLEFURROW_FIRST_PLAY_BUILD;
+    delete env.MYTHMEADOW_TEST_EXECUTABLE;
+    delete env.MYTHMEADOW_FIRST_PLAY_BUILD;
     for (const gate of checks) {
         const label = `bun run ${gate.join(" ")}`;
         if (values.plan) { console.info(label); continue; }

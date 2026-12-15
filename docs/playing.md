@@ -1,4 +1,4 @@
-# Playing Fablefurrow
+# Playing Mythmeadow
 
 On your first visit, choose **Enter the Valley** at any point in the opening film to go straight to character selection. **Skip intro** opens the welcome guide instead. Choose **Replay story** on the guide to watch again; you can reopen it from the character picker with **Valley guide**.
 

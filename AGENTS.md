@@ -1,4 +1,4 @@
-# Fablefurrow contributor guide
+# Mythmeadow contributor guide
 
 ## Start with the checkout
 
@@ -28,7 +28,7 @@ Use `bun run doctor --plan` to see which checks the [health command](docs/develo
 - [Server](src/server): Bun HTTP/WebSocket host, SQLite, cloud saves and optional dialogue adapter. No DOM or browser globals.
 - [Client](src/client): browser composition, networking, controls, storage, rendering and audio. Import domain and room code, never the server or SQLite. Follow [world architecture](docs/world-architecture.md) for neighbor masks, roads, nonblocking chunk baking and world-space depth.
 - [Scripts](scripts): developer commands, offline asset generation and benchmarks. Keep asset generation out of the game. [Bun tests](src/tests) cover rules and integration; [Playwright](e2e) covers browser flows.
-- [Fablefurrow-Vault](Fablefurrow-Vault/Home.md): the project's own Obsidian vault. It holds the dated record and the private material that must not ship; design, playtest and owner decisions stay in [docs/project](docs/project/README.md) because contributors read them there. Do not copy the same text into both places.
+- [Fablefurrow-Vault](Fablefurrow-Vault/Home.md): the project's own Obsidian vault. It holds the dated record and ships with the public repository, so keep personal data out of it; design, playtest and owner decisions stay in [docs/project](docs/project/README.md) because contributors read them there. Do not copy the same text into both places.
 
 ## Invariants
 

@@ -28,7 +28,7 @@ jobs:
             echo 'Select a version tag such as v0.1.0.' >&2
             exit 1
           fi
-          echo "FABLEFURROW_IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}:$TAG" >> "$GITHUB_ENV"
+          echo "MYTHMEADOW_IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}:$TAG" >> "$GITHUB_ENV"
 
       - run: sh deploy/smoke-compose.sh
       - name: Push the tested Linux amd64 image
@@ -37,8 +37,8 @@ jobs:
         run: |
           set -o pipefail
           printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          if docker manifest inspect "$FABLEFURROW_IMAGE" >/dev/null 2>&1; then
+          if docker manifest inspect "$MYTHMEADOW_IMAGE" >/dev/null 2>&1; then
             echo 'This release image already exists. Use a new version tag.' >&2
             exit 1
           fi
-          docker push "$FABLEFURROW_IMAGE"
+          docker push "$MYTHMEADOW_IMAGE"

@@ -15,4 +15,4 @@ Only `main` and the latest release tag get security fixes.
 
 ## Scope
 
-In scope: the Bun server in `src/server/`, the room protocol in `src/game/`, save and profile handling, and the files in `deploy/` and the `Dockerfile`. A self-hosted server is the host's responsibility; [Host Fablefurrow](docs/hosting.md) lists the settings that keep it safe. Out of scope: denial of service by traffic volume, and problems that need control of the host machine.
+In scope: the Bun server in `src/server/`, the room protocol in `src/game/`, save and profile handling, and the files in `deploy/` and the `Dockerfile`. A self-hosted server is the host's responsibility; [Host Mythmeadow](docs/hosting.md) lists the settings that keep it safe. Out of scope: denial of service by traffic volume, and problems that need control of the host machine.

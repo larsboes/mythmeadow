@@ -10,13 +10,13 @@ COPY patches ./patches
 RUN bun -e 'if (require("./package.json").packageManager !== "bun@" + Bun.version) throw Error("Update the Docker base to packageManager")' \
     && bun install --frozen-lockfile --production \
     && bun pm cache rm \
-    && install -d -m 0700 -o bun -g bun /var/lib/fablefurrow
+    && install -d -m 0700 -o bun -g bun /var/lib/mythmeadow
 
 COPY index.html tsconfig.json ./
 COPY src ./src
 COPY art ./art
 
-ENV FABLEFURROW_DB=/var/lib/fablefurrow/fablefurrow.sqlite
+ENV MYTHMEADOW_DB=/var/lib/mythmeadow/mythmeadow.sqlite
 USER bun
 EXPOSE 3010
 CMD ["bun", "src/server/server.ts", "--host", "0.0.0.0", "--port", "3010"]

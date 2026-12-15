@@ -1,4 +1,4 @@
-"""Export one packed Blender look as a Fablefurrow signature module, offline."""
+"""Export one packed Blender look as a Mythmeadow signature module, offline."""
 
 import argparse
 import base64

@@ -11,7 +11,7 @@ test("Continue restores two Mosskip with their own XP and the selected companion
             { species: mosskip, xp: 24, shiny: false }, { species: mosskip, xp: 0, shiny: true },
         ] } });
         await page.addInitScript((personal) => {
-            const key = "fablefurrow:profile";
+            const key = "mythmeadow:profile";
             if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ personal }));
         }, personal);
         await page.goto(farm.url);

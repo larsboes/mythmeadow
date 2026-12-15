@@ -2,10 +2,10 @@
 import { Zone } from "../src/domain/zone";
 
 const cdp = process.env.CHROME_DEBUG_URL ?? "http://127.0.0.1:9222";
-const bakeOnMainThread = process.env.FABLEFURROW_BENCH_SPRITES === "main";
-const countUploads = process.env.FABLEFURROW_BENCH_UPLOADS === "1";
-const traceWalk = process.env.FABLEFURROW_BENCH_TRACE === "1";
-const game = process.env.FABLEFURROW_URL ?? "http://127.0.0.1:3010";
+const bakeOnMainThread = process.env.MYTHMEADOW_BENCH_SPRITES === "main";
+const countUploads = process.env.MYTHMEADOW_BENCH_UPLOADS === "1";
+const traceWalk = process.env.MYTHMEADOW_BENCH_TRACE === "1";
+const game = process.env.MYTHMEADOW_URL ?? "http://127.0.0.1:3010";
 
 type Packet = {
     id?: number;
@@ -69,7 +69,7 @@ async function browser() {
             (() => {
                 const gl = WebGL2RenderingContext.prototype;
                 function record(context, width, height, layers = 1) {
-                    const sample = window.fablefurrowUploadSample;
+                    const sample = window.mythmeadowUploadSample;
                     if (context.canvas.id !== 'farm-terrain' || !sample) return;
                     const bytes = width * height * layers * 4;
                     const size = width + 'x' + height;
@@ -122,8 +122,8 @@ const pages: Awaited<ReturnType<typeof browser>>[] = [];
 async function benchmark() {
     const owner = await browser();
     pages.push(owner);
-    const introReady = "performance.getEntriesByName('fablefurrow:intro-ready').length>0";
-    const roomReady = "performance.getEntriesByName('fablefurrow:room-join').length>0";
+    const introReady = "performance.getEntriesByName('mythmeadow:intro-ready').length>0";
+    const roomReady = "performance.getEntriesByName('mythmeadow:room-join').length>0";
     const confirmedDistrict = (zone: number) => `document.querySelector('#place-name').dataset.tile?.startsWith('${zone}:')`;
     const mapDistrict = (name: string) => `.map-region-node[title=${JSON.stringify(name)}]`;
     const mapGo = "#map-districts .valley-map-detail-actions button:first-child";
@@ -137,7 +137,7 @@ async function benchmark() {
     const join = async (page: typeof owner, url: string, color: number) => {
         await page.command("Page.navigate", { url });
         await page.waitFor(introReady);
-        const cold = await page.evaluate<number>("performance.getEntriesByName('fablefurrow:intro-ready')[0].startTime");
+        const cold = await page.evaluate<number>("performance.getEntriesByName('mythmeadow:intro-ready')[0].startTime");
         await page.click("#enter-valley");
         await page.click(`#looks button:nth-child(${color + 1})`);
         await page.waitFor("!document.querySelector('#turntable').hasAttribute('aria-busy')");
@@ -145,7 +145,7 @@ async function benchmark() {
         await page.waitFor(`document.querySelector('${entry}:not([hidden]):not(:disabled)') !== null`);
         await page.click(entry);
         await page.waitFor(roomReady);
-        const joined = await page.evaluate<number>("performance.getEntriesByName('fablefurrow:room-join')[0].duration");
+        const joined = await page.evaluate<number>("performance.getEntriesByName('mythmeadow:room-join')[0].duration");
         return { introMs: Math.round(cold), joinMs: Math.round(joined) };
     };
     const url = new URL(game);
@@ -175,14 +175,14 @@ async function benchmark() {
         await owner.waitFor(confirmedDistrict(Zone.Willowbank));
         await walkTo(owner, "Lantern Reach");
         await owner.waitFor(confirmedDistrict(Zone.LanternReach));
-        await owner.waitFor("performance.getEntriesByName('fablefurrow:district-paint').length >= 2");
+        await owner.waitFor("performance.getEntriesByName('mythmeadow:district-paint').length >= 2");
         const timings = await owner.evaluate(`(() => {
             const summarize = (samples) => {
                 samples.sort((a,b) => a-b);
                 const at = (p) => samples.length ? +samples[Math.ceil(samples.length * p) - 1].toFixed(1) : null;
                 return { count: samples.length, medianMs: at(.5), p95Ms: at(.95), maxMs: at(1) };
             };
-            const measures = (name) => performance.getEntriesByName('fablefurrow:' + name);
+            const measures = (name) => performance.getEntriesByName('mythmeadow:' + name);
             const names = ['key-to-send','send-to-confirm','confirm-to-paint','key-to-movement','movement-preview-correction',
                 'scene-frame','district-paint','terrain-slice'];
             const localPreviews = measures('key-to-movement').filter(entry => entry.detail?.predicted);
@@ -237,7 +237,7 @@ async function benchmark() {
         }>(`new Promise(resolve => {
             const duration = 3700, elapsed = performance.now(), deltas = [];
             let since = 0, key;
-            if (${countUploads}) window.fablefurrowUploadSample = { calls: 0, bytes: 0, bytesBySize: {} };
+            if (${countUploads}) window.mythmeadowUploadSample = { calls: 0, bytes: 0, bytesBySize: {} };
             const onKey = (type, name) => window.dispatchEvent(new KeyboardEvent(type, { key: name }));
             const step = now => {
                 const next = now - elapsed < 700 ? 's' : Math.floor((now - elapsed) / 600 + ${seat % 2}) % 2 ? 'w' : 's';
@@ -252,8 +252,8 @@ async function benchmark() {
                     onKey('keyup', key);
                     deltas.sort((a,b) => a-b);
                     const at = p => Math.round((deltas[Math.floor(deltas.length * p)] || 0) * 10) / 10;
-                    const uploads = window.fablefurrowUploadSample;
-                    delete window.fablefurrowUploadSample;
+                    const uploads = window.mythmeadowUploadSample;
+                    delete window.mythmeadowUploadSample;
                     resolve({ frames: deltas.length, median: at(.50), p95: at(.95),
                         over33ms: deltas.filter(ms => ms > 33.4).length, uploads });
                 } else requestAnimationFrame(step);
@@ -274,7 +274,7 @@ async function benchmark() {
     const results = [];
     for (const cpu of [1, 4]) {
         results.push(await profile(cpu, "Canvas"));
-        if (process.env.FABLEFURROW_BENCH_GPU === "1") {
+        if (process.env.MYTHMEADOW_BENCH_GPU === "1") {
             results.push(await profile(cpu, "GPU terrain"));
             results.push(await profile(cpu, "GPU sprites"));
         }

@@ -3,14 +3,14 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-project="fablefurrow-smoke-$$"
+project="mythmeadow-smoke-$$"
 # The publisher passes its release tag and needs the verified image after this script exits.
 remove_image=no
-if [ -z "${FABLEFURROW_IMAGE:-}" ]; then
-    FABLEFURROW_IMAGE="$project:local"
+if [ -z "${MYTHMEADOW_IMAGE:-}" ]; then
+    MYTHMEADOW_IMAGE="$project:local"
     remove_image=yes
 fi
-export FABLEFURROW_IMAGE FABLEFURROW_HOST_PORT=0
+export MYTHMEADOW_IMAGE MYTHMEADOW_HOST_PORT=0
 
 compose() { docker compose -p "$project" "$@"; }
 
@@ -18,7 +18,7 @@ cleanup() {
     status=$?
     if [ "$status" -ne 0 ]; then compose logs --no-color || :; fi
     compose down --volumes
-    if [ "$remove_image" = yes ]; then docker image rm "$FABLEFURROW_IMAGE" >/dev/null 2>&1 || :; fi
+    if [ "$remove_image" = yes ]; then docker image rm "$MYTHMEADOW_IMAGE" >/dev/null 2>&1 || :; fi
 }
 trap cleanup EXIT
 
@@ -39,6 +39,6 @@ fi
 printf 'Compose served the game at %s\n' "$address"
 printf 'Compose verified %s runtime art files\n' "$#"
 
-if [ "${FABLEFURROW_IMAGE_INVENTORY:-0}" = 1 ]; then
-    python3 deploy/image-inventory.py "$FABLEFURROW_IMAGE"
+if [ "${MYTHMEADOW_IMAGE_INVENTORY:-0}" = 1 ]; then
+    python3 deploy/image-inventory.py "$MYTHMEADOW_IMAGE"
 fi

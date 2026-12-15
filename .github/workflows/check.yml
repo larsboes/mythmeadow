@@ -80,4 +80,4 @@ jobs:
       - run: shellcheck deploy/*.sh
       - run: sh deploy/smoke-compose.sh
         env:
-          FABLEFURROW_IMAGE_INVENTORY: '1'
+          MYTHMEADOW_IMAGE_INVENTORY: '1'

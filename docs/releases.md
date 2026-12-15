@@ -13,7 +13,7 @@ A release is a tested Git tag deployed to a stable HTTPS game URL. **Send player
 
    ```sh
    tag=v0.1.0
-   git tag -a "$tag" -m "Fablefurrow $tag" &&
+   git tag -a "$tag" -m "Mythmeadow $tag" &&
      git push origin "$tag" &&
      gh release create "$tag" --verify-tag --draft --prerelease --generate-notes
    ```
@@ -23,13 +23,13 @@ A release is a tested Git tag deployed to a stable HTTPS game URL. **Send player
 
 ## Before a public release
 
-Fablefurrow's code is under the [MPL-2.0](../LICENSE), its art under [CC BY-NC-SA 4.0](../LICENSE-ART.md), and its name is reserved ([TRADEMARKS.md](../TRADEMARKS.md)). The owner is the only contributor so far, so no other permission is needed. [NOTICE.md](../NOTICE.md) records how the art was made.
+Mythmeadow's code is under the [MPL-2.0](../LICENSE), its art under [CC BY-NC-SA 4.0](../LICENSE-ART.md), and its name is reserved ([TRADEMARKS.md](../TRADEMARKS.md)). The owner is the only contributor so far, so no other permission is needed. [NOTICE.md](../NOTICE.md) records how the art was made.
 
 Keep the repository and registry private until these gates are clear:
 
 | Gate | What must be cleared |
 | --- | --- |
-| Name | Check "Fablefurrow" against similar marks in the launch markets, for online game services (Nice class 41) and game software (class 9). |
+| Name | Check "Mythmeadow" against similar marks in the launch markets, for online game services (Nice class 41) and game software (class 9). |
 | Assets | Any new art records its source in [Prompts.md](../art/characters/archive/illustrated/Prompts.md) or [NOTICE.md](../NOTICE.md). Keep creature names, silhouettes, and presentation original; do not use franchise branding, recognizable character depictions, art, sounds, or copied text. |
 | Distribution | The public tree and its history contain only approved files, notices, and data, with no local saves or credentials. |
 
@@ -47,7 +47,7 @@ The public repository starts from a fresh history. Earlier commits stay in this 
      git archive "$tag" | tar -x -C "$out" &&
      git -C "$out" init -q -b main &&
      git -C "$out" add -A &&
-     git -C "$out" commit -q -m "Publish Fablefurrow $tag"
+     git -C "$out" commit -q -m "Publish Mythmeadow $tag"
    ```
 
 2. Check the export before you push it. Each command must print nothing. The bracketed letters keep the pattern from matching this page:
@@ -57,16 +57,16 @@ The public repository starts from a fresh history. Earlier commits stay in this 
    git -C "$out" ls-files | grep -E '\.(sqlite|env)$|(^|/)\.env'
    ```
 
-   Then run `gitleaks git` on `$out`. In `art/characters/meshes/`, matches inside the base64 mesh data are not names. The project vault is left out of the name check: its planning and provenance notes name the games that inspired Fablefurrow as history, not as game content.
+   Then run `gitleaks git` on `$out`. In `art/characters/meshes/`, matches inside the base64 mesh data are not names. The project vault is left out of the name check: its planning and provenance notes name the games that inspired Mythmeadow as history, not as game content.
 3. Create the public repository, push `$out`, and turn on private vulnerability reporting ([SECURITY.md](../SECURITY.md)).
 
 ### Browser and image contents
 
 Check assets reachable from the shipped browser bundle as well as assets in the source tree. Generated meshes, projection textures, portrait atlases, and illustrated look cards inherit the rights questions of their source images. Record the original inputs and creator permission before including any reference-derived chain.
 
-The [Compose smoke test](../deploy/smoke-compose.sh) checks that the image contains only the runtime art files under `/app/art`, including the WebP textures and portraits, the avatar mesh modules with their detail textures, and the character recipes the cast imports. The image installs the production dependency tree and clears Bun’s download cache in the install layer. An exact Shallot package can contain example assets and fixtures beyond the engine code Fablefurrow imports. Inventory the actual image, including the Bun binary and operating-system layers, and retain notices and required source or relinking materials for every distributed component. A browser or source inventory covers a different set of files.
+The [Compose smoke test](../deploy/smoke-compose.sh) checks that the image contains only the runtime art files under `/app/art`, including the WebP textures and portraits, the avatar mesh modules with their detail textures, and the character recipes the cast imports. The image installs the production dependency tree and clears Bun’s download cache in the install layer. An exact Shallot package can contain example assets and fixtures beyond the engine code Mythmeadow imports. Inventory the actual image, including the Bun binary and operating-system layers, and retain notices and required source or relinking materials for every distributed component. A browser or source inventory covers a different set of files.
 
-The Deployment smoke test verifies the saved config digest and checks the platform and ordered uncompressed layers against Docker’s inspected image. The report counts whiteouts and retained payloads by layer and lists overwritten or deleted app and Bun cache paths that still ship in the image. The merged filesystem section includes Debian and application packages and file hashes or link targets for the Bun binary, application source, art, dependency media, WebAssembly, and notices. The asset inventory includes model buffers, texture containers and font atlases. Run `FABLEFURROW_IMAGE_INVENTORY=1 sh deploy/smoke-compose.sh` with Python 3.11 or newer to reproduce both inventories locally. Record the registry digest if the image is published.
+The Deployment smoke test verifies the saved config digest and checks the platform and ordered uncompressed layers against Docker’s inspected image. The report counts whiteouts and retained payloads by layer and lists overwritten or deleted app and Bun cache paths that still ship in the image. The merged filesystem section includes Debian and application packages and file hashes or link targets for the Bun binary, application source, art, dependency media, WebAssembly, and notices. The asset inventory includes model buffers, texture containers and font atlases. Run `MYTHMEADOW_IMAGE_INVENTORY=1 sh deploy/smoke-compose.sh` with Python 3.11 or newer to reproduce both inventories locally. Record the registry digest if the image is published.
 
 ## Optional private Docker image
 

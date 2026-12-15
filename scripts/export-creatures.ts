@@ -12,5 +12,5 @@ const out = new URL("../art/creatures/", import.meta.url);
 await mkdir(out, { recursive: true });
 
 for (const [name, model] of models) {
-    await Bun.write(new URL(`${name}.glb`, out), makeGlb(name, model, "Fablefurrow creature models"));
+    await Bun.write(new URL(`${name}.glb`, out), makeGlb(name, model, "Mythmeadow creature models"));
 }

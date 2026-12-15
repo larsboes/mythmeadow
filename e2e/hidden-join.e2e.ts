@@ -51,7 +51,7 @@ test("an invite join resumes when the tab becomes visible", async ({ page, conte
         await new Promise((resolve) => setTimeout(resolve, hiddenForMs));
         const beforeShowing = await page.evaluate(() => {
             const state = { hidden: document.hidden, status: document.querySelector("#status")!.textContent,
-                joined: performance.getEntriesByName("fablefurrow:joined").length };
+                joined: performance.getEntriesByName("mythmeadow:joined").length };
             document.dispatchEvent(new Event("test:show-tab"));
             return state;
         });
@@ -61,7 +61,7 @@ test("an invite join resumes when the tab becomes visible", async ({ page, conte
         expect(beforeShowing.status).toBe("Joining the farm…");
         expect(closed).toBe(0);
         expect(sockets).toBe(1);
-        expect(await page.evaluate(() => performance.getEntriesByName("fablefurrow:joined").length)).toBe(1);
+        expect(await page.evaluate(() => performance.getEntriesByName("mythmeadow:joined").length)).toBe(1);
     } finally {
         await farm.close();
     }

@@ -56,7 +56,7 @@ function allowedBrowser(request: Request, publicOrigin?: URL) {
 export function requestPolicy(publicUrl?: string, now: () => number = performance.now.bind(performance)) {
     const publicOrigin = publicUrl ? webOrigin(publicUrl) : undefined;
     if (publicUrl && (!publicOrigin || publicOrigin.protocol !== "https:")) {
-        throw new Error("FABLEFURROW_PUBLIC_ORIGIN must be an HTTPS origin without a path.");
+        throw new Error("MYTHMEADOW_PUBLIC_ORIGIN must be an HTTPS origin without a path.");
     }
     const admit = budget(admission);
     const saves = budget(cloud);

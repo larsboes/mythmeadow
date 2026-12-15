@@ -67,7 +67,7 @@ test("Mira's fitted studio stays experimental and restores a custom look", async
         await page.locator("#style-waist").fill("1");
         await page.locator("#apply-style").click();
         await expect.poll(() => page.evaluate(() =>
-            JSON.parse(localStorage.getItem("fablefurrow:wardrobe") ?? "null")?.style.slots.waist,
+            JSON.parse(localStorage.getItem("mythmeadow:wardrobe") ?? "null")?.style.slots.waist,
         )).toBe(1);
         expect(faults).toEqual([]);
     } finally {

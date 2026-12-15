@@ -6,7 +6,7 @@ import { readStorage, writeStorage } from "../storage/local";
 import { RoomError } from "./admission";
 
 /** Keyed by the hashed owner id that `withHomesteadPersistence` passes to `claim`. */
-const storeKey = (owner: string) => `fablefurrow:solo-homestead:${owner}`;
+const storeKey = (owner: string) => `mythmeadow:solo-homestead:${owner}`;
 /** No delay, loss, or duplication: both ends of the link live in this tab. */
 const perfectLink = { minDelay: 0, maxDelay: 0, loss: 0, duplication: 0 };
 

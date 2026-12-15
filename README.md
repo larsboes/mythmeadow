@@ -1,8 +1,8 @@
-# Fablefurrow
+# Mythmeadow
 
 A browser co-op game about tending a shared farm, befriending creatures, and shaping what happens in the valley. Play solo or open your farm to friends.
 
-![Home Farm in Fablefurrow: the farmhouse, crop beds and stream, with the player, a villager and a creature](docs/images/home-farm.webp)
+![Home Farm in Mythmeadow: the farmhouse, crop beds and stream, with the player, a villager and a creature](docs/images/home-farm.webp)
 
 ## Views
 
@@ -16,7 +16,7 @@ You need repository access, Git and [Bun](https://bun.com/docs/installation). Us
 
 ```sh
 git clone https://github.com/larsboes/fablefurrow.git
-cd fablefurrow
+cd mythmeadow
 bun install --frozen-lockfile
 bun run dev
 ```
@@ -25,11 +25,11 @@ Open <http://127.0.0.1:3010>. If the opening film appears, select **Enter the Va
 
 Walk with **WASD** or the **arrow keys**, or click a tile. Use **E** to interact, **M** for the valley map, and **?** for all shortcuts.
 
-For local play without a development server, run `bun run bundle` once and start `./dist/fablefurrow`. This native executable already contains the game, room server, and browser assets. See [Run a standalone bundle](docs/development.md#run-a-standalone-bundle).
+For local play without a development server, run `bun run bundle` once and start `./dist/mythmeadow`. This native executable already contains the game, room server, and browser assets. See [Run a standalone bundle](docs/development.md#run-a-standalone-bundle).
 
 To play with friends on the same network, stop `bun run dev` and run `bun run lan` instead. Open your farm at the local URL as usual, then use **Menu → Copy invite**. See [Play on your local network](docs/development.md#play-on-your-local-network) for setup and troubleshooting.
 
-For friends on other networks, see [Host Fablefurrow](docs/hosting.md). Use Docker Compose or the Linux installer, then serve the game over HTTPS. **Players only need a browser and a farm invite.** To deploy a tested version rather than the development branch, see [Releases](docs/releases.md).
+For friends on other networks, see [Host Mythmeadow](docs/hosting.md). Use Docker Compose or the Linux installer, then serve the game over HTTPS. **Players only need a browser and a farm invite.** To deploy a tested version rather than the development branch, see [Releases](docs/releases.md).
 
 ## Project status
 
@@ -72,4 +72,4 @@ Run `bun run doctor` for code, portraits, editor and first-play checks. The brow
 
 ## License
 
-Code: [Mozilla Public License 2.0](LICENSE). Changes to Fablefurrow's files stay open; new files, mods, and extensions can use any license. Art under `art/` and `docs/images/`: [CC BY-NC-SA 4.0](LICENSE-ART.md), for non-commercial use with credit. The name "Fablefurrow" is reserved ([TRADEMARKS.md](TRADEMARKS.md)). See [NOTICE.md](NOTICE.md) for how the art was made and for third-party notices.
+Code: [Mozilla Public License 2.0](LICENSE). Changes to Mythmeadow's files stay open; new files, mods, and extensions can use any license. Art under `art/` and `docs/images/`: [CC BY-NC-SA 4.0](LICENSE-ART.md), for non-commercial use with credit. The name "Mythmeadow" is reserved ([TRADEMARKS.md](TRADEMARKS.md)). See [NOTICE.md](NOTICE.md) for how the art was made and for third-party notices.

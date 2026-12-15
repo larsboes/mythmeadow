@@ -44,7 +44,7 @@ test("a solo owner goes online without reloading, five friends join by code, and
         const ownerTile = { zone: Zone.Farm, x: 5, z: 4 };
         await waitForTile(page, ownerTile, 2500);
 
-        const joinCount = () => page.evaluate(() => performance.getEntriesByName("fablefurrow:joined").length);
+        const joinCount = () => page.evaluate(() => performance.getEntriesByName("mythmeadow:joined").length);
         expect(await joinCount()).toBe(1);
         await menu(page).click();
         await goOnline(page).click();
@@ -61,7 +61,7 @@ test("a solo owner goes online without reloading, five friends join by code, and
             const friend = await context.newPage();
             await throttlePage(friend);
             await friend.addInitScript(({ appearance, style }) => {
-                localStorage.setItem("fablefurrow:wardrobe", JSON.stringify({ appearance, style }));
+                localStorage.setItem("mythmeadow:wardrobe", JSON.stringify({ appearance, style }));
             }, { appearance: seat % characters.length, style: encodeWardrobe(defaultWardrobe) });
             await friend.goto(server.url);
             if (seat === 1) {
@@ -125,7 +125,7 @@ test("LAN mode serves the invite address and a guest can join at that address", 
             value: { writeText: async (value: string) => sessionStorage.setItem("test:invite", value) },
         }));
         await startSolo(page, server.url);
-        await expect(page.locator('meta[name="fablefurrow-lan-address"]')).toHaveAttribute("content", advertised.hostname);
+        await expect(page.locator('meta[name="mythmeadow-lan-address"]')).toHaveAttribute("content", advertised.hostname);
         await page.getByRole("button", { name: "Valley map", exact: true }).click();
         const ownerMap = page.getByRole("dialog", { name: "Valley map" });
         const soloBoard = await ownerMap.locator(".valley-map-board").elementHandle();

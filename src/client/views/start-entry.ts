@@ -36,7 +36,7 @@ export function mountStartEntry(options: {
         : "Play a temporary chapter or join a friend. Use HTTPS or the host’s local URL to save a farm.";
 
     let disposeIntro: (() => void) | undefined = options.skipIntro ? undefined : mountIntroScene(introCanvas, introGuide, true);
-    performance.mark("fablefurrow:intro-ready");
+    performance.mark("mythmeadow:intro-ready");
     let homestead: CloudHomestead | "checking" | undefined;
     const returning = () => canUseSaveKey && !invitedRoom && homestead !== "damaged" && homestead !== "checking"
         && (homestead === "ready" || knowsHomestead(options.profile));

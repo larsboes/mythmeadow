@@ -12,16 +12,16 @@ type FarmServerOptions = { maxRooms?: number; lan?: { address?: string }; appRoo
 function startProcess(cwd: string, port: string, { maxRooms, lan, appRoot }: FarmServerOptions) {
     const lanArgs = lan ? ["--lan", ...(lan.address ? ["--lan-address", lan.address] : [])] : [];
     const serverEntry = appRoot ? resolve(appRoot, "src/server/server.ts") : entry;
-    const executable = !appRoot && process.env.FABLEFURROW_TEST_EXECUTABLE;
+    const executable = !appRoot && process.env.MYTHMEADOW_TEST_EXECUTABLE;
     const child = spawn(executable ? resolve(executable) : "bun", [
         ...(executable ? [] : [serverEntry]), "--port", port, ...lanArgs,
     ], {
         cwd,
         stdio: ["ignore", "pipe", "pipe"],
         // Never send dialogue to an external provider from tests, even if enabled locally.
-        env: { ...process.env, FABLEFURROW_DB: join(cwd, "fablefurrow.sqlite"),
-            FABLEFURROW_GEMINI_API_KEY: "", FABLEFURROW_GEMINI_MODEL: "",
-            ...(maxRooms === undefined ? {} : { FABLEFURROW_MAX_ROOMS: String(maxRooms) }) },
+        env: { ...process.env, MYTHMEADOW_DB: join(cwd, "mythmeadow.sqlite"),
+            MYTHMEADOW_GEMINI_API_KEY: "", MYTHMEADOW_GEMINI_MODEL: "",
+            ...(maxRooms === undefined ? {} : { MYTHMEADOW_MAX_ROOMS: String(maxRooms) }) },
     });
     const closed = new Promise<void>((resolve) => child.once("close", () => resolve()));
     const ready = new Promise<{ url: string; lanUrl?: string }>((resolve, reject) => {
@@ -34,7 +34,7 @@ function startProcess(cwd: string, port: string, { maxRooms, lan, appRoot }: Far
         child.once("error", fail);
         child.once("close", (code) => fail(new Error(`Farm server exited during startup (${code}).\n${stderr}`)));
         createInterface({ input: child.stdout }).on("line", (line) => {
-            url ??= /^Fablefurrow is running at (http:\/\/127\.0\.0\.1:\d+\/)$/u.exec(line)?.[1];
+            url ??= /^Mythmeadow is running at (http:\/\/127\.0\.0\.1:\d+\/)$/u.exec(line)?.[1];
             lanUrl ??= /^Friends on your network can join at (http:\/\/[\d.]+:\d+\/)$/u.exec(line)?.[1];
             if (!url || (lan && !lanUrl)) return;
             clearTimeout(timer);
@@ -52,7 +52,7 @@ function startProcess(cwd: string, port: string, { maxRooms, lan, appRoot }: Far
 
 /** Run the real production server with an ephemeral port and a disposable SQLite database. */
 export async function startFarmServer(options: FarmServerOptions = {}) {
-    const cwd = await mkdtemp(join(tmpdir(), "fablefurrow-e2e-"));
+    const cwd = await mkdtemp(join(tmpdir(), "mythmeadow-e2e-"));
     let server = startProcess(cwd, "0", options);
     const close = async () => {
         try {
@@ -66,7 +66,7 @@ export async function startFarmServer(options: FarmServerOptions = {}) {
         return {
             url,
             lanUrl,
-            databasePath: join(cwd, "fablefurrow.sqlite"),
+            databasePath: join(cwd, "mythmeadow.sqlite"),
             async restart() {
                 await server.stop();
                 // Keep the origin stable so Continue reads the same browser-local profile.

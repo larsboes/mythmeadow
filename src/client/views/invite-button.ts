@@ -1,6 +1,6 @@
 /** Show the shareable room code and keep the existing copy-link shortcut. */
 export function mountInviteButton(copy: HTMLButtonElement, roomCode: HTMLElement) {
-    const lanAddress = copy.ownerDocument.head.querySelector<HTMLMetaElement>('meta[name="fablefurrow-lan-address"]')?.content;
+    const lanAddress = copy.ownerDocument.head.querySelector<HTMLMetaElement>('meta[name="mythmeadow-lan-address"]')?.content;
     let reset = 0;
     return (code: string | undefined) => {
         clearTimeout(reset);

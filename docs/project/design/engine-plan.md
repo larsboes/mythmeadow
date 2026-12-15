@@ -7,7 +7,7 @@ The goal is play from a shared URL. The first test is a private room for up to f
 
 ## Shallot first
 
-Shallot is a credible starting point for Fablefurrow's hand-drawn sprites in a small 3D scene. Its published examples cover an isometric camera, object interactions, world-space UI, day and night, and save/load. They give us working references for the pieces of the prototype. The team's browser and art workflow still need a hands-on check. [Shallot demos](https://dylanebert.com/shallot/)
+Shallot is a credible starting point for Mythmeadow's hand-drawn sprites in a small 3D scene. Its published examples cover an isometric camera, object interactions, world-space UI, day and night, and save/load. They give us working references for the pieces of the prototype. The team's browser and art workflow still need a hands-on check. [Shallot demos](https://dylanebert.com/shallot/)
 
 The official 0.10.5 demo release predates Shallot's multiplayer entry points. Use the fork's pinned **0.11.0-next.1** code for the prototype. It includes Shallot's rooms, replication, and Bun WebSocket transport. [0.10.5 manifest](https://github.com/dylanebert/shallot/blob/v0.10.5/package.json), [Shallot fork](https://github.com/larsboes/shallot), [Upstream rooms example](https://github.com/dylanebert/shallot/tree/main/examples/rooms)
 
@@ -15,7 +15,7 @@ Shallot can run CPU-only engine compositions without a WebGPU device. Its fixed 
 
 ## Shared-harvest prototype
 
-The standalone game lives at `the checkout`. From the game repo, run `bun install --frozen-lockfile` and `bun run dev` to serve the prototype on `http://127.0.0.1:3010`. Bun installs dependencies, runs Shallot's room server and runs the tests. Vite builds the browser bundle. The game pins Shallot at `24f52e6f` through the engine fork because that revision exposes the room API. [Fablefurrow on GitHub](https://github.com/larsboes/fablefurrow)
+The standalone game lives at `the checkout`. From the game repo, run `bun install --frozen-lockfile` and `bun run dev` to serve the prototype on `http://127.0.0.1:3010`. Bun installs dependencies, runs Shallot's room server and runs the tests. Vite builds the browser bundle. The game pins Shallot at `24f52e6f` through the engine fork because that revision exposes the room API. [Mythmeadow on GitHub](https://github.com/larsboes/fablefurrow)
 
 The integration test passed with real WebSockets. Two clients tried the same crop, exactly one received it, and a late joiner saw the harvested plot. Lars's two-tab Chrome check of the first prototype showed the same harvested plot in both tabs with separate inventories. The Canvas 2D demo now draws the crop in the isometric scene and sends the same harvest action. The client join fix was verified against a first frame timestamp earlier than registration.
 

@@ -125,7 +125,7 @@ export async function measureFirstPlay(page: Page, url: string, mode: EntryMode)
     const marks = await page.evaluate(() => {
         const entries = ["intro-ready", "room-join", "key-to-movement", "district-crossing", "district-paint"] as const;
         const read = (name: string) => {
-            const entry = performance.getEntriesByName("fablefurrow:" + name)[0] as PerformanceMeasure | undefined;
+            const entry = performance.getEntriesByName("mythmeadow:" + name)[0] as PerformanceMeasure | undefined;
             if (!entry) return undefined;
             const detail = entry.detail as { predicted?: boolean } | undefined;
             return { startMs: entry.startTime, durationMs: entry.duration, predicted: detail?.predicted === true };
@@ -178,7 +178,7 @@ export async function measureFirstPlay(page: Page, url: string, mode: EntryMode)
     const work = await page.evaluate(({ from, through }) => {
         const names = ["scene-frame", "terrain-slice", "hud-update", "creature-bake", "confirm-to-paint"];
         return names.map((name) => {
-            const samples = performance.getEntriesByName(`fablefurrow:${name}`, "measure")
+            const samples = performance.getEntriesByName(`mythmeadow:${name}`, "measure")
                 .filter(({ startTime }) => startTime >= from && startTime <= through)
                 .map(({ duration }) => duration);
             return { name, samples };

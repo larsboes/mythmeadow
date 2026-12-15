@@ -29,8 +29,8 @@ export async function collectShotPerf(page: Page) {
         const samples: Sample[] = [];
         const observer = new PerformanceObserver((list) => {
             for (const entry of list.getEntries() as PerformanceMeasure[]) {
-                if (/^fablefurrow:(terrain-|scene-frame|district-paint|hud-update|save-progress)/.test(entry.name)) {
-                    samples.push({ name: entry.name.slice("fablefurrow:".length), ms: entry.duration, detail: entry.detail });
+                if (/^mythmeadow:(terrain-|scene-frame|district-paint|hud-update|save-progress)/.test(entry.name)) {
+                    samples.push({ name: entry.name.slice("mythmeadow:".length), ms: entry.duration, detail: entry.detail });
                 }
             }
         });

@@ -14,7 +14,7 @@ test("breed on the cottage path, Continue with the egg, and see it hatch into th
             species: speciesId(key), xp: 42, shiny: false,
         })) } });
         await page.addInitScript((value) => {
-            const key = "fablefurrow:profile";
+            const key = "mythmeadow:profile";
             if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ personal: value }));
         }, personal);
         await page.goto(farm.url);

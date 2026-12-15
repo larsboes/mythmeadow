@@ -4,7 +4,7 @@ import { readStorage, writeStorage } from "./storage/local";
 import { setDisclosureOpen } from "./ui/disclosure";
 import { isDialogOpen } from "./ui/modal";
 
-const KONAMI_CLAIMED_KEY = "fablefurrow:easter-konami";
+const KONAMI_CLAIMED_KEY = "mythmeadow:easter-konami";
 
 function isEditableTarget(target: EventTarget | null) {
     return target instanceof HTMLInputElement ||

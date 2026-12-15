@@ -77,7 +77,7 @@ test("a released reversal survives two timely inputs reaching the room on the sa
         .map((entry) => (entry as PerformanceMark).detail as string)
         .filter((tile, index, list) => tile !== list[index - 1]));
     await expect.poll(confirmedTiles).toEqual(["0:3:5", "0:3:4"]);
-    expect(await page.evaluate(() => performance.getEntriesByName("fablefurrow:movement-tap-retry").length)).toBe(1);
+    expect(await page.evaluate(() => performance.getEntriesByName("mythmeadow:movement-tap-retry").length)).toBe(1);
     await page.waitForTimeout(previewWindowMs);
     expect(await confirmedTiles()).toEqual(["0:3:5", "0:3:4"]);
 });
@@ -106,12 +106,12 @@ test("a solo reversal at slow refresh is scheduled on the room's legal tick", as
     await page.keyboard.press("Shift+ArrowUp");
     await waitForTile(page, farmTile(4), 5000);
     // This is scheduled on the first attempt, not recovered by the loopback retry.
-    expect(await page.evaluate(() => performance.getEntriesByName("fablefurrow:movement-tap-retry").length)).toBe(0);
+    expect(await page.evaluate(() => performance.getEntriesByName("mythmeadow:movement-tap-retry").length)).toBe(0);
 });
 
 test("a stalled animation frame does not compress held move sends", async ({ page, farm }) => {
     const interval = manualStepInterval(false);
-    const send = "fablefurrow:manual-step-send";
+    const send = "mythmeadow:manual-step-send";
     const stall = "test:stalled-frame";
     await page.addInitScript(({ interval, send, stall }) => {
         const request = window.requestAnimationFrame.bind(window);

@@ -1,4 +1,4 @@
 import { buildBrowser } from "./build-browser";
-import { serveFablefurrow } from "./serve";
+import { serveMythmeadow } from "./serve";
 
-await serveFablefurrow(await buildBrowser());
+await serveMythmeadow(await buildBrowser());

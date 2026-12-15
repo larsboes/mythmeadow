@@ -1,6 +1,6 @@
 # Code of conduct
 
-Fablefurrow follows the [Contributor Covenant, version 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/). It applies in issues, pull requests, reviews, and any other project space, and to anyone who represents the project.
+Mythmeadow follows the [Contributor Covenant, version 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/). It applies in issues, pull requests, reviews, and any other project space, and to anyone who represents the project.
 
 In short: be kind and patient, give and accept direct feedback about the work, and do not harass, insult, or exclude anyone.
 

@@ -1,7 +1,7 @@
 /** One mark per completed district canvas that used worker bitmaps. */
-export const terrainWorkerReadyMark = "fablefurrow:terrain-worker-ready";
+export const terrainWorkerReadyMark = "mythmeadow:terrain-worker-ready";
 /** The last tier actually painted for the active district in an opt-in scene shot. */
-export const terrainPaintedMark = "fablefurrow:terrain-painted";
+export const terrainPaintedMark = "mythmeadow:terrain-painted";
 
 export const traceScene = new URLSearchParams(globalThis.location?.search).get("perf") === "1";
 
@@ -11,7 +11,7 @@ let awaitingPaint: { sample: MovementSample; confirmedAt?: number; fromX: number
 const counts = new Map<string, number>();
 
 export function sceneMeasure(name: string, start: number, detail?: object) {
-    const key = `fablefurrow:${name}`;
+    const key = `mythmeadow:${name}`;
     const count = counts.get(key) ?? 0;
     // Keep diagnostic sessions bounded even if a tab is left running.
     if (count === 512) performance.clearMeasures(key);

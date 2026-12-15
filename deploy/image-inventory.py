@@ -81,7 +81,7 @@ def inventory(stream):
                 application_files[path] = row
 
     if not packages or not debian_packages or not art or "sha256" not in entries.get(BUN, {}):
-        raise ValueError("The container filesystem is missing expected Fablefurrow or Bun build contents.")
+        raise ValueError("The container filesystem is missing expected Mythmeadow or Bun build contents.")
     manifest = json.dumps(entries, sort_keys=True, separators=(",", ":")).encode()
     cache = [row for path, row in entries.items() if path.startswith(BUN_CACHE) and "bytes" in row]
     return {

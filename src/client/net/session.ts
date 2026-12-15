@@ -305,8 +305,8 @@ export async function connectFarmSession(options: {
                 const session = getClient();
                 if (latestSnapshot?.selected && session) sendManualStep(latestSnapshot, session, performance.now());
             });
-            performance.mark("fablefurrow:joined");
-            performance.measure("fablefurrow:room-join", "fablefurrow:join-start", "fablefurrow:joined");
+            performance.mark("mythmeadow:joined");
+            performance.measure("mythmeadow:room-join", "mythmeadow:join-start", "mythmeadow:joined");
             options.onEnterRoom(options.code, !options.localRoom);
         },
         save() {

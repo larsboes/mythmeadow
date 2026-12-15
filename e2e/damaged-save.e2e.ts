@@ -19,7 +19,7 @@ test("a damaged server save shows a restore note instead of Continue", async ({ 
         seed();
         await page.addInitScript(({ storage, key }) => {
             localStorage.setItem(storage, key);
-            localStorage.setItem("fablefurrow:profile", JSON.stringify({ hasHomestead: true }));
+            localStorage.setItem("mythmeadow:profile", JSON.stringify({ hasHomestead: true }));
         }, { storage: accountKeyStorage, key });
         const checks: number[] = [];
         page.on("response", (response) => {

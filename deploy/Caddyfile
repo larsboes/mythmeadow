@@ -13,7 +13,7 @@
 	}
 }
 
-fablefurrow.example.com {
+mythmeadow.example.com {
 	# reverse_proxy forwards the /game WebSocket upgrade without extra config.
 	reverse_proxy 127.0.0.1:3010 {
 		health_uri /healthz

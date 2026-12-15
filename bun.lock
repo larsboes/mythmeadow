@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "fablefurrow",
+      "name": "mythmeadow",
       "dependencies": {
         "@dylanebert/shallot": "0.11.0-next.3",
         "@typegpu/kit": "0.1.3",

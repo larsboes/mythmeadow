@@ -1,4 +1,4 @@
-# Fablefurrow Documentation
+# Mythmeadow Documentation
 
 - [Playing guide](playing.md) — Controls, chapters, co-op, and saves.
 - [Hosting](hosting.md) — Docker Compose, Linux installer, HTTPS, and backups.

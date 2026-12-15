@@ -14,7 +14,7 @@ const trainedPair = () => personalFixture({ crops: 2, roster: { activeSlot: 0, e
 ] } });
 
 async function enterFarm(page: Page, url: string, personal = personalFixture()) {
-    await page.addInitScript((personal) => localStorage.setItem("fablefurrow:profile", JSON.stringify({ personal })), personal);
+    await page.addInitScript((personal) => localStorage.setItem("mythmeadow:profile", JSON.stringify({ personal })), personal);
     await page.goto(url);
     await page.keyboard.press("Enter");
     await button(page, "Create farm").click();

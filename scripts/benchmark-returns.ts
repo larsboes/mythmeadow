@@ -98,7 +98,7 @@ export async function traceReturns(page: Page) {
         });
         let since = 0, resident = 0;
         (window as TraceWindow).finishLeg = () => {
-            const entries = (name: string) => performance.getEntriesByName(`fablefurrow:${name}`, "measure")
+            const entries = (name: string) => performance.getEntriesByName(`mythmeadow:${name}`, "measure")
                 .filter(entry => entry.startTime >= since);
             let peakRasterBytes = resident;
             for (const entry of entries("terrain-residency")) {
@@ -114,7 +114,7 @@ export async function traceReturns(page: Page) {
                     if (coverage) return `${first.district}:coverage`;
                     return first ? [first.district, first.tier, last?.district].join(":") : "coverage";
                 }),
-                worker: performance.getEntriesByName("fablefurrow:terrain-worker-ready").filter(e => e.startTime >= since).length,
+                worker: performance.getEntriesByName("mythmeadow:terrain-worker-ready").filter(e => e.startTime >= since).length,
                 keyMs: entries("key-to-movement").map(e => Math.round(e.duration * 10) / 10),
                 keyToSendMs: entries("key-to-send").map(e => Math.round(e.duration * 10) / 10),
                 uploadedBytes, atlasBytes, updates,

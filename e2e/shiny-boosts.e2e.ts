@@ -17,7 +17,7 @@ test("forage and grow Starbloom, then Continue and harvest the shiny boost", asy
     const farm = await startFarmServer();
     try {
         await page.addInitScript((personal) => {
-            const key = "fablefurrow:profile";
+            const key = "mythmeadow:profile";
             if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ personal }));
         }, personalFixture({ [path.key]: path.points }));
         await page.goto(farm.url);
@@ -59,7 +59,7 @@ test("forage and grow Starbloom, then Continue and harvest the shiny boost", asy
         }, STARBLOOM_SEED);
         await expect(gardenAction).toHaveText("Water plot");
         await expect.poll(() => page.evaluate(() =>
-            JSON.parse(localStorage.getItem("fablefurrow:profile") ?? "{}").homestead?.garden[0],
+            JSON.parse(localStorage.getItem("mythmeadow:profile") ?? "{}").homestead?.garden[0],
         )).toBe(gardenValue(STARBLOOM_SEED, GardenStage.Planted));
         await expect(starbloomOption).toHaveText(`${starbloom} (${stock - 1})`);
         await companions.click();

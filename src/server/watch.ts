@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { createServer } from "vite";
 
 const root = resolve(import.meta.dirname, "../..");
-const roomPort = Number(process.env.FABLEFURROW_DEV_ROOM_PORT ?? 3012);
+const roomPort = Number(process.env.MYTHMEADOW_DEV_ROOM_PORT ?? 3012);
 const webPort = Number(process.env.PORT ?? 3010);
 const target = `http://127.0.0.1:${roomPort}`;
 const web = await createServer({

@@ -14,8 +14,8 @@ const transport: Connection = { send() {}, close() {}, receive: () => [] };
 
 describe("client local storage wrapper", () => {
     test("readStorage and writeStorage safely handle missing global localStorage", () => {
-        expect(readStorage("fablefurrow:missing")).toBeNull();
-        expect(writeStorage("fablefurrow:missing", "value")).toBe(false);
+        expect(readStorage("mythmeadow:missing")).toBeNull();
+        expect(writeStorage("mythmeadow:missing", "value")).toBe(false);
     });
 });
 

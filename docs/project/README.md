@@ -1,6 +1,6 @@
 # Project notes
 
-Fablefurrow gives friends a browser farm whose crops, creatures, and story choices change the same valley. The next milestone is a complete friends playtest, not a larger feature count. Players should enter without waiting for the film, walk without lag, grow and offer a crop, and know what to do after the chapter ends.
+Mythmeadow gives friends a browser farm whose crops, creatures, and story choices change the same valley. The next milestone is a complete friends playtest, not a larger feature count. Players should enter without waiting for the film, walk without lag, grow and offer a crop, and know what to do after the chapter ends.
 
 These notes hold design direction, plans, and decisions. What the game does today is in the [playing guide](../playing.md). The work queue is [TODO.md](../../TODO.md); do not keep a second backlog here.
 
@@ -15,6 +15,6 @@ These notes hold design direction, plans, and decisions. What the game does toda
 
 **Scope.** Finish the first playable loop before you expand village building, farming depth, companion progression, or arena formats. Keep the current Shallot and Storybook defaults while evidence is gathered. An engine migration is a separate decision.
 
-**Team and title.** The team whiteboard proposes roles for art and world direction, gameplay, co-op and hosting, and narrative; confirm them together. Fablefurrow is a working title, not a cleared mark.
+**Team and title.** The team whiteboard proposes roles for art and world direction, gameplay, co-op and hosting, and narrative; confirm them together. Mythmeadow is a working title, not a cleared mark.
 
 **Private archive.** The owner's private project archive keeps material that must not enter this repository or a release: the team whiteboard and its Excalidraw source, the early draft images, an imported engine brainstorm, the long-run agent brief and log, a historical reconciliation patch, and the detailed release audits (asset provenance, dependency and container notices, the working-title search). Links marked "private archive" or "local evidence, not in the repo" point there.

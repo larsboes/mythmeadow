@@ -66,7 +66,7 @@ export function createFarmSessionLifecycle(options: {
         entry = mode;
         startEntry.setBusy(true);
         const look = withSavedLook ? loadLook() : wardrobeView.getSelection();
-        performance.mark("fablefurrow:join-start");
+        performance.mark("mythmeadow:join-start");
         status("Joining the farm…");
         // Bake the equipped look while the room connects, without delaying entry.
         if (!connection.retroMode()) warmAvatarFacings(look.appearance, look.style, 0);
@@ -109,7 +109,7 @@ export function createFarmSessionLifecycle(options: {
             handoff.pause();
             const checkpoint = local.pause();
             const look = activeSession?.save() ?? loadLook();
-            performance.mark("fablefurrow:join-start");
+            performance.mark("mythmeadow:join-start");
             await openSession({ ...reservation, credential: local.credential, entry: "homestead", handoff: { checkpoint } }, look);
         } catch (error) {
             local.resume();

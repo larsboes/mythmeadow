@@ -11,7 +11,7 @@ test("legacy and newly cooked dishes survive Continue but an active HUD boost do
         legacy[0] = 2 * chowder.crops;
         legacy[1] = 3;
         await page.addInitScript((personal) => {
-            const key = "fablefurrow:profile";
+            const key = "mythmeadow:profile";
             if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ personal }));
         }, legacy);
         await page.goto(farm.url);

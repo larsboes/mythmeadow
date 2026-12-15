@@ -2,11 +2,11 @@ import { decodeWardrobe, defaultWardrobe, encodeWardrobe, isCharacter, type Ward
 import { homesteadIntent } from "../../domain/homestead-save";
 import { readStorage, writeStorage } from "./local";
 
-const lookStorageKey = "fablefurrow:wardrobe";
-const profileStorageKey = "fablefurrow:profile";
-const boutiqueStorageKey = "fablefurrow:boutique";
-const savedLooksKey = "fablefurrow:saved-looks";
-const introSeenKey = "fablefurrow:intro-seen";
+const lookStorageKey = "mythmeadow:wardrobe";
+const profileStorageKey = "mythmeadow:profile";
+const boutiqueStorageKey = "mythmeadow:boutique";
+const savedLooksKey = "mythmeadow:saved-looks";
+const introSeenKey = "mythmeadow:intro-seen";
 
 /** The intro film plays once per browser: never again after it starts, or for a player with a save or look. */
 export function hasSeenIntro() {

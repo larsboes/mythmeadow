@@ -3,7 +3,7 @@ import { readStorage, writeStorage } from "../storage/local";
 import { mountDialog } from "../ui/modal";
 import { statusText } from "../ui/status";
 
-const revisionStorage = "fablefurrow:cloud-revision";
+const revisionStorage = "mythmeadow:cloud-revision";
 const startupSaveTimeoutMs = 10_000;
 
 /** A damaged checkpoint exists but cannot be used to enter an owned room. */

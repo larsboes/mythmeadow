@@ -34,7 +34,7 @@ type Correction = { end: string; predicted: number[]; confirmed?: number[]; ms: 
  * correction fails the test. Tile assertions still catch a step the room rejected.
  */
 async function unexpectedCorrections(page: Page): Promise<Correction[]> {
-    const marks = await page.evaluate(() => performance.getEntriesByName("fablefurrow:movement-preview-correction")
+    const marks = await page.evaluate(() => performance.getEntriesByName("mythmeadow:movement-preview-correction")
         .map((entry) => ({ ...(entry as PerformanceMeasure).detail, ms: Math.round(entry.duration) })));
     return process.env.CI ? marks.filter(({ end }: Correction) => end !== "expired") : marks;
 }
@@ -165,9 +165,9 @@ test.describe("touch play", () => {
         await expect(crops(page)).toHaveText("1");
         await page.screenshot({ path: info.outputPath("portrait.png") });
 
-        await page.evaluate(() => performance.clearMeasures("fablefurrow:send-to-movement"));
+        await page.evaluate(() => performance.clearMeasures("mythmeadow:send-to-movement"));
         await reachDistrict(page, Zone.Willowbank, 20_000);
-        const routePreviews = await page.evaluate(() => performance.getEntriesByName("fablefurrow:send-to-movement")
+        const routePreviews = await page.evaluate(() => performance.getEntriesByName("mythmeadow:send-to-movement")
             .filter((entry) => (entry as PerformanceMeasure).detail.predicted).length);
         expect(routePreviews).toBeGreaterThan(1);
         await page.setViewportSize({ width: 780, height: 390 });
@@ -218,7 +218,7 @@ test("sprint holds and reversals confirm across the coast border, stairs, and br
     ] as const;
     for (const [district, shot, steps] of routes) {
         await reachDistrict(page, district);
-        const correction = "fablefurrow:movement-preview-correction";
+        const correction = "mythmeadow:movement-preview-correction";
         await page.evaluate((measure) => performance.clearMeasures(measure), correction);
         await page.keyboard.down("Shift");
         try {
@@ -247,7 +247,7 @@ test("the four saved seed types display distinct mature silhouettes", async ({ p
         discovered: 0, collectedForage: 0, market: 0, harvested: true,
         story: { stage: Stage.Waiting, channel: Channel.Dry, form: Form.Rillkin, experience: 0, proposal: 0 },
     };
-    await page.addInitScript((value) => localStorage.setItem("fablefurrow:profile", JSON.stringify({ homestead: value })), homestead);
+    await page.addInitScript((value) => localStorage.setItem("mythmeadow:profile", JSON.stringify({ homestead: value })), homestead);
     await page.goto(farm.url);
     await page.getByRole("button", { name: /^Continue/ }).click();
     await waitForTile(page, { zone: Zone.Farm, x: 3, z: 4 }, 8000);
@@ -319,7 +319,7 @@ test("the valley map distinguishes a gate unlocked by an owned companion from lo
     await page.setViewportSize({ width: 390, height: 650 });
     const bramblefox = species.findIndex(({ key }) => key === "bramblefox");
     const personal = personalFixture({ roster: addCreature(starterRoster, bramblefox, false)! }); // Mosskip stays active.
-    await page.addInitScript((personal) => localStorage.setItem("fablefurrow:profile", JSON.stringify({ personal })), personal);
+    await page.addInitScript((personal) => localStorage.setItem("mythmeadow:profile", JSON.stringify({ personal })), personal);
     await page.goto(farm.url);
     await enterFarm(page, "Create farm");
     await page.getByRole("button", { name: "Valley map", exact: true }).click();
@@ -364,7 +364,7 @@ test("Shellbank requires a water companion and can be steered to and returned fr
     const personal = personalFixture({ roster: addCreature(starterRoster, dewfinIndex, false)! });
     await farm.restart();
     await page.evaluate((personal) => {
-        const key = "fablefurrow:profile";
+        const key = "mythmeadow:profile";
         localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? "{}"), personal }));
     }, personal);
     await page.reload();

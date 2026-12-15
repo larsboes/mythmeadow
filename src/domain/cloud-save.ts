@@ -1,7 +1,7 @@
 import { decodeWardrobe, encodeWardrobe, isCharacter, wardrobe, wardrobeFields } from "./characters";
 import { isPersonalProgress } from "./personal-save";
 
-export const accountKeyStorage = "fablefurrow:owner-key";
+export const accountKeyStorage = "mythmeadow:owner-key";
 
 export function validAccountKey(value: unknown): value is string {
     return typeof value === "string" && /^home:[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/.test(value);

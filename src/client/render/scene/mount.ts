@@ -91,7 +91,7 @@ export function mountFarmScene(
 
     function finishDistrictPaint() {
         if (districtCrossingAt === undefined) return;
-        performance.measure("fablefurrow:district-paint", { start: districtCrossingAt, end: performance.now() });
+        performance.measure("mythmeadow:district-paint", { start: districtCrossingAt, end: performance.now() });
         districtCrossingAt = undefined;
     }
 
@@ -226,7 +226,7 @@ export function mountFarmScene(
         // A crossing is timed only between two frames that both had a local seat.
         const timedCrossing = localSlot !== undefined && state.ownSlot !== undefined;
         const applied = applySceneFrame(state, frame, performance.now());
-        if (applied.crossed && timedCrossing) districtCrossingAt = performance.mark("fablefurrow:district-crossing").startTime;
+        if (applied.crossed && timedCrossing) districtCrossingAt = performance.mark("mythmeadow:district-crossing").startTime;
         if (applied.changed) invalidate();
         if (applied.clearHover) setHover(false);
 

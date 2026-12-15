@@ -29,7 +29,7 @@ export function gallery(results: Result[], planned: number) {
     const count = results.filter(row => !row.error).length;
     return `<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cast review · Fablefurrow</title>
+<title>Cast review · Mythmeadow</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;padding:0 4vw 4rem;max-width:76rem;background:#f4efe4;color:#213e34;font:1rem/1.5 system-ui}
 h1,h2,h3{font-family:Georgia,serif;margin:0}h1{font-size:clamp(2rem,5vw,3rem);margin-top:1.6rem}

@@ -1,6 +1,6 @@
 # Art license
 
-Copyright (c) 2026 Lars Boes and the Fablefurrow contributors.
+Copyright (c) 2026 Lars Boes and the Mythmeadow contributors.
 
 The art in this repository is licensed under the [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-nc-sa/4.0/) (CC BY-NC-SA 4.0). The full legal text is at <https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode>.
 
@@ -15,7 +15,7 @@ All other files, including the code that builds creatures, terrain, scenery, the
 
 You may copy, share, and adapt the art for non-commercial purposes if you:
 
-1. Credit "Fablefurrow (Lars Boes and contributors)" and link to the source.
+1. Credit "Mythmeadow (Lars Boes and contributors)" and link to the source.
 2. Say what you changed.
 3. License your adapted art under CC BY-NC-SA 4.0.
 

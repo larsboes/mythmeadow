@@ -1,28 +1,28 @@
-# systemd unit for one Fablefurrow server. Install to /etc/systemd/system/fablefurrow.service.
-# Assumes a `fablefurrow` user, the repository at /opt/fablefurrow, and Bun at /usr/local/bin/bun.
+# systemd unit for one Mythmeadow server. Install to /etc/systemd/system/mythmeadow.service.
+# Assumes a `mythmeadow` user, the repository at /opt/mythmeadow, and Bun at /usr/local/bin/bun.
 [Unit]
-Description=Fablefurrow room server
+Description=Mythmeadow room server
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=fablefurrow
-WorkingDirectory=/opt/fablefurrow
+User=mythmeadow
+WorkingDirectory=/opt/mythmeadow
 # Optional Gemini dialogue key and model. Keep this file out of the repository, mode 600.
-EnvironmentFile=-/etc/fablefurrow.env
-Environment=FABLEFURROW_DB=/var/lib/fablefurrow/fablefurrow.sqlite
+EnvironmentFile=-/etc/mythmeadow.env
+Environment=MYTHMEADOW_DB=/var/lib/mythmeadow/mythmeadow.sqlite
 ExecStart=/usr/local/bin/bun run start --host 127.0.0.1 --port 3010
 # Shallot stops rooms on SIGTERM. Rooms save every 15 ticks, so a restart loses under a second.
 KillSignal=SIGTERM
 Restart=on-failure
 RestartSec=2
-StateDirectory=fablefurrow
+StateDirectory=mythmeadow
 StateDirectoryMode=0700
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/var/lib/fablefurrow
+ReadWritePaths=/var/lib/mythmeadow
 PrivateTmp=true
 
 [Install]

@@ -1,13 +1,13 @@
 services:
   game:
-    image: ${FABLEFURROW_IMAGE:-fablefurrow:local}
+    image: ${MYTHMEADOW_IMAGE:-mythmeadow:local}
     build: .
     environment:
-      FABLEFURROW_PUBLIC_ORIGIN: ${FABLEFURROW_PUBLIC_ORIGIN:-}
+      MYTHMEADOW_PUBLIC_ORIGIN: ${MYTHMEADOW_PUBLIC_ORIGIN:-}
     ports:
-      - "127.0.0.1:${FABLEFURROW_HOST_PORT:-3010}:3010"
+      - "127.0.0.1:${MYTHMEADOW_HOST_PORT:-3010}:3010"
     volumes:
-      - saves:/var/lib/fablefurrow
+      - saves:/var/lib/mythmeadow
     restart: unless-stopped
     read_only: true
     tmpfs:

@@ -14,7 +14,7 @@ import { cloudSavePath, requestPolicy } from "./request-policy";
 export type BrowserFiles = ReadonlyMap<string, string | Uint8Array<ArrayBuffer>>;
 
 /** Host the game and its immutable browser assets without a development server. */
-export async function serveFablefurrow(files: BrowserFiles) {
+export async function serveMythmeadow(files: BrowserFiles) {
     const loopbackHost = "127.0.0.1";
     const { values } = parseArgs({
         options: {
@@ -30,17 +30,17 @@ export async function serveFablefurrow(files: BrowserFiles) {
     if (!values.lan && values["lan-address"] !== undefined) throw new Error("--lan-address requires LAN mode.");
     const lanAddress = values.lan ? await resolveLanAddress(values["lan-address"]) : undefined;
     const hostname = lanAddress ? "0.0.0.0" : values.host ?? loopbackHost;
-    const guard = requestPolicy(process.env.FABLEFURROW_PUBLIC_ORIGIN);
+    const guard = requestPolicy(process.env.MYTHMEADOW_PUBLIC_ORIGIN);
     const page = files.get("/index.html");
     if (!page) throw new Error("Missing browser entry point");
     // Add the selected invite address to the same built page in either delivery mode.
     const htmlPage = lanAddress ? (typeof page === "string" ? page : new TextDecoder().decode(page)).replace(
-        "</head>", `<meta name="fablefurrow-lan-address" content="${lanAddress}"></head>`,
+        "</head>", `<meta name="mythmeadow-lan-address" content="${lanAddress}"></head>`,
     ) : page;
 
     // A deployed server sets an absolute path; the default keeps local runs in the working directory.
     process.umask(0o077);
-    const db = new Database(process.env.FABLEFURROW_DB ?? "fablefurrow.sqlite");
+    const db = new Database(process.env.MYTHMEADOW_DB ?? "mythmeadow.sqlite");
     // WAL keeps saves durable across a restart without blocking reads. Back up with `sqlite3 .backup`, not cp.
     db.run("PRAGMA journal_mode = WAL");
     db.run("CREATE TABLE IF NOT EXISTS homesteads (owner TEXT PRIMARY KEY, data TEXT, revision INTEGER NOT NULL)");
@@ -57,13 +57,13 @@ export async function serveFablefurrow(files: BrowserFiles) {
         };
     });
 
-    /** Open rooms plus unclaimed room codes. A friends server needs few; override with FABLEFURROW_MAX_ROOMS. */
+    /** Open rooms plus unclaimed room codes. A friends server needs few; override with MYTHMEADOW_MAX_ROOMS. */
     const defaultMaxRooms = 16;
-    const maxRooms = Number(process.env.FABLEFURROW_MAX_ROOMS ?? defaultMaxRooms);
+    const maxRooms = Number(process.env.MYTHMEADOW_MAX_ROOMS ?? defaultMaxRooms);
 
     const compressed = createCompressionCache();
-    const key = process.env.FABLEFURROW_GEMINI_API_KEY;
-    const model = process.env.FABLEFURROW_GEMINI_MODEL;
+    const key = process.env.MYTHMEADOW_GEMINI_API_KEY;
+    const model = process.env.MYTHMEADOW_GEMINI_MODEL;
     const storyGame = key && model ? withIonaDialogue(geminiIonaWriter(key, model)) : farm;
     const game = withHomesteadPersistence(storyGame, claimHomestead, Date.now, cohosts.resolve);
     const server = serveRooms(game, {
@@ -110,6 +110,6 @@ export async function serveFablefurrow(files: BrowserFiles) {
     });
     const localHost = lanAddress ? loopbackHost : hostname;
     const formattedHost = localHost.includes(":") ? `[${localHost}]` : localHost;
-    console.log(`Fablefurrow is running at http://${formattedHost}:${server.port}/`);
+    console.log(`Mythmeadow is running at http://${formattedHost}:${server.port}/`);
     if (lanAddress) console.log(`Friends on your network can join at http://${lanAddress}:${server.port}/`);
 }

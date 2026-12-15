@@ -12,7 +12,7 @@ test("Brotli wins over gzip, and q=0 refuses an encoding", () => {
 
 test("compressed assets decode to the original and are cached per encoding", () => {
     const compress = createCompressionCache();
-    const source = "const valley = 'Fablefurrow';\n".repeat(200);
+    const source = "const valley = 'Mythmeadow';\n".repeat(200);
     const br = compress("/app.js", "br", source);
     expect(compress("/app.js", "br", "ignored once cached")).toBe(br);
     expect(brotliDecompressSync(br).toString()).toBe(source);

@@ -140,7 +140,7 @@ try {
         const personal = personalFixture({
             crops: dishBoost ? DISHES[0].crops : 0, caughtTotal: entries.length, roster: { entries, activeSlot: 0 },
         });
-        await page.addInitScript((personal) => localStorage.setItem("fablefurrow:profile", JSON.stringify({ personal })), personal);
+        await page.addInitScript((personal) => localStorage.setItem("mythmeadow:profile", JSON.stringify({ personal })), personal);
     }
     page.on("pageerror", (error) => console.error("page error:", error.message));
     const url = new URL(farm.url);
