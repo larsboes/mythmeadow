@@ -1,5 +1,6 @@
 import { sceneMeasure, terrainWorkerReadyMark, traceScene } from "../../scene-performance";
-import { avatarStrideActive, cameraAvatar, HEIGHT, WIDTH, type SceneState } from "./projection";
+import { avatarStrideActive } from "./avatar-motion";
+import { cameraAvatar, HEIGHT, WIDTH, type SceneState } from "./projection";
 import { prepareTerrain, terrainMetrics, type TerrainTier } from "./terrain-bake";
 import type { TerraceBitmaps, TerrainBakeJob, TerrainBakeReply } from "./terrain-bake.worker";
 import type { SceneChunk } from "./terrain-chunk";

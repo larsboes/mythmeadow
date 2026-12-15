@@ -84,9 +84,8 @@ export function mountHudView(options: {
     const contextDialogs = [[1, map], [2, valleyHub], [4, bondVisit]] as const;
 
     setSelectOptions(decorSelect, DECOR_ITEMS.map((item) => `${item.name} (${item.price}c)`));
-    const worldBar = root.querySelector<HTMLElement>("#world-bar")!;
     const craftCharm = btn("Craft Honey Bell", () => {}, { disabled: true, title: CATCH_CHARMS[1].note });
-    worldBar.append(craftCharm);
+    root.querySelector<HTMLElement>("#tool-crafts")!.append(craftCharm);
     const companions = root.querySelector<HTMLElement>("#companions")!;
     const companionPanel = root.querySelector<HTMLDetailsElement>("#companion-panel")!;
     const companionTitle = companionPanel.querySelector("summary")!;

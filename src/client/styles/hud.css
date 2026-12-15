@@ -1,0 +1,134 @@
+/* In-play HUD: overlay buttons, their panels, stat chips, list rows and the quest checklist.
+   Colors and depth come from the tokens in main.css. Dialogs keep the dark moss surface. */
+
+/* Overlay buttons: an icon and a label, without the browser disclosure triangle. */
+.hud-disclosure > summary {
+    display: flex; align-items: center; gap: .4em; list-style: none;
+    padding: .4rem .75rem .4rem .6rem; border-radius: var(--radius-control);
+    border: 1px solid var(--edge); background: var(--parchment); color: var(--ink);
+    box-shadow: var(--shadow-float); font: 650 .86rem/1.2 var(--font-ui); white-space: nowrap;
+    cursor: pointer; transition: background-color .15s ease, translate .15s ease;
+}
+.hud-disclosure > summary::-webkit-details-marker { display: none; }
+.hud-disclosure > summary::before {
+    content: ""; inline-size: 1.15em; block-size: 1.15em; flex: none;
+    background: currentColor; mask: var(--icon) center / contain no-repeat;
+}
+.hud-disclosure > summary:hover { background: var(--parchment-hover); }
+.hud-disclosure[open] > summary { background: var(--gold); border-color: var(--gold-deep); }
+@media (prefers-reduced-motion: no-preference) {
+    .hud-disclosure > summary:active { translate: 0 1px; }
+}
+.hud-disclosure[data-icon="quest"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21V4'/%3E%3Cpath d='M5 4h12l-2.5 4L17 12H5' fill='black'/%3E%3C/svg%3E"); }
+.hud-disclosure[data-icon="tools"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20l8.5-8.5'/%3E%3Cpath d='M12 6c2-3 6-3 7-1s-1 5-3 6l-4.5-.5z' fill='black'/%3E%3C/svg%3E"); }
+.hud-disclosure[data-icon="companions"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cellipse cx='12' cy='16' rx='5' ry='4.2'/%3E%3Ccircle cx='5.5' cy='10' r='2.2'/%3E%3Ccircle cx='9.5' cy='5.8' r='2.2'/%3E%3Ccircle cx='14.5' cy='5.8' r='2.2'/%3E%3Ccircle cx='18.5' cy='10' r='2.2'/%3E%3C/svg%3E"); }
+.hud-disclosure[data-icon="menu"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16'/%3E%3C/svg%3E"); }
+
+/* One panel surface for every overlay. */
+.controls, .hud-disclosure > :not(summary) {
+    border: 1px solid var(--edge); border-radius: var(--radius-panel); color: var(--ink);
+    background: linear-gradient(var(--parchment), var(--parchment-deep)); box-shadow: var(--shadow-panel);
+}
+.hud-disclosure > :not(summary) { padding: .8rem .95rem; font-size: .86rem; }
+@media (prefers-reduced-motion: no-preference) {
+    .hud-disclosure[open] > :not(summary) {
+        transition: opacity .16s ease-out, translate .16s ease-out;
+        @starting-style { opacity: 0; translate: 0 6px; }
+    }
+}
+.hud-disclosure p { margin: 0 0 .4rem; }
+.hud-disclosure button { padding: .42em .75em; font-size: .84rem; }
+.hud-disclosure button:disabled {
+    opacity: 1; background: transparent; color: var(--ink-faint);
+    box-shadow: inset 0 0 0 1px var(--edge); cursor: not-allowed;
+}
+.hud-disclosure select {
+    max-width: 100%; padding: .35em .5em; border: 1px solid var(--edge); border-radius: 8px;
+    background: var(--paper); color: var(--ink); font: inherit;
+}
+
+/* Location chip: the place name, then crops and crowns as stat badges. */
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; max-width: calc(100% - 80px); padding: 6px 8px 6px 12px; }
+.controls strong { font: 700 1.05rem/1.2 var(--font-display); }
+.inventory { display: flex; gap: .3rem; }
+.stat {
+    display: inline-flex; align-items: center; gap: .3em; padding: .12em .55em .12em .4em; border-radius: 999px;
+    background: var(--paper); box-shadow: inset 0 0 0 1px var(--edge); font-size: .78rem; color: var(--ink-soft);
+}
+.stat output { font-weight: 750; color: var(--ink); font-variant-numeric: tabular-nums; }
+.stat::before { content: ""; inline-size: .8em; block-size: .8em; border-radius: 50%; }
+.stat-crops::before { background: radial-gradient(circle at 35% 35%, #9fd07a, #4f8a3a); }
+.stat-crowns::before { background: radial-gradient(circle at 35% 35%, #ffe7a0, #c8933f); box-shadow: inset 0 0 0 1px #9a6d27; }
+
+/* Menu */
+.game-menu-content { display: grid; inline-size: min(24rem, calc(100vw - 36px)); gap: .55rem; }
+.game-menu-content p { margin: 0; }
+#time-weather { font: 700 1rem/1.3 var(--font-display); }
+.game-menu-content details { border-block-start: 1px solid var(--edge); padding-block-start: .5rem; }
+.game-menu-content summary { cursor: pointer; font-weight: 650; }
+
+/* Quest */
+.story-dialogue { padding-block-end: .5rem; margin-block-end: .5rem; border-block-end: 1px solid var(--edge); }
+#speaker { font-family: var(--font-display); font-size: 1rem; }
+#objective {
+    padding: .4rem .6rem; border-radius: 8px; background: var(--paper);
+    border-inline-start: 3px solid var(--gold-deep); font-weight: 650;
+}
+.quest-guide { margin-block: .5rem; }
+.quest-guide-text { font-weight: 650; }
+.quest-steps { display: grid; gap: .3rem; margin: .35rem 0 .2rem; padding: 0; list-style: none; }
+.quest-steps:empty { display: none; }
+.quest-steps li { display: flex; align-items: baseline; gap: .5em; }
+.quest-steps li::before {
+    content: ""; flex: none; inline-size: .85em; block-size: .85em; translate: 0 .1em;
+    border-radius: 50%; box-shadow: inset 0 0 0 2px var(--ink-faint);
+}
+.quest-steps li[data-done="true"] { color: var(--ink-faint); text-decoration: line-through; text-decoration-color: var(--edge); }
+.quest-steps li[data-done="true"]::before {
+    box-shadow: none;
+    background: var(--moss) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6.2l2 2L9 4'/%3E%3C/svg%3E") center / 100%;
+}
+
+/* Tools */
+.world-bar { display: grid; gap: .55rem; inline-size: min(26rem, calc(100vw - 36px)); }
+/* Each group is a labelled row of actions; a group with nothing to do here disappears. */
+.tool-group { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+.tool-group:not(:has(> :is(button, select):not([hidden]))) { display: none; }
+.tool-group > legend {
+    float: inline-start; inline-size: 100%; margin-block-end: .1rem; padding: 0;
+    font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-faint);
+}
+.tool-group + .tool-group { padding-block-start: .5rem; border-block-start: 1px solid var(--edge); }
+
+/* Companions: rows read as cards with the name first, facts as tags and the level as a bar. */
+#companions .list-row {
+    display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .3rem .6rem;
+    padding: .5rem .65rem; border-radius: 10px; color: var(--ink);
+    background: var(--paper); box-shadow: inset 0 0 0 1px var(--edge);
+}
+#companions .list-row-warm { background: var(--gold-wash); box-shadow: inset 0 0 0 1.5px var(--gold-deep); }
+.list-row-label { font-weight: 700; }
+.list-row-tags { display: flex; flex-wrap: wrap; gap: .25rem; grid-column: 1; }
+.list-row-tags[hidden], .list-row-detail[hidden] { display: none; }
+.list-row-detail { grid-column: 1; font-size: .8rem; color: var(--ink-soft); }
+.list-row-tags .tag {
+    padding: .05em .45em; border-radius: 999px; font-size: .72rem; font-weight: 650;
+    background: var(--parchment-deep); color: var(--ink-soft);
+}
+.list-row-actions { grid-column: 2; grid-row: 1 / span 3; }
+.list-row-meter { display: flex; align-items: center; gap: .5rem; grid-column: 1 / -1; font-size: .72rem; color: var(--ink-soft); }
+.list-row-meter[hidden] { display: none; }
+.list-row-progress {
+    flex: 1; block-size: .45rem; appearance: none; border: 0; border-radius: 999px; overflow: hidden;
+    background: var(--parchment-deep); accent-color: var(--moss);
+}
+.list-row-progress::-webkit-progress-bar { background: var(--parchment-deep); }
+.list-row-progress::-webkit-progress-value { background: var(--moss); border-radius: 999px; }
+.list-row-progress::-moz-progress-bar { background: var(--moss); border-radius: 999px; }
+
+/* Narrow screens stack the HUD below the scene. */
+@media (max-width: 820px) {
+    .hud-top, .hud-bottom { background: var(--parchment-deep); }
+    .hud-disclosure > :not(summary) { inline-size: 100%; }
+    .world-bar, .game-menu-content { inline-size: auto; }
+}

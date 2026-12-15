@@ -10,7 +10,7 @@ import {
 import { playChime } from "../audio";
 import { el, setText } from "../ui/dom";
 import { rowList, type RowItem } from "../ui/list-row";
-import { companionLabel } from "./companion-label";
+import { companionParts } from "./companion-label";
 
 export type FieldGuideSnapshot = SeedBags & {
     wood: number;
@@ -51,7 +51,7 @@ export function mountFieldGuide(
             const canCraft = snapshot.wood >= woodCost && snapshot.crops >= cropCost && stock < POUCH_CAP;
             const costText = cropCost > 0 ? `${woodCost} wood + ${cropCost} crop` : `${woodCost} wood`;
             return {
-                key: tier, tone: "warm", label: `${charm.name} (×${stock}) — +${charm.bonus}% catch · ${charm.note}`,
+                key: tier, tone: "warm", label: `${charm.name} (×${stock})`, detail: charm.note,
                 actions: [{ key: "craft", label: stock >= POUCH_CAP ? "Bag full" : `Craft (${costText})`, disabled: !canCraft,
                     onClick: () => { void playChime("fanfare"); craftCharm(tier); } }],
             };
@@ -75,13 +75,15 @@ export function mountFieldGuide(
         setText(clues, uncollected.length ? `Unopened clues: ${uncollected.join(" · ")}` : "Every Dew Orb in the valley has been opened!");
         setText(seeds, `Seed Pouch: ${seedSummary}`);
         updateDex(species.flatMap<RowItem>((entry, id) => {
-            const perkNote = entry.perk ? ` — ${entry.perk.name}: ${entry.perk.note}` : "";
-            const owned = roster.entries.flatMap<RowItem>((creature, slot) => creature.species === id ? [{
-                key: `${id}:${slot}`, tone: "warm",
-                label: `${companionLabel(creature, slot)} · ${entry.affinity}${slot === roster.activeSlot ? " · Active" : ""}${perkNote}`,
-            }] : []);
+            const perkNote = entry.perk ? `${entry.perk.name}: ${entry.perk.note}` : undefined;
+            const owned = roster.entries.flatMap<RowItem>((creature, slot) => {
+                if (creature.species !== id) return [];
+                const { name, tags } = companionParts(creature, slot);
+                return [{ key: `${id}:${slot}`, tone: "warm", label: name, detail: perkNote,
+                    tags: [...tags, entry.affinity, ...slot === roster.activeSlot ? ["Active"] : []] }];
+            });
             const source = entry.tile ? "Wild — not yet caught" : "Farm hybrid — not yet hatched";
-            return owned.length ? owned : [{ key: String(id), tone: "muted", label: `${entry.name} (${entry.affinity}) · ${source}${perkNote}` }];
+            return owned.length ? owned : [{ key: String(id), tone: "muted", label: entry.name, tags: [entry.affinity, source], detail: perkNote }];
         }));
     };
 }

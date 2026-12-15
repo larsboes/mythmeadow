@@ -141,7 +141,7 @@
                 <div class="hud-top">
                     <div class="controls" id="field" hidden>
                         <strong id="place-name" tabindex="-1">Home Farm</strong>
-                        <p class="inventory">Crops <output id="inventory">0</output> · Crowns <output id="field-crowns">600</output></p>
+                        <p class="inventory"><span class="stat stat-crops">Crops <output id="inventory">0</output></span> <span class="stat stat-crowns">Crowns <output id="field-crowns">600</output></span></p>
                         <div class="actions">
                             <button id="harvest" type="button" hidden disabled>Harvest</button>
                             <button id="explore" type="button" hidden>Inspect landmark</button>
@@ -150,7 +150,7 @@
                         </div>
                         <span id="walk-feedback" role="status"></span>
                     </div>
-                    <details id="game-menu" class="hud-disclosure game-menu" name="farm-hud" hidden>
+                    <details id="game-menu" class="hud-disclosure game-menu" data-icon="menu" name="farm-hud" hidden>
                         <summary>Menu</summary>
                         <div class="game-menu-content">
                             <p id="time-weather">Day · Clear</p>
@@ -189,7 +189,7 @@
                     </details>
                 </div>
                 <div class="hud-bottom">
-                    <details id="chapter" class="hud-disclosure" name="farm-hud" hidden>
+                    <details id="chapter" class="hud-disclosure" data-icon="quest" name="farm-hud" hidden>
                         <summary>Quest</summary>
                         <section class="story" aria-label="The Waking Valley">
                             <div class="story-dialogue">
@@ -202,7 +202,10 @@
                             <p id="objective" role="status"></p>
                             <div id="story-actions"></div>
                             <div id="ferry-actions"></div>
-                            <p id="market-status" hidden></p>
+                            <div id="market-status" class="quest-guide" hidden>
+                                <p class="quest-guide-text"></p>
+                                <ul class="quest-steps"></ul>
+                            </div>
                             <button id="donate-market" type="button" hidden>Donate 2 crops</button>
                             <div id="valley-keepsake" class="keepsake" hidden></div>
                             <details id="journal" hidden>
@@ -211,21 +214,30 @@
                             </details>
                         </section>
                     </details>
-                    <details id="tools-panel" class="hud-disclosure" name="farm-hud" hidden>
+                    <details id="tools-panel" class="hud-disclosure" data-icon="tools" name="farm-hud" hidden>
                         <summary>Tools</summary>
                         <div class="world-bar" id="world-bar">
-                            <select id="seed-select" aria-label="Seed type"></select>
-                            <button id="garden-action" type="button" disabled>Plant plot</button>
-                            <button id="forage-action" type="button" hidden>Forage</button>
-                            <button id="fish-action" type="button" hidden>Cast line</button>
-                            <button id="sell-crop" type="button" disabled>Sell crop (+30c)</button>
-                            <button id="feed-companion" type="button" hidden>Feed companion (+20 XP)</button>
-                            <button id="shop-request" type="button" hidden>Deliver crop (+50c)</button>
-                            <select id="decor-select" aria-label="Farm decor"></select>
-                            <button id="place-decor" type="button">Place decor</button>
+                            <fieldset class="tool-group">
+                                <legend>Garden</legend>
+                                <select id="seed-select" aria-label="Seed type"></select>
+                                <button id="garden-action" type="button" disabled>Plant plot</button>
+                                <button id="sell-crop" type="button" disabled>Sell crop (+30c)</button>
+                                <button id="shop-request" type="button" hidden>Deliver crop (+50c)</button>
+                            </fieldset>
+                            <fieldset class="tool-group">
+                                <legend>Gather</legend>
+                                <button id="forage-action" type="button" hidden>Forage</button>
+                                <button id="fish-action" type="button" hidden>Cast line</button>
+                                <button id="feed-companion" type="button" hidden>Feed companion (+20 XP)</button>
+                            </fieldset>
+                            <fieldset class="tool-group" id="tool-crafts">
+                                <legend>Decor &amp; crafts</legend>
+                                <select id="decor-select" aria-label="Farm decor"></select>
+                                <button id="place-decor" type="button">Place decor</button>
+                            </fieldset>
                         </div>
                     </details>
-                    <details id="companion-panel" class="hud-disclosure" name="farm-hud" hidden>
+                    <details id="companion-panel" class="hud-disclosure" data-icon="companions" name="farm-hud" hidden>
                         <summary>Companions</summary>
                         <section id="companions" aria-label="Creature companions">
                             <div id="companion-training" hidden></div>
@@ -289,9 +301,9 @@
             <p id="hub-path-summary"></p>
             <div id="hub-workshop" class="hub-stack"></div>
             <div id="hub-dex" class="hub-stack"></div>
-            <div id="hub-bonds" class="hub-stack"></div>
-            <div id="hub-town" class="hub-stack"></div>
-            <div id="hub-kitchen" class="hub-stack"></div>
+            <div id="hub-bonds" class="hub-stack"><h3>Bonds</h3></div>
+            <div id="hub-town" class="hub-stack"><h3>Town projects</h3></div>
+            <div id="hub-kitchen" class="hub-stack"><h3>Kitchen</h3></div>
             <div id="hub-secret" class="hub-secret" aria-live="polite"></div>
             <footer>
                 <button id="close-valley-hub" type="button">Close</button>

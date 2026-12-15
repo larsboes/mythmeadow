@@ -43,13 +43,21 @@ test("companion guidance is personal and does not require replacing an existing 
 });
 
 test("room progress removes completed market tasks even for someone who never trained", () => {
+    const steps = (produce: boolean, dye: boolean, trial: boolean) => [
+        { text: "Donate two crops at the market court", done: produce },
+        { text: "Inspect the River-dye terraces in southern Lantern Reach", done: dye },
+        { text: "Win a Willowbank practice match", done: trial },
+    ];
     expect(guide({ ...atMosskip, market: Market.Trial })).toEqual({
-        text: "Reopen Willowbank market — donate two crops at the market court · inspect the River-dye terraces in southern Lantern Reach. If you need crops, plant, water, and harvest at Home Farm using Tools.",
+        text: "Reopen Willowbank market. If you need crops, plant, water, and harvest at Home Farm using Tools.",
+        steps: steps(false, false, true),
     });
     expect(guide({ ...atMosskip, market: Market.Trial | Market.Produce })).toEqual({
-        text: "Reopen Willowbank market — inspect the River-dye terraces in southern Lantern Reach.",
+        text: "Reopen Willowbank market.",
+        steps: steps(true, false, true),
     });
-    expect(guide({ ...atMosskip, market: Market.Trial | Market.Dye })?.text).not.toContain("terraces");
+    expect(guide({ ...atMosskip, market: Market.Trial | Market.Dye })?.steps?.filter(({ done }) => !done))
+        .toEqual([{ text: "Donate two crops at the market court", done: false }]);
     expect(guide({ ...atMosskip, market: Market.Open })).toEqual({
         text: "Willowbank market restored. Visit at dusk for the lantern stalls.",
     });
@@ -58,6 +66,11 @@ test("room progress removes completed market tasks even for someone who never tr
 
 test("Willowbank still shows the market checklist before the chapter ends", () => {
     expect(guide({ ...fresh, zone: Zone.Willowbank, market: Market.Dye })).toEqual({
-        text: "Reopen Willowbank market — donate two crops at the market court · win a Willowbank practice match.",
+        text: "Reopen Willowbank market.",
+        steps: [
+            { text: "Donate two crops at the market court", done: false },
+            { text: "Inspect the River-dye terraces in southern Lantern Reach", done: true },
+            { text: "Win a Willowbank practice match", done: false },
+        ],
     });
 });

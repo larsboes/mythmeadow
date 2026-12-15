@@ -37,11 +37,22 @@ function mountHubLists(elements: Record<"summary" | "workshop" | "dex" | "bonds"
 
         const worldEvents = activeWorldEvents(snapshot.stats);
         const eventNote = worldEvents.length
-            ? ` · Active Events: ${worldEvents.map(({ title, bonus, perk }) => `${title} (+${bonus} ${perk})`).join(", ")}`
-            : ` · Reach ${WORLD_EVENT_THRESHOLD} in a path to start its Valley World Event`;
+            ? `Active events: ${worldEvents.map(({ title, bonus, perk }) => `${title} (+${bonus} ${perk})`).join(", ")}`
+            : `Reach ${WORLD_EVENT_THRESHOLD} in a path to start its Valley World Event.`;
         const dishes = DISHES.reduce((total, _, index) => total + dishCount(snapshot.dishBag, index), 0);
-        setText(elements.summary, `Valley Rank ${rankLevel} (${snapshot.stats.rankXp} XP) · Dominant Path: ${topPath} · ` +
-            `Steward ${snapshot.stats.steward} · Tactician ${snapshot.stats.tactician} · Explorer ${snapshot.stats.explorer} · Patron ${snapshot.stats.patron} · Dishes: ${dishes}${eventNote}`);
+        const { steward, tactician, explorer, patron, rankXp } = snapshot.stats;
+        const stats: readonly [string, string | number][] = [
+            ["Valley Rank", `${rankLevel} · ${rankXp} XP`], ["Path", topPath], ["Steward", steward],
+            ["Tactician", tactician], ["Explorer", explorer], ["Patron", patron], ["Dishes", dishes],
+        ];
+        const summaryKey = JSON.stringify([stats, eventNote]);
+        if (elements.summary.dataset.key !== summaryKey) {
+            elements.summary.dataset.key = summaryKey;
+            elements.summary.replaceChildren(
+                el("span", { className: "hub-stats" }, ...stats.map(([name, value]) =>
+                    el("span", { className: "hub-stat" }, el("small", { text: name }), el("strong", { text: String(value) })))),
+                el("span", { className: "hub-event", text: eventNote }));
+        }
 
         updateFieldGuide(snapshot, actions.craftCharm);
 
@@ -77,8 +88,9 @@ function mountHubLists(elements: Record<"summary" | "workshop" | "dex" | "bonds"
                 } });
             }
             return {
-                key: npc.id, actions: rowActions,
-                label: `${npc.name} (${npc.role}) · ${tier} (${score}/100)${snapshot.bonds.partner === idx + 1 ? " ★ Partner" : ""}`,
+                key: npc.id, actions: rowActions, label: npc.name,
+                tags: [npc.role, tier, ...snapshot.bonds.partner === idx + 1 ? ["★ Partner"] : []],
+                progress: { value: score, max: 100, label: `Bond ${score}/100` },
             };
         }));
 
@@ -99,7 +111,7 @@ function mountHubLists(elements: Record<"summary" | "workshop" | "dex" | "bonds"
             }
             const cooking = dishCookingEffect(dish);
             const serving = `Serve: ${dishEffect(dish)} for ${dish.duration / TICKS_PER_SECOND}s`;
-            return { key: idx, label: `${dish.name} ×${count} — ${serving}${cooking ? ` · Cook: ${cooking}` : ""}`, actions: rowActions, tone: "warm" };
+            return { key: idx, label: `${dish.name} ×${count}`, detail: `${serving}${cooking ? ` · Cook: ${cooking}` : ""}`, actions: rowActions, tone: "warm" };
         }));
     };
 }
