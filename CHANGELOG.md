@@ -6,6 +6,7 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ### Added
 
+- Each release has a game executable for Linux, macOS and Windows that runs without Bun or a checkout.
 - Cloudwatch Tarn in Highland Pines: a weather trial where rain, petals or clear skies favor different companion affinities.
 - In co-op, a guest proposes Nessa's move-in to the Meadow Cottage and the farm owner confirms or declines it.
 
