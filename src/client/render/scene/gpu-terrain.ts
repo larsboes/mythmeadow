@@ -1,6 +1,6 @@
 import type { ValleyTime } from "../../../domain/valley-events";
 import { sceneMeasure, traceScene } from "../../scene-performance";
-import { valleyBackdrop } from "./backdrop";
+import { backdropSize, releaseValleyBackdrop, valleyBackdrop } from "./backdrop";
 import { createProgram } from "../gpu-program";
 import { createSpriteAtlas, type SpriteAtlas } from "./gpu-atlas";
 import { HEIGHT, WIDTH } from "./projection";
@@ -96,10 +96,12 @@ export function createGpuTerrain(canvas: HTMLCanvasElement) {
         return detailSlot.texture;
     }
 
-    function ensureBackdrop(time: ValleyTime, source: HTMLCanvasElement) {
+    /** Keep one texture per time of day. Its canvas is only needed for the upload. */
+    function ensureBackdrop(time: ValleyTime) {
         const existing = backdrops.get(time);
         if (existing) return existing;
-        const texture = uploadTexture(source);
+        const texture = uploadTexture(valleyBackdrop(time).canvas);
+        releaseValleyBackdrop(time);
         backdrops.set(time, texture);
         return texture;
     }
@@ -182,10 +184,10 @@ export function createGpuTerrain(canvas: HTMLCanvasElement) {
             gl.useProgram(program);
             gl.activeTexture(gl.TEXTURE0);
 
-            const { canvas: bg, padX, padY } = valleyBackdrop(time);
+            const { width: bgWidth, height: bgHeight, padX, padY } = backdropSize;
             const ox = Math.max(-padX, Math.min(padX, (WIDTH / 2 - x) * .08));
             const oy = Math.max(-padY, Math.min(padY, (HEIGHT / 2 - y) * .06));
-            drawTexture(ensureBackdrop(time, bg), -padX + ox, -padY + oy, bg.width, bg.height);
+            drawTexture(ensureBackdrop(time), -padX + ox, -padY + oy, bgWidth, bgHeight);
             const count = chunks.length;
             let uploaded = false;
             for (let index = 0; index < count; index++) {

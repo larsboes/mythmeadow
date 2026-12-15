@@ -64,6 +64,9 @@ function buildBackdrop(time: ValleyTime) {
     return canvas;
 }
 
+/** Backdrop raster size and parallax padding, without building a canvas. */
+export const backdropSize = { width: BACKDROP_W, height: BACKDROP_H, padX: PAD_X, padY: PAD_Y } as const;
+
 /** Return the cached cloud-sea backdrop canvas and its parallax padding for Canvas or WebGL compositing. */
 export function valleyBackdrop(time: ValleyTime) {
     let backdrop = cache.get(time);
@@ -72,6 +75,14 @@ export function valleyBackdrop(time: ValleyTime) {
         cache.set(time, backdrop);
     }
     return { canvas: backdrop, padX: PAD_X, padY: PAD_Y };
+}
+
+/** Free a cached canvas once a GPU texture holds its pixels. Canvas painting builds it again on demand. */
+export function releaseValleyBackdrop(time: ValleyTime) {
+    const backdrop = cache.get(time);
+    if (!backdrop) return;
+    backdrop.width = 0;
+    cache.delete(time);
 }
 
 /** Paint a cached cloud-sea backdrop with subtle camera parallax. */
