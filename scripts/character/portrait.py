@@ -60,7 +60,7 @@ def face_plate(path):
     return FacePlate(paint, paint)
 
 
-def relief(x, y, spacing, feminine=0.):
+def relief(x, y, spacing, feminine=0., masculine=0.):
     def bump(cx, cy, w, h):
         return exp(-((abs(x)-cx)/w)**2 - ((y-cy)/h)**2)
     cheek = .028*bump(.116, 2.668, .081, .071)
@@ -75,6 +75,13 @@ def relief(x, y, spacing, feminine=0.):
         tip -= .0024*feminine*bump(0, 2.657, .029, .028)
         lips += (.0052*feminine*bump(.012, SMILE_HEIGHT+.011, .042, .014)
                  + .0062*feminine*bump(0, SMILE_HEIGHT-.012, .038, .014))
+    if masculine:
+        # A brow ridge over each eye, a filled bridge root for a straight profile, flatter cheeks and a forward chin.
+        brow = .009*bump(.062, 2.796, .08, .02) + .004*bump(0, 2.79, .045, .02)
+        root = .007*bump(0, 2.744, .03, .03)
+        flat = -.004*bump(.116, 2.668, .081, .071)
+        chin = .006*bump(0, 2.525, .04, .025)
+        return cheek + socket + bridge + tip + lips + masculine*(brow + root + flat + chin)
     return cheek + socket + bridge + tip + lips
 
 
@@ -86,6 +93,9 @@ def jaw_width(look, y):
         jaw_t = max(0., (2.635-y)/.147)
         soften = 1. - .032*look.feminine_face*jaw_t*(1. - .45*jaw_t)
         return base * soften
+    if look.masculine_face:
+        # Square the jaw angle under the ears; the chin keeps its own taper.
+        return base * (1 + .05*look.masculine_face*exp(-((y-2.6)/.035)**2))
     return base
 
 
@@ -94,7 +104,7 @@ def plane(x, y, look):
         if a[0] <= y <= b[0]:
             t = (y-a[0])/(b[0]-a[0])
             w, d, z = (p+t*(q-p) for p,q in zip(a[1:4], b[1:4]))
-            return z + d*sqrt(max(0, 1-(x/(w*jaw_width(look,y)))**2)) + relief(x, y, look.eye_spacing, look.feminine_face)
+            return z + d*sqrt(max(0, 1-(x/(w*jaw_width(look,y)))**2)) + relief(x, y, look.eye_spacing, look.feminine_face, look.masculine_face)
     raise ValueError(f"Facial landmark outside the portrait: {y}")
 
 
@@ -228,6 +238,12 @@ def face_light(x, y, look):
         soft = .16*min(1., look.feminine_face/1.6)
         shadow = shadow*(1-soft)
         warmth = warmth*(1+1.5*soft)
+    if look.masculine_face:
+        # Cooler cheeks, firmer planes and a shadow band under the brow ridge (see relief).
+        firm = min(1., look.masculine_face/1.5)
+        ridge = np.exp(-((abs(x)-.062)/.075)**2 - ((dy-.032)/.012)**2)
+        shadow = shadow*(1+.18*firm) + .05*firm*ridge
+        warmth = warmth*(1-.55*firm)
     return 1 - shadow[..., None]*[.74, 1., 1.04] + warmth[..., None]*[.096, .046, .033]
 
 
@@ -313,7 +329,7 @@ def portrait(look, sheet):
     def sculpt(point, color, angle, ring):
         x, y, _ = point
         if cos(angle) > 0:
-            point.z += relief(x, y, look.eye_spacing, look.feminine_face)
+            point.z += relief(x, y, look.eye_spacing, look.feminine_face, look.masculine_face)
             rose = exp(-((abs(x)-.121)/.058)**2 - ((y-2.667)/.049)**2)
             color = mix(color, rgb("bd5944"), (.196 + .035*look.feminine_face if look.feminine_face else .196)*rose)
             color = mix(color, rgb("f2ad78"), .14*exp(-((y-2.64)/.15)**2 - (x/.085)**2))

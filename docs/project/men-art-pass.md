@@ -1,6 +1,6 @@
 # Art pass: Jun, Ren and Rowan
 
-In progress. Open work: [#37 faces](https://github.com/larsboes/mythmeadow/issues/37), [#38 shoulders](https://github.com/larsboes/mythmeadow/issues/38), [#39 hair and stubble](https://github.com/larsboes/mythmeadow/issues/39) and [#40 clothing detail](https://github.com/larsboes/mythmeadow/issues/40).
+In progress. Open work: [#38 shoulders](https://github.com/larsboes/mythmeadow/issues/38), [#39 hair and stubble](https://github.com/larsboes/mythmeadow/issues/39) and [#40 clothing detail](https://github.com/larsboes/mythmeadow/issues/40).
 
 ## Owner feedback · 2026-12-14
 
@@ -13,7 +13,7 @@ In progress. Open work: [#37 faces](https://github.com/larsboes/mythmeadow/issue
 
 ## Current state
 
-Jun, Ren and Rowan use `build` and `chest` instead of the women's `bust`. Their face settings have a firmer jaw and chin, less open eyes and a wider neck. Each issue above says what an earlier unverified attempt tried.
+Jun, Ren and Rowan use `build` and `chest` instead of the women's `bust`. Their face settings have a firmer jaw and chin, less open eyes and a wider neck, and `masculine_face: 1.5` sculpts the brow ridge, nose bridge, jaw and chin. The cheeks carry less blush, and Ren's and Rowan's brows are heavier. Each issue above says what an earlier unverified attempt tried.
 
 ## Rules
 

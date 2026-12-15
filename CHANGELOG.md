@@ -11,7 +11,7 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ### Changed
 
-- Jun, Ren and Rowan have an athletic taper and a flat chest instead of the women's figure shape, and a firmer jaw and chin.
+- Jun, Ren and Rowan have an athletic taper and a flat chest instead of the women's figure shape, a firmer jaw and chin, a brow ridge, a straighter nose and less blush.
 - Sound starts off. Turning it on is remembered in the browser.
 
 ## [0.2.0] - 2026-12-15
