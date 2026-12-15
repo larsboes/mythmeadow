@@ -300,14 +300,10 @@ def _bolero_sleeves(look):
                      cream, 26, panel="canvas", mirror=s < 0)
 
         # Upper slate-teal 3/4 sleeve smoothly meeting the lower split-V cuff at y = 2.185 (no elbow stair-step!).
-        # A fitted sleeve with a softly sloped natural shoulder cap (no square padded shelf).
-        shell = [(y, w + .008, d + .008, s * x, z, v) for y, x, w, d, z, v in ARM[8:] if y <= 2.473]
-        shell.extend([
-            (2.505, .060, .068, s * .218, .001, 1.04),
-            (2.538, .044, .052, s * .198, .002, 1.02),
-            (2.562, .028, .036, s * .178, .002, 1.00),
-            (2.578, .012, .018, s * .156, .001, .96),
-        ])
+        # The sleeve follows the arm's own rows over the shoulder point, so the shoulder rounds into the
+        # sleeve as on the sheet. The ease narrows from .008 at the deltoid to .004 at the top.
+        shell = [(y, w + e, d + e, s * x, z, v) for y, x, w, d, z, v in ARM[8:]
+                 for e in (.008 - .004 * min(1., max(0., (y - 2.473) / .123)),)]
         # Even light down the sleeve; meet the split-V cuff flush at y = 2.215 with no elbow overhang step.
         upper_shell = [(y, w, d, x, z, max(v, .98)) for y, w, d, x, z, v in shell if y >= 2.2]
         sleeves.loft(upper_shell, teal, 30, panel="sleeve", mirror=s < 0)
