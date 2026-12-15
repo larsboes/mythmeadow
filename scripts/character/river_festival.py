@@ -82,29 +82,36 @@ def _festival_hair_and_ribbon(look):
                  for i in range(17)]
     lock(wrap_ring, [.011] * len(wrap_ring), .92, .65)
 
-    # Seven wavy locks arc out behind the head, then fall down her upper back to y = 2.24..2.40.
+    # Ten wavy locks arc well back from the tie, as on the sheet's side view, then fall in loose curls down her
+    # upper back to y = 2.24..2.42. They fan out sideways towards the ends and the tips flick out, so the tail
+    # reads as full curls and not as a flat strip.
     for dx, dz, bottom, sway, z_wave, w_peak, light, ph in (
-        (.000,  .000, 2.30,  .028, .022, .054, 1.14, .2),
-        (.022, -.024, 2.26, -.026, .026, .050, 1.06, 1.0),
-        (-.028, -.028, 2.34,  .026, .024, .048, 1.00, 1.8),
-        (.026, -.016, 2.40,  .024, .020, .042, 1.18, 2.6),
-        (.004, -.054, 2.24, -.024, .028, .046, .96, 3.4),
-        (-.018, -.048, 2.36,  .026, .024, .040, 1.10, 4.2),
-        (.012, -.038, 2.32, -.022, .022, .034, 1.24, 5.0),
+        (.000,  .000, 2.30,  .045, .033, .060, 1.14, .2),
+        (.035, -.029, 2.26, -.047, .039, .056, 1.06, 1.0),
+        (-.045, -.034, 2.34,  .047, .036, .054, 1.00, 1.8),
+        (.042, -.019, 2.40,  .043, .030, .048, 1.18, 2.6),
+        (.006, -.065, 2.24, -.043, .042, .052, .96, 3.4),
+        (-.029, -.058, 2.36,  .047, .036, .046, 1.10, 4.2),
+        (.019, -.046, 2.32, -.040, .033, .040, 1.24, 5.0),
+        (-.058, -.012, 2.42, -.044, .030, .044, 1.04, 5.8),
+        (.060, -.040, 2.38,  .046, .034, .044, .98, .6),
+        (-.012, -.022, 2.28,  .038, .040, .050, 1.20, 2.2),
     ):
-        # Spread the locks and deepen their waves so the tail reads as loose curls, as on the sheet.
-        dx, dz, sway, z_wave = dx * 1.6, dz * 1.2, sway * 1.8, z_wave * 1.5
+        # Spread the locks in depth as much as sideways, so the tail is round in profile and not a flat blade.
+        dz = dz * 1.4 + .040
         pts = [
             (kx + dx * .3, ky, kz + dz * .3),
-            (kx + .010 + dx, 2.950, -.222 + dz),
-            (kx + .016 + dx + sway, 2.830, -.250 + dz - z_wave * .5),
-            (kx + .004 + dx - sway * .7, 2.660, -.246 + dz + z_wave * .4),
-            (kx + .018 + dx + sway * .8, bottom + .125, -.238 + dz - z_wave * .6),
-            (kx + .010 + dx - sway * .4, bottom + .045, -.226 + dz + z_wave * .3),
-            (kx + .022 + dx + sway * .3, bottom, -.212 + dz),
+            (kx + .008 + dx * .5, ky + .030, -.232 + dz * .6),
+            (kx + .014 + dx * .8 + sway * .5, 2.930, -.318 + dz - z_wave * .3),
+            (kx + .004 + dx - sway * .9, 2.770, -.322 + dz + z_wave * .6),
+            (kx + .018 + dx * 1.2 + sway * 1.2, 2.620, -.300 + dz - z_wave * .9),
+            (kx + .010 + dx * 1.4 - sway * 1.1, bottom + .110, -.280 + dz + z_wave * .8),
+            (kx + .022 + dx * 1.6 + sway * 1.3, bottom + .035, -.268 + dz - z_wave * .6),
+            # The tips flick out and up, away from her back, as the curls do on the sheet.
+            (kx + .030 + dx * 2.0 + sway * 1.6, bottom + .010, -.300 + dz - z_wave * .4),
         ]
-        w = w_peak * 1.12  # Fuller tail, as on the sheet.
-        lock(pts, [.014, w * .86, w, w * .88, w * .68, w * .38, .002], light, .56, ph)
+        w = w_peak * 1.12
+        lock(pts, [.016, w * .80, w, w * .96, w * .86, w * .64, w * .34, .002], light, .56, ph)
 
     # Fine sunlit curl wisps peeling softly off the ponytail waves & rooted cleanly inside her temples (zero floating tips!).
     for dx, dz, bottom, sway, light, ph in (
@@ -114,17 +121,19 @@ def _festival_hair_and_ribbon(look):
     ):
         lock([
             (kx + dx * .5, ky - .03, kz - .02 + dz * .5),
-            (kx + .026 + dx + sway * .5, 2.880, -.242 + dz),
-            (kx + .034 + dx + sway, 2.700, -.262 + dz),
-            (kx + .018 + dx + sway * .4, bottom + .07, -.250 + dz),
-            (kx + .032 + dx + sway * .7, bottom, -.232 + dz),
+            (kx + .026 + dx + sway * .5, 2.900, -.322 + dz),
+            (kx + .034 + dx + sway, 2.700, -.322 + dz),
+            (kx + .018 + dx + sway * .4, bottom + .07, -.290 + dz),
+            (kx + .032 + dx + sway * .7, bottom, -.296 + dz),
         ], [.004, .012, .014, .010, .002], light, .48, ph)
 
     # Rooted temple/cheek wisps anchored deep inside the crown (z = 0.04..0.09) curving close to the jaw—never floating!
     lock([(-.135, 2.94, .085), (-.195, 2.86, .088), (-.214, 2.77, .076), (-.198, 2.69, .064), (-.172, 2.65, .072)],
          [.008, .016, .014, .009, .002], 1.22, .48, 2.3)
-    lock([(.135, 2.94, .080), (.188, 2.86, .078), (.204, 2.77, .062), (.190, 2.69, .048), (.166, 2.65, .056)],
-         [.008, .015, .013, .008, .002], 1.22, .48, 3.5)
+    # Her left lock falls past the jaw in a loose wave to the collar, as on the sheet's front view.
+    lock([(.135, 2.94, .080), (.188, 2.86, .078), (.206, 2.77, .062), (.188, 2.69, .056), (.178, 2.63, .064),
+          (.166, 2.585, .074)],
+         [.009, .018, .017, .014, .009, .002], 1.22, .48, 3.5)
 
     # Sage-teal silk ribbon bow & twin longer fluttering tails tied right at the high ponytail gather.
     rx, ry, rz = kx + .032, ky + .018, kz + .010
