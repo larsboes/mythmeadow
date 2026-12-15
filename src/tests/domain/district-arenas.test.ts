@@ -9,7 +9,7 @@ const access = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false
 
 test("each venue is walkable and has a single shared location for map, art and entry", () => {
     expect(districtArena(Zone.Farm)).toBeUndefined();
-    for (const zone of [Zone.Willowbank, Zone.LanternReach, Zone.Mistwood]) {
+    for (const zone of [Zone.Willowbank, Zone.LanternReach, Zone.Mistwood, Zone.HighlandPines]) {
         const venue = districtArena(zone)!;
         const [x, z] = venue.tile;
         const [arrivalX, arrivalZ] = districts[zone].arrival;
@@ -36,6 +36,24 @@ test("venue rules change bracing, the lunge schedule and tactics without replaci
     const ordinary = applyTraining(team, A.Arena, -1, wood.opponent)!;
     const briar = applyTraining(team, A.DistrictArena, -1, wood.mode)!;
     expect(applyTraining(briar, A.Tactic, -1)!.lastDamage).toBeGreaterThan(applyTraining(ordinary, A.Tactic, -1)!.lastDamage);
+});
+
+test("Cloudwatch Tarn's weather edge changes strike power only at the tarn", () => {
+    const tarn = districtArena(Zone.HighlandPines)!;
+    expect(tarn.rule).toBe("weather");
+    const partner = (key: string) => ({ ...trainingDefaults,
+        roster: { activeSlot: 0, entries: [{ species: species.findIndex(s => s.key === key), xp: 10, shiny: false }] } });
+    const strike = (key: string, weather: "rain" | "petals" | "clear", mode = tarn.mode) => {
+        const bout = applyTraining(partner(key), A.DistrictArena, -1, mode)!;
+        return applyTraining(bout, A.Strike, -1, undefined, 0, undefined, weather)!.lastDamage;
+    };
+    expect(strike("dewfin", "rain") - strike("dewfin", "clear")).toBeGreaterThan(0);
+    expect(strike("cindernewt", "rain")).toBeLessThan(strike("cindernewt", "clear"));
+    expect(strike("glowmoth", "clear")).toBeGreaterThan(strike("glowmoth", "rain"));
+    expect(strike("mosskip", "petals")).toBeGreaterThan(strike("mosskip", "clear"));
+    // The same weather leaves the other venues alone.
+    const reed = districtArena(Zone.Willowbank)!.mode;
+    expect(strike("dewfin", "rain", reed)).toBe(strike("dewfin", "clear", reed));
 });
 
 test("wild creatures spawn on walkable nature tiles, never directly on roads or water", () => {
