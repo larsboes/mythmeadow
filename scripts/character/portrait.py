@@ -213,7 +213,8 @@ def face_light(x, y, look):
               * ramp(-.024,-.064,dy)*ramp(-.112,-.104,dy-.33*x))
     tip = np.exp(-(x/.029)**2 - ((dy+.112)/.009)**2)
     lip = np.exp(-((x+.002)/.022)**2 - ((y-SMILE_HEIGHT+.027)/.007)**2)
-    dimple = np.exp(-((abs(x)-SMILE_HALF_WIDTH)/.009)**2 - ((y-SMILE_HEIGHT-look.smile)/.008)**2)
+    corner = SMILE_HEIGHT + look.smile + look.smirk*(x > 0)
+    dimple = np.exp(-((abs(x)-SMILE_HALF_WIDTH)/.009)**2 - ((y-corner)/.008)**2)
     # Turn each cheek into the jaw below the smile. Keep the center of the chin in light.
     hollow = np.exp(-((abs(x)-.137)/.055)**2 - ((dy+.139-.021*dx)/.037)**2)
     chin = np.exp(-(x/.05)**2 - ((dy+.22)/.025)**2)
@@ -222,6 +223,11 @@ def face_light(x, y, look):
     # Let reflected warmth reach the jaw instead of tracing it in grey.
     bounce = ramp(.06,.172,abs(x))*ramp(-.09,-.18,dy)
     warmth = cheek + .48*bounce
+    if look.feminine_face:
+        # Lighter shadows and warmer cheeks read softer and closer to the illustrated sheets.
+        soft = .16*min(1., look.feminine_face/1.6)
+        shadow = shadow*(1-soft)
+        warmth = warmth*(1+1.5*soft)
     return 1 - shadow[..., None]*[.74, 1., 1.04] + warmth[..., None]*[.096, .046, .033]
 
 
@@ -252,7 +258,8 @@ def face_ink(look, sheet, sections, u, v):
     # Align the illustrated smile corners to the recipe, leaving the chin unpainted.
     t = x/SMILE_HALF_WIDTH
     scale = 185
-    row = 114 + scale*(SMILE_HEIGHT-y) + (look.smile*scale-.7)*np.minimum(1, abs(t))**6
+    row = (114 + scale*(SMILE_HEIGHT-y) + (look.smile*scale-.7)*np.minimum(1, abs(t))**6
+           + look.smirk*scale*np.clip(t, 0, 1)**6)
     mouth = ramp(1.38,1.05,abs(t))*ramp(108,111,row)*ramp(124,121,row)
     wash(SHEET_MIDLINE+11.7*t, row, mouth)
 
@@ -260,7 +267,7 @@ def face_ink(look, sheet, sections, u, v):
     side = np.sign(x)
     out = (abs(x)-look.eye_spacing)/look.eye_width
     col = np.where(x < 0, LIDS[-1][2][0], LIDS[1][2][0]) + side*8.5*out
-    row = 83.3 + (EYE_HEIGHT-y)*205 + .32*side + 4*(look.eye_opening-1)
+    row = 83.3 + (EYE_HEIGHT-y)*205 + .32*side + 4*(look.eye_opening-1) + 205*look.brow_lift*(side > 0)
     upper = np.interp(out, [-1.9,-1.15,-.6,.6,1.3,1.8], [86,83,80,78.5,79,79])
     mask = ramp(-1.95,-1.62,out)*ramp(1.65,1.31,out)*ramp(65,68,row)*ramp(upper,upper-1,row)
     wash(col, row, mask)

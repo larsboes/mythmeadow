@@ -59,6 +59,9 @@ class Look:
     neck_width: float = 1.
     high_collar: bool = False
     feminine_face: float = 0.
+    # Expression asymmetry: lift the mouth corner and the brow on the face's left (+x) side.
+    smirk: float = 0.
+    brow_lift: float = 0.
     hourglass: float = 0.
     bust: float = 0.
     seat: float = 0.
