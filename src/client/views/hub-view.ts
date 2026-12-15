@@ -1,5 +1,5 @@
 import { dishCookingEffect, dishCount, dishEffect, dishServingCrowns, DISHES } from "../../domain/dishes";
-import { TOWN_BUILDINGS, VALLEY_NPCS } from "../../domain/map";
+import { VALLEY_NPCS } from "../../domain/map";
 import { activeWorldEvents, dominantPathName, TICKS_PER_SECOND, valleyRank, WORLD_EVENT_THRESHOLD } from "../../domain/valley-events";
 import { Result } from "../../domain/progression";
 import type { FarmClient, FarmSnapshot } from "../../game/schema";
@@ -11,14 +11,14 @@ import type { ButtonItem } from "../ui/keyed-list";
 import { rowList } from "../ui/list-row";
 import { mountDialog } from "../ui/modal";
 import { mountFieldGuide, type FieldGuideSnapshot } from "./field-guide-view";
+import { townRows, type TownActions, type TownSnapshot } from "./town-rows";
 
-type HubSnapshot = FieldGuideSnapshot & Pick<FarmSnapshot, "dishBag" | "town" | "stats" | "bonds" | "training">;
+type HubSnapshot = FieldGuideSnapshot & TownSnapshot & Pick<FarmSnapshot, "dishBag" | "stats" | "bonds" | "training">;
 
-type HubActions = {
+type HubActions = TownActions & {
     craftCharm: (tier: number) => void;
     giftNpc: (idx: number) => void;
     choosePartner: (idx: number) => void;
-    buildTown: (idx: number, price: number) => void;
     cook: (recipeIdx: number) => void;
     serveDish: (index: number) => void;
 };
@@ -82,16 +82,7 @@ function mountHubLists(elements: Record<"summary" | "workshop" | "dex" | "bonds"
             };
         }));
 
-        updateTown(TOWN_BUILDINGS.map((b, idx) => {
-            const built = Boolean(snapshot.town[b.id]);
-            const costText = b.wood > 0 ? `${b.price}c + ${b.wood}w` : `${b.price}c`;
-            const canAfford = crowns >= b.price && snapshot.wood >= b.wood;
-            return {
-                key: b.id, label: `${b.name} — ${b.perk}`, tone: "muted",
-                actions: [{ key: "build", label: built ? "Built ✓" : `Build (${costText})`, disabled: built || !canAfford,
-                    onClick: () => { void playChime("buy"); actions.buildTown(idx, b.price); } }],
-            };
-        }));
+        updateTown(townRows(snapshot, crowns, actions));
 
         const battling = snapshot.training.result === Result.Active;
         updateKitchen(DISHES.map((dish, idx) => {
@@ -141,7 +132,7 @@ export function mountValleyHub(root: HTMLElement, wallet: CrownWallet) {
             const crowns = wallet.getCrowns();
             const next = JSON.stringify([snapshot.crops, snapshot.dishBag, snapshot.wood, snapshot.seedBag, snapshot.seedBagExtra,
                 snapshot.charmBag, snapshot.pickups, snapshot.training.roster, snapshot.training.result,
-                snapshot.stats, snapshot.bonds, snapshot.town, crowns,
+                snapshot.stats, snapshot.bonds, snapshot.town, snapshot.moveInProposer, snapshot.ownSlot, crowns,
                 snapshot.atmosphere.phase]);
             if (next === key) return;
             key = next;
@@ -153,6 +144,8 @@ export function mountValleyHub(root: HTMLElement, wallet: CrownWallet) {
                     wallet.spendCrowns(price);
                     client.buildTown(idx);
                 },
+                proposeMoveIn: (idx) => client.buildTown(idx),
+                declineMoveIn: () => client.declineMoveIn(),
                 cook: (recipeIdx) => client.cook(recipeIdx),
                 serveDish: (index) => client.serveDish(index),
             });

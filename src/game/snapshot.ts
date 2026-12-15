@@ -8,7 +8,7 @@ import { readEggProgress } from "./breeding";
 import { readGarden } from "./garden-state";
 import {
     Avatar, Bonds, DecorState, DishBoost, ForageState,
-    Grove, Inventory, IonaAside, PlayerStats, Plot, Story, TownState, Trail, Waypoint,
+    Grove, Inventory, IonaAside, MoveIn, PlayerStats, Plot, Story, TownState, Trail, Waypoint,
     type FarmSnapshot,
 } from "./schema";
 import { readTraining } from "./creature-state";
@@ -68,6 +68,7 @@ export function buildFarmSnapshot(world: World, tick: number): FarmSnapshot | un
         garden: readGarden(world, plot),
         decor: [dc.d0, dc.d1, dc.d2, dc.d3],
         town: { bistro: town.bistro, atelier: town.atelier, greenhouse: town.greenhouse, pavilion: town.pavilion, cottage: town.cottage },
+        moveInProposer: (world.get(plot, MoveIn)?.proposer ?? 0) - 1,
         stats: { rankXp: stats.rankXp, steward: stats.steward, tactician: stats.tactician, explorer: stats.explorer, patron: stats.patron },
         bonds: { iona: bonds.iona, ellis: bonds.ellis, vera: bonds.vera, coop: bonds.coop, partner: bonds.partner, notes: bonds.notes },
         canReachCrop: own.zone === Zone.Farm && isNearCrop(own.x, own.z),

@@ -9,7 +9,7 @@ import { hatchEggs } from "./breeding";
 import { applyFarmIntent, buildFarmSnapshot, validateFarmIntent } from "./handlers";
 import {
     Action, Avatar, Bonds, CreatureTraining, DecorState, DishBoost, EncounterWins, FarmSession, ForageState,
-    GardenPlots, Grove, Incubation, Inventory, IonaAside, LegendaryRecord, MoveClock, PlayerStats, Plot, Restore, Roster,
+    GardenPlots, Grove, Incubation, Inventory, IonaAside, LegendaryRecord, MoveClock, MoveIn, PlayerStats, Plot, Restore, Roster,
     schema, slots, Story, TownState, Trail, Waypoint, type FarmSnapshot, type PlayerPosition,
 } from "./schema";
 
@@ -38,6 +38,7 @@ export const farm: Game = {
         world.add(plot, ForageState);
         world.add(plot, DecorState);
         world.add(plot, TownState);
+        world.add(plot, MoveIn);
         world.add(plot, Grove);
         world.add(plot, Replicate);
     },
@@ -75,7 +76,7 @@ export const farm: Game = {
         const publicSeat = [Avatar, Waypoint];
         const ownSeat = [...publicSeat, Inventory, CreatureTraining, Roster, EncounterWins, PlayerStats, Bonds, DishBoost, Incubation, LegendaryRecord, MoveClock];
         return [
-            new Map([[seat, [Plot, Story, IonaAside, Trail, GardenPlots, ForageState, DecorState, TownState, Grove]]]),
+            new Map([[seat, [Plot, Story, IonaAside, Trail, GardenPlots, ForageState, DecorState, TownState, MoveIn, Grove]]]),
             ...slots.map((owner) => new Map([[seat, owner === slot ? ownSeat : publicSeat]])),
         ];
     },
@@ -151,6 +152,7 @@ export const farm: Game = {
             sellCrop() { send([Action.SellCrop]); },
             fulfillRequest() { send([Action.FulfillRequest]); },
             buildTown(idx) { send([Action.BuildTown, idx]); },
+            declineMoveIn() { send([Action.DeclineMoveIn]); },
             giftNpc(npcIdx) { send([Action.GiftNpc, npcIdx]); },
             choosePartner(npcIdx) { send([Action.ChoosePartner, npcIdx]); },
             bondMoment(id) { send([Action.BondMoment, id]); },

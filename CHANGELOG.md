@@ -4,6 +4,10 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Added
+
+- In co-op, a guest proposes Nessa's move-in to the Meadow Cottage and the farm owner confirms or declines it.
+
 ### Changed
 
 - Sound starts off. Turning it on is remembered in the browser.

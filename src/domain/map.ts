@@ -186,7 +186,8 @@ export const TOWN_BUILDINGS = [
         perk: "Double crop yields (+2) on all garden plots." },
     { id: "pavilion", name: "Battle Pavilion", price: 140, wood: 0, zone: Zone.Mistwood, tile: [9, 4] as Tile,
         perk: "Unlocks Moss Court and increases arena win rewards." },
-    { id: "cottage", name: "Meadow Cottage", price: 90, wood: 6, zone: Zone.Willowbank, tile: willowParcels.cottage.tile,
+    // A villager move-in: a guest proposes it and the farm owner confirms and pays (owner decision, 2026-12-15).
+    { id: "cottage", name: "Meadow Cottage", price: 90, wood: 6, zone: Zone.Willowbank, tile: willowParcels.cottage.tile, moveIn: "Nessa",
         perk: "Invites Nessa to Willowbank's east meadow & grants +1 bonus wood from trees." },
 ] as const;
 
