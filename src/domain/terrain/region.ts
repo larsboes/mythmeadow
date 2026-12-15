@@ -3,6 +3,7 @@ import { generateMeadowFoliage, type GladeFeature, type TreeSpec } from "../mead
 import { findFalls, isRocky, type Fall } from "./analysis";
 import { Ground } from "./ground";
 import { canClimb, parseTerrain, type TerrainGrid, type TerrainSource, type TerrainTile } from "./grid";
+import { validateSpans, type Span } from "./spans";
 
 type TileRule = (x: number, z: number) => boolean;
 
@@ -13,6 +14,8 @@ export type RegionConfig = {
     /** Fast-travel arrival tile. */
     readonly arrival: Tile;
     readonly terrain: TerrainSource;
+    /** Rope bridges that walkers cross above lower ground. See `Span`. */
+    readonly spans?: readonly Span[];
     readonly seed: number;
     /** Tiles the scenery generator must keep reachable from the arrival tile. */
     readonly targets: readonly Tile[];
@@ -50,6 +53,8 @@ export type Region = {
     isBridge: TileRule;
     isWalkable: TileRule;
     tile(x: number, z: number): TerrainTile | undefined;
+    /** Rope bridges in this district; empty when it has none. */
+    spans: readonly Span[];
 };
 
 type Footprint = { readonly origin: Tile; readonly terrain: TerrainGrid };
@@ -89,6 +94,8 @@ function borderGaps({ origin: [ox, oz], terrain }: Footprint): Tile[] {
  */
 export function defineRegion(config: RegionConfig): Region {
     const terrain = parseTerrain(config.terrain);
+    const spans = config.spans ?? [];
+    validateSpans(spans, terrain, config.name);
     const { size } = terrain;
     const footprint = { origin: config.origin, terrain };
     footprints.push(footprint);
@@ -144,5 +151,6 @@ export function defineRegion(config: RegionConfig): Region {
         isBridge,
         isWalkable: (x, z) => terrain.is(x, z, "walk") && !blocked(x, z) && !scenery().solids.has(x + z * size),
         tile,
+        spans,
     };
 }

@@ -3,13 +3,15 @@ import { Ferry, ferryCrossings } from "./ferry-quest";
 import { dewfinIndex } from "./offshore";
 import type { GateKey } from "./terrain/ground";
 import { canClimb } from "./terrain/grid";
+import { spanAt, spanStep } from "./terrain/spans";
 import { regionLandmarks, regions, styleShops, TRAIL_CROSSING, Zone, type Tile } from "./map";
 import { species } from "./species";
 import { Market } from "./valley-events";
 import { CROSSING, Form, IONA, OFFERING_STONE, SLUICE, Stage, type StoryState } from "./story";
 import { marketSquare, nightKeepers } from "./willowbank";
 
-export type ValleyPosition = { zone: number; x: number; z: number };
+/** A tile in a district. `deck` is true while the walker stands on a rope bridge above that tile. */
+export type ValleyPosition = { zone: number; x: number; z: number; deck?: boolean };
 export type ValleyAccess = {
     reed: boolean; ridge: boolean; ferryCreek: boolean; ferryRidge: boolean;
     briar: boolean; ember: boolean; light: boolean; wake: boolean;
@@ -144,7 +146,12 @@ export function nearbyCrossingDistricts(from: ValleyPosition, access: ValleyAcce
 }
 
 export function sameTile(a: ValleyPosition, b: ValleyPosition) {
-    return a.zone === b.zone && a.x === b.x && a.z === b.z;
+    return a.zone === b.zone && a.x === b.x && a.z === b.z && Boolean(a.deck) === Boolean(b.deck);
+}
+
+/** True when this position can be stood on: a bridge deck, or walkable ground. */
+function standable(position: ValleyPosition, access: ValleyAccess) {
+    return position.deck ? Boolean(spanAt(districts[position.zone]?.spans ?? [], position.x, position.z)) : walkable(position, access);
 }
 
 const farmProps: readonly Tile[] = [IONA, OFFERING_STONE, SLUICE];
@@ -175,6 +182,9 @@ export function valleyStep(from: ValleyPosition, dx: number, dz: number, access:
         if (sameTile(from, a) && dx === forward[0] && dz === forward[1]) return b;
         if (sameTile(from, b) && dx === reverse[0] && dz === reverse[1]) return a;
     }
+    const span = spanStep(districts[from.zone]?.spans ?? [], from, dx, dz);
+    if (span === null) return;
+    if (span) return span.deck ? { zone: from.zone, x: span.x, z: span.z, deck: true } : { zone: from.zone, x: span.x, z: span.z };
     const next = neighborTile(from, dx, dz);
     if (!next || !walkable(next, access)) return;
     const here = terrainAt(from), there = terrainAt(next)!;
@@ -182,7 +192,7 @@ export function valleyStep(from: ValleyPosition, dx: number, dz: number, access:
 }
 
 const routeDirections = [[0, 1], [1, 0], [0, -1], [-1, 0]] as const;
-const routeKey = ({ zone, x, z }: ValleyPosition) => zone * 4096 + (z << 6) + x;
+const routeKey = ({ zone, x, z, deck }: ValleyPosition) => (zone * 4096 + (z << 6) + x) * 2 + (deck ? 1 : 0);
 
 type RouteNode = { position: ValleyPosition; length: number; via?: { parent: RouteNode; direction: Tile } };
 
@@ -191,7 +201,7 @@ type RouteNode = { position: ValleyPosition; length: number; via?: { parent: Rou
  * cut the first Home Farm → Mistwood plan from 5.7 to 0.6 ms in headless Chromium.
  */
 export function routeTo(from: ValleyPosition, to: ValleyPosition, access: ValleyAccess): Tile[] | undefined {
-    if (!walkable(to, access)) return;
+    if (!standable(to, access)) return;
     const useDistance = !warps.some((warp) => access[warp[4]]);
     const [goalX, goalZ] = worldTile(to.zone, to.x, to.z);
     // A story shortcut can span many world tiles in one step, so use uniform cost whenever one is open.
@@ -200,7 +210,7 @@ export function routeTo(from: ValleyPosition, to: ValleyPosition, access: Valley
         const [ox, oz] = districts[zone]!.origin;
         return Math.abs(x + ox - goalX) + Math.abs(z + oz - goalZ);
     };
-    const best = new Uint16Array(districts.length * 4096);
+    const best = new Uint16Array(districts.length * 4096 * 2);
     const buckets: RouteNode[][] = [];
     let last = remaining(from);
     best[routeKey(from)] = 1; // Store length + 1; zero means unseen.
