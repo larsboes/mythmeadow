@@ -7,7 +7,8 @@ import { previewOvertaken, setMovePreview, syncAvatarTracks } from "../../client
 import { detailBounds, detailZoomThreshold } from "../../client/render/scene/terrain-detail";
 import { createSceneCamera, MAX_ZOOM, MIN_ZOOM } from "../../client/render/scene/camera";
 import { projectedHeading } from "../../client/render/scene/heading";
-import { avatarHeading, avatarLift, avatarPosition, avatarStride, projectWorld, HEIGHT, WIDTH, type AvatarTrack } from "../../client/render/scene/projection";
+import { avatarHeading, avatarLift, avatarPosition, avatarStride, type AvatarTrack } from "../../client/render/scene/avatar-motion";
+import { projectWorld, HEIGHT, WIDTH } from "../../client/render/scene/projection";
 
 test("the camera inverts the painted Storybook and snapped Retro transforms", () => {
     const bounds = { left: 10, top: 14, width: 520, height: 330 };

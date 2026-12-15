@@ -83,6 +83,8 @@ Install the matching headless shell with `bun x --bun --no-install playwright in
 
 Run `bun audit` for registry advisories against the locked package versions. The pinned Shallot revision and the Bun base image need separate review. Run `gitleaks git --log-opts='--all --full-history --diff-merges=first-parent' --redact=100 --no-banner .` to scan textual changes in the history reachable from local refs and the triggering checkout. Use the Gitleaks version pinned by the workflow. Review any findings privately. CI displays the scan result and keeps the finding details local to the job.
 
+Run `typos` from the repository root to check spelling. [_typos.toml](../_typos.toml) lists the short identifiers it must accept. Add a word there only when it is intentional.
+
 Use the Playwright suite for repeatable browser behavior and co-op. Read a failed trace with
 `bun x --bun --no-install playwright show-trace <trace.zip>` locally; don't share save or invite
 data from traces. The live dev preview is for hands-on checks; it does not replace the suite's

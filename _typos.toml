@@ -1,0 +1,17 @@
+# Spelling check: run `typos` from the repository root.
+
+[files]
+# Generated meshes hold base64 data, not prose.
+extend-exclude = ["art/characters/meshes/"]
+
+[default.extend-words]
+# Short coordinate and vector names in code.
+iy = "iy"
+iz = "iz"
+nd = "nd"
+cpy = "cpy"
+ba = "ba"
+# "PNGs" splits into "PN" and "Gs".
+pn = "pn"
+# docs/releases.md hides trademark search terms from the name check with a bracket.
+stard = "stard"
