@@ -129,6 +129,8 @@ export type SceneState = {
     invalidate: () => void;
     ownSlot?: number;
     canReachCrop: boolean;
+    /** The local player's screen box and draw depth this frame; trees in front of it turn see-through. */
+    seeThrough?: { left: number; top: number; right: number; bottom: number; depth: number };
     /**
      * Pixels added to every projected point. Set while painting something anchored to one tile, or
      * while baking one terrace level; undefined means level ground.
