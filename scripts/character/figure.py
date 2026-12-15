@@ -170,6 +170,13 @@ def _bust(x, y):
     return height * lobes * max(0., 1 - (x / .19) ** 2)
 
 
+def _chest(x, y):
+    """A broad, flat pectoral plate: full across the upper chest, a crisp lower edge, no separate lobes."""
+    dy = y - 2.43
+    height = exp(-(dy / (.075 if dy > 0 else .04)) ** 2)
+    return height * max(0., 1 - (x / .2) ** 4)
+
+
 def bust_light(look, x, y, facing):
     """Shade a garment point by the slope the bust gives it: lit above, shadowed underneath.
 
@@ -191,12 +198,15 @@ def shape_figure(parts, look):
     """Shape the torso and every garment layer on it from the recipe's figure settings.
 
     `look.hourglass` narrows the waist and widens the hips, `look.bust` fills the chest at the front
-    and `look.seat` rounds the seat at the back. Zero leaves every vertex untouched. All layers move
+    and `look.seat` rounds the seat at the back. `look.build` gives an athletic taper: a broader chest and
+    upper back, a narrower waist and hips. `look.chest` fills the chest as one flat plate instead of the
+    bust's two forms. Zero leaves every vertex untouched. All layers move
     by the same field, so the stacking between skin, shirt, coat and skirt is preserved. Vertices
     outside the torso column fade out so hanging arms and sleeves keep their line.
     """
     waist_amount, bust_amount, seat_amount = look.hourglass, look.bust, look.seat
-    if not (waist_amount or bust_amount or seat_amount):
+    build, chest = look.build, look.chest
+    if not (waist_amount or bust_amount or seat_amount or build or chest):
         return
     def bell(y, center, width):
         return exp(-((y - center) / width) ** 2)
@@ -215,8 +225,15 @@ def shape_figure(parts, look):
                 waist, hips = bell(y, 2.15, .085), bell(y, 1.92, .09)
                 sx = 1 - waist_amount * (.11 * waist - .05 * hips) * reach
                 sz = 1 - waist_amount * (.06 * waist - .03 * hips) * reach
+                # The taper widens the ribcage under the arms and narrows from the waist down to the hips.
+                sx *= 1 + build * (.10 * bell(y, 2.42, .11) - .07 * bell(y, 2.08, .12) - .09 * bell(y, 1.9, .1)) * reach
                 x, z = x * sx, (z - .005) * sz + .005
                 z += bust_amount * .026 * _bust(x, y) * _side(z, 1) * reach
+                z += chest * .018 * _chest(x, y) * _side(z, 1) * reach
+                z -= build * .012 * bell(y, 2.42, .1) * _side(z, -1) * reach
+            else:
+                # Trouser tops follow the narrower hips and fade out before the thigh.
+                x *= 1 - build * .09 * bell(y, 1.9, .1) * min(1., max(0., (y - 1.72) / .1)) * reach
             z -= seat_amount * .024 * bell(y, 1.80, .085) * max(0., 1 - (x / .21) ** 2) * _side(z, -1) * reach
             shaped.append((x, -z, y))
         part.points = shaped

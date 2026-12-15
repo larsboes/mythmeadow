@@ -66,6 +66,9 @@ class Look:
     hourglass: float = 0.
     bust: float = 0.
     seat: float = 0.
+    # Opt-in for the men's figures: an athletic taper and a flat chest plate (see figure.shape_figure).
+    build: float = 0.
+    chest: float = 0.
     polished_detail: bool = False
 
 
