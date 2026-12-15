@@ -8,6 +8,7 @@ const palette = {
     signal: { ground: "#9d978b", line: "#dec79b", stone: "#7d7c76", flag: "#bd9055" },
     bramble: { ground: "#8b9c83", line: "#c8c3a1", stone: "#6b7772", flag: "#8e7a92" },
     legendary: { ground: "#907d66", line: "#f4d495", stone: "#685957", flag: "#ab553c" },
+    weather: { ground: "#8f9ea3", line: "#d6dfdc", stone: "#6f7d83", flag: "#5f7fa1" },
 } as const;
 
 /** Enclose the trial without adding obstacles, draw calls, or collision work at runtime. */

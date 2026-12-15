@@ -56,6 +56,7 @@ export function validateFarmIntent(record: { kind: string; text?: string; values
         const payload = record.values.slice(1);
         return isCheckpointPayload(payload) ? !!readCheckpointPayload(payload) : isHomesteadProgress(payload);
     }
+    if (action === Action.DeclineMoveIn) return record.values.length === 1;
     if (action === Action.BuildTown) return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < TOWN_BUILDINGS.length;
     if (action === Action.GiftNpc || action === Action.ChoosePartner) {
         return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < VALLEY_NPCS.length;

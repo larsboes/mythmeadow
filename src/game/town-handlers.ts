@@ -5,7 +5,7 @@ import { addPacked, POUCH_CAP } from "../domain/valley-items";
 import { Market, valleyAtmosphere, worldEventBonus } from "../domain/valley-events";
 import { nearMarket, valleyShopNear } from "../domain/valley-map";
 import { writeRoster } from "./creature-state";
-import { Action, Bonds, DishBoost, Inventory, PlayerStats, TownState, Trail } from "./schema";
+import { Action, Avatar, Bonds, DishBoost, Inventory, MoveIn, PlayerStats, TownState, Trail } from "./schema";
 import { grantPath, NPC_KEYS, type ValleyContext, type ValleyHandler } from "./valley-context";
 
 const BOND_MAX = 100;
@@ -35,6 +35,9 @@ const cookEffects: Record<DishCookEffect["kind"], (ctx: ValleyContext, amount: n
     },
 };
 
+/** The farm owner holds the first seat, the one persistence binds to the owner key. */
+const isFarmOwner = (world: ValleyContext["world"], seat: number) => world.get(seat, Avatar)?.slot === 0;
+
 const spendCrop = ({ world, seat, inventory }: ValleyContext) => world.storage(Inventory).crops.set(seat, inventory.crops - 1);
 
 /** Willowbank's market, buildings, villagers, kitchen, and shop requests. */
@@ -48,10 +51,21 @@ export const townHandlers: Partial<Record<number, ValleyHandler>> = {
     },
     [Action.BuildTown]: ({ world, seat, plot, dx, inventory }) => {
         const building = TOWN_BUILDINGS[dx];
-        if (!building || world.get(plot, TownState)![building.id] || inventory.wood < building.wood) return;
+        if (!building || world.get(plot, TownState)![building.id]) return;
+        const proposal = world.storage(MoveIn).proposer;
+        if ("moveIn" in building && !isFarmOwner(world, seat)) {
+            // A guest's build is a proposal. The owner confirms it with their own build.
+            if (!proposal.get(plot)) proposal.set(plot, world.get(seat, Avatar)!.slot + 1);
+            return;
+        }
+        if (inventory.wood < building.wood) return;
         if (building.wood > 0) world.storage(Inventory).wood.set(seat, inventory.wood - building.wood);
         world.storage(TownState)[building.id].set(plot, 1);
+        if ("moveIn" in building) proposal.set(plot, 0);
         grantPath(world, seat, "patron", 6, 25);
+    },
+    [Action.DeclineMoveIn]: ({ world, seat, plot }) => {
+        if (isFarmOwner(world, seat)) world.storage(MoveIn).proposer.set(plot, 0);
     },
     [Action.GiftNpc]: (ctx) => {
         const { world, seat, plot, dx, inventory } = ctx;

@@ -3,7 +3,7 @@ import {
     switchCreature, type CreatureRoster,
 } from "./creature-roster";
 import { boostedCatchOdds, boostedTrainingXp, type ActiveDishBoost } from "./dishes";
-import { venueForMode } from "./district-arenas";
+import { venueForMode, weatherEdges } from "./district-arenas";
 import { canClaimLegendary, emptyLegendaryProgress, isLegendarySpecies, type LegendaryProgress } from "./legendary";
 import { type Tile, Zone } from "./map";
 import { isWildSpecies, species, type Affinity } from "./species";
@@ -156,7 +156,7 @@ export function canBefriend(state: Training, id: number) {
 }
 
 export function applyTraining(
-    state: Training, action: number, rival: number, target?: number, charmBonus = 0, boost?: ActiveDishBoost,
+    state: Training, action: number, rival: number, target?: number, charmBonus = 0, boost?: ActiveDishBoost, weather?: ValleyWeather,
 ): Training | undefined {
     if (action === TrainingAction.Switch) {
         const roster = target === undefined ? undefined : switchCreature(state.roster, target);
@@ -255,9 +255,10 @@ export function applyTraining(
     const strength = signature && activePartner.signature === "power" ? 3 : 0;
     const guard = signature && activePartner.signature === "guard";
     const evoBonus = level >= 4 ? 2 : 0;
+    const skyEdge = rule === "weather" && weather ? weatherEdges[weather][activePartner.affinity] ?? 0 : 0;
     const rawDamage = brace || snack ? 0
-        : tactic ? 3 + Math.floor(level / 2) + (rule === "bramble" ? 2 : 0)
-        : (signature ? 8 : 5) + level + evoBonus + (state.focus ? 3 : 0) + strength;
+        : (tactic ? 3 + Math.floor(level / 2) + (rule === "bramble" ? 2 : 0)
+            : (signature ? 8 : 5) + level + evoBonus + (state.focus ? 3 : 0) + strength) + skyEdge;
     const mult = typeMultiplier(activePartner.affinity, opponent.affinity);
     const burnTick = state.rivalStatus === 1 ? 3 : 0;
     const damage = (brace || snack ? 0 : Math.max(1, Math.round(rawDamage * mult))) + burnTick;

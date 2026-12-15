@@ -31,6 +31,8 @@ export const GardenPlots = component("GardenPlots", { p0: u32, p1: u32, p2: u32,
 export const ForageState = component("ForageState", { collected: u32 });
 export const DecorState = component("DecorState", { d0: u32, d1: u32, d2: u32, d3: u32 });
 export const TownState = component("TownState", { bistro: u32, atelier: u32, greenhouse: u32, pavilion: u32, cottage: u32 });
+/** A guest's pending villager move-in: the proposer's slot plus one, 0 when none. Never saved. */
+export const MoveIn = component("FarmMoveIn", { proposer: u32 });
 export const PlayerStats = component("PlayerStats", { rankXp: u32, steward: u32, tactician: u32, explorer: u32, patron: u32 });
 export const Bonds = component("PlayerBonds", { iona: u32, ellis: u32, vera: u32, coop: u32, partner: u32, notes: u32 });
 export const Inventory = component("FarmInventory", {
@@ -67,7 +69,7 @@ export const MoveClock = component("FarmMoveClock", { nextTick: u32, cooldownRej
 export const slots = SPAWN_TILES.map((_, slot) => slot);
 export const schema = [
     Plot, Avatar, Inventory, Story, IonaAside, Trail, CreatureTraining, Roster, EncounterWins,
-    GardenPlots, ForageState, DecorState, TownState, PlayerStats, Bonds, Waypoint, Grove, DishBoost, Incubation, LegendaryRecord, MoveClock,
+    GardenPlots, ForageState, DecorState, TownState, PlayerStats, Bonds, Waypoint, Grove, DishBoost, Incubation, LegendaryRecord, MoveClock, MoveIn,
 ];
 
 export const Action = {
@@ -75,7 +77,7 @@ export const Action = {
     Plant: 25, Water: 26, HarvestPlot: 27, Forage: 28, Fish: 29, PlaceDecor: 30, FeedCompanion: 31, SellCrop: 32,
     FulfillRequest: 33, BuildTown: 37, GiftNpc: 38, ChoosePartner: 39, BattleSnack: 40,
     Cook: 42, ServeDish: 43, LoadProfile: 44, LoadHomestead: 45, Donate: 46, Travel: 47, Ping: 48, Run: 49, Ferry: 50, BondMoment: 51,
-    OpenPickup: 53, CraftCharm: 55, ChopTree: 56, Breed: 57,
+    OpenPickup: 53, CraftCharm: 55, ChopTree: 56, Breed: 57, DeclineMoveIn: 59,
 } as const;
 
 export const MOVE_INTERVAL = 7;
@@ -126,6 +128,8 @@ export type FarmSnapshot = {
     garden: number[];
     decor: number[];
     town: { bistro: number; atelier: number; greenhouse: number; pavilion: number; cottage: number };
+    /** Slot of the guest who proposed a villager move-in, or -1. */
+    moveInProposer: number;
     stats: { rankXp: number; steward: number; tactician: number; explorer: number; patron: number };
     bonds: { iona: number; ellis: number; vera: number; coop: number; partner: number; notes: number };
     canReachCrop: boolean;
@@ -173,6 +177,8 @@ export type FarmClient = {
     sellCrop(): void;
     fulfillRequest(): void;
     buildTown(idx: number): void;
+    /** The farm owner turns down a guest's villager move-in proposal. */
+    declineMoveIn(): void;
     giftNpc(npcIdx: number): void;
     choosePartner(npcIdx: number): void;
     bondMoment(id: number): void;

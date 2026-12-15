@@ -75,7 +75,7 @@ export function applyFarmIntent(world: World, seat: number, tick: number, operat
                 }
                 continue;
             }
-            const next = applyTraining(training, action!, nearbyWild, target, 0, boost);
+            const next = applyTraining(training, action!, nearbyWild, target, 0, boost, atmo.weather);
             if (next) {
                 if (commitTraining(world, seat, plot, training, next) && zone === Zone.Willowbank) {
                     const market = world.get(plot, Trail)!.market;

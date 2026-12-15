@@ -1,5 +1,7 @@
 import { legendaryVenues } from "./legendary";
 import { Zone, type Tile } from "./map";
+import type { Affinity } from "./species";
+import type { ValleyWeather } from "./valley-events";
 
 /** Arena modes 0 and 1 are wild encounters and sparring; authored venues have stable IDs. */
 type OrdinaryArena = {
@@ -8,7 +10,7 @@ type OrdinaryArena = {
     tile: Tile;
     name: string;
     opponent: number;
-    rule: "breather" | "signal" | "bramble";
+    rule: "breather" | "signal" | "bramble" | "weather";
     description: string;
     pavilion?: true;
 };
@@ -23,7 +25,16 @@ const venues: readonly DistrictArena[] = [
     { mode: 4, zone: Zone.Mistwood, tile: [9, 5], name: "Moss Court", opponent: 4, rule: "bramble", pavilion: true,
         description: "Bramble cover rewards clever moves. Tactics gain 2 power before affinity is applied." },
     ...legendaryVenues,
+    { mode: 8, zone: Zone.HighlandPines, tile: [19, 6], name: "Cloudwatch Tarn", opponent: 1, rule: "weather",
+        description: "The sky picks a side. Rain lends Water +2 power and dampens Ember by 2; petals favor Meadow, clear skies favor Light." },
 ];
+
+/** Cloudwatch Tarn: power added to a partner's damaging moves under the valley's current weather. */
+export const weatherEdges: Readonly<Record<ValleyWeather, Partial<Record<Affinity, number>>>> = {
+    rain: { Water: 2, Ember: -2 },
+    petals: { Meadow: 2 },
+    clear: { Light: 2 },
+};
 
 /** The authored venue in a district, for maps and rendering. */
 export const districtArena = (zone: number) => venues.find((venue) => zone === venue.zone);
