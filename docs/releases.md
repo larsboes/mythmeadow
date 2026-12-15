@@ -53,11 +53,11 @@ The public repository starts from a fresh history. Earlier commits stay in this 
 2. Check the export before you push it. Each command must print nothing. The bracketed letters keep the pattern from matching this page:
 
    ```sh
-   git -C "$out" grep -n -i -E '<third-party names>' -- . ':!art/characters/meshes'
+   git -C "$out" grep -n -i -E '<third-party names>' -- . ':!art/characters/meshes' ':!Fablefurrow-Vault'
    git -C "$out" ls-files | grep -E '\.(sqlite|env)$|(^|/)\.env'
    ```
 
-   Then run `gitleaks git` on `$out`. In `art/characters/meshes/`, matches inside the base64 mesh data are not names.
+   Then run `gitleaks git` on `$out`. In `art/characters/meshes/`, matches inside the base64 mesh data are not names. The project vault is left out of the name check: its planning and provenance notes name the games that inspired Fablefurrow as history, not as game content.
 3. Create the public repository, push `$out`, and turn on private vulnerability reporting ([SECURITY.md](../SECURITY.md)).
 
 ### Browser and image contents
