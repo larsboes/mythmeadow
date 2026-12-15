@@ -27,6 +27,7 @@ from kit_nordic import boulevard, fjord, rose
 from mira_shoes import shoe_parts
 from portrait import FacePlate, face_plate, portrait
 from promenade import blouse, skirt
+from rail import gallery, harbour
 from river_festival import river_festival
 from scout import scout
 from seed_faire import faire
@@ -36,6 +37,7 @@ from survey import checks, evening, survey
 from trail import trousers
 from travel import creekside, ferry, mira_chic, wayfarer
 from waves import waves
+from weekend import coast, linen, sunday
 
 
 @dataclass(frozen=True)
@@ -112,24 +114,26 @@ def promenade(look):
 
 
 def face_art(outfit):
-    if outfit in (faire, archivist_vest, mei_chic):
+    if outfit in (faire, archivist_vest, mei_chic, gallery):
         return FacePlate(expression, irises)
-    if outfit in (survey, kit_chic, evening, boulevard, fjord, rose):
+    if outfit in (survey, kit_chic, evening, boulevard, fjord, rose, harbour):
         import mapmaker
         return FacePlate(mapmaker.expression, mapmaker.irises)
-    if outfit is scout:
+    if outfit in (scout, coast):
         import scout as scout_mod
         return FacePlate(scout_mod.expression, scout_mod.irises)
-    if outfit is orchard:
+    if outfit in (orchard, sunday):
         import apprentice
         return FacePlate(apprentice.expression, apprentice.irises)
-    if outfit is keeper:
+    if outfit in (keeper, linen):
         import keeper as keeper_mod
         return FacePlate(keeper_mod.expression, keeper_mod.irises)
     return face_plate(CHARACTERS / "concepts" / "mira-study-face.png")
 
 
 OUTFITS = {
+    "jun-coast": coast, "ren-sunday": sunday, "rowan-linen": linen,
+    "mei-gallery": gallery, "kit-harbour": harbour,
     "mira-study": field, "mira-promenade": promenade, "mira-chic": mira_chic, "mira-festival": river_festival,
     "mira-creekside": creekside, "mira-ferry": ferry, "mira-wayfarer": wayfarer,
     "mei-faire": faire, "mei-archivist": archivist_vest, "mei-chic": mei_chic,
@@ -143,12 +147,14 @@ _PUFF = partial(sleeve_ink, elbow=.67, gathered=True)
 _CHECKED = {"shirt": checks, "sleeve": _PUFF}
 _WORK = {"leg": work_trousers, "sleeve": partial(sleeve_ink, elbow=.69, gathered=True)}
 _PAINT = {
+    gallery: {"shirt": partial(fitted_front, waist=.78, chest=.31), "sleeve": _PUFF},
     # The tucked legs already carry sculpted creases. Keep the wash light where they meet.
     field: {"leg": lambda u, v: 1 + .32*(work_trousers(u, v)-1)},
     mira_chic: {"shirt": partial(fitted_front, waist=.47, chest=.19)},
     orchard: {**_WORK, "shirt": partial(work_shirt, opened=True)},
     scout: {**_WORK, "shirt": work_shirt},
     keeper: {**_WORK, "shirt": work_shirt},
+    **{cut: {**_WORK, "shirt": work_shirt} for cut in (coast, linen, sunday)},
     river_festival: {"shirt": partial(fitted_front, waist=.78, chest=.31),
                      "sleeve": partial(sleeve_ink, elbow=.78), "leg": festival_skirt},
     archivist_vest: {"shirt": partial(fitted_front, waist=.63, chest=.24), "sleeve": _PUFF},
@@ -185,7 +191,7 @@ def generate(output, look, check=False):
     if controls:
         fit_parts([*fixed, *(part for group in choices for part in group)], controls)
     shape_figure([*fixed, *(part for group in choices for part in group)], look)
-    if check and outfit in (keeper, orchard, scout):
+    if check and outfit in (keeper, orchard, scout, coast, linen, sunday):
         from check_portrait import check_short_hair
         check_short_hair(fixed)
     parts = [*head, *fixed]

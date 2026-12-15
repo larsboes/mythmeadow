@@ -1,4 +1,7 @@
-import { chooseWardrobeItem, shoeChoice, styleCollections, wardrobe, type Wardrobe, type WardrobeField } from "../../domain/characters";
+import { characters, chooseWardrobeItem, shoeChoice, styleCollections, wardrobe, type Wardrobe, type WardrobeField } from "../../domain/characters";
+import { castEnabled, castStudy } from "../render/avatar/avatar-cast";
+import { excursions, travelLooks } from "../render/avatar/avatar-travel";
+import { detailFields, itemArt, type DetailField } from "./outfit-art";
 import { btn, el, setPressed, setSelectOptions } from "../ui/dom";
 
 /** Wardrobe tabs in order. The Boutique tab follows them. */
@@ -25,13 +28,17 @@ export function buildWardrobePanels(options: {
     activeSection: number;
     price: (field: WardrobeField, index: number) => { price: number } | undefined;
     owned: (field: WardrobeField, index: number) => boolean;
+    showShoes: () => void;
     onChange: () => void;
 }) {
     const { style } = options;
     const controls = new Map<WardrobeField, HTMLSelectElement>();
     const swatchGroups = new Map<WardrobeField, HTMLButtonElement[]>();
+    const pictures = new Map<WardrobeField, HTMLButtonElement[]>();
+    let pictured: number | undefined;
     const choose = (field: WardrobeField, index: number) => {
         chooseWardrobeItem(style, field, index);
+        if (field === "footwear") options.showShoes();
         options.onChange();
     };
 
@@ -56,6 +63,24 @@ export function buildWardrobePanels(options: {
             controls.set(field, control);
             label.htmlFor = control.id;
             row.append(label, control);
+            if (field === "hairStyle" || detailFields.some(item => field === item)) {
+                const shelf = el("div", { className: "item-shelf" });
+                const buttons = list.map((_, index) => {
+                    const caption = el("span", { text: control.options[index]!.label });
+                    const image = field === "hairStyle" ? el("span") : itemArt(field as DetailField, index);
+                    return btn([image, caption], () => choose(field, index));
+                });
+                shelf.append(...buttons);
+                shelf.setAttribute("role", "group");
+                shelf.setAttribute("aria-label", name);
+                pictures.set(field, buttons);
+                if (field === "hairStyle" || field === "footwear") {
+                    row.classList.add("visual-picker");
+                    row.append(shelf);
+                } else {
+                    row.append(el("details", {}, el("summary", { text: "Pictures" }), shelf));
+                }
+            }
             if (SWATCH_FIELDS.has(field)) {
                 const buttons = list.map((entry, index) => {
                     const swatch = btn("", () => choose(field, index),
@@ -78,11 +103,25 @@ export function buildWardrobePanels(options: {
     return {
         panels,
         /** Show the current `style` in every select and swatch. */
-        sync(mira: boolean) {
+        sync(appearance: number) {
+            const character = characters[appearance]!.name;
+            const mira = character === "Mira" && castEnabled(character);
             controls.forEach((control, field) => { control.value = String(style[field]); });
             for (const option of controls.get("footwear")!.options) {
                 if (shoeChoice(Number(option.value))) option.hidden = !mira && !option.selected;
             }
+            for (const cut of [...excursions, ...travelLooks]) {
+                const option = controls.get("top")!.options[wardrobe.top.indexOf(cut.label)]!;
+                option.hidden = !option.selected && castStudy(cut.key)?.character !== character;
+            }
+            pictures.forEach((buttons, field) => buttons.forEach((button, index) => {
+                if (field === "hairStyle" && pictured !== appearance) {
+                    button.firstElementChild!.replaceWith(itemArt(field, index, appearance));
+                }
+                button.hidden = controls.get(field)!.options[index]!.hidden;
+                setPressed(button, style[field] === index);
+            }));
+            pictured = appearance;
             swatchGroups.forEach((buttons, field) => {
                 buttons.forEach((button, index) => setPressed(button, style[field] === index));
             });

@@ -57,7 +57,8 @@ test("Blender checks sleeve attachments, independent hair, coats and skirts usin
         const { default: encoded } = await study.load();
         const bindings = decodeLook(encoded).map(part => part.binding);
         const plan = candidateFit(study, encoded);
-        const sleeves = ["jun-scout", "ren-orchard", "rowan-keeper", "mei-faire", "mira-creekside", "mira-chic", "mira-wayfarer"].includes(study.key);
+        const sleeves = ["mei-gallery", "kit-harbour", "jun-coast", "ren-sunday", "rowan-linen",
+            "jun-scout", "ren-orchard", "rowan-keeper", "mei-faire", "mira-creekside", "mira-chic", "mira-wayfarer"].includes(study.key);
         if (sleeves) expect(plan.kit.some(part => part.panel === "sleeves")).toBeTrue();
         expect(hasClearancePair(plan)).toBe(sleeves || bindings.includes("skirt") ||
             bindings.includes("coat") || bindings.includes("waves") || bindings.includes("bag"));

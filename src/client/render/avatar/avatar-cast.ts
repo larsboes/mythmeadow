@@ -2,9 +2,14 @@ import mira from "../../../../art/characters/mira-study.json";
 import creekside from "../../../../art/characters/mira-creekside.json";
 import ferry from "../../../../art/characters/mira-ferry.json";
 import wayfarer from "../../../../art/characters/mira-wayfarer.json";
-import { miraCut, travelLooks } from "./avatar-travel";
+import coast from "../../../../art/characters/jun-coast.json";
+import sunday from "../../../../art/characters/ren-sunday.json";
+import linen from "../../../../art/characters/rowan-linen.json";
+import { excursions, miraCut, travelLooks } from "./avatar-travel";
 import miraChic from "../../../../art/characters/mira-chic.json";
 import miraFestival from "../../../../art/characters/mira-festival.json";
+import gallery from "../../../../art/characters/mei-gallery.json";
+import harbour from "../../../../art/characters/kit-harbour.json";
 import mei from "../../../../art/characters/mei-faire.json";
 import meiArchivist from "../../../../art/characters/mei-archivist.json";
 import meiChic from "../../../../art/characters/mei-chic.json";
@@ -18,7 +23,7 @@ import kitEvening from "../../../../art/characters/kit-evening.json";
 import scout from "../../../../art/characters/jun-scout.json";
 import orchard from "../../../../art/characters/ren-orchard.json";
 import keeper from "../../../../art/characters/rowan-keeper.json";
-import { characters, defaultWardrobe, type Wardrobe } from "../../../domain/characters";
+import { characters, defaultWardrobe, wardrobe, type Wardrobe } from "../../../domain/characters";
 import type { RigJoints } from "./avatar-rig";
 import {
     archivistPieces, dressAutumn, dressEvening, dressFestival, dressMei, dressMira, dressSignature,
@@ -37,6 +42,18 @@ export type Recipe = {
     sprite: { center: number; zoom: number }; portrait: { center: number; zoom: number };
 };
 
+function excursion({ label }: typeof excursions[number]) {
+    const top = wardrobe.top.indexOf(label);
+    return {
+        fits: (style: Wardrobe) => style.top === top && wearsSignature({ ...style, top: 0 }),
+        dress(style: Wardrobe) {
+            dressSignature(style);
+            style.top = top;
+        },
+    };
+}
+
+const weekend = { blouse: fairePieces.blouse, sleeves: fairePieces.sleeves, clasp: fairePieces.clasp };
 const travel = { hat: summerPieces.hat, clasp: summerPieces.clasp };
 const crossbody = { ...travel, blouse: summerPieces.blouse, bag: { binding: "bag" } } as const;
 const dress = { bodice: archivistPieces.bodice, stitches: summerPieces.stitches };
@@ -66,6 +83,18 @@ export const cast = [
     { key: travelLooks[2].key, character: "Mira", recipe: wayfarer, outfit: "skirt", scalp: 0, sleeve: "coat",
         pieces: { ...crossbody, stitches: summerPieces.stitches, sleeves: fairePieces.sleeves }, ...travelCut(travelLooks[2]),
         load: () => import("../../../../art/characters/meshes/mira-wayfarer") },
+    { key: "jun-coast", character: "Jun", recipe: coast, outfit: "coat", pieces: weekend, scalp: 2.96, sleeve: "coat",
+        ...excursion(excursions[2]), load: () => import("../../../../art/characters/meshes/jun-coast") },
+    { key: "ren-sunday", character: "Ren", recipe: sunday, outfit: "coat", pieces: weekend, scalp: 2.96, sleeve: "coat",
+        ...excursion(excursions[3]), load: () => import("../../../../art/characters/meshes/ren-sunday") },
+    { key: "rowan-linen", character: "Rowan", recipe: linen, outfit: "coat", pieces: weekend, scalp: 2.88, sleeve: "coat",
+        ...excursion(excursions[4]), load: () => import("../../../../art/characters/meshes/rowan-linen") },
+    { key: "mei-gallery", character: "Mei", recipe: gallery, outfit: "skirt", pieces: fairePieces, scalp: 3.002, sleeve: "coat",
+        ...excursion(excursions[0]), load: () => import("../../../../art/characters/meshes/mei-gallery") },
+    { key: "kit-harbour", character: "Kit", recipe: harbour, outfit: "coat", scalp: 2.96, sleeve: "coat",
+        pieces: { blouse: fairePieces.blouse, sleeves: fairePieces.sleeves, tresses: fairePieces.tresses,
+            scarf: trenchPieces.scarf, clasp: fairePieces.clasp },
+        ...excursion(excursions[1]), load: () => import("../../../../art/characters/meshes/kit-harbour") },
     { key: "mei-archivist", character: "Mei", recipe: meiArchivist, outfit: "coat", pieces: archivistPieces, scalp: 3.002, sleeve: "skirt",
         fits: wearsSignature, dress: dressSignature, load: () => import("../../../../art/characters/meshes/mei-archivist") },
     { key: "mei-chic", character: "Mei", recipe: meiChic, outfit: "coat", pieces: meiChicPieces, scalp: 3.002, sleeve: "coat",

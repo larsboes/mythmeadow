@@ -32,7 +32,7 @@ _SECTIONS = (
 )
 
 
-def tapered_trousers(look, *, cropped=False):
+def tapered_trousers(look, *, cropped=False, relaxed=False):
     pants = Part("Pressed twill", binding="leg")
     cloth = look.trousers
     if cropped:
@@ -43,8 +43,22 @@ def tapered_trousers(look, *, cropped=False):
                     (1.766, .153, .173, .72, -.011, 1.), (1.824, .148, .176, .69, -.008, 1.04),
                     (1.889, .138, .171, .64, -.003, 1.06), (1.94, .124, .161, .57, 0., 1.),
                     (1.995, .102, .153, .47, 0., .94))
-        pants.stroke([(0., 1.758, .148), (0., 1.82, .17), (0., 1.88, .17), (0., 1.958, .16)],
-                     .0025, cloth*.56, sides=5)
+        if relaxed:
+            # Release the cloth below the hip instead of cutting in toward the top of each thigh.
+            sections = [*sections[:-11],
+                        (1.32, .123, .134, .790, .002, 1.08),
+                        (1.49, .136, .154, .766, -.006, 1.05),
+                        (1.566, .140, .160, .760, -.009, 1.04),
+                        (1.62, .146, .165, .752, -.012, 1.02),
+                        # The two leg rings spread into one waist. Compensate for lost depth in the blend.
+                        (1.67, .150, .185, .745, -.015, 1.01),
+                        (1.72, .153, .190, .73, -.015, 1.),
+                        (1.766, .153, .161, .72, -.011, 1.), (1.824, .148, .160, .69, -.008, 1.04),
+                        (1.889, .138, .161, .64, -.003, 1.06), (1.94, .124, .161, .57, 0., 1.),
+                        (1.995, .102, .153, .47, 0., .94)]
+        else:
+            pants.stroke([(0., 1.758, .148), (0., 1.82, .17), (0., 1.88, .17), (0., 1.958, .16)],
+                         .0025, cloth*.56, sides=5)
     else:
         trouser_top(pants, cloth)
         sections = _SECTIONS

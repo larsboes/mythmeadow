@@ -67,11 +67,18 @@ export function appendAvatarClothing(
         soft("#e0b96d", [-.055, 1.95, .232], [.013, .013, .008]);
         soft("#e0b96d", [.055, 1.95, .232], [.013, .013, .008]);
     } else if (style.top === 7) {
-        fitRing(coat, [[1.72, .286, .220, .008], [1.98, .268, .222, .010],
-            [2.28, .294, .224, .008], [2.52, .298, .204, -.008], [2.64, .125, .122, -.008],
+        fitRing(coat, [[1.73, .284, .213, .008], [1.81, .284, .222, .01],
+            [1.99, .245, .201, .008], [2.12, .225, .185, .008], [2.31, .264, .204, .015],
+            [2.46, .286, .209, .007], [2.54, .273, .168, -.002], [2.64, .125, .122, -.008],
             [2.75, .105, .106, -.006]]);
-        fitRing(tint(coat, .84), [[1.72, .290, .223, .008], [1.78, .287, .222, .008]]);
-        fitRing(tint(coat, .88), [[2.65, .118, .116, -.006], [2.74, .110, .110, -.006]]);
+        for (const [y, w, d, z] of [[1.72, .29, .224, .008], [2.64, .124, .121, -.006]] as const) {
+            fitRing(tint(coat, .87), [[y, w, d, z], [y + .053, w, d, z],
+                [y + .068, w + .002, d + .002, z], [y + .074, w, d, z]]);
+            for (let j = 0; j < 42; j++) {
+                const x = w * Math.sin(j * Math.PI / 21), depth = z + d * Math.cos(j * Math.PI / 21);
+                line(tint(coat, 1.09), [[x, y + .003, depth], [x, y + .065, depth]], .0025);
+            }
+        }
     } else if (style.top === 9) {
         const shirt = "#b7cee2";
         fitRing(shirt, [[1.72, .272, .206, .008], [2.46, .282, .196, -.006], [2.63, .122, .118, -.008]]);
@@ -117,13 +124,18 @@ export function appendAvatarClothing(
         for (let h = 0; h <= rows; h++) {
             const t = h / rows;
             const y = hem + (topY - hem) * t;
-            const w = t < .45 ? .335 - t * .15 : .268 + (t - .45) * .055;
-            const d = t < .45 ? .242 - t * .07 : .210 + (t - .45) * .032;
+            const skirt = 1 - smooth(0, .56, t);
+            const hip = Math.exp(-(((t - .30) / .16) ** 2));
+            const bust = smooth(.58, .92, t);
+            const w = .225 + .178 * skirt + .052 * hip + .054 * bust;
+            const d = .19 + .083 * skirt + .027 * hip + .026 * bust;
             for (let s = 0; s <= around; s++) {
                 const angle = (s / around) * Math.PI * 2;
-                const x = Math.sin(angle) * w;
-                const z = .010 + Math.cos(angle) * d;
-                gown.vertices.push([x, y, z]);
+                const fold = Math.cos(12 * angle + .42 * t);
+                const x = Math.sin(angle) * (w + .015 * fold * skirt);
+                const z = .010 + Math.cos(angle) * (d + .012 * fold * skirt);
+                const neckline = style.top === 11 ? x * .26 : -.045 * Math.cos(angle) ** 2;
+                gown.vertices.push([x, y + smooth(.87, 1, t) * neckline + .009 * skirt * fold, z]);
                 let rgbColor = baseTone;
                 if (style.top === 13) {
                     const gx = Math.abs(Math.sin(angle * 7 + (h % 2) * 1.5));
@@ -132,7 +144,7 @@ export function appendAvatarClothing(
                 } else if (style.top === 12 && Math.abs(Math.sin(angle * 4)) > .94) {
                     rgbColor = [0.78, 0.74, 0.69];
                 }
-                const shade = .86 + .14 * Math.max(0, -.35 * Math.sin(angle) + .8 * Math.cos(angle));
+                const shade = .86 + .14 * Math.max(0, -.35 * Math.sin(angle) + .8 * Math.cos(angle)) + .10 * skirt * fold;
                 gown.vertexColors!.push([rgbColor[0] * shade, rgbColor[1] * shade, rgbColor[2] * shade]);
                 if (h > 0 && s > 0) {
                     const dd = h * (around + 1) + s;
@@ -142,17 +154,18 @@ export function appendAvatarClothing(
             }
         }
         parts.push(smoothNormals(gown));
+        const sash = style.top === 11 ? "#934441" : style.top === 12 ? "#b49360" : "#b34c43";
+        fitRing(sash, [[1.995, .239, .207, .011], [2.021, .237, .202, .011], [2.05, .236, .201, .011]]);
+        soft("#d8ae64", [.087, 2.024, .20], [.026, .021, .009]);
         if (style.top === 11) {
             for (let k = 0; k < 5; k++) {
                 const f = k / 4;
-                const fx = -.19 + f * .13, fy = 2.50 - f * .30, fz = .12 + f * .11;
+                const fx = -.19 + f * .13, fy = 2.457 - f * .275, fz = .16 + f * .048;
                 soft(k % 2 === 0 ? "#8e2226" : "#c89d4c", [fx, fy, fz], [.046, .042, .024]);
             }
         } else if (style.top === 12) {
             fitRing("#d8cfc2", [[2.35, .276, .212, .012], [2.40, .274, .210, .012]]);
             soft("#c89d4c", [0, 2.22, .236], [.014, .014, .008]);
-        } else if (style.top === 13) {
-            fitRing("#33313a", [[1.95, .264, .206, .012], [2.03, .262, .204, .012]]);
         }
     } else if (style.top === 1 || style.top === 2 || style.top === 3 || style.top === 5 ||
         style.top === 8 || style.top === 10 || style.top === 14) {

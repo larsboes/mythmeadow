@@ -8,7 +8,7 @@ main:has(#picker:not([hidden])) h1 { font-size: 1.65rem; margin: 0; }
 main:has(#picker:not([hidden])) header :is(button,input,#status,label) { font-size: .82rem; }
 main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e7cb; }
 #picker { margin: 0; }
-.picker-heading, .wardrobe-actions, .studio-choices, .view-actions, .style-collections {
+.picker-heading, .wardrobe-actions, .studio-choices, .view-actions {
     display: flex; flex-wrap: wrap; align-items: center; gap: .4rem;
 }
 .picker-heading { justify-content: space-between; margin-bottom: .45rem; }
@@ -35,47 +35,54 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
 .portrait {
     position: sticky; top: .65rem; align-self: start; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto;
     align-items: center; justify-items: center;
-    margin: 0; padding: .75rem .65rem; color: #314936; border-radius: 14px; overflow: hidden;
-    background: radial-gradient(ellipse at 50% 77%, #34593e38, transparent 38%),
-        radial-gradient(ellipse at 50% 33%, #fff8df 10%, #ede6c6 61%, #b3c1a0);
+    margin: 0; color: #314936; border-radius: 14px; overflow: hidden;
+    background: #f3e5c4; box-shadow: inset 0 0 0 1px #c99d62;
 }
-.portrait-name { display: flex; align-items: baseline; gap: .55rem; }
+.mirror-stage {
+    --furniture: url("../../../art/characters/ui/rack.svg");
+    width: 100%; height: 62dvh; min-height: 0; display: grid; place-items: center;
+    container-type: size; overflow: clip;
+    background: var(--furniture) 100% 58% / 25% 94% no-repeat,
+        #f6dbac url("../../../art/characters/ui/mirror.svg") center / 100% 100% no-repeat;
+}
+[data-room="salon"] .mirror-stage, [data-room="mirror"] .mirror-stage {
+    --furniture: url("../../../art/characters/ui/salon.svg");
+}
+[data-room="tailor"] .mirror-stage { --furniture: url("../../../art/characters/ui/tailor.svg"); }
+[data-room="boutique"] .mirror-stage { background-color: #b27878; background-blend-mode: normal, soft-light; }
+[data-room="home"] .mirror-stage { background-color: #bfd9ca; background-blend-mode: normal, luminosity; }
+[data-room="salon"] .mirror-stage { background-color: #e8ad90; background-blend-mode: normal, soft-light; }
+.portrait-name { padding: .38rem; display: flex; align-items: baseline; gap: .55rem; }
 .portrait-name strong { font: 500 1.7rem Georgia, serif; }
 .portrait-name span { font-size: .83rem; }
-.turntable { display: grid; place-items: center; width: min(100%, 62dvh); aspect-ratio: 1; cursor: grab; touch-action: none; overscroll-behavior: contain; }
+.turntable { display: grid; place-items: center; width: 100%; width: 100cqh; aspect-ratio: 1; cursor: grab; touch-action: none; overscroll-behavior: contain; }
 .turntable:active { cursor: grabbing; }
 .turntable:focus-visible { outline: 2px solid #274c3d; outline-offset: 2px; border-radius: 12px; }
-.turntable canvas { grid-area: 1 / 1; background: transparent; }
-.portrait figcaption { margin-top: .45rem; font-size: .76rem; text-align: center; padding: 0 .6rem; }
+.turntable canvas { grid-area: 1 / 1; background: transparent; height: 100%; }
+.portrait figcaption { font-size: .76rem; text-align: center; padding: 0 .6rem .45rem; }
 #look-artwork { color: #23483b; margin-left: .4em; }
-.view-actions { justify-content: center; gap: .26rem; }
+.view-actions { justify-content: center; gap: .25rem; padding: .4rem; }
 .dressing-room button { font-size: .85rem; padding: .62rem .7rem; background: #345747; color: #f7efd7; }
 .dressing-room button[aria-pressed=true], .dressing-room :is(#save-look,#buy-selected) { background: #ebc37d; color: #233b30; }
 .dressing-room button:hover:not(:disabled), .looks button:hover { box-shadow: inset 0 0 0 2px #f4d28a; }
-.view-actions button { padding: .48rem .6rem; background: #fff9eb96; color: #213e32; }
+.view-actions button { padding: .48rem .44rem; background: #fff9eb96; color: #213e32; }
 .view-actions button[aria-pressed=true] { color: #fff3d8; background: #274c3d; }
 #zoom-in, #zoom-out { min-width: 2.2rem; font-weight: 700; }
-.wardrobe, .lookbook, .fit-studio { min-width: 0; display: grid; align-content: start; gap: .75rem; }
-.wardrobe { padding: .2rem .55rem .25rem 0; }
+.wardrobe, .wardrobe-content, .lookbook, .fit-studio { min-width: 0; display: grid; align-content: start; gap: .75rem; }
+.wardrobe { container-type: inline-size; }
+.wardrobe-content { grid-auto-rows: max-content; }
+#wardrobe-panels:not(:has(> :not([hidden]))) { display: none; }
 @media (min-width: 761px) and (min-height: 640px) {
     .dressing-room { align-items: stretch; }
-    main:has(#picker:not([hidden])) .portrait {
-        height: calc(100dvh - 15.2rem);
-        min-height: 29rem;
-    }
-    main:has(#picker:not([hidden])) .turntable {
-        width: auto;
-        height: 100%;
-        max-width: 100%;
-        min-height: 0;
-    }
-    main:has(#picker:not([hidden])) .turntable canvas {
-        width: 100%;
-        height: 100%;
-    }
+    .portrait { height: max(29rem, calc(100dvh - 15.2rem)); }
+    .mirror-stage { height: 100%; }
     .wardrobe {
-        max-height: calc(100dvh - 15.2rem);
+        height: max(29rem, calc(100dvh - 15.2rem));
+        grid-template-rows: auto minmax(0, 1fr) auto;
+    }
+    .wardrobe-content {
         overflow-y: auto;
+        padding: .1rem .45rem .2rem .15rem;
         overscroll-behavior: contain;
         scrollbar-gutter: stable;
     }
@@ -83,13 +90,46 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
 .wardrobe nav { display: flex; flex-wrap: wrap; gap: .16rem; padding-bottom: .6rem; border-bottom: 1px solid #54725f; }
 .wardrobe nav button { flex: auto; padding: .6rem .45rem; background: transparent; }
 .lookbook h3 { margin: 0; color: #ffedc4; font: 500 1.55rem/1.1 Georgia, serif; }
-.lookbook p, .fit-studio p, .fit-studio small { margin: 0; font-size: .87rem; line-height: 1.4; color: #d3dec9; }
-.lookbook p { margin-top: -.35rem; }
+.fit-studio p, .fit-studio small { margin: 0; font-size: .87rem; line-height: 1.4; color: #d3dec9; }
+.lookbook > .edits { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.6rem), 1fr)); gap: .45rem; }
+.lookbook > .edits button { justify-items: center; align-content: stretch; grid-template-rows: auto auto 1fr; }
+.lookbook > .edits .cut-art { width: min(100%, clamp(4.4rem, 11dvh, 7rem)); }
+.lookbook > .edits strong { align-self: center; font-size: 1rem; }
+.lookbook > .edits small { font-size: .72rem; }
+.edits button:has(.cut-art) { background: #345747; }
+.edits button[aria-pressed=true]:has(.cut-art) { background: #edcc8c; }
+.edits button:has(.cut-art):not(:has(small)) strong { grid-row: span 2; }
+[data-room="home"] .saved-picker { grid-row: 1; }
+.item-shelf, .saved-cards {
+    display: grid; gap: .42rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 5.5rem), 1fr));
+}
+.item-shelf button, .saved-cards button {
+    display: grid; align-content: start; justify-items: center; gap: .25rem;
+    padding: .25rem .25rem .42rem; font-size: .76rem; overflow-wrap: anywhere;
+}
+.item-shelf .cut-art { aspect-ratio: 1; width: min(100%, 6rem); }
+.item-shelf .hair-card { background-image: url("../../../art/characters/ui/hair-cards.webp"); }
+.item-shelf .item-card { background-image: url("../../../art/characters/ui/item-cards.webp"); }
+.saved-cards:not(:empty), .style-field details .item-shelf { padding: .55rem; }
+.saved-cards canvas { aspect-ratio: 3/5; background: #fff3da; border-radius: 6px; }
+.visual-picker, .studio-shoes { grid-column: 1 / -1; }
+.visual-picker { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .55rem; }
+.visual-picker .item-shelf { grid-column: 1 / -1; }
+.style-panel:has(#style-hairStyle) #style-hair { max-width: 22rem; }
+.style-panel:has(#style-hairStyle) .style-field:has(#style-hair) { grid-row: 1; grid-column: 1 / -1; }
+.studio-shoes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.studio-shoes button { grid-template-columns: auto 1fr; align-items: center; text-align: left; }
+.studio-shoes .cut-art { width: 3rem; }
+.wardrobe button:focus-visible { outline: 2px solid #fff4bd; outline-offset: -2px; }
 .nordic:not([hidden]) { display: grid; gap: .55rem; }
-.nordic .edits button { padding: .4rem .1rem .55rem; }
+.nordic .edits button { grid-template-columns: auto 1fr; align-items: center; padding: .3rem; }
+.nordic .cut-art { grid-row: span 2; width: 3.2rem; }
+.nordic strong { align-self: end; }
+.nordic small { align-self: start; }
 .nordic .studio-choices button { padding: .45rem; }
 .edits button { padding: .24rem .24rem .6rem; display: grid; gap: .3rem; align-content: start; border-radius: 12px; }
 .outfit-art { display: block; aspect-ratio: 198/232; border-radius: 9px;
+    width: min(100%, 20dvh); justify-self: center;
     background: #faf2e2 url("../../../art/characters/ui/wardrobe.webp") no-repeat; background-size: 300% auto; }
 .edits strong { margin-top: .18rem; font: 600 1.18rem Georgia, serif; }
 .edits small { font-size: .78rem; font-weight: 450; }
@@ -102,8 +142,34 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
 #turn-left, #turn-right { min-width: 2.45rem; font-size: 1rem; }
 .wardrobe details { border-radius: 8px; background: #1b362d; }
 .wardrobe summary { cursor: pointer; padding: .55rem .8rem; color: #f3deb1; font-size: .9rem; font-weight: 600; }
-.style-collections, .saved-fields { padding: .45rem .8rem .85rem; }
-.saved-fields { display: grid; gap: .5rem; grid-template-columns: minmax(0,1fr) auto; }
+.preset-picker summary { position: sticky; top: 0; z-index: 1; background: #19332a; border-radius: 8px; }
+.preset-picker[open] summary { border-bottom: 1px solid #54725f; }
+.style-collections, .studio-cuts {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr)); gap: .45rem;
+}
+.style-collections { padding: .6rem; }
+.style-collections button, .studio-cuts button {
+    display: grid; grid-template-rows: auto 1fr; align-items: center; justify-items: center;
+    font-size: .79rem; padding: .25rem .25rem .45rem; gap: .38rem; border-radius: 10px;
+    scroll-margin-top: 3rem;
+}
+.cut-art {
+    display: block; width: min(100%, 5.6rem); aspect-ratio: 3/5; border-radius: 6px;
+    background: #faf2e2 url("../../../art/characters/ui/collection-cards.webp") no-repeat;
+}
+.cut-art.fitted { background-image: url("../../../art/characters/ui/studio-cards.webp"); }
+.studio-cuts { grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr)); }
+.studio-cuts .cut-art { width: 3.2rem; }
+@container (width < 32rem) {
+    .style-collections { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; padding: .4rem; }
+    .studio-cuts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .lookbook > .edits { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .edits strong, .lookbook > .edits strong { font-size: .9rem; }
+    .studio-shoes button { grid-template-columns: minmax(0, 1fr); text-align: center; }
+    .nordic .edits button { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+    .nordic .cut-art { grid-row: auto; }
+}
+.saved-fields { padding: .45rem .8rem .85rem; display: grid; gap: .5rem; grid-template-columns: minmax(0,1fr) auto; }
 .style-panel { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1rem; }
 .style-field, .style-panel label { min-width: 0; display: grid; align-content: start; gap: .35rem; font-size: .9rem; }
 .wardrobe select, .wardrobe input:not([type=range]) {
@@ -133,21 +199,23 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
     .look strong { font: 600 .85rem Georgia, serif; }
     .look canvas { width: min(2.6rem, 94%); }
     .dressing-room { grid-template-columns: minmax(0,1fr); gap: .55rem; padding: .5rem; }
-    .wardrobe { padding: 0; gap: .6rem; }
-    .portrait { z-index: 1; top: 0; padding: .35rem; }
+    .wardrobe, .wardrobe-content { gap: .6rem; }
+    .preset-picker summary { position: static; }
+    .portrait { z-index: 2; top: 0; }
     .portrait-name strong { font-size: 1.18rem; }
     .portrait figcaption { display: none; }
-    .turntable { width: min(100%, 28svh); }
-    .view-actions button { padding: .5rem .38rem; font-size: .76rem; min-height: 2.5rem; }
-    .wardrobe :is(input, select, button, summary) { scroll-margin-top: calc(28svh + 6rem); }
-    .wardrobe nav { display: grid; grid-template-columns: repeat(12, minmax(0,1fr)); }
-    .wardrobe nav button { grid-column: span 3; }
-    .wardrobe nav button:nth-last-child(-n+3) { grid-column: span 4; }
-    .wardrobe nav button { padding: .65rem .12rem; font-size: .76rem; }
+    .mirror-stage { height: min(28svh, 80vw); }
+    .view-actions { gap: .16rem; padding: .24rem; }
+    .view-actions button { padding: .5rem .28rem; font-size: .76rem; min-height: 2.5rem; }
+    .wardrobe :is(input, select, button, summary) { scroll-margin-top: calc(28svh + 8rem); }
+    .wardrobe nav button { min-width: 22%; padding: .65rem .12rem; font-size: .76rem; }
     .palette-pairs button { flex-direction: column; font-size: .78rem; }
     .wardrobe-actions button { flex: auto; padding: .55rem .35rem; font-size: .77rem; }
     .style-panel, .edits, .palette-pairs { gap: .55rem; }
     .style-panel { column-gap: 1.2rem; }
     .farm-choice { margin-left: auto; }
 }
-@media (max-height: 530px) { .portrait { position: static; } }
+@media (max-height: 530px) {
+    .portrait, .preset-picker summary { position: static; }
+    .wardrobe :is(input, select, button, summary) { scroll-margin-top: 0; }
+}

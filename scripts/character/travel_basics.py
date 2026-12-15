@@ -109,45 +109,47 @@ def bare_legs(look, *, ankle_only=False, tights=False):
 
 
 def trainers(look, *, low=False):
-    """The white leather pair has a lower collar than the cream canvas originals."""
-    shoes = Part("White leather sneakers" if low else "Canvas trainers", binding="boot")
+    """Low, continuous rubber sole. Only the rounded toe turns up off the ground."""
+    shoes = Part("White leather sneakers" if low else "Cream leather sneakers", binding="boot")
     cream = look.boots
-    sole, accent = (rgb("e7e5df"), rgb("cec8bc")) if low else (rgb("f7ead3"), rgb("965e42"))
+    sole, accent = (rgb("e7e5df"), rgb("cec8bc")) if low else (rgb("f7ead3"), rgb("bc9c80"))
     for side in (-1, 1):
         x = side*look.stance
 
         rows = []
         for y, w, d, center, tone in (
-            (0., .076, .171, .067, sole*.53), (.008, .082, .176, .067, sole*.95),
-            (.032, .083, .176, .067, sole*1.09), (.039, .082, .175, .067, sole*.81),
-            (.043, .081, .174, .067, sole*1.05), (.045, .080, .173, .067, cream*.81),
-            (.063, .081, .169, .066, cream), (.082, .078, .158, .058, cream*1.13),
-            (.101, .074, .131, .035, cream*1.05), (.143, .067, .098, .004, cream*.93),
-            (.169, .067, .084, -.010, cream*1.01), (.182, .070, .086, -.009, cream*1.11),
-            (.193, .065, .082, -.010, cream*.96), (.188, .058, .073, -.010, cream*.54),
+            (0., .073, .171, .067, sole*.64), (.006, .078, .174, .067, sole*.92),
+            (.023, .079, .174, .067, sole*1.07), (.027, .078, .173, .067, sole*.85),
+            (.031, .078, .173, .067, sole*1.04), (.034, .077, .172, .067, cream*.87),
+            (.054, .077, .168, .066, cream), (.075, .075, .154, .057, cream*1.08),
+            (.098, .071, .134, .035, cream*1.04), (.132, .064, .101, .006, cream*.96),
+            (.144, .063, .083, -.006, cream*1.03), (.149, .065, .082, -.006, cream*1.08),
+            (.155, .062, .079, -.006, cream*.98), (.147, .054, .071, -.006, cream*.59),
         ):
             row = []
             for j in range(48):
                 a = tau*j/48
                 z = center + d*cos(a)
-                arch = exp(-((z-.040)/.046)**4)
-                drop = .034*max(0., (y-.11)/.083)*(1.-.44*max(0., cos(a))) if low else 0.
-                point = (x+w*sin(a), y+.042*arch*max(0., 1.-y/.092)-drop, z)
-                row.append((point, tone*(1.-.15*arch)))
+                toe = max(0., (z-.18)/.06)
+                turn = .011*toe**2*max(0., 1-y/.10)
+                # The back tab rises above a scooped collar that clears the ankle bones.
+                collar = max(0., (y-.132)/.023)*(.012*cos(a)**2 + (.0 if low else .006))
+                point = (x+w*sin(a), y+turn+collar, z)
+                row.append((point, tone))
             rows.append(row)
         shoes.rings(rows, "neutral", [0.]*len(rows), capped=False)
-        # Bridge across the sole, not along its length, so the sole follows the arch.
+        # Bridge across the sole to keep the upward bend confined to the toe.
         shoes.patch([[rows[0][j], rows[0][-1-j]] for j in range(24)])
-        shoes.stroke([(x, .058, -.104), (x, .12 if low else .145, -.096), (x, .162 if low else .196, -.088)], .018, accent, depth=.28)
-        # A curved toe seam follows the toe box rather than cutting across the vamp.
-        shoes.stroke([rows[7][j][0] for j in range(-9, 10)], .0022, cream*(.87 if low else .74), sides=5, steps=1)
+        tab = .166 if low else .172
+        shoes.stroke([(x, .047, -.103), (x, .110, -.091), (x, tab, -.085)], .011, accent, depth=.22)
+        shoes.stroke([rows[7][j][0] for j in range(-9, 10)], .0017, cream*.83, sides=5, steps=1)
         for sign in (-1, 1):
-            shoes.stroke([(x+sign*dx, y, z) for dx, y, z in (
-                (.066, .053, -.032), (.075, .082, .017), (.068, .102, .078), (.026, .112, .128),
-            )], .004, accent, sides=5)
+            # A tonal stitched panel follows the quarter, rather than a raised contrasting stripe.
+            seam = [rows[i][sign*j][0] for i, j in ((5, 16), (6, 15), (7, 13), (8, 10), (9, 6))]
+            shoes.stroke(seam, .0019, cream*.82, sides=5)
             for i in range(3):
-                y, z = .110+.014*i, .144-.023*i
-                shoes.oval((x+sign*.026, y, z), (.006, .005, .006), accent, 8, 4)
-                shoes.stroke([(x+sign*.026, y, z), (x, y+.010, z-.004), (x-sign*.026, y+.014, z-.023)],
-                             .004, sole*1.14, sides=6)
+                y, z = .103+.013*i, .147-.023*i
+                shoes.oval((x+sign*.024, y, z), (.005, .004, .005), accent, 8, 4)
+                shoes.stroke([(x+sign*.024, y, z), (x, y+.010, z-.004), (x-sign*.024, y+.013, z-.023)],
+                             .0034, sole*1.12, sides=6)
     return shoes

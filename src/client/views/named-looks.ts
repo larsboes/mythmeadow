@@ -1,6 +1,6 @@
-import type { Wardrobe } from "../../domain/characters";
+import { lookFields, type Wardrobe } from "../../domain/characters";
 import { writeNamedLooks, type NamedLook } from "../storage/profile";
-import { setSelectOptions } from "../ui/dom";
+import { btn, el, setPressed, setSelectOptions } from "../ui/dom";
 
 /** The most saved looks a profile keeps; cloud saves enforce the same cap (`readCloudSave`). */
 const MAX_LOOKS = 12;
@@ -11,6 +11,7 @@ export function mountNamedLooks(options: {
     initial: NamedLook[];
     shouldSave: () => boolean;
     onQueueCloud: () => void;
+    appearance: () => number;
     currentStyle: () => Wardrobe;
     applyLook: (style: Wardrobe) => void;
 }) {
@@ -20,12 +21,58 @@ export function mountNamedLooks(options: {
     const save = root.querySelector<HTMLButtonElement>("#save-look")!;
     const remove = root.querySelector<HTMLButtonElement>("#remove-look")!;
     let looks = options.initial;
+    const gallery = root.querySelector<HTMLElement>(".saved-cards")!;
+    const drawer = root.querySelector<HTMLDetailsElement>(".saved-picker")!;
+    let painted: number | undefined;
+    let cards: HTMLButtonElement[] = [];
+
+    function sync() {
+        if (!drawer.open || drawer.hidden) return;
+        const id = options.appearance();
+        if (painted !== id) {
+            painted = id;
+            cards = looks.map(({ name }) => {
+                const picture = el("canvas");
+                picture.width = 120;
+                picture.height = 200;
+                picture.setAttribute("aria-hidden", "true");
+                return btn([picture, el("span", { text: name })], () => {
+                    select.value = name;
+                    select.dispatchEvent(new Event("change"));
+                });
+            });
+            gallery.replaceChildren(...cards);
+            if (cards.length) void paintSaved(id, cards);
+        }
+        const current = options.currentStyle();
+        cards.forEach((card, i) => setPressed(card, lookFields.every(field => looks[i]!.style[field] === current[field])));
+    }
+
+    // Render custom combinations only when requested, one at a time. Never attach a stale draft.
+    async function paintSaved(id: number, batch: HTMLButtonElement[]) {
+        for (const [i, card] of batch.entries()) {
+            if (cards !== batch) return;
+            const canvas = card.querySelector("canvas")!;
+            try {
+                const { renderCard } = await import("../render/avatar/avatar-card");
+                if (cards !== batch) return;
+                await renderCard(canvas.getContext("2d", { willReadFrequently: true })!, id, looks[i]!.style);
+            } catch {
+                canvas.hidden = true; // Keep a saved look selectable if its art is offline.
+            }
+            await new Promise(resolve => requestAnimationFrame(resolve));
+        }
+    }
+    drawer.ontoggle = sync;
 
     function render(selected = "") {
         setSelectOptions(select, [{ label: "Saved looks", value: "" },
             ...looks.map(({ name }) => ({ label: name, value: name }))]);
         select.value = selected;
         remove.disabled = !select.value;
+        painted = undefined;
+        cards = [];
+        sync();
     }
 
     function clearSelection() {
@@ -78,7 +125,7 @@ export function mountNamedLooks(options: {
 
     return {
         list: (): readonly NamedLook[] => looks,
-        clearSelection,
+        clearSelection, sync,
         /** Replace the list after a cloud restore, without writing it back. */
         replace(next: NamedLook[]) {
             looks = next;

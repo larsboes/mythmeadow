@@ -1,13 +1,44 @@
 import { expect, test } from "bun:test";
+import { expectSole } from "./sole";
 import { characters, decodeWardrobe, defaultWardrobe, encodeWardrobe, wardrobe } from "../../domain/characters";
 import { readCloudSave } from "../../domain/cloud-save";
 import { castEnabled, castStudy, fittedLook, signatureWardrobe } from "../../client/render/avatar/avatar-cast";
 import { decodeLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { overlaysFor, signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { tailorFigure } from "../../client/render/avatar/avatar-tailoring";
-import { travelLooks } from "../../client/render/avatar/avatar-travel";
+import { excursions, travelLooks } from "../../client/render/avatar/avatar-travel";
 
 const mira = characters.findIndex(row => row.name === "Mira");
+
+test("Trips append distinct fitted tops and preserve dyes, saves, fallbacks and original proportions", async () => {
+    expect(wardrobe.top.slice(23, 28)).toEqual(["Gallery Day", "Harbour Walk", "Coastal Express", "Sunday Social", "Cider Terrace"]);
+    for (const { key, label, overlay, sneakers } of excursions) {
+        const study = castStudy(key)!;
+        const id = characters.findIndex(row => row.name === study.character);
+        const style = { ...defaultWardrobe, hair: 3, coat: 1, shoeDye: 4, hips: 2, bag: 1, hairStyle: 4 };
+        study.dress(style);
+        expect(style).toEqual({ ...defaultWardrobe, top: wardrobe.top.indexOf(label), hair: 3, coat: 1, shoeDye: 4, hips: 2 });
+        expect(fittedLook(study.character, style)).toBe(key);
+        expect(fittedLook(study.character, signatureWardrobe(id))).not.toBe(key);
+        const fallback = `${signatureFor(id)!}-autumn` as const;
+        expect(signatureFor(id, style)).toBe(castEnabled(study.character) ? key : fallback);
+        const saved = encodeWardrobe(style);
+        const cloud = readCloudSave({ appearance: id, style: saved, looks: [{ name: label, style: saved }],
+            boutique: { crowns: 25, owned: {} } });
+        expect(decodeWardrobe(cloud?.looks[0]?.style)).toEqual(style);
+        const mixed = { ...style, hairStyle: 3 };
+        const base = signatureFor(id, mixed)!;
+        expect(base).toBe(fallback);
+        expect(overlaysFor(id, mixed, base).top).toBe(overlay);
+        const parts = decodeLook((await study.load()).default);
+        const boot = parts.findIndex(part => part.binding === "boot");
+        const fit = tailorFigure(study, parts, { ...style, bootHeight: 4 });
+        expect(fit[boot]!.vertexColors).not.toEqual(parts[boot]!.vertexColors);
+        if (sneakers) {
+            for (const side of [-1, 1]) expectSole(fit[boot]!.vertices.filter(([x]) => x * side > 0), true, key);
+        }
+    }
+});
 
 test("a fresh Signature selects Wayfarer without migrating saved Creek Guide or other characters", () => {
     const fresh = signatureWardrobe(mira);

@@ -35,7 +35,7 @@ Compare [Jun, Ren and Rowan](men-art-pass.md) with their illustrated signatures 
 
 Turn Mira, Kit and Mei to both profiles. Check the nose, lips and chin in close-up. Kit’s curls should clear her glasses. Check Mei’s gold pins against the swept fringe.
 
-For each fitted Mira outfit, try **Studio → Outfit → Shoes**. Switch from white sneakers to pumps, then to lace-up boots. Check the instep and both ankles in profile. The stockings should meet the shoes. River Festival should have no dark band where the original boots ended. Change outfits, save a named look and reopen it on the farm. Check that the selected pair stays on. Choose **Outfit shoes** to restore the preset.
+For each fitted Mira outfit, try **Studio → Outfit → Shoes**. Switch from white sneakers to pumps, then to lace-up boots. Check both ankles in profile. The sneakers should rest flat from heel to forefoot, with only the toe turning up. Check that the pumps retain an open arch. The stockings should meet the shoes. River Festival should have no dark band where the original boots ended. Change outfits, save a named look and reopen it on the farm. Check that the selected pair stays on. Choose **Outfit shoes** to restore the preset.
 
 At full length, check each pair of [heels](../../scripts/character/heels.py) for contact at the heel and ball of the foot. Look for daylight under the arch. Move **Studio → Outfit → Boot height** to both limits. Check the trouser seams at the tops of Mira’s and Kit’s field boots. The [tapered trousers](../../scripts/character/tapered.py) should stay inside the shafts. On Summer Promenade, check the stocking and riding boot options for fabric showing through the ankle. Try a different haircut, then undo it to restore the fitted look.
 

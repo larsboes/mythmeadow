@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { expectSole } from "./sole";
 import { characters, decodeWardrobe, defaultWardrobe, encodeWardrobe, shoeChoices, wardrobe } from "../../domain/characters";
 import { limit, steps } from "../../domain/tailoring";
 import { cast, castEnabled, fittedLook } from "../../client/render/avatar/avatar-cast";
@@ -47,7 +48,7 @@ test.if(castEnabled("Mira"))("one grounded pair per outfit, with no gaps at the 
     for (const study of outfits) {
         const { key } = study;
         await loadSignatureMesh(key);
-        for (const { label } of shoeChoices) {
+        for (const { key: pair, label } of shoeChoices) {
             const style = { ...defaultWardrobe, footwear: wardrobe.footwear.indexOf(label) };
             study.dress(style);
             const parts = signatureParts(key, style);
@@ -66,11 +67,7 @@ test.if(castEnabled("Mira"))("one grounded pair per outfit, with no gaps at the 
                 if (label !== "Lace-up boots") expect(boot.vertices).toEqual(shoe.vertices);
                 for (const side of [-1, 1]) {
                     const foot = boot.vertices.filter(([x]) => x*side > 0);
-                    const floor = (lo: number, hi: number) => Math.min(...foot.filter(v =>
-                        v[2] >= lo && v[2] <= hi).map(v => v[1]));
-                    expect(floor(-.12, -.02)).toBeCloseTo(0, 4);
-                    expect(floor(.12, .18)).toBeCloseTo(0, 4);
-                    expect(floor(.022, .056)).toBeGreaterThan(.035);
+                    expectSole(foot, pair === "sneakers", `${key} ${label} side=${side} height=${value}`);
                     let reach = Math.max(...foot.map(v => v[1]));
                     const legs = kit.filter(part => part.binding === "leg").map(part => {
                         const heights = part.vertices.filter(([x]) => side*x > 0).map(v => v[1]);

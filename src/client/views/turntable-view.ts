@@ -20,6 +20,7 @@ export function mountTurntableView(options: {
     const looks = root.querySelector<HTMLElement>("#looks")!;
     const turntable = root.querySelector<HTMLElement>("#turntable")!;
     const closeUp = root.querySelector<HTMLButtonElement>("#face-zoom")!;
+    const fullLength = root.querySelector<HTMLButtonElement>("#full-length")!;
     const poseToggle = root.querySelector<HTMLButtonElement>("#pose-toggle")!;
     const modelName = root.querySelector<HTMLElement>("#model-name")!;
     const role = root.querySelector<HTMLElement>("#model-role")!;
@@ -29,6 +30,7 @@ export function mountTurntableView(options: {
 
     let preview: ReturnType<typeof mountAvatarPreview> | undefined;
     let lookingAtFace = false;
+    let lookingAtShoes = false;
     let poseIndex = 0;
 
     function dressingPreview() {
@@ -45,9 +47,15 @@ export function mountTurntableView(options: {
 
     root.querySelector<HTMLButtonElement>("#turn-left")!.onclick = () => dressingPreview().turn(-Math.PI / 4);
     root.querySelector<HTMLButtonElement>("#turn-right")!.onclick = () => dressingPreview().turn(Math.PI / 4);
+    root.querySelector<HTMLButtonElement>("#show-back")!.onclick = () => dressingPreview().showFront(true);
     root.querySelector<HTMLButtonElement>("#show-front")!.onclick = () => dressingPreview().showFront();
     root.querySelector<HTMLButtonElement>("#zoom-out")!.onclick = () => dressingPreview().zoomBy(1 / 1.3);
     root.querySelector<HTMLButtonElement>("#zoom-in")!.onclick = () => dressingPreview().zoomBy(1.3);
+    fullLength.onclick = () => {
+        lookingAtShoes = false;
+        dressingPreview().zoomFace(false);
+        dressingPreview().showFront();
+    };
     closeUp.onclick = () => {
         lookingAtFace = !lookingAtFace;
         setPressed(closeUp, lookingAtFace);
@@ -79,8 +87,15 @@ export function mountTurntableView(options: {
     looks.replaceChildren(...lookButtons);
 
     return {
+        showShoes() {
+            lookingAtShoes = true;
+            dressingPreview().showShoes();
+        },
         setCloseUp(enabled: boolean) {
-            if (lookingAtFace !== enabled) closeUp.click();
+            if (lookingAtShoes && preview) {
+                lookingAtShoes = false;
+                preview.zoomFace(enabled);
+            } else if (lookingAtFace !== enabled) closeUp.click();
         },
         syncSelected: (selectedLook: number) => {
             lookButtons.forEach((button, index) => setPressed(button, index === selectedLook));
