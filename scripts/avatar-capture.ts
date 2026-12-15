@@ -4,9 +4,10 @@ import { join } from "node:path";
 import { startFarmServer } from "../e2e/farm-server";
 import { captureStory, heading, observeAvatar } from "./avatar-trace";
 import {
-    characters, chooseWardrobeItem, collectionName, collectionWardrobe, defaultWardrobe,
+    characters, chooseWardrobeItem, collectionName, collectionWardrobe,
     lookFields, lookOptions, type StyleCollection, type Wardrobe,
 } from "../src/domain/characters";
+import { signatureWardrobe } from "../src/client/render/avatar/avatar-cast";
 import { spriteLook } from "../src/client/render/avatar/avatar-bake";
 import { avatarTextureUrl } from "../src/client/render/avatar/avatar-projection";
 import { signatureFor } from "../src/client/render/avatar/avatar-signatures";
@@ -55,7 +56,7 @@ async function reviewLook(browser: Browser, origin: string, dir: string, choice:
     const { appearance, preset, edits = [] } = choice;
     const character = characterName(appearance);
     const lookId = preset?.id;
-    const style = choice.select ? { ...choice.select.style } : preset ? collectionWardrobe(preset, appearance) : { ...defaultWardrobe };
+    const style = choice.select ? { ...choice.select.style } : preset ? collectionWardrobe(preset, appearance) : signatureWardrobe(appearance);
     for (const [field, index] of edits) chooseWardrobeItem(style, field, index);
     const look = spriteLook(appearance, style);
     const signature = signatureFor(appearance, style)!;

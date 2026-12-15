@@ -11,7 +11,7 @@ import { wardrobeStatus } from "./status";
 import { gallery } from "./cast-gallery";
 
 type Entry = {
-    id: string; character: string; title: string; mesh: SignatureName; fitted: boolean; sheet: string;
+    id: string; character: string; title: string; mesh: SignatureName; fitted: boolean; sheet: string; sameOutfit: boolean;
     choice: ReviewLook & { select: NonNullable<ReviewLook["select"]> };
 };
 
@@ -29,6 +29,7 @@ export function castPlan(names: string[]): Entry[] {
             const { mesh, fitted } = row.cards[i]!;
             const id = card.collection ? `${base}-${card.collection.id}` : base;
             plan.push({ id, character, title: card.name, mesh, fitted, sheet: `${id}-turnaround.png`,
+                sameOutfit: mesh !== "mira-wayfarer" && mesh !== "mira-chic",
                 choice: { appearance, select: { source: "card", label: card.name, style: cardLook(appearance, card) } } });
         }
         for (const mesh of row.studio) {
@@ -37,6 +38,7 @@ export function castPlan(names: string[]): Entry[] {
             castStudy(mesh)!.dress(style);
             const title = lookCopy[mesh].label;
             plan.push({ id: `studio-${mesh}`, character, title, mesh, fitted: true, sheet: `${base}-turnaround.png`,
+                sameOutfit: mesh === "mira-study",
                 choice: { appearance, select: { source: "studio", label: title, style } } });
         }
     }

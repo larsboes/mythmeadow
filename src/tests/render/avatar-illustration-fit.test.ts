@@ -55,15 +55,19 @@ for (const [id, character] of characters.entries()) {
     });
 }
 
-test("Kit’s illustrated curls keep neighboring highlights attached after a haircut", async () => {
-    const id = characters.findIndex(character => character.name === "Kit");
+for (const character of ["Kit", "Mira"]) test(`${character} keeps neighboring hair highlights attached after a haircut`, async () => {
+    const id = characters.findIndex(row => row.name === character);
+    const base = character.toLowerCase();
+    const personal = collectionWardrobe(styleCollections[3], id);
     for (const style of [
         { ...defaultWardrobe, hairStyle: 2 },
         { ...defaultWardrobe, hairStyle: 2, hairLength: 4, volume: 4 },
-        { ...collectionWardrobe(styleCollections[3], id), hairStyle: 1 },
+        { ...personal, hairStyle: 1 },
+        { ...personal, hairStyle: personal.hairStyle === 2 ? 3 : 2, hairLength: 4, volume: 4 },
+        { ...defaultWardrobe, hairStyle: 3, hairLength: 8, volume: 8 },
     ]) {
         const name = signatureFor(id, style)!;
-        expect(["kit-autumn", "kit-personal"]).toContain(name);
+        expect([`${base}-autumn`, `${base}-personal`]).toContain(name);
         await loadSignatureMesh(name);
         const mesh = avatarModel(id, style)[0]!;
         const original = mesh.textureVertices!;

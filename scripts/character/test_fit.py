@@ -45,6 +45,19 @@ class ClearanceTests(unittest.TestCase):
             self.assertTrue(clean["passed"])
             self.assertEqual(clean["contacts"], [])
 
+    def test_a_crossbody_must_clear_the_arm_even_without_a_skirt(self):
+        with TemporaryDirectory() as root:
+            directory = Path(root)
+            bag = dict(self.groups[0], binding="bag")
+            manifest = {"name": "fixture", "poses": ["original-rest", "original-run-2"], "topology": [bag, self.groups[1]]}
+            (directory / "fit.json").write_text(json.dumps(manifest))
+            points = np.array(self.hair + self.sleeve, dtype=np.float32)
+            points.tofile(directory / "original-run-2.bin")
+            points[-3:, 2] += 1
+            points.tofile(directory / "original-rest.bin")
+            with self.assertRaisesRegex(ValueError, "original-run-2: bag crosses arm"):
+                check(directory)
+
     def test_a_clear_standing_coat_can_fail_in_mid_stride(self):
         with TemporaryDirectory() as root:
             directory = Path(root)

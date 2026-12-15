@@ -255,7 +255,7 @@ def evening(look):
     from mapmaker import evening_hair
     head_parts, choices = evening_hair(look)
     linen = replace(look, coat=look.skirt)
-    pants, _, _ = trousers(look, knee_pads=False, cargo_pockets=True, slim=True)
+    pants, _, _ = trousers(look, slim=True)
     # Bare ankles peeking cleanly between the cuffed trousers (y = 0.34) and low brogue oxfords (y = 0.22).
     ankles = Part("Bare ankles", "skin", "leg")
     for s in (-1, 1):
@@ -279,7 +279,7 @@ def evening(look):
 def survey(look):
     from mapmaker import millinery
     linen = replace(look, coat=look.skirt)
-    pants, _, _ = trousers(look, knee_pads=False, cargo_pockets=True, tucked=True)
+    pants, _, _ = trousers(look, tucked=True)
     # Crisp rolled trouser cuff bands with outer brass cuff buttons resting neatly above her tall laced boots.
     for s in (-1, 1):
         x = s * look.stance

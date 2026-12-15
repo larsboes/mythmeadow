@@ -1,13 +1,15 @@
 import {
-    characters, collectionName, collectionWardrobe, defaultWardrobe, lookFields, styleCollections,
+    characters, collectionName, collectionWardrobe, lookFields, styleCollections,
     wardrobe, wardrobeFields, type Wardrobe,
 } from "../../domain/characters";
 import { blowout, nordicLook, nordicLooks } from "../render/avatar/avatar-nordic";
-import { castEnabled, castStudy, fittedLook } from "../render/avatar/avatar-cast";
+import { castEnabled, castStudy, fittedLook, signatureWardrobe } from "../render/avatar/avatar-cast";
 import { steps } from "../../domain/tailoring";
 import { btn, el, setPressed, setText } from "../ui/dom";
 
-/** Card order matches the columns in wardrobe.webp. */
+const miraCards = new URL("../../../art/characters/ui/mira-cards.webp", import.meta.url).href;
+
+/** Card order matches both the illustrated sheet and the fitted cards. */
 export const outfits = [
     { name: "Signature", collection: undefined, ease: 0, sleeve: 0 },
     { name: "Chic", collection: styleCollections[0], ease: -2, sleeve: 1 },
@@ -16,7 +18,7 @@ export const outfits = [
 
 /** Start from this character’s own clothes and haircut, with the card’s fit. */
 export function cardLook(appearance: number, { collection, ease, sleeve }: typeof outfits[number]) {
-    const look = collection ? collectionWardrobe(collection, appearance) : { ...defaultWardrobe };
+    const look = collection ? collectionWardrobe(collection, appearance) : signatureWardrobe(appearance);
     look.ease = steps.indexOf(ease);
     look.sleeve = steps.indexOf(sleeve);
     return look;
@@ -51,8 +53,10 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
         return () => {
             const look = cardLook(appearance, preset);
             setPressed(card, items.every(key => style[key] === look[key]));
+            const fittedCards = characters[appearance]!.name === "Mira" && castEnabled("Mira");
+            image.style.backgroundImage = fittedCards ? `url("${miraCards}")` : "";
             image.style.backgroundPositionY = `${appearance * 100 / (characters.length - 1)}%`;
-            setText(caption, collection ? collectionName(collection, appearance) : characters[appearance]!.role);
+            setText(caption, collection ? collectionName(collection, appearance) : fittedCards ? wardrobe.top[look.top]! : characters[appearance]!.role);
         };
     });
     const nordic = el("section", { className: "nordic" });

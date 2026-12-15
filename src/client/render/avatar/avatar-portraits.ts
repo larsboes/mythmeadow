@@ -1,5 +1,5 @@
 import { defaultWardrobe } from "../../../domain/characters";
-import { cast, castStudy, type StudyName } from "./avatar-cast";
+import { cast, castStudy, signatureWardrobe, type StudyName } from "./avatar-cast";
 import { loadAvatarTexture, readAvatarTexturePixels } from "./avatar-projection";
 import { avatarFaces, paintFaces } from "./avatar-raster";
 import { loadSignatureMesh, signatureDyes, signatureFor, signatureParts, signatures } from "./avatar-signatures";
@@ -68,7 +68,7 @@ async function paintSheetCell(ctx: CanvasRenderingContext2D, sheet: Sheet, index
  * Render a fitted look's portrait from its mesh and UV detail image. This loads megabytes,
  * so the chooser reads the baked sheet and only falls back to this when the sheet is missing.
  */
-export async function renderFittedPortrait(ctx: CanvasRenderingContext2D, name: StudyName) {
+export async function renderFittedPortrait(ctx: CanvasRenderingContext2D, name: StudyName, outfit = false) {
     const framing = signatures[name];
     if (!framing) throw new Error(`The ${name} look is not enabled in this build.`);
     const [, image] = await Promise.all([loadSignatureMesh(name), loadAvatarTexture(name)]);
@@ -77,12 +77,14 @@ export async function renderFittedPortrait(ctx: CanvasRenderingContext2D, name: 
     const faces = avatarFaces(signatureParts(name, style));
     const texture = image && readAvatarTexturePixels(image);
     const art = texture && { texture, signature: name, dyes: signatureDyes(name, style) };
-    paintFaces(ctx, faces, { yaw: .18, tilt: .02, center: framing.center, zoom: framing.zoom }, art, { supersample: 2 });
+    const view = outfit ? { yaw: .06, tilt: 0, center: 2.27, zoom: .98 }
+        : { yaw: .18, tilt: .02, center: framing.center, zoom: framing.zoom };
+    paintFaces(ctx, faces, view, art, { supersample: 2 });
 }
 
 /** Paint a character's chooser portrait in its default wardrobe: the fitted look if the build has one, else the drawing. */
 export function paintAvatarPortrait(ctx: CanvasRenderingContext2D, appearance: number) {
-    const name = signatureFor(appearance, defaultWardrobe);
+    const name = signatureFor(appearance, signatureWardrobe(appearance));
     const index = cast.findIndex(study => study.key === name);
     if (index >= 0 && name && name in signatures) {
         void paintSheetCell(ctx, fitted, index)

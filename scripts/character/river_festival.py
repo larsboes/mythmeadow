@@ -265,11 +265,17 @@ def _river_wrap_skirt(look):
         skirt.oval(((w + .006) * sin(a), y + slit_lift, z + (d + .006) * cos(a)),
                    (.0042, .0042, .0042), gold * 1.24, 6, 3)
 
-    # Bare warm calves/shins tapering inward toward the knees/thighs (matching seed_faire.py's leg clearance).
+    return skirt, festival_calves(look)
+
+
+def festival_calves(look, *, exposed=False):
+    """Extend the original shin down to the ankle when the button boots are off."""
     calves = Part("Bare calves", "skin", "leg")
+    ankle = ((.134, .048, 1., .006, .79), (.192, .050, 1., .002, .95),
+             (.235, .051, 1., 0., 1.)) if exposed else ()
     for s in (-1, 1):
         calves.loft([(y, w, w * 1.12, s * look.stance * shift, z, v) for y, w, shift, z, v in (
-            (.290, .055, 1.00, -.006,  .88),
+            *ankle, (.290, .055, 1.00, -.006,  .99 if exposed else .88),
             (.340, .059, 1.00, -.010,  .96),
             (.500, .066,  .99, -.018, 1.04),
             (.680, .080,  .97, -.026,  .98),
@@ -281,7 +287,7 @@ def _river_wrap_skirt(look):
             (1.760, .098, .64, -.014,  .48),
         )], look.skin, 24, panel="neutral", mirror=s < 0)
 
-    return skirt, calves
+    return calves
 
 
 def river_festival(look):

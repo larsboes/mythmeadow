@@ -26,7 +26,7 @@ export function decodeLook(data: string | BoundLook): FittedMesh[] {
 }
 
 /** Decode one mesh from `scripts/export-avatar-mesh.py`: positions, normals, paint, dye masks, faces, optional projection weights and UVs. */
-function decodeMesh(data: string): Mesh {
+export function decodeMesh(data: string): Mesh {
     const bytes = Uint8Array.from(atob(data), (byte) => byte.charCodeAt(0));
     const view = new DataView(bytes.buffer);
     const count = view.getUint32(0, true);

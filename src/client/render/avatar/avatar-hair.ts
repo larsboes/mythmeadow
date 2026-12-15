@@ -10,6 +10,8 @@ export type AvatarFitting = {
     cut: number;
     /** Inset of a replacement lock where it meets a continuous painted curl. */
     curlInset?: number;
+    /** Long illustrated locks share their surface with the face and the shoulders. */
+    drapedHair?: boolean;
     complexion: readonly [number, number, number];
 };
 
@@ -62,7 +64,25 @@ export function appendAvatarHairAndHats(
     };
 
     if (customHair) {
-        if (hairstyle === 1 || hairstyle === 2 || hairstyle === 7 || hairstyle === 8) {
+        if (fit.drapedHair && [1, 2, 3, 7, 8].includes(hairstyle)) {
+            // Let the painting supply the crown. Taper separate locks from behind the ears
+            // instead of laying a second, flat fringe over the portrait.
+            const bob = hairstyle === 3;
+            const fall = bob ? .24 : hairstyle === 2 ? .35 : .47;
+            for (const sign of [-1, 1]) for (const layer of [0, 1, 2]) {
+                const path: Ring[] = [];
+                for (let i = 0; i <= 16; i++) {
+                    const t = i / 16;
+                    const wave = Math.sin(t * (hairstyle === 2 ? 11 : 6) + layer + sign*.4);
+                    const root = smooth(.46, 1, t);
+                    const width = .001 + .025 * smooth(0, .45, t) * (1 - .8 * root);
+                    const x = .117 + .032 * Math.sin(t * Math.PI) + wave * (bob ? .009 : .018) - .045 * root;
+                    const z = -.021 - .044 * layer + .017 * wave + .018 * root;
+                    path.push([scalp + .048 - (1-t)*(fall + .03*layer), width, width*1.14, z, sign*x]);
+                }
+                hairLock(path, 12);
+            }
+        } else if (hairstyle === 1 || hairstyle === 2 || hairstyle === 7 || hairstyle === 8) {
             const long = hairstyle !== 2;
             const wave = hairstyle === 2 ? .028 : hairstyle === 1 ? .016 : .005;
             const drop = long ? .48 : .34;

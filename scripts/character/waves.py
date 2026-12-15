@@ -1,11 +1,12 @@
 """Loose shoulder waves. The rooted crown is common to both hairstyles."""
 
 from math import cos, sin
+
 from garment_templates import hair_sheen, tapered_lock
 from surface import Part
 
 
-def waves(look):
+def waves(look, *, gathered=False):
     hair = Part("Loose waves", "hair", "waves", "lock")
 
     def lock(path, widths, light=1., depth=.58, phase=0.):
@@ -56,7 +57,7 @@ def waves(look):
         lift = -.016 if right else .014
         ph = .9 if right else -.5
 
-        def sweep(points, widths, light=1., depth=.56, shift=0.):
+        def sweep(points, widths, light=1., depth=.56, shift=0., s=s, ph=ph):
             lock([(s*x,y,z) for x,y,z in points], widths, light, depth, ph + shift)
 
         sweep([(.116,2.985,-.056),(.149,2.841,-.097),(.192,2.689,-.131),
@@ -87,6 +88,15 @@ def waves(look):
                (.251+curl*.6,2.256+lift*.8,-.234),(.226+curl*.5,2.206+lift,-.283),
                (.244+curl*.8,2.189+lift,-.314),(.277+curl,2.234+lift,-.34)],
               [.004,.010,.016,.023,.018,.011,.005,.001], 1.26, .52, .6)
+        if gathered:
+            # Fold the temple locks back to a half-up twist, leaving the neckline clear.
+            sweep([(.104, 3.012, .015), (.169, 2.933, -.026), (.172, 2.867, -.127),
+                   (.124, 2.825, -.225), (.043, 2.841, -.275), (.006, 2.798, -.281)],
+                  [.012, .035, .043, .035, .024, .004], 1.21, .58, .43)
+            sweep([(.142, 2.961, .064), (.175, 2.840, .053), (.155, 2.738, .079),
+                   (.167, 2.656, .092), (.182, 2.633, .068)],
+                  [.006, .014, .011, .006, .001], 1.24, .48, 1.2)
+            continue
         # Pass over the shoulder before turning forward. Keep one side tucked
         # behind the ear, the other draping looser in front of the blouse.
         h = -.024 if right else .076
@@ -112,6 +122,8 @@ def waves(look):
                (.372+curl*.3,2.429+lift*.4,.088),(.360+curl*.5,2.388+lift*.6,.120)],
               [.003,.008,.008,.006,.004,.001], 1.35, .48, 1.9)
 
+    if gathered:
+        return hair
     # Natural asymmetrical wisps rooted inside the crown/wave mass (never floating in profile or sprint).
     lock([(.136,2.88,-.020),(.176,2.74,.054),(.198,2.618,.134),(.172,2.488,.212),
           (.142,2.372,.232),(.186,2.274,.234),(.232,2.248,.218)],

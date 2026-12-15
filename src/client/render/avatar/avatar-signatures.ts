@@ -1,4 +1,6 @@
-import { characters, collectionClothes, collectionHair, styleCollections, wardrobe, type Wardrobe } from "../../../domain/characters";
+import { characters, collectionClothes, collectionHair, shoeChoice, styleCollections, wardrobe, type Wardrobe } from "../../../domain/characters";
+import { fitMiraShoes, loadMiraShoes } from "./avatar-shoes";
+import { travelLook } from "./avatar-travel";
 import { nordicLook } from "./avatar-nordic";
 import { adjustment } from "../../../domain/tailoring";
 import { rgb, type Vec3 } from "../mesh";
@@ -95,8 +97,8 @@ export function loadSignatureMesh(name: SignatureName): Promise<void> {
     if (meshes.has(name)) return Promise.resolve();
     const existing = pending.get(name);
     if (existing) return existing;
-    const request = sourceFor(name).load()
-        .then(({ default: data }) => { meshes.set(name, decodeLook(data)); })
+    const request = Promise.all([sourceFor(name).load(), castStudy(name)?.character === "Mira" && loadMiraShoes()])
+        .then(([{ default: data }]) => { meshes.set(name, decodeLook(data)); })
         .finally(() => pending.delete(name));
     pending.set(name, request);
     return request;
@@ -136,10 +138,10 @@ export function overlaysFor(appearance: number, style: Wardrobe, signature: Sign
             return { ...style, top: 0, headwear: 0, hairStyle: 0, trousers: 0, footwear: 0, accessory: 0 };
         }
         const clothes = autumn.clothes;
-        const nordic = nordicLook(style);
+        const collection = nordicLook(style) ?? travelLook(style);
         return {
             ...style,
-            top: style.top === clothes.top && !style.onePiece ? 0 : nordic?.overlay ?? style.top,
+            top: style.top === clothes.top && !style.onePiece ? 0 : collection?.overlay ?? style.top,
             trousers: style.trousers === clothes.trousers && !style.bottom ? 0 : style.trousers,
             footwear: style.footwear === clothes.footwear && !style.shoeDye ? 0 : style.footwear,
         };
@@ -205,7 +207,10 @@ export function dyePixel(r: number, g: number, b: number, coat: number, hair: nu
 export function signatureParts(name: SignatureName, style: Wardrobe): FittedMesh[] {
     const kit = meshes.get(name);
     if (!kit) throw new Error(`Avatar mesh ${name} must be loaded before building a model.`);
-    const parts = kit.some(part => part.wear) ? kit.filter(part => !part.wear || part.wear(style)) : kit;
+    const worn = kit.some(part => part.wear) ? kit.filter(part => !part.wear || part.wear(style)) : kit;
+    const pair = shoeChoice(style.footwear);
+    const study = pair && castStudy(name);
+    const parts = pair && study?.character === "Mira" ? fitMiraShoes(study.key, worn, pair.key) : worn;
     if (!style.coat && !style.hair && !style.skin && (!style.highlights || fitFor(name))) return parts;
     const dyes = signatureDyes(name, style);
     return parts.map(mesh => paintPart(mesh, dyes));

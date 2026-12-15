@@ -9,6 +9,13 @@ export const characters = [
     { name: "Mei", role: "Seed archivist", coat: "#78536c", skin: "#deae8b", hair: "#302a30", accent: "#ca827c", headwear: "none", outfit: 3, hairStyle: 8, build: .86, fieldBag: false },
 ] as const;
 
+/** Append-only after the original footwear slots. The keys identify Mira’s interchangeable meshes. */
+export const shoeChoices = [
+    { key: "sneakers", label: "White sneakers" },
+    { key: "pumps", label: "Pumps" },
+    { key: "lace", label: "Lace-up boots" },
+] as const;
+
 export const wardrobe = {
     coat: [
         { name: "Preset", color: "" }, { name: "Burgundy velvet", color: "#78242c" },
@@ -58,9 +65,11 @@ export const wardrobe = {
         "Floral asymmetric gown", "Ivory corset evening", "Polka-dot cocktail", "Field jacket & henley",
         "Linen field shirt", "Quilted orchard vest",
         "Fjord cashmere", "Boulevard coat", "Rose tweed",
+        "Creekside", "Ferry Day", "Wayfarer",
     ],
     trousers: ["Signature", "Espresso", "Charcoal", "Cream wool", "Oxblood velvet", "Forest", "Indigo"],
-    footwear: ["Signature", "Ankle boots", "Leather brogues", "Thigh-high boots", "Suede loafers", "Creek wellies", "Trail clogs"],
+    footwear: ["Signature", "Ankle boots", "Leather brogues", "Thigh-high boots", "Suede loafers", "Creek wellies", "Trail clogs",
+        ...shoeChoices.map(choice => choice.label)],
     accessory: [
         "Signature", "No extra accessory", "Gold chain & rings", "Quilted crossbody",
         "Tortoise sunglasses", "Neckerchief", "Round glasses", "Lantern pin",
@@ -78,6 +87,8 @@ export const wardrobe = {
     bag: ["None", "Quilted crossbody", "Trail satchel"],
     brows: ["Signature", "Soft arch", "Straight", "Bold"],
 } as const;
+
+export const shoeChoice = (index: number) => shoeChoices.find(choice => choice.label === wardrobe.footwear[index]);
 
 export type WardrobeField = keyof typeof wardrobe;
 export type Wardrobe = Record<keyof typeof lookOptions, number>;

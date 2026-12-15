@@ -86,6 +86,8 @@ test("the lookbook keeps each character's draft and undoes fit and palette chang
                 const creek = page.locator(".fit-studio").getByRole("button", { name: "Creek Guide" });
                 await choose("Mira");
                 await tab("Studio").click();
+                await expect(page.locator(".fit-studio").getByRole("button", { name: "Wayfarer" })).toHaveAttribute("aria-pressed", "true");
+                await creek.click();
                 await expect(creek).toHaveAttribute("aria-pressed", "true");
                 await expect(faire).toBeHidden();
                 await ready();

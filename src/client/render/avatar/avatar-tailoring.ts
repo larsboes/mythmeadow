@@ -1,11 +1,12 @@
 import mira from "../../../../art/characters/mira-study.json";
 import { castStudy, type Recipe, type Study } from "./avatar-cast";
-import type { Wardrobe } from "../../../domain/characters";
+import { shoeChoice, type Wardrobe } from "../../../domain/characters";
 import { adjustment, dyes } from "../../../domain/tailoring";
 import { rgb, smooth, type Vec3 } from "../mesh";
 import { fittedClip } from "./avatar-clip-fit";
 import { hairOrnament } from "./avatar-ornaments";
 import type { RigJoints, RigMesh } from "./avatar-rig";
+import { travelLook } from "./avatar-travel";
 import { studyJewelry, type FittedMesh } from "./avatar-study";
 
 /** Stretch the legs and torso separately. Soles stay on the ground and the head moves intact. */
@@ -38,7 +39,9 @@ function shape(style: Wardrobe, mesh: FittedMesh, recipe: Recipe) {
     const volume = adjustment(style.volume) * .074;
     const locks = adjustment(style.hairLength) * .078;
     const sleeve = adjustment(style.sleeve) * .07;
-    const shaft = adjustment(style.bootHeight) * .085;
+    const pair = shoeChoice(style.footwear)?.key;
+    const low = pair ? pair !== "lace" : !!travelLook(style);
+    const shaft = low ? 0 : adjustment(style.bootHeight) * .085;
     // Preserve the artist's smooth normals across split UV seams. Use the
     // inverse horizontal scales for the fitted surface instead of re-welding it.
     const normals: Vec3[] = [];
@@ -101,7 +104,7 @@ export function fabricChannel(base: number, finish: number, sheen: number) {
     return Math.min(1, finish === 1 ? base * .78 + .105 : finish === 2 ? base * .91 + .23 * sheen : base);
 }
 
-function paint(style: Wardrobe, mesh: FittedMesh, shirtLight: number) {
+function paint(style: Wardrobe, mesh: FittedMesh, shirtLight: number, shoeLight: number) {
     const { panel, binding, paintMasks, vertexColors } = mesh;
     if (!vertexColors || !paintMasks) return vertexColors;
     const boots = binding === "boot" || panel === "shaft";
@@ -130,7 +133,7 @@ function paint(style: Wardrobe, mesh: FittedMesh, shirtLight: number) {
         const tint = stud && style.buttons ? button : piping && style.trim ? trim :
             (boots && style.shoeDye) || (blouse && !piping && !stud && style.blouseDye) ? color : undefined;
         if (!finish && !tint) return source;
-        const scale = light / (stud || piping ? .75 : boots ? .38 : shirtLight);
+        const scale = light / (stud || piping ? .75 : boots ? shoeLight : shirtLight);
         const normal = mesh.normals![i]!;
         const sheen = Math.max(0, normal[1] * .61 + normal[2] * .79) ** 8;
         const channel = (k: 0 | 1 | 2) => {
@@ -156,8 +159,10 @@ export function tailorFigure(study: Study, kit: FittedMesh[], style: Wardrobe): 
     // Normalize to the actual base pigment of each outfit's sleeved layer.
     const sleevePigment = study.sleeve ? recipe.pigments[study.sleeve] : undefined;
     const shirtLight = sleevePigment ? sleevePigment.reduce((sum, c) => sum + c, 0) / 765 : .27;
+    const pair = shoeChoice(style.footwear)?.key;
+    const shoeLight = pair === "sneakers" || (!pair && travelLook(style)) ? .93 : .38;
     return pieces.map(piece => {
         const mesh = reshape ? shape(style, piece, recipe) : piece;
-        return recolor ? { ...mesh, vertexColors: paint(style, mesh, shirtLight) } : mesh;
+        return recolor ? { ...mesh, vertexColors: paint(style, mesh, shirtLight, shoeLight) } : mesh;
     });
 }

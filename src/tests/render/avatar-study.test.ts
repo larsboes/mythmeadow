@@ -70,6 +70,9 @@ test("the fitted earrings and necklaces can be worn separately or together", () 
         expect(neck.length).toBeGreaterThan(0);
         expect(ears.every(piece => piece.vertices.every(([, y]) => y > 2.8))).toBe(true);
         expect(neck.every(piece => piece.vertices.every(([, y]) => y < 2.7))).toBe(true);
+        const chain = neck.flatMap(piece => piece.vertices);
+        expect(chain.some(([, , z]) => z < -.070)).toBeTrue();
+        expect(Math.max(...chain.filter(([, y]) => y > 2.677).map(([x]) => Math.abs(x)))).toBeLessThan(.064);
         const both = jewelry(earrings, neckwear);
         expect(both).toEqual([...ears, ...neck]);
         expect(both.every(piece => piece.binding === "body" && !piece.paintMasks)).toBe(true);
@@ -105,6 +108,20 @@ test("Mira has no baked-in gold jewelry and her wardrobe adds it without replaci
         const model = enabled ? avatarModel(mira, style) : [...parts, ...studyJewelry(style, shape.head_scale)];
         expect(model.slice(0, parts.length).map(piece => piece.binding)).toEqual(parts.map(piece => piece.binding));
         expect(gold(model)).toEqual([!!earrings, !!earrings, !!neckwear]);
+    }
+});
+
+test("both Creek Guide boots use the same leather before local seam shadows", () => {
+    const boot = parts.find(part => part.binding === "boot")!;
+    // Average each section independently so contrasting hardware cannot mask a darker upper.
+    for (const [low, high] of [[.06, .20], [.32, .51], [.61, .69]] as const) {
+        const mean = (side: number) => {
+            const colors = boot.vertices.flatMap(([x, y], i) =>
+                side * x > 0 && y > low && y < high ? [boot.vertexColors![i]!] : []);
+            expect(colors.length).toBeGreaterThan(0);
+            return colors.reduce((sum, [r, g, b]) => sum + (r + 2*g + b) / 4, 0) / colors.length;
+        };
+        expect(Math.abs(mean(1) - mean(-1))).toBeLessThan(.02);
     }
 });
 

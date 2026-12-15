@@ -50,12 +50,14 @@ export function candidateFit(study: Study, encoded: MeshModule["default"]): Pose
 
 // Rowan's shirt shares the body mesh. The other sleeve heads meet separate garment panels.
 const sleeveAnchors: Partial<Record<Study["key"], FittedMesh["panel"] | "body">> = {
+    "mira-wayfarer": "blouse", "mira-creekside": "blouse", "mira-chic": "trench",
     "mei-faire": "blouse", "jun-scout": "tunic", "ren-orchard": "jacket", "rowan-keeper": "body",
 };
 
 /** Check both surfaces that must stay apart and sleeve seams that must stay joined. */
 export function hasClearancePair({ kit, study }: PoseFit) {
-    return !!sleeveAnchors[study.key] || kit.some(part => part.binding === "skirt" || part.binding === "coat" || part.binding === "waves");
+    return !!sleeveAnchors[study.key] || kit.some(part => part.binding === "skirt" || part.binding === "coat" ||
+        part.binding === "waves" || part.binding === "bag");
 }
 
 /** Pose the verified export with the actual game rig, then check triangle intersections in Blender. */
@@ -177,7 +179,13 @@ export async function buildLook(dir: string, study: Study, mode: "trial" | "chec
     }
     await blender("character/generate.py", dir, ...(mode === "write" ? [] : ["--check"]));
     await blender("export-avatar-mesh.py", join(dir, "look.blend"), join(dir, "look.json"), dir);
-    for (const file of [`${name}.ts`, `${name}-detail.webp`]) {
+    const files = [`${name}.ts`, `${name}-detail.webp`];
+    // Mira’s interchangeable shoes use the active outfit’s atlas.
+    if (name === "mira-wayfarer") {
+        await blender("export-avatar-mesh.py", join(dir, "look.blend"), join(dir, "shoes.json"), dir);
+        files.push("mira-shoes.ts");
+    }
+    for (const file of files) {
         const generated = await Bun.file(join(dir, file)).bytes();
         if (!generated.length) throw new Error(`Empty candidate: ${file}`);
         if (mode === "trial") continue;

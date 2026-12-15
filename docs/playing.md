@@ -21,6 +21,10 @@ On a phone or tablet, tap a tile to walk there, tap an arrow to step once, or ho
 3. **Clothing** and **Accessories** let you mix pieces. A one-piece replaces your top and bottom. A signature accessory replaces only the item in the same slot. Check the price before you start or apply a look. Equipping unowned Boutique items costs Crowns.
 4. Switch characters to compare drafts. Each draft lasts until you leave the editor. **Save & load looks** keeps an outfit and its measurements for use on any character. **Undo** and **Redo** apply to edits on the current character, not purchases or saved looks.
 
+Mira’s **Signature** is **Wayfarer**, a short-sleeved dress with white sneakers. Open **Studio** for **Creek Guide**, **Creekside** (ankle trousers) or **Ferry Day** (travel dress). All three travel cuts accept the straw hat, earrings and a necklace. Saved Creek Guide outfits stay equipped.
+
+In **Studio → Outfit → Shoes**, choose **White sneakers**, **Pumps** or **Lace-up boots**. Mira keeps that pair when you switch fitted outfits in Studio. Select **Outfit shoes** to use each outfit’s own pair again. Change the color in **Clothing → Shoe dye**.
+
 Use **Menu** to reopen the farm wardrobe or visit a nearby shop.
 
 In **Boutique**, press **Enter** to try on a focused item, then press **Tab** to move to the next item.

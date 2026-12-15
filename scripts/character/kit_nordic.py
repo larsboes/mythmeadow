@@ -2,7 +2,7 @@
 
 from math import cos, sin, tau
 
-from autumn_coat import _COAT_SECTIONS, _trench_sleeves
+from autumn_coat import _COAT_SECTIONS, trench_sleeves
 from figure import arms
 from garment_templates import open_hem_skirt, section_surface
 from heels import BUTTON, WALK, heels
@@ -20,7 +20,7 @@ def _finish(look, front, parts, clip, *, short=False, lapel=0.):
     for s in (-1, 1):
         metal.oval((s*.115, 2.845, .042), (.006, .006, .005), look.gold, 10, 5)
     pin = compass(lambda x, y, lift: front(x, y, lift + lapel), look.gold)
-    fixed = [metal, pin, *parts, arms(look, rolled=False), _trench_sleeves(look)]
+    fixed = [metal, pin, *parts, arms(look, rolled=False), trench_sleeves(look)]
     return fixed, hair_choices(look, front, short=short, clip=clip)
 
 

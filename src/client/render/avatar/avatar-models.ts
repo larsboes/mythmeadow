@@ -30,6 +30,7 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
     if (study) return tailorFigure(study, baseParts, selection);
     // The alternate drawings wear ankle shoes, even on characters whose field boots reach the knee.
     const fit: AvatarFitting = signature === name ? fittings[name] : { ...fittings[name], boot: .32,
+        drapedHair: name === "mira" && hairProjection(signature) === "long",
         curlInset: hairProjection(signature) === "curls" ? .025 : 0 };
     const style = overlaysFor(appearance, selection, signature);
     if (style.onePiece) {
@@ -112,7 +113,7 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
         if (customHair) {
             // Lower the illustration's original locks into the fitted silhouette without repainting skin.
             const fringe = smooth(fit.neck - .18, fit.neck + .06, y);
-            const strength = fit.curlInset ? .18 : .88;
+            const strength = fit.curlInset || fit.drapedHair ? .18 : .88;
             paint(hairTone, hairMask * fringe * strength, light * (.80 + source[1] * .26));
         }
         if ((style.marks === 2 || style.marks === 3) && z > .03) {

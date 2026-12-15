@@ -637,7 +637,7 @@ def _add_stitched_patch(pants, x_stance, y_lo, y_hi, a_center, a_span, cloth_col
 
 def _trousers_with_patches(look):
     """Build Rowan's olive canvas trousers with subtle stitched knee patches and rolled cuffs."""
-    pants, _, _ = trousers(look, knee_pads=False, cargo_pockets=False)
+    pants, _, _ = trousers(look, cargo_pockets=False)
     patch_tan = rgb("9e825c")
     stitch = rgb("d4be96")
     cuff_tan = mix(look.trousers, rgb("b8a27e"), .45)

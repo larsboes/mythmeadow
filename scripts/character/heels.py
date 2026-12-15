@@ -13,6 +13,7 @@ class Cut:
     tip: float
     top: float
     finish: Callable
+    low_cut: bool = False
 
 
 def _last(pair, x, side, look, cut):
@@ -51,6 +52,8 @@ def _last(pair, x, side, look, cut):
         (top, .075, .088, 0., 0., leather * .75),
         (top - .006, .064, .076, 0., 0., sole),
     ):
+        if cut.low_cut and h > .071:
+            break
         row = []
         for j in range(48):
             a = tau * j / 48
@@ -58,12 +61,23 @@ def _last(pair, x, side, look, cut):
             t = min(1., max(0., (front + .32) / .70))
             rise = height * (1 - t * t * (3 - 2 * t)) + .014 * max(0., (front - .50) * 2) ** 2
             waist = .22 * exp(-((front + .12) / .34) ** 2)
-            taper = .32 * max(0., front) ** 4
+            taper = (.49 if cut.low_cut else .32) * max(0., front) ** 4
             dx = width * (across * (1 - pitch * (waist + taper)) - side * .06 * max(0., front)**3 * pitch)
             point = (x + dx, h + pitch * rise, center + depth * front)
             polish = .34 * exp(-((front - .78) / .16) ** 2) * pitch
             row.append((point, color * (.91 + .14 * cos(a + .5) + polish)))
         rows.append(row)
+    if cut.low_cut:
+        # Roll the opening down from the heel counter, leaving the instep exposed.
+        for inset, lift, value in ((0., -.006, .83), (.001, 0., 1.18), (.006, -.003, .63), (.008, -.014, .46)):
+            row = []
+            for j in range(48):
+                a = tau*j/48
+                front = cos(a)
+                w = .070 - inset - .011*max(0., front)
+                y = .137 - .045*front + .016*front**2 + lift
+                row.append(((x+w*sin(a), y, .016+(.101-inset)*front), leather*value))
+            rows.append(row)
     pair.rings(rows, "neutral", [0.] * len(rows), capped=False)
     # Close the arched underside across the width, not with a flat fan through the instep.
     rim = rows[0]
@@ -114,11 +128,18 @@ def _bow(trim, x, side, look):
     trim.oval(knot, (.011, .011, .009), look.gold, 10, 5)
 
 
+def _piping(trim, x, side, look):
+    trim.stroke([(x+side*.014, .125, -.092), (x+side*.01, .173, -.086),
+                 (x, .198, -.085)], .003, look.boots*1.35, sides=6)
+    trim.oval((x, .198, -.085), (.011, .005, .004), look.gold*.92, 10, 5)
+
+
+PUMP = Cut(.100, .020, .198, _piping, low_cut=True)
 WALK = Cut(.071, .044, .256, _laces)
 OXFORD = Cut(.090, .034, .256, _laces)
 BUTTON = Cut(.096, .030, .358, _buttons)
 BUCKLE = Cut(.124, .021, .464, _buckle)
-RIBBON = Cut(.087, .032, .317, _bow)
+LACE = Cut(.069, .042, .317, _laces)
 BOW = Cut(.083, .034, .256, _bow)
 
 
