@@ -233,6 +233,12 @@ function dressTile(kind: GroundKind, biome: Biome, wx: number, wz: number, seed:
         // A few half-sunk stones where a path meets grass, so a road reads as worn in, not painted on.
         for (const [dx, dz] of near((n) => n === Ground.Grass)) {
             const salt = 18 + (dx + 1) * 3 + (dz + 1) * 7;
+            // Grass leans over the edge from the meadow side.
+            if (roll(salt + 80) < 0.55) {
+                const t = roll(salt + 81), out = 1.04 + roll(salt + 82) * 0.14, size = 0.16 + roll(salt + 83) * 0.1;
+                const [x, z] = dx === 0 ? [wx + t, wz + (dz > 0 ? out : 1 - out)] : [wx + (dx > 0 ? out : 1 - out), wz + t];
+                emit(DetailKind.Tuft, x, z, [size * 1.3, size, size * 1.3], roll(salt + 84) * 6, Math.floor(roll(salt + 85) * 3), size / 2);
+            }
             const stones = roll(salt) < 0.3 ? 0 : roll(salt) < 0.8 ? 1 : 2;
             for (let i = 0; i < stones; i++) {
                 const t = 0.1 + roll(salt + 30 + i) * 0.8, off = 0.9 + roll(salt + 40 + i) * 0.12;

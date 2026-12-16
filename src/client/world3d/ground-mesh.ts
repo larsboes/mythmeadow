@@ -8,6 +8,8 @@ export const GROUND_STEPS = 3;
 const BLEND_RADIUS = 1;
 /** Weight exponent. Higher gives crisper, still rounded, edges between ground kinds. */
 const EDGE_SHARPNESS = 8;
+/** How much darker the ground is along the edge of a path, 0–1. */
+const PATH_RIM = 0.2;
 /** How much noise bends a shoreline, as a share of the water weight. */
 const SHORE_WOBBLE = 0.3;
 
@@ -41,7 +43,7 @@ type Blend = { readonly water: number; readonly color: readonly [number, number,
  */
 function blendAt(sample: TileSampler, tx: number, tz: number, x: number, z: number): Blend {
     const level = sample(tx, tz)!.level;
-    let total = 0, water = 0, weights = 0;
+    let total = 0, water = 0, weights = 0, trodden = 0;
     const color = [0, 0, 0];
     // Broad patches with a finer mottle on top, so a meadow never reads as one flat color.
     const tone = smoothstep(0.2, 0.8, 0.65 * valueNoise(x * 0.23, z * 0.23) + 0.35 * valueNoise(x * 0.9 + 31, z * 0.9 - 12));
@@ -55,6 +57,7 @@ function blendAt(sample: TileSampler, tx: number, tz: number, x: number, z: numb
             const weight = k ** EDGE_SHARPNESS;
             total += k;
             if (isSink(tile.kind)) water += k;
+            if (tile.kind === Ground.Path || tile.kind === Ground.Stairs) trodden += k;
             const [a, b] = groundTones(tile.kind, tile.zone);
             for (let i = 0; i < 3; i++) color[i]! += weight * (a[i]! + (b[i]! - a[i]!) * tone);
             weights += weight;
@@ -62,7 +65,10 @@ function blendAt(sample: TileSampler, tx: number, tz: number, x: number, z: numb
     }
     const share = total > 0 ? water / total : 0;
     const wobble = share > 0 && share < 1 ? (valueNoise(x * 0.9 + 17, z * 0.9 - 5) - 0.5) * SHORE_WOBBLE : 0;
-    const shade = 0.94 + 0.12 * valueNoise(x * 1.7 - 40, z * 1.7 + 9);
+    // Damp, darker earth where a path meets other ground, so a road has an edge and not only a gradient.
+    const worn = total > 0 ? trodden / total : 0;
+    const rim = 1 - PATH_RIM * smoothstep(0.1, 0.35, worn) * (1 - smoothstep(0.45, 0.8, worn));
+    const shade = (0.94 + 0.12 * valueNoise(x * 1.7 - 40, z * 1.7 + 9)) * rim;
     const sand = groundTones(Ground.Sand)[0];
     const shore = smoothstep(0.08, 0.42, share + wobble);
     return {
