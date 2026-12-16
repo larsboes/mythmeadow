@@ -41,6 +41,41 @@ async function visit(page: Page, tabs: string[], id = "visit-style-shop") {
     };
 }
 
+test("portraits follow selection and three views show the draft without changing the mirror", async ({ dressing: page }, info) => {
+    const mira = page.locator(".look").filter({ hasText: "Mira" });
+    const face = () => mira.locator("canvas").evaluate((image: HTMLCanvasElement) =>
+        image.getContext("2d")!.getImageData(0, 0, image.width, image.height).data.some(value => value > 0) ? image.toDataURL() : "");
+    await expect.poll(face).not.toBe("");
+    const selected = await face();
+    await page.locator(".look").filter({ hasText: "Kit" }).click();
+    if (castEnabled("Mira")) await expect.poll(face).not.toBe(selected);
+    await mira.click();
+    await expect.poll(face).toBe(selected);
+
+    const open = page.getByRole("button", { name: "Three views" });
+    const dialog = page.getByRole("dialog", { name: "Outfit views" });
+    const images = dialog.getByRole("img");
+    const snaps = () => images.evaluateAll(nodes => nodes.map(node => (node as HTMLCanvasElement).toDataURL()));
+    await page.locator("#face-zoom").click();
+    await open.click();
+    await expect(images).toHaveCount(3);
+    const original = await snaps();
+    expect(new Set(original).size).toBe(3);
+    await dialog.screenshot({ path: info.outputPath("three-views.png") });
+    await page.keyboard.press("Escape");
+    await expect(open).toBeFocused();
+    await expect(page.locator("#face-zoom")).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Try next outfit" }).click();
+    await page.setViewportSize({ width: 320, height: 680 });
+    await open.click();
+    await expect(images).toHaveCount(3);
+    expect(await snaps()).not.toEqual(original);
+    expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath("outfit-phone.png") });
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(open).toBeFocused();
+});
+
 test("personal cards switch with the character and saved previews restore the actual cut", async ({ dressing: page }) => {
     const stage = page.locator(".mirror-stage");
     // A built SVG served as JavaScript leaves a blank wall even though the CSS URL resolves.
@@ -207,6 +242,12 @@ test("bedroom mirror edits only face and hair, with cancel, apply and paid previ
     await choices.nth(1).click();
     await expect(page.locator("#apply-style")).toContainText(`${price}c`);
     const balance = await page.locator("#crowns-balance").textContent();
+    const views = page.getByRole("button", { name: "Three views" });
+    await views.click();
+    await expect(page.getByRole("dialog", { name: "Outfit views" }).getByRole("img")).toHaveCount(3);
+    await page.keyboard.press("Escape");
+    await expect(views).toBeFocused();
+    await expect(page.locator("#apply-style")).toContainText(`${price}c`);
     await cancel();
     const apply = await mirror();
     await expect(page.locator("#style-hairStyle")).toHaveValue("0");

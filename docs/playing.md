@@ -27,7 +27,10 @@ Linnea, the coastal photographer, starts in **Coastal Morning**. Try **Café Sto
 
 Kit’s **Field Survey** pairs a checked waistcoat and ribbon with slim trousers and brogues. Use **Take off cap** or **Put on cap** below the gallery. Saved Archive Evening outfits keep their pinned haircut. Jewelry is unavailable for new outfits. Your saved items and purchases remain.
 
-Under **Looks**, choose any picture to try on the outfit. Fitted cards keep compatible accessories, dyes and Mira’s chosen shoes, just like **Studio**. The arrows beside the outfit name try on the previous or next look. Choose **Pin look** to put a photo beside the mirror. Try another outfit, then select the photo to swap the two drafts. **Unpin** removes the photo. Pins are temporary. Use **Save & load looks** to keep an outfit.
+Under **Looks**, choose a picture or use the arrows beside the outfit name. Fitted outfits preserve compatible accessories, dyes and Mira’s chosen shoes.
+
+- **Three views** shows the front, side and back of your current outfit, including Boutique items you’re trying on. It doesn’t buy anything or move the mirror.
+- **Pin look** puts a photo beside the mirror. Try another outfit, then select the photo to swap drafts. **Unpin** removes the photo. Pins are temporary. Use **Save & load looks** to keep an outfit.
 
 With no saved character, the chooser starts on Mira. Her **Signature** is **Wayfarer**, a flowing white blouse dress with gathered sleeves and flat white sneakers. **Looks** also includes **Creek Guide**, **Creekside** and **Ferry Day**. Saved Creek Guide outfits stay equipped. Try **Gallery Day** on Mei, **Harbour Walk** on Kit, **Coastal Express** on Jun, **Sunday Social** on Ren or **Cider Terrace** on Rowan. These are optional outfits, not new defaults.
 

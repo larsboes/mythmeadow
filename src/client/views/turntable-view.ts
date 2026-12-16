@@ -79,7 +79,6 @@ export function mountTurntableView(options: {
         portrait.width = 160;
         portrait.height = 144;
         portrait.setAttribute("aria-hidden", "true");
-        portrait.dataset.appearance = String(id);
         return btn([
             portrait,
             el("strong", { text: character.name }),
@@ -87,20 +86,30 @@ export function mountTurntableView(options: {
         ], () => {
             void playChime("soft");
             onSelectCharacter(id);
-            lookButtons.forEach((option, index) => setPressed(option, index === id));
         }, { className: "look", pressed: id === options.initialLook });
     });
     looks.replaceChildren(...lookButtons);
+    let painted = false;
+    function drawPortrait(button: HTMLButtonElement, index: number) {
+        const portrait = button.querySelector("canvas")!;
+        paintAvatarPortrait(portrait.getContext("2d", { willReadFrequently: true })!, index, button.ariaPressed === "true");
+    }
+    function syncSelected(selected: number) {
+        lookButtons.forEach((button, index) => {
+            const active = selected === index;
+            if (button.ariaPressed === String(active)) return;
+            setPressed(button, active);
+            if (painted) drawPortrait(button, index);
+        });
+    }
 
     return {
         showShoes() {
             dressingPreview().frame("shoes");
         },
         setCloseUp,
-        syncSelected: (selectedLook: number) => {
-            lookButtons.forEach((button, index) => setPressed(button, index === selectedLook));
-        },
         updatePreview(selectedLook: number, style: Wardrobe, active: boolean) {
+            syncSelected(selectedLook);
             if (active) dressingPreview().setLook(selectedLook, style);
             const character = characters[selectedLook]!;
             setText(modelName, character.name);
@@ -111,11 +120,9 @@ export function mountTurntableView(options: {
             turntable.setAttribute("aria-label", `${character.name} in your chosen wardrobe`);
         },
         paintPortraits() {
-            for (const portrait of looks.querySelectorAll<HTMLCanvasElement>("canvas[data-appearance]")) {
-                // Sharpening reads pixels back; keep the small portraits off the GPU path.
-                paintAvatarPortrait(portrait.getContext("2d", { willReadFrequently: true })!, Number(portrait.dataset.appearance));
-                delete portrait.dataset.appearance;
-            }
+            if (painted) return;
+            painted = true;
+            lookButtons.forEach(drawPortrait);
         },
     };
 }

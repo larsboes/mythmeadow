@@ -81,6 +81,19 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
 .portrait-name { padding: .38rem; display: flex; align-items: baseline; gap: .55rem; }
 .portrait-name strong { font: 500 1.7rem Georgia, serif; }
 .portrait-name span { font-size: .83rem; }
+.portrait-name button { flex: none; padding: .4rem .6rem; font-size: .8rem; }
+.outfit-views {
+    width: min(94vw, 52rem, 135dvh); padding: clamp(.55rem, 2vw, 1.25rem); color: var(--dialog-ink);
+    border: 1px solid var(--dialog-edge); border-radius: var(--radius-panel); background: #233f35;
+    overscroll-behavior: contain;
+}
+.outfit-views::backdrop { background: #091a16ab; overflow: hidden; overscroll-behavior: contain; }
+.outfit-views > div:first-child { display: flex; justify-content: space-between; align-items: center; margin-bottom: .6rem; }
+.outfit-views h2 { font: 500 1.4rem Georgia, serif; margin: 0; }
+.outfit-angles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+.outfit-angles p { grid-column: 1 / -1; }
+.outfit-angles figure { margin: 0; text-align: center; }
+.outfit-angles canvas { width: 100%; height: auto; background: #f3e5c4; border-radius: .6rem; }
 .turntable { display: grid; place-items: center; width: 100%; width: 100cqh; aspect-ratio: 1; cursor: grab; touch-action: none; overscroll-behavior: contain; }
 .mirror-stage:has(#outfit-rack:not([hidden])):has(+ .view-actions #full-length[aria-pressed=false]) .turntable {
     translate: clamp(-12cqw, calc(24cqw - 33cqh), 0px);
@@ -263,6 +276,8 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
     .preset-picker summary { position: static; }
     .portrait { z-index: 2; top: 0; }
     .portrait-name strong { font-size: 1.18rem; }
+    .portrait-name { align-items: center; gap: .4rem; }
+    .portrait-name span { font-size: .75rem; }
     .portrait figcaption { display: none; }
     .mirror-stage { height: min(28svh, 80vw); }
     .view-actions { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); width: 100%; gap: .16rem; padding: .24rem; }

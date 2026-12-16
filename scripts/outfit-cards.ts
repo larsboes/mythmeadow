@@ -65,11 +65,11 @@ export async function bakeCards(fitted: boolean): Promise<Record<string, string>
                     return readAvatarTexturePixels(image);
                 });
         }),
-        "fitted-portraits": await sheet(characters.length, 1, ...fittedPortraitCell, async (ctx, id) => {
+        "fitted-portraits": await sheet(characters.length, 2, ...fittedPortraitCell, async (ctx, id, row) => {
             const key = signatureFor(id, signatureWardrobe(id));
             const study = key && castStudy(key);
             if (!study) throw new Error(`Missing fitted portrait for ${characters[id]!.name}`);
-            await renderFittedPortrait(ctx, study.key);
+            await renderFittedPortrait(ctx, study.key, row === 1);
         }),
         ...studio,
         "hair-cards": await sheet(wardrobe.hairStyle.length, characters.length, 136, 136, (ctx, hairStyle, id) => {

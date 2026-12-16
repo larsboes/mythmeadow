@@ -15,6 +15,7 @@ import { createBoutiqueController } from "./boutique-view";
 import { editHistory, mountLookbook } from "./lookbook";
 import { mountStudio } from "./studio";
 import { mountNamedLooks } from "./named-looks";
+import { mountOutfitViews } from "./outfit-views";
 import { mountTurntableView } from "./turntable-view";
 import { buildWardrobePanels, WARDROBE_SECTIONS as SECTIONS } from "./wardrobe-panels";
 
@@ -85,6 +86,7 @@ export function mountWardrobeView(options: {
 
     const drafts = new Map<number, Wardrobe>();
     const history = editHistory(dressing, style, updateLook);
+    mountOutfitViews(root, () => ({ appearance: selectedLook, style }));
     const turntableView = mountTurntableView({
         root,
         initialLook: selectedLook,
@@ -297,7 +299,6 @@ export function mountWardrobeView(options: {
             persistRestoredCloudState(save.appearance, save.style, save.looks, options.savedProfile, boutique.getState());
             drafts.clear();
             history.reset();
-            turntableView.syncSelected(selectedLook);
             updateLook();
         },
     };
