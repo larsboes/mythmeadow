@@ -83,8 +83,9 @@ test("Mira's fitted studio stays experimental and restores a custom look", async
         await panel.getByRole("button", { name: "Reset fit" }).click();
         await expect(page.locator("#style-hem")).toHaveValue("0");
         await chooseCharacter(page, "Rowan");
-        await expect(summer).toBeHidden();
-        await expect(shoes).toBeHidden();
+        // The cast shares cuts and shoes, so Rowan sees Mira's cut. It must not arrive selected.
+        await expect(summer).toHaveAttribute("aria-pressed", "false");
+        await expect(shoes).toBeVisible();
         await expect(studio).toBeVisible();
         await page.reload();
         await page.locator("#enter-valley").click();
