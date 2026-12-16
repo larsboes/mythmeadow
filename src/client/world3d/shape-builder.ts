@@ -148,6 +148,21 @@ export class ShapeBuilder {
         }
     }
 
+    /**
+     * Bend every normal toward the direction away from `center`, by `blend` in 0–1. A crown of many
+     * lobes then takes light as one soft volume instead of a pile of separate balls.
+     */
+    roundNormals(center: Point, blend: number) {
+        const f = this.floats;
+        for (let i = 0; i < f.length; i += FLOATS_PER_VERTEX) {
+            const out: Point = [f[i]! - center[0], f[i + 1]! - center[1], f[i + 2]! - center[2]];
+            normalizeInPlace(out);
+            const n: Point = [f[i + 4]! + (out[0] - f[i + 4]!) * blend, f[i + 5]! + (out[1] - f[i + 5]!) * blend, f[i + 6]! + (out[2] - f[i + 6]!) * blend];
+            normalizeInPlace(n);
+            f[i + 4] = n[0]; f[i + 5] = n[1]; f[i + 6] = n[2];
+        }
+    }
+
     build(baseShade = BASE_SHADE): ShadedShape {
         const vertices = new Float32Array(this.floats);
         let low = Infinity, high = -Infinity;

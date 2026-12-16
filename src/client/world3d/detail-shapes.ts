@@ -31,11 +31,11 @@ export const detailShapes: Readonly<Record<DetailKind, DetailShape>> = {
     [DetailKind.TreeCrown]: {
         mesh: "crown", build: crown, variants: 6,
         // Meadow trees take the first five; the last three are the deep greens of a forest.
-        looks: [look("#5a9449"), look("#6f9f50"), look("#4a8546"), look("#86a551"), look("#96603f"), look("#346c47"), look("#40794a"), look("#3a6453")],
+        looks: [look("#7a9a4e"), look("#8fa856"), look("#66894a"), look("#a3ae58"), look("#b58049"), look("#52784a"), look("#5f8550"), look("#4f7256")],
     },
-    [DetailKind.Bush]: { mesh: "bush", build: bush, variants: 3, looks: [look("#4f8f45"), look("#6f8f44"), look("#3d7745")] },
+    [DetailKind.Bush]: { mesh: "bush", build: bush, variants: 3, looks: [look("#6d8f4a"), look("#86964c"), look("#557a48")] },
     [DetailKind.Boulder]: { mesh: "boulder", build: stone, variants: 3, looks: [look("#a7a59a", 0.8), look("#8f8e85", 0.8), look("#b5ae9c", 0.8)] },
-    [DetailKind.Tuft]: { mesh: "tuft", build: tuft, variants: 4, looks: [look("#6da552"), look("#57914a"), look("#8ab85c")] },
+    [DetailKind.Tuft]: { mesh: "tuft", build: tuft, variants: 4, looks: [look("#8aa857"), look("#73964e"), look("#a6b964")] },
     [DetailKind.Flower]: { mesh: "flower", build: flower, variants: 5, looks: [painted] },
     [DetailKind.Cobble]: { mesh: "cobble", build: stone, variants: 3, looks: [look("#b9ac90", 0.85), look("#a39a84", 0.85), look("#c9bd9f", 0.85)] },
     [DetailKind.Reed]: { mesh: "reed", build: reed, variants: 3, looks: [painted] },
@@ -45,6 +45,6 @@ export const detailShapes: Readonly<Record<DetailKind, DetailShape>> = {
     [DetailKind.Ledge]: { mesh: "ledge", build: stone, variants: 3, looks: [look("#a08c72", 0.85)] },
     [DetailKind.Plank]: { mesh: "beam", build: beam, looks: [look("#b08a5c", 0.8), look("#9c774d", 0.8)] },
     [DetailKind.Rail]: { mesh: "beam", build: beam, looks: [look("#7a5a40", 0.85)] },
-    [DetailKind.Canopy]: { mesh: "crown", build: crown, variants: 6, looks: [look("#346c47"), look("#40794a"), look("#3a6453")] },
+    [DetailKind.Canopy]: { mesh: "crown", build: crown, variants: 6, looks: [look("#52784a"), look("#5f8550"), look("#4f7256")] },
     [DetailKind.LilyPad]: { mesh: "lily", build: lilyPad, variants: 4, looks: [painted] },
 };

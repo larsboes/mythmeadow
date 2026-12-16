@@ -17,7 +17,7 @@ export const SPAWNS_PER_FRAME = 400;
 
 /** Edge length of the lowland block under the valley, in tiles. It reaches past the far clip plane. */
 const LOWLAND_SIZE = 1200;
-const lowlandLook = { color: linearColor("#3b6646"), roughness: 1 };
+const lowlandLook = { color: linearColor("#4f7148"), roughness: 1 };
 
 /** Where a felled tree waits until it regrows: far below the lowest skirt. */
 const FELLED_DEPTH = -500;

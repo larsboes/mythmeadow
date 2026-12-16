@@ -23,7 +23,8 @@ export function crown(variant: number): ShadedShape {
         const angle = (i / 3) * Math.PI * 2 + variant;
         shape.lobe([Math.sin(angle) * 0.12, 0.26 * tall, Math.cos(angle) * 0.12], [0.2, 0.17, 0.2], variant * 7 + i, 0.12, 2);
     }
-    return shape.build(0.42);
+    shape.roundNormals([0, -0.25, 0], 0.8);
+    return shape.build(0.5);
 }
 
 /** A low cluster of three or four lobes, about one unit across, resting on y = -0.5. */
