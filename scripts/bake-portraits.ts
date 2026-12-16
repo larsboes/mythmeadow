@@ -24,7 +24,23 @@ async function bake(fitted: boolean): Promise<Record<string, string>> {
     const page = await browser.newPage();
     try {
         await server.listen();
-        await page.goto(server.resolvedUrls!.local[0]!);
+        const url = new URL(server.resolvedUrls!.local[0]!);
+        if (check && fitted) {
+            // Byte equality cannot detect a blank gallery after a failed sheet request.
+            url.searchParams.set("character", "mira");
+            url.searchParams.set("solo", "1");
+            await page.route("**/studio-cards-mira.webp", route => route.fulfill({ status: 503 }), { times: 1 });
+        }
+        await page.goto(url.href);
+        if (check && fitted) {
+            await page.waitForFunction(() => {
+                const cards = document.querySelectorAll(".lookbook .edits .cut-art");
+                const rack = document.querySelectorAll(".hangers .cut-art");
+                return cards.length && rack.length && [...cards, ...rack].every(card =>
+                    getComputedStyle(card).backgroundImage.includes("studio-cards-mira.webp?retry="));
+            }, undefined, { timeout: 8_000 });
+            console.info("Verified outfit cards and hangers after a failed sheet request.");
+        }
         return await page.evaluate(async fitted => {
             const path = "/scripts/outfit-cards.ts";
             const { bakeCards } = await import(/* @vite-ignore */ path);

@@ -5,7 +5,7 @@ import {
 import { blowout, nordicLook } from "../render/avatar/avatar-nordic";
 import { offeredCast, castEnabled, castStudy, fittedLook, signatureWardrobe } from "../render/avatar/avatar-cast";
 import { playChime } from "../audio";
-import { collectionArt, extraCards, studioArt } from "./outfit-art";
+import { collectionArt, extraCards, loadStudioSheet, studioArt } from "./outfit-art";
 import { steps } from "../../domain/tailoring";
 import { btn, el, setPressed, setText } from "../ui/dom";
 
@@ -125,6 +125,8 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
         hangers = [];
         edits.replaceChildren();
         const fitted = castEnabled(character.name);
+        if (fitted) void loadStudioSheet(root, character.name).catch(error =>
+            console.warn(`Could not load ${character.name}’s outfit pictures`, error));
         const featured = new Set<string>();
         const primary = outfitsFor(character.name).map((preset, i) => {
             const look = cardLook(id, preset);

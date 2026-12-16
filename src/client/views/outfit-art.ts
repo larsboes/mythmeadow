@@ -49,9 +49,30 @@ export const studioSheets = ["", ...large].map(name => {
     const studies = offeredCast.filter(row => name ? row.character === name : !large.has(row.character));
     const cards = name ? studies : [...studies, ...extraCards];
     const rows = Math.ceil(cards.length / 16);
-    return { file: "studio-cards" + (name ? "-" + name.toLowerCase() : ""), cards,
+    return { name, file: "studio-cards" + (name ? "-" + name.toLowerCase() : ""), cards,
         columns: Math.ceil(cards.length / rows), rows };
 });
+
+/** All cards and hanger clones inherit the same decoded sheet. Load only the active wardrobe. */
+export async function loadStudioSheet(root: HTMLElement, character: string) {
+    const owner = large.has(character) ? character : "";
+    const { file } = studioSheets.find(sheet => sheet.name === owner)!;
+    const property = "--" + file;
+    if (root.style.getPropertyValue(property)) return;
+
+    const url = new URL(`../../../art/characters/ui/${file}.webp`, import.meta.url);
+    const image = new Image();
+    image.src = url.href;
+    try {
+        await image.decode();
+    } catch {
+        // CSS backgrounds have no error event. Retry once outside the failed cache entry.
+        url.searchParams.set("retry", "1");
+        image.src = url.href;
+        await image.decode();
+    }
+    root.style.setProperty(property, `url("${image.src}")`);
+}
 
 /** The same sheet layout drives the CSS crop and the offline bake. */
 export function studioArt(key: StudyName | number) {
@@ -60,7 +81,7 @@ export function studioArt(key: StudyName | number) {
         if (slot < 0) continue;
         const image = cell(slot % columns, columns, Math.floor(slot / columns), rows);
         image.classList.add("fitted");
-        image.style.backgroundImage = `url("${new URL(`../../../art/characters/ui/${file}.webp`, import.meta.url).href}")`;
+        image.style.backgroundImage = `var(--${file}, none)`;
         return image;
     }
     throw new Error(`Missing fitted card: ${key}`);
