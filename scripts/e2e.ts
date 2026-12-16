@@ -6,6 +6,7 @@
 import { join } from "node:path";
 import type { JSONReport, JSONReportSuite } from "@playwright/test/reporter";
 import { buildShared, sharedBuildVariable } from "../e2e/global-setup";
+import { niceIncrement, startJob } from "./test-job";
 import { testEnv, testResources } from "./test-resources";
 
 const resources = testResources();
@@ -65,12 +66,18 @@ if (import.meta.main) {
         process.exit(1);
     }
     // Both phases reuse one browser build; a single invocation builds in its own Playwright setup.
+    const inspect = process.argv.some(arg => ["--list", "--help", "--version", "-h", "-v"].includes(arg));
+    if (!inspect && runs.length) startJob("coordinator");
     const env = testEnv(resources);
     const shared = runs.length > 1 && !env[sharedBuildVariable] ? await buildShared(env) : undefined;
     if (shared) env[sharedBuildVariable] = shared.dir;
     try {
         for (const args of runs) {
-            const run = Bun.spawn([...playwright, ...args],
+            // Never change scheduling for a first-play sample or a mixed/interactive invocation.
+            const project = args.indexOf("--project");
+            const increment = project >= 0 && args[project + 1] === "functional" ? niceIncrement(resources.profile) : 0;
+            const prefix = increment ? ["/usr/bin/nice", "-n", String(increment)] : [];
+            const run = Bun.spawn([...prefix, ...playwright, ...args],
                 { env, stdout: "inherit", stderr: "inherit" });
             if (await run.exited !== 0) failed = true;
         }

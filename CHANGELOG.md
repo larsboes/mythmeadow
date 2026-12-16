@@ -6,6 +6,7 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ### Added
 
+- Mac players can double-click **Mythmeadow.command** after a local build to play without the development server.
 - Pause, skip or replay the opening film. Choose a scene or enter the valley at any time. Settings remembers sound and reduced motion on this device.
 - Switch between Female and Male without losing your character drafts. Use the back buttons to revisit earlier choices. Open Camera for angles, zoom and poses.
 - Pick a hairstyle once and keep it across fitted outfits. Choose **Outfit hair** to restore the original pairing.

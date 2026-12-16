@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { startJob } from "./test-job";
 import { buildBrowser } from "../src/server/build-browser";
 
 import { parseArgs } from "node:util";
@@ -14,6 +15,7 @@ if (extra.length) throw new Error(usage);
 // Bun cross-compiles: one machine builds every release platform (see docs/releases.md).
 const target = values.target ? ["--target", values.target] : [];
 const out = resolve(output);
+startJob("background");
 const stage = await mkdtemp(join(tmpdir(), "mythmeadow-bundle-"));
 try {
     const files = await buildBrowser();

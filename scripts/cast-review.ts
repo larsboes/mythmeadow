@@ -1,4 +1,5 @@
 /** Build a local review book from the same fresh drafts, mesh selectors and draw probe as the game. */
+import { startJob } from "./test-job";
 import { changedPaths } from "./changes";
 import { copyFile, mkdir, mkdtemp } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -109,6 +110,7 @@ if (import.meta.main) {
     } });
     if (values.help) console.info(usage);
     else {
+        startJob("background");
         let plan = castPlan(positionals);
         if (values.changed) plan = changedPlan(plan, changedPaths(values.since));
         if (!plan.length) console.info("No selected look changed. Nothing to review.");

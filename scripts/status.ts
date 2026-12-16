@@ -31,7 +31,7 @@ export function worktrees(porcelain = git("worktree", "list", "--porcelain")) {
 }
 
 // Long checks that write into a checkout. Another session may own them.
-const checkCommands = /^\d+ (\S*\/)?(bun|node) .*(scripts\/(build-avatar|cast-review|avatar-review|checks|doctor|bake-portraits)\.ts|playwright test)/;
+const checkCommands = /^\d+ (\S*\/)?(bun|node) .*(scripts\/(build-avatar|optimize-avatar|cast-review|avatar-review|checks|doctor|bake-portraits|bundle-game|e2e|benchmark-first-play|scene-shot)\.ts|playwright test)/;
 
 /** Running checks on this machine, from `ps`. The command line shows which checkout runs it only when the path is absolute. */
 export function runningChecks(ps = Bun.spawnSync(["ps", "-Ao", "pid=,command="]).stdout.toString()) {

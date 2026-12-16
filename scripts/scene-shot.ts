@@ -48,6 +48,7 @@ import { times, timeLabels, type ValleyTime } from "../src/domain/valley-events"
 import { parseSpot, seedSpot } from "./shot-spot";
 import { parseHolds, traceWalk } from "./shot-walk";
 import { capturePanels } from "./shot-panels";
+import { startJob } from "./test-job";
 import { printBufferOwners } from "./shot-buffers";
 import { printMemoryLedger, printMemoryTotal, sampleMemory, traceMemory } from "./shot-memory";
 
@@ -170,6 +171,7 @@ async function capture(page: Page, name: string, zone: number, serve = false) {
     console.log(file(name));
 }
 
+startJob("timing");
 const farm = await startFarmServer();
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 try {

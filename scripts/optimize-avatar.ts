@@ -8,6 +8,7 @@ import { avatarFaces, paintFaces } from "../src/client/render/avatar/avatar-rast
 import { createTestRasterContext } from "../src/tests/render/raster-fixture";
 import { buildLook, candidateFit, checkFit, hasClearancePair, type PoseFit } from "./build-avatar";
 import { controlLimits, savedControls, type Controls } from "./avatar-inputs";
+import { startJob } from "./test-job";
 import { castPlan } from "./cast-review";
 
 type Row = { id: string; character: string; sheet: string; mesh: string };
@@ -112,6 +113,7 @@ if (import.meta.main) {
     if (values.evaluate ? positionals.length : positionals.length !== 1 || !row) {
         throw new Error(usage + ". Use --help for looks with matching original sheets.");
     }
+    startJob("background");
     await mkdir("avatar-review", { recursive: true });
     const root = await mkdtemp("avatar-review/optimize-");
     console.info(`Review directory: ${resolve(root)}`);

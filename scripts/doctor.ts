@@ -9,6 +9,7 @@ import { rebuiltSince } from "./avatar-inputs";
 import { avatarJobs } from "./build-avatar";
 import { matchingChecks } from "./status";
 import { changedPaths, defaultBase, prose } from "./changes";
+import { startJob } from "./test-job";
 import { testEnv, testResources, usageLabel } from "./test-resources";
 
 type Script = keyof typeof scripts;
@@ -127,6 +128,7 @@ async function plan(checks: readonly Gate[]) {
 }
 
 async function run(checks: readonly Gate[]) {
+    startJob("coordinator");
     const warning = loadWarning();
     if (warning) console.warn(warning);
     // A health report is for the default build, not a local study or a previously bundled executable.

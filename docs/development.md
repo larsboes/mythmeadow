@@ -12,7 +12,9 @@ To serve the production browser bundle without Vite's dev UI, run `bun run start
 
 `bun run bundle` writes `dist/mythmeadow` for the build machine’s OS and architecture. `--target` cross-compiles, for example `bun run bundle --target bun-windows-x64 dist/mythmeadow-windows`; Windows outputs get `.exe`. The executable contains Bun, the room server, and the same production browser and worker files as `bun run start`. Start it from the directory where you want saves written, or set `MYTHMEADOW_DB` to an absolute database path. The default is loopback on port 3010; `--port` and `--lan` work as with the source server. Stop the old host first and keep the same origin and database to continue the existing farm. Running the executable does not need a repository checkout, Bun installation, Vite watcher, or `.env` file. Treat it as a local build; use the [release process](releases.md) for anything shared off this machine.
 
-To verify that exact executable with the disposable server harness, run `MYTHMEADOW_TEST_EXECUTABLE="$PWD/dist/mythmeadow" bun run test:e2e`. The harness uses a temporary database and never runs the executable against your play save.
+On macOS, leave `Mythmeadow.command` in the project root. It starts the local executable from that directory and opens the browser only after the server announces its address. Use the same browser profile and the printed loopback address to resume your farm. Stop other servers on port 3010 first. Closing the browser tab does not stop the server. Press **Control-C** in its Terminal window. The launcher does not build, update, publish or enable LAN access.
+
+To test that executable on a disposable farm, run `MYTHMEADOW_TEST_EXECUTABLE="$PWD/dist/mythmeadow" bun run test:e2e`. The harness uses a temporary database and never runs the executable against your play save.
 
 ### Play on your local network
 
@@ -84,7 +86,11 @@ Review both `package.json` and `bun.lock`, then run `bun install --frozen-lockfi
 
 Run `bun run quick` for feedback during edits. It uses the [same base](#project-health) as doctor. Bun follows TypeScript imports with `--changed`. Repository rules cover Markdown, and guide edits also run the planner tests. Deletions and files outside the TypeScript graph can affect tests that read files directly, so quick runs the Bun suite for those changes. Use `--plan` to see the commands. Quick does not replace type checks, lint or browser verification.
 
-The default `auto` profile limits local workers by core count and recent load. Use `MYTHMEADOW_TEST_PROFILE=quiet bun run doctor` to leave more CPU for other work. Choose `unrestricted` to restore the previous worker limits. All profiles run the same tests. See `testResources` for the limits. First-play budgets always run separately in the phased runner.
+The default `auto` profile limits local workers by core count and recent load. Use `MYTHMEADOW_TEST_PROFILE=quiet bun run doctor` to leave more CPU for other work. Choose `unrestricted` to restore the previous worker limits. All profiles run the same tests. See `testResources` for the limits.
+
+On macOS, one verification job at a time can run across worktrees of the same repository. The slot covers quick, check, doctor, browser runs, bundles, portrait bakes, avatar builds and reviews, scene shots and first-play benchmarks. Doctor shares its slot with its own gates. A competing command stops before it starts heavy work. Check `bun run status` and retry when the first job finishes. The OS releases the lock on exit. Do not delete the lock file. Raw `bun test`, direct Playwright commands and development servers do not participate.
+
+The Mac defaults reserve CPU for interactive work. Checks, builds and the functional browser phase run at lower scheduling priority. First-play samples and scene captures keep the caller’s priority. The `unrestricted` profile restores normal priority and higher worker limits but still respects the lock.
 
 `bun run check` runs TypeScript, `bun run lint` ([Oxlint](../.oxlintrc.json) with type-aware rules), `bun run lint:py` ([ruff](../ruff.toml) and the [ty](../ty.toml) type checker on `scripts/`, through `uvx`; only Blender's own modules may stay unresolved) and the fast Bun suite, including server rules and save compatibility. Each disabled lint rule carries its reason in the config. `bun run test:e2e` uses Playwright's headless Chromium to check **Continue** across a Bun restart, co-op harvests, touch controls, ability gates, and held sprints across district borders, stairs, and bridges.
 

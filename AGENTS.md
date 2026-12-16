@@ -11,6 +11,8 @@
 
 Keep verification **incremental, dynamic and adaptive**. Start with the Git diff, including untracked files. Select checks from the affected behavior and the matching guides. Widen coverage when shared code changes or dependencies are uncertain. Adapt worker counts to available CPU. Never trade away isolation, assertions or timing budgets.
 
+Run one heavy check or build at a time across worktrees. On macOS, the [test runner](docs/development.md#tests) enforces this for project commands. If a job owns the slot, check `bun run status` and wait. Do not bypass the lock or lower the priority of timing measurements.
+
 Use `bun run quick` during edits. Run `bun run doctor --plan` and then `bun run doctor` before handoff or push. Check the base and the selected gates. If the plan misses affected behavior, run the missing check and correct the guide. Do not repeat a gate that already passed on the same inputs. Use disposable farms. A screenshot cannot replace an assertion.
 
 | Behavior | Additional checks |

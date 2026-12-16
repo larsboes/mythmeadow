@@ -47,7 +47,9 @@ test("a focused gallery rejects unknown names and identifies failed rows without
 });
 
 test("avatar checks scale to the host without changing writes or overriding --jobs", () => {
-    expect([1, 4, 6, 12, 32].map(cores => avatarJobs("check", undefined, cores))).toEqual([1, 1, 2, 4, 4]);
+    expect([1, 4, 6, 12, 32].map(cores => avatarJobs("check", undefined, cores, false))).toEqual([1, 1, 2, 4, 4]);
+    expect(avatarJobs("check", undefined, 12, true)).toBe(1);
+    expect(avatarJobs("check", "2", 12, true)).toBe(2);
     for (const mode of ["trial", "fit", "write"] as const) expect(avatarJobs(mode, undefined, 12)).toBe(1);
     expect(avatarJobs("check", "1", 12)).toBe(1);
     expect(avatarJobs("trial", "3", 4)).toBe(3);

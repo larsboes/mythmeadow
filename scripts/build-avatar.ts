@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { availableParallelism } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { startJob } from "./test-job";
 import { gaitFrames, gaitPose } from "../src/client/render/avatar/avatar-gait";
 import { defaultWardrobe, type Wardrobe } from "../src/domain/characters";
 import { limit, steps } from "../src/domain/tailoring";
@@ -150,8 +151,9 @@ const maxJobs = 4;
 type Mode = "trial" | "check" | "fit" | "write";
 
 /** Only verification defaults to parallel Blender jobs. Each Blender process also uses threads. */
-export function avatarJobs(mode: Mode, requested?: string, cores = availableParallelism()) {
-    const automatic = mode === "check" ? Math.min(maxJobs, Math.max(1, Math.floor(cores / 3))) : 1;
+export function avatarJobs(mode: Mode, requested?: string, cores = availableParallelism(),
+    serial = process.platform === "darwin" && process.env.MYTHMEADOW_TEST_PROFILE !== "unrestricted") {
+    const automatic = mode === "check" && !serial ? Math.min(maxJobs, Math.max(1, Math.floor(cores / 3))) : 1;
     const jobs = requested === undefined ? automatic : Number(requested);
     validateJobs(jobs);
     return jobs;
@@ -204,6 +206,7 @@ async function main() {
         return;
     }
     if ([values.fit, values.check, values.trial].filter(Boolean).length > 1) throw new Error(usage);
+    startJob("background");
     const mode: Mode = values.trial ? "trial" : values.check ? "check" : values.fit ? "fit" : "write";
     const jobs = avatarJobs(mode, values.jobs);
     // Validate the entire selection before opening Blender or overwriting a runtime file.

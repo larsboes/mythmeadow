@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { changedPaths, defaultBase, prose } from "./changes";
+import { startJob } from "./test-job";
 import { testEnv, testResources, usageLabel } from "./test-resources";
 
 /** Bun follows imports, not arbitrary disk reads. Never trust its graph for removals or global inputs. */
@@ -21,6 +22,7 @@ if (import.meta.main) {
     if (values.since && !values.quick) throw new Error("Use bun run quick --since <ref> for affected tests.");
     const resources = testResources();
     const { units, profile } = resources;
+    if (!values.plan) startJob("background");
     const env = testEnv(resources);
     const commands: string[][] = [];
     let tests: string[][] = [[]];

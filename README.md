@@ -31,6 +31,10 @@ To play with friends on the same network, stop `bun run dev` and run `bun run la
 
 For friends on other networks, see [Host Mythmeadow](docs/hosting.md). Use Docker Compose or the Linux installer, then serve the game over HTTPS. **Players only need a browser and a farm invite.** To deploy a tested version rather than the development branch, see [Releases](docs/releases.md).
 
+### Play on Mac without the dev server
+
+Run `bun run bundle` once. Stop the dev server, then double-click **Mythmeadow.command** in the project folder. Keep the Terminal window open while you play. Press **Control-C** there to stop the server. The launcher uses the [same address and database](docs/development.md#run-a-standalone-bundle) as local development. Rebuild when you want to play newer code.
+
 ### Play a release build
 
 Each [release](https://github.com/larsboes/mythmeadow/releases) has one executable per platform: Linux x64 and arm64, macOS on Apple silicon and Windows x64. It holds the game, the room server and the browser files, so you need no Bun, Git or checkout. While the repository is private, only people with access can download it. Download the one for your computer, check it against `SHA256SUMS`, and start it from the folder where your saves should go:

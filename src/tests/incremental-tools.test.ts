@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import { byCost, changedGates, formatDuration, loadWarning, stageMinutes, summary } from "../../scripts/doctor";
 import { quickPlan } from "../../scripts/checks";
+import { closeSync } from "node:fs";
+import { lockJob, niceIncrement } from "../../scripts/test-job";
 import { testResources, testEnv } from "../../scripts/test-resources";
 import { castPlan, changedPlan } from "../../scripts/cast-review";
 import { gallery } from "../../scripts/cast-gallery";
@@ -67,12 +69,31 @@ test("doctor scopes individual browser edits but shared fixtures cover both proj
 });
 
 test("resource profiles leave headroom and back off under load without disabling isolation", () => {
-    expect(testResources("auto", 12, 0)).toEqual({ profile: "auto", units: 6, browsers: 2 });
+    expect(testResources("auto", 12, 0, false)).toEqual({ profile: "auto", units: 6, browsers: 2 });
+    expect(testResources("auto", 12, 0, true)).toEqual({ profile: "auto", units: 4, browsers: 1 });
     expect(testResources("auto", 12, 13)).toEqual({ profile: "auto", units: 3, browsers: 1 });
     expect(testResources("quiet", 12, 0)).toEqual({ profile: "quiet", units: 2, browsers: 1 });
     expect(testResources("unrestricted", 12, 14)).toEqual({ profile: "unrestricted", units: 12, browsers: 3 });
     expect(testEnv(testResources("auto", 1, 0)).RAYON_NUM_THREADS).toBe("1");
     expect(() => testResources("typo")).toThrow("MYTHMEADOW_TEST_PROFILE");
+});
+
+test.if(process.platform === "darwin")("one verification slot stays locked until its file descriptor closes", async () => {
+    const dir = await mkdtemp(joinPath(tmpdir(), "mythmeadow-lock-"));
+    const file = joinPath(dir, "test.lock");
+    try {
+        const owner = lockJob(file);
+        try {
+            expect(() => lockJob(file)).toThrow("Another Mythmeadow build or check");
+        } finally {
+            closeSync(owner);
+        }
+        closeSync(lockJob(file));
+        expect(niceIncrement("quiet")).toBeGreaterThanOrEqual(niceIncrement("auto"));
+        expect(niceIncrement("unrestricted")).toBe(0);
+    } finally {
+        await rm(dir, { recursive: true, force: true });
+    }
 });
 
 test("doctor times each gate and names failed and unfinished gates after the summary", () => {
