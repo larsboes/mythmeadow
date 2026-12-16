@@ -17,8 +17,9 @@ import { tailorFigure } from "../../client/render/avatar/avatar-tailoring";
 import { limit, steps } from "../../domain/tailoring";
 import { headPoint, studyJewelry } from "../../client/render/avatar/avatar-study";
 import { loadSignatureMesh, rigJoints, signatureFor } from "../../client/render/avatar/avatar-signatures";
-import type { Vec3 } from "../../client/render/mesh";
+import { packVec3s, vec3At, type Vec3 } from "../../client/render/mesh";
 import { createTestRasterContext } from "./raster-fixture";
+import { n1, uv2, v3 } from "./mesh-tuples";
 
 const encoded = await readLook(encodedModule);
 const summer = await readLook(summerModule);
@@ -71,8 +72,8 @@ test("the fitted earrings and necklaces can be worn separately or together", () 
         const ears = jewelry(earrings), neck = jewelry(0, neckwear);
         expect(ears.length).toBeGreaterThan(0);
         expect(neck.length).toBeGreaterThan(0);
-        expect(ears.every(piece => piece.vertices.every(([, y]) => y > 2.8))).toBe(true);
-        expect(neck.every(piece => piece.vertices.every(([, y]) => y < 2.7))).toBe(true);
+        expect(ears.every(piece => v3(piece.vertices).every(([, y]) => y > 2.8))).toBe(true);
+        expect(neck.every(piece => v3(piece.vertices).every(([, y]) => y < 2.7))).toBe(true);
         const chain = neck.flatMap(piece => piece.vertices);
         expect(chain.some(([, , z]) => z < -.070)).toBeTrue();
         expect(Math.max(...chain.filter(([, y]) => y > 2.677).map(([x]) => Math.abs(x)))).toBeLessThan(.064);
@@ -119,8 +120,8 @@ test("both Creek Guide boots use the same leather before local seam shadows", ()
     // Average each section independently so contrasting hardware cannot mask a darker upper.
     for (const [low, high] of [[.06, .20], [.32, .51], [.61, .69]] as const) {
         const mean = (side: number) => {
-            const colors = boot.vertices.flatMap(([x, y], i) =>
-                side * x > 0 && y > low && y < high ? [boot.vertexColors![i]!] : []);
+            const colors = v3(boot.vertices).flatMap(([x, y], i) =>
+                side * x > 0 && y > low && y < high ? [vec3At(boot.vertexColors!, i)] : []);
             expect(colors.length).toBeGreaterThan(0);
             return colors.reduce((sum, [r, g, b]) => sum + (r + 2*g + b) / 4, 0) / colors.length;
         };
@@ -132,14 +133,14 @@ test("Mira uses surface paint, never the hand in the side projection", () => {
     expect(avatarProjectionUrl(study)).toBeUndefined();
     expect(parts.map(part => part.binding)).toEqual(["body", "arm", "leg", "boot"]);
     for (const part of parts) {
-        expect(part.detailUVs?.length).toBe(part.vertices.length);
-        expect(part.detailUVs?.every(([u, v]) => u > 0 && u < 1 && v > 0 && v < 1)).toBe(true);
-        expect(part.textureWeights?.length).toBe(part.vertices.length);
-        expect(part.textureWeights?.every(weight => weight === 0)).toBe(true);
-        expect(part.vertexColors?.every(color => color.every(c => c >= 0 && c <= 1))).toBe(true);
+        expect(uv2(part.detailUVs)?.length).toBe(v3(part.vertices).length);
+        expect(uv2(part.detailUVs)?.every(([u, v]) => u > 0 && u < 1 && v > 0 && v < 1)).toBe(true);
+        expect(n1(part.textureWeights)?.length).toBe(v3(part.vertices).length);
+        expect(n1(part.textureWeights)?.every(weight => weight === 0)).toBe(true);
+        expect(v3(part.vertexColors)?.every(color => color.every(c => c >= 0 && c <= 1))).toBe(true);
         expect(avatarFaces([part]).every(face => face.normal.every(Number.isFinite))).toBe(true);
     }
-    const channels = parts.flatMap(part => part.paintMasks!);
+    const channels = parts.flatMap(part => v3(part.paintMasks!));
     for (const channel of [0, 1, 2]) expect(channels.some(mask => mask[channel] === 1)).toBe(true);
     expect(channels.every(([r, g, b]) => r + g + b <= 1)).toBe(true);
 });
@@ -226,9 +227,9 @@ test("posed cloth retains the same UVs in the sprite and WebGL preview", () => {
     const { vertices } = packAvatarVertices([moving]);
     const faces = avatarFaces([moving]);
     expect(faces.every((face, i) => face.detailUVs?.every((uv, j) => {
-        const index = moving.faces[i]![j]!;
+        const index = moving.faces[3 * i + j]!;
         const at = index * avatarVertexStride;
-        return uv === leg.detailUVs![index] && vertices[at + 16] === -1 &&
+        return uv[0] === leg.detailUVs![2 * index] && uv[1] === leg.detailUVs![2 * index + 1] && vertices[at + 16] === -1 &&
             vertices[at + 13] === Math.fround(uv[0]) && vertices[at + 14] === Math.fround(uv[1]);
     }))).toBe(true);
 });
@@ -236,10 +237,10 @@ test("posed cloth retains the same UVs in the sprite and WebGL preview", () => {
 test("UV paint samples from the top left and modulates the vertex dye only once", () => {
     const { ctx, readOutput } = createTestRasterContext(12, 12);
     const face = avatarFaces([{
-        color: "#ffffff", vertices: [[-1,-1,0], [1,-1,0], [0,1,0]], faces: [[0,1,2]],
-        vertexColors: [[.4,.4,.4], [.4,.4,.4], [.4,.4,.4]],
-        paintMasks: [[1,0,0], [1,0,0], [1,0,0]],
-        detailUVs: [[.25,.25], [.25,.25], [.25,.25]],
+        color: "#ffffff", vertices: packVec3s([[-1,-1,0], [1,-1,0], [0,1,0]]), faces: Uint32Array.of(0, 1, 2),
+        vertexColors: packVec3s([[.4,.4,.4], [.4,.4,.4], [.4,.4,.4]]),
+        paintMasks: packVec3s([[1,0,0], [1,0,0], [1,0,0]]),
+        detailUVs: Float64Array.of(.25, .25, .25, .25, .25, .25),
     }]);
     const texture = ctx.createImageData(2, 2);
     texture.data.set([128, 64, 32, 255]);
@@ -256,7 +257,7 @@ test("UV paint samples from the top left and modulates the vertex dye only once"
 
 test("the decoder rejects truncated detail streams and unknown UV versions", () => {
     const raw = encoded.leg!;
-    const marker = raw.length - 4 - 4 * parts.find(part => part.binding === "leg")!.vertices.length;
+    const marker = raw.length - 4 - 4 * v3(parts.find(part => part.binding === "leg")!.vertices).length;
     expect(String.fromCharCode(...raw.subarray(marker, marker + 4))).toBe("UV01");
     const unknown = raw.slice();
     unknown.set(new TextEncoder().encode("UV02"), marker);
@@ -266,7 +267,7 @@ test("the decoder rejects truncated detail streams and unknown UV versions", () 
 });
 
 function spans(boots: RigMesh, side: number) {
-    const vertices = boots.vertices.filter(([x]) => x * side > 0);
+    const vertices = v3(boots.vertices).filter(([x]) => x * side > 0);
     const [x, y, z] = vertices[0]!;
     return vertices.map(([a, b, c]) => Math.hypot(a-x, b-y, c-z));
 }
@@ -287,10 +288,10 @@ test.each(["walk", "run"] as const)("each complete boot stays rigid throughout %
 
 test("binding keeps the satchel at the hip when the hand swings past it", () => {
     const point: Vec3 = [-.41, joints.hip, .07];
-    const sample = { color: "#ffffff", vertices: [point], faces: [] };
+    const sample = { color: "#ffffff", vertices: packVec3s([point]), faces: new Uint32Array() };
     const [bag, hand] = poseAvatar([{ ...sample, binding: "body" }, { ...sample, binding: "arm" }], "run-4", joints);
-    expect(bag!.vertices[0]).toEqual(point);
-    expect(hand!.vertices[0]![2]).toBeGreaterThan(point[2]);
+    expect(vec3At(bag!.vertices, 0)).toEqual(point);
+    expect(vec3At(hand!.vertices, 0)[2]).toBeGreaterThan(point[2]);
 });
 
 test("generated Mira fits the Storybook sprite without a projection image", () => {
@@ -316,7 +317,7 @@ test.each(framed)("$name fits inside the outlined sprite in every heading throug
         for (const direction of headings) {
             const view = spriteView(name, direction);
             const { transform, unit } = avatarRasterProjection(view, spriteHeight);
-            expect(posed.every(mesh => mesh.vertices.every(vertex => {
+            expect(posed.every(mesh => v3(mesh.vertices).every(vertex => {
                 const [x, y] = transform(vertex, view.center);
                 return Math.abs(x * unit) < spriteWidth / 2 - 1 && Math.abs(y * unit) < spriteHeight / 2 - 1;
             })), `${pose} direction ${direction}`).toBe(true);

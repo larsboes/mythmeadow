@@ -2,7 +2,7 @@ import { deltaPrefix, restoreMesh } from "../../../mesh-delta";
 import { piecesFor, type MeshModule } from "./avatar-cast";
 import { decodeMeshFile } from "./avatar-mesh-file";
 import type { FittedMesh } from "./avatar-study";
-import type { Mesh, UV, Vec3 } from "../mesh";
+import type { Mesh } from "../mesh";
 import { bindings } from "./avatar-rig";
 
 /**
@@ -62,47 +62,40 @@ export function decodeMesh(data: string | Uint8Array): Mesh {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const count = view.getUint32(0, true);
     const triangles = view.getUint32(4, true);
-    const vertices: Vec3[] = [];
-    const normals: Vec3[] = [];
-    const vertexColors: Vec3[] = [];
-    const paintMasks: Vec3[] = [];
-    const faces: Mesh["faces"] = [];
+    const vertices = new Float64Array(3 * count);
+    const normals = new Float64Array(3 * count);
+    const faces = new Uint32Array(3 * triangles);
     let offset = 8;
-    for (let i = 0; i < count; i++) {
-        vertices.push([view.getInt16(offset, true) / 8192, view.getInt16(offset + 2, true) / 8192,
-            view.getInt16(offset + 4, true) / 8192]);
-        offset += 6;
-    }
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < 3 * count; i++, offset += 2) vertices[i] = view.getInt16(offset, true) / 8192;
+    for (let i = 0; i < 3 * count; i += 3, offset += 3) {
         const x = view.getInt8(offset), y = view.getInt8(offset + 1), z = view.getInt8(offset + 2);
         const length = Math.hypot(x, y, z);
-        normals.push([x / length, y / length, z / length]);
-        offset += 3;
+        normals[i] = x / length;
+        normals[i + 1] = y / length;
+        normals[i + 2] = z / length;
     }
-    const readRgb = (target: Vec3[]) => {
-        for (let i = 0; i < count; i++) {
-            target.push([bytes[offset]! / 255, bytes[offset + 1]! / 255, bytes[offset + 2]! / 255]);
-            offset += 3;
-        }
+    const readRgb = () => {
+        const target = new Float64Array(3 * count);
+        for (let i = 0; i < 3 * count; i++) target[i] = bytes[offset++]! / 255;
+        return target;
     };
-    readRgb(vertexColors);
-    readRgb(paintMasks);
-    for (let i = 0; i < triangles; i++) {
-        faces.push([view.getUint16(offset, true), view.getUint16(offset + 2, true), view.getUint16(offset + 4, true)]);
-        offset += 6;
-    }
+    const vertexColors = readRgb();
+    const paintMasks = readRgb();
+    for (let i = 0; i < 3 * triangles; i++, offset += 2) faces[i] = view.getUint16(offset, true);
     // Authored paint can replace atlas sampling on individual vertices. Older meshes omit the optional weight stream.
-    const textureWeights = offset === bytes.length ? undefined :
-        Array.from(bytes.subarray(offset, offset + count), (weight) => weight / 255);
-    if (textureWeights) offset += count;
-    let detailUVs: UV[] | undefined;
+    let textureWeights: Float64Array | undefined;
+    if (offset !== bytes.length) {
+        textureWeights = new Float64Array(count);
+        for (let i = 0; i < count; i++) textureWeights[i] = bytes[offset++]! / 255;
+    }
+    let detailUVs: Float64Array | undefined;
     if (offset !== bytes.length) {
         if (bytes.length !== offset + 4 + 4 * count || String.fromCharCode(...bytes.subarray(offset, offset + 4)) !== "UV01") {
             throw new Error("Invalid avatar texture stream");
         }
         offset += 4;
-        detailUVs = Array.from({ length: count }, (_, i) =>
-            [view.getUint16(offset + 4 * i, true) / 65535, view.getUint16(offset + 4 * i + 2, true) / 65535]);
+        detailUVs = new Float64Array(2 * count);
+        for (let i = 0; i < 2 * count; i++, offset += 2) detailUVs[i] = view.getUint16(offset, true) / 65535;
     }
     return { vertices, normals, vertexColors, paintMasks, faces, textureWeights, detailUVs, color: "#ffffff" };
 }

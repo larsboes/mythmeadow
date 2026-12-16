@@ -1,6 +1,6 @@
 import type { RasterContext } from "../sprite-pixels";
 import { paintIllustratedAvatar, type AvatarProjection, type RasterOptions } from "./avatar-projection";
-import { faceNormal, rgb, type Mesh, type UV, type Vec3 } from "../mesh";
+import { faceNormal, rgb, vec3At, type Mesh, type UV, type Vec3 } from "../mesh";
 
 export type AvatarFace = { vertices: [Vec3, Vec3, Vec3]; normal: Vec3; normals: [Vec3, Vec3, Vec3]; color: Vec3; vertexColors?: [Vec3, Vec3, Vec3]; paintMasks?: [Vec3, Vec3, Vec3];
     textureVertices?: [Vec3, Vec3, Vec3]; textureWeights?: Vec3; detailUVs?: [UV, UV, UV];
@@ -8,25 +8,25 @@ export type AvatarFace = { vertices: [Vec3, Vec3, Vec3]; normal: Vec3; normals: 
 export type View = { yaw: number; tilt: number; center: number; zoom: number };
 
 export function avatarFaces(parts: Mesh[]): AvatarFace[] {
-    return parts.flatMap(({ color, vertices, faces, normals, vertexColors, paintMasks, textureVertices, textureWeights, detailUVs }) => {
+    const result: AvatarFace[] = [];
+    for (const { color, vertices, faces, normals, vertexColors, paintMasks, textureVertices, textureWeights, detailUVs } of parts) {
         const base = rgb(color);
-        return faces.map(([a, b, c]) => {
-            const points = [vertices[a]!, vertices[b]!, vertices[c]!] as [Vec3, Vec3, Vec3];
+        for (let f = 0; f < faces.length; f += 3) {
+            const a = faces[f]!, b = faces[f + 1]!, c = faces[f + 2]!;
+            const corners = (list: Float64Array): [Vec3, Vec3, Vec3] => [vec3At(list, a), vec3At(list, b), vec3At(list, c)];
+            const uv = (list: Float64Array, i: number): UV => [list[2 * i]!, list[2 * i + 1]!];
+            const points = corners(vertices);
             const normal = faceNormal(...points);
-            const shading: [Vec3, Vec3, Vec3] = normals ?
-                [normals[a]!, normals[b]!, normals[c]!] : [normal, normal, normal];
-            const painted: [Vec3, Vec3, Vec3] | undefined = vertexColors ?
-                [vertexColors[a]!, vertexColors[b]!, vertexColors[c]!] : undefined;
-            const masks: [Vec3, Vec3, Vec3] | undefined = paintMasks ?
-                [paintMasks[a]!, paintMasks[b]!, paintMasks[c]!] : undefined;
-            return {
-                vertices: points, normal, normals: shading, color: base, vertexColors: painted, paintMasks: masks,
-                detailUVs: detailUVs ? [detailUVs[a]!, detailUVs[b]!, detailUVs[c]!] : undefined,
-                textureVertices: textureVertices ? [textureVertices[a]!, textureVertices[b]!, textureVertices[c]!] : undefined,
+            result.push({
+                vertices: points, normal, normals: normals ? corners(normals) : [normal, normal, normal], color: base,
+                vertexColors: vertexColors && corners(vertexColors), paintMasks: paintMasks && corners(paintMasks),
+                detailUVs: detailUVs ? [uv(detailUVs, a), uv(detailUVs, b), uv(detailUVs, c)] : undefined,
+                textureVertices: textureVertices && corners(textureVertices),
                 textureWeights: textureWeights ? [textureWeights[a]!, textureWeights[b]!, textureWeights[c]!] : undefined,
-            };
-        });
-    });
+            });
+        }
+    }
+    return result;
 }
 
 /** Keep projected contact points in the same view as the rasterized silhouette. */

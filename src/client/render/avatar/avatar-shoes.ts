@@ -5,7 +5,7 @@ import camellia from "../../../../art/characters/mei-camellia.json";
 import type { shoeChoices } from "../../../domain/characters";
 import type { Study, StudyName } from "./avatar-cast";
 import type { FittedMesh } from "./avatar-study";
-import type { Vec3 } from "../mesh";
+import { mapVec3s, type Vec3 } from "../mesh";
 import { decodeMesh, readLook } from "./avatar-mesh-codec";
 
 type Piece = typeof import("../../../../art/characters/meshes/mira-shoes").pieces[number];
@@ -40,7 +40,7 @@ function piece(study: Study, name: Piece, binding: "boot" | "leg", cuff = 0): Fi
     }
     const { pigments, shape } = study.recipe;
     const offset = shape.stance - reference.shape.stance;
-    const vertices = source.vertices.map(([x, y, z]): Vec3 => {
+    const vertices = mapVec3s(source.vertices, (x, y, z): Vec3 => {
         // Stretch the trouser bridge from its ankle seam to just inside the original cuff.
         const height = name === "twill" ? .29 + (y - .29) * (cuff + .05 - .29) / (.61 - .29) : y;
         return [x + Math.sign(x) * offset, height, z];
@@ -55,7 +55,7 @@ function piece(study: Study, name: Piece, binding: "boot" | "leg", cuff = 0): Fi
         }
         return skin / reference.pigments.skin[i]!;
     });
-    const vertexColors = source.vertexColors!.map(([r, g, b]): Vec3 => [r * gain[0]!, g * gain[1]!, b * gain[2]!]);
+    const vertexColors = mapVec3s(source.vertexColors!, (r, g, b): Vec3 => [r * gain[0]!, g * gain[1]!, b * gain[2]!]);
     return { ...source, vertices, vertexColors };
 }
 
@@ -69,7 +69,7 @@ export function fitShoes(study: Study, kit: FittedMesh[], pair: Pair): FittedMes
     let cuff = Infinity;
     for (const part of parts) {
         if (part.binding !== "leg") continue;
-        for (const [, y] of part.vertices) cuff = Math.min(cuff, y);
+        for (let o = 1; o < part.vertices.length; o += 3) cuff = Math.min(cuff, part.vertices[o]!);
     }
     if (pattern === "mira-promenade") parts.push(piece(study, "ribbing", "leg"));
     else if (cuff > .18) {

@@ -10,6 +10,8 @@ import { castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
 import { tailorFigure } from "../../client/render/avatar/avatar-tailoring";
 import { avatarFaces } from "../../client/render/avatar/avatar-raster";
 import type { RigMesh } from "../../client/render/avatar/avatar-rig";
+import { v3 } from "./mesh-tuples";
+import { vec3At } from "../../client/render/mesh";
 
 const field = await readLook(fieldModule);
 const summer = await readLook(summerModule);
@@ -37,7 +39,7 @@ test("fitted outfits preserve compatible choices, not unsupported layers", () =>
 
 function differs(mesh: RigMesh, original: RigMesh) {
     return mesh.color !== original.color || (["vertices", "vertexColors"] as const).some(prop =>
-        mesh[prop]?.some((point, i) => point.some((v, j) => Math.abs(v - original[prop]![i]![j]!) > .00001)));
+        mesh[prop]?.some((v, i) => Math.abs(v - original[prop]![i]!) > .00001));
 }
 
 test("every Studio control changes the model and its sprite cache key", () => {
@@ -55,11 +57,11 @@ test("every Studio control changes the model and its sprite cache key", () => {
 test("each clip touches the crown on both sides and stays finite", () => {
     for (const style of [loose, readWardrobe({})]) {
         const kit = model(style);
-        const crown = kit[0]!.vertices.filter(([, y], i) => Math.abs(y - 2.98) < .05 && kit[0]!.paintMasks![i]![1]);
+        const crown = v3(kit[0]!.vertices).filter(([, y], i) => Math.abs(y - 2.98) < .05 && vec3At(kit[0]!.paintMasks!, i)[1]);
         for (const ornamentSide of [0, 1]) for (let ornament = 1; ornament < tailoring.ornament.length; ornament++) {
             const added = model({ ...style, ornament, ornamentSide }).slice(kit.length);
             expect(added.length).toBeGreaterThan(1);
-            expect(added[0]!.vertices.some(([x, y, z]) => crown.some(([u, v, w]) =>
+            expect(v3(added[0]!.vertices).some(([x, y, z]) => crown.some(([u, v, w]) =>
                 Math.hypot(u - x, v - y, w - z) < .012))).toBeTrue();
             expect(avatarFaces(added).every(face => face.normal.every(Number.isFinite))).toBeTrue();
         }
@@ -76,11 +78,11 @@ test("extreme fits keep UVs, grounded soles and finite lighting without changing
             const fitted = model(style);
             fitted.forEach((mesh, i) => {
                 expect(mesh.detailUVs).toBe(source[i]!.detailUVs);
-                expect(mesh.normals?.every(n => Math.abs(Math.hypot(...n) - 1) < .001)).toBeTrue();
-                expect(mesh.vertexColors?.every(rgb => rgb.every(c => c >= 0 && c <= 1))).toBeTrue();
-                expect(mesh.vertices.every(v => v.every(Number.isFinite))).toBeTrue();
+                expect(v3(mesh.normals)?.every(n => Math.abs(Math.hypot(...n) - 1) < .001)).toBeTrue();
+                expect(v3(mesh.vertexColors)?.every(rgb => rgb.every(c => c >= 0 && c <= 1))).toBeTrue();
+                expect(v3(mesh.vertices).every(v => v.every(Number.isFinite))).toBeTrue();
             });
-            expect(Math.min(...fitted.find(m => m.binding === "boot")!.vertices.map(p => p[1]))).toBeCloseTo(0, 3);
+            expect(Math.min(...v3(fitted.find(m => m.binding === "boot")!.vertices).map(p => p[1]))).toBeCloseTo(0, 3);
         }
         expect(source.map(m => m.vertices)).toEqual(before);
     }

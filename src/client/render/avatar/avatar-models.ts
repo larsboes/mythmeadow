@@ -9,7 +9,7 @@ import { appendAvatarClothing } from "./avatar-clothing";
 import { appendAvatarHairAndHats, type AvatarFitting } from "./avatar-hair";
 import { fitUnderlyingHair } from "./avatar-hair-fit";
 import { hairProjection, overlaysFor, signatureFor, signatureParts } from "./avatar-signatures";
-import { ellipsoid, rgb, smooth, thread, tint, type Mesh, type Vec3 } from "../mesh";
+import { ellipsoid, mapVec3s, packVec3s, rgb, smooth, thread, tint, vec3At, type Mesh, type Vec3 } from "../mesh";
 
 /** Registration points for each illustrated base mesh and its variants. */
 export const fittings = {
@@ -21,6 +21,11 @@ export const fittings = {
     mei: { eyes: [[-.054, 2.889], [.064, 2.889]], boot: .36, scalp: 3.002, neck: 2.70, cut: 2.731, complexion: [227, 174, 139] },
     kit: { eyes: [[-.056, 2.861], [.079, 2.867]], boot: .72, scalp: 2.987, neck: 2.63, cut: 2.691, complexion: [241, 183, 143] },
 } as const;
+
+function someVertex(points: Float64Array, test: (x: number, y: number, z: number) => boolean) {
+    for (let o = 0; o < points.length; o += 3) if (test(points[o]!, points[o + 1]!, points[o + 2]!)) return true;
+    return false;
+}
 
 export function avatarModel(appearance: number, selection: Wardrobe = defaultWardrobe): RigMesh[] {
     const base = characters[appearance] ?? characters[0];
@@ -65,11 +70,13 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
     const shoe = rgb(shoes.color);
     const alignFoot = style.footwear ? shoeFit(original) : undefined;
     const trousers = wardrobe.bottom[style.bottom] === "Trousers";
-    const fullHem = style.bottom && original.vertices.some(([x, y]) => y > 1.24 && y < 1.34 && Math.abs(x) > .4);
+    const fullHem = style.bottom && someVertex(original.vertices, (x, y) => y > 1.24 && y < 1.34 && Math.abs(x) > .4);
     const sleevelessTop = style.top === 11 || style.top === 13;
     const armAxis = (sign: -1 | 1) => {
         let wx = 0, wz = 0, wn = 0, sx = 0, sz = 0, sn = 0;
-        for (const [vx, vy, vz] of original.vertices) {
+        const points = original.vertices;
+        for (let o = 0; o < points.length; o += 3) {
+            const vx = points[o]!, vy = points[o + 1]!, vz = points[o + 2]!;
             if (vx * sign > .32 && vy >= 1.46 && vy <= 1.56) { wx += vx; wz += vz; wn++; }
             if (vx * sign > .24 && vy >= 2.38 && vy <= 2.48 && Math.abs(vz) < .10) { sx += vx; sz += vz; sn++; }
         }
@@ -82,9 +89,9 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
     const rightArm = sleevelessTop ? armAxis(1) : undefined;
     const colors: Vec3[] = [];
     const weights: number[] = [];
-    const vertices = original.vertices.map(([x, y, z], i): Vec3 => {
-        const normal = original.normals![i]!;
-        const source = original.vertexColors![i]!;
+    const vertices = mapVec3s(original.vertices, (x, y, z, i): Vec3 => {
+        const normal = vec3At(original.normals!, i);
+        const source = vec3At(original.vertexColors!, i);
         const light = .72 + .28 * Math.max(0, -.36 * normal[0] + .74 * normal[1] + .56 * normal[2]);
         let color = source;
         let weight = original.textureWeights?.[i] ?? 1;
@@ -97,7 +104,7 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
             ];
             weight *= 1 - strength;
         };
-        const [coatMask, hairMask, skinMask] = original.paintMasks![i]!;
+        const [coatMask, hairMask, skinMask] = vec3At(original.paintMasks!, i);
         const cheek = smooth(fit.neck + .035, fit.neck + .13, y) * (1 - smooth(fit.eyes[0][1] - .04, fit.eyes[0][1] + .036, y));
         const jaw = smooth(fit.neck + .008, fit.neck + .06, y) * (1 - smooth(fit.neck + .07, fit.neck + .126, y));
         const faceWeight = smooth(.18, .62, skinMask) * smooth(.001, .09, z);
@@ -226,14 +233,16 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
         weights.push(weight);
         return [nextX, nextY, nextZ];
     });
-    const parts: Mesh[] = [{ ...original, vertices, faces: original.faces, vertexColors: colors,
-        textureVertices: original.vertices, textureWeights: weights }];
+    const parts: Mesh[] = [{ ...original, vertices, faces: original.faces, vertexColors: packVec3s(colors),
+        textureVertices: original.vertices, textureWeights: Float64Array.from(weights) }];
     const soft = (color: string, center: Vec3, radii: Vec3) =>
         parts.push(ellipsoid([color, center, radii], { rings: 9, sides: 16 }));
     const line = (color: string, points: Vec3[], width = .006) => parts.push(thread(color, points, width));
     const surfaceDepth = (x: number, y: number, surface: Mesh) => {
         let nearest = -.15;
-        for (const [vx, vy, vz] of surface.vertices) {
+        const points = surface.vertices;
+        for (let o = 0; o < points.length; o += 3) {
+            const vx = points[o]!, vy = points[o + 1]!, vz = points[o + 2]!;
             if (Math.abs(vx - x) <= .026 && Math.abs(vy - y) <= .024 && vz <= .31) nearest = Math.max(nearest, vz);
         }
         return nearest + .007;
@@ -246,7 +255,9 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
 
     const armBand = (y: number, sign: -1 | 1) => {
         let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-        for (const [vx, vy, vz] of parts[0]!.vertices) {
+        const points = parts[0]!.vertices;
+        for (let o = 0; o < points.length; o += 3) {
+            const vx = points[o]!, vy = points[o + 1]!, vz = points[o + 2]!;
             if (Math.abs(vy - y) <= .055 && vx * sign >= .25) {
                 if (vx < minX) minX = vx;
                 if (vx > maxX) maxX = vx;

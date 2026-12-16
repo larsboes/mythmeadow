@@ -258,6 +258,10 @@ Each fitted look is a small `.ts` module and a binary `.mesh` file in [the mesh 
 
 The game fetches the file and decodes it with meshoptimizer's WebAssembly decoder, which loads on the first worn look. Decoding gives back the exporter's packed bytes, which the [mesh codec](../src/client/render/avatar/avatar-mesh-codec.ts) reads. `bun run build:avatar --check` compares the decoded pieces of each committed file with a fresh export, then the file bytes. A `meshoptimizer` upgrade that changes the encoder output passes the first comparison and fails the second; rewrite every look in one commit then. Illustrated looks keep one base64 mesh in their module.
 
+A decoded piece is a [Mesh](../src/client/render/mesh.ts) of packed typed streams: three numbers per vertex for positions, normals, colors and dye masks, two for detail UVs, one for projection weights, and three indices per face. Tailoring, posing, the rasterizer and the 3D view read and write these streams; procedural pieces are built as tuples in a `MeshDraft` and packed once with `packMesh`. Do not keep tuples per vertex for a fitted look: they cost several times the memory.
+
+To prove that a change to the avatar code draws the same output, run `bun scripts/avatar-digest.ts --out <file>` before it and `bun scripts/avatar-digest.ts --compare <file>` after it. The [digest](../scripts/avatar-digest.ts) hashes the tailored models, poses, Storybook sprite pixels, 3D shapes and WebGL preview buffers of each character's fresh, collection and own fitted looks, dyed, salon and shoe variants, a few combinations, the villagers and every creature, and prints the count. `bun scripts/avatar-heap.ts` prints the decoded heap per look, the heap of the valley cast and the time to build a look.
+
 Run the synthetic fixture before changing production art:
 
 ```sh

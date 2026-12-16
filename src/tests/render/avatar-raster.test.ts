@@ -4,6 +4,7 @@ import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { avatarFaces, paintFaces } from "../../client/render/avatar/avatar-raster";
 import { loadSignatureMesh, signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { createTestRasterContext } from "./raster-fixture";
+import { v3 } from "./mesh-tuples";
 
 // Models build from loaded meshes. Load them here, so this file does not depend on test order.
 await Promise.all([loadSignatureMesh(signatureFor(0, readWardrobe({}))!), loadSignatureMesh("rowan-autumn")]);
@@ -38,7 +39,7 @@ describe("avatar supersampled rasterization", () => {
         const hairOnly = hatted.slice(1, bare.length);
         const maxRadius = (meshes: ReturnType<typeof avatarModel>) =>
             Math.max(...meshes.flatMap((m) =>
-                m.vertices.filter(([, y]) => y > 2.96).map(([x, , z]) => Math.hypot(x, z))));
+                v3(m.vertices).filter(([, y]) => y > 2.96).map(([x, , z]) => Math.hypot(x, z))));
         expect(maxRadius(hairOnly)).toBeLessThan(maxRadius(bare.slice(1)));
     });
 });

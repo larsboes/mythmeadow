@@ -9,7 +9,8 @@ import { FLOATS_PER_VERTEX } from "../../client/world3d/terrain-mesh";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { poseAvatar } from "../../client/render/avatar/avatar-rig";
 import { loadSignatureMesh, rigJoints, signatureFor } from "../../client/render/avatar/avatar-signatures";
-import { ellipsoid, type Mesh } from "../../client/render/mesh";
+import { ellipsoid, packFaces, type Mesh } from "../../client/render/mesh";
+import { tris, v3 } from "./mesh-tuples";
 
 function faceAgreesWithNormals(vertices: Float32Array, indices: Uint32Array, triangle: number) {
     const corner = (k: number) => {
@@ -25,11 +26,11 @@ function faceAgreesWithNormals(vertices: Float32Array, indices: Uint32Array, tri
 describe("world3d avatars", () => {
     test("packing orients every face with its normals and scales the model", () => {
         const ball = ellipsoid(["#c08040", [0, 1, 0], [0.5, 1, 0.5]], { rings: 8, sides: 12 });
-        const reversed: Mesh = { ...ball, faces: ball.faces.map(([a, b, c]) => [a, c, b]) };
+        const reversed: Mesh = { ...ball, faces: packFaces(tris(ball.faces).map(([a, b, c]) => [a, c, b])) };
         for (const mesh of [ball, reversed]) {
             const shape = avatarShape([mesh], 0.5);
-            expect(shape.color.length).toBe(mesh.vertices.length * 4);
-            for (let t = 0; t < mesh.faces.length; t++) expect(faceAgreesWithNormals(shape.vertices, shape.indices, t)).toBe(true);
+            expect(shape.color.length).toBe(v3(mesh.vertices).length * 4);
+            for (let t = 0; t < tris(mesh.faces).length; t++) expect(faceAgreesWithNormals(shape.vertices, shape.indices, t)).toBe(true);
             expect(shape.vertices[1]).toBeCloseTo(1, 5);
         }
         expect(modelHeight([ball])).toBeCloseTo(2, 5);

@@ -1,7 +1,7 @@
 import type { Wardrobe } from "../../../domain/characters";
 import type { ArmBand } from "./avatar-clothing";
 import type { AvatarFitting } from "./avatar-hair";
-import { ellipsoid, lensRim, rings, thread, type Mesh, type Ring, type Vec3 } from "../mesh";
+import { ellipsoid, lensRim, mapVec3s, rings, thread, type Mesh, type Ring, type Vec3 } from "../mesh";
 
 export function appendAvatarAccessories(
     parts: Mesh[],
@@ -58,7 +58,7 @@ export function appendAvatarAccessories(
         const frame = name === "kit" ? "#a17b54" : "#554239";
         for (const [x, y] of fit.eyes) {
             const rim = lensRim(frame, [0, 0, 0]);
-            rim.vertices = rim.vertices.map(([a, b, c]) => [x + a * .70, y + b * .62, z + c * .65]);
+            rim.vertices = mapVec3s(rim.vertices, (a, b, c) => [x + a * .70, y + b * .62, z + c * .65]);
             parts.push(rim);
         }
         line(frame, [[lx + .04, ly, z], [0, (ly + ry) / 2 + .009, z + .009], [rx - .04, ry, z]], .006);

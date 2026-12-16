@@ -1,5 +1,5 @@
 import { wardrobe, type Wardrobe } from "../../../domain/characters";
-import { ellipsoid, rgb, rings, smooth, smoothNormals, thread, tint, type Mesh, type Ring, type Vec3 } from "../mesh";
+import { ellipsoid, packMesh, rgb, rings, smooth, smoothNormals, thread, tint, type Mesh, type MeshDraft, type Ring, type Vec3 } from "../mesh";
 
 /** Distinct drapes with real folded hems; a rain cape is not the same shell as a shoulder wrap. */
 export function appendAvatarMantle(parts: Mesh[], { outerwear, outerDye }: Wardrobe, accent: string) {
@@ -21,7 +21,7 @@ export function appendAvatarMantle(parts: Mesh[], { outerwear, outerDye }: Wardr
         const y = hem + (2.69 - hem) * t + fold * .54;
         return [Math.sin(angle) * (rx + fold + ease), y, Math.cos(angle) * (rz + fold + ease) - .017];
     };
-    const mesh: Mesh = { color: fabric, vertices: [], faces: [], vertexColors: [] };
+    const mesh: MeshDraft = { color: fabric, vertices: [], faces: [], vertexColors: [] };
     const rows = 16, columns = 40;
     for (let row = 0; row <= rows; row++) for (let column = 0; column <= columns; column++) {
         const t = row / rows, u = column / columns;
@@ -36,7 +36,7 @@ export function appendAvatarMantle(parts: Mesh[], { outerwear, outerDye }: Wardr
         const d = mesh.vertices.length - 1, c = d - 1, b = d - columns - 1, a = b - 1;
         mesh.faces.push([a, b, c], [b, d, c]);
     }
-    parts.push(smoothNormals(mesh));
+    parts.push(smoothNormals(packMesh(mesh)));
     const seam = tint(fabric, rain ? .62 : .79);
     const path = (fn: (u: number) => Vec3, points = 18) => Array.from({ length: points + 1 }, (_, i) => fn(i / points));
     parts.push(thread(seam, path((u) => at(.015, u, .012), 40), rain ? .007 : .010));
@@ -67,9 +67,9 @@ export function appendAvatarFieldwear(parts: Mesh[], style: Wardrobe, coat: stri
     ring(tint(shirt, .82), [[2.60, .174, .140], [2.66, .124, .125, -.008], [2.675, .116, .117, -.009]]);
     if (bib) {
         ring(cloth, [[1.57, .271, .208, .007], [1.68, .289, .218, .011], [1.89, .293, .234, .010], [1.94, .289, .236, .010]]);
-        const cover: Mesh = { color: cloth, vertices: [[-.226, 1.893, .170], [-.142, 2.34, .217], [.142, 2.34, .217],
+        const cover = packMesh({ color: cloth, vertices: [[-.226, 1.893, .170], [-.142, 2.34, .217], [.142, 2.34, .217],
             [.226, 1.893, .170], [0, 2.09, .253], [0, 2.34, .243], [0, 1.89, .257]],
-        faces: [[0, 4, 1], [1, 4, 5], [5, 4, 2], [4, 3, 2], [0, 6, 4], [4, 6, 3]] };
+        faces: [[0, 4, 1], [1, 4, 5], [5, 4, 2], [4, 3, 2], [0, 6, 4], [4, 6, 3]] });
         parts.push(cover);
         for (const sign of [-1, 1]) {
             line(cloth, [[sign * .131, 2.25, .238], [sign * .17, 2.48, .196], [sign * .194, 2.60, .086],

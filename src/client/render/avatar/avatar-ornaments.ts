@@ -1,4 +1,4 @@
-import { ellipsoid, smoothNormals, thread, tint, type Mesh, type Vec3 } from "../mesh";
+import { ellipsoid, packMesh, smoothNormals, thread, tint, type Mesh, type Triangle, type Vec3 } from "../mesh";
 import type { RigMesh } from "./avatar-rig";
 
 const GOLD = "#e6c16c";
@@ -45,12 +45,12 @@ function templeFrame(side: -1 | 1, anchor?: Temple): Frame {
         wire: (color, pts, radius) => bind(thread(color, pts.map(([x, y, z]) => at(x, y, z)), radius)),
         shell: (color, [cx, cy, cz], rim, lift, back = .0025) => {
             const vertices: Vec3[] = [at(cx, cy, cz + lift), at(cx, cy, cz - back), ...rim.map(([x, y, z]) => at(x, y, z))];
-            const faces: Mesh["faces"] = [];
+            const faces: Triangle[] = [];
             for (let i = 0; i < rim.length; i++) {
                 const next = (i + 1) % rim.length;
                 faces.push([0, 2 + i, 2 + next], [1, 2 + next, 2 + i]);
             }
-            return bind(smoothNormals({ color, vertices, faces }));
+            return bind(smoothNormals(packMesh({ color, vertices, faces })));
         },
     };
 }

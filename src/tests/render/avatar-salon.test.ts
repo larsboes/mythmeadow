@@ -4,6 +4,8 @@ import { loadSignatureMesh, signatureFor, signatureParts } from "../../client/re
 import { spriteLook } from "../../client/render/avatar/avatar-bake";
 import { characters, chooseWardrobeItem, decodeWardrobe, defaultWardrobe, encodeWardrobe, wardrobe } from "../../domain/characters";
 import { readCloudSave } from "../../domain/cloud-save";
+import { tris, v3 } from "./mesh-tuples";
+import { vec3At } from "../../client/render/mesh";
 
 test("each salon cut keeps every offered fitted outfit, in either selection order", () => {
     for (const study of offeredCast) {
@@ -56,15 +58,15 @@ test("the salon bob follows the nape under Kit’s cap and twin braids carry mov
         if (name === "Kit") {
             expect(kit.some(mesh => mesh.panel === "hat")).toBeTrue();
             const ends = kit.filter(mesh => !mesh.detailUVs).flatMap(mesh =>
-                mesh.vertices.filter(([, y]) => y < 2.71));
+                v3(mesh.vertices).filter(([, y]) => y < 2.71));
             expect(ends.length).toBeGreaterThan(0);
             expect(ends.every(([, , z]) => z > -.23)).toBeTrue();
             expect(signatureParts(key, { ...style, headwear: 1 }).some(mesh => mesh.panel === "hat")).toBeFalse();
         } else {
             const ties = kit.filter(mesh => mesh.binding === "waves" && !mesh.vertexColors && mesh.color === "#963848");
             expect(ties).toHaveLength(2);
-            expect(ties[0]!.vertices.every(([x]) => x < 0)).toBeTrue();
-            expect(ties[1]!.vertices.every(([x]) => x > 0)).toBeTrue();
+            expect(v3(ties[0]!.vertices).every(([x]) => x < 0)).toBeTrue();
+            expect(v3(ties[1]!.vertices).every(([x]) => x > 0)).toBeTrue();
         }
     }
 });
@@ -82,14 +84,14 @@ test("salon geometry replaces the cut and ties, not the face, clothing, cap or c
             const kit = signatureParts(key, { ...style, hairStyle, independentHair: 1 });
             const head = kit[0]!;
             expect(head.vertices).toBe(body.vertices);
-            expect(head.faces.some(([a]) => head.paintMasks![a]![1])).toBe(false);
+            expect(tris(head.faces).some(([a]) => vec3At(head.paintMasks!, a)[1])).toBe(false);
             expect(kit.some(m => m.panel === "hat")).toBe(original.some(m => m.panel === "hat"));
             expect(kit.find(m => m.binding === "arm")).toBe(original.find(m => m.binding === "arm"));
             const hair = kit.filter(m => !m.detailUVs);
             expect(hair.length).toBeGreaterThan(0);
-            expect(hair.every(m => m.vertices.every(v => v.every(Number.isFinite)) &&
-                m.normals?.every(v => v.every(Number.isFinite)))).toBe(true);
-            cuts.add(JSON.stringify(hair.map(m => [m.vertices.length, m.vertices[22], m.vertices[73]])));
+            expect(hair.every(m => v3(m.vertices).every(v => v.every(Number.isFinite)) &&
+                v3(m.normals)?.every(v => v.every(Number.isFinite)))).toBe(true);
+            cuts.add(JSON.stringify(hair.map(m => [v3(m.vertices).length, vec3At(m.vertices, 22), vec3At(m.vertices, 73)])));
         }
         expect(cuts.size, key).toBe(wardrobe.hairStyle.length - 1);
         expect(signatureParts(key, style)[0]).toBe(body);
@@ -103,9 +105,9 @@ test("salon geometry replaces the cut and ties, not the face, clothing, cap or c
         const body = signatureParts(key, style)[0]!;
         const [start, end] = body.hairTrim![0]!;
         const remaining = signatureParts(key, { ...style, independentHair: 1, hairStyle: 11 })[0]!;
-        const faces = new Set(remaining.faces);
+        const faces = new Set(tris(remaining.faces).map(face => face.join()));
         expect(end).toBeGreaterThan(start);
-        expect(body.faces.slice(start, end).some(face => faces.has(face))).toBe(false);
-        expect(remaining.faces.length).toBe(body.faces.filter(([a]) => !body.paintMasks![a]![1]).length - (end - start));
+        expect(tris(body.faces).slice(start, end).some(face => faces.has(face.join()))).toBe(false);
+        expect(tris(remaining.faces).length).toBe(tris(body.faces).filter(([a]) => !body.paintMasks![3 * a + 1]).length - (end - start));
     }
 });

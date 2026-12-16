@@ -4,6 +4,7 @@ import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { avatarFaces } from "../../client/render/avatar/avatar-render";
 import { loadSignatureMesh, signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { characters, chooseWardrobeItem, defaultWardrobe, styleCollections, wardrobe } from "../../domain/characters";
+import { v3 } from "./mesh-tuples";
 
 for (const name of ["Mira", "Kit", "Mei", "Linnea"]) {
     const wearer = characters.findIndex(row => row.name === name);
@@ -39,16 +40,16 @@ for (const name of ["Mira", "Kit", "Mei", "Linnea"]) {
                 const model = avatarModel(wearer, mix);
                 const [, ...parts] = model;
                 expect(avatarFaces(model).every(face => face.normal.every(Number.isFinite))).toBeTrue();
-                const skirts = parts.filter(mesh => mesh.vertexColors && mesh.vertices.length > 500 &&
-                    mesh.vertices.every(([, y]) => y <= 2));
+                const skirts = parts.filter(mesh => mesh.vertexColors && v3(mesh.vertices).length > 500 &&
+                    v3(mesh.vertices).every(([, y]) => y <= 2));
                 expect(skirts).toHaveLength(bottom === 1 ? 1 : 0);
                 if (wardrobe.bottom[bottom] === "Trousers") {
-                    const legs = parts.filter(mesh => mesh.vertices.some(([, y]) => y > 1.3) && mesh.vertices.some(([, y]) => y < .94));
+                    const legs = parts.filter(mesh => v3(mesh.vertices).some(([, y]) => y > 1.3) && v3(mesh.vertices).some(([, y]) => y < .94));
                     expect(legs.length).toBeGreaterThanOrEqual(2);
                 }
-                const shoes = parts.filter(part => part.vertices.every(([, y]) => y < .94));
+                const shoes = parts.filter(part => v3(part.vertices).every(([, y]) => y < .94));
                 expect(shoes.length).toBeGreaterThanOrEqual(4);
-                expect(shoes.every(mesh => mesh.vertices.every(v => v.every(Number.isFinite)))).toBeTrue();
+                expect(shoes.every(mesh => v3(mesh.vertices).every(v => v.every(Number.isFinite)))).toBeTrue();
                 pairs.add(JSON.stringify(shoes.map(mesh => mesh.vertices)));
             }
             expect(pairs.size).toBe(wardrobe.footwear.length - 1);

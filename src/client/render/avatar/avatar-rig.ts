@@ -1,5 +1,5 @@
 import { gaitFrames, strideAt, type GaitPose } from "./avatar-gait";
-import { smooth, type Mesh, type Vec3 } from "../mesh";
+import { mapVec3s, smooth, vec3At, type Mesh, type Vec3 } from "../mesh";
 
 export type RigPose = "rest" | "poised" | "heroic" | GaitPose;
 
@@ -145,9 +145,9 @@ export function poseAvatar(parts: RigMesh[], pose: RigPose, joints = standardJoi
     return parts.map((mesh) => {
         return {
             ...mesh,
-            vertices: mesh.vertices.map((vertex) => transform(vertex, undefined, mesh.binding)),
-            normals: mesh.normals?.map((normal, i) => {
-                const result = transform(mesh.vertices[i]!, normal, mesh.binding);
+            vertices: mapVec3s(mesh.vertices, (x, y, z) => transform([x, y, z], undefined, mesh.binding)),
+            normals: mesh.normals && mapVec3s(mesh.normals, (x, y, z, i) => {
+                const result = transform(vec3At(mesh.vertices, i), [x, y, z], mesh.binding);
                 const length = Math.hypot(...result) || 1;
                 return [result[0] / length, result[1] / length, result[2] / length];
             }),

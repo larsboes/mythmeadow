@@ -1,18 +1,91 @@
 /** Normalized texture coordinates, origin at the top left. */
 export type UV = readonly [u: number, v: number];
 export type Vec3 = readonly [number, number, number];
+/** Three vertex indices of one face. */
+export type Triangle = readonly [number, number, number];
 
+/**
+ * A triangle mesh with packed streams. `vertices`, `normals`, `vertexColors`, `paintMasks` and `textureVertices`
+ * hold three numbers per vertex, `detailUVs` two, `textureWeights` one; `faces` holds three vertex indices per
+ * face. A fitted look keeps tens of thousands of vertices, so tuples per vertex would cost several times the memory.
+ */
 export type Mesh = {
     color: string;
+    vertices: Float64Array;
+    normals?: Float64Array;
+    vertexColors?: Float64Array;
+    paintMasks?: Float64Array;
+    textureVertices?: Float64Array;
+    textureWeights?: Float64Array;
+    detailUVs?: Float64Array;
+    faces: Uint32Array;
+};
+
+/** A procedural mesh under construction, as tuples. `packMesh` turns it into a `Mesh`. */
+export type MeshDraft = {
+    color: string;
     vertices: Vec3[];
+    faces: Triangle[];
     normals?: Vec3[];
     vertexColors?: Vec3[];
-    paintMasks?: Vec3[];
-    textureVertices?: Vec3[];
-    textureWeights?: number[];
-    detailUVs?: UV[];
-    faces: [number, number, number][];
 };
+
+/** Pack 3-vectors into one stream, three numbers per vector. */
+export function packVec3s(list: readonly Vec3[]): Float64Array {
+    const packed = new Float64Array(list.length * 3);
+    for (let i = 0; i < list.length; i++) {
+        const [x, y, z] = list[i]!;
+        packed[3 * i] = x;
+        packed[3 * i + 1] = y;
+        packed[3 * i + 2] = z;
+    }
+    return packed;
+}
+
+/** Pack faces into one index stream. */
+export function packFaces(faces: readonly Triangle[]): Uint32Array {
+    const packed = new Uint32Array(faces.length * 3);
+    for (let i = 0; i < faces.length; i++) packed.set(faces[i]!, 3 * i);
+    return packed;
+}
+
+export function packMesh({ color, vertices, faces, normals, vertexColors }: MeshDraft): Mesh {
+    const mesh: Mesh = { color, vertices: packVec3s(vertices), faces: packFaces(faces) };
+    if (normals) mesh.normals = packVec3s(normals);
+    if (vertexColors) mesh.vertexColors = packVec3s(vertexColors);
+    return mesh;
+}
+
+/** The 3-vector at `index` of a packed stream. */
+export function vec3At(list: Float64Array, index: number): Vec3 {
+    const o = 3 * index;
+    return [list[o]!, list[o + 1]!, list[o + 2]!];
+}
+
+/** Unpack a stream of 3-vectors into tuples. For small meshes and tests, not for fitted looks. */
+export function unpackVec3s(list: Float64Array): Vec3[] {
+    return Array.from({ length: list.length / 3 }, (_, i) => vec3At(list, i));
+}
+
+/** Map each 3-vector of a packed stream to a new one. */
+export function mapVec3s(list: Float64Array, map: (x: number, y: number, z: number, index: number) => Vec3): Float64Array {
+    const mapped = new Float64Array(list.length);
+    for (let i = 0, o = 0; o < list.length; i++, o += 3) {
+        const [x, y, z] = map(list[o]!, list[o + 1]!, list[o + 2]!, i);
+        mapped[o] = x;
+        mapped[o + 1] = y;
+        mapped[o + 2] = z;
+    }
+    return mapped;
+}
+
+export function vertexCount(mesh: Pick<Mesh, "vertices">) {
+    return mesh.vertices.length / 3;
+}
+
+export function faceCount(mesh: Pick<Mesh, "faces">) {
+    return mesh.faces.length / 3;
+}
 
 export type Part = readonly [color: string, center: Vec3, radii: Vec3, pitch?: number];
 
@@ -24,7 +97,7 @@ export function ellipsoid(
     const rings = detail?.rings ?? 6;
     const sides = detail?.sides ?? 10;
     const vertices: Vec3[] = [];
-    const faces: Mesh["faces"] = [];
+    const faces: Triangle[] = [];
     const normals: Vec3[] | undefined = detail ? [] : undefined;
     const sin = Math.sin(pitch);
     const cos = Math.cos(pitch);
@@ -61,7 +134,7 @@ export function ellipsoid(
         const last = bottom - sides;
         faces.push([last + side, last + next, bottom]);
     }
-    return normals ? { color, vertices, faces, normals } : { color, vertices, faces };
+    return packMesh(normals ? { color, vertices, faces, normals } : { color, vertices, faces });
 }
 
 /** Compute the unit face normal for triangle (a, b, c). */
@@ -78,7 +151,7 @@ export type Ring = readonly [height: number, width: number, depth: number, offse
 /** Build a lofted cylindrical mesh from stacked elliptical rings with flat end caps. */
 export function rings(color: string, profile: Ring[], segments = 14): Mesh {
     const vertices: Vec3[] = [];
-    const faces: Mesh["faces"] = [];
+    const faces: Triangle[] = [];
     for (const [y, width, depth, offsetZ = 0, offsetX = 0] of profile) {
         for (let step = 0; step < segments; step++) {
             const angle = step * 2 * Math.PI / segments;
@@ -115,14 +188,14 @@ export function rings(color: string, profile: Ring[], segments = 14): Mesh {
             faces.push(bottom ? [cap, cap + i, cap + i + 1] : [cap, cap + i + 1, cap + i]);
         }
     }
-    return { vertices, faces, normals, color };
+    return packMesh({ vertices, faces, normals, color });
 }
 
 /** Build an oval glasses rim torus around a center point. */
 export function lensRim(color: string, [x, y, z]: Vec3): Mesh {
     const steps = 18, sides = 5;
     const vertices: Vec3[] = [];
-    const faces: Mesh["faces"] = [];
+    const faces: Triangle[] = [];
     for (let i = 0; i < steps; i++) {
         const angle = i * Math.PI * 2 / steps;
         for (let j = 0; j < sides; j++) {
@@ -143,13 +216,13 @@ export function lensRim(color: string, [x, y, z]: Vec3): Mesh {
             faces.push([row + j, next + j, row + across], [next + j, next + across, row + across]);
         }
     }
-    return { color, vertices, faces };
+    return packMesh({ color, vertices, faces });
 }
 
 /** Sweep a circular tube along a 3D polyline. */
 export function thread(color: string, points: Vec3[], radius: number): Mesh {
     const vertices: Vec3[] = [];
-    const faces: Mesh["faces"] = [];
+    const faces: Triangle[] = [];
     const sides = 6;
     for (const [index, [x, y, z]] of points.entries()) {
         const before = points[Math.max(0, index - 1)]!;
@@ -173,7 +246,7 @@ export function thread(color: string, points: Vec3[], radius: number): Mesh {
                 [row - sides + next, row + next, row + side]);
         }
     }
-    return { vertices, faces, color };
+    return packMesh({ vertices, faces, color });
 }
 
 /** Scale a #rrggbb hex color by a multiplier. */
@@ -197,18 +270,18 @@ export function rgb(hex: string): Vec3 {
 
 /** Populate smooth area-weighted vertex normals on a procedural mesh in-place. */
 export function smoothNormals(mesh: Mesh): Mesh {
-    const accum: [number, number, number][] = mesh.vertices.map(() => [0, 0, 0]);
-    for (const [ai, bi, ci] of mesh.faces) {
-        const a = mesh.vertices[ai]!, b = mesh.vertices[bi]!, c = mesh.vertices[ci]!;
-        const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
-        const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    const { vertices: v, faces } = mesh;
+    const accum = new Float64Array(v.length);
+    for (let f = 0; f < faces.length; f += 3) {
+        const a = 3 * faces[f]!, b = 3 * faces[f + 1]!, c = 3 * faces[f + 2]!;
+        const ux = v[b]! - v[a]!, uy = v[b + 1]! - v[a + 1]!, uz = v[b + 2]! - v[a + 2]!;
+        const vx = v[c]! - v[a]!, vy = v[c + 1]! - v[a + 1]!, vz = v[c + 2]! - v[a + 2]!;
         const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-        for (const idx of [ai, bi, ci]) {
-            const dst = accum[idx]!;
-            dst[0] += nx; dst[1] += ny; dst[2] += nz;
+        for (const o of [a, b, c]) {
+            accum[o] += nx; accum[o + 1] += ny; accum[o + 2] += nz;
         }
     }
-    mesh.normals = accum.map(([x, y, z]): Vec3 => {
+    mesh.normals = mapVec3s(accum, (x, y, z): Vec3 => {
         const len = Math.hypot(x, y, z) || 1;
         return [x / len, y / len, z / len];
     });

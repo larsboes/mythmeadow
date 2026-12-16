@@ -9,6 +9,8 @@ import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { loadSignatureMesh, overlaysFor, signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { tailorFigure } from "../../client/render/avatar/avatar-tailoring";
 import { excursions, travelLooks } from "../../client/render/avatar/avatar-travel";
+import { v3 } from "./mesh-tuples";
+import { vec3At } from "../../client/render/mesh";
 
 const mira = characters.findIndex(row => row.name === "Mira");
 
@@ -20,12 +22,12 @@ test("the illustrated travel collar wraps outside the blouse when a haircut chan
     const model = avatarModel(mira, style);
     const blouse = model.find(mesh => mesh.color === "#292a32")!;
     const collar = model.find(mesh => mesh.color === "#f4eee4")!;
-    const edge = Math.min(...collar.vertices.map(v => v[1]));
-    const front = (y: number) => Math.max(...blouse.vertices.filter(v => v[1] === y).map(v => v[2]));
-    const levels = [...new Set(blouse.vertices.map(v => v[1]))].sort((a, b) => b - a);
+    const edge = Math.min(...v3(collar.vertices).map(v => v[1]));
+    const front = (y: number) => Math.max(...v3(blouse.vertices).filter(v => v[1] === y).map(v => v[2]));
+    const levels = [...new Set(v3(blouse.vertices).map(v => v[1]))].sort((a, b) => b - a);
     const [high, low] = [levels[0]!, levels[1]!];
     const surface = front(low) + (front(high) - front(low)) * (edge - low) / (high - low);
-    const lip = Math.max(...collar.vertices.filter(v => v[1] === edge).map(v => v[2]));
+    const lip = Math.max(...v3(collar.vertices).filter(v => v[1] === edge).map(v => v[2]));
     expect(lip - surface).toBeGreaterThan(0);
     expect(lip - surface).toBeLessThan(.012);
 });
@@ -61,7 +63,7 @@ test("Trips append distinct fitted tops and preserve dyes, saves, fallbacks and 
         const fit = tailorFigure(study, parts, { ...style, bootHeight: 4 });
         expect(fit[boot]!.vertexColors).not.toEqual(parts[boot]!.vertexColors);
         if (sneakers) {
-            for (const side of [-1, 1]) expectSole(fit[boot]!.vertices.filter(([x]) => x * side > 0), true, key);
+            for (const side of [-1, 1]) expectSole(v3(fit[boot]!.vertices).filter(([x]) => x * side > 0), true, key);
         }
     }
 });
@@ -100,8 +102,8 @@ test("Poppy Picnic has a folded collar and shell buttons, not a contrast T-shirt
     const parts = await loadLook(await study.load());
     const blouse = parts.find(part => part.panel === "blouse")!;
     const buttons = parts.find(part => part.panel === "clasp")!;
-    expect(Math.max(...blouse.vertices.map(([, y]) => y))).toBeGreaterThan(2.65);
-    expect(buttons.vertices.some(([, y]) => y > 2.45)).toBeTrue();
+    expect(Math.max(...v3(blouse.vertices).map(([, y]) => y))).toBeGreaterThan(2.65);
+    expect(v3(buttons.vertices).some(([, y]) => y > 2.45)).toBeTrue();
     expect(Math.min(...study.recipe.pigments.coat)).toBeGreaterThan(230);
 });
 
@@ -114,26 +116,26 @@ test("Camellia’s cropped tweed jacket covers the waistband and leaves the thro
     study.dress(style);
     for (const step of [0, steps.indexOf(limit), steps.indexOf(-limit)]) {
         const fit = tailorFigure(study, parts, { ...style, ease: step, hem: step, waist: step });
-        const bottom = Math.min(...fit[jacket]!.vertices.map(([, y]) => y));
-        const top = Math.max(...fit[skirt]!.vertices.map(([, y]) => y));
+        const bottom = Math.min(...v3(fit[jacket]!.vertices).map(([, y]) => y));
+        const top = Math.max(...v3(fit[skirt]!.vertices).map(([, y]) => y));
         expect(top - bottom).toBeGreaterThan(.05);
     }
-    const front = parts[jacket]!.vertices.filter(([x, , z]) => Math.abs(x) < .02 && z > .07);
+    const front = v3(parts[jacket]!.vertices).filter(([x, , z]) => Math.abs(x) < .02 && z > .07);
     expect(Math.max(...front.map(([, y]) => y))).toBeLessThan(2.60);
     // The back edge must turn inward to the nape, even if long hair hides the gap.
-    const nape = parts[jacket]!.vertices.filter(([x, y, z]) => Math.abs(x) < .012 && y > 2.59 && z < 0);
+    const nape = v3(parts[jacket]!.vertices).filter(([x, y, z]) => Math.abs(x) < .012 && y > 2.59 && z < 0);
     expect(Math.max(...nape.map(([, , z]) => z))).toBeGreaterThan(-.085);
 });
 
 test("Wayfarer keeps the river collar, fitted waist and pinned twist clear of the shoulders", async () => {
     const kit = await loadLook(await castStudy("mira-wayfarer")!.load());
     const top = kit.find(part => part.panel === "blouse")!;
-    const widthAt = (height: number) => Math.max(...top.vertices
+    const widthAt = (height: number) => Math.max(...v3(top.vertices)
         .filter(([, y]) => Math.abs(y - height) < .02).map(([x]) => Math.abs(x)));
     expect(widthAt(2.15)).toBeLessThan(.85 * widthAt(2.45));
-    expect(top.vertices.some(([, y, z]) => y > 2.66 && z < 0)).toBeTrue();
+    expect(v3(top.vertices).some(([, y, z]) => y > 2.66 && z < 0)).toBeTrue();
     const head = kit.find(part => part.binding === "body" && !part.panel)!;
-    const hair = head.vertices.filter((_, i) => head.paintMasks![i]![1]);
+    const hair = v3(head.vertices).filter((_, i) => vec3At(head.paintMasks!, i)[1]);
     expect(hair.some(([, y, z]) => y < 2.9 && z < -.23)).toBeTrue();
     expect(hair.every(([, y]) => y > 2.53)).toBeTrue();
 });
@@ -147,22 +149,22 @@ test("Wayfarer has a white shirt and mini hem with independent dyes and shaded s
     const blouse = kit.findIndex(part => part.panel === "blouse");
     const sleeves = kit.findIndex(part => part.panel === "sleeves");
     expect(kit[sleeves]!.binding).toBe("arm");
-    const hem = Math.min(...kit[sleeves]!.vertices.map(v => v[1]));
+    const hem = Math.min(...v3(kit[sleeves]!.vertices).map(v => v[1]));
     expect(hem).toBeGreaterThan(study.recipe.joints.elbow);
     expect(hem).toBeLessThan(study.recipe.joints.shoulder - .18);
     expect(dyed[sleeves]!.vertexColors).not.toEqual(kit[sleeves]!.vertexColors);
     const skirt = kit.findIndex(part => part.binding === "skirt");
     expect(dyed[skirt]!.vertexColors).toEqual(kit[skirt]!.vertexColors);
     const { hip, knee } = study.recipe.joints;
-    const edge = Math.min(...kit[skirt]!.vertices.map(v => v[1]));
+    const edge = Math.min(...v3(kit[skirt]!.vertices).map(v => v[1]));
     expect(edge).toBeGreaterThan((hip + knee) / 2);
     expect(edge).toBeLessThan(hip - .2);
     for (const pigment of [study.recipe.pigments.coat, study.recipe.pigments.skirt]) {
         expect(Math.min(...pigment)).toBeGreaterThan(240);
         expect(Math.max(...pigment) - Math.min(...pigment)).toBeLessThan(10);
     }
-    const colors = dyed[blouse]!.vertexColors!;
-    expect(colors).not.toEqual(kit[blouse]!.vertexColors);
+    const colors = v3(dyed[blouse]!.vertexColors!);
+    expect(colors).not.toEqual(v3(kit[blouse]!.vertexColors));
     expect(colors.filter(c => c.some(v => v >= 1)).length).toBeLessThan(colors.length / 2);
 });
 
@@ -192,9 +194,9 @@ test("the swept fringe fits inside the tilted boater above the brim", async () =
         // Undo the hat's tilt to measure the narrowest side of its crown, away from the sunglasses.
         const level = ([x, y, z]: readonly number[]) => y! - .079*x! + .028*z!;
         const hat = parts.find(part => part.panel === "hat")!;
-        const band = hat.vertices.filter(p => Math.abs(level(p) - 3.110) < .001 && p[2] < 0);
+        const band = v3(hat.vertices).filter(p => Math.abs(level(p) - 3.110) < .001 && p[2] < 0);
         const radius = Math.max(...band.map(([x]) => Math.abs(x)));
-        const hair = parts.flatMap(part => part.vertices.filter((v, i) => part.paintMasks![i]![1] && level(v) >= 3.083));
+        const hair = parts.flatMap(part => v3(part.vertices).filter((v, i) => vec3At(part.paintMasks!, i)[1] && level(v) >= 3.083));
         expect(hair.length, key).toBeGreaterThan(0);
         expect(Math.max(...hair.map(([x, , z]) => Math.hypot(x, z+.015))), key).toBeLessThan(radius);
     }
@@ -203,9 +205,9 @@ test("the swept fringe fits inside the tilted boater above the brim", async () =
 test("Chic’s sand coat stays open from collar to hem over a separately colored dress", async () => {
     const kit = await loadLook(await castStudy("mira-chic")!.load());
     const coat = kit.find(part => part.panel === "trench")!;
-    expect(coat.vertices.some(([x, , z]) => Math.abs(x) < .045 && z > .05)).toBeFalse();
+    expect(v3(coat.vertices).some(([x, , z]) => Math.abs(x) < .045 && z > .05)).toBeFalse();
     for (const panel of [kit.find(part => part.panel === "bodice")!, kit.find(part => part.binding === "skirt")!]) {
-        expect(panel.paintMasks!.every(([dye]) => !dye)).toBeTrue();
-        expect(panel.vertices.some(([x, , z]) => Math.abs(x) < .025 && z > .12)).toBeTrue();
+        expect(v3(panel.paintMasks!).every(([dye]) => !dye)).toBeTrue();
+        expect(v3(panel.vertices).some(([x, , z]) => Math.abs(x) < .025 && z > .12)).toBeTrue();
     }
 });

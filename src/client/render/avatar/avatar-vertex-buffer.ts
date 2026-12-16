@@ -1,4 +1,4 @@
-import { faceNormal, rgb, type Mesh, type Vec3 } from "../mesh";
+import { faceNormal, rgb, vec3At, type Mesh } from "../mesh";
 
 /** Position, normal, tint, paint mask + color flag, and projection point + weight. */
 export const avatarVertexStride = 17;
@@ -8,8 +8,8 @@ export function packAvatarVertices(parts: readonly Mesh[]) {
     let vertexCount = 0;
     let indexCount = 0;
     for (const { vertices, normals, faces } of parts) {
-        vertexCount += normals ? vertices.length : faces.length * 3;
-        indexCount += faces.length * 3;
+        vertexCount += normals ? vertices.length / 3 : faces.length;
+        indexCount += faces.length;
     }
     const vertices = new Float32Array(vertexCount * avatarVertexStride);
     const indices = new Uint32Array(indexCount);
@@ -17,34 +17,32 @@ export function packAvatarVertices(parts: readonly Mesh[]) {
     let nextIndex = 0;
 
     for (const mesh of parts) {
-        const { normals, faces, color, vertexColors, paintMasks, textureVertices, textureWeights } = mesh;
+        const { normals, faces, color, vertexColors, paintMasks, textureVertices, textureWeights, detailUVs } = mesh;
         const tint = rgb(color);
-        const write = (index: number, normal: Vec3) => {
+        const three = (list: Float64Array, index: number) => list.subarray(3 * index, 3 * index + 3);
+        const write = (index: number, normal: ArrayLike<number>) => {
             const at = nextVertex++ * avatarVertexStride;
-            const position = mesh.vertices[index]!;
+            const position = three(mesh.vertices, index);
             vertices.set(position, at);
             vertices.set(normal, at + 3);
-            vertices.set(vertexColors?.[index] ?? tint, at + 6);
-            if (paintMasks) vertices.set(paintMasks[index]!, at + 9);
+            vertices.set(vertexColors ? three(vertexColors, index) : tint, at + 6);
+            if (paintMasks) vertices.set(three(paintMasks, index), at + 9);
             vertices[at + 12] = vertexColors ? 1 : 0;
             // UV paint and projected paint are mutually exclusive. Negative W names
             // the UV mode; nonnegative W remains the original projection weight.
-            const uv = mesh.detailUVs?.[index];
-            vertices.set(uv ?? textureVertices?.[index] ?? position, at + 13);
+            const uv = detailUVs?.subarray(2 * index, 2 * index + 2);
+            vertices.set(uv ?? (textureVertices ? three(textureVertices, index) : position), at + 13);
             vertices[at + 16] = uv ? -1 : paintMasks ? textureWeights?.[index] ?? 1 : 0;
         };
         if (normals) {
             const base = nextVertex;
-            for (let i = 0; i < mesh.vertices.length; i++) write(i, normals[i]!);
-            for (const [a, b, c] of faces) {
-                indices[nextIndex++] = base + a;
-                indices[nextIndex++] = base + b;
-                indices[nextIndex++] = base + c;
-            }
+            for (let i = 0; i < mesh.vertices.length / 3; i++) write(i, three(normals, i));
+            for (const index of faces) indices[nextIndex++] = base + index;
         } else {
             // Flat pieces keep distinct vertices at each face so their normals do not get smoothed.
-            for (const [a, b, c] of faces) {
-                const normal = faceNormal(mesh.vertices[a]!, mesh.vertices[b]!, mesh.vertices[c]!);
+            for (let f = 0; f < faces.length; f += 3) {
+                const a = faces[f]!, b = faces[f + 1]!, c = faces[f + 2]!;
+                const normal = faceNormal(vec3At(mesh.vertices, a), vec3At(mesh.vertices, b), vec3At(mesh.vertices, c));
                 indices[nextIndex++] = nextVertex;
                 write(a, normal);
                 indices[nextIndex++] = nextVertex;

@@ -1,5 +1,5 @@
 import { wardrobe, type Wardrobe } from "../../../domain/characters";
-import { ellipsoid, rgb, rings, smooth, smoothNormals, thread, tint, type Mesh, type Ring, type Vec3 } from "../mesh";
+import { ellipsoid, mapVec3s, packVec3s, rgb, rings, smooth, smoothNormals, thread, tint, unpackVec3s, type Mesh, type Ring, type Vec3 } from "../mesh";
 
 /** Reuse the same waistband for the Promenade blouse and the independent lower pieces. */
 export function addBottom(parts: Mesh[], style: Wardrobe, coat: string, lower: Vec3, shoeHeight: number) {
@@ -35,17 +35,18 @@ export function addBottom(parts: Mesh[], style: Wardrobe, coat: string, lower: V
             const fall = 1 - t;
             return [hem + (1.97 - hem) * t, .266 + fall * (style.bottom ? .15 : .119), .212 + fall * .085, .01];
         }), 96);
-        skirt.vertexColors = [];
-        skirt.vertices = skirt.vertices.map(([x, y, z]): Vec3 => {
+        const colors: Vec3[] = [];
+        skirt.vertices = mapVec3s(skirt.vertices, (x, y, z): Vec3 => {
             const fall = smooth(1.95, hem, y);
             const a = Math.atan2(x, (z - .01) * 1.32);
             const fold = Math.cos(16 * a + .16 * fall);
             const depth = .057 * fold * fall;
             const light = .92 + .12 * fold * fall + (y < hem + .045 ? .14 : 0);
             const shade = (c: number) => Math.min(1, c * light);
-            skirt.vertexColors!.push([shade(tone[0]), shade(tone[1]), shade(tone[2])]);
+            colors.push([shade(tone[0]), shade(tone[1]), shade(tone[2])]);
             return [x * (1 + depth), y + .006 * fold * fall, z * (1 + depth)];
         });
+        skirt.vertexColors = packVec3s(colors);
         parts.push(smoothNormals(skirt));
     }
     band([[1.91,.282,.235,.01], [1.97,.275,.228,.01], [1.99,.27,.224,.01]], tint(fabric, .76));
@@ -69,7 +70,7 @@ export function illustratedPair(style: Wardrobe, original: number) {
 /** Align each painted ankle with the shoe without pinching the shin down to a point. */
 export function shoeFit(base: Mesh) {
     const ankles = [-1, 1].map(side => {
-        const points = base.vertices.filter(([x, y]) => side * x > 0 && y > .2 && y < .34);
+        const points = unpackVec3s(base.vertices).filter(([x, y]) => side * x > 0 && y > .2 && y < .34);
         if (!points.length) throw new Error("Missing illustrated ankle");
         const span = (axis: 0 | 2) => {
             const values = points.map(p => p[axis]);
@@ -104,7 +105,7 @@ export function addShoes(parts: Mesh[], pair: ReturnType<typeof illustratedPair>
             const upper = rings(color, [[.024,.071,.152,.055,x], [.043,.076,.157,.055,x],
                 [.061,.072,.149,.052,x], [.083,.063,.105,.017,x], [.094,.052,.066,-.018,x]], 32);
             // Lift the arch and narrow the toe without changing the heel position.
-            upper.vertices = upper.vertices.map(([u, y, z]) => [
+            upper.vertices = mapVec3s(upper.vertices, (u, y, z) => [
                 x + (u - x) * (1 - .42 * smooth(.116, .2, z)), y + .053 * smooth(.088, -.06, z), z,
             ]);
             parts.push(smoothNormals(upper));

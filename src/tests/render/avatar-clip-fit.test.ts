@@ -8,6 +8,8 @@ import { loadSignatureMesh, signatureFor, signatures, signatureParts, type Signa
 import type { Vec3 } from "../../client/render/mesh";
 import { characters, defaultWardrobe, readWardrobe, wardrobe, type Wardrobe } from "../../domain/characters";
 import { dyes, tailoring } from "../../domain/tailoring";
+import { vec3At } from "../../client/render/mesh";
+import { tris as triangles, v3 } from "./mesh-tuples";
 
 await Promise.all(
     (Object.keys(signatures) as SignatureName[])
@@ -27,7 +29,7 @@ function buildIllustratedParts(index: number, style: Wardrobe, variant: "" | "-a
 function centroid(meshes: RigMesh[]): Vec3 {
     let sx = 0, sy = 0, sz = 0, n = 0;
     for (const mesh of meshes) {
-        for (const [x, y, z] of mesh.vertices) {
+        for (const [x, y, z] of v3(mesh.vertices)) {
             sx += x; sy += y; sz += z; n++;
         }
     }
@@ -80,15 +82,15 @@ function minSurfaceDistance(probe: RigMesh, parts: RigMesh[], scalp: number, has
     const minY = scalp - .16;
     const tris: [Vec3, Vec3, Vec3][] = [];
     for (const mesh of parts) {
-        for (const [ia, ib, ic] of mesh.faces) {
-            const a = mesh.vertices[ia]!, b = mesh.vertices[ib]!, c = mesh.vertices[ic]!;
+        for (const [ia, ib, ic] of triangles(mesh.faces)) {
+            const a = vec3At(mesh.vertices, ia), b = vec3At(mesh.vertices, ib), c = vec3At(mesh.vertices, ic);
             if (Math.max(a[1], b[1], c[1]) < minY || Math.min(a[1], b[1], c[1]) > maxY) continue;
             if (Math.hypot((a[0] + b[0] + c[0]) / 3, (a[2] + b[2] + c[2]) / 3) > .34) continue;
             tris.push([a, b, c]);
         }
     }
     let bestSq = Infinity;
-    for (const p of probe.vertices) {
+    for (const p of v3(probe.vertices)) {
         for (const [a, b, c] of tris) {
             const dSq = pointTriangleDistSq(p, a, b, c);
             if (dSq < bestSq) bestSq = dSq;
@@ -108,8 +110,8 @@ function surfaceRayRadius(parts: RigMesh[], target: Vec3, hasHat: boolean, scalp
     const maxY = hasHat ? scalp - .014 : scalp + .08;
     let best = 0;
     for (const mesh of parts) {
-        for (const [ia, ib, ic] of mesh.faces) {
-            const a = mesh.vertices[ia]!, b = mesh.vertices[ib]!, c = mesh.vertices[ic]!;
+        for (const [ia, ib, ic] of triangles(mesh.faces)) {
+            const a = vec3At(mesh.vertices, ia), b = vec3At(mesh.vertices, ib), c = vec3At(mesh.vertices, ic);
             if (Math.max(a[1], b[1], c[1]) < target[1] - .005 || Math.min(a[1], b[1], c[1]) > target[1] + .005) continue;
             if (Math.min(a[1], b[1], c[1]) > maxY) continue;
             const e1x = b[0] - a[0], e1y = b[1] - a[1], e1z = b[2] - a[2];

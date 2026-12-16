@@ -1,7 +1,7 @@
 import { addBottom, addShoes, type illustratedPair } from "./avatar-separates";
 import type { Wardrobe } from "../../../domain/characters";
 import { appendAvatarFieldwear, appendAvatarMantle } from "./avatar-fieldwear";
-import { ellipsoid, faceNormal, rgb, rings, smooth, smoothNormals, thread, tint, type Mesh, type Ring, type Vec3 } from "../mesh";
+import { ellipsoid, faceNormal, packMesh, rgb, rings, smooth, smoothNormals, thread, tint, type Mesh, type MeshDraft, type Ring, type Vec3 } from "../mesh";
 
 export type ArmBand = { x: number; z: number; rx: number; rz: number };
 
@@ -53,7 +53,7 @@ export function appendAvatarClothing(
         fitRing(tint(shirt, .92), [[2.59, .126, .122, -.008], [2.66, .114, .112, -.008]]);
         line("#6b2732", [[0, 2.58, .135], [0, 2.38, .210], [0, 2.16, .235]], .020);
         const vestRows = 22, vestAround = 48;
-        const vest: Mesh = { color: coat, vertices: [], faces: [], vertexColors: [] };
+        const vest: MeshDraft = { color: coat, vertices: [], faces: [], vertexColors: [] };
         const sage = rgb("#5d6a4c"), cream = rgb("#d8d0be"), plum = rgb("#6d465a"), sky = rgb("#6f99ab");
         for (let h = 0; h <= vestRows; h++) {
             const t = h / vestRows;
@@ -80,7 +80,7 @@ export function appendAvatarClothing(
                 }
             }
         }
-        parts.push(smoothNormals(vest));
+        parts.push(smoothNormals(packMesh(vest)));
         fitRing("#4e5940", [[1.76, .289, .222, .008], [1.83, .288, .221, .008]]);
     } else if (style.top === 11 || style.top === 12 || style.top === 13) {
         const ivory = style.top === 11 || style.top === 12;
@@ -88,7 +88,7 @@ export function appendAvatarClothing(
         const baseTone = rgb(baseCloth);
         const around = 56, rows = 26;
         const hem = 1.38, topY = style.top === 11 ? 2.52 : 2.38;
-        const gown: Mesh = { color: baseCloth, vertices: [], faces: [], vertexColors: [] };
+        const gown: MeshDraft = { color: baseCloth, vertices: [], faces: [], vertexColors: [] };
         for (let h = 0; h <= rows; h++) {
             const t = style.bottom ? .5 + .5 * h / rows : h / rows;
             const y = hem + (topY - hem) * t;
@@ -121,7 +121,7 @@ export function appendAvatarClothing(
                 }
             }
         }
-        parts.push(smoothNormals(gown));
+        parts.push(smoothNormals(packMesh(gown)));
         const sash = style.top === 11 ? "#934441" : style.top === 12 ? "#b49360" : "#b34c43";
         fitRing(sash, [[1.995, .239, .207, .011], [2.021, .237, .202, .011], [2.05, .236, .201, .011]]);
         soft("#d8ae64", [.087, 2.024, .20], [.026, .021, .009]);
@@ -169,7 +169,7 @@ export function appendAvatarClothing(
             const at = (channel: 1 | 2 | 3 | 4) => a[channel] + (b[channel] - a[channel]) * t;
             return { width: at(1), depth: at(2), center: at(3), gap: at(4) };
         }
-        const shell: Mesh = { color: jacketHex, vertices: [], faces: [], vertexColors: [] };
+        const shell: MeshDraft = { color: jacketHex, vertices: [], faces: [], vertexColors: [] };
         const around = 72, rows = 42;
         for (let h = 0; h <= rows; h++) {
             const y = hem + (2.61 - hem) * h / rows;
@@ -195,18 +195,18 @@ export function appendAvatarClothing(
                 }
             }
         }
-        parts.push(smoothNormals(shell));
+        parts.push(smoothNormals(packMesh(shell)));
         const facingPoint = (x: number, y: number, lift = .009): Vec3 => {
             const { width, depth, center } = dimensions(y);
             return [x, y, center + depth * Math.sqrt(Math.max(0, 1 - (x / width) ** 2)) + lift];
         };
         const patch = (shade: string, outline: Vec3[]) => {
-            const face: Mesh = { color: shade, vertices: outline, faces: [] };
+            const face: MeshDraft = { color: shade, vertices: outline, faces: [] };
             for (let i = 1; i < outline.length - 1; i++) {
                 const normal = faceNormal(outline[0]!, outline[i]!, outline[i + 1]!);
                 face.faces.push(normal[2] >= 0 ? [0, i, i + 1] : [0, i + 1, i]);
             }
-            parts.push(face);
+            parts.push(packMesh(face));
         };
         patch(shirt, [[-.135, 2.603, .105], [0, 2.14, .236], [.135, 2.603, .105]]);
         if (gentleman) {
