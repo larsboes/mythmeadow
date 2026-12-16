@@ -83,6 +83,18 @@ export function dressSignature(style: Wardrobe) {
     }
 }
 
+/** A fitted top replaces only the signature clothing, not the measurements or dyes. */
+export function excursion({ label }: { label: typeof wardrobe.top[number] }) {
+    const top = wardrobe.top.indexOf(label);
+    return {
+        fits: (style: Wardrobe) => style.top === top && wearsSignature({ ...style, top: 0 }),
+        dress(style: Wardrobe) {
+            dressSignature(style);
+            style.top = top;
+        },
+    };
+}
+
 /** Preserve dyes, fit and an equipped boater. Never add a paid hat when choosing a cut. */
 export function travelCut(row: typeof travelLooks[number]) {
     const accepts = (field: WardrobeField, value: number) => signatureField(field, value) ||

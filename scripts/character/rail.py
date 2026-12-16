@@ -134,6 +134,10 @@ def _petals(look):
 
 def gallery(look):
     crown, waves, _, pins = locks(look, skirt_ease=.172, flare_start=1.985)
+    return [crown, waves, *gallery_set(look)], [(pins,)]
+
+
+def gallery_set(look):
     silk, trim, _ = _blouse(look, wrap=True)
     band = Part("Plum silk waistband", "coat")
     clasp = Part("Gold fan clasp", binding="clasp")
@@ -143,11 +147,11 @@ def gallery(look):
         clasp.stroke([(-.144+.034*t*sin(a), 2.012+.036*t*cos(a), .143+.018*t*sin(a))
                       for t in (0., .56, 1.)], [.002, .008, .004], look.gold*(1.05-.08*i), sides=6)
     foot = _instep(look, "leg", look.skin, skin=True)
-    return [crown, waves, silk, trim, *sleeves(look, look.coat, lace=False), arms(look, rolled=True),
-            *_petals(look), band, clasp, bare_legs(look), foot, *heels(look, PUMP)], [(pins,)]
+    return [silk, trim, *sleeves(look, look.coat, lace=False), arms(look, rolled=True),
+            *_petals(look), band, clasp, bare_legs(look), foot, *heels(look, PUMP)]
 
 
-def harbour(look):
+def harbour_set(look):
     blouse, trim, front = _blouse(look, wrap=False)
     pants = tapered_trousers(look, cropped=True, relaxed=True)
     buckle = Part("Brass belt loop", binding="clasp")
@@ -161,5 +165,10 @@ def harbour(look):
                      for t in (0., .32, .67, .92, 1.)], [.016, .027, .023, .017, .001],
                     look.skirt*(1+s*.12), depth=.38, sides=8)
     trim.oval((-.064, 2.588, .142), (.037, .031, .027), look.skirt*1.23)
-    return [*chic_hair(look, front), blouse, trim, compass(front, look.gold), cap_sleeves(look),
-            arms(look), pants, buckle, bare_legs(look, ankle_only=True), trainers(look, low=True)], []
+    return [blouse, trim, compass(front, look.gold), cap_sleeves(look),
+            arms(look), pants, buckle, bare_legs(look, ankle_only=True), trainers(look, low=True)], front
+
+
+def harbour(look):
+    garments, front = harbour_set(look)
+    return [*chic_hair(look, front), *garments], []

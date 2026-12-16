@@ -1,8 +1,8 @@
 /** Browser side of bake:portraits. Keep previews out of the first-play mesh download. */
 import { characters, collectionWardrobe, defaultWardrobe, shoeChoice, styleCollections, wardrobe } from "../src/domain/characters";
-import { detailCells, detailColumns, detailRows, extraCards, illustratedColumns } from "../src/client/views/outfit-art";
+import { detailCells, detailColumns, detailRows, studioSheets, illustratedColumns } from "../src/client/views/outfit-art";
 import { fittedPortraitCell, renderFittedPortrait } from "../src/client/render/avatar/avatar-portraits";
-import { offeredCast, castEnabled, castStudy, signatureWardrobe } from "../src/client/render/avatar/avatar-cast";
+import { castEnabled, castStudy, signatureWardrobe } from "../src/client/render/avatar/avatar-cast";
 import { renderCard } from "../src/client/render/avatar/avatar-card";
 import { signatureFor } from "../src/client/render/avatar/avatar-signatures";
 
@@ -36,6 +36,19 @@ export async function bakeCards(fitted: boolean): Promise<Record<string, string>
         }),
     };
     const mira = characters.findIndex(({ name }) => name === "Mira");
+    const studio: Record<string, string> = {};
+    for (const { file, cards, columns, rows } of studioSheets) {
+        studio[file] = await sheet(columns, rows, 144, 240, async (ctx, column, row) => {
+            const study = cards[row * columns + column];
+            if (!study) return;
+            if ("appearance" in study) return renderCard(ctx, study.appearance, study.style);
+            const style = { ...defaultWardrobe };
+            study.dress(style);
+            const id = characters.findIndex(c => c.name === study.character);
+            if (signatureFor(id, style) !== study.key) throw new Error(`Wrong fitted card for ${study.key}`);
+            await renderCard(ctx, id, style);
+        });
+    }
     return {
         "fitted-portraits": await sheet(characters.length, 1, ...fittedPortraitCell, async (ctx, id) => {
             const key = signatureFor(id, signatureWardrobe(id));
@@ -43,18 +56,7 @@ export async function bakeCards(fitted: boolean): Promise<Record<string, string>
             if (!study) throw new Error(`Missing fitted portrait for ${characters[id]!.name}`);
             await renderFittedPortrait(ctx, study.key);
         }),
-        "studio-cards": await sheet(offeredCast.length + extraCards.length, 1, 144, 240, async (ctx, column) => {
-            const study = offeredCast[column];
-            if (!study) {
-                const extra = extraCards[column - offeredCast.length]!;
-                return renderCard(ctx, extra.appearance, extra.style);
-            }
-            const style = { ...defaultWardrobe };
-            study.dress(style);
-            const id = characters.findIndex(c => c.name === study.character);
-            if (signatureFor(id, style) !== study.key) throw new Error(`Wrong fitted card for ${study.key}`);
-            await renderCard(ctx, id, style);
-        }),
+        ...studio,
         "hair-cards": await sheet(wardrobe.hairStyle.length, characters.length, 136, 136, (ctx, hairStyle, id) => {
             // Show the tie, bun or ribbon instead of hiding it behind the portrait.
             const rear = [5, 8, 10].includes(hairStyle);

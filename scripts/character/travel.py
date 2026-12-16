@@ -3,23 +3,21 @@
 from math import cos, floor, sin, tau
 
 from autumn_coat import trench_sleeves
-from figure import TORSO, arms, bust_light
+from figure import arms, bust_light
 from garment_templates import (
     contour_rows,
     open_hem_skirt,
-    section_surface,
 )
 from hair import hair
 from heels import BUCKLE, heels
+from satin import blouse_dress
 from summer import boater, crossbody
 from surface import Part, rgb
 from tapered import tapered_trousers
 from travel_basics import (
     bare_legs,
     cap_sleeves,
-    dress_sleeves,
     knit,
-    shirt_front,
     trainers,
 )
 from waves import waves
@@ -42,17 +40,20 @@ def _waist(cloth, clasp, tone, gold, *, slim=False, offset=0.):
 
 
 def creekside(look):
+    return [*hair(look), *creekside_set(look)], [(boater(look),)]
+
+
+def creekside_set(look):
     shirt = Part("River jersey", "coat", "blouse")
     knit(look, shirt, shirt, look.coat, scoop=.052, piping=look.coat*1.26)
     pants = tapered_trousers(look, cropped=True)
     clasp = Part("Brass slider", binding="clasp")
     _waist(pants, clasp, look.trousers, look.gold, offset=-.083)
-    return [*hair(look), shirt, cap_sleeves(look), arms(look), pants, clasp, bare_legs(look, ankle_only=True),
-            trainers(look), crossbody(look, "ac6238", inset=.062)], [(boater(look),)]
+    return [shirt, cap_sleeves(look), arms(look), pants, clasp, bare_legs(look, ankle_only=True),
+            trainers(look), crossbody(look, "ac6238", inset=.062)]
 
 
 # The dress flares from the waist seam and clears the leading thigh at full stride.
-_MINI = ((1.385, .413, .314), (1.43, .408, .310), (1.521, .384, .292), (1.63, .361, .270))
 _PANELLED = ((1.275, .444, .333), (1.344, .427, .319), (1.496, .391, .295), (1.63, .361, .270))
 _FERRY = ((1.191, .455, .351), (1.316, .433, .337), (1.506, .398, .303), (1.63, .366, .272))
 _CHIC = ((.997, .401, .345), (1.13, .384, .342), (1.28, .360, .322), (1.43, .342, .282), (1.63, .331, .253))
@@ -61,7 +62,7 @@ _CHIC = ((.997, .401, .345), (1.13, .384, .342), (1.28, .360, .322), (1.43, .342
 def _skirt(tone, cut, *, dye="coat", pattern=None):
     shell = Part("Travel skirt", dye, "skirt")
     seam = Part("Turned edge", binding="stitches")
-    panelled = cut in (_MINI, _PANELLED)
+    panelled = cut is _PANELLED
     hem, width, depth = cut[0]
     sections = [(hem+.042, width-.015, depth-.014), (hem+.006, width-.011, depth-.012),
                 *cut, (1.738, .324, .233), (1.823, .303, .205), (1.91, .259, .184), (1.992, .221, .159)]
@@ -96,22 +97,7 @@ def _skirt(tone, cut, *, dye="coat", pattern=None):
 
 
 def wayfarer(look):
-    bodice = Part("White shirt front", binding="blouse")
-    clasp = Part("Pearl buttons and gilt slide", binding="clasp")
-    knit(look, bodice, bodice, look.coat, scoop=.075, piping=look.coat*1.12)
-
-    def front(x, y, lift):
-        return section_surface(TORSO, x, y, lift=lift)
-
-    shirt_front(look, bodice, clasp, front, spread=.117)
-    skirt, seam = _skirt(look.skirt, _MINI)
-    waist = Part("Shirt dress waist", "coat")
-    _waist(waist, clasp, look.skirt, look.gold, offset=-.083)
-    waist.loft([(1.985, .241, .177, 0., 0., .67), (1.992, .240, .176, 0., 0., 1.),
-                (2.017, .233, .172, 0., 0., 1.06), (2.022, .231, .171, 0., 0., .78)],
-               rgb("1a4d55"), 56, panel="strap")
-    return [*hair(look), bodice, dress_sleeves(look), arms(look), skirt, seam, waist, clasp,
-            bare_legs(look), trainers(look, low=True), crossbody(look, "804536", shoulder=.041)], [(boater(look),)]
+    return [*hair(look), *blouse_dress(look)], [(boater(look),)]
 
 
 def _dress(look, color, cut):
@@ -124,8 +110,11 @@ def _dress(look, color, cut):
 
 def ferry(look):
     crown, _, _ = hair(look)
-    return [crown, waves(look, gathered=True), *_dress(look, look.coat, _FERRY),
-            bare_legs(look), trainers(look)], [(boater(look),)]
+    return [crown, waves(look, gathered=True), *ferry_set(look)], [(boater(look),)]
+
+
+def ferry_set(look):
+    return [*_dress(look, look.coat, _FERRY), bare_legs(look), trainers(look)]
 
 
 def _open_coat(look):
@@ -193,5 +182,9 @@ def mira_chic(look):
     crown, _, _ = hair(look)
     locks = waves(look, gathered=True)
     locks.binding = "body"
-    return [crown, locks, *_dress(look, look.skirt, _CHIC), _open_coat(look), trench_sleeves(look),
-            bare_legs(look, tights=True), *heels(look, BUCKLE)], []
+    return [crown, locks, *sand_coat(look)], []
+
+
+def sand_coat(look):
+    return [*_dress(look, look.skirt, _CHIC), _open_coat(look), trench_sleeves(look),
+            bare_legs(look, tights=True), *heels(look, BUCKLE)]

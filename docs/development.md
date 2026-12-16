@@ -224,9 +224,13 @@ Linnea’s [turnarounds](../art/characters/archive/illustrated/README.md) are pr
 
 #### Fit a shared outfit
 
+The [sharing table](../src/client/render/avatar/avatar-shared.ts) combines a wearer’s proportions, face, joints and framing with the garment’s pigments, neckline and pleats. Add each pattern once. List equivalent cuts there instead of exporting recolors. Leave Linnea’s exclusive trio out. Keep the original tops for saves. When a top means different things on different people, append a new name to [the wardrobe](../src/domain/characters.ts) and register its illustrated substitute in [borrowed](../src/client/render/avatar/avatar-travel.ts).
+
+Run `bun run build:avatar --trial --only kit-in-mira-wayfarer` with the new key. The build writes the combined recipe to the trial directory. [Blender](../scripts/character/generate.py) calls the coastal generator or [the shared garment builders](../scripts/character/shared.py) and adds the wearer’s hair. Inspect the new cut from both sides and behind. Check the garment against the wearer’s hair, sleeves and shoes, not just the original model.
+
 The [coastal generator](../scripts/character/coastal.py) fits garments to each character’s recipe. For warm-weather outfits, choose the neckline, trousers or skirt, embroidery and hair in `SummerCut`. An unknown design fails instead of producing a generic dress.
 
-- [shirt_front](../scripts/character/travel_basics.py) fits a collar, pressed placket and shell buttons to the supplied surface. Wayfarer and Poppy Picnic use different spreads.
+- [shirt_front](../scripts/character/travel_basics.py) fits a collar, pressed placket and shell buttons to the supplied surface. Use it for Poppy Picnic. [Wayfarer](../scripts/character/satin.py) instead shares a waist ring between its two dye regions so the satin folds continue to the hem.
 - [Camellia Tweed](../scripts/character/kit_nordic.py) uses the same skirt construction as Rose Tweed, with a higher waistband under the shorter jacket. Keep the original Nordic cut for old saves. Check waist overlap at both fit limits as well as leg clearance in motion.
 - Pass `skirt_ease` and `flare_start` to [Mei’s hair generator](../scripts/character/archivist.py) for a flared skirt. A smooth skirt needs clearance too. Check the neck opening from behind and above. Long hair can hide a gap in the lining.
 
@@ -240,7 +244,7 @@ The [dressing room](../src/client/views/wardrobe-view.ts) moves between the entr
 
 [Bake the pictures](../scripts/outfit-cards.ts) with `bun run bake:portraits` after changing meshes, recipes, presets or ordering. Review the sheets and run `bun run bake:portraits --check`. The client loads the [portraits](../art/characters/ui/fitted-portraits.webp) and [pictures](../src/client/views/outfit-art.ts) without loading the entire cast. [Saved looks](../src/client/views/named-looks.ts) use the same [renderer](../src/client/render/avatar/avatar-card.ts) on demand, with the selected character’s proportions and the saved measurements and dyes.
 
-- [Studio cards](../art/characters/ui/studio-cards.webp) follow cast order, then `extraCards` for illustrated alternatives. [More outfits](../art/characters/ui/collection-cards.webp) uses character rows and `styleCollections` columns unless a fitted card matches.
+- The [Studio sheet layout](../src/client/views/outfit-art.ts) groups the shared outfits by wearer. Smaller wardrobes and `extraCards` use the [common sheet](../art/characters/ui/studio-cards.webp). Keep the baker and the card crop on the same layout. [More outfits](../art/characters/ui/collection-cards.webp) uses character rows and `styleCollections` columns unless a fitted card matches.
 - [Hairstyles](../art/characters/ui/hair-cards.webp) use character rows. [Item pictures](../art/characters/ui/item-cards.webp) follow `detailCells` across each row. These are samples. Check the live preview for the exact outfit, dye and accessories.
 
 ```sh
@@ -289,7 +293,7 @@ For the close-ups, start with `portrait.png`. Compare it with the left and right
 
 [Gallery Day and Harbour Walk](../scripts/character/rail.py) and the [men’s travel outfits](../scripts/character/weekend.py) use the original characters’ proportions and joints. The [travel table](../src/client/render/avatar/avatar-travel.ts) maps each saved top to an illustrated substitute. Do not select a new default when adding a top.
 
-Rebuild the [shared shoe kit](../scripts/character/mira_shoes.py) with `bun run build:avatar --only mira-wayfarer`. It reads the field trousers, Chic tights and Festival calves from their respective recipes. The exporter writes UVs without a second texture. [Shoe fitting](../src/client/render/avatar/avatar-shoes.ts) replaces the rigid pair and adds the exposed instep or cuff. Festival needs a calf baked without the original boots’ shadow. The original preset stays in its own mesh.
+Rebuild the [shared shoe kit](../scripts/character/mira_shoes.py) with `bun run build:avatar --only mira-wayfarer`. It reads the field trousers, Chic and Camellia tights and Festival calves from their respective recipes. The exporter writes UVs without a second texture. [Shoe fitting](../src/client/render/avatar/avatar-shoes.ts) replaces the rigid pair and adds the exposed instep or cuff. Festival and Camellia need calves baked without the original boots’ shadow. Replace Gallery Day’s built-in instep when changing shoes. The original preset stays in its own mesh.
 
 Select Mira and open **Studio** in the character creator or farm wardrobe. The salon and tailor still change only their own items. Switching between **Creek Guide** and **Summer Promenade** keeps compatible accessories, dyes and measurements. The usual Boutique prices apply when you equip the look.
 

@@ -1,5 +1,5 @@
 import mira from "../../../../art/characters/mira-study.json";
-import { castStudy, type Recipe, type Study } from "./avatar-cast";
+import type { Recipe, Study } from "./avatar-cast";
 import type { Wardrobe } from "../../../domain/characters";
 import { adjustment, dyes } from "../../../domain/tailoring";
 import { rgb, smooth, type Vec3 } from "../mesh";
@@ -22,7 +22,13 @@ export function fitJoints(joints: RigJoints, style: Wardrobe): RigJoints {
     return { hip: at(joints.hip), knee: at(joints.knee), shoulder: at(joints.shoulder), elbow: at(joints.elbow) };
 }
 
-function shape(style: Wardrobe, mesh: FittedMesh, recipe: Recipe, boots: boolean) {
+/** A borrowed cut keeps the sleeve adjustment of the original garment. */
+export function adjustableSleeves(study: Study, style: Wardrobe) {
+    if (!("pattern" in study)) return !style.top || study.key === "mei-faire";
+    return ["mira-study", "kit-survey", "mei-archivist", "mei-faire"].includes(study.pattern);
+}
+
+function shape(style: Wardrobe, mesh: FittedMesh, recipe: Recipe, boots: boolean, sleeves: boolean) {
     const arm = mesh.binding === "arm";
     const skirt = mesh.binding === "skirt";
     const boot = mesh.binding === "boot";
@@ -54,7 +60,7 @@ function shape(style: Wardrobe, mesh: FittedMesh, recipe: Recipe, boots: boolean
         let sx = 1 + width + loosen, sz = 1 + .68 * width + loosen;
         let dx = 0, dz = 0;
         let v = fitHeight(style, y, recipe.joints.hip);
-        if (arm && (!summer || recipe === castStudy("mei-faire")!.recipe)) {
+        if (arm && sleeves) {
             const drop = sleeve * smooth(1.77, 2.04, y) * smooth(2.45, 2.16, y);
             v -= drop;
             dx = Math.sign(x) * drop * .38;
@@ -157,11 +163,12 @@ export function tailorFigure(study: Study, kit: FittedMesh[], style: Wardrobe): 
     // Normalize to the actual base pigment of each outfit's sleeved layer.
     const sleevePigment = study.sleeve ? recipe.pigments[study.sleeve] : undefined;
     const shirtLight = sleevePigment ? sleevePigment.reduce((sum, c) => sum + c, 0) / 765 : .27;
+    const sleeves = adjustableSleeves(study, style);
     const boots = hasBootShaft(style, study.key);
     const sneakers = wearsSneakers(style, study.key);
     const shoeLight = sneakers ? .93 : .38;
     return pieces.map(piece => {
-        const mesh = reshape ? shape(style, piece, recipe, boots) : piece;
+        const mesh = reshape ? shape(style, piece, recipe, boots, sleeves) : piece;
         return recolor ? { ...mesh, vertexColors: paint(style, mesh, shirtLight, shoeLight) } : mesh;
     });
 }

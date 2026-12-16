@@ -2,8 +2,9 @@ import { characters, defaultWardrobe, shoeChoice, shoeChoices, wardrobe, type Wa
 import { fitFields, limit, steps, tailoring, type FitField } from "../../domain/tailoring";
 import { excursionLook, hasBootShaft, excursions, travelLook, travelLooks } from "../render/avatar/avatar-travel";
 import { nordicLooks } from "../render/avatar/avatar-nordic";
-import { offeredCast, type StudyName } from "../render/avatar/avatar-cast";
+import { offeredCast, sharedCast, type StudyName } from "../render/avatar/avatar-cast";
 import type { PieceTable } from "../render/avatar/avatar-study";
+import { adjustableSleeves } from "../render/avatar/avatar-tailoring";
 import { signatures } from "../render/avatar/avatar-signatures";
 import { itemArt, studioArt } from "./outfit-art";
 import { btn, el, setPressed, setSelectOptions, setText } from "../ui/dom";
@@ -29,6 +30,7 @@ const skirtOnly = new Set<FitField>(["hem", "flare", "pleats", "skirtFinish"]);
 type Copy = { prompt: string; activeHelp: string; idleHelp: string };
 export const lookCopy: Record<StudyName, { label: string; copy?: Copy }> = {
     ...excursions,
+    ...Object.fromEntries(sharedCast.map(({ key, label }) => [key, { label }])) as Record<typeof sharedCast[number]["key"], { label: string }>,
     "linnea-coastal": { label: "Coastal Morning" },
     "linnea-stockholm": { label: "Café Stockholm" },
     "linnea-midsummer": { label: "Midsummer" },
@@ -190,7 +192,7 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
                     (field === "blouseDye" && !("blouse" in panels || "sleeves" in panels)) ||
                     (field === "buttons" && !("clasp" in panels || "studs" in panels)) ||
                     (field === "trim" && !("stitches" in panels || "sprigs" in panels)) ||
-                    (field === "sleeve" && (travel || signature === "mira-promenade")) ||
+                    (field === "sleeve" && active && !adjustableSleeves(active, style)) ||
                     (field === "bootHeight" && !hasBootShaft(style, signature)) ||
                     ((field === "hairLength" || field === "volume") && active && !looseHair) ||
                     ((field === "ornamentSide" || field === "ornamentDye") && !style.ornament);

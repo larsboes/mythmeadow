@@ -73,15 +73,24 @@ const sleeveAnchors: Partial<Record<Study["key"], FittedMesh["panel"] | "body">>
     "mei-faire": "blouse", "jun-scout": "tunic", "ren-orchard": "jacket", "rowan-keeper": "body",
 };
 
+// These transfers have separate sleeve groups even when the original had none to check.
+const sharedAnchors: typeof sleeveAnchors = {
+    ...sleeveAnchors, "mira-study": "blouse", "kit-survey": "vest", "mei-archivist": "bodice",
+};
+
+function anchor(study: Study) {
+    return "pattern" in study ? sharedAnchors[study.pattern] : sleeveAnchors[study.key];
+}
+
 /** Check both surfaces that must stay apart and sleeve seams that must stay joined. */
 export function hasClearancePair({ kit, study }: PoseFit) {
-    return !!sleeveAnchors[study.key] || kit.some(part => part.binding === "skirt" || part.binding === "coat" ||
+    return !!anchor(study) || kit.some(part => part.binding === "skirt" || part.binding === "coat" ||
         part.binding === "waves" || part.binding === "bag");
 }
 
 /** Pose the verified export with the actual game rig, then check triangle intersections in Blender. */
 export async function checkFit(dir: string, { study, kit: parts, style: base }: PoseFit) {
-    const sleeveAnchor = sleeveAnchors[study.key];
+    const sleeveAnchor = anchor(study);
     // Keep both leg options, even when only one is visible.
     const kit = parts.filter(({ binding, panel }) => binding !== "body" || (panel ?? binding) === sleeveAnchor);
     const { key: name, recipe: { joints } } = study;
@@ -229,6 +238,12 @@ export async function buildLook(dir: string, study: Study, mode: "trial" | "chec
         const bindings = Object.fromEntries(Object.entries(study.pieces).map(([panel, spec]) => [panel, spec.binding]));
         await mkdir(dir, { recursive: true });
         await Bun.write(join(dir, "controls.json"), JSON.stringify({ name, bindings, limits: controlLimits, values }));
+    }
+    if ("pattern" in study) {
+        await mkdir(dir, { recursive: true });
+        await Bun.write(join(dir, "pattern.json"), JSON.stringify({
+            pattern: study.pattern, character: study.character.toLowerCase(), recipe: study.recipe,
+        }));
     }
     await blender("character/generate.py", dir, ...(mode === "write" ? [] : ["--check"]));
     await blender("export-avatar-mesh.py", join(dir, "look.blend"), join(dir, "look.json"), dir);

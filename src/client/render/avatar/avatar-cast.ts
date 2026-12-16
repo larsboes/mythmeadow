@@ -1,3 +1,4 @@
+import { sharedFits } from "./avatar-shared";
 import mira from "../../../../art/characters/mira-study.json";
 import creekside from "../../../../art/characters/mira-creekside.json";
 import ferry from "../../../../art/characters/mira-ferry.json";
@@ -41,11 +42,11 @@ import kitChic from "../../../../art/characters/kit-chic.json";
 import scout from "../../../../art/characters/jun-scout.json";
 import orchard from "../../../../art/characters/ren-orchard.json";
 import keeper from "../../../../art/characters/rowan-keeper.json";
-import { characters, defaultWardrobe, styleCollections, wardrobe, type Wardrobe } from "../../../domain/characters";
+import { characters, defaultWardrobe, styleCollections, type Wardrobe } from "../../../domain/characters";
 import type { RigJoints } from "./avatar-rig";
 import {
     archivistPieces, collectionCut, dressFestival, dressMei, dressMira, dressSignature,
-    eveningPieces, fairePieces, festivalPieces, fitsFaire, fitsFestival,
+    eveningPieces, excursion, fairePieces, festivalPieces, fitsFaire, fitsFestival,
     keeperPieces, longHairTrenchPieces, meiChicPieces, miraLook, orchardPieces, scoutPieces, summerPieces, surveyPieces,
     travelCut, nordicCut, nordicPieces, trenchPieces, wearsSignature, type PieceTable,
 } from "./avatar-study";
@@ -56,20 +57,9 @@ export type MeshModule = { default: string | Readonly<Record<string, string>>; d
 type Pigment = keyof typeof mira.pigments;
 /** A Blender recipe from `art/characters/<study>.json`: pigments, joints, sprite and portrait framing. */
 export type Recipe = {
-    pigments: Record<Pigment, number[]>; joints: RigJoints; shape: { pleat_count: number; head_scale: number };
+    pigments: Record<Pigment, number[]>; joints: RigJoints; shape: { pleat_count: number; head_scale: number; stance: number; open_collar?: boolean; high_collar?: boolean };
     sprite: { center: number; zoom: number }; portrait: { center: number; zoom: number };
 };
-
-function excursion({ label }: { label: typeof wardrobe.top[number] }) {
-    const top = wardrobe.top.indexOf(label);
-    return {
-        fits: (style: Wardrobe) => style.top === top && wearsSignature({ ...style, top: 0 }),
-        dress(style: Wardrobe) {
-            dressSignature(style);
-            style.top = top;
-        },
-    };
-}
 
 function miraExcursion(cut: typeof excursions[keyof typeof excursions]) {
     const { fits, dress } = excursion(cut);
@@ -91,7 +81,7 @@ const dress = { bodice: archivistPieces.bodice, stitches: summerPieces.stitches 
 
 /** Each cut owns its wardrobe match, dye reference, clip height and lazy mesh loader.
  * Unsupported combinations use the illustrated base. A zero scalp keeps illustrated clips. */
-export const cast = [
+const originals = [
     { key: "mira-study", character: "Mira", recipe: mira, outfit: "coat", pieces: {}, scalp: 0, sleeve: undefined,
         ...miraCut(style => miraLook(style) === "study", style => dressMira(style, false)),
         load: () => import("../../../../art/characters/meshes/mira-study") },
@@ -218,6 +208,8 @@ export const cast = [
     fits: (style: Wardrobe) => boolean; dress: (style: Wardrobe) => void; load: () => Promise<MeshModule>;
 }[];
 
+export const sharedCast = sharedFits(originals);
+export const cast = [...originals, ...sharedCast];
 const flag = import.meta.env.VITE_AVATAR_STUDY;
 /**
  * Every build draws the fitted cast. `VITE_AVATAR_STUDY=off` draws only the illustrated cast, and a lowercase

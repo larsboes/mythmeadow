@@ -26,11 +26,11 @@ from travel_basics import (
 )
 
 
-def _portrait(look, character, front, *, loose=False):
+def wearer_hair(look, character, front, *, loose=False, curl_ease=0.):
     if character == "linnea":
         return half_up(look, front, loose=loose)
     if character == "kit":
-        return list(chic_hair(look, front)), []
+        return list(chic_hair(look, front, skirt_ease=curl_ease)), []
     if character == "mei":
         crown, lengths, _, pins = locks(look, skirt_ease=.18, flare_start=1.99)
         return [crown, lengths], [(pins,)]
@@ -58,7 +58,7 @@ _SETS = {
 
 def _winter(look, character, design):
     def finish(look, front, parts, clip, *, short=False, lapel=0.):
-        head, options = _portrait(look, character, front)
+        head, options = wearer_hair(look, character, front)
         return [*head, *parts, arms(look), trench_sleeves(look, plain=design == "tweed")], options
 
     if design == "knit":
@@ -136,7 +136,7 @@ def _summer(look, character, cut):
     def front(x, y, lift=0.):
         return section_surface(TORSO, x, y, lift=lift)
 
-    head, options = _portrait(look, character, front, loose=cut.loose_hair)
+    head, options = wearer_hair(look, character, front, loose=cut.loose_hair)
     if layered:
         _collar(edge, buttons, front, look.skirt, look.coat)
     if blouse:

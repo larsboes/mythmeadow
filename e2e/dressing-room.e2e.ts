@@ -87,7 +87,7 @@ test("Kit’s cap is an undoable option, not another outfit", async ({ dressing:
     test.skip(!castEnabled("Kit"), "Requires Kit’s fitted waistcoat");
     await page.locator(".look").filter({ hasText: "Kit" }).click();
     const cap = page.getByRole("button", { name: /^(Take off|Put on) cap$/ });
-    await expect(page.locator(".lookbook .edits button")).toHaveCount(5);
+    await expect(page.locator(".lookbook .edits button")).toHaveCount(25);
     await expect(page.locator(".studio-cuts")).not.toContainText("Archive Evening");
     await expect(cap).toHaveText("Take off cap");
     await cap.click();
@@ -117,10 +117,10 @@ test("the full gallery and pinned photo swap the whole draft for this character 
     await expect.poll(() => pin.locator("canvas").evaluate((node: HTMLCanvasElement) =>
         node.getContext("2d")!.getImageData(0, 0, node.width, node.height).data.some(value => value > 0))).toBe(true);
     const gallery = page.getByRole("group", { name: "Outfits", exact: true });
-    await expect(gallery.locator("button:visible")).toHaveCount(10);
+    await expect(gallery.locator("button:visible")).toHaveCount(28);
     await expect(top).toHaveValue("0");
     await button("Try previous outfit").click();
-    await expect(top).toHaveValue("19");
+    await expect(top).toHaveValue(String(wardrobe.top.indexOf("Orchid Tweed")));
     await button("Try next outfit").click();
     await expect(top).toHaveValue("0");
     await gallery.getByRole("button", { name: "Fjord Cashmere" }).click();

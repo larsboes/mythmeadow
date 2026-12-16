@@ -14,6 +14,7 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ### Changed
 
+- Mira, Kit, Mei and Linnea can wear each other’s fitted outfits. Fjord Cashmere, Boulevard Coat and Rose Tweed remain exclusive to Linnea for new looks.
 - Poppy Picnic pairs Kit’s embroidered skirt with an ivory blouse. Mei’s Camellia Tweed has a cropped, collarless jacket and finer checks.
 - Kit’s Field Survey now has slim trousers, brogues and a removable cap. Older Archive Evening saves keep their original hair. Linnea no longer wears earrings or a camera pin. Jewelry is paused for new outfits.
 - Jun, Ren and Rowan have an athletic taper and a flat chest instead of the women's figure shape, a firmer jaw and chin, a brow ridge, a straighter nose and less blush.
@@ -22,7 +23,7 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 - Willowbank's houses and the farm cottage have flower boxes, shutters, door pots and a stone plinth. Sunwheat grows wheat ears, Moonberry and Tea Leaf grow as leafy shrubs, Lantern Pumpkin is ribbed, and seedlings show real leaves.
 - Creatures are shaded smoothly with cool, painted shadows, and their eyes catch the light.
 - Tools groups its actions under Garden, Gather and Decor & crafts, and hides a group with nothing to do. The valley map legend shows the real pins. On the title screen, Cloud save and Sound are quiet outlines so Enter the Valley stands out.
-- Fresh starts select Mira in Wayfarer, a white shirt minidress with a slim petrol belt and flat sneakers. Saved characters and outfits stay equipped. Studio adds Creekside and Ferry Day, and a Shoes choice that Mira keeps across her fitted outfits.
+- Fresh starts select Mira in Wayfarer, a white satin blouse dress with gathered sleeves and flat sneakers. Saved characters and outfits stay equipped. Studio adds Creekside and Ferry Day, and a Shoes choice that Mira keeps across her fitted outfits.
 
 ## [0.2.0] - 2026-12-15
 

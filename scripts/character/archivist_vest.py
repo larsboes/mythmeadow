@@ -260,12 +260,14 @@ def _blouson_sleeves_and_ribbon(look):
 def archivist_vest(look):
     """Assemble Mei's signature Seed Archivist outfit and removable gold barrettes."""
     cap, lengths, _ribbon_back, pins = locks(look)
+    return [cap, lengths, *archivist_set(look)], [(pins,)]
+
+
+def archivist_set(look):
     vest, blouse, buttons, sprigs = _bodice_and_blouse(look)
     cuffs, studs, arm_ribbon = _blouson_sleeves_and_ribbon(look)
-    fixed = [
-        cap, lengths,
+    return [
         vest, blouse, buttons, sprigs,
         cuffs, studs, arm_ribbon, arms(look, rolled=True),
         tapered_trousers(look), *heels(look, BUTTON),
     ]
-    return fixed, [(pins,)]

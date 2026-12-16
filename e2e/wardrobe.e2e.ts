@@ -1,4 +1,4 @@
-import { characters, defaultWardrobe, encodeWardrobe } from "../src/domain/characters";
+import { characters, defaultWardrobe, encodeWardrobe, wardrobe } from "../src/domain/characters";
 import { castEnabled } from "./cast";
 import { expect, test } from "./browser-test";
 import { startFarmServer } from "./farm-server";
@@ -119,12 +119,16 @@ test("the lookbook keeps each character's draft and undoes fit and palette chang
                 await expect(page.locator(".fit-studio").getByRole("button", { name: "Wayfarer" })).toHaveAttribute("aria-pressed", "true");
                 await creek.click();
                 await expect(creek).toHaveAttribute("aria-pressed", "true");
-                await expect(faire).toBeHidden();
+                await expect(faire).toHaveAttribute("aria-pressed", "false");
+                await faire.click();
+                await expect(page.locator("#style-top")).toHaveValue(String(wardrobe.top.indexOf("Seed Faire")));
+                await expect(page.locator("#style-hem")).toHaveValue("0");
                 await ready();
                 await choose("Mei");
                 await tab("Studio").click();
                 await expect(faire).toHaveAttribute("aria-pressed", "true");
-                await expect(creek).toBeHidden();
+                await expect(creek).toHaveAttribute("aria-pressed", "false");
+                await expect(page.locator("#style-top")).toHaveValue("4");
                 await expect(page.locator("#style-hem")).toHaveValue("3");
                 await ready();
             }

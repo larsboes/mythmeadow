@@ -6,7 +6,7 @@ from figure import shape_figure
 from heels import LACE, PUMP, heels
 from river_festival import festival_calves
 from surface import Part, rgb, shade_seams
-from travel_basics import trainers
+from travel_basics import bare_legs, trainers
 
 
 def _instep(look, name, tone, *, skin=False):
@@ -30,7 +30,14 @@ def _cuff(look, name, tone, rows, *, skin=False):
     return cuff
 
 
-def shoe_parts(look, field, chic, festival):
+def _uncovered(look, name, *, tights=False):
+    legs = bare_legs(look, tights=tights)
+    shape_figure([legs], look)
+    legs.name = legs.binding = name
+    return legs
+
+
+def shoe_parts(look, field, chic, festival, camellia):
     """Export independent alternatives. No pair casts shadows onto another pair."""
     shoes = []
     for key, group in (
@@ -54,6 +61,9 @@ def shoe_parts(look, field, chic, festival):
         _instep(look, "hose", chic.trousers*.54 + chic.skin*.19),
         _instep(look, "sock", knit),
         calves,
+        _uncovered(look, "bare"),
+        _uncovered(camellia, "tights", tights=True),
+        _instep(camellia, "plum", camellia.trousers*.54 + look.skin*.19),
         _cuff(look, "ankle", look.skin, [*ankle, (.226, .050, .060, 0., .89),
               (.269, .054, .061, -.004, .73), (.292, .055, .062, -.006, .65),
               (.311, .053, .059, -.007, .67)], skin=True),

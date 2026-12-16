@@ -1,5 +1,5 @@
 import { boutiquePrices, characters, collectionWardrobe, styleCollections, wardrobe, type WardrobeField } from "../../domain/characters";
-import { offeredCast, castEnabled, fittedLook, type StudyName } from "../render/avatar/avatar-cast";
+import { offeredCast, sharedCast, castEnabled, fittedLook, type StudyName } from "../render/avatar/avatar-cast";
 import { el } from "../ui/dom";
 
 // The men’s secondary cards can still use illustrated models in a fitted build.
@@ -43,12 +43,27 @@ export function itemArt(field: WardrobeField, index: number, appearance = 0) {
     return image;
 }
 
-/** One full-length picture per cast entry, in bake:portraits order. */
+// Keep the initial download to the visible wardrobe. Smaller collections share one sheet.
+const large = new Set<string>(sharedCast.map(row => row.character));
+export const studioSheets = ["", ...large].map(name => {
+    const studies = offeredCast.filter(row => name ? row.character === name : !large.has(row.character));
+    const cards = name ? studies : [...studies, ...extraCards];
+    const rows = Math.ceil(cards.length / 16);
+    return { file: "studio-cards" + (name ? "-" + name.toLowerCase() : ""), cards,
+        columns: Math.ceil(cards.length / rows), rows };
+});
+
+/** The same sheet layout drives the CSS crop and the offline bake. */
 export function studioArt(key: StudyName | number) {
-    const column = typeof key === "number" ? offeredCast.length + key : offeredCast.findIndex(study => study.key === key);
-    const image = cell(column, offeredCast.length + extraCards.length);
-    image.classList.add("fitted");
-    return image;
+    for (const { file, cards, columns, rows } of studioSheets) {
+        const slot = cards.findIndex(row => "key" in row ? row.key === key : typeof key === "number" && row === extraCards[key]);
+        if (slot < 0) continue;
+        const image = cell(slot % columns, columns, Math.floor(slot / columns), rows);
+        image.classList.add("fitted");
+        image.style.backgroundImage = `url("${new URL(`../../../art/characters/ui/${file}.webp`, import.meta.url).href}")`;
+        return image;
+    }
+    throw new Error(`Missing fitted card: ${key}`);
 }
 
 /** The last column holds the unmodified illustration for the Signature hanger. */

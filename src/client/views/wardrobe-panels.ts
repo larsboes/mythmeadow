@@ -1,7 +1,7 @@
 import { characters, chooseWardrobeItem, deferredJewelry, shoeChoice, styleCollections, wardrobe, type Wardrobe, type WardrobeField } from "../../domain/characters";
-import { castEnabled, castStudy } from "../render/avatar/avatar-cast";
+import { castEnabled, castStudy, sharedCast } from "../render/avatar/avatar-cast";
 import { nordicLooks } from "../render/avatar/avatar-nordic";
-import { personalTops } from "../render/avatar/avatar-travel";
+import { borrowed, personalTops } from "../render/avatar/avatar-travel";
 import { hasDetailArt, itemArt } from "./outfit-art";
 import { btn, el, setPressed, setSelectOptions, setText } from "../ui/dom";
 
@@ -128,7 +128,9 @@ export function buildWardrobePanels(options: {
             for (const cut of [...personalTops, ...nordicLooks]) {
                 const index = "top" in cut ? cut.top : wardrobe.top.indexOf(cut.label);
                 const option = controls.get("top")!.options[index]!;
-                option.hidden = !option.selected && (!castEnabled(character) || castStudy(cut.key)?.character !== character);
+                const native = !(cut.key in borrowed) && castStudy(cut.key)?.character === character;
+                const shared = sharedCast.some(row => row.character === character && row.top === index);
+                option.hidden = !option.selected && !(castEnabled(character) && (native || shared));
             }
             pictures.forEach((buttons, field) => buttons.forEach((button, index) => {
                 if (field === "hairStyle" && pictured !== appearance) {

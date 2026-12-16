@@ -210,7 +210,7 @@ def skirt(look):
     return waistband, pleats, thread
 
 
-def faire(look):
+def faire_set(look):
     calves = Part("Legs", "skin", "leg")
     for s in (-1,1):
         calves.loft([(y,w,w*1.13,s*look.stance*shift,z,v) for y,w,shift,z,v in [
@@ -218,5 +218,9 @@ def faire(look):
             (.68,.085,.97,-.03,.96),(.79,.091,.95,-.025,.81),(.96,.078,.88,.004,.62),
             (1.06,.085,.86,.021,.63),(1.23,.105,.81,.006,.56),(1.54,.12,.76,-.01,.5),
             (1.79,.103,.64,-.016,.45)]],look.skin,24)
+    return [*cardigan(look), *skirt(look), calves, *heels(look, BOW)]
+
+
+def faire(look):
     cap, lengths, ribbon, pins = locks(look, skirt_ease=.096)
-    return [cap, lengths, ribbon, *cardigan(look), *skirt(look), calves, *heels(look, BOW)], [(pins,)]
+    return [cap, lengths, ribbon, *faire_set(look)], [(pins,)]

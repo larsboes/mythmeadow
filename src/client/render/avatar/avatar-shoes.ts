@@ -26,15 +26,27 @@ function piece(name: Piece, binding: "boot" | "leg"): FittedMesh {
 // Taller presets end inside the original shaft. Bridge missing cuffs or replace a shadowed calf.
 const cuffs: Partial<Record<StudyName, readonly Piece[]>> = {
     "mira-study": ["twill", "ankle"],
-    "mira-festival": ["calves"],
+    "mira-in-kit-survey": ["ankle"],
+    "mira-in-mei-archivist": ["ankle"],
+    "mira-in-mei-chic": ["ankle"],
+    "mira-in-mei-pearl": ["ankle"],
     "mira-promenade": ["ribbing"],
 };
-const insteps: Partial<Record<StudyName, Piece>> = { "mira-promenade": "sock", "mira-chic": "hose" };
+// Replace boot shadows and the original pump instep rather than stacking two feet.
+const exposed: Partial<Record<StudyName, Piece>> = {
+    "mira-festival": "calves", "mira-in-mei-gallery": "bare", "mira-in-mei-faire": "bare",
+    "mira-in-mei-camellia": "tights",
+};
+const insteps: Partial<Record<StudyName, Piece>> = {
+    "mira-promenade": "sock", "mira-chic": "hose", "mira-in-mei-camellia": "plum", "mira-in-linnea-stockholm": "hose",
+};
 
 /** Exposed skin and hosiery keep their own dye masks and follow the leg joint. */
 export function fitMiraShoes(key: StudyName, kit: FittedMesh[], pair: Pair): FittedMesh[] {
     const extras = cuffs[key] ?? [];
-    const parts = kit.filter(part => part.binding !== "boot" && !(part.binding === "leg" && extras.includes("calves")));
+    const leg = exposed[key];
+    const parts = kit.filter(part => part.binding !== "boot" && !(part.binding === "leg" && leg));
+    if (leg) parts.push(piece(leg, "leg"));
     parts.push(piece(pair, "boot"));
     for (const cuff of extras) parts.push(piece(cuff, "leg"));
     if (pair === "pumps") parts.push(piece(insteps[key] ?? "foot", "leg"));

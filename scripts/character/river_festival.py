@@ -292,11 +292,15 @@ def festival_calves(look, *, exposed=False):
 
 def river_festival(look):
     """Build Mira's complete Légère (River Festival) figure."""
+    return [*festival_hair(look), *festival_set(look)], []
+
+
+def festival_set(look):
     sleeves, studs = _bolero_sleeves(look)
     sash = _crimson_sash(look)
     skirt, calves = _river_wrap_skirt(look)
     return [
-        *festival_hair(look), *bolero(look), sleeves, studs,
+        *bolero(look), sleeves, studs,
         arms(look, rolled=True), sash, skirt, calves,
         *heels(look, BUTTON),
-    ], []
+    ]

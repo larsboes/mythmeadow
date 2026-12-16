@@ -72,6 +72,8 @@ export const wardrobe = {
         "Afternoon Tea", "Pearl Cashmere", "Camellia Tweed", "Reading Terrace",
         "Sound Crossing", "Poppy Picnic",
         "Inlet Morning", "Cloud Cashmere", "Orchid Tweed",
+        "Creek Guide", "Summer Promenade", "Sand Coat", "River Festival", "Field Survey",
+        "Seed Archivist", "City Trench", "Seed Faire", "Café Stockholm", "Midsummer",
     ],
     trousers: ["Signature", "Espresso", "Charcoal", "Cream wool", "Oxblood velvet", "Forest", "Indigo"],
     footwear: ["Signature", "Ankle boots", "Leather brogues", "Thigh-high boots", "Suede loafers", "Creek wellies", "Trail clogs",

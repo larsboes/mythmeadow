@@ -213,7 +213,6 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
     display: block; width: min(100%, 5.6rem); aspect-ratio: 3/5; border-radius: 6px;
     background: #faf2e2 url("../../../art/characters/ui/collection-cards.webp") no-repeat;
 }
-.cut-art.fitted { background-image: url("../../../art/characters/ui/studio-cards.webp"); }
 .studio-cuts { grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr)); }
 .studio-cuts .cut-art { width: 3.2rem; }
 @container (width < 32rem) {

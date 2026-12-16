@@ -31,11 +31,27 @@ export const excursions = {
     "mira-orchid": { label: "Orchid Tweed", overlay: 2, sneakers: true },
 } as const;
 
+/** Signature and collection slots mean different things on different wearers.
+ * Give their shared versions unambiguous tops without changing the original presets. */
+export const borrowed = {
+    "mira-study": { label: "Creek Guide", overlay: 14, sneakers: false },
+    "mira-promenade": { label: "Summer Promenade", overlay: 6, sneakers: false },
+    "mira-chic": { label: "Sand Coat", overlay: 1, sneakers: false },
+    "mira-festival": { label: "River Festival", overlay: 11, sneakers: false },
+    "kit-survey": { label: "Field Survey", overlay: 8, sneakers: false },
+    "mei-archivist": { label: "Seed Archivist", overlay: 8, sneakers: false },
+    "mei-chic": { label: "City Trench", overlay: 1, sneakers: false },
+    "mei-faire": { label: "Seed Faire", overlay: 6, sneakers: false },
+    "linnea-stockholm": { label: "Café Stockholm", overlay: 1, sneakers: true },
+    "linnea-midsummer": { label: "Midsummer", overlay: 6, sneakers: true },
+} as const;
+
+const trips = { ...excursions, ...borrowed };
 export const personalTops = [
-    ...travelLooks, ...Object.entries(excursions).map(([key, row]) => ({ key, ...row })),
+    ...travelLooks, ...Object.entries(trips).map(([key, row]) => ({ key, ...row })),
 ];
 
-export const excursionLook = (style: Wardrobe) => Object.values(excursions).find(row => wardrobe.top[style.top] === row.label);
+export const excursionLook = (style: Wardrobe) => Object.values(trips).find(row => wardrobe.top[style.top] === row.label);
 
 /** An explicit pair overrides the sole of the outfit. */
 export function wearsSneakers(style: Wardrobe, key?: string) {
@@ -48,7 +64,7 @@ export function wearsSneakers(style: Wardrobe, key?: string) {
 export function hasBootShaft(style: Wardrobe, key?: string) {
     const pair = shoeChoice(style.footwear);
     return pair ? pair.key === "lace" : !wearsSneakers(style, key) &&
-        key !== "mei-gallery" && key !== "kit-survey" && key !== "kit-evening";
+        !key?.endsWith("mei-gallery") && !key?.endsWith("kit-survey") && key !== "kit-evening";
 }
 
 /** Match the cut against its own shoe slot, and retain an explicit pair across Studio changes. */

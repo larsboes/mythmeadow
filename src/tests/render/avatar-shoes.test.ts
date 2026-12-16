@@ -13,7 +13,7 @@ const outfits = cast.filter(row => row.character === "Mira");
 
 test("changing Mira’s fitted cut preserves a saved shoe choice, not a paid riding boot", () => {
     expect(wardrobe.footwear.slice(6)).toEqual(["Trail clogs", "White sneakers", "Pumps", "Lace-up boots"]);
-    expect(outfits.map(row => row.key).sort()).toEqual([
+    expect(outfits.filter(row => !("pattern" in row)).map(row => row.key).sort()).toEqual([
         "mira-chic", "mira-cloud", "mira-creekside", "mira-ferry", "mira-festival", "mira-inlet",
         "mira-orchid", "mira-promenade", "mira-study", "mira-wayfarer",
     ]);

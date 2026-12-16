@@ -168,7 +168,7 @@ def _temples(hair, tone, side, bob):
              [.017, .031, .036, .031, .023, .015, .007, .001], 1.14, 3.5)
 
 
-def _cascade(hair, tone, short, lapel):
+def _cascade(hair, tone, short, lapel, skirt_ease=0.):
     bob = lapel is None
     # World-space guides keep the lengths tied to the collar and belt, not the head scale.
     def wave(start, end, radius, width, turns, phase, light, flare=0., fine=False):
@@ -201,6 +201,7 @@ def _cascade(hair, tone, short, lapel):
                     depth -= .047 * max(0., 1 - abs(height - 2.752) / .119)
                 else:
                     depth -= ease * max(0., .145 + .082 * drop + depth) - .014*ease*cos(angle)
+                    depth -= skirt_ease * min(1., max(0., (2.18 - height)/.20))
             path.append((across, height, depth))
             taper = min(1., .42 + 3.2*t, (1 - t) * 3.7)
             widths.append(max(.0012, width * taper * (1 + .13 * cos(angle))))
@@ -247,11 +248,11 @@ def crown(look, *, cap=False):
     return hair
 
 
-def curls(look, lapel=None, *, cap=False, short=False):
+def curls(look, lapel=None, *, cap=False, short=False, skirt_ease=0.):
     hair = crown(look, cap=cap)
     if lapel is None:
         _cascade(hair, look.hair, cap, lapel)
         return (hair,)
     lengths = Part("Loose ringlets", "hair", "tresses", panel="lock")
-    _cascade(lengths, look.hair, cap or short, lapel)
+    _cascade(lengths, look.hair, cap or short, lapel, skirt_ease)
     return hair, lengths

@@ -213,11 +213,11 @@ def millinery(look, lapel):
     return (glasses, lengths), [(tucked, cap, trim), (full,)]
 
 
-def chic_hair(look, lapel):
+def chic_hair(look, lapel, *, skirt_ease=0.):
     """Keep the back clasps on the fixed metalwork so hair dye leaves them gold."""
     metal = _glasses(look)
     metal.fit_head(look.head_scale)
-    hair, lengths = curls(look, lapel)
+    hair, lengths = curls(look, lapel, skirt_ease=skirt_ease)
     for s in (-1, 1):
         hair.stroke([(s * .143, 2.957, .012), (s * .178, 2.925, -.072),
                      (s * .121, 2.891, -.167), (s * .044, 2.877, -.202)],

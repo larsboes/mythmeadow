@@ -86,19 +86,25 @@ def boater(look):
     return hat
 
 
-def crossbody(look, leather="a04048", *, inset=0., shoulder=0.):
+def crossbody(look, leather="a04048", *, inset=0., shoulder=0., loose=False):
     bag = Part("Crossbody bag", binding="bag")
     berry, welt, brass = rgb(leather), rgb("582732"), look.gold*.94
     strap = [(.329,1.764,.231),(.259,1.876,.19),(.176,1.95,.189),(.072,2.032,.181),
              (.015,2.152,.143),(-.057,2.344,.194),(-.124,2.48,.181),(-.162+shoulder,2.581,.128),
              (-.164+shoulder,2.608+shoulder*.5,.006),(-.149+shoulder,2.592,-.092),(-.103,2.461,-.151),(.011,2.271,-.141),
              (.161,2.036,-.144),(.217,1.974,-.127),(.281,1.914,-.091),(.334,1.844,.025),(.37,1.761,.172)]
+    if loose:
+        strap[13:16] = [(.233, 1.974, -.145), (.301, 1.914, -.112), (.345, 1.844, .025)]
+        strap = [(x, y, z+extra) for (x, y, z), extra in zip(strap, (
+            0., .015, .013, .018, .038, .008, .016, .018, 0., -.019, -.029, -.038, -.038, -.016, 0., 0., 0.,
+        ), strict=True)]
     bag.stroke(strap, .016, welt, depth=.36, sides=10)
     bag.stroke([(x,y,z+(.004 if i < 8 else -.004)) for i,(x,y,z) in enumerate(strap)],
                .013, berry*1.17, depth=.29, panel="strap")
     # The keeper wraps around the diagonal strap just below the shoulder.
-    bag.stroke([(-.109, 2.464, .191), (-.138, 2.450, .192), (-.123, 2.419, .197),
-                (-.094, 2.433, .196), (-.109, 2.464, .191)], .0034, brass, sides=6, steps=1)
+    if not loose:
+        bag.stroke([(-.109, 2.464, .191), (-.138, 2.450, .192), (-.123, 2.419, .197),
+                    (-.094, 2.433, .196), (-.109, 2.464, .191)], .0034, brass, sides=6, steps=1)
     # Turn the long edge along the hip and rest the flat back on the skirt.
     def turn(p, color, a, i):
         dx, dz = p.x-.349, p.z-.226

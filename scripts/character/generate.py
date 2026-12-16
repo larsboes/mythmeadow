@@ -26,6 +26,7 @@ from illustration import (
     crepe,
     fine_tweed,
     fitted_front,
+    satin,
     sleeve_ink,
     work_shirt,
     work_trousers,
@@ -100,27 +101,42 @@ CHARACTERS = Path(__file__).resolve().parents[2] / "art/characters"
 def recipe(name):
     source = CHARACTERS / f"{name}.json"
     data = json.loads(source.read_text())
+    return read_look(data)
+
+
+def read_look(data):
     colors = {key: Vector(value) / 255 for key, value in data["pigments"].items()}
     return Look(**colors, **data["shape"])
 
 
 def field(look):
+    return [*hair(look), *field_set(look)], []
+
+
+def field_set(look, *, separate=False):
     pants, belt, _ = trousers(look, cargo_pockets=False, tucked=True)
-    return [*hair(look), *shirt(look), *sleeves(look), pants, belt,
-            *heels(look, WALK, gaiter), *satchel(look)], []
+    cloth, trim = shirt(look)
+    sleeve, *rest = sleeves(look)
+    if separate:
+        cloth.binding, sleeve.binding = "blouse", "sleeves"
+    return [cloth, trim, sleeve, *rest, pants, belt, *heels(look, WALK, gaiter), *satchel(look)]
 
 
 def promenade(look):
     crown, plait, bow = hair(look)
     plait.binding = bow.binding = "braid"
+    garments, stockings, shafts = promenade_set(look)
+    return [crown, *garments], [(plait, bow), (waves(look),), (stockings,), (shafts,), (boater(look),), (crossbody(look),)]
+
+
+def promenade_set(look):
     thighs, stockings, shafts = legs(look)
     shell, facing, arms = blouse(look)
     band, clasp, pleats, stitches = skirt(look)
     # Keep independently paintable panels separate even when they share a joint.
     shell.binding, facing.binding = "blouse", "collar"
     clasp.binding, stitches.binding = "clasp", "stitches"
-    fixed = [crown, shell, facing, arms, band, clasp, pleats, stitches, thighs, *walking_boots(look)]
-    return fixed, [(plait, bow), (waves(look),), (stockings,), (shafts,), (boater(look),), (crossbody(look),)]
+    return [shell, facing, arms, band, clasp, pleats, stitches, thighs, *walking_boots(look)], stockings, shafts
 
 
 COASTAL = {
@@ -187,6 +203,7 @@ _CAPSULE_PAINT = {
 }
 _WORK = {"leg": work_trousers, "sleeve": partial(sleeve_ink, elbow=.69, gathered=True)}
 _PAINT = {
+    wayfarer: {"shirt": satin},
     gallery: {"shirt": partial(fitted_front, waist=.78, chest=.31), "sleeve": _PUFF},
     # The tucked legs already carry sculpted creases. Keep the wash light where they meet.
     field: {"leg": lambda u, v: 1 + .32*(work_trousers(u, v)-1)},
@@ -203,7 +220,7 @@ _PAINT = {
 }
 
 
-def generate(output, look, check=False):
+def generate(output, look, check=False, *, pattern=None, wearer=None):
     if bpy.app.online_access:
         raise ValueError("start Blender with --offline-mode")
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -215,20 +232,25 @@ def generate(output, look, check=False):
                 area.spaces.active.shading.color_type = "VERTEX"
     roles = {key: {"paint": {"attribute": "Pigment"}, "masks": {key: 1} if key != "fixed" else {}}
              for key in ("skin", "hair", "coat", "fixed")}
-    trip = COASTAL.get(output.name)
-    outfit = partial(capsule, character=trip[0], design=trip[1]) if trip else OUTFITS[output.name]
+    source = pattern or output.name
+    trip = COASTAL.get(source)
+    outfit = partial(capsule, character=wearer or trip[0], design=trip[1]) if trip else OUTFITS[source]
     if outfit is promenade:
         look = replace(look, open_collar=True)
     originals = CHARACTERS / "archive" / "illustrated"
     sheet = artwork(originals / "mira-turnaround.png") if outfit is field else None
-    paint = face_art(outfit, trip[0] if trip else None)
+    paint = face_art(None, wearer) if wearer else face_art(outfit, trip[0] if trip else None)
     from fit_controls import controls_for, fit_parts
     look, controls = controls_for(output, look)
     if check:
         from check_portrait import check_portrait
         check_portrait(look, paint)
     head, complexion = portrait(look, paint)
-    fixed, choices = outfit(look)
+    if wearer and not trip:
+        from shared import dress
+        fixed, choices = dress(look, wearer, source, field_set, promenade_set)
+    else:
+        fixed, choices = outfit(look)
     if controls:
         fit_parts([*fixed, *(part for group in choices for part in group)], controls)
     shape_figure([*fixed, *(part for group in choices for part in group)], look)
@@ -250,8 +272,9 @@ def generate(output, look, check=False):
                    polished=look.polished_detail)
     manifest = {"name": output.name, "detail": texture, "roles": roles, "parts": rules}
     (output / "look.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    if outfit is wayfarer:
-        shoes = shoe_parts(look, recipe("mira-study"), recipe("mira-chic"), recipe("mira-festival"))
+    if output.name == "mira-wayfarer":
+        camellia = replace(look, trousers=recipe("mei-camellia").trousers)
+        shoes = shoe_parts(look, recipe("mira-study"), recipe("mira-chic"), recipe("mira-festival"), camellia)
         bundle = {"name": "mira-shoes", "roles": roles, "shared_detail": True, "parts": shoes}
         (output / "shoes.json").write_text(json.dumps(bundle, indent=2) + "\n")
     bpy.ops.wm.save_as_mainfile(filepath=str(output / "look.blend"), compress=True)
@@ -261,4 +284,10 @@ if __name__ == "__main__":
     directory, *flags = sys.argv[sys.argv.index("--") + 1:]
     output = Path(directory).resolve()
     shared = {"mira-promenade": "mira-study", "kit-evening": "kit-survey"}
-    generate(output, recipe(shared.get(output.name, output.name)), check="--check" in flags)
+    request = output / "pattern.json"
+    if request.exists():
+        spec = json.loads(request.read_text())
+        generate(output, read_look(spec["recipe"]), check="--check" in flags,
+                 pattern=spec["pattern"], wearer=spec["character"])
+    else:
+        generate(output, recipe(shared.get(output.name, output.name)), check="--check" in flags)
