@@ -32,10 +32,10 @@ _SECTIONS = (
 )
 
 
-def tapered_trousers(look, *, cropped=False, relaxed=False):
+def tapered_trousers(look, *, cropped=False, relaxed=False, straight=False):
     pants = Part("Pressed twill", binding="leg")
     cloth = look.trousers
-    if cropped:
+    if cropped or straight:
         sections = ((.408, .080, .091, 1., -.006, .64), (.416, .083, .094, 1., -.006, 1.14),
                     (.448, .083, .094, 1., -.007, 1.), (.457, .082, .093, 1., -.007, .85),
                     (.547, .082, .094, .99, -.009, 1.02), *_SECTIONS[5:16],
@@ -62,11 +62,16 @@ def tapered_trousers(look, *, cropped=False, relaxed=False):
     else:
         trouser_top(pants, cloth)
         sections = _SECTIONS
+    if straight:
+        # Let the cuff fall over low shoes. Keep the same hip and knee centers.
+        sections = ((.222, .086, .102, 1., .001, .72), (.232, .088, .104, 1., .001, 1.06),
+                    (.256, .087, .104, 1., .001, .98), (.361, .084, .101, 1., -.004, .96),
+                    (.54, .086, .098, .99, -.009, 1.02), *sections[5:])
     for side in (-1, 1):
         rows = [(y, w, d, side * look.stance * shift, z, light) for y, w, d, shift, z, light in sections]
 
         def drape(p, color, a, i, side=side, rows=rows):
-            if cropped and p.y > 1.62:
+            if (cropped or straight) and p.y > 1.62:
                 # The short top exposes the seat. Open the two inseams into matching
                 # half-ellipses instead of covering the thigh ends with a third shell.
                 u = ((side*a + pi/2) % tau)/tau

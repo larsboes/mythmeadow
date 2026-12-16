@@ -361,7 +361,7 @@ def _sleeves(look):
     return cloth, cuffs
 
 
-def _gear(look, clasp):
+def _gear(look, clasp, *, flap=True):
     """Build Jun's waist belt, diagonal shoulder strap, right-hip pouch and left-hip compass."""
     pouch = Part("Trail belt and pouch", binding="pouch", panel="leather")
     hide, dark_hide, gold = rgb("7d5237"), rgb("523422"), look.gold
@@ -385,12 +385,17 @@ def _gear(look, clasp):
     clasp.stroke([(bx - .036, by, bz + .005), (bx + .012, by, bz + .006)], .0048, gold * 1.08, sides=6)
     pouch.stroke([front(.060, 1.974, .015), front(.060, 2.054, .015)], .012, dark_hide * 1.18, depth=.55)
 
-    # The front tab slips under the diagonal flap, leaving the two brass fasteners exposed.
     front_strap = [
         (-.146, 2.600, -.084), (-.146, 2.636, .004), (-.146, 2.604, .084),
         front(-.132, 2.548, .015), front(-.110, 2.489, .015),
-        front(-.084, 2.465, .004), front(-.063, 2.446, -.014),
     ]
+    if flap:
+        # The tab tucks beneath the tunic flap. An unbroken jersey needs the full strap.
+        front_strap.extend([front(-.084, 2.465, .004), front(-.063, 2.446, -.014)])
+    else:
+        front_strap.extend(front(x, y, .017) for x, y in (
+            (-.079, 2.456), (-.004, 2.357), (.066, 2.259), (.129, 2.15), (.184, 2.06), (.211, 2.013),
+        ))
     pouch.stroke(front_strap, .025, dark_hide, depth=.34, sides=8, steps=3)
     pouch.stroke([(x, y, z + .004) for x, y, z in front_strap], .019, hide, depth=.30, sides=8, steps=3, panel="strap")
 

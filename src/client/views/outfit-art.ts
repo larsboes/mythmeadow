@@ -2,13 +2,6 @@ import { boutiquePrices, characters, collectionWardrobe, styleCollections, wardr
 import { offeredCast, sharedCast, castEnabled, fittedLook, type StudyName } from "../render/avatar/avatar-cast";
 import { el } from "../ui/dom";
 
-// The men’s secondary cards can still use illustrated models in a fitted build.
-export const extraCards = characters.flatMap(({ name }, appearance) =>
-    [styleCollections[0], styleCollections[3]].flatMap(preset => {
-        const style = collectionWardrobe(preset, appearance);
-        return fittedLook(name, style) ? [] : [{ appearance, style, preset }];
-    }));
-
 /** Each accessory field gets a contiguous run in the detail sheet. */
 const detailFields = ["footwear", "headwear", "eyewear", "earrings", "neckwear", "bag", "accessory"] as const;
 type DetailField = typeof detailFields[number];
@@ -46,8 +39,7 @@ export function itemArt(field: WardrobeField, index: number, appearance = 0) {
 // Keep the initial download to the visible wardrobe. Smaller collections share one sheet.
 const large = new Set<string>(sharedCast.map(row => row.character));
 export const studioSheets = ["", ...large].map(name => {
-    const studies = offeredCast.filter(row => name ? row.character === name : !large.has(row.character));
-    const cards = name ? studies : [...studies, ...extraCards];
+    const cards = offeredCast.filter(row => name ? row.character === name : !large.has(row.character));
     const rows = Math.ceil(cards.length / 16);
     return { name, file: "studio-cards" + (name ? "-" + name.toLowerCase() : ""), cards,
         columns: Math.ceil(cards.length / rows), rows };
@@ -75,9 +67,9 @@ export async function loadStudioSheet(root: HTMLElement, character: string) {
 }
 
 /** The same sheet layout drives the CSS crop and the offline bake. */
-export function studioArt(key: StudyName | number) {
+export function studioArt(key: StudyName) {
     for (const { file, cards, columns, rows } of studioSheets) {
-        const slot = cards.findIndex(row => "key" in row ? row.key === key : typeof key === "number" && row === extraCards[key]);
+        const slot = cards.findIndex(row => row.key === key);
         if (slot < 0) continue;
         const image = cell(slot % columns, columns, Math.floor(slot / columns), rows);
         image.classList.add("fitted");

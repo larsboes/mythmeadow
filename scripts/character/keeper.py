@@ -8,7 +8,7 @@ from figure import ARM, ROLL, arms
 from footwear import boots
 from garment_templates import folded_collar, hair_sheen
 from portrait import LIDS, SHEET_MIDLINE
-from short_hair import under_brim
+from short_hair import swept_crown, under_brim
 from surface import Part, mix, rgb, section_at
 from trail import _leg_point, trousers
 
@@ -91,8 +91,8 @@ def _back(x, y, lift=0.):
     return x, y, z - d * sqrt(max(0., 1. - (x / w) ** 2)) - lift
 
 
-def _hair(look):
-    """Build Rowan's tousled dark-espresso hair tucked cleanly under the straw hat."""
+def _hair(look, *, bare=False):
+    """Keep the fringe clear of the brim, or fill out the crown without a hat."""
     hair = Part("Keeper hair", "hair", panel="lock")
     dark = look.hair
 
@@ -118,7 +118,10 @@ def _hair(look):
         (3.04, .162, .166, 0, -.022, .98), (3.08, .074, .078, 0, -.022, .92),
     ], dark, 32, scalp)
 
-    under_brim(hair, dark)
+    if bare:
+        swept_crown(hair, dark, part=-.054, lift=.006, wind=-.025)
+    else:
+        under_brim(hair, dark)
     for s in (-1, 1):
         # Tousled temple locks and windswept side tips curving around the ears.
         lock([(s * .132, 2.89, .096), (s * .218, 2.855, .156), (s * .256, 2.798, .112),

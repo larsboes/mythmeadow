@@ -39,7 +39,7 @@ For Mei, switch between the archivist’s waistcoat, the trench and Seed Faire. 
 
 Choose **Mira → Légère**. Compare River Festival with the [illustrated sheet](../../art/characters/archive/illustrated/mira-personal-turnaround.png). From the front, look for the bow beyond the crown and a clear V between the linen folds. Change the skin tone and check the throat against the face. Turn to profile and look for a hard line under the jaw. Check the lapels and shoulder seams at both limits of **Studio → Body → Shoulder width**, then watch the ponytail during a sprint.
 
-Compare [Jun, Ren and Rowan](men-art-pass.md) with their illustrated signatures at the same height. Turn Jun to check where the fringe meets the headband. Check Ren’s sideburns from behind each ear and Rowan’s curls under the brim. Widen the shoulders in Studio, then sprint. Watch the seam between the sleeve and the shirt on the backswing.
+Compare [Jun, Ren and Rowan](men-art-pass.md) with the matching Signature, Chic and Légère drawings at the same height. Turn Jun to check where the fringe meets the headband. Check Ren’s sideburns from behind each ear and Rowan’s curls under the brim. Widen the shoulders in Studio, then sprint. Watch the seam between the sleeve and the shirt on the backswing.
 
 Turn Mira, Kit and Mei to both profiles. Check the nose, lips and chin in close-up. Kit’s curls should clear her glasses. Check Mei’s gold pins against the swept fringe.
 

@@ -56,7 +56,8 @@ export const excursionLook = (style: Wardrobe) => Object.values(trips).find(row 
 /** An explicit pair overrides the sole of the outfit. */
 export function wearsSneakers(style: Wardrobe, key?: string) {
     const pair = shoeChoice(style.footwear);
-    return pair ? pair.key === "sneakers" : key === "linnea-coastal" || key === "linnea-stockholm" || key === "linnea-midsummer" ||
+    return pair ? pair.key === "sneakers" : key === "ren-promenade" ||
+        key === "linnea-coastal" || key === "linnea-stockholm" || key === "linnea-midsummer" ||
         !!(travelLook(style) || excursionLook(style)?.sneakers);
 }
 

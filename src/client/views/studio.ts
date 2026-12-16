@@ -1,4 +1,4 @@
-import { characters, defaultWardrobe, shoeChoice, shoeChoices, wardrobe, type Wardrobe } from "../../domain/characters";
+import { characters, collectionName, defaultWardrobe, shoeChoice, shoeChoices, styleCollections, wardrobe, type Wardrobe } from "../../domain/characters";
 import { fitFields, limit, steps, tailoring, type FitField } from "../../domain/tailoring";
 import { excursionLook, hasBootShaft, excursions, travelLook, travelLooks } from "../render/avatar/avatar-travel";
 import { nordicLooks } from "../render/avatar/avatar-nordic";
@@ -26,6 +26,12 @@ export const studioGroups = [
 ] as const satisfies readonly { name: string; fields: readonly [FitField, string][] }[];
 
 const skirtOnly = new Set<FitField>(["hem", "flare", "pleats", "skirtFinish"]);
+const autumnEdit = { label: "Autumn Edit" };
+function personalLabel(name: typeof characters[number]["name"]) {
+    const id = characters.findIndex(row => row.name === name);
+    return collectionName(styleCollections[3], id);
+}
+
 // A character can have several cuts. The selected cut owns the guidance and controls.
 type Copy = { prompt: string; activeHelp: string; idleHelp: string };
 export const lookCopy: Record<StudyName, { label: string; copy?: Copy }> = {
@@ -33,17 +39,17 @@ export const lookCopy: Record<StudyName, { label: string; copy?: Copy }> = {
     ...Object.fromEntries(sharedCast.map(({ key, label }) => [key, { label }])) as Record<typeof sharedCast[number]["key"], { label: string }>,
     "linnea-coastal": { label: "Coastal Morning" },
     "linnea-stockholm": { label: "Café Stockholm" },
-    "linnea-midsummer": { label: "Midsummer" },
+    "linnea-midsummer": { label: personalLabel("Linnea") },
     [travelLooks[0].key]: travelLooks[0],
     [travelLooks[1].key]: travelLooks[1],
     [travelLooks[2].key]: travelLooks[2],
     "mira-study": { label: "Creek Guide" },
     "mira-promenade": { label: "Summer Promenade" },
-    "mira-chic": { label: "Autumn Edit" },
-    "mira-festival": { label: "River Festival" },
+    "mira-chic": autumnEdit,
+    "mira-festival": { label: personalLabel("Mira") },
     "mei-archivist": { label: "Seed Archivist" },
-    "mei-chic": { label: "Autumn Edit" },
-    "mei-faire": { label: "Seed Faire", copy: {
+    "mei-chic": autumnEdit,
+    "mei-faire": { label: personalLabel("Mei"), copy: {
         prompt: "Adjust the cardigan, sleeves and pleated skirt.",
         activeHelp: "Keep the Seed Faire haircut for the fitted outfit. Top dye colors the skirt.",
         idleHelp: "Choose Seed Faire for the fitted blouse, long hair and skirt." } },
@@ -51,14 +57,20 @@ export const lookCopy: Record<StudyName, { label: string; copy?: Copy }> = {
         prompt: "Adjust the waistcoat, linen sleeves, trim and brogues.",
         activeHelp: "Top dye colors the waistcoat and cap. Change shirt sleeves and shoe finish here.",
         idleHelp: "Choose Field Survey for the fitted waistcoat, curls, cap and map case." } },
-    "kit-chic": { label: "Autumn Edit" },
-    "kit-evening": { label: "Archive Evening" },
+    "kit-chic": autumnEdit,
+    "kit-evening": { label: personalLabel("Kit") },
     [nordicLooks[0].legacy]: nordicLooks[0],
     [nordicLooks[1].legacy]: nordicLooks[1],
     [nordicLooks[2].legacy]: nordicLooks[2],
     [nordicLooks[0].key]: nordicLooks[0],
     [nordicLooks[1].key]: nordicLooks[1],
     [nordicLooks[2].key]: nordicLooks[2],
+    "jun-chic": autumnEdit,
+    "ren-chic": autumnEdit,
+    "rowan-chic": autumnEdit,
+    "jun-rambler": { label: personalLabel("Jun") },
+    "ren-promenade": { label: personalLabel("Ren") },
+    "rowan-aviator": { label: personalLabel("Rowan") },
     "jun-scout": { label: "Trail Scout", copy: {
         prompt: "Adjust the wrap tunic, sleeves, piping and trail boots.",
         activeHelp: "Top dye colors the tunic. Change sleeves, trim and boots here.",

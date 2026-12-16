@@ -1,6 +1,5 @@
-import { ellipsoid, faceNormal, type Mesh, type Part, type Vec3 } from "./mesh";
+import { ellipsoid, type Mesh, type Part, type Vec3 } from "./mesh";
 import { valleyCreatureModels } from "./creature-valley-models";
-export { ellipsoid, faceNormal, type Mesh, type Vec3 };
 
 /** An eye and its catch light, set toward the camera and up so it reads at sprite scale. */
 function eye(color: string, [x, y, z]: Vec3, [rx, ry, rz]: Vec3): Part[] {

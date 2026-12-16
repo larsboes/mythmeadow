@@ -41,6 +41,12 @@ import survey from "../../../../art/characters/kit-survey.json";
 import kitChic from "../../../../art/characters/kit-chic.json";
 import scout from "../../../../art/characters/jun-scout.json";
 import orchard from "../../../../art/characters/ren-orchard.json";
+import junChic from "../../../../art/characters/jun-chic.json";
+import renChic from "../../../../art/characters/ren-chic.json";
+import rowanChic from "../../../../art/characters/rowan-chic.json";
+import junRambler from "../../../../art/characters/jun-rambler.json";
+import renPromenade from "../../../../art/characters/ren-promenade.json";
+import rowanAviator from "../../../../art/characters/rowan-aviator.json";
 import keeper from "../../../../art/characters/rowan-keeper.json";
 import { characters, defaultWardrobe, styleCollections, type Wardrobe } from "../../../domain/characters";
 import type { RigJoints } from "./avatar-rig";
@@ -131,6 +137,18 @@ const originals = [
         load: () => import("../../../../art/characters/meshes/kit-chic") },
     { key: "kit-evening", character: "Kit", recipe: survey, outfit: "coat", pieces: eveningPieces, scalp: 2.96, sleeve: "skirt",
         ...collectionCut("Kit", styleCollections[3]), load: () => import("../../../../art/characters/meshes/kit-evening") },
+    { key: "jun-chic", character: "Jun", recipe: junChic, outfit: "coat", pieces: trenchPieces, scalp: 2.96, sleeve: "coat",
+        ...collectionCut("Jun", styleCollections[0]), load: () => import("../../../../art/characters/meshes/jun-chic") },
+    { key: "ren-chic", character: "Ren", recipe: renChic, outfit: "coat", pieces: trenchPieces, scalp: 2.96, sleeve: "coat",
+        ...collectionCut("Ren", styleCollections[0]), load: () => import("../../../../art/characters/meshes/ren-chic") },
+    { key: "rowan-chic", character: "Rowan", recipe: rowanChic, outfit: "coat", pieces: trenchPieces, scalp: 2.96, sleeve: "coat",
+        ...collectionCut("Rowan", styleCollections[0]), load: () => import("../../../../art/characters/meshes/rowan-chic") },
+    { key: "jun-rambler", character: "Jun", recipe: junRambler, outfit: "coat", pieces: scoutPieces, scalp: 2.96, sleeve: "coat",
+        ...collectionCut("Jun", styleCollections[3]), load: () => import("../../../../art/characters/meshes/jun-rambler") },
+    { key: "ren-promenade", character: "Ren", recipe: renPromenade, outfit: "coat", pieces: orchardPieces, scalp: 2.96, sleeve: "coat",
+        ...collectionCut("Ren", styleCollections[3]), load: () => import("../../../../art/characters/meshes/ren-promenade") },
+    { key: "rowan-aviator", character: "Rowan", recipe: rowanAviator, outfit: "coat", pieces: orchardPieces, scalp: 2.96, sleeve: "coat",
+        ...collectionCut("Rowan", styleCollections[3]), load: () => import("../../../../art/characters/meshes/rowan-aviator") },
     { key: "jun-scout", character: "Jun", recipe: scout, outfit: "coat", pieces: scoutPieces, scalp: 2.96, sleeve: "coat",
         fits: wearsSignature, dress: dressSignature, load: () => import("../../../../art/characters/meshes/jun-scout") },
     { key: "ren-orchard", character: "Ren", recipe: orchard, outfit: "coat", pieces: orchardPieces, scalp: 2.96, sleeve: "coat",

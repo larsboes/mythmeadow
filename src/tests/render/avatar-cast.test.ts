@@ -87,19 +87,31 @@ test("Mira’s and Mei’s fitted layers round into the waist and Mei’s trouse
     }
 });
 
-test("The women plant heels and forefeet with flat sneakers and open arches on heels", async () => {
-    for (const study of women) {
+test("the cast plants both feet with flat trainers, open heels or separate walking boot treads", async () => {
+    for (const study of cast) {
         const { key } = study;
         const kit = decodeLook((await study.load()).default);
+        const walking = ["Jun", "Ren", "Rowan"].includes(study.character);
         for (const value of [-limit, 0, limit]) {
             const bootHeight = steps.indexOf(value);
             const style = { ...defaultWardrobe, bootHeight };
             study.dress(style);
             const boot = tailorFigure(study, kit, style).find(part => part.binding === "boot")!;
+            const sneakers = wearsSneakers(style, key);
+            if (walking) expect(sneakers, key).toBe(["jun-coast", "ren-sunday", "ren-promenade", "rowan-linen"].includes(key));
             for (const side of [-1, 1]) {
                 const foot = boot.vertices.filter(([x]) => x * side > 0);
-                const sneakers = wearsSneakers(style, key);
-                expectSole(foot, sneakers, `${key} side=${side} bootHeight=${bootHeight}`);
+                const label = `${key} side=${side} bootHeight=${bootHeight}`;
+                if (!walking || sneakers) {
+                    expectSole(foot, sneakers, label);
+                    continue;
+                }
+                // The low walking heel in footwear.py ends behind the first forefoot lug.
+                const ground = foot.filter(([, y]) => Math.abs(y) < .0001).map(([, , z]) => z);
+                expect(Math.min(...ground), label).toBeLessThan(-.10);
+                expect(Math.max(...ground), label).toBeGreaterThan(.16);
+                expect(Math.max(...ground.filter(z => z < .02)), label).toBeCloseTo(.006, 3);
+                expect(Math.min(...ground.filter(z => z >= .02)), label).toBeCloseTo(.032, 3);
             }
         }
     }
@@ -177,15 +189,15 @@ test("replacing pins with a clip keeps the selected garment’s sleeve fit and d
 
 const castSpecs = [
     {
-        character: "Jun", base: "jun", key: "jun-scout", flag: "jun", sentinel: "tunic",
+        character: "Jun", base: "jun", personal: "jun-rambler", key: "jun-scout", flag: "jun", sentinel: "tunic",
         encoded: scout, joints: scoutRecipe.joints,
     },
     {
-        character: "Ren", base: "ren", key: "ren-orchard", flag: "ren", sentinel: "jacket",
+        character: "Ren", base: "ren", personal: "ren-promenade", key: "ren-orchard", flag: "ren", sentinel: "jacket",
         encoded: orchard, joints: orchardRecipe.joints,
     },
     {
-        character: "Rowan", base: "rowan", key: "rowan-keeper", flag: "rowan", sentinel: "overalls",
+        character: "Rowan", base: "rowan", personal: "rowan-aviator", key: "rowan-keeper", flag: "rowan", sentinel: "overalls",
         encoded: keeper, joints: keeperRecipe.joints,
     },
 ] as const;
@@ -207,7 +219,21 @@ for (const spec of castSpecs) {
             study.dress(mixed);
             expect(mixed).toEqual(style);
         }
-        expect(signatureFor(id, collectionWardrobe(styleCollections[0], id))).toBe(`${spec.base}-autumn`);
+        for (const [collection, key, fallback] of [
+            [styleCollections[0], `${spec.base}-chic`, `${spec.base}-autumn`],
+            [styleCollections[3], spec.personal, `${spec.base}-personal`],
+        ] as const) {
+            const preset = collectionWardrobe(collection, id);
+            expect(signatureFor(id, preset)).toBe(enabled ? key : fallback);
+            const cut = castStudy(key)!;
+            expect(cut.recipe.joints).toEqual(spec.joints);
+            expect(cut.recipe.shape).toEqual({ ...study.recipe.shape, high_collar: collection.id === "autumn" || spec.character === "Jun" });
+            const custom = { ...preset, eyes: 2, hair: 3, coat: 3, sleeve: 2 };
+            expect(fittedLook(spec.character, custom)).toBeUndefined();
+            cut.dress(custom);
+            expect(custom).toEqual({ ...preset, hair: 3, coat: 3, sleeve: 2 });
+            expect(fittedLook(spec.character, custom)).toBe(key);
+        }
     });
 
     test(`${spec.character} keeps UVs, finite normals, independent trim dyes and sprite bounds at full stride`, () => {

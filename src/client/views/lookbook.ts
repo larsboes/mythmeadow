@@ -5,7 +5,7 @@ import {
 import { blowout, nordicLook } from "../render/avatar/avatar-nordic";
 import { offeredCast, castEnabled, castStudy, fittedLook, signatureWardrobe } from "../render/avatar/avatar-cast";
 import { playChime } from "../audio";
-import { collectionArt, extraCards, loadStudioSheet, studioArt } from "./outfit-art";
+import { collectionArt, loadStudioSheet, studioArt } from "./outfit-art";
 import { steps } from "../../domain/tailoring";
 import { btn, el, setPressed, setText } from "../ui/dom";
 
@@ -133,9 +133,8 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
             const key = fitted && fittedLook(character.name, look);
             if (key) featured.add(key);
             const caption = key ? lookCopy[key].label : preset.collection ? collectionName(preset.collection, id) : character.role;
-            const extra = extraCards.findIndex(row => row.appearance === id && row.preset === preset.collection);
-            const image = fitted && (key || extra >= 0) ? studioArt(key || extra) : el("span", { className: "outfit-art" });
-            if (!fitted) {
+            const image = key ? studioArt(key) : el("span", { className: "outfit-art" });
+            if (!key) {
                 image.style.backgroundPositionX = `${i * 100 / (outfits.length - 1)}%`;
                 image.style.backgroundPositionY = `${id * 100 / (characters.length - 1)}%`;
             }
@@ -155,7 +154,7 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
             edits.append(card);
             const column = preset.collection ? styleCollections.indexOf(preset.collection) : styleCollections.length;
             hangers.push({ label: key ? lookCopy[key].label : preset.name,
-                image: fitted ? image : collectionArt(id, column), wear, selected });
+                image: key ? image : collectionArt(id, column), wear, selected });
             return () => setPressed(card, selected());
         });
         if (!fitted) return primary;

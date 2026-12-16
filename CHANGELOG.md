@@ -8,7 +8,8 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 - Linnea joins the cast as a coastal photographer. Try new coastal, summer and city outfits on Linnea, Kit, Mei and Mira. Nordic outfits move to Linnea. Older Kit saves keep their original outfits.
 - Try outfits from the gallery or rack. Pin a look to compare drafts, or use **Three views** for the front, side and back. The selected character smiles in the chooser.
-- Villagers wear fitted outfits. Storybook restores fine detail in player sprites without changing movement.
+- Jun, Ren and Rowan now have fitted **Chic** and **Légère** outfits. Existing saves use the same wardrobe choices.
+- Villagers wear fitted outfits. Storybook restores fine detail in player sprites without changing movement. Creatures now have smooth shading, and Graftcairn’s feet fit inside its portrait.
 - Each release has a game executable for Linux, macOS and Windows that runs without Bun or a checkout.
 - Cloudwatch Tarn in Highland Pines: a weather trial where rain, petals or clear skies favor different companion affinities.
 - In co-op, a guest proposes Nessa's move-in to the Meadow Cottage and the farm owner confirms or declines it.

@@ -85,12 +85,9 @@ test("Blender checks sleeve attachments, independent hair, coats and skirts usin
         const { default: encoded } = await study.load();
         const bindings = decodeLook(encoded).map(part => part.binding);
         const plan = candidateFit(study, encoded);
-        const sleeves = "pattern" in study ? "sleeves" in study.pieces : study.key.startsWith("linnea-") || ["mei-tea", "mei-pearl", "mei-camellia", "mei-terrace",
-            "mira-inlet", "mira-cloud", "mira-orchid", "kit-sound", "kit-poppy", "mei-gallery", "kit-harbour", "jun-coast", "ren-sunday", "rowan-linen",
-            "jun-scout", "ren-orchard", "rowan-keeper", "mei-faire", "mira-creekside", "mira-chic", "mira-wayfarer"].includes(study.key);
-        if (sleeves) expect(plan.kit.some(part => part.panel === "sleeves")).toBeTrue();
-        expect(hasClearancePair(plan)).toBe(sleeves || bindings.includes("skirt") ||
-            bindings.includes("coat") || bindings.includes("waves") || bindings.includes("bag"));
+        expect(plan.kit.some(part => part.panel === "sleeves"), study.key).toBe("sleeves" in study.pieces);
+        // Only these legacy exports have neither an attachment check nor a clearance pair.
+        expect(hasClearancePair(plan), study.key).toBe(study.key !== "kit-evening" && study.key !== "mira-study");
         if (typeof encoded === "string") throw new Error(`Missing motion groups: ${study.key}`);
         expect(() => candidateFit(study, { ...encoded, unexpected: "" })).toThrow("expected bound panels");
         expect(study.fits(plan.style)).toBeTrue();

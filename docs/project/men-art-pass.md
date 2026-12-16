@@ -15,6 +15,8 @@ Local candidates await owner review. Open issues: [#38 shoulders](https://github
 
 Jun, Ren and Rowan use `build` and `chest` instead of the women's `bust`. Their face settings have a firmer jaw and chin, less open eyes and a wider neck, and `masculine_face: 1.5` sculpts the brow ridge, nose bridge, jaw and chin. Jun wears the bandana under a windblown crown. Ren keeps his side part and open smile. Rowan’s fringe fits under the brim, and `stubble` shades his jaw. The [figure settings](../avatar-pipeline.md#review-generated-mira) shape the outside of each sleeve without moving the joint. The [motion checks](../avatar-pipeline.md#diagnose-a-fit-failure) require both sleeve caps to touch the garment throughout each turn and stride.
 
+The [Chic and Légère cuts](../../scripts/character/menswear.py) keep those faces and joints. On Rowan, the swept crown replaces the hair under his hat. Compare both coats and jackets with the [illustrated originals](../../art/characters/archive/illustrated/README.md). Check the scarf, the sleeves at the shoulder and the straight trouser cuffs. Jun’s Ridge Runner trousers tuck inside his laced boots.
+
 ## Rules
 
 - The men's recipes set `build`, `chest` and `seat`. Shape the body with these [figure settings](../avatar-pipeline.md#review-generated-mira) before you add body code to an outfit.

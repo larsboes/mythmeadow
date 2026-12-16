@@ -75,6 +75,8 @@ const sleeveAnchors: Partial<Record<Study["key"], FittedMesh["panel"] | "body">>
     "mira-inlet": "blouse",
     "mira-cloud": "tunic",
     "mira-orchid": "jacket",
+    "jun-chic": "trench", "ren-chic": "trench", "rowan-chic": "trench",
+    "jun-rambler": "tunic", "ren-promenade": "jacket", "rowan-aviator": "jacket",
     "jun-coast": "blouse", "ren-sunday": "blouse", "rowan-linen": "blouse",
     "mei-gallery": "blouse", "kit-harbour": "blouse",
     "mira-wayfarer": "blouse", "mira-creekside": "blouse", "mira-chic": "trench",

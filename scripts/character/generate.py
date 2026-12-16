@@ -35,6 +35,7 @@ from keeper import keeper
 from kit_nordic import boulevard, fjord, rose
 from linnea import expression as coastal_expression
 from mapmaker import irises as iris_shape
+from menswear import aviator, blouson, jun_chic, rambler, ren_chic, rowan_chic
 from mira_shoes import shoe_parts
 from portrait import FacePlate, face_plate, portrait
 from promenade import blouse, skirt
@@ -162,27 +163,31 @@ COASTAL = {
 }
 
 
-def face_art(outfit, character=None):
+def face_art(character):
     if character == "linnea":
         return FacePlate(coastal_expression, iris_shape)
-    if character == "mei" or outfit in (faire, archivist_vest, mei_chic, gallery):
+    if character == "mei":
         return FacePlate(expression, irises)
-    if character == "kit" or outfit in (survey, kit_chic, evening, boulevard, fjord, rose, harbour):
+    if character == "kit":
         import mapmaker
         return FacePlate(mapmaker.expression, mapmaker.irises)
-    if outfit in (scout, coast):
+    if character == "jun":
         import scout as scout_mod
         return FacePlate(scout_mod.expression, scout_mod.irises)
-    if outfit in (orchard, sunday):
+    if character == "ren":
         import apprentice
         return FacePlate(apprentice.expression, apprentice.irises)
-    if outfit in (keeper, linen):
+    if character == "rowan":
         import keeper as keeper_mod
         return FacePlate(keeper_mod.expression, keeper_mod.irises)
-    return face_plate(CHARACTERS / "concepts" / "mira-study-face.png")
+    if character == "mira":
+        return face_plate(CHARACTERS / "concepts" / "mira-study-face.png")
+    raise ValueError(f"No portrait for {character}")
 
 
 OUTFITS = {
+    "jun-chic": jun_chic, "ren-chic": ren_chic, "rowan-chic": rowan_chic,
+    "jun-rambler": rambler, "ren-promenade": blouson, "rowan-aviator": aviator,
     "jun-coast": coast, "ren-sunday": sunday, "rowan-linen": linen,
     "mei-gallery": gallery, "kit-harbour": harbour,
     "mira-study": field, "mira-promenade": promenade, "mira-chic": mira_chic, "mira-festival": river_festival,
@@ -209,9 +214,10 @@ _PAINT = {
     field: {"leg": lambda u, v: 1 + .32*(work_trousers(u, v)-1)},
     mira_chic: {"shirt": partial(fitted_front, waist=.47, chest=.19)},
     orchard: {**_WORK, "shirt": partial(work_shirt, opened=True)},
-    scout: {**_WORK, "shirt": work_shirt},
-    keeper: {**_WORK, "shirt": work_shirt},
-    **{cut: {**_WORK, "shirt": work_shirt} for cut in (coast, linen, sunday)},
+    **{cut: {**_WORK, "shirt": work_shirt} for cut in (scout, keeper, coast, linen, sunday)},
+    **{cut: {"shirt": partial(work_shirt, opened=cut is not rambler), "sleeve": _WORK["sleeve"],
+             "leg": lambda u, v: 1 + .35*(work_trousers(u, v)-1)} for cut in (aviator, blouson, rambler)},
+    **{cut: {"shirt": fine_tweed, "sleeve": fine_tweed} for cut in (jun_chic, rowan_chic, ren_chic)},
     river_festival: {"shirt": partial(fitted_front, waist=.78, chest=.31),
                      "sleeve": partial(sleeve_ink, elbow=.78), "leg": festival_skirt},
     archivist_vest: {"shirt": partial(fitted_front, waist=.63, chest=.24), "sleeve": _PUFF},
@@ -239,7 +245,9 @@ def generate(output, look, check=False, *, pattern=None, wearer=None):
         look = replace(look, open_collar=True)
     originals = CHARACTERS / "archive" / "illustrated"
     sheet = artwork(originals / "mira-turnaround.png") if outfit is field else None
-    paint = face_art(None, wearer) if wearer else face_art(outfit, trip[0] if trip else None)
+    # A shared pattern belongs to the donor, but the portrait always belongs to the wearer.
+    character = wearer or (trip[0] if trip else source.partition("-")[0])
+    paint = face_art(character)
     from fit_controls import controls_for, fit_parts
     look, controls = controls_for(output, look)
     if check:
@@ -254,7 +262,7 @@ def generate(output, look, check=False, *, pattern=None, wearer=None):
     if controls:
         fit_parts([*fixed, *(part for group in choices for part in group)], controls)
     shape_figure([*fixed, *(part for group in choices for part in group)], look)
-    if check and outfit in (keeper, orchard, scout, coast, linen, sunday):
+    if check and character in ("jun", "ren", "rowan"):
         from check_portrait import check_short_hair
         check_short_hair(fixed)
     parts = [*head, *fixed]

@@ -219,7 +219,7 @@ def _sweater(look):
     return knit
 
 
-def _jacket(look):
+def _jacket(look, *, shearling=False):
     """Build Ren's cropped teal denim chore jacket, pockets, topstitching, buttons and apple pin."""
     denim = Part("Chore jacket", "coat", binding="jacket")
     stitch = Part("Jacket stitching and pin", binding="sprigs")
@@ -260,7 +260,10 @@ def _jacket(look):
     denim.patch(hem_rows, "canvas")
 
     # Fold-down denim chore collar around the neck opening with pointed front tips.
-    folded_collar(denim, _jacket_front, teal, gold*.82, spread=.165)
+    if shearling:
+        folded_collar(stitch, _jacket_front, look.skirt, look.skirt*.8, spread=.183)
+    else:
+        folded_collar(denim, _jacket_front, teal, gold*.82, spread=.165)
     for s in (-1, 1):
         placket = [_jacket_front(s * e, y, .005) for y, e in _OPENING]
         denim.stroke(placket, .012, teal * 1.06, depth=.44, sides=8)

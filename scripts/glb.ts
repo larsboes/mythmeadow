@@ -1,4 +1,4 @@
-import { faceNormal, type Mesh } from "../src/client/render/creature-models";
+import { faceNormal, type Mesh } from "../src/client/render/mesh";
 
 export function makeGlb(name: string, model: Mesh[], generator: string) {
     const buffers: Buffer[] = [];

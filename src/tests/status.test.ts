@@ -32,13 +32,14 @@ test("path hints include all relevant verification guides", () => {
     expect(names("unrelated.txt")).toEqual([]);
 });
 
-test("each fresh signature has a fitted default and each Studio button selects its own registered look", () => {
+test("each fresh outfit has a fitted default and each Studio button selects its own registered look", () => {
     const rows = wardrobeStatus();
     expect(rows.map(row => row.name)).toEqual(characters.map(character => character.name));
     for (const row of rows) {
-        expect(row.cards.find(card => card.name === "Signature")?.fitted, row.name).toBe(castEnabled(row.name));
+        expect(row.cards.some(card => card.name === "Signature"), row.name).toBeTrue();
         expect(row.collections.map(set => set.id)).toEqual(styleCollections.map(set => set.id));
         for (const [i, card] of row.cards.entries()) {
+            expect(card.fitted, row.name + " " + card.name).toBe(castEnabled(row.name));
             if (!card.fitted) continue;
             const style = cardLook(rows.indexOf(row), outfitsFor(row.name)[i]!);
             const studio = { ...defaultWardrobe, ease: style.ease, sleeve: style.sleeve };

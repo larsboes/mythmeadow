@@ -44,7 +44,6 @@ export async function bakeCards(fitted: boolean): Promise<Record<string, string>
         studio[file] = await sheet(columns, rows, 144, 240, async (ctx, column, row) => {
             const study = cards[row * columns + column];
             if (!study) return;
-            if ("appearance" in study) return renderCard(ctx, study.appearance, study.style);
             const style = { ...defaultWardrobe };
             study.dress(style);
             const id = characters.findIndex(c => c.name === study.character);
