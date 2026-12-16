@@ -1,9 +1,12 @@
 import { eulerToQuat, MeshInstance, Transform } from "@dylanebert/shallot";
+import { isLegendarySpecies } from "../../domain/legendary";
+import { species } from "../../domain/species";
 import { gaitFrame, gaitPose } from "../render/avatar/avatar-gait";
 import type { RigPose } from "../render/avatar/avatar-rig";
 import { avatarHeading, avatarLift, avatarPosition, avatarStrideActive, avatarStridePhase, type AvatarTrack } from "../render/scene/avatar-motion";
 import { LEVEL_HEIGHT } from "../render/scene/projection";
 import { avatarGaitFrames, type AvatarLooks, type LookMeshes } from "./avatar-looks";
+import { creatureMesh } from "./creature-meshes";
 import type { SceneKit } from "./scene-kit";
 import { LEVEL_RISE } from "./terrain-mesh";
 
@@ -11,9 +14,19 @@ const headingYaw = [0, Math.PI / 2, Math.PI, -Math.PI / 2] as const;
 /** People, creatures and props carry their colors per vertex, so they share one white material. */
 export const paintedLook = { color: [1, 1, 1, 1] as const, roughness: 0.7 };
 
-/** Draw every seat with its fitted look, facing its heading and stepping through the walk frames. */
+/** How far behind its player a companion walks, and how far to the side, in tiles. */
+const COMPANION_TRAIL = 0.55, COMPANION_SIDE = 0.18;
+/** World units per creature model unit for a companion. Legendaries stand larger, as in the 2D view. */
+const COMPANION_SCALE = 0.24, LEGENDARY_COMPANION_SCALE = 0.36;
+/** The share of the remaining distance a companion closes each frame, so a turn looks soft. */
+const COMPANION_EASE = 0.14;
+
+type Companion = { readonly eid: number; readonly model: string; x: number; z: number };
+
+/** Draw every seat with its fitted look and its active companion. A seat faces its heading and steps through the walk frames. */
 export function createAvatarActors(kit: SceneKit, looks: AvatarLooks) {
     const actors = new Map<number, number>();
+    const companions = new Map<number, Companion>();
     const transforms = kit.world.storage(Transform);
     const instances = kit.world.storage(MeshInstance);
 
@@ -30,6 +43,8 @@ export function createAvatarActors(kit: SceneKit, looks: AvatarLooks) {
         const [x, z] = avatarPosition(track, now, still);
         const y = (avatarLift(track, now, still) / LEVEL_HEIGHT) * LEVEL_RISE;
         const feet: [number, number, number] = [x + 0.5, y, z + 0.5];
+        const yaw = headingYaw[avatarHeading(track, now)];
+        follow(slot, track, feet, yaw, now, still);
         const look = looks.lookFor(track.appearance, track.style, true);
         const mesh = look.poses.get(poseFor(look, track, x, z, now, still));
         let eid = actors.get(slot);
@@ -40,17 +55,47 @@ export function createAvatarActors(kit: SceneKit, looks: AvatarLooks) {
         }
         if (instances.mesh.get(eid) !== mesh) instances.mesh.set(eid, mesh);
         transforms.translation.set(eid, ...feet);
-        transforms.rotation.set(eid, ...eulerToQuat(0, headingYaw[avatarHeading(track, now)], 0));
+        transforms.rotation.set(eid, ...eulerToQuat(0, yaw, 0));
         return feet;
     }
 
-    /** Remove seats that left. */
+    function dismiss(slot: number) {
+        const companion = companions.get(slot);
+        if (!companion) return;
+        kit.world.destroy(companion.eid);
+        companions.delete(slot);
+    }
+
+    /** Keep the seat's active companion a step behind it. Riding a companion across water is not drawn. */
+    function follow(slot: number, track: AvatarTrack, feet: readonly [number, number, number], yaw: number, now: number, still: boolean) {
+        const index = track.activeCompanion - 1;
+        const model = species[index]?.key;
+        if (companions.get(slot)?.model !== model) dismiss(slot);
+        const mesh = model === undefined ? undefined : creatureMesh(kit, model);
+        if (model === undefined || mesh === undefined) return;
+        const x = feet[0] - Math.sin(yaw) * COMPANION_TRAIL + Math.cos(yaw) * COMPANION_SIDE;
+        const z = feet[2] - Math.cos(yaw) * COMPANION_TRAIL - Math.sin(yaw) * COMPANION_SIDE;
+        let companion = companions.get(slot);
+        if (!companion) {
+            const size = isLegendarySpecies(index) ? LEGENDARY_COMPANION_SCALE : COMPANION_SCALE;
+            companion = { eid: kit.spawn(mesh, kit.material("painted", paintedLook), [x, feet[1], z], [size, size, size]), model, x, z };
+            companions.set(slot, companion);
+        }
+        companion.x += (x - companion.x) * COMPANION_EASE;
+        companion.z += (z - companion.z) * COMPANION_EASE;
+        const hop = still ? 0 : Math.abs(Math.sin(now / 360 + slot)) * 0.04;
+        transforms.translation.set(companion.eid, companion.x, feet[1] + hop, companion.z);
+        transforms.rotation.set(companion.eid, ...eulerToQuat(0, yaw, 0));
+    }
+
+    /** Remove seats that left, with their companions. */
     function finish(present: ReadonlySet<number>) {
         for (const [slot, eid] of actors) {
             if (present.has(slot)) continue;
             kit.world.destroy(eid);
             actors.delete(slot);
         }
+        for (const slot of companions.keys()) if (!present.has(slot)) dismiss(slot);
     }
 
     return { place, finish };

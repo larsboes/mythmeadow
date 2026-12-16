@@ -101,4 +101,22 @@ describe("world3d terrain mesh", () => {
             for (let i = 5; i < ground.vertices.length; i += FLOATS_PER_VERTEX) expect(ground.vertices[i]!).toBeGreaterThan(0);
         }
     });
+
+    test("every cliff triangle with area winds toward its normal, stair sides included", () => {
+        for (const { name, origin, size } of districts) {
+            const walls = part(meshDistrict((x, z) => sampleWorldTile(districts, x, z), origin, size), Surface.Cliff);
+            if (!walls) continue;
+            const { vertices, indices } = walls;
+            let wrong = 0;
+            for (let t = 0; t < indices.length; t += 3) {
+                const [a, b, c] = [0, 1, 2].map((k) => indices[t + k]! * FLOATS_PER_VERTEX) as [number, number, number];
+                const edge = (from: number, to: number) => [0, 1, 2].map((axis) => vertices[to + axis]! - vertices[from + axis]!);
+                const u = edge(a, b), v = edge(a, c);
+                const facing = (u[1]! * v[2]! - u[2]! * v[1]!) * vertices[a + 4]! + (u[2]! * v[0]! - u[0]! * v[2]!) * vertices[a + 5]!
+                    + (u[0]! * v[1]! - u[1]! * v[0]!) * vertices[a + 6]!;
+                if (facing < -1e-9) wrong++;
+            }
+            expect(wrong, name).toBe(0);
+        }
+    });
 });

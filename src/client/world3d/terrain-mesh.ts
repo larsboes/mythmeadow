@@ -77,8 +77,10 @@ class SurfaceBuilder {
 
     /** Add a quad. The winding follows `outward`, so the default back-face cull keeps the visible side. */
     quad(points: readonly [Vec3, Vec3, Vec3, Vec3], outward: Vec3, flatNormal = false) {
-        const [a, b, c] = points;
+        const [a, b, c, d] = points;
         let normal = cross(sub(b, a), sub(c, a));
+        // A stair's side is a triangle: two corners meet, and the first half of the quad has no area.
+        if (dot(normal, normal) < 1e-12) normal = cross(sub(c, a), sub(d, a));
         if (dot(normal, outward) < 0) {
             points = [points[0], points[3], points[2], points[1]];
             normal = [-normal[0], -normal[1], -normal[2]];
@@ -129,7 +131,9 @@ export function meshWalls(sample: TileSampler, x0: number, z0: number, x1: numbe
                 const bottom = side.theirs.map((i) => theirs ? theirs[i]! - bed : SKIRT_BASE);
                 const top = side.mine.map((i) => corners[i]!);
                 if (top[0]! <= bottom[0]! && top[1]! <= bottom[1]!) continue;
-                if (neighbor && neighbor.level === sample(wx, wz)!.level) continue;
+                // Level ground meets without a wall. A stair still needs its side, which rises above the neighbor.
+                const here = sample(wx, wz)!;
+                if (neighbor && neighbor.level === here.level && here.kind !== Ground.Stairs) continue;
                 const [[ax, az], [bx, bz]] = side.edge;
                 walls.quad([
                     [wx + ax, Math.min(top[0]!, bottom[0]!), wz + az],

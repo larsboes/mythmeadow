@@ -1,11 +1,10 @@
 import { eulerToQuat, type MeshHandle, MeshInstance, Transform } from "@dylanebert/shallot";
 import { characters } from "../../domain/characters";
 import { castEnabled } from "../render/avatar/avatar-cast";
-import { creatures } from "../render/creature-models";
 import { type Villager, villagers, villagerStyle } from "../render/scene/villagers";
 import { paintedLook } from "./avatar-actors";
 import type { AvatarLooks } from "./avatar-looks";
-import { avatarShape } from "./avatar-meshes";
+import { creatureMesh } from "./creature-meshes";
 import { districtSampler } from "./district-meshes";
 import { groundHeight } from "./ground-mesh";
 import { type LiveMesh, type LivePiece, livePieces, type LiveView } from "./live";
@@ -34,7 +33,7 @@ export function createLiveActors(kit: SceneKit, looks: AvatarLooks) {
             const build = propShapes[id as PropName];
             return build && kit.shape(name, build);
         }
-        if (kind === "creature") return creatures[id] && kit.shape(name, () => avatarShape(creatures[id]!, 1));
+        if (kind === "creature") return creatureMesh(kit, id);
         const { appearance, style } = villagers[id as Villager];
         // The fitted costume where the cast has one, as in the 2D view; the illustrated wardrobe otherwise.
         const fitted = castEnabled(characters[appearance]!.name);
