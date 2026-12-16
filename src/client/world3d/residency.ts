@@ -17,6 +17,13 @@ const sways: ReadonlySet<DetailKind> = new Set([DetailKind.TreeCrown, DetailKind
 /** Crowns within this many tiles of the player sway, by up to `WIND_TILT` radians, in a gust `WIND_PERIOD_MS` long. */
 const WIND_REACH = 16, WIND_TILT = 0.045, WIND_PERIOD_MS = 1300;
 
+/** A crown that hides the player shrinks to this share of its size, by this share of the way per frame. */
+const REVEAL_SCALE = 0.3, REVEAL_EASE = 0.18, REVEAL_MARGIN = 0.25;
+
+type Point = readonly [number, number, number];
+/** A crown in the scene: where it stands, its full size, and the share of that size it shows now. */
+type Crown = { readonly eid: number; readonly x: number; readonly y: number; readonly z: number; readonly yaw: number; readonly scale: Point; shown: number };
+
 /** The most detail pieces spawned in one frame. A district takes a few frames to dress. */
 export const SPAWNS_PER_FRAME = 400;
 
@@ -45,7 +52,7 @@ export function createDistrictResidency(kit: SceneKit, reach: number) {
     const mesher = createDistrictMesher(addParts);
     let wanted = new Set<number>();
     let active = -1;
-    const swaying = new Map<number, { readonly eid: number; readonly x: number; readonly z: number; readonly yaw: number }[]>();
+    const swaying = new Map<number, Crown[]>();
     const pending: { readonly zone: number; readonly pieces: readonly DetailInstance[]; next: number }[] = [];
     // Far lowland under the whole valley, so the view past the last verge is dim forest, not sky.
     kit.spawn(kit.shape("beam-0", beam), kit.material("lowland", lowlandLook), [0, SKIRT_BASE - LOWLAND_SIZE / 2, 0], [LOWLAND_SIZE, LOWLAND_SIZE, LOWLAND_SIZE]);
@@ -98,7 +105,7 @@ export function createDistrictResidency(kit: SceneKit, reach: number) {
         if (sways.has(piece.kind)) {
             const crowns = swaying.get(zone) ?? [];
             swaying.set(zone, crowns);
-            crowns.push({ eid, x: piece.x, z: piece.z, yaw: piece.yaw });
+            crowns.push({ eid, x: piece.x, y: piece.y, z: piece.z, yaw: piece.yaw, scale: piece.scale, shown: 1 });
         }
         if (piece.tree === undefined) return;
         const standing = trees.get(zone) ?? new Map<number, [number, number][]>();
@@ -136,6 +143,29 @@ export function createDistrictResidency(kit: SceneKit, reach: number) {
         }
     }
 
+    /**
+     * Shrink the crowns that stand between the camera at `eye` and the player at `head`, so the player
+     * stays in view under a tree, as the 2D view turns such trees see-through. A crown eases back
+     * when it no longer hides the player.
+     */
+    function reveal(head: Point, eye: Point) {
+        const sight = [eye[0] - head[0], eye[1] - head[1], eye[2] - head[2]] as const;
+        const length = sight[0] ** 2 + sight[1] ** 2 + sight[2] ** 2 || 1;
+        for (const crowns of swaying.values()) {
+            for (const crown of crowns) {
+                if (Math.abs(crown.x - head[0]) > WIND_REACH || Math.abs(crown.z - head[2]) > WIND_REACH) continue;
+                const to = [crown.x - head[0], crown.y - head[1], crown.z - head[2]] as const;
+                const along = (to[0] * sight[0] + to[1] * sight[1] + to[2] * sight[2]) / length;
+                const off = Math.hypot(to[0] - sight[0] * along, to[1] - sight[1] * along, to[2] - sight[2] * along);
+                const hides = along > 0 && along < 1 && off < Math.max(crown.scale[0], crown.scale[2]) * 0.5 + REVEAL_MARGIN;
+                const shown = crown.shown + ((hides ? REVEAL_SCALE : 1) - crown.shown) * REVEAL_EASE;
+                if (Math.abs(shown - crown.shown) < 0.001) continue;
+                crown.shown = shown;
+                transforms.scale.set(crown.eid, crown.scale[0] * shown, crown.scale[1] * shown, crown.scale[2] * shown);
+            }
+        }
+    }
+
     function release(zone: number) {
         swaying.delete(zone);
         mesher.cancel(zone);
@@ -166,6 +196,7 @@ export function createDistrictResidency(kit: SceneKit, reach: number) {
         follow,
         fell,
         sway,
+        reveal,
         /** The districts that are in the scene or on their way into it. */
         zones: (): ReadonlySet<number> => wanted,
         residentCount: () => residents.size,
