@@ -42,14 +42,14 @@ type CachedPart = { readonly mesh: MeshHandle; readonly surface: DistrictPart["s
  * cached: the whole valley's terrain is small (`bun scripts/world3d-report.ts` prints it), and Shallot's
  * `Meshes.remove` does not free buffer slices, so re-adding on every return would only grow them.
  */
-export function createDistrictResidency(kit: SceneKit, reach: number) {
+export function createDistrictResidency(kit: SceneKit, reach: number, shaded = false) {
     const residents = new Map<number, number[]>();
     /** Per district and tree index: the trunk and crown entities with their standing heights. */
     const trees = new Map<number, Map<number, [eid: number, y: number][]>>();
     const transforms = kit.world.storage(Transform);
     let felledKey = "";
     const cache = new Map<number, CachedPart[]>();
-    const mesher = createDistrictMesher(addParts);
+    const mesher = createDistrictMesher(addParts, shaded);
     let wanted = new Set<number>();
     let active = -1;
     const swaying = new Map<number, Crown[]>();

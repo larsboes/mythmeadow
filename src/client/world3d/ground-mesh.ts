@@ -111,11 +111,15 @@ function uniformTile(sample: TileSampler, tx: number, tz: number) {
     return true;
 }
 
+/** A color multiplier for the ground at a world point, such as the shade of `ground-shade.ts`. */
+export type GroundShade = (x: number, z: number) => number;
+
 /**
  * Mesh the ground of the tiles in `[x0, x1) × [z0, z1)`. Mixed tiles get a `GROUND_STEPS` grid; a
  * uniform tile gets one quad. Normals come from the height grid, one step beyond each tile edge.
+ * With `shade`, each ground color is scaled by it; the water planes keep their colors.
  */
-export function meshGround(sample: TileSampler, x0: number, z0: number, x1: number, z1: number, owns?: Owns): GroundMeshes {
+export function meshGround(sample: TileSampler, x0: number, z0: number, x1: number, z1: number, owns?: Owns, shade?: GroundShade): GroundMeshes {
     const floats: number[] = [], colors: number[] = [], indices: number[] = [];
     const waterFloats: number[] = [], waterColors: number[] = [], waterIndices: number[] = [];
     for (let tz = z0; tz < z1; tz++) {
@@ -136,7 +140,8 @@ export function meshGround(sample: TileSampler, x0: number, z0: number, x1: numb
                     const nx = at(i - 1, j).y - at(i + 1, j).y, nz = at(i, j - 1).y - at(i, j + 1).y;
                     const length = Math.hypot(nx, 2 * step, nz);
                     floats.push(x, y, z, x, nx / length, (2 * step) / length, nz / length, z);
-                    colors.push(color[0], color[1], color[2], 1);
+                    const light = shade ? shade(x, z) : 1;
+                    colors.push(color[0] * light, color[1] * light, color[2] * light, 1);
                 }
             }
             const row = steps + 1;

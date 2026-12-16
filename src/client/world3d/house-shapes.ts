@@ -15,6 +15,9 @@ export type HouseLook = {
     readonly blooms?: readonly string[];
 };
 
+/** Walls of a Willowbank house, x by z: its two-tile parcel leaves a walkway around them. */
+export const WILLOW_HOUSE = [1.7, 1.6] as const;
+
 const STONE = "#8d8676", GLASS = "#a9d3df", FLOOR = 0.18, OVERHANG = 0.16;
 /** The roof stands this much steeper than the ridge height a caller names, for a storybook silhouette. */
 const ROOF_STEEPEN = 1.3;

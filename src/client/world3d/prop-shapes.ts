@@ -1,7 +1,7 @@
 import { COTTAGE, regionLandmarks, SEEDS } from "../../domain/map";
 import { willowBuildings } from "../render/scene/willow-buildings";
 import type { ShapeData } from "./scene-kit";
-import { house, type HouseLook } from "./house-shapes";
+import { house, type HouseLook, WILLOW_HOUSE } from "./house-shapes";
 import { landmarkShape } from "./landmark-shapes";
 import { ShapeBuilder } from "./shape-builder";
 import { storyMarkBuilds } from "./story-shapes";
@@ -142,8 +142,6 @@ const satchel = (strap: string): Build => (s) => {
 
 const home = (look: HouseLook, size: readonly [number, number], height = 1.15, ridge = size[1] * 0.42): Build => (s) => house(s, look, size, height, ridge);
 
-/** Willowbank's parcels are two tiles square; a house leaves a walkway around its walls. */
-const WILLOW_HOUSE = [1.7, 1.6] as const;
 /** Pixels of 2D building art per world unit of 3D wall. */
 const HOUSE_PIXELS = 52;
 
