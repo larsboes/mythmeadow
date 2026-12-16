@@ -1,4 +1,11 @@
 import { describe, expect, test } from "bun:test";
+import { districts } from "../../domain/valley-map";
+import { standingHeight } from "../../client/world3d/avatar-actors";
+import { DECK_TOP, DetailKind, districtDetail } from "../../client/world3d/detail";
+import { districtSampler } from "../../client/world3d/district-meshes";
+import { LEVEL_RISE } from "../../client/world3d/terrain-mesh";
+import { LEVEL_HEIGHT } from "../../client/render/scene/projection";
+import type { AvatarTrack } from "../../client/render/scene/avatar-motion";
 import { defaultWardrobe } from "../../domain/characters";
 import { times } from "../../domain/valley-events";
 import { avatarGaitFrames, avatarHeight, createAvatarLooks } from "../../client/world3d/avatar-looks";
@@ -72,5 +79,41 @@ describe("world3d avatars", () => {
 
     test("every valley time has a light", () => {
         for (const time of times) expect(valleyLight[time].lux).toBeGreaterThan(0);
+    });
+});
+
+describe("world3d walkers on planks", () => {
+    const zone = districts.findIndex(({ spans }) => spans.length > 0);
+    const { origin: [ox, oz], spans: [span] } = districts[zone]!;
+    // The first deck tile past the start of the span, and the end tile before it, in world tiles.
+    const tile = (run: number) => span!.axis === "x" ? [ox + run, oz + span!.line] as const : [ox + span!.line, oz + run] as const;
+    const [deckX, deckZ] = tile(span!.from + 1);
+    const [endX, endZ] = tile(span!.from);
+    const deckLift = span!.level * LEVEL_HEIGHT;
+    const track = (fromX: number, fromZ: number, x: number, z: number, deck: boolean, startedAt = 0): AvatarTrack => ({
+        zone, fromX, fromZ, fromLift: deckLift, x, z, toLift: deckLift, deck: deck ? 1 : undefined, startedAt, durationMs: 100,
+        appearance: 0, style: defaultWardrobe, activeCompanion: 0, companionShiny: 0, running: 0, stridePhase: 0,
+        strideWeight: 0, strideLift: deckLift, toolUse: 0, toolStartedAt: 0, direction: 0,
+    });
+    const plankTops = (x: number, z: number) => districtDetail(districts[zone]!, districtSampler)
+        .filter((piece) => piece.kind === DetailKind.Plank && piece.x >= x && piece.x < x + 1 && piece.z >= z && piece.z < z + 1)
+        .map((piece) => piece.y + piece.scale[1] / 2);
+
+    test("a walker on a rope-bridge deck stands on the plank tops", () => {
+        const tops = plankTops(deckX, deckZ);
+        expect(tops.length).toBe(3);
+        const feet = standingHeight(track(deckX, deckZ, deckX, deckZ, true), 1000, false);
+        for (const top of tops) expect(feet).toBeCloseTo(top, 6);
+        expect(feet).toBeCloseTo(span!.level * LEVEL_RISE + DECK_TOP, 6);
+    });
+
+    test("stepping onto the deck rises smoothly from the bank to the planks", () => {
+        // The end tile is ground at the deck's level; the walker starts there and reaches the planks with the step.
+        expect(plankTops(endX, endZ)).toEqual([]);
+        const onto = track(endX, endZ, deckX, deckZ, true);
+        const ground = span!.level * LEVEL_RISE;
+        expect(standingHeight(onto, 0, false)).toBeCloseTo(ground, 6);
+        expect(standingHeight(onto, 50, false)).toBeCloseTo(ground + DECK_TOP / 2, 6);
+        expect(standingHeight(onto, 100, false)).toBeCloseTo(ground + DECK_TOP, 6);
     });
 });
