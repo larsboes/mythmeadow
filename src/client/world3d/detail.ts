@@ -14,7 +14,7 @@ import { CANOPY, nearestDistrict, ownerOf, VERGE } from "./verge";
  */
 export const DetailKind = {
     TreeTrunk: 0, TreeCrown: 1, Bush: 2, Boulder: 3, Tuft: 4, Flower: 5, Cobble: 6, Reed: 7, Log: 8, Stump: 9, Fern: 10,
-    Ledge: 11, Plank: 12, Rail: 13, LilyPad: 14, Canopy: 15, Pine: 16,
+    Ledge: 11, Plank: 12, Rail: 13, LilyPad: 14, Canopy: 15, Pine: 16, SnowPine: 17,
 } as const;
 export type DetailKind = typeof DetailKind[keyof typeof DetailKind];
 
@@ -40,7 +40,7 @@ export const detailBudget: Readonly<Record<DetailKind, number>> = {
     [DetailKind.TreeTrunk]: 900, [DetailKind.TreeCrown]: 900, [DetailKind.Bush]: 900, [DetailKind.Boulder]: 600,
     [DetailKind.Tuft]: 1500, [DetailKind.Flower]: 900, [DetailKind.Cobble]: 900, [DetailKind.Reed]: 500,
     [DetailKind.Log]: 60, [DetailKind.Stump]: 60, [DetailKind.Fern]: 400, [DetailKind.Ledge]: 600,
-    [DetailKind.Plank]: 400, [DetailKind.Rail]: 300, [DetailKind.LilyPad]: 200, [DetailKind.Canopy]: 900, [DetailKind.Pine]: 900,
+    [DetailKind.Plank]: 400, [DetailKind.Rail]: 300, [DetailKind.LilyPad]: 200, [DetailKind.Canopy]: 900, [DetailKind.Pine]: 900, [DetailKind.SnowPine]: 900,
 };
 
 /** 2D art sizes are pixels; terrace height sets the ratio to world units. */
@@ -73,7 +73,7 @@ export function districtDetail(region: Region, sample: TileSampler, keepClear: (
     };
     const [ox, oz] = region.origin;
     const seed = region.terrain.size * 7919 + ox * 31 + oz;
-    const biome = biomeOf(ownerOf(ox, oz) ?? -1);
+    const biome = biomeOf(ownerOf(ox, oz));
     placeTrees(region, biome, emit);
     placeFeatures(region, emit, seed);
     placeSpans(region, sample, emit);
@@ -112,7 +112,7 @@ function plantVerge(region: Region, biome: Biome, seed: number, emit: Emit) {
             if (near.distance >= VERGE && x % CANOPY_STEP === 0 && z % CANOPY_STEP === 0) {
                 const width = CANOPY_STEP * (1.25 + roll(86) * 0.5);
                 emit(DetailKind.Canopy, x + roll(87) * CANOPY_STEP, z + roll(88) * CANOPY_STEP, [width, 2.8 + roll(89) * 1.2, width], roll(90) * 6,
-                    Math.floor(roll(91) * FOREST_CROWNS), near.level * LEVEL_RISE + 0.5 - (near.distance - VERGE) * 0.12);
+                    biome.frosted ? SNOW_CANOPY : Math.floor(roll(91) * FOREST_CROWNS), near.level * LEVEL_RISE + 0.5 - (near.distance - VERGE) * 0.12);
             }
         }
     }
@@ -122,8 +122,8 @@ function plantVerge(region: Region, biome: Biome, seed: number, emit: Emit) {
 const TREE_SCALE = 1.4;
 /** Crown looks for meadow trees and for forest trees, as indices into the crown's looks. */
 const MEADOW_CROWNS = 5, FOREST_CROWN = 5, FOREST_CROWNS = 3;
-/** The russet meadow crown, kept rare, and the frosted pine look after the green ones. */
-const RUSSET_CROWN = 4, RUSSET_SHARE = 0.07, PINE_FROST = 3;
+/** The russet meadow crown, kept rare, and the count of green pine looks, and the snowy canopy look after the green ones. */
+const RUSSET_CROWN = 4, RUSSET_SHARE = 0.07, PINE_LOOKS = 3, SNOW_CANOPY = 3;
 
 /** One tree: a trunk and a crown. `look` picks the crown color; every tenth trunk is a pale birch. */
 function plantTree(emit: Emit, biome: Biome, wx: number, wz: number, height: number, look: number, roll: number, tree?: number) {
@@ -131,7 +131,7 @@ function plantTree(emit: Emit, biome: Biome, wx: number, wz: number, height: num
     // The pine roll reuses `roll` at another scale, so a tree keeps its kind when the district reloads.
     if ((roll * 7.31) % 1 < biome.pine) {
         emit(DetailKind.TreeTrunk, wx, wz, [girth * 0.8, height * 0.3, girth * 0.8], roll * 6, 2, height * 0.15, tree);
-        emit(DetailKind.Pine, wx, wz, [height * 0.5, height * 1.05, height * 0.5], roll * 6, biome.frosted ? PINE_FROST : Math.floor(roll * PINE_FROST), height * 0.7, tree);
+        emit(biome.frosted ? DetailKind.SnowPine : DetailKind.Pine, wx, wz, [height * 0.5, height * 1.05, height * 0.5], roll * 6, biome.frosted ? 0 : Math.floor(roll * PINE_LOOKS), height * 0.7, tree);
         return;
     }
     const trunk = roll < 0.12 ? 1 : look >= FOREST_CROWN ? 2 : 0;

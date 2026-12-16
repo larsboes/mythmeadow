@@ -55,7 +55,7 @@ function blendAt(sample: TileSampler, tx: number, tz: number, x: number, z: numb
             const weight = k ** EDGE_SHARPNESS;
             total += k;
             if (isSink(tile.kind)) water += k;
-            const [a, b] = groundTones[tile.kind];
+            const [a, b] = groundTones(tile.kind, tile.zone);
             for (let i = 0; i < 3; i++) color[i]! += weight * (a[i]! + (b[i]! - a[i]!) * tone);
             weights += weight;
         }
@@ -63,7 +63,7 @@ function blendAt(sample: TileSampler, tx: number, tz: number, x: number, z: numb
     const share = total > 0 ? water / total : 0;
     const wobble = share > 0 && share < 1 ? (valueNoise(x * 0.9 + 17, z * 0.9 - 5) - 0.5) * SHORE_WOBBLE : 0;
     const shade = 0.94 + 0.12 * valueNoise(x * 1.7 - 40, z * 1.7 + 9);
-    const sand = groundTones[Ground.Sand][0];
+    const sand = groundTones(Ground.Sand)[0];
     const shore = smoothstep(0.08, 0.42, share + wobble);
     return {
         water: share + wobble,

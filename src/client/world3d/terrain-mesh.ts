@@ -46,7 +46,7 @@ export function isSink(kind: GroundKind) {
 }
 
 /** The ground at a world tile, or undefined outside every district. */
-export type TileSampler = (wx: number, wz: number) => { readonly kind: GroundKind; readonly level: number } | undefined;
+export type TileSampler = (wx: number, wz: number) => { readonly kind: GroundKind; readonly level: number; readonly zone?: number } | undefined;
 
 /** Picks the tiles of an area that one mesh draws. Lookups still read every tile around them. */
 export type Owns = (wx: number, wz: number) => boolean;

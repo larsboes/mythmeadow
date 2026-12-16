@@ -111,7 +111,7 @@ describe("world3d detail", () => {
             for (const index of region.trees.keys()) {
                 const [trunk, top, ...rest] = named.filter(({ tree }) => tree === index).map(({ kind }) => kind);
                 expect(trunk, region.name).toBe(DetailKind.TreeTrunk);
-                expect(top === DetailKind.TreeCrown || top === DetailKind.Pine, region.name).toBe(true);
+                expect(top === DetailKind.TreeCrown || top === DetailKind.Pine || top === DetailKind.SnowPine, region.name).toBe(true);
                 expect(rest, region.name).toEqual([]);
             }
         }

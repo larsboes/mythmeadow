@@ -1,4 +1,5 @@
 import { Ground, type GroundKind } from "../../domain/terrain/ground";
+import { biomeOf } from "./biomes";
 import { linearColor, type Rgba } from "./color";
 
 /**
@@ -22,8 +23,21 @@ const groundHex: Readonly<Record<GroundKind, readonly [string, string]>> = {
     [Ground.Mist]: ["#76899d", "#8fa3b5"],
 };
 
-export const groundTones = Object.fromEntries(Object.entries(groundHex).map(([kind, [a, b]]) =>
-    [kind, [linearColor(a), linearColor(b)]])) as unknown as Readonly<Record<GroundKind, readonly [Rgba, Rgba]>>;
+type Tones = readonly [Rgba, Rgba];
+const linearTones = ([a, b]: readonly [string, string]): Tones => [linearColor(a), linearColor(b)];
+
+const valleyTones = Object.fromEntries(Object.entries(groundHex).map(([kind, pair]) => [kind, linearTones(pair)])) as unknown as Readonly<Record<GroundKind, Tones>>;
+const biomeTones = new Map<string, Tones>();
+
+/** The two tones of a ground kind. A district's biome may replace the valley's tones. */
+export function groundTones(kind: GroundKind, zone?: number): Tones {
+    const own = biomeOf(zone).ground?.[kind];
+    if (!own) return valleyTones[kind];
+    const key = `${zone}:${kind}`;
+    let tones = biomeTones.get(key);
+    if (!tones) biomeTones.set(key, tones = linearTones(own));
+    return tones;
+}
 
 /** Water over a deep bed and water at a bank. The water plane blends them per corner. */
 export const waterTones = { deep: linearColor("#35788a"), shallow: linearColor("#6fb0ac") } as const;
