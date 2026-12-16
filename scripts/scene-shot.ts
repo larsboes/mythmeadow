@@ -191,7 +191,12 @@ try {
         await page.addInitScript((personal) => localStorage.setItem("mythmeadow:profile", JSON.stringify({ personal })), personal);
     }
     page.on("pageerror", (error) => console.error("page error:", error.message));
-    if (world3d) page.on("console", (message) => { if (message.type() === "warning" || message.type() === "error") console.error(`page ${message.type()}:`, message.text()); });
+    // Print the URL of each failed request: the console's "Failed to load resource" text names none.
+    // Browser requests such as the favicon raise no page response, so the console line adds its location.
+    page.on("response", (response) => {
+        if (response.status() >= 400) console.error(`failed response: ${response.status()} ${response.request().method()} ${response.url()}`);
+    });
+    if (world3d) page.on("console", (message) => { if (message.type() === "warning" || message.type() === "error") console.error(`page ${message.type()}:`, message.text(), message.location().url || ""); });
     const url = new URL(farm.url);
     if (perf) url.searchParams.set("perf", "1");
     else url.searchParams.set("terrainDetail", reducedTerrain ? "reduced" : "inspect");
