@@ -31,6 +31,7 @@ test.describe("phone wardrobe", () => {
             await page.getByRole("button", { name: "Floral dress" }).tap();
             await page.getByRole("button", { name: "Trousers", exact: true }).tap();
             await expect(page.locator("#style-onePiece")).toHaveValue("0");
+            await expect(page.locator("#style-bottom")).toHaveValue(String(wardrobe.bottom.indexOf("Trousers")));
             await page.locator("#style-top").selectOption({ label: "Harbour Walk" });
             await page.getByRole("button", { name: "Pleated skirt", exact: true }).tap();
             await page.getByRole("button", { name: "Pumps", exact: true }).tap();

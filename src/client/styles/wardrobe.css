@@ -156,8 +156,8 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
 }
 .item-shelf.separates { display: flex; flex-wrap: wrap; }
 .item-shelf.separates button { flex: 1 1 4.5rem; min-width: 0; align-content: start; }
-.item-shelf.separates .cut-art { width: min(100%, 4rem); }
-.default-pair { display: grid; place-items: center; aspect-ratio: 1; width: min(100%, 6rem); font: 2rem Georgia, serif; }
+.item-shelf.separates :is(.cut-art, .outfit-default) { width: min(100%, 4rem); }
+.outfit-default { display: grid; place-items: center; aspect-ratio: 1; width: min(100%, 6rem); font: 2rem Georgia, serif; }
 #wardrobe-panels:not(:has(> :not([hidden]))) { display: none; }
 @media (min-width: 761px) and (min-height: 640px) {
     .dressing-room { align-items: stretch; }
@@ -239,7 +239,7 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
 .visual-picker .item-shelf { grid-column: 1 / -1; }
 @container (width >= 30rem) {
     .clothing-panel .item-shelf:not(.separates) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-    .clothing-panel .item-shelf :is(.item-card, .default-pair) { max-width: 4.5rem; }
+    .clothing-panel .item-shelf :is(.item-card, .outfit-default) { max-width: 4.5rem; }
 }
 .studio-shoes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .studio-shoes button { grid-template-columns: auto 1fr; align-items: center; text-align: left; }

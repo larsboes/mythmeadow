@@ -87,7 +87,7 @@ export const wardrobe = {
     ],
     outerwear: ["None", "Creek rain cape", "Orchard shawl", "Ridge mantle"],
     outerDye: fabricDyes,
-    bottom: ["Trousers", "Pleated skirt", "Trail shorts"],
+    bottom: ["Outfit bottom", "Pleated skirt", "Trail shorts", "Trousers"],
     onePiece: ["None", "Floral dress", "Cocktail dress", "Garden overalls"],
     shoeDye: fabricDyes,
     hatDye: fabricDyes,

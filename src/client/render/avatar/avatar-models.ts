@@ -64,6 +64,7 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
     const shoes = illustratedPair(style, fit.boot);
     const shoe = rgb(shoes.color);
     const alignFoot = style.footwear ? shoeFit(original) : undefined;
+    const trousers = wardrobe.bottom[style.bottom] === "Trousers";
     const fullHem = style.bottom && original.vertices.some(([x, y]) => y > 1.24 && y < 1.34 && Math.abs(x) > .4);
     const sleevelessTop = style.top === 11 || style.top === 13;
     const armAxis = (sign: -1 | 1) => {
@@ -201,12 +202,17 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
                 const tuck = smooth(.92, 1.22, y) * smooth(2.07, 1.9, y) * edge;
                 nextX *= 1 - .35 * tuck;
                 nextZ *= 1 - .53 * tuck;
-                if (style.bottom === 2) {
+                if (trousers || style.bottom === 2) {
                     paint(lower, tuck, light);
                     nextY += Math.max(0, 1.52 - y) * .9 * smooth(.15, .043, Math.abs(x)) * smooth(1, 1.18, y);
                 }
             }
-            if ((style.bottom || style.onePiece === 1 || style.onePiece === 2) && y > sole) {
+            if (trousers && y > sole) {
+                const inside = smooth(sole, sole + .09, y) * smooth(1.22, .94, y);
+                nextX += ((x < 0 ? -.165 : .165) - nextX) * .54 * inside;
+                nextZ *= 1 - inside * .5;
+                paint(lower, leg);
+            } else if ((style.bottom || style.onePiece === 1 || style.onePiece === 2) && y > sole) {
                 const bareLeg = smooth(sole - .02, sole + .05, y) * (1 - smooth(1.08, 1.17, y));
                 paint(rgb(skin), bareLeg, .48 + .5 * light);
             }

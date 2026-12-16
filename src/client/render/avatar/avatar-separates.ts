@@ -2,17 +2,29 @@ import { wardrobe, type Wardrobe } from "../../../domain/characters";
 import { ellipsoid, rgb, rings, smooth, smoothNormals, thread, tint, type Mesh, type Ring, type Vec3 } from "../mesh";
 
 /** Reuse the same waistband for the Promenade blouse and the independent lower pieces. */
-export function addBottom(parts: Mesh[], style: Wardrobe, coat: string, lower: Vec3) {
-    const shorts = style.bottom === 2;
+export function addBottom(parts: Mesh[], style: Wardrobe, coat: string, lower: Vec3, shoeHeight: number) {
+    const bottom = wardrobe.bottom[style.bottom];
+    const shorts = bottom === "Trail shorts";
+    const trousers = bottom === "Trousers";
     const dyed = "#" + lower.map(channel => Math.round(channel * 255).toString(16).padStart(2, "0")).join("");
-    const fabric = !style.bottom ? coat : style.trousers ? dyed : shorts ? "#536356" : "#465970";
+    const fabric = !style.bottom ? coat : style.trousers || trousers ? dyed : shorts ? "#536356" : "#465970";
     const band = (profile: Ring[], color = fabric) => parts.push(rings(color, profile, 40));
-    if (shorts) {
+    if (shorts || trousers) {
         band([[1.43,.335,.245], [1.56,.34,.251], [1.75,.302,.232], [1.97,.264,.216]]);
         for (const sign of [-1, 1]) {
             const x = sign * .165;
-            band([[1.08,.153,.18,0,x], [1.32,.161,.21,0,x], [1.52,.17,.222,0,x]]);
-            band([[1.075,.156,.185,0,x], [1.126,.158,.192,0,x]], tint(fabric, 1.18));
+            const hem = shorts ? 1.075 : Math.max(.17, shoeHeight - .018);
+            const width = shorts ? .156 : .118;
+            const depth = shorts ? .185 : .132;
+            const leg: Ring[] = [[hem, width, depth, 0, x]];
+            if (trousers) {
+                leg.push([1.04, .142, .162, 0, x]);
+                parts.push(thread(tint(fabric, 1.25), [[x, hem, depth], [x, 1.04, .162],
+                    [x, 1.32, .21], [x, 1.52, .222]], .003));
+            }
+            band([...leg, [1.32, .161, .21, 0, x], [1.52, .17, .222, 0, x]]);
+            band([[hem, width + .002, depth + .002, 0, x],
+                [hem + .045, width + .005, depth + .007, 0, x]], tint(fabric, 1.18));
             parts.push(thread(tint(fabric, 1.28), [[sign*.19,1.81,.184],[sign*.253,1.72,.143],[sign*.31,1.61,.101]], .004));
         }
     } else {

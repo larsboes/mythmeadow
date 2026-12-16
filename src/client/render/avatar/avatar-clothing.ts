@@ -264,6 +264,6 @@ export function appendAvatarClothing(
 
     appendAvatarFieldwear(parts, style, coat, accent);
     appendAvatarMantle(parts, style, accent);
-    if (style.bottom || style.top === 6) addBottom(parts, style, coat, lower);
+    if (style.bottom || style.top === 6) addBottom(parts, style, coat, lower, shoes.height);
     if (style.footwear) addShoes(parts, shoes);
 }

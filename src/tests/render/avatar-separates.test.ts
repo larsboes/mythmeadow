@@ -30,7 +30,7 @@ for (const name of ["Mira", "Kit", "Mei", "Linnea"]) {
 
     test(`${name} wears a single illustrated bottom and every shoe has a distinct shape`, async () => {
         const style = signatureWardrobe(wearer);
-        for (const bottom of [1, 2]) {
+        for (let bottom = 1; bottom < wardrobe.bottom.length; bottom++) {
             const pairs = new Set<string>();
             for (let footwear = 1; footwear < wardrobe.footwear.length; footwear++) {
                 const mix = { ...style, bottom, footwear };
@@ -42,6 +42,10 @@ for (const name of ["Mira", "Kit", "Mei", "Linnea"]) {
                 const skirts = parts.filter(mesh => mesh.vertexColors && mesh.vertices.length > 500 &&
                     mesh.vertices.every(([, y]) => y <= 2));
                 expect(skirts).toHaveLength(bottom === 1 ? 1 : 0);
+                if (wardrobe.bottom[bottom] === "Trousers") {
+                    const legs = parts.filter(mesh => mesh.vertices.some(([, y]) => y > 1.3) && mesh.vertices.some(([, y]) => y < .94));
+                    expect(legs.length).toBeGreaterThanOrEqual(2);
+                }
                 const shoes = parts.filter(part => part.vertices.every(([, y]) => y < .94));
                 expect(shoes.length).toBeGreaterThanOrEqual(4);
                 expect(shoes.every(mesh => mesh.vertices.every(v => v.every(Number.isFinite)))).toBeTrue();

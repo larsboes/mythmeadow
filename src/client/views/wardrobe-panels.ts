@@ -104,8 +104,8 @@ export function buildWardrobePanels(options: {
                 const shelf = el("div", { className: "item-shelf" });
                 const buttons = list.map((_, index) => {
                     const caption = el("span", { text: control.options[index]!.label });
-                    // Slot zero follows the outfit. A fixed boot photo contradicts outfits with sneakers.
-                    const art = field === "footwear" && !index ? el("span", { className: "default-pair", text: "↺" })
+                    // Slot zero follows the outfit. Fixed pictures can contradict the mirror.
+                    const art = (field === "footwear" || field === "bottom") && !index ? el("span", { className: "outfit-default", text: "↺" })
                         : field === "hairStyle" ? el("span") : itemArt(field, index);
                     art.setAttribute("aria-hidden", "true");
                     return options.tryOn(btn([art, caption], () => choose(field, index)), copy => apply(copy, field, index));
