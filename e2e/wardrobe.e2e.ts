@@ -18,7 +18,10 @@ test.describe("phone wardrobe", () => {
             await tab("Clothing");
             const find = (name: string) => page.getByRole("button", { name: "Find " + name, exact: true }).tap();
             await find("shoes");
-            await expect(page.locator("#style-footwear")).toBeFocused();
+            // The shortcut lands on the chosen shoe card, the one tab stop of its picture group.
+            const shoes = page.getByRole("group", { name: "Shoes", exact: true });
+            await expect(shoes.locator('button[aria-pressed="true"]')).toBeFocused();
+            await expect(shoes.locator('button[tabindex="0"]')).toHaveCount(1);
             await expect(page.getByRole("button", { name: "Pumps", exact: true })).toBeInViewport();
             await expect(page.locator(".portrait-name")).toBeInViewport();
             await find("top");
@@ -101,6 +104,16 @@ test("hover and keyboard previews affect only the mirror until activation", asyn
         await expect(page.locator("#style-hairStyle")).toHaveValue("5");
         await cut.press("Space");
         await expect(preview).toBeHidden();
+        await expect(page.locator("#style-hairStyle")).toHaveValue("12");
+        // The cards are the control: one tab stop, arrows move focus, and no select repeats them.
+        const cuts = page.getByRole("group", { name: "Hairstyle", exact: true });
+        await expect(cuts.locator('button[tabindex="0"]')).toHaveCount(1);
+        await expect(page.getByRole("combobox", { name: "Hairstyle" })).toHaveCount(0);
+        await cut.press("ArrowRight");
+        await expect(cut).not.toBeFocused();
+        await expect(cuts.locator("button:focus")).toHaveCount(1);
+        await page.keyboard.press("ArrowLeft");
+        await expect(cut).toBeFocused();
         await expect(page.locator("#style-hairStyle")).toHaveValue("12");
         await stage.press("Enter");
         await expect(page.locator("#picker")).toBeVisible();

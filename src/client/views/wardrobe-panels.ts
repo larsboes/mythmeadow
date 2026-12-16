@@ -31,7 +31,11 @@ const DYE_PIECE: Partial<Record<WardrobeField, WardrobeField>> = {
 };
 const PIECE_DYE = Object.fromEntries(Object.entries(DYE_PIECE).map(([dye, piece]) => [piece, dye]));
 
-/** One select per field, plus swatches for colors. Changes write into `style` and call `onChange`. */
+/**
+ * One control per field. A field with pictures is chosen from its cards: one tab stop, arrow keys inside.
+ * Its select stays as the value holder for scripts and tests, hidden from sight and assistive technology.
+ * Colors get a palette beside their select. Changes write into `style` and call `onChange`.
+ */
 export function buildWardrobePanels(options: {
     style: Wardrobe;
     tryOn: TryOn;
@@ -78,9 +82,11 @@ export function buildWardrobePanels(options: {
                 row.classList.add("piece-card");
                 cards.set(field, row);
             }
-            const label = el("label", { text: name });
+            const hasPictures = field === "hairStyle" || hasDetailArt(field);
             const control = document.createElement("select");
             control.id = `style-${field}`;
+            const label = hasPictures ? el("span", { className: "field-name", text: name }) : el("label", { text: name });
+            label.id = control.id + "-name";
             const list = wardrobe[field];
             setSelectOptions(control, list.map((entry, index) => {
                 const baseLabel = field === "hairStyle" && !index ? "Outfit hair" : typeof entry === "string" ? entry : entry.name;
@@ -96,12 +102,19 @@ export function buildWardrobePanels(options: {
             for (const option of control.options) option.hidden = deferredJewelry(field, Number(option.value));
             control.onchange = () => choose(field, Number(control.value));
             controls.set(field, control);
-            label.htmlFor = control.id;
+            if (label instanceof HTMLLabelElement) label.htmlFor = control.id;
+            else {
+                control.classList.add("visually-hidden");
+                control.tabIndex = -1;
+                control.setAttribute("aria-hidden", "true");
+            }
             row.append(label, control);
             const separate = field === "bottom" || field === "outerwear" || field === "onePiece";
             if (clothing && (separate || field === "top" || field === "footwear")) {
                 const jump = btn(field === "outerwear" ? "Layers" : name, () => {
-                    control.focus({ preventScroll: true });
+                    const shelf = row.querySelector<HTMLElement>(".item-shelf");
+                    const current = shelf?.querySelector<HTMLButtonElement>('button[tabindex="0"]') ?? control;
+                    current.focus({ preventScroll: true });
                     // Scroll the list, not the page. The mirror must stay in view.
                     const content = panel.closest<HTMLElement>(".wardrobe-content")!;
                     if (content.scrollHeight > content.clientHeight) {
@@ -111,11 +124,12 @@ export function buildWardrobePanels(options: {
                     else options.leaveShoes();
                 });
                 jump.setAttribute("aria-label", "Find " + jump.textContent!.toLowerCase());
-                jump.setAttribute("aria-controls", control.id);
+                jump.setAttribute("aria-controls", control.id + "-cards");
                 jumps.append(jump);
             }
-            if (field === "hairStyle" || hasDetailArt(field)) {
+            if (hasPictures) {
                 const shelf = el("div", { className: "item-shelf" });
+                shelf.id = control.id + "-cards";
                 const buttons = list.map((_, index) => {
                     const caption = el("span", { text: control.options[index]!.label });
                     // Slot zero follows the outfit. Fixed pictures can contradict the mirror.
@@ -132,15 +146,13 @@ export function buildWardrobePanels(options: {
                 }
                 for (const index of indices) shelf.append(buttons[index]!);
                 shelf.setAttribute("role", "group");
-                shelf.setAttribute("aria-label", name);
+                shelf.setAttribute("aria-labelledby", label.id);
                 pictures.set(field, buttons);
-                if (separate || field === "hairStyle" || field === "footwear") {
-                    if (separate) shelf.classList.add("separates");
-                    row.classList.add("visual-picker");
-                    row.append(shelf);
-                } else {
-                    row.append(el("details", {}, el("summary", { text: "Pictures" }), shelf));
-                }
+                strips.push(rovingGroup(shelf));
+                // Separates and accessories are short lists: compact cards that wrap.
+                if (field !== "hairStyle" && field !== "footwear") shelf.classList.add("compact");
+                row.classList.add("visual-picker");
+                row.append(shelf);
             }
             if (SWATCH_FIELDS.has(field)) {
                 const buttons = list.map((entry, index) => {

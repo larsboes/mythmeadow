@@ -147,7 +147,7 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
     grid-column: 1 / -1; grid-template-columns: 6.7rem minmax(0, 1fr); align-items: center;
 }
 .piece-card { gap: .5rem; padding: .55rem .6rem .6rem; background: #1b362d; border: 1px solid #3c5e4d; border-radius: 12px; }
-.piece-card > label { color: #f3deb1; font: 600 1.02rem Georgia, serif; }
+.piece-card > :is(label, .field-name) { color: #f3deb1; font: 600 1.02rem Georgia, serif; }
 .piece-card > .dye-row { padding-top: .5rem; border-top: 1px solid #3c5e4d; }
 .piece-card > :is(.dye-row, details) { grid-column: 1 / -1; }
 .color-picker .swatches { grid-column: 1 / -1; }
@@ -156,9 +156,9 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
     :is(.clothing-panel .style-field, .style-panel :is(.color-picker, .piece-card)) { grid-template-columns: 5.4rem minmax(0, 1fr); }
 }
 .style-panel.face-panel { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: .6rem; }
-.item-shelf.separates { display: flex; flex-wrap: wrap; }
-.item-shelf.separates button { flex: 1 1 4.5rem; min-width: 0; align-content: start; }
-.item-shelf.separates :is(.cut-art, .outfit-default) { width: min(100%, 4rem); }
+.item-shelf.compact { display: flex; flex-wrap: wrap; }
+.item-shelf.compact button { flex: 1 1 4.5rem; min-width: 0; align-content: start; }
+.item-shelf.compact :is(.cut-art, .outfit-default) { width: min(100%, 4rem); }
 .outfit-default { display: grid; place-items: center; aspect-ratio: 1; width: min(100%, 6rem); font: 2rem Georgia, serif; }
 #wardrobe-panels:not(:has(> :not([hidden]))) { display: none; }
 @media (min-width: 761px) and (min-height: 640px) {
@@ -253,13 +253,13 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
 .boutique-picture .cut-art, .item-shelf .cut-art { aspect-ratio: 1; width: min(100%, 6rem); }
 .cut-art.hair-card { background-image: url("../../../art/characters/ui/hair-cards.webp"); }
 .cut-art.item-card { background-image: url("../../../art/characters/ui/item-cards.webp"); }
-.saved-cards:not(:empty), .style-field details .item-shelf { padding: .55rem; }
+.saved-cards:not(:empty) { padding: .55rem; }
 .saved-cards canvas { aspect-ratio: 3/5; background: #fff3da; border-radius: 6px; }
 .visual-picker, .studio-shoes { grid-column: 1 / -1; }
 .visual-picker { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .55rem; }
 .visual-picker .item-shelf { grid-column: 1 / -1; }
 @container (width >= 30rem) {
-    .clothing-panel .item-shelf:not(.separates) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .clothing-panel .item-shelf:not(.compact) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     .clothing-panel .item-shelf :is(.item-card, .outfit-default) { max-width: 4.5rem; }
 }
 .studio-shoes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
