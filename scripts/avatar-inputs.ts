@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import type { Study } from "../src/client/render/avatar/avatar-cast";
+import { pythonUnits } from "./python-units";
 
 const root = resolve(import.meta.dirname, "..");
 /** Committed beside the meshes. One entry per look, written by `bun run build:avatar` and its `--check`. */
@@ -17,18 +18,25 @@ export function lookOutputs(key: string) {
     return files.map(file => `art/characters/meshes/${file}`);
 }
 
-async function digest(files: readonly string[], extra = "") {
+/** Hash each recorded file, or one unit of a Python file (`path#name`). A unit that cannot be found hashes its whole file. */
+async function digest(entries: readonly string[], extra = "") {
     const hash = createHash("sha256").update(extra);
-    for (const file of files) {
+    for (const entry of entries) {
+        const [file, unit] = entry.split("#") as [string, string?];
         const source = Bun.file(resolve(root, file));
-        hash.update(`\0${file}\0`).update(await source.exists() ? await source.bytes() : "missing");
+        const bytes = await source.exists() ? await source.bytes() : "missing";
+        const text = unit && typeof bytes !== "string" ? pythonUnits(new TextDecoder().decode(bytes)).get(unit) : undefined;
+        hash.update(`\0${entry}\0`).update(text ?? bytes);
     }
     return hash.digest("hex").slice(0, 16);
 }
 
+const tracer = "scripts/character/trace_inputs.py";
+
 /** Merge the traces of one look into its record entry. */
 export async function recordLook(key: string, traces: readonly string[], request: object): Promise<LookInputs> {
-    const files = new Set<string>();
+    // A tracer change can change what a record means, so it makes every record stale.
+    const files = new Set<string>([tracer]);
     for (const trace of traces) for (const file of (await Bun.file(trace).json() as { files: string[] }).files) files.add(file);
     const sorted = [...files].sort();
     return { files: sorted, inputs: await digest(sorted, JSON.stringify(request)), outputs: await outputDigest(key) };

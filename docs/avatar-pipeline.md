@@ -4,7 +4,9 @@ How to generate, check and review the Blender looks: trials, fit diagnostics, th
 
 ## Build only what changed
 
-Each look records the generator files it read at its last build in [inputs.json](../art/characters/meshes/inputs.json). The [tracer](../scripts/character/trace_inputs.py) lists the Python modules that ran, their imports and every data file Blender opened. `bun run check` fails when a recorded source or runtime file changed without a rebuild, and names the looks.
+Each look records what it was built from at its last build in [inputs.json](../art/characters/meshes/inputs.json). The [tracer](../scripts/character/trace_inputs.py) records Python code per top-level unit, such as `kit_nordic.py#boulevard`: each function that ran, each class, and the module-level statements (`#<module>`) of every module that ran or whose values were read. Data files that Blender opened are recorded whole. [python-units.ts](../scripts/python-units.ts) cuts a file into the same units; a unit it cannot find counts as its whole file. A change to the tracer makes every record stale. `bun run check` fails when a recorded unit, data file or runtime file changed without a rebuild, and names the looks.
+
+Only stale looks are traced; a clean look builds at full speed. An edit inside one function therefore rebuilds only the looks that ran it.
 
 - `bun run build:avatar --changed` rebuilds only those looks. Add `--check` to verify them byte for byte instead.
 - `bun run build:avatar --check --since main` re-verifies the looks rebuilt on a branch.
