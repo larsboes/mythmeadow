@@ -245,6 +245,7 @@ function withFittings<T extends typeof originals[number] | typeof sharedCast[num
         },
         dress(style: Wardrobe) {
             const { hairStyle, footwear } = style;
+            style.fabricVariant = 0;
             row.dress(style);
             if (style.independentHair) style.hairStyle = hairStyle;
             if (shoeChoice(footwear)) style.footwear = footwear;
@@ -266,6 +267,11 @@ export type StudyName = Study["key"];
 
 /** The loader also knows retired cuts so old rooms and saved looks keep their art. */
 export const offeredCast = cast.filter(row => row.key !== "kit-evening" && !nordicLooks.some(n => n.legacy === row.key));
+
+/** Keep the former Archive Evening slot readable without offering Kit a second waistcoat. */
+export function offeredCollection(character: string, collection: typeof styleCollections[number]) {
+    return character !== "Kit" || !castEnabled(character) || collection.id !== "personal";
+}
 
 const studies = new Map<string, Study>(cast.map(study => [study.key, study]));
 

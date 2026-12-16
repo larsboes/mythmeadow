@@ -1,4 +1,5 @@
-import { wardrobe, type Wardrobe } from "../../../domain/characters";
+import { addBottom, addShoes, type illustratedPair } from "./avatar-separates";
+import type { Wardrobe } from "../../../domain/characters";
 import { appendAvatarFieldwear, appendAvatarMantle } from "./avatar-fieldwear";
 import { ellipsoid, faceNormal, rgb, rings, smooth, smoothNormals, thread, tint, type Mesh, type Ring, type Vec3 } from "../mesh";
 
@@ -9,15 +10,13 @@ export function appendAvatarClothing(
     style: Wardrobe,
     options: {
         coat: string;
-        coatTone: Vec3;
         accent: string;
         lower: Vec3;
-        shoeHex: string;
-        front: (x: number, y: number) => number;
+        shoes: ReturnType<typeof illustratedPair>;
         armBand: (y: number, sign: -1 | 1) => ArmBand;
     },
 ) {
-    const { coat, coatTone, accent, lower, shoeHex, front, armBand } = options;
+    const { coat, accent, lower, shoes, armBand } = options;
     const soft = (color: string, center: Vec3, radii: Vec3) =>
         parts.push(ellipsoid([color, center, radii], { rings: 9, sides: 16 }));
     const fitRing = (color: string, profile: Ring[]) => parts.push(rings(color, profile, 24));
@@ -25,8 +24,6 @@ export function appendAvatarClothing(
 
     if (style.top === 6) {
         const blouse = "#292a32";
-        const skirt = coat;
-        const skirtTone = coatTone;
         fitRing(blouse, [[1.92, .262, .212, .008], [2.16, .282, .228, .010],
             [2.44, .302, .208, -.005], [2.60, .142, .132, -.008]]);
         // Follow the shoulder slope. An inset neck band and a straight thread disappear into this loft.
@@ -37,37 +34,6 @@ export function appendAvatarClothing(
                 [.035 * sign, 2.43, .205]], .006);
         }
         soft("#d8ae64", [0, 2.535, .165], [.019, .018, .008]);
-        const around = 64, rows = 20;
-        const hem = 1.44, waist = 1.97;
-        const pleats: Mesh = { color: skirt, vertices: [], faces: [], vertexColors: [] };
-        for (let h = 0; h <= rows; h++) {
-            const t = h / rows;
-            const y = hem + (waist - hem) * t;
-            const radiusW = .385 - t * .115;
-            const radiusD = .268 - t * .054;
-            for (let s = 0; s <= around; s++) {
-                const angle = (s / around) * Math.PI * 2;
-                const pleat = Math.sin(angle * 16) * .020 * (1 - t * .75);
-                const x = Math.sin(angle) * (radiusW + pleat);
-                const z = .012 + Math.cos(angle) * (radiusD + pleat);
-                pleats.vertices.push([x, y, z]);
-                const shade = .86 + .16 * Math.max(0, -.3 * Math.sin(angle) + .8 * Math.cos(angle)) + pleat * 2.5;
-                pleats.vertexColors!.push([
-                    Math.min(1, skirtTone[0] * shade),
-                    Math.min(1, skirtTone[1] * shade),
-                    Math.min(1, skirtTone[2] * shade),
-                ]);
-                if (h > 0 && s > 0) {
-                    const d = h * (around + 1) + s;
-                    const c = d - 1, b = d - around - 1, a = b - 1;
-                    pleats.faces.push([a, b, c], [b, d, c]);
-                }
-            }
-        }
-        parts.push(smoothNormals(pleats));
-        fitRing(tint(skirt, .75), [[1.91, .276, .222, .010], [1.99, .272, .218, .010]]);
-        soft("#e0b96d", [-.055, 1.95, .232], [.013, .013, .008]);
-        soft("#e0b96d", [.055, 1.95, .232], [.013, .013, .008]);
     } else if (style.top === 7) {
         fitRing(coat, [[1.73, .284, .213, .008], [1.81, .284, .222, .01],
             [1.99, .245, .201, .008], [2.12, .225, .185, .008], [2.31, .264, .204, .015],
@@ -124,7 +90,7 @@ export function appendAvatarClothing(
         const hem = 1.38, topY = style.top === 11 ? 2.52 : 2.38;
         const gown: Mesh = { color: baseCloth, vertices: [], faces: [], vertexColors: [] };
         for (let h = 0; h <= rows; h++) {
-            const t = h / rows;
+            const t = style.bottom ? .5 + .5 * h / rows : h / rows;
             const y = hem + (topY - hem) * t;
             const skirt = 1 - smooth(0, .56, t);
             const hip = Math.exp(-(((t - .30) / .16) ** 2));
@@ -298,32 +264,6 @@ export function appendAvatarClothing(
 
     appendAvatarFieldwear(parts, style, coat, accent);
     appendAvatarMantle(parts, style, accent);
-    if (style.bottom === 1) {
-        const fabric = wardrobe.trousers[style.trousers] === "Signature" ? "#495c67" :
-            `#${lower.map((channel) => Math.round(channel * 255).toString(16).padStart(2, "0")).join("")}`;
-        fitRing(fabric, [[.88, .404, .268], [1.26, .352, .250], [1.61, .277, .222], [1.72, .251, .203]]);
-        fitRing(tint(fabric, .70), [[.88, .403, .270], [.93, .397, .269]]);
-    } else if (style.bottom === 2) {
-        for (const sign of [-1, 1]) fitRing("#626049",
-            [[.92, .118, .127, .022, sign * .151], [1.18, .135, .156, .020, sign * .146],
-                [1.50, .143, .169, .030, sign * .140]]);
-    }
-    if (style.footwear >= 1) {
-        const plain = style.footwear === 3 ? "#46434d"
-            : style.footwear === 4 ? "#d8b468"
-            : "#b58d64";
-        for (const sign of [-1, 1]) {
-            const fx = sign * .148;
-            fitRing("#221b18", [[.025, .074, .118, .038, fx], [.055, .072, .114, .036, fx]]);
-            soft(tint(shoeHex, 1.15), [fx, .092, .095], [.054, .038, .068]);
-            if (style.footwear >= 2) {
-                const rows = style.footwear === 3 ? [.106, .151, .88] : style.footwear === 4 ? [.195] : [.106, .151, .195];
-                for (const y of rows) {
-                    const x = sign * .147;
-                    line(plain, [[x - .030, y, front(x - .030, y)],
-                        [x + .031, y + .011, front(x + .031, y + .011)]], .005);
-                }
-            }
-        }
-    }
+    if (style.bottom || style.top === 6) addBottom(parts, style, coat, lower, shoes.height);
+    if (style.footwear) addShoes(parts, shoes);
 }

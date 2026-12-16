@@ -1,5 +1,5 @@
 import {
-    characters, chooseWardrobeItem, collectionName, collectionWardrobe,
+    characters, chooseWardrobeItem, collectionWardrobe,
     decodeWardrobe, encodeWardrobe, HOME_WARDROBE, isCharacter,
     lookFields, shopFields, styleCollections, wardrobe, wardrobeFields,
     type Wardrobe, type WardrobeField,
@@ -16,6 +16,7 @@ import { editHistory, mountLookbook } from "./lookbook";
 import { mountStudio } from "./studio";
 import { mountNamedLooks } from "./named-looks";
 import { mountOutfitViews } from "./outfit-views";
+import { mountTryOn } from "./wardrobe-preview";
 import { mountTurntableView } from "./turntable-view";
 import { buildWardrobePanels, WARDROBE_SECTIONS as SECTIONS } from "./wardrobe-panels";
 
@@ -62,7 +63,9 @@ export function mountWardrobeView(options: {
         ? collectionWardrobe(requestedCollection, selectedLook)
         : isCharacter(requestedLook) ? signatureWardrobe(selectedLook) : remembered.style;
 
+    const preview = mountTryOn(root, style, () => selectedLook, (id, draft) => turntableView.tryLook(id, draft));
     const boutique = createBoutiqueController({
+        tryOn: preview.bind,
         shouldSave: options.shouldSave,
         status: options.status,
         fieldCrownsEl: options.fieldCrownsEl,
@@ -91,6 +94,8 @@ export function mountWardrobeView(options: {
     const turntableView = mountTurntableView({
         root,
         initialLook: selectedLook,
+        tryOn: preview.bind,
+        draft: id => drafts.get(id) ?? signatureWardrobe(id),
         onSelectCharacter: (id) => {
             if (id === selectedLook) return;
             drafts.set(selectedLook, { ...style });
@@ -107,14 +112,14 @@ export function mountWardrobeView(options: {
     const updateTabs = buttonList(tabs);
 
     const stylePanels = buildWardrobePanels({
-        style, showShoes: turntableView.showShoes,
+        style, tryOn: preview.bind, showShoes: turntableView.showShoes, leaveShoes: turntableView.leaveShoes,
         price: (field, index) => boutique.itemPrice(field, index),
         owned: (field, index) => boutique.isOwned(field, index),
         onChange: () => updateLook(),
     });
     const optionPanels = stylePanels.panels;
-    const studio = mountStudio(style, updateLook, turntableView.setCloseUp, turntableView.showShoes);
-    const book = mountLookbook(root, style, updateLook);
+    const studio = mountStudio(style, updateLook, turntableView.setCloseUp, turntableView.showShoes, preview.bind);
+    const book = mountLookbook(root, style, updateLook, preview.bind);
     panels.replaceChildren(...optionPanels, studio.panel);
     const editableFields = () => {
         if (!openShop && !mirror) return lookFields;
@@ -123,6 +128,7 @@ export function mountWardrobeView(options: {
     };
 
     function selectSection(index: number) {
+        preview.clear();
         const available = availableFields();
         const visible = TABS.map(({ name, fields }) => {
             if (fields.length) return fields.some(([field]) => available.includes(field));
@@ -132,7 +138,10 @@ export function mountWardrobeView(options: {
         });
         activeSection = visible[index] ? index : visible.indexOf(true);
         updateTabs(TABS.map(({ name }, i) => ({
-            key: i, label: name, pressed: i === activeSection, hidden: !visible[i], onClick: () => selectSection(i),
+            key: i, label: name, pressed: i === activeSection, hidden: !visible[i], onClick: () => {
+                selectSection(i);
+                if (dressing.offsetHeight <= window.innerHeight) dressing.scrollIntoView({ block: "nearest" });
+            },
         })));
         content.scrollTop = 0;
         const current = TABS[activeSection]!.name;
@@ -168,6 +177,7 @@ export function mountWardrobeView(options: {
     const namedLooks = mountNamedLooks({
         root,
         initial: readNamedLooks(),
+        tryOn: preview.bind,
         appearance: () => selectedLook,
         shouldSave: options.shouldSave,
         onQueueCloud: options.onQueueCloud,
@@ -190,6 +200,7 @@ export function mountWardrobeView(options: {
     }
 
     function updateLook(range = false) {
+        preview.clear(false);
         history.record(range);
         turntableView.updatePreview(selectedLook, style, !picker.hidden || Boolean(beforeShop));
         stylePanels.sync(selectedLook);
@@ -197,8 +208,6 @@ export function mountWardrobeView(options: {
         studio.sync(selectedLook);
         book.sync(selectedLook, openShop?.kind, mirror);
         syncPurse();
-        const personalOption = stylePanels.personalOption();
-        if (personalOption) setText(personalOption, collectionName(styleCollections[3], selectedLook));
     }
 
     buySelected.onclick = () => { boutique.buyMissingItems(style, availableFields()); };

@@ -294,8 +294,7 @@ export function mountAvatarPreview(
                 draw();
             };
             if (next && !hasSignatureMesh(next)) {
-                model = [];
-                uploadPose();
+                // Keep the previous frame visible until the latest request can replace it.
                 stage.setAttribute("aria-busy", "true");
                 void loadSignatureMesh(next).then(upload).catch(console.error).finally(() => {
                     if (generation === id) stage.removeAttribute("aria-busy");
@@ -315,7 +314,7 @@ export function mountAvatarPreview(
         },
         turn(angle: number) {
             yawVelocity = 0;
-            target.yaw = (target.yaw + angle) % (2 * Math.PI);
+            target.yaw += angle;
             schedule();
         },
         frame(next: Exclude<PreviewFocus, "manual">) {
@@ -324,7 +323,8 @@ export function mountAvatarPreview(
         },
         showFront(back = false) {
             yawVelocity = 0;
-            target.yaw = back ? Math.PI : 0;
+            const delta = (back ? Math.PI : 0) - target.yaw;
+            target.yaw += Math.atan2(Math.sin(delta), Math.cos(delta));
             schedule();
         },
         zoomBy(factor: number) {

@@ -34,7 +34,7 @@
                         <p>Meet Iona at the cottage. Follow the tracks past the spring.</p>
                     </div>
                     <button id="continue-farm" type="button" hidden>Continue →</button>
-                    <button id="enter-valley" type="button">Enter the Valley →</button>
+                    <button id="enter-valley" type="button" aria-controls="picker"><span>Enter the Valley →</span><small>Choose a character &amp; open wardrobe</small></button>
                 </div>
             </section>
             <div class="entry-extras">
@@ -65,7 +65,11 @@
                 </div>
                 <div class="dressing-room">
                     <figure class="portrait">
-                        <div class="portrait-name"><strong id="model-name"></strong><span id="model-role"></span></div>
+                        <div class="portrait-name">
+                            <button type="button" id="turn-left" aria-label="Turn left">↶</button>
+                            <strong id="model-name"></strong><span id="model-role"></span>
+                            <button type="button" id="turn-right" aria-label="Turn right">↷</button>
+                        </div>
                         <div class="mirror-stage">
                             <div class="turntable" id="turntable" role="img" tabindex="0" aria-label="Your 3D character">
                                 <canvas id="look-preview" width="1024" height="1024" aria-hidden="true"></canvas>
@@ -80,16 +84,14 @@
                             <button type="button" id="shoe-zoom" aria-pressed="false">Shoes</button>
                             <button type="button" id="camera-toggle" aria-expanded="false" aria-controls="camera-options">Camera</button>
                             <div id="camera-options" role="group" aria-label="Angle, zoom and pose" hidden>
-                                <button type="button" id="turn-left" aria-label="Turn left">←</button>
                                 <button type="button" id="show-front">Front</button>
                                 <button type="button" id="show-back">Back</button>
-                                <button type="button" id="turn-right" aria-label="Turn right">→</button>
                                 <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
                                 <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
                                 <button type="button" id="pose-toggle">Pose: Calm</button>
                             </div>
                         </div>
-                        <figcaption>Drag to orbit &amp; pan · Scroll or pinch to zoom · Double-click to focus <a id="look-artwork" target="_blank" rel="noopener" hidden>View outfit illustration</a></figcaption>
+                        <figcaption>Drag or use ← → to turn · Scroll or pinch to zoom · Home to reset <a id="look-artwork" target="_blank" rel="noopener" hidden>View outfit illustration</a></figcaption>
                     </figure>
                     <div class="wardrobe">
                         <nav id="wardrobe-tabs" aria-label="Customize"></nav>
@@ -108,10 +110,6 @@
                                 <button id="previous-style" type="button"></button>
                                 <button id="next-style" type="button"></button>
                             </div>
-                            <div class="boutique-bar">
-                                <span class="boutique-purse"><strong id="crowns-balance">600</strong> Crowns</span>
-                                <button id="buy-selected" type="button" class="boutique-buy" hidden>Buy &amp; wear</button>
-                            </div>
                             <details class="saved-picker">
                                 <summary>Save &amp; load looks</summary>
                                 <div class="saved-cards" role="group" aria-label="Saved outfits"></div>
@@ -123,9 +121,13 @@
                                 </div>
                             </details>
                         </div>
+                        <div class="boutique-bar">
+                            <span class="boutique-purse"><strong id="crowns-balance">600</strong> Crowns</span>
+                            <button id="buy-selected" type="button" class="boutique-buy" hidden>Buy &amp; wear</button>
+                        </div>
                         <div class="wardrobe-actions">
-                            <button id="undo-style" type="button">Undo</button>
-                            <button id="redo-style" type="button">Redo</button>
+                            <button id="undo-style" aria-keyshortcuts="Control+z Meta+z" type="button">Undo</button>
+                            <button id="redo-style" aria-keyshortcuts="Control+Shift+z Meta+Shift+z" type="button">Redo</button>
                             <button id="reset-look" type="button">Reset all</button>
                             <button id="surprise-look" type="button">Surprise me</button>
                         </div>

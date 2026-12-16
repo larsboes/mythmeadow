@@ -73,7 +73,7 @@ export async function bakeCards(fitted: boolean, wearer: string): Promise<Record
         }),
         "hair-cards": await sheet(wardrobe.hairStyle.length, characters.length, 136, 136, (ctx, hairStyle, id) => {
             // Show the tie, bun or ribbon instead of hiding it behind the portrait.
-            const rear = [5, 8, 10].includes(hairStyle);
+            const rear = [5, 8, 10, 12].includes(hairStyle);
             const yaw = rear ? 2.2 : hairStyle === 7 || hairStyle === 3 ? 1.45 : hairStyle ? .92 : .45;
             return renderCard(ctx, id, hairStyle ? { ...signatureWardrobe(id), hairStyle, independentHair: 1 } : signatureWardrobe(id),
                 { yaw, tilt: .02, center: 2.81, zoom: 1.88 });
@@ -87,6 +87,10 @@ export async function bakeCards(fitted: boolean, wearer: string): Promise<Record
             if (field === "top" || field === "trousers") {
                 return renderCard(ctx, mira, style, { yaw: .23, tilt: .02,
                     center: field === "top" ? 2.03 : 1.03, zoom: 1.03 });
+            }
+            if (field === "bottom" || field === "onePiece" || field === "outerwear") {
+                const center = field === "bottom" ? 1.36 : field === "outerwear" ? 2.1 : 1.83;
+                return renderCard(ctx, mira, style, { yaw: .36, tilt: .02, center, zoom: field === "bottom" ? 1.23 : .95 });
             }
             const face = field === "headwear" || field === "eyewear" || field === "earrings" ||
                 field === "accessory" && [4, 6, 8].includes(index);

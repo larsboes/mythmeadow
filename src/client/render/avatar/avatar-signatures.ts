@@ -155,7 +155,7 @@ export function overlaysFor(appearance: number, style: Wardrobe, signature: Sign
             ...style,
             top: style.top === clothes.top && !style.onePiece ? 0 : collection?.overlay ?? style.top,
             trousers: style.trousers === clothes.trousers && !style.bottom ? 0 : style.trousers,
-            footwear: style.footwear === clothes.footwear && !style.shoeDye ? 0 : style.footwear,
+            footwear: style.footwear === clothes.footwear && !style.shoeDye && !style.bottom ? 0 : style.footwear,
         };
     }
     if (!signature.endsWith("-personal")) return style;
@@ -165,7 +165,7 @@ export function overlaysFor(appearance: number, style: Wardrobe, signature: Sign
         ...style, top: 0,
         headwear: style.headwear === outfit.headwear ? 0 : style.headwear,
         hairStyle: style.hairStyle === hair.hairStyle ? 0 : style.hairStyle,
-        footwear: style.footwear === outfit.footwear ? 0 : style.footwear,
+        footwear: style.footwear === outfit.footwear && !style.shoeDye && !style.bottom ? 0 : style.footwear,
         accessory: style.accessory === outfit.accessory ? 0 : style.accessory,
     };
 }

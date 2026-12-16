@@ -1,6 +1,7 @@
 import {
     boutiquePrices, chooseWardrobeItem, deferredJewelry, wardrobe, type Wardrobe, type WardrobeField,
 } from "../../domain/characters";
+import type { TryOn } from "./wardrobe-preview";
 import { itemArt } from "./outfit-art";
 import { playChime } from "../audio";
 import { loadBoutique, saveBoutiqueState, type BoutiqueState } from "../storage/profile";
@@ -21,6 +22,7 @@ type CatalogItem = {
 };
 
 export function createBoutiqueController(options: {
+    tryOn: TryOn;
     shouldSave: () => boolean;
     status: (text: string) => void;
     fieldCrownsEl: HTMLElement;
@@ -94,7 +96,7 @@ export function createBoutiqueController(options: {
     }
 
     let lastTried: HTMLButtonElement | undefined;
-    const updateCatalog = keyedList<CatalogItem>(options.catalogEl, ({ tag, label }) => {
+    const updateCatalog = keyedList<CatalogItem>(options.catalogEl, ({ tag, label, field, index }) => {
         const price = el("small");
         const picture = el("span", { className: "boutique-picture" });
         let pictured: number | undefined;
@@ -103,6 +105,7 @@ export function createBoutiqueController(options: {
             el("strong", { text: label }),
             price,
         ], () => {}, { className: "boutique-item" });
+        options.tryOn(node, copy => chooseWardrobeItem(copy, field, index));
         return { node, update(item) {
             if (pictured !== item.appearance) {
                 pictured = item.appearance;

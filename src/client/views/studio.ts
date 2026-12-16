@@ -7,6 +7,7 @@ import type { PieceTable } from "../render/avatar/avatar-study";
 import { hasLengths } from "../render/avatar/avatar-salon";
 import { adjustableSleeves } from "../render/avatar/avatar-tailoring";
 import { signatures } from "../render/avatar/avatar-signatures";
+import type { TryOn } from "./wardrobe-preview";
 import { itemArt, studioArt } from "./outfit-art";
 import { btn, el, setPressed, setSelectOptions, setText } from "../ui/dom";
 
@@ -87,7 +88,7 @@ export const lookCopy: Record<StudyName, { label: string; copy?: Copy }> = {
 };
 
 /** A fitted look is a starting point, not a second wardrobe or a free boutique purchase. */
-export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void, closeUp: (enabled: boolean) => void, showShoes: () => void) {
+export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void, closeUp: (enabled: boolean) => void, showShoes: () => void, tryOn: TryOn) {
     const panel = el("section", { className: "fit-studio" });
     const presets = el("div", { className: "studio-cuts" });
     const prompt = el("p");
@@ -96,7 +97,9 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
         study.dress(style);
         onChange();
     }) }));
-    presets.append(...lookButtons.map(({ button }) => button));
+    presets.append(...lookButtons.map(({ study, button }) => tryOn(button, copy => {
+        if (!study.fits(copy)) study.dress(copy);
+    })));
     const tabs = el("div", { className: "studio-choices" });
     const controls = el("div", { className: "style-panel" });
     const reset = btn("Reset fit", () => {
@@ -104,7 +107,7 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
         onChange();
     });
     const help = el("small");
-    panel.append(presets, tabs, prompt, controls, help, reset);
+    panel.append(tabs, prompt, controls, help, reset, presets);
     let appearance = 0;
     let selected = 0;
     const hairSelected = () => studioGroups[selected]?.name === "Hair & clips";
@@ -152,11 +155,11 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
     };
     const shoeButtons = shoeChoices.map(({ label }) => {
         const index = wardrobe.footwear.indexOf(label);
-        return btn([itemArt("footwear", index), el("span", { text: label })], () => {
+        return tryOn(btn([itemArt("footwear", index), el("span", { text: label })], () => {
             shoes.value = String(index);
             shoes.dispatchEvent(new Event("change"));
             showShoes();
-        });
+        }), copy => { copy.footwear = index; });
     });
     const shelf = el("div", { className: "item-shelf studio-shoes" }, ...shoeButtons);
     controls.prepend(shoeRow, shelf);
@@ -191,10 +194,10 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
             `Adjust ${character.name}’s proportions. Zero is the original fit.`,
             "Pick a clip to choose its side and color. Change the cut and color in Hair.",
             copy ? copy.prompt :
-            signature ? "Switch outfits above to try different fabrics and cuts." : "Try a fabric and adjust the cut. Choose pieces and colors in Clothing.",
+            signature ? "Adjust this outfit or choose another cut below." : "Try a fabric and adjust the cut. Choose pieces and colors in Clothing.",
         ][selected]!);
         help.hidden = !looks.length || selected === 0;
-        setText(help, !signature ? idle ?? `Choose an outfit above to restore ${character.name}’s fitted look.` :
+        setText(help, !signature ? idle ?? `Choose an outfit below to restore ${character.name}’s fitted look.` :
             copy ? copy.activeHelp :
             selected === 1 ? (looseHair ? "Adjust hair length and volume here." : "Choose a clip or adjust the highlights.") :
             skirtDye ? "Top dye colors the skirt. Change shoe dye in Clothing." : "Change top and shoe dyes in Clothing.");

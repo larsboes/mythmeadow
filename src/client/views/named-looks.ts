@@ -1,5 +1,6 @@
 import { lookFields, type Wardrobe } from "../../domain/characters";
 import { writeNamedLooks, type NamedLook } from "../storage/profile";
+import type { TryOn } from "./wardrobe-preview";
 import { btn, el, setPressed, setSelectOptions } from "../ui/dom";
 
 /** The most saved looks a profile keeps; cloud saves enforce the same cap (`readCloudSave`). */
@@ -9,6 +10,7 @@ const MAX_LOOKS = 12;
 export function mountNamedLooks(options: {
     root: HTMLElement;
     initial: NamedLook[];
+    tryOn: TryOn;
     shouldSave: () => boolean;
     onQueueCloud: () => void;
     appearance: () => number;
@@ -31,15 +33,16 @@ export function mountNamedLooks(options: {
         const id = options.appearance();
         if (painted !== id) {
             painted = id;
-            cards = looks.map(({ name }) => {
+            cards = looks.map(({ name, style }) => {
                 const picture = el("canvas");
                 picture.width = 120;
                 picture.height = 200;
                 picture.setAttribute("aria-hidden", "true");
-                return btn([picture, el("span", { text: name })], () => {
+                const button = btn([picture, el("span", { text: name })], () => {
                     select.value = name;
                     select.dispatchEvent(new Event("change"));
                 });
+                return options.tryOn(button, copy => Object.assign(copy, style));
             });
             gallery.replaceChildren(...cards);
             if (cards.length) void paintSaved(id, cards);

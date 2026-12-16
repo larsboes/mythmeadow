@@ -4,6 +4,7 @@ import { castStudy } from "./avatar-cast";
 import { appendAvatarAccessories } from "./avatar-accessories";
 import { tailorIllustration } from "./avatar-illustration-fit";
 import { tailorFigure } from "./avatar-tailoring";
+import { illustratedPair, shoeFit } from "./avatar-separates";
 import { appendAvatarClothing } from "./avatar-clothing";
 import { appendAvatarHairAndHats, type AvatarFitting } from "./avatar-hair";
 import { fitUnderlyingHair } from "./avatar-hair-fit";
@@ -60,13 +61,11 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
     const lower = style.onePiece === 3 ? rgb(wardrobe.coat[style.coat]?.color || "#4e6779") :
         rgb(["#35353b", "#3d2e28", "#2b2c33", "#e5dac5", "#6d262c", "#4a5844", "#43486a"][style.trousers] || "#35353b");
     const eye = rgb(wardrobe.eyes[style.eyes]?.color || "#71523a");
-    const shoeHex = wardrobe.shoeDye[style.shoeDye]?.color || (
-        style.footwear === 2 ? "#372524" :
-        style.footwear === 3 ? "#27242b" :
-        style.footwear === 4 ? "#5c3f2c" :
-        style.footwear === 5 ? "#466548" : style.footwear === 6 ? "#9b7050" : "#55382d"
-    );
-    const shoe = rgb(shoeHex);
+    const shoes = illustratedPair(style, fit.boot);
+    const shoe = rgb(shoes.color);
+    const alignFoot = style.footwear ? shoeFit(original) : undefined;
+    const trousers = wardrobe.bottom[style.bottom] === "Trousers";
+    const fullHem = style.bottom && original.vertices.some(([x, y]) => y > 1.24 && y < 1.34 && Math.abs(x) > .4);
     const sleevelessTop = style.top === 11 || style.top === 13;
     const armAxis = (sign: -1 | 1) => {
         let wx = 0, wz = 0, wn = 0, sx = 0, sz = 0, sn = 0;
@@ -192,23 +191,35 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
             paint(lower, core * smooth(1.31, 1.49, y) * (1 - smooth(1.72, 1.87, y)), light);
         }
         if (style.trousers || style.footwear || style.bottom || style.shoeDye || style.onePiece) {
-            const sole = style.footwear === 5 ? .62 : style.footwear === 2 || style.footwear === 4 || style.footwear === 6 ? .205
-                : style.footwear === 3 ? .92
-                : style.footwear === 1 ? .38 : fit.boot;
+            const sole = shoes.height;
             const leg = smooth(sole - .02, sole + .045, y) * (1 - smooth(1.34, 1.55, y));
             if (style.trousers || style.onePiece === 3) paint(lower, leg * .90, light * (.72 + source[1] * .48));
             else if (style.footwear) paint(lower, leg * (1 - smooth(fit.boot, fit.boot + .07, y)) * .89);
-            if ((style.bottom || style.onePiece === 1 || style.onePiece === 2) && y > sole) {
-                const bareLeg = smooth(sole - .02, sole + .05, y) * (1 - smooth(.88, .99, y));
-                paint(rgb(skin), bareLeg * .94, light);
+            if (style.bottom) {
+                // Tuck the old illustrated hem into the new waist. Keep hands outside the garment.
+                const flare = fullHem ? smooth(1.76, 1.38, y) : 0;
+                const edge = smooth(.43 + .09 * flare, .32 + .15 * flare, Math.abs(x));
+                const tuck = smooth(.92, 1.22, y) * smooth(2.07, 1.9, y) * edge;
+                nextX *= 1 - .35 * tuck;
+                nextZ *= 1 - .53 * tuck;
+                if (trousers || style.bottom === 2) {
+                    paint(lower, tuck, light);
+                    nextY += Math.max(0, 1.52 - y) * .9 * smooth(.15, .043, Math.abs(x)) * smooth(1, 1.18, y);
+                }
+            }
+            if (trousers && y > sole) {
+                const inside = smooth(sole, sole + .09, y) * smooth(1.22, .94, y);
+                nextX += ((x < 0 ? -.165 : .165) - nextX) * .54 * inside;
+                nextZ *= 1 - inside * .5;
+                paint(lower, leg);
+            } else if ((style.bottom || style.onePiece === 1 || style.onePiece === 2) && y > sole) {
+                const bareLeg = smooth(sole - .02, sole + .05, y) * (1 - smooth(1.08, 1.17, y));
+                paint(rgb(skin), bareLeg, .48 + .5 * light);
             }
             if (style.footwear || style.shoeDye) {
                 const boot = (1 - smooth(sole, sole + .036, y));
                 paint(shoe, boot * .92, light * (.69 + source[0] * .58));
-                const side = x < 0 ? -1 : 1;
-                const inset = (style.footwear === 4 ? .20 : .10) * boot;
-                nextX += (side * .15 - x) * inset;
-                nextZ *= 1 - inset * .48;
+                if (alignFoot && y < 1.08) [nextX, nextY, nextZ] = alignFoot(x, y, z);
             }
         }
         colors.push(color);
@@ -233,10 +244,6 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
         hair, hairTone, accent, hatColor, customHair, hairstyle, hat,
     });
 
-
-    // Find the front surface of the fitted character to place small details
-    // against the artwork, including after a face or shoe adjustment.
-    const front = (x: number, y: number) => surfaceDepth(x, y, parts[0]!);
     const armBand = (y: number, sign: -1 | 1) => {
         let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
         for (const [vx, vy, vz] of parts[0]!.vertices) {
@@ -297,7 +304,7 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
     }
 
     const garmentStart = parts.length;
-    appendAvatarClothing(parts, style, { coat, coatTone, accent, lower, shoeHex, front, armBand });
+    appendAvatarClothing(parts, style, { coat, accent, lower, shoes, armBand });
     const garmentEnd = parts.length;
     const clothedFront = (x: number, y: number) => Math.max(...parts.map((part) => surfaceDepth(x, y, part)));
     appendAvatarAccessories(parts, style, fit, name, clothedFront, headDepth, armBand);

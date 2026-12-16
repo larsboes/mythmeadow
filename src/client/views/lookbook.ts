@@ -2,13 +2,15 @@ import {
     characters, offeredClothes, collectionHair, collectionName, collectionWardrobe, lookFields, shopFields, styleCollections,
     wardrobe, wardrobeFields, type StyleShop, type Wardrobe, type WardrobeField,
 } from "../../domain/characters";
+import { fabricChoices } from "../render/avatar/avatar-fabrics";
 import { blowout, nordicLook } from "../render/avatar/avatar-nordic";
-import { offeredCast, castEnabled, castStudy, fittedLook, signatureWardrobe } from "../render/avatar/avatar-cast";
+import { offeredCast, offeredCollection, castEnabled, castStudy, fittedLook, signatureWardrobe } from "../render/avatar/avatar-cast";
 import { playChime } from "../audio";
 import { collectionArt, loadStudioSheet, studioArt } from "./outfit-art";
 import { steps } from "../../domain/tailoring";
 import { btn, el, setPressed, setText } from "../ui/dom";
 
+import type { TryOn } from "./wardrobe-preview";
 import { mountRack, type Hanger } from "./outfit-rack";
 import { mountOutfitRail } from "./outfit-rail";
 import { lookCopy } from "./studio";
@@ -23,10 +25,6 @@ export const outfits = [
 /** Kit’s fitted waistcoat has a removable cap instead of a second card. */
 export function outfitsFor(character: string) {
     return outfits.filter(card => !card.collection || offeredCollection(character, card.collection));
-}
-
-function offeredCollection(character: string, collection: typeof styleCollections[number]) {
-    return character !== "Kit" || !castEnabled(character) || collection.id !== "personal";
 }
 
 /** Start from this character’s own clothes and haircut, with the card’s fit. */
@@ -50,7 +48,7 @@ const palettes = [
 ] as const;
 
 /** Keep the same buttons when switching characters so keyboard focus survives a refresh. */
-function mountCollections(root: HTMLElement, style: Wardrobe, onChange: () => void) {
+function mountCollections(root: HTMLElement, style: Wardrobe, onChange: () => void, tryOn: TryOn) {
     const more = root.querySelector<HTMLDetailsElement>(".preset-picker")!;
     const content = root.querySelector<HTMLElement>(".wardrobe-content")!;
     const presets = root.querySelector<HTMLElement>("#style-collections")!;
@@ -69,8 +67,9 @@ function mountCollections(root: HTMLElement, style: Wardrobe, onChange: () => vo
     let pictured: number | undefined;
     const collectionButtons = styleCollections.map((collection) => {
         const label = el("span");
-        const button = btn([label], () => {
+        const apply = (style: Wardrobe) => {
             if (shop !== "salon") {
+                if (!shop) style.fabricVariant = 0;
                 const outfit: Partial<Wardrobe> = {
                     outerwear: 0, outerDye: 0, bottom: 0, onePiece: 0,
                     shoeDye: 0, hatDye: 0, eyewear: 0, earrings: 0, neckwear: 0, bag: 0, marks: 0,
@@ -79,10 +78,13 @@ function mountCollections(root: HTMLElement, style: Wardrobe, onChange: () => vo
                 for (const field of fields) style[field] = outfit[field] ?? style[field];
             }
             if (shop !== "tailor" && !style.independentHair) Object.assign(style, collectionHair(collection, selectedLook));
+        };
+        const button = btn([label], () => {
+            apply(style);
             void playChime("soft");
             onChange();
         });
-        presets.append(button);
+        presets.append(tryOn(button, apply));
         return { button, label, collection };
     });
 
@@ -110,14 +112,14 @@ function mountCollections(root: HTMLElement, style: Wardrobe, onChange: () => vo
 }
 
 /** Pair a garment cut and haircut without changing the face, hair dye or body measurements. */
-export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () => void) {
+export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () => void, tryOn: TryOn) {
     const panel = root.querySelector<HTMLElement>(".lookbook")!;
-    const syncCollections = mountCollections(root, style, onChange);
+    const syncCollections = mountCollections(root, style, onChange, tryOn);
     const edits = panel.querySelector<HTMLElement>(".edits")!;
     const pairs = panel.querySelector<HTMLElement>(".palette-pairs")!;
     const items = wardrobeFields.filter(key => !["face", "skin", "hair", "eyes", "marks", "brows"].includes(key));
     let appearance = 0;
-    const syncRack = mountRack(root);
+    const syncRack = mountRack(root, tryOn);
     let hangers: Hanger[] = [];
     let cards: (() => void)[] = [];
     function personalCards(id: number) {
@@ -139,7 +141,7 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
                 image.style.backgroundPositionY = `${id * 100 / (characters.length - 1)}%`;
             }
             const study = key ? castStudy(key) : undefined;
-            const wear = () => {
+            const apply = (style: Wardrobe) => {
                 // Use the Studio cut so compatible accessories, dyes and explicit shoes survive.
                 if (study) {
                     if (!study.fits(style)) study.dress(style);
@@ -149,15 +151,15 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
                 }
                 style.ease = look.ease;
                 style.sleeve = look.sleeve;
-                onChange();
             };
+            const wear = () => { apply(style); onChange(); };
             const selected = () => study ? study.fits(style) : items.every(field =>
                 (field === "hairStyle" && style.independentHair) || style[field] === look[field]);
             const card = btn([image, el("small", { text: preset.name }), el("strong", { text: caption })], wear);
-            edits.append(card);
+            edits.append(tryOn(card, apply));
             const column = preset.collection ? styleCollections.indexOf(preset.collection) : styleCollections.length;
             hangers.push({ label: key ? lookCopy[key].label : preset.name,
-                image: key ? image : collectionArt(id, column), wear, selected });
+                image: key ? image : collectionArt(id, column), wear, apply, selected });
             return () => setPressed(card, selected());
         });
         if (!fitted) return primary;
@@ -165,24 +167,46 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
             if (row.character !== character.name || featured.has(row.key)) continue;
             const label = lookCopy[row.key].label;
             const image = studioArt(row.key);
-            const wear = () => { row.dress(style); onChange(); };
+            const wear = () => { if (!row.fits(style)) row.dress(style); onChange(); };
             const selected = () => row.fits(style);
             const card = btn([image, el("strong", { text: label })], wear);
-            hangers.push({ label, image, wear, selected });
-            edits.append(card);
+            const apply = (draft: Wardrobe) => { if (!row.fits(draft)) row.dress(draft); };
+            hangers.push({ label, image, wear, apply, selected });
+            edits.append(tryOn(card, apply));
             primary.push(() => setPressed(card, selected()));
         }
         return primary;
     }
+    const fabrics = el("div", { className: "studio-choices" });
+    fabrics.setAttribute("role", "group");
+    fabrics.setAttribute("aria-label", "Fabric variants");
+    let shown: string | undefined;
+    function syncFabrics(key: ReturnType<typeof fittedLook>) {
+        if (shown !== key) {
+            shown = key;
+            const options = key && fabricChoices(castStudy(key)!);
+            fabrics.replaceChildren(...(options ?? []).map(({ study, index }) => {
+                const name = study.key.endsWith("-chic") ? study.character + " · Autumn" : lookCopy[study.key].label;
+                const change = (draft: Wardrobe) => { draft.fabricVariant = index; };
+                const button = btn(name, () => { change(style); onChange(); });
+                button.value = String(index);
+                return tryOn(button, change);
+            }));
+        }
+        fabrics.hidden = !fabrics.childElementCount;
+        for (const button of fabrics.querySelectorAll("button")) setPressed(button, Number(button.value) === style.fabricVariant);
+    }
     const textures = el("div", { className: "studio-choices" });
     textures.setAttribute("role", "group");
     textures.setAttribute("aria-label", "Nordic hairstyle");
+    const toggleCap = (copy: Wardrobe) => { copy.headwear = copy.headwear ? 0 : 1; };
     const cap = btn("Cap", () => {
-        style.headwear = style.headwear ? 0 : 1;
+        toggleCap(style);
         onChange();
     });
+    tryOn(cap, toggleCap);
     const details = el("div", { className: "look-options" }, cap, textures);
-    edits.after(details);
+    edits.before(fabrics, details);
     const syncRail = mountOutfitRail(root, style, onChange);
     const textureButtons = [["Straight", blowout], ["Curly", 0]] as const;
     const haircuts = textureButtons.map(([name, hairStyle]) => {
@@ -191,7 +215,7 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
             style.hairStyle = hairStyle;
             onChange();
         });
-        textures.append(button);
+        textures.append(tryOn(button, copy => Object.assign(copy, { independentHair: 0, hairStyle })));
         return () => setPressed(button, !style.independentHair && style.hairStyle === hairStyle);
     });
     const chips = palettes.map(({ name, hair, skin }) => {
@@ -200,7 +224,7 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
             Object.assign(style, { hair, skin });
             onChange();
         });
-        pairs.append(button);
+        pairs.append(tryOn(button, copy => Object.assign(copy, { hair, skin })));
         return () => {
             const character = characters[appearance]!;
             const key = castEnabled(character.name) && fittedLook(character.name, style);
@@ -221,6 +245,7 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
             syncRail(hangers, id, !shop && !mirror);
             const character = characters[id]!.name;
             const key = castEnabled(character) && fittedLook(character, style);
+            syncFabrics(key || undefined);
             cap.hidden = key !== "kit-survey";
             setText(cap, style.headwear ? "Put on cap" : "Take off cap");
             textures.hidden = !key || !nordicLook(style);
@@ -249,6 +274,12 @@ export function editHistory(root: HTMLElement, style: Wardrobe, refresh: () => v
     }
     undo.onclick = () => restore(-1);
     redo.onclick = () => restore(1);
+    root.addEventListener("keydown", event => {
+        if (!(event.metaKey || event.ctrlKey) || event.altKey || event.key.toLowerCase() !== "z") return;
+        if (event.target instanceof HTMLInputElement && event.target.type !== "range") return;
+        event.preventDefault();
+        (event.shiftKey ? redo : undo).click();
+    });
     root.addEventListener("change", () => { dragging = false; });
     sync();
     return {

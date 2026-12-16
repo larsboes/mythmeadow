@@ -3,6 +3,112 @@ import { castEnabled, chooseCharacter } from "./cast";
 import { expect, test } from "./browser-test";
 import { startFarmServer } from "./farm-server";
 
+test.describe("phone wardrobe", () => {
+    test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 812 } });
+
+    test("a new player mixes pieces and enters with the draft shown in the mirror", async ({ page }) => {
+        test.skip(!castEnabled("Kit"), "Requires fitted Harbour Walk");
+        const farm = await startFarmServer();
+        try {
+            await page.goto(farm.url + "?solo=1");
+            await page.getByRole("button", { name: /open wardrobe/i }).tap();
+            await page.locator(".look").filter({ hasText: "Kit" }).tap();
+            const tab = (name: string) => page.locator("#wardrobe-tabs").getByText(name, { exact: true }).tap();
+            await page.getByRole("group", { name: "Outfits", exact: true }).getByRole("button", { name: "Harbour Walk" }).tap();
+            await tab("Clothing");
+            const find = (name: string) => page.getByRole("button", { name: "Find " + name, exact: true }).tap();
+            await find("shoes");
+            await expect(page.locator("#style-footwear")).toBeFocused();
+            await expect(page.getByRole("button", { name: "Pumps", exact: true })).toBeInViewport();
+            await expect(page.locator(".portrait-name")).toBeInViewport();
+            await find("top");
+            const colors = page.getByRole("button", { name: "Colors for top dye" });
+            await colors.tap();
+            await expect(page.locator("#style-coat-colors")).toBeVisible();
+            await colors.tap();
+            await expect(colors).toHaveAttribute("aria-expanded", "false");
+            await find("one-piece");
+            await page.getByRole("button", { name: "Floral dress" }).tap();
+            await page.getByRole("button", { name: "Trousers", exact: true }).tap();
+            await expect(page.locator("#style-onePiece")).toHaveValue("0");
+            await expect(page.locator("#style-bottom")).toHaveValue(String(wardrobe.bottom.indexOf("Trousers")));
+            await page.locator("#style-top").selectOption({ label: "Harbour Walk" });
+            await page.getByRole("button", { name: "Pleated skirt", exact: true }).tap();
+            await page.getByRole("button", { name: "Pumps", exact: true }).tap();
+            await page.getByRole("button", { name: "Turn right" }).tap();
+            await expect(page.locator(".try-label")).toBeHidden();
+            await tab("Hair");
+            await page.getByRole("button", { name: "Twin braids", exact: true }).tap();
+            await expect(page.locator("#turntable")).not.toHaveAttribute("aria-busy", "true");
+            await expect(page.locator("#turntable")).toBeInViewport();
+            await page.locator("#create").tap();
+            await expect(page.locator("#place-name")).toHaveAttribute("data-tile", "0:3:4");
+            await page.locator("#game-menu > summary").tap();
+            await page.locator("#visit-style-shop").tap();
+            await expect(page.locator("#model-name")).toHaveText("Kit");
+            for (const [field, index] of Object.entries({
+                top: wardrobe.top.indexOf("Harbour Walk"), bottom: 1, hairStyle: 12, footwear: 8,
+            })) await expect(page.locator("#style-" + field)).toHaveValue(String(index));
+        } finally {
+            await farm.close();
+        }
+    });
+});
+
+test("hover and keyboard previews affect only the mirror until activation", async ({ page }) => {
+    test.skip(!castEnabled("Mira"), "Requires fitted wardrobe");
+    const farm = await startFarmServer();
+    try {
+        await page.goto(farm.url + "?solo=1");
+        await page.keyboard.down("Enter");
+        await page.keyboard.down("Enter");
+        await page.keyboard.up("Enter");
+        const stage = page.locator("#turntable");
+        const ready = () => expect(stage).not.toHaveAttribute("aria-busy", "true");
+        const preview = page.locator(".try-label");
+        const top = page.locator("#style-top");
+        const undo = page.locator("#undo-style");
+        const outfits = page.locator(".edits");
+        const festival = outfits.getByRole("button", { name: /River Festival/ });
+        await expect(page.locator("#picker-title")).toBeFocused();
+        await ready();
+        const original = await stage.screenshot();
+        await festival.hover();
+        await expect(preview).toBeVisible();
+        await ready();
+        await expect.poll(async () => (await stage.screenshot()).equals(original)).toBe(false);
+        await expect(top).toHaveValue("22");
+        await expect(undo).toBeDisabled();
+        await expect(festival).toHaveAttribute("aria-pressed", "false");
+        await expect(page.locator("#equip-price")).toBeHidden();
+        await page.mouse.move(0, 0);
+        await expect(preview).toBeHidden();
+        await festival.focus();
+        await expect(preview).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(preview).toBeHidden();
+        await expect(festival).toBeFocused();
+        await page.keyboard.press("Enter");
+        await expect(festival).toHaveAttribute("aria-pressed", "true");
+        await page.keyboard.press("Control+z");
+        await expect(top).toHaveValue("22");
+        await page.keyboard.press("Control+Shift+z");
+        await expect(top).toHaveValue("4");
+        await page.locator("#wardrobe-tabs").getByText("Hair").click();
+        const cut = page.getByRole("button", { name: "Twin braids", exact: true });
+        await cut.focus();
+        await expect(preview).toBeVisible();
+        await expect(page.locator("#style-hairStyle")).toHaveValue("5");
+        await cut.press("Space");
+        await expect(preview).toBeHidden();
+        await expect(page.locator("#style-hairStyle")).toHaveValue("12");
+        await stage.press("Enter");
+        await expect(page.locator("#picker")).toBeVisible();
+    } finally {
+        await farm.close();
+    }
+});
+
 test("groups remember drafts and the guide returns to the same person", async ({ page }) => {
     const farm = await startFarmServer();
     try {
@@ -12,6 +118,12 @@ test("groups remember drafts and the guide returns to the same person", async ({
         await expect(group("Female")).toHaveAttribute("aria-pressed", "true");
         await expect(page.locator(".look:visible")).toHaveCount(4);
         await chooseCharacter(page, "Linnea");
+        if (castEnabled("Linnea")) {
+            const variants = page.getByRole("group", { name: "Fabric variants" });
+            await variants.getByText("Afternoon Tea").click();
+            await expect(variants.getByText("Afternoon Tea")).toHaveAttribute("aria-pressed", "true");
+            await expect(page.locator("#style-top")).toHaveValue("0");
+        }
         await group("Hair").click();
         await page.locator("#style-hair").selectOption("6");
         await page.locator("#previous-style").click();
@@ -22,6 +134,8 @@ test("groups remember drafts and the guide returns to the same person", async ({
         await expect(page.locator("#model-name")).toHaveText("Linnea");
         await expect(page.locator("#style-hair")).toHaveValue("6");
         await group("Looks").click();
+        if (castEnabled("Linnea")) await expect(page.getByRole("group", { name: "Fabric variants" })
+            .getByText("Afternoon Tea")).toHaveAttribute("aria-pressed", "true");
         await page.locator("#previous-style").click();
         await expect(group("Female")).toBeFocused();
         await group("Male").click();

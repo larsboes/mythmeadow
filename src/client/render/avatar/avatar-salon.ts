@@ -60,7 +60,7 @@ export function salonFit(study: Study, parts: FittedMesh[], style: Wardrobe): Fi
     const cap = rings("#ffffff", Array.from({ length: rows }, (_, i) => [i, 1, 1] as Ring), sides);
     cap.vertices = cap.vertices.map(([x, row, z]): Vec3 => {
         const t = row / (rows - 1);
-        const hairline = cut === 6 ? .151 : .105;
+        const hairline = cut === 6 ? .151 : cut === 2 ? .14 : .105;
         const edge = quiff ? 2.758 + .125 * smooth(-.86, -.08, z) + .11 * smooth(.2, .66, z)
             - .029 * Math.exp(-(((z - .27) / .12) ** 2)) - .014 * Math.max(0, z) + .006 * x
             : 2.742 + .121 * smooth(-.82, .22, z) + hairline * smooth(.14, .78, z) + .014 * x;
@@ -104,15 +104,16 @@ export function salonFit(study: Study, parts: FittedMesh[], style: Wardrobe): Fi
         }
     } else if (!crop && cut !== 9 && cut !== 6) {
         // Sweep tapered sections out from a part, with a shorter temple on the far side.
-        const sidePart = cut === 4 ? .068 : cut === 1 ? 0 : .034;
+        const waves = cut === 2;
+        const sidePart = cut === 4 ? .068 : cut === 1 ? 0 : waves ? -.025 : .034;
         for (const s of [-1, 1]) for (let layer = 0; layer < 4; layer++) {
             lock(t => {
                 const f = Math.sin(t * Math.PI);
                 const x = sidePart * (1-t) + s * (.153 + layer * .006) * Math.sin(t * 1.65);
-                const sweep = cut === 4 && s < 0 ? .063 : cut === 1 ? .01 : .025;
+                const sweep = cut === 4 && s < 0 ? .063 : cut === 1 ? .01 : waves ? -.012 : .025;
                 const y = 3.067 - (.209 + .032 * layer) * t * t - sweep * f + .01 * layer;
-                const z = .081 + (.093 - .009 * layer) * f - (.057 + layer * .022) * t * t;
-                const w = .002 + .035 * Math.pow(f, .68);
+                const z = .081 + ((waves ? .073 : .093) - .009 * layer) * f - (.057 + layer * .022) * t * t;
+                const w = .002 + (waves ? .026 : .035) * Math.pow(f, .68);
                 return [y, w, w * .79, z, x];
             }, .92 + .06 * layer);
         }
@@ -128,34 +129,40 @@ export function salonFit(study: Study, parts: FittedMesh[], style: Wardrobe): Fi
     if (cut === 1 || cut === 3 || cut === 2) {
         for (const s of [-1, 1]) for (let layer = 0; layer < 3; layer++) {
             lock(t => {
-                const w = .002 + .035 * Math.pow(Math.sin(t * Math.PI), .62);
-                const curl = .024 * Math.sin(t * (cut === 2 ? 10 : 4) + layer * .32);
-                const x = .117 + .048 * Math.sin(t * 2.49) + curl;
-                return [3.01 - (.355 + .024 * layer) * t, w, w * 1.3, .087 - .038 * layer + .042 * t, s*x];
+                const bob = cut === 3;
+                const w = .002 + (bob ? .025 : .035) * Math.pow(Math.sin(t * Math.PI), .62);
+                const curl = (cut === 2 ? .016 : bob ? .008 : .024) * Math.sin(t * (cut === 2 ? 10 : 4) + layer * .32);
+                const x = .117 + .048 * Math.sin(t * 2.49) + curl + (cut === 2 ? .016 : 0);
+                const depth = bob ? -.058 : cut === 2 ? -.02 : .042;
+                return [3.01 - ((bob ? .31 : .355) + .024 * layer) * t, w, w * 1.3, .087 - .038 * layer + depth * t, s*x];
             }, 1 + .063 * layer);
         }
     }
     if ([1, 2, 3, 7, 8].includes(cut)) {
         const bob = cut === 3;
-        const length = bob ? .388 : cut === 2 ? .82 : 1.08;
+        const length = bob ? .34 : cut === 2 ? .82 : 1.08;
         for (let i = -7; i <= 7; i++) {
             const side = i / 7;
             const wave = cut === 2 ? .034 : cut === 7 ? .004 : .018;
             lock(t => {
                 const phase = i * .73 + t * (cut === 2 ? 15 : 8);
-                const y = 3.01 - (length - .09 * side ** 2 + .029 * Math.cos(i * 3)) * t;
-                const gather = cut === 8 ? .055 * Math.sin(t * Math.PI * 2) : 0;
-                const x = side * (.156 + .046 * Math.sin(2.7 * t) - gather) + wave * Math.sin(phase) * t;
-                const z = -.125 + .107 * side ** 2 - (.17 + .063 * side ** 2) * smooth(3.045, 2.49, y) + wave * Math.cos(phase) * t;
-                const w = .002 + .049 * smooth(0, .23, t) * smooth(1, bob ? .91 : .59, t);
+                const tip = bob ? .012 * Math.cos(i * 2) : -.09 * side ** 2 + .029 * Math.cos(i * 3);
+                const y = 3.01 - (length + tip) * t;
+                const gather = cut === 8 ? .04 * Math.sin(t * Math.PI) : 0;
+                const curl = bob ? .062 * smooth(.48, 1, t) : 0;
+                const x = side * (.156 + (bob ? .007 : .046) * Math.sin(2.7 * t) - gather - curl) + wave * Math.sin(phase) * t;
+                // Turn the bob in under the ear. Long cuts follow the nape before clearing the collar.
+                const drop = bob ? .061 * Math.sin(t * Math.PI) : (.144 + .055 * side ** 2) * smooth(2.99, 2.37, y);
+                const z = -.125 + .107 * side ** 2 - drop + wave * Math.cos(phase) * t;
+                const w = .002 + (bob ? .04 : .049) * smooth(0, .23, t) * smooth(1, bob ? .86 : cut === 8 ? .78 : .59, t);
                 return [y, w, w * 1.13, z, x];
             }, .96 + .13 * Math.sin(i * 4), long);
         }
         if (cut === 8) {
             for (const s of [-1, 1]) {
-                const bow = ellipsoid(["#af4759", [.046 * s, 2.842, -.252], [.054, .029, .02]], { rings: 7, sides: 12 });
-                const tie = rings("#963848", [[2.66, .017, .006, -.321, s * .06], [2.77, .021, .008, -.283, s * .041],
-                    [2.85, .013, .008, -.247, s * .011]]);
+                const bow = ellipsoid(["#af4759", [.046 * s, 2.842, -.224], [.054, .029, .02]], { rings: 7, sides: 12 });
+                const tie = rings("#963848", [[2.66, .017, .006, -.282, s * .06], [2.77, .021, .008, -.244, s * .041],
+                    [2.85, .013, .008, -.228, s * .011]]);
                 kept.push({ ...bow, binding: "body" }, { ...tie, binding: "body" });
             }
         }
@@ -165,12 +172,17 @@ export function salonFit(study: Study, parts: FittedMesh[], style: Wardrobe): Fi
             lock(t => {
                 const angle = 2 * Math.PI * i / (twin ? 3 : 7) + t * (twin ? 20 : 3);
                 const y = (twin ? 2.906 : brim ? 2.95 : 3.025) - t * .82;
-                const spread = twin ? .027 - .016 * t : .058 * Math.sin(2.8 * t);
-                const x = s * (.139 + .058 * Math.sin(3 * t)) + spread * Math.sin(angle) + .036 * t * t;
+                const spread = twin ? .025 - .013 * t : .058 * Math.sin(2.8 * t);
+                const x = s * (.139 + .058 * Math.sin(3 * t)) + spread * Math.sin(angle) + (twin ? .01 : .036) * t * t;
                 const z = (twin ? -.086 : -.135) - .222 * smooth(0, .51, t) + spread * Math.cos(angle);
-                const w = .002 + (twin ? .033 : .043) * smooth(1, .52, t);
+                const w = .002 + (twin ? .029 - .013 * t : .043) * smooth(1, twin ? .93 : .52, t);
                 return [y, w, w, z, x];
             }, .94 + .067 * i, true);
+        }
+        if (twin) for (const s of [-1, 1]) {
+            const x = s * .164 + .008;
+            const tie = rings("#963848", [[2.158, .031, .031, -.308, x], [2.181, .035, .035, -.308, x]]);
+            kept.push({ ...tie, binding: "waves" });
         }
     } else if (cut === 9 || cut === 10) {
         const bun = cut === 10;

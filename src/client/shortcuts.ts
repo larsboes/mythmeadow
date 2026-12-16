@@ -144,6 +144,8 @@ export function mountKeyboardShortcuts(options: {
         if (event.key === "Enter") {
             if (isInteractiveFocused(event.target)) return;
             if (!isRoomActive()) {
+                // A held Enter must not confirm both the welcome and the wardrobe.
+                if (event.repeat || (event.target instanceof Element && event.target.closest(".dressing-room"))) return;
                 if (introGuide && !introGuide.hidden && triggerFirstVisible(["#continue-farm", "#enter-valley"], root)) {
                     event.preventDefault();
                     return;

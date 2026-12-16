@@ -39,6 +39,11 @@ export function wardrobeEdit(value: string): WardrobeEdit {
 
 async function applyEdits(page: Page, edits: readonly WardrobeEdit[]) {
     for (const [field, index] of edits) {
+        if (field === "fabricVariant") {
+            await page.locator("#wardrobe-tabs").getByRole("button", { name: "Looks", exact: true }).click();
+            await page.getByRole("group", { name: "Fabric variants" }).locator(`button[value="${index}"]`).click();
+            continue;
+        }
         const section = WARDROBE_SECTIONS.find(section => section.fields.some(([slot]) => slot === field));
         await page.locator("#wardrobe-tabs").getByRole("button", { name: section?.name ?? "Studio", exact: true }).click();
         if (!section) {
