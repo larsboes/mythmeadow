@@ -3,13 +3,17 @@ import {
     StandardRenderer, Transform, type Plugin, type World,
 } from "@dylanebert/shallot";
 import { Bloom, BloomPlugin, Orbit, OrbitPlugin } from "@dylanebert/shallot/extras";
-import { attachCanvas, ColorGrading, viewportToWorld } from "@dylanebert/shallot/rendering";
+import { attachCanvas, ColorGrading, viewportToWorld, worldToViewport } from "@dylanebert/shallot/rendering";
 import type { ValleyTime } from "../../domain/valley-events";
 import { districts, districtTile, type ValleyPosition, worldTile } from "../../domain/valley-map";
+import { characters } from "../../domain/characters";
+import { type Villager, villagers } from "../render/scene/villagers";
 import { displayAvatar, type SceneState } from "../render/scene/projection";
 import { createAvatarActors } from "./avatar-actors";
-import { type AvatarLooks, createAvatarLooks } from "./avatar-looks";
+import { avatarHeight, type AvatarLooks, createAvatarLooks } from "./avatar-looks";
 import { districtSampler } from "./district-meshes";
+import { groundHeight } from "./ground-mesh";
+import { createWorldLabels } from "./labels";
 import { carriesLamp, createLamps } from "./lamps";
 import { applyValleyLight, dioramaGrade, softGlow } from "./lighting";
 import { createLiveActors } from "./live-actors";
@@ -18,6 +22,11 @@ import { qualityTier } from "./quality";
 import { createDistrictResidency } from "./residency";
 import { createSceneKit } from "./scene-kit";
 import { TiltShift, TiltShiftPlugin } from "./tilt-shift";
+
+/** A villager shows a name this many tiles from the player, and a badge floats this far above a head. As in the 2D view. */
+const VILLAGER_NAME_RANGE = 3, LABEL_GAP = 0.12;
+/** How long a reward note stays, as in the 2D view's popups. */
+const NOTE_DURATION_MS = 1450;
 
 /** A Shallot world that draws the valley in 3D from the same scene state as the 2D view. */
 export type World3d = { dispose(): void };
@@ -32,6 +41,7 @@ export async function mountWorld3d(
     onTileClick: (tile: ValleyPosition) => void,
 ): Promise<World3d> {
     const tier = qualityTier();
+    const labels = createWorldLabels(canvas);
     let world: World | undefined;
     let actors: ReturnType<typeof createAvatarActors> | undefined;
     let residency: ReturnType<typeof createDistrictResidency> | undefined;
@@ -46,15 +56,43 @@ export async function mountWorld3d(
     function syncAvatars(now: number) {
         const transforms = world!.storage(Transform);
         const still = state.motion.matches;
+        const feet = new Map<number, readonly [number, number, number]>();
         for (const [slot, confirmed] of state.avatars) {
-            const feet = actors!.place(slot, displayAvatar(state, slot, confirmed), now, still);
-            if (slot === state.ownSlot) transforms.translation.set(focus, ...feet);
+            const at = actors!.place(slot, displayAvatar(state, slot, confirmed), now, still);
+            feet.set(slot, at);
+            if (slot === state.ownSlot) transforms.translation.set(focus, ...at);
         }
         actors!.finish(new Set(state.avatars.keys()));
         live!.sync(state, residency!.zones(), now, still);
         if (!still) residency!.sway(now, transforms.translation.x.get(focus), transforms.translation.z.get(focus));
         lamps!.sync(live!.where(carriesLamp), transforms.translation.x.get(focus), transforms.translation.z.get(focus), state.timeMode);
         looks!.buildNext();
+        syncLabels(now, feet);
+    }
+
+    /** Name badges over other players and nearby villagers, and reward notes that rise and fade. */
+    function syncLabels(now: number, feet: ReadonlyMap<number, readonly [number, number, number]>) {
+        const at = (x: number, y: number, z: number) => worldToViewport(world!, camera, [x, y, z]);
+        const own = state.ownSlot === undefined ? undefined : feet.get(state.ownSlot);
+        labels.begin();
+        for (const [slot, [x, y, z]] of feet) {
+            if (slot === state.ownSlot) continue;
+            labels.show(`seat:${slot}`, characters[state.avatars.get(slot)!.appearance]?.name ?? "Friend", "name", at(x, y + avatarHeight + LABEL_GAP, z));
+        }
+        for (const { piece, y } of live!.where((shown) => shown.mesh.startsWith("villager:"))) {
+            if (!own || Math.max(Math.abs(own[0] - piece.x), Math.abs(own[2] - piece.z)) > VILLAGER_NAME_RANGE) continue;
+            const role = piece.mesh.slice("villager:".length) as Villager;
+            labels.show(piece.key, villagers[role].name, "name", at(piece.x, y + avatarHeight + LABEL_GAP, piece.z));
+        }
+        for (const note of state.popups) {
+            const age = (now - note.startedAt) / NOTE_DURATION_MS;
+            if (age < 0 || age >= 1) continue;
+            const rise = state.motion.matches ? 0 : age * 0.5;
+            const ground = groundHeight(districtSampler, note.x + 0.5, note.z + 0.5);
+            const opacity = age < 0.14 ? age / 0.14 : age > 0.72 ? (1 - age) / 0.28 : 1;
+            labels.show(`note:${note.startedAt}:${note.stack}`, note.text, note.tone, at(note.x + 0.5, ground + avatarHeight + 0.35 + note.stack * 0.3 + rise, note.z + 0.5), opacity);
+        }
+        labels.end();
     }
 
     function addSun(created: World) {
@@ -135,6 +173,7 @@ export async function mountWorld3d(
     return {
         dispose() {
             residency?.dispose();
+            labels.dispose();
             app.dispose();
         },
     };
