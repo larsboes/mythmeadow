@@ -6,6 +6,7 @@ const firstPlayTests = /[/\\]first-play-(?:budget|smoke)\.e2e\.ts$/;
 export default defineConfig({
     testDir: "./e2e",
     testMatch: "**/*.e2e.ts",
+    globalSetup: "./e2e/global-setup.ts",
     projects: [
         // Each functional test owns a disposable server, port and save directory, so `--workers N` may split files.
         // Timing budgets stay in their own project; run them without other workers.

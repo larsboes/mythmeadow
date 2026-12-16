@@ -5,14 +5,18 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
+import { sharedBuildVariable } from "./global-setup";
 
 const entry = fileURLToPath(new URL("../src/server/server.ts", import.meta.url));
+const prebuiltEntry = fileURLToPath(new URL("./prebuilt-server.ts", import.meta.url));
 
 type FarmServerOptions = { maxRooms?: number; lan?: { address?: string }; appRoot?: string };
 
 function startProcess(cwd: string, port: string, databasePath: string, { maxRooms, lan, appRoot }: FarmServerOptions) {
     const lanArgs = lan ? ["--lan", ...(lan.address ? ["--lan-address", lan.address] : [])] : [];
-    const serverEntry = appRoot ? resolve(appRoot, "src/server/server.ts") : entry;
+    // Another app root builds its own files; this tree reuses the run's shared build when there is one.
+    const serverEntry = appRoot ? resolve(appRoot, "src/server/server.ts")
+        : process.env[sharedBuildVariable] ? prebuiltEntry : entry;
     const executable = !appRoot && process.env.MYTHMEADOW_TEST_EXECUTABLE;
     const child = spawn(executable ? resolve(executable) : "bun", [
         ...(executable ? [] : [serverEntry]), "--port", port, ...lanArgs,

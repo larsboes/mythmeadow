@@ -5,6 +5,11 @@ import { gallery } from "../../scripts/cast-gallery";
 import { matchingChecks, runningChecks } from "../../scripts/status";
 import { activeMs, prunable } from "../../scripts/clean-review";
 import { functionalWorkers, phases } from "../../scripts/e2e";
+import globalSetup, { buildShared, sharedBuildVariable } from "../../e2e/global-setup";
+import { readBrowserFiles, writeBrowserFiles } from "../../e2e/shared-build";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join as joinPath } from "node:path";
 
 const join = (list: readonly (readonly string[])[]) => list.map(gate => gate.join(" "));
 
@@ -97,6 +102,34 @@ test("the browser suite runs functional tests in parallel, then first-play budge
     ]);
     expect(phases(["--project", "functional", "--workers", "1"])).toEqual([["--project", "functional", "--workers", "1"]]);
     expect(phases(["--output=x"])[1]).toContain("x/first-play");
+});
+
+test("the shared browser build reads back every URL with its text or byte type", async () => {
+    const dir = await mkdtemp(joinPath(tmpdir(), "mythmeadow-shared-build-"));
+    try {
+        const files = new Map<string, string | Uint8Array<ArrayBuffer>>([
+            ["/index.html", "<!doctype html>"], ["/assets/a b.wasm", new Uint8Array([0, 1, 255])]]);
+        await writeBrowserFiles(dir, files);
+        expect(await readBrowserFiles(dir)).toEqual(files);
+    } finally {
+        await rm(dir, { recursive: true, force: true });
+    }
+});
+
+test("the shared build skips a prebuilt executable and the Playwright setup reuses the runner's build", async () => {
+    const saved = { executable: process.env.MYTHMEADOW_TEST_EXECUTABLE, shared: process.env[sharedBuildVariable] };
+    try {
+        process.env.MYTHMEADOW_TEST_EXECUTABLE = "/nonexistent/mythmeadow";
+        expect(await buildShared()).toBeUndefined();
+        delete process.env.MYTHMEADOW_TEST_EXECUTABLE;
+        process.env[sharedBuildVariable] = "/runner-build";
+        expect(await globalSetup()).toBeUndefined();
+        expect(process.env[sharedBuildVariable]).toBe("/runner-build");
+    } finally {
+        for (const [name, value] of [["MYTHMEADOW_TEST_EXECUTABLE", saved.executable], [sharedBuildVariable, saved.shared]] as const) {
+            if (value === undefined) delete process.env[name]; else process.env[name] = value;
+        }
+    }
 });
 
 test("a stills gallery links only the captures a stills run writes and says it is not a final review", () => {

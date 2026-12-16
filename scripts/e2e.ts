@@ -4,6 +4,7 @@
  * Arguments pass through. `--project`, `--workers` and interactive modes run as given in one phase.
  */
 import { join } from "node:path";
+import { buildShared, sharedBuildVariable } from "../e2e/global-setup";
 
 /** Three workers measured 4.3 and 4.5 min for the functional suite against 10.1 min serially (2026-12-16). */
 export const functionalWorkers = 3;
@@ -28,11 +29,19 @@ export function phases(args: readonly string[]): string[][] {
 
 if (import.meta.main) {
     let failed = false;
-    for (const args of phases(process.argv.slice(2))) {
-        // A filter that matches no test in one phase is not a failure of that phase.
-        const run = Bun.spawn(["bun", "x", "--bun", "--no-install", "playwright", "test", "--pass-with-no-tests", ...args],
-            { stdout: "inherit", stderr: "inherit" });
-        if (await run.exited !== 0) failed = true;
+    const runs = phases(process.argv.slice(2));
+    // Both phases reuse one browser build; a single invocation builds in its own Playwright setup.
+    const shared = runs.length > 1 && !process.env[sharedBuildVariable] ? await buildShared() : undefined;
+    const env = shared ? { ...process.env, [sharedBuildVariable]: shared.dir } : process.env;
+    try {
+        for (const args of runs) {
+            // A filter that matches no test in one phase is not a failure of that phase.
+            const run = Bun.spawn(["bun", "x", "--bun", "--no-install", "playwright", "test", "--pass-with-no-tests", ...args],
+                { env, stdout: "inherit", stderr: "inherit" });
+            if (await run.exited !== 0) failed = true;
+        }
+    } finally {
+        await shared?.remove();
     }
     process.exit(failed ? 1 : 0);
 }
