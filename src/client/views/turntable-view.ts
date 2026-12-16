@@ -21,6 +21,12 @@ export function mountTurntableView(options: {
     const turntable = root.querySelector<HTMLElement>("#turntable")!;
     const closeUp = root.querySelector<HTMLButtonElement>("#face-zoom")!;
     const fullLength = root.querySelector<HTMLButtonElement>("#full-length")!;
+    const cameraToggle = root.querySelector<HTMLButtonElement>("#camera-toggle")!;
+    const cameraOptions = root.querySelector<HTMLElement>("#camera-options")!;
+    cameraToggle.onclick = () => {
+        cameraOptions.hidden = !cameraOptions.hidden;
+        cameraToggle.setAttribute("aria-expanded", String(!cameraOptions.hidden));
+    };
     const poseToggle = root.querySelector<HTMLButtonElement>("#pose-toggle")!;
     const modelName = root.querySelector<HTMLElement>("#model-name")!;
     const role = root.querySelector<HTMLElement>("#model-role")!;

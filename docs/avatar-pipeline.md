@@ -70,6 +70,12 @@ Run `bun run review:avatar mira` for Mira’s signature look or `bun run review:
 
 The [review command](../scripts/avatar-review.ts) uses Playwright Chromium with a disposable farm. It stops camera easing for the stills, then restores motion. It selects `?renderer=canvas` for Storybook so the draw trace can match each worker bitmap to an actual scene draw. Check `evidence.json` in the printed directory under `avatar-review/` for the selected mesh and the rest, walk and sprint frames. This trace does not verify the GPU atlas. Use `bun run shot "Frostpeak Pass"` and play the default build for that comparison.
 
+### Fitted hairstyles
+
+An explicit hairstyle choice sets `independentHair`. The [cast](../src/client/render/avatar/avatar-cast.ts) checks the clothes against their original preset without overwriting the chosen cut. [Salon geometry](../src/client/render/avatar/avatar-salon.ts) replaces the old hair triangles and their attached decorations. It keeps the face, clothing, UVs and joints. The [exporter](../scripts/export-avatar-mesh.py) records fixed-color ties in the body as `hairTrim` ranges. Mark new ties that share this binding with `hair_trim=True`. A separate hair panel needs no triangle range.
+
+Use `bun run review:avatar --motion mira --set hairStyle=12` to check a salon cut on Wayfarer. Use **Hair → Outfit hair** to restore the preset. The [selection tests](../src/tests/render/avatar-salon.test.ts) cover both selection orders. The offline clearance reports cover the authored kits, not runtime hair substitutions. Inspect those cuts in motion.
+
 ### Guided wardrobe
 
 Run `bun run dev` and open <http://127.0.0.1:3010/?character=mei&solo=1>. To include the opening film in a development check, add `&intro=1`. The [dressing room](playing.md) works without a build flag. The [lookbook](../src/client/views/lookbook.ts) pairs the main cards with sleeve and ease settings. Kit’s fitted Field Survey combines the waistcoat and slim trousers in one card. The cap switches between fitted crowns without replacing the moving curls. The [generator](../scripts/character/generate.py) uses the same recipe for old Archive Evening saves, which retain their pinned hair. It adds the other fitted cuts from the cast table. The [rack](../src/client/views/outfit-rack.ts) and [outfit rail](../src/client/views/outfit-rail.ts) share the lookbook’s outfit actions. Use `offeredCast` for new selections and sheet order. Keep the full `cast` for decoding old Kit wardrobes, including Nordic styles now offered on Linnea. Only character creation and the home wardrobe allow whole outfits. Keep manual zoom separate from face framing when the model changes. Fitted cards use the Studio garment colors on a fresh draft and retain compatible dyes and shoes on an edited draft. The illustrated build uses the original cards. The editor keeps character drafts in memory. Saved looks still use the existing item and fitting slots.
@@ -128,7 +134,7 @@ bun run test:e2e wardrobe mira-studio dressing-room outfit-links
 
 ### Review generated Mei
 
-Run `bun run dev` and open [Seed Faire](http://127.0.0.1:3010/?character=mei&look=personal&solo=1). Or choose Mei, then **Légère**. **Studio → Seed Faire** restores the fitted outfit without changing compatible dyes or measurements. The character, outfit and hairstyle use existing saved choices. A different haircut, collar or unsupported accessory returns to the illustration. With `VITE_AVATAR_STUDY=off`, the same save shows the illustrated personal outfit.
+Run `bun run dev` and open [Seed Faire](http://127.0.0.1:3010/?character=mei&look=personal&solo=1). Or choose Mei, then **Légère**. **Studio → Seed Faire** restores the fitted outfit without changing compatible dyes or measurements. A salon haircut keeps the fitted Seed Faire outfit. An unsupported collar or accessory returns to the illustration. With `VITE_AVATAR_STUDY=off`, the same save shows the illustrated personal outfit.
 
 The [recipe](../art/characters/mei-faire.json) controls Mei’s proportions and pigments. The [portrait and hair](../scripts/character/archivist.py) share the face rig with Mira but use their own eye and facial paint. The [cardigan and skirt](../scripts/character/seed_faire.py) have separate sleeves, pleats and embroidery. The game moves the cheek locks and the free hair below the knot. The long hem follows the trailing calf and lifts over the bent knee.
 
@@ -151,10 +157,11 @@ VITE_AVATAR_STUDY=off bun run review:avatar --motion mira   # illustrated refere
 bun run review:study                  # Wayfarer with white sneakers
 bun run review:study --set footwear=8 # Wayfarer with pumps
 bun run review:study --set top=0      # Creek Guide
-bun run review:study --set top=6 hairStyle=2  # Summer Promenade
-bun run review:study --set top=6 hairStyle=2 headwear=2 bag=1
+bun run review:study --set top=6 hairStyle=0  # Summer Promenade with its original hair
+bun run review:study --set top=6 hairStyle=2  # Same dress with salon waves
+bun run review:study --set top=6 hairStyle=0 headwear=2 bag=1
 bun run review:study market-promenade # saved rose outfit and tall boots
-bun run review:study --set top=6 hairStyle=2 ornament=1 ornamentDye=2 hem=2
+bun run review:study --set top=6 hairStyle=0 ornament=1 ornamentDye=2 hem=2
 VITE_AVATAR_STUDY=mira bun run dev     # interactive review
 ```
 
@@ -174,7 +181,7 @@ Select Mira and open **Studio** in the character creator or farm wardrobe. The s
 - **Hair & clips** adjusts highlights and the clip’s type, side and color. Choose **Bouncy waves** under **Hair** with Summer Promenade to change the length and volume.
 - **Outfit** changes the fit, fabric and shoes. A choice under **Shoes** follows Mira across Studio cuts. **Outfit shoes** restores the preset. Creek Guide has adjustable rolled sleeves. Summer Promenade has separate blouse, skirt, embroidery and button controls. Under **Clothing**, use **Top dye** for the skirt and **Shoe dye** for the shoes. The original skirt is terracotta.
 
-**Save look** records the entire fit. Loading a named look restores its measurements too. **Reset fit** clears the Studio adjustments without removing wardrobe items. **Reset all** resets both. The **Signature** card only changes the outfit, its cut and the matching hairstyle.
+**Save look** records the entire fit. Loading a named look restores its measurements too. **Reset fit** clears the Studio adjustments without removing wardrobe items. **Reset all** resets both. The **Signature** card keeps an explicit salon cut. Otherwise it restores the outfit’s own hair.
 
 The capture command takes saved indices from [the fitting options](../src/domain/tailoring.ts), not signed slider values. Set the outfit and hairstyle before dependent controls. Run `VITE_AVATAR_STUDY=mira bun run test:e2e mira-studio` to check the editor and named looks.
 

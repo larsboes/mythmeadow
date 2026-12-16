@@ -61,7 +61,7 @@ def irises(x, y):
 def locks(look, *, skirt_ease=0., flare_start=2.12):
     cap = Part("Swept part", "hair", panel="lock")
     fall = Part("Silk lengths", "hair", "tresses", panel="lock")
-    ribbon = Part("Coral knot")
+    ribbon = Part("Coral knot", hair_trim=True)
     pins = Part("Gold barrettes", binding="pins")
     hair = look.hair
 

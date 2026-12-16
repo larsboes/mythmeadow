@@ -4,6 +4,7 @@ import { excursionLook, hasBootShaft, excursions, travelLook, travelLooks } from
 import { nordicLooks } from "../render/avatar/avatar-nordic";
 import { offeredCast, sharedCast, type StudyName } from "../render/avatar/avatar-cast";
 import type { PieceTable } from "../render/avatar/avatar-study";
+import { hasLengths } from "../render/avatar/avatar-salon";
 import { adjustableSleeves } from "../render/avatar/avatar-tailoring";
 import { signatures } from "../render/avatar/avatar-signatures";
 import { itemArt, studioArt } from "./outfit-art";
@@ -51,7 +52,7 @@ export const lookCopy: Record<StudyName, { label: string; copy?: Copy }> = {
     "mei-chic": autumnEdit,
     "mei-faire": { label: personalLabel("Mei"), copy: {
         prompt: "Adjust the cardigan, sleeves and pleated skirt.",
-        activeHelp: "Keep the Seed Faire haircut for the fitted outfit. Top dye colors the skirt.",
+        activeHelp: "Top dye colors the Seed Faire skirt. Change the hairstyle in Hair.",
         idleHelp: "Choose Seed Faire for the fitted blouse, long hair and skirt." } },
     "kit-survey": { label: "Field Survey", copy: {
         prompt: "Adjust the waistcoat, linen sleeves, trim and brogues.",
@@ -178,7 +179,7 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
         const panels: PieceTable = active?.pieces ?? {};
         const parts = Object.values(panels);
         const skirt = parts.some(part => part.binding === "skirt");
-        const looseHair = parts.some(part => part.binding === "waves" && (!part.wear || part.wear(style)));
+        const looseHair = style.independentHair ? hasLengths(style.hairStyle) : parts.some(part => part.binding === "waves" && (!part.wear || part.wear(style)));
         const idle = looks.length === 1 ? lookCopy[looks[0]!.key].copy?.idleHelp : undefined;
         presets.hidden = !looks.length;
         for (const { study, button } of lookButtons) {

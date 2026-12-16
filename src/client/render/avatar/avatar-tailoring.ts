@@ -152,7 +152,7 @@ function paint(style: Wardrobe, mesh: FittedMesh, shirtLight: number, shoeLight:
 export function tailorFigure(study: Study, kit: FittedMesh[], style: Wardrobe): RigMesh[] {
     // The wardrobe has already removed optional pieces. Only the selected row identifies the recipe.
     const { recipe, scalp } = study;
-    const clips = scalp ? fittedClip(kit, style, scalp) :
+    const clips = scalp || style.independentHair ? fittedClip(kit, style, scalp || 2.98) :
         hairOrnament(style.ornament, dye(style.ornamentDye, "#e89357"), style.ornamentSide ? 1 : -1);
     const pieces = [...kit, ...studyJewelry(style, recipe.shape.head_scale), ...clips];
     const reshape = style.stature || style.legs || style.build || style.shoulders || style.waist || style.hips ||

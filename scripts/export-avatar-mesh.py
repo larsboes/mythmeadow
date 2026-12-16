@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from avatar_export_paint import Paint, masks
 
 POSITION_SCALE = 8192
-PART_KEYS = {"paint", "masks", "projection", "decimate", "outer_cuts"}
+PART_KEYS = {"paint", "masks", "projection", "decimate", "outer_cuts", "hair_trim"}
 
 
 def keys(data, allowed):
@@ -231,9 +231,18 @@ def main():
     paint = Paint()
     image = packed_atlas(paint, atlas or detail) if atlas or detail else None
     pieces = {}
+    hair_trim = []
     for obj, options, piece in selected_parts(config):
         try:
-            pieces.setdefault(piece, []).append(quantize_layer(evaluated_layer(obj, options, paint, atlas, detail or shared)))
+            layers = pieces.setdefault(piece, [])
+            layer = quantize_layer(evaluated_layer(obj, options, paint, atlas, detail or shared))
+            if options.get("hair_trim"):
+                # Ties share the body binding, not the hair dye. Record their packed triangle ranges.
+                if piece != "body":
+                    raise ValueError("hair trim must be part of the body")
+                start = sum(len(prev[4]) for prev in layers)
+                hair_trim.append([start, start + len(layer[4])])
+            layers.append(layer)
         except (ValueError, KeyError, TypeError, np.linalg.LinAlgError) as error:
             raise ValueError(f"{obj.name}: {error}") from error
     if None in pieces and len(pieces) > 1:
@@ -252,6 +261,8 @@ def main():
         body = f"export default {{\n{entries}}} as const;\n"
         summary = ", ".join(f"{piece} {v}/{t}" for piece, (_, v, t) in packed.items()) + " (vertices/triangles)"
         layers = [layer for group in pieces.values() for layer in group]
+    if hair_trim:
+        body += f"export const hairTrim = {json.dumps(hair_trim)} as const;\n"
     if detail:
         # Keep the asset reference in the lazy mesh module so disabled looks ship neither file.
         body += f'export const detailUrl = new URL("./{name}-detail.{image[0]}", import.meta.url).href;\n'

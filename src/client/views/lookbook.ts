@@ -78,7 +78,7 @@ function mountCollections(root: HTMLElement, style: Wardrobe, onChange: () => vo
                 };
                 for (const field of fields) style[field] = outfit[field] ?? style[field];
             }
-            if (shop !== "tailor") Object.assign(style, collectionHair(collection, selectedLook));
+            if (shop !== "tailor" && !style.independentHair) Object.assign(style, collectionHair(collection, selectedLook));
             void playChime("soft");
             onChange();
         });
@@ -99,7 +99,7 @@ function mountCollections(root: HTMLElement, style: Wardrobe, onChange: () => vo
             }
             const outfit = {
                 ...(shop !== "salon" ? offeredClothes(collection, selectedLook) : {}),
-                ...(shop !== "tailor" ? collectionHair(collection, selectedLook) : {}),
+                ...(shop !== "tailor" && !style.independentHair ? collectionHair(collection, selectedLook) : {}),
             };
             const selected = Object.entries(outfit).every(([field, value]) =>
                 !fields.includes(field as WardrobeField) || style[field as WardrobeField] === value);
@@ -144,12 +144,15 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
                 if (study) {
                     if (!study.fits(style)) study.dress(style);
                 }
-                else for (const field of items) style[field] = look[field];
+                else for (const field of items) {
+                    if (field !== "hairStyle" || !style.independentHair) style[field] = look[field];
+                }
                 style.ease = look.ease;
                 style.sleeve = look.sleeve;
                 onChange();
             };
-            const selected = () => study ? study.fits(style) : items.every(field => style[field] === look[field]);
+            const selected = () => study ? study.fits(style) : items.every(field =>
+                (field === "hairStyle" && style.independentHair) || style[field] === look[field]);
             const card = btn([image, el("small", { text: preset.name }), el("strong", { text: caption })], wear);
             edits.append(card);
             const column = preset.collection ? styleCollections.indexOf(preset.collection) : styleCollections.length;
@@ -184,11 +187,12 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
     const textureButtons = [["Straight", blowout], ["Curly", 0]] as const;
     const haircuts = textureButtons.map(([name, hairStyle]) => {
         const button = btn(name, () => {
+            style.independentHair = 0;
             style.hairStyle = hairStyle;
             onChange();
         });
         textures.append(button);
-        return () => setPressed(button, style.hairStyle === hairStyle);
+        return () => setPressed(button, !style.independentHair && style.hairStyle === hairStyle);
     });
     const chips = palettes.map(({ name, hair, skin }) => {
         const sample = el("span");

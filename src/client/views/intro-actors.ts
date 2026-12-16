@@ -100,7 +100,6 @@ export function drawIntroActors(
     ctx: CanvasRenderingContext2D,
     layout: IntroLayout,
     state: IntroActorsState,
-    now: number,
     focus: StoryFocus,
     beatProgress: number,
 ) {
@@ -125,7 +124,7 @@ export function drawIntroActors(
     const pathProgress = 0.5 + 0.5 * Math.sin(t * 0.00055);
     const mossX = w * (0.52 + pathProgress * 0.14) + px * 0.75;
     const mossY = h * (0.58 - pathProgress * 0.06) + py * 0.72;
-    const boosted = now < state.mossHopBoostUntil;
+    const boosted = t < state.mossHopBoostUntil;
     const hopFreq = boosted ? 0.009 : 0.0038;
     const hopAmp = boosted ? 18 : 9;
     const mossLift = Math.abs(Math.sin(t * hopFreq)) * hopAmp * scale;
@@ -169,8 +168,10 @@ export function drawIntroActors(
         ctx.arc(fx, fy, fly.size, 0, Math.PI * 2);
         ctx.fill();
     }
+}
 
-    // Interactive click ripples + golden sparkle burst
+/** Draw tap feedback in viewport space, outside the moving camera. */
+export function drawRipples(ctx: CanvasRenderingContext2D, state: IntroActorsState, now: number) {
     state.ripples = state.ripples.filter((ripple) => now - ripple.born < 950);
     for (const ripple of state.ripples) {
         const age = (now - ripple.born) / 950;

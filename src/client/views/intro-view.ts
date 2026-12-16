@@ -1,5 +1,5 @@
 import { motion } from "../motion";
-import { createIntroActors, drawIntroActors } from "./intro-actors";
+import { createIntroActors, drawIntroActors, drawRipples } from "./intro-actors";
 import { createIntroClouds, createIntroLayout, drawIntroLandscape } from "./intro-scene";
 import { INTRO_SHOTS, lerpMood, mountIntroStory } from "./intro-story";
 
@@ -28,7 +28,6 @@ export function mountIntroScene(canvas: HTMLCanvasElement, host: HTMLElement, au
     let height = canvas.height;
     let dpr = 1;
     let active = true;
-
 
     function syncSize() {
         const rect = canvas.getBoundingClientRect();
@@ -63,11 +62,11 @@ export function mountIntroScene(canvas: HTMLCanvasElement, host: HTMLElement, au
         const rect = canvas.getBoundingClientRect();
         if (!rect.width || !rect.height || event.clientY > rect.bottom) return;
         actors.ripples.push({
-            x: event.clientX - rect.left,
-            y: event.clientY - rect.top,
-            born: performance.now(),
+            x: (event.clientX - rect.left) * width / rect.width,
+            y: (event.clientY - rect.top) * height / rect.height,
+            born: story.age,
         });
-        actors.mossHopBoostUntil = performance.now() + 1400;
+        actors.mossHopBoostUntil = story.age + 1400;
     };
 
     host.addEventListener("pointermove", onPointerMove);
@@ -120,7 +119,12 @@ export function mountIntroScene(canvas: HTMLCanvasElement, host: HTMLElement, au
 
         const layout = createIntroLayout(width, height, px, py, t, currentMood);
         drawIntroLandscape(ctx, layout, clouds);
-        drawIntroActors(ctx, layout, actors, now, activeShot.focus, progress);
+        drawIntroActors(ctx, layout, actors, activeShot.focus, progress);
+        if (!cinema || motion.matches) actors.ripples.length = 0;
+        if (actors.ripples.length) {
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            drawRipples(ctx, actors, age);
+        }
 
         // Soft cross-fade at the start of each animated shot
         if (cinema && story.running() && progress < 0.12) {

@@ -13,6 +13,11 @@ export function mountPlayShell(root: HTMLElement, farmSection: HTMLElement) {
     const menu = farmSection.querySelector<HTMLDetailsElement>("#game-menu")!;
     const tools = farmSection.querySelector<HTMLDetailsElement>("#tools-panel")!;
     const settings = farmSection.querySelector<HTMLElement>("#game-settings")!;
+    for (const section of menu.querySelectorAll("details")) {
+        section.addEventListener("toggle", () => {
+            if (section.open) section.scrollIntoView({ block: "nearest" });
+        });
+    }
     const goOnline = farmSection.querySelector<HTMLButtonElement>("#go-online")!;
     const copyInvite = farmSection.querySelector<HTMLButtonElement>("#copy")!;
     const roomCode = farmSection.querySelector<HTMLElement>("#room-code")!;

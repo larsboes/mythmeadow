@@ -116,7 +116,11 @@ export function mountWardrobeView(options: {
     const studio = mountStudio(style, updateLook, turntableView.setCloseUp, turntableView.showShoes);
     const book = mountLookbook(root, style, updateLook);
     panels.replaceChildren(...optionPanels, studio.panel);
-    const editableFields = () => openShop || mirror ? availableFields() : lookFields;
+    const editableFields = () => {
+        if (!openShop && !mirror) return lookFields;
+        const fields = availableFields();
+        return fields.includes("hairStyle") ? [...fields, "independentHair" as const] : fields;
+    };
 
     function selectSection(index: number) {
         const available = availableFields();
@@ -221,7 +225,7 @@ export function mountWardrobeView(options: {
         }
         for (const field of available) style[field] = stylePanels.pick(field);
         // Avoid conflicting layered slots (one-piece vs separates, or duplicate glasses/neckwear/bags).
-        for (const field of ["onePiece", "accessory"] as const) {
+        for (const field of ["onePiece", "accessory", "hairStyle"] as const) {
             if (available.includes(field)) chooseWardrobeItem(style, field, style[field]);
         }
         updateLook();

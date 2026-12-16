@@ -34,6 +34,39 @@ test("groups remember drafts and the guide returns to the same person", async ({
     }
 });
 
+test("a salon cut stays on the outfit through changes, undo, creation and reload", async ({ page }) => {
+    test.skip(!castEnabled("Mira"), "Requires fitted outfits");
+    const farm = await startFarmServer();
+    try {
+        await page.goto(farm.url + "?solo=1");
+        await page.locator("#enter-valley").click();
+        const tab = (name: string) => page.locator("#wardrobe-tabs").getByRole("button", { name, exact: true });
+        const hair = page.locator("#style-hairStyle");
+        const gallery = page.getByRole("group", { name: "Outfits", exact: true });
+        await tab("Hair").click();
+        await page.getByRole("button", { name: "Twin braids", exact: true }).click();
+        await tab("Looks").click();
+        await expect(gallery.getByRole("button", { name: /Wayfarer/ })).toHaveAttribute("aria-pressed", "true");
+        await gallery.getByRole("button", { name: /River Festival/ }).click();
+        await expect(hair).toHaveValue("12");
+        await tab("Hair").click();
+        await page.getByRole("button", { name: "Outfit hair" }).click();
+        await expect(hair).toHaveValue("5");
+        await page.locator("#undo-style").click();
+        await expect(hair).toHaveValue("12");
+        await tab("Looks").click();
+        await expect(gallery.getByRole("button", { name: /River Festival/ })).toHaveAttribute("aria-pressed", "true");
+        await page.locator("#create").click();
+        await expect(page.locator("#place-name")).toHaveAttribute("data-tile", "0:3:4");
+        await page.reload();
+        await page.locator("#enter-valley").click();
+        await expect(hair).toHaveValue("12");
+        await expect(gallery.getByRole("button", { name: /River Festival/ })).toHaveAttribute("aria-pressed", "true");
+    } finally {
+        await farm.close();
+    }
+});
+
 test("a fresh wardrobe starts with Mira but keeps saved Rowan and Creek Guide outfits", async ({ page }) => {
     const farm = await startFarmServer();
     try {

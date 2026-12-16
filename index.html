@@ -24,7 +24,6 @@
                             <small id="motion-note"></small>
                         </div>
                     </details>
-                    <button id="fresh-room" type="button" hidden title="Replay the opening chapter without changing your saved progress">Fresh chapter (temporary)</button>
                 </div>
             </header>
             <section id="intro-guide" class="intro-card" aria-label="Welcome to Mythmeadow">
@@ -45,6 +44,7 @@
                     <p class="intro-touch-help">Tap a tile or hold a direction to walk. Tap Run to move faster. Use Interact near a neighbor.</p>
                     <p>Open Quest to follow the trail. Use Tools to garden and fish. Open Companions to care for your team.</p>
                 </details>
+                <button id="fresh-room" type="button" hidden title="Replay the opening chapter without changing your saved progress">Fresh chapter (temporary)</button>
                 <form id="join-code" class="actions">
                     <label for="room-code-input">Room code</label>
                     <input id="room-code-input" type="text" required autocomplete="off" autocapitalize="characters" spellcheck="false" size="12">
@@ -74,17 +74,20 @@
                             <div id="outfit-rack" role="group" aria-label="Outfit rack"></div>
                         </div>
                         <div class="view-actions" aria-label="Preview controls" role="group">
-                            <button type="button" id="turn-left" aria-label="Turn left">←</button>
-                            <button type="button" id="show-front">Front</button>
-                            <button type="button" id="show-back">Back</button>
-                            <button type="button" id="turn-right" aria-label="Turn right">→</button>
-                            <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
-                            <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
                             <button type="button" id="full-length" aria-pressed="true">Full length</button>
                             <button type="button" id="face-zoom" aria-pressed="false">Close-up</button>
                             <button type="button" id="detail-zoom" aria-pressed="false">Torso</button>
                             <button type="button" id="shoe-zoom" aria-pressed="false">Shoes</button>
-                            <button type="button" id="pose-toggle">Pose: Calm</button>
+                            <button type="button" id="camera-toggle" aria-expanded="false" aria-controls="camera-options">Camera</button>
+                            <div id="camera-options" role="group" aria-label="Angle, zoom and pose" hidden>
+                                <button type="button" id="turn-left" aria-label="Turn left">←</button>
+                                <button type="button" id="show-front">Front</button>
+                                <button type="button" id="show-back">Back</button>
+                                <button type="button" id="turn-right" aria-label="Turn right">→</button>
+                                <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+                                <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+                                <button type="button" id="pose-toggle">Pose: Calm</button>
+                            </div>
                         </div>
                         <figcaption>Drag to orbit &amp; pan · Scroll or pinch to zoom · Double-click to focus <a id="look-artwork" target="_blank" rel="noopener" hidden>View outfit illustration</a></figcaption>
                     </figure>

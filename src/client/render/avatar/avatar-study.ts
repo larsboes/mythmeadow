@@ -159,6 +159,7 @@ export type PieceTable = Readonly<Record<string, { binding: RigMesh["binding"]; 
 
 /** Decode all alternatives once. Wardrobe changes only filter and recolor them. */
 export type FittedMesh = RigMesh & {
+    hairTrim?: readonly (readonly [number, number])[];
     panel?: keyof typeof summerPieces | keyof typeof fairePieces | keyof typeof surveyPieces |
         keyof typeof eveningPieces | keyof typeof scoutPieces | keyof typeof orchardPieces |
         keyof typeof keeperPieces | keyof typeof archivistPieces | keyof typeof meiChicPieces |

@@ -8,7 +8,7 @@ from surface import Part
 def hair(look):
     crown = Part("Swept hair", "hair", panel="lock")
     plait = Part("Braid", "hair", panel="lock")
-    ribbon = Part("Marigold bow")
+    ribbon = Part("Marigold bow", hair_trim=True)
     brown = look.hair
 
     def brush(u, a, color):

@@ -48,7 +48,7 @@ import junRambler from "../../../../art/characters/jun-rambler.json";
 import renPromenade from "../../../../art/characters/ren-promenade.json";
 import rowanAviator from "../../../../art/characters/rowan-aviator.json";
 import keeper from "../../../../art/characters/rowan-keeper.json";
-import { characters, defaultWardrobe, styleCollections, type Wardrobe } from "../../../domain/characters";
+import { characters, chooseWardrobeItem, defaultWardrobe, styleCollections, type Wardrobe } from "../../../domain/characters";
 import type { RigJoints } from "./avatar-rig";
 import {
     archivistPieces, collectionCut, dressFestival, dressMei, dressMira, dressSignature,
@@ -58,7 +58,12 @@ import {
 } from "./avatar-study";
 
 /** Bound exports also supply the UV detail image. */
-export type MeshModule = { default: string | Readonly<Record<string, string>>; detailUrl?: string };
+export type MeshModule = {
+    default: string | Readonly<Record<string, string>>;
+    detailUrl?: string;
+    /** Body triangle ranges for fixed ribbons that leave with the original braid. */
+    hairTrim?: readonly (readonly [number, number])[];
+};
 
 type Pigment = keyof typeof mira.pigments;
 /** A Blender recipe from `art/characters/<study>.json`: pigments, joints, sprite and portrait framing. */
@@ -227,7 +232,24 @@ const originals = [
 }[];
 
 export const sharedCast = sharedFits(originals);
-export const cast = [...originals, ...sharedCast];
+/** Preserve the original pairing for old saves and expose a separate cut only after a salon edit. */
+function withSalon<T extends typeof originals[number] | typeof sharedCast[number]>(row: T) {
+    const preset = { ...defaultWardrobe };
+    row.dress(preset);
+    return {
+        ...row,
+        outfitHair: preset.hairStyle,
+        fits(style: Wardrobe) {
+            return row.fits(style.independentHair ? { ...style, hairStyle: preset.hairStyle } : style);
+        },
+        dress(style: Wardrobe) {
+            const hair = style.hairStyle;
+            row.dress(style);
+            if (style.independentHair) style.hairStyle = hair;
+        },
+    };
+}
+export const cast = [...originals, ...sharedCast].map(withSalon);
 const flag = import.meta.env.VITE_AVATAR_STUDY;
 /**
  * Every build draws the fitted cast. `VITE_AVATAR_STUDY=off` draws only the illustrated cast, and a lowercase
@@ -253,6 +275,15 @@ export function castStudy(name: string): Study | undefined {
 /** The fitted look this character wears in this wardrobe, whether or not the build enables it. */
 export function fittedLook(character: string, style: Wardrobe): StudyName | undefined {
     return cast.find(study => study.character === character && study.fits(style))?.key;
+}
+
+/** The first salon card restores this outfit’s authored hair, not a generic zero-valued cut. */
+export function chooseHairstyle(appearance: number, style: Wardrobe, index: number) {
+    chooseWardrobeItem(style, "hairStyle", index);
+    const character = characters[appearance]!.name;
+    if (index || !castEnabled(character)) return;
+    const key = fittedLook(character, { ...style, independentHair: 1 });
+    if (key) style.hairStyle = castStudy(key)!.outfitHair;
 }
 
 /** Fresh choices only. Never reinterpret the zero-filled slots of a saved outfit. */

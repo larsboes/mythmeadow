@@ -128,11 +128,13 @@ export function mountIntroStory(host: HTMLElement, autoplay: boolean, redraw: ()
     }
     motion.addEventListener("change", refresh);
     select(0);
+    const running = () => cinema && !paused && !motion.matches;
     return {
-        running: () => cinema && !paused && !motion.matches,
+        running,
+        get age() { return age; },
         frame(now: number) {
             // Opening another tab must not skip the rest of the film.
-            const delta = previous ? Math.min(100, Math.max(0, now - previous)) : 0;
+            const delta = previous && running() ? Math.min(100, Math.max(0, now - previous)) : 0;
             previous = now;
             elapsed += delta;
             age += delta;

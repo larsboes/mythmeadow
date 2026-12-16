@@ -139,7 +139,7 @@ test("an explorer reaches Lantern Reach, earns levels, and recruits a second com
         player.restyle(0, { ...autumnLook, top: 99 });
         tick();
         expect(position()).toMatchObject(style);
-        player.restyle(0, { ...autumnLook, stature: 1, hips: 1, ornament: 1 });
+        player.restyle(0, { ...autumnLook, stature: 1, hips: 1, ornament: 1, independentHair: 1 });
         tick();
         expect(position()).toMatchObject({ ...style, ...autumn.clothes });
         goShop(1);
@@ -150,12 +150,12 @@ test("an explorer reaches Lantern Reach, earns levels, and recruits a second com
             expect.objectContaining({ slot: own().ownSlot, appearance: 2, ...autumnLook }),
         ]));
         const personal = styleCollections[3];
-        const personalLook = { ...autumnLook, ...collectionClothes(personal, 2), ...collectionHair(personal, 2) };
+        const personalLook = { ...autumnLook, ...collectionClothes(personal, 2), ...collectionHair(personal, 2), independentHair: 1 };
         player.restyle(1, personalLook);
         tick();
         expect(position()).toMatchObject({ top: autumn.clothes.top, hairStyle: personalLook.hairStyle });
         goShop(0);
-        player.restyle(0, personalLook);
+        player.restyle(0, { ...personalLook, independentHair: 0 });
         tick();
         expect(friend.snapshot()!.players).toEqual(expect.arrayContaining([
             expect.objectContaining({ slot: own().ownSlot, appearance: 2, ...personalLook }),

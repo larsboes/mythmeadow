@@ -75,7 +75,7 @@ export async function bakeCards(fitted: boolean): Promise<Record<string, string>
             // Show the tie, bun or ribbon instead of hiding it behind the portrait.
             const rear = [5, 8, 10].includes(hairStyle);
             const yaw = rear ? 2.2 : hairStyle === 7 || hairStyle === 3 ? 1.45 : hairStyle ? .92 : .45;
-            return renderCard(ctx, id, hairStyle ? { ...defaultWardrobe, hairStyle, headwear: 1 } : signatureWardrobe(id),
+            return renderCard(ctx, id, hairStyle ? { ...signatureWardrobe(id), hairStyle, independentHair: 1 } : signatureWardrobe(id),
                 { yaw, tilt: .02, center: 2.81, zoom: 1.88 });
         }),
         "item-cards": await sheet(detailColumns, detailRows, 136, 136, async (ctx, column, row) => {

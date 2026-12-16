@@ -30,7 +30,8 @@ def section_at(sections, y):
 class Part:
     """One editable Blender object. Keep pigment on the surface that owns it."""
 
-    def __init__(self, name, dye=None, binding="body", panel="neutral"):
+    def __init__(self, name, dye=None, binding="body", panel="neutral", *, hair_trim=False):
+        self.hair_trim = hair_trim
         self.panel = panel
         self.uvs = []
         self.binding = binding
@@ -176,7 +177,10 @@ class Part:
             dst.color_srgb = rgba
         obj = bpy.data.objects.new(self.name, mesh)
         bpy.context.scene.collection.objects.link(obj)
-        return {"match": obj.name, "role": self.dye or "fixed", "piece": self.binding}
+        rule = {"match": obj.name, "role": self.dye or "fixed", "piece": self.binding}
+        if self.hair_trim and self.binding == "body":
+            rule["hair_trim"] = True
+        return rule
 
 
 def shade_seams(parts, surroundings=()):

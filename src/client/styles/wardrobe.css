@@ -112,13 +112,17 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
 .turntable canvas { grid-area: 1 / 1; background: transparent; height: 100%; }
 .portrait figcaption { font-size: .76rem; text-align: center; padding: 0 .6rem .45rem; }
 #look-artwork { color: #23483b; margin-left: .4em; }
-.view-actions { justify-content: center; gap: .25rem; padding: .4rem; }
+.view-actions { width: 100%; justify-content: center; gap: .25rem; padding: .4rem; }
+#camera-options { flex-basis: 100%; display: flex; justify-content: center; gap: .2rem; }
+#camera-options button { min-width: 2rem; }
+#camera-toggle[aria-expanded=true] { box-shadow: inset 0 0 0 2px #315446; }
+.view-actions button:focus-visible { outline: 2px solid #18372a; outline-offset: -2px; }
 .dressing-room button { font-size: .85rem; padding: .62rem .7rem; background: #345747; color: #f7efd7; }
 .dressing-room button[aria-pressed=true], .dressing-room :is(#save-look,#buy-selected) { background: #ebc37d; color: #233b30; }
 .dressing-room button:hover:not(:disabled), .looks button:hover { box-shadow: inset 0 0 0 2px #f4d28a; }
 .view-actions button { padding: .48rem .44rem; background: #fff9eb96; color: #213e32; }
 .view-actions button[aria-pressed=true] { color: #fff3d8; background: #274c3d; }
-#zoom-in, #zoom-out { min-width: 2.2rem; font-weight: 700; }
+#zoom-in, #zoom-out { font-weight: 700; }
 .wardrobe, .wardrobe-content, .lookbook, .fit-studio { min-width: 0; display: grid; align-content: start; gap: .75rem; }
 .wardrobe { container-type: inline-size; }
 .wardrobe-content { grid-auto-rows: max-content; }
@@ -293,10 +297,9 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
     .portrait-name span { font-size: .75rem; }
     .portrait figcaption { display: none; }
     .mirror-stage { height: min(28svh, 80vw); }
-    .view-actions { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); width: 100%; gap: .16rem; padding: .24rem; }
-    .view-actions button { padding: .5rem .05rem; font-size: clamp(.66rem, 3.1vw, .76rem); min-height: 2.5rem; }
-    .view-actions :is(#show-front, #show-back, #face-zoom) { grid-column: span 2; }
-    .view-actions :is(#full-length, #pose-toggle) { grid-column: span 2; }
+    .view-actions { gap: .16rem; padding: .24rem; }
+    .view-actions button { flex: auto; padding: .5rem .05rem; font-size: clamp(.66rem, 3.1vw, .76rem); min-height: 2.5rem; }
+    #camera-options { gap: .12rem; }
     .wardrobe :is(input, select, button, summary) { scroll-margin-top: calc(28svh + 8rem); }
     .wardrobe nav button { min-width: 22%; scroll-margin-top: calc(28svh + 8rem); padding: .65rem .12rem; font-size: .76rem; }
     .palette-pairs button { flex-direction: column; font-size: .78rem; }
@@ -304,6 +307,11 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
     .style-panel, .edits, .palette-pairs { gap: .55rem; }
     .style-panel { column-gap: 1.2rem; }
     .farm-choice { margin-left: auto; }
+}
+@media (max-width: 360px) {
+    main:has(#picker:not([hidden])) header :is(button, summary) { font-size: .76rem; padding-inline: .5rem; }
+    #picker-title { font-size: 1.05rem; }
+    #create { font-size: .84rem; padding-inline: .5rem; }
 }
 @media (max-height: 530px) {
     .portrait, .preset-picker summary { position: static; }

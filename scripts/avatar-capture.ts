@@ -7,7 +7,7 @@ import {
     characters, chooseWardrobeItem, collectionName, collectionWardrobe,
     lookFields, lookOptions, type StyleCollection, type Wardrobe,
 } from "../src/domain/characters";
-import { signatureWardrobe } from "../src/client/render/avatar/avatar-cast";
+import { chooseHairstyle, signatureWardrobe } from "../src/client/render/avatar/avatar-cast";
 import { spriteLook } from "../src/client/render/avatar/avatar-bake";
 import { avatarTextureUrl } from "../src/client/render/avatar/avatar-projection";
 import { signatureFor } from "../src/client/render/avatar/avatar-signatures";
@@ -31,7 +31,7 @@ export function wardrobeEdit(value: string): WardrobeEdit {
     const [key, index, extra] = value.split("=");
     const field = lookFields.find(field => field === key);
     const choice = Number(index);
-    if (!field || extra !== undefined || !/^\d+$/.test(index ?? "") || choice >= lookOptions[field].length) {
+    if (!field || field === "independentHair" || extra !== undefined || !/^\d+$/.test(index ?? "") || choice >= lookOptions[field].length) {
         throw new Error(`Unknown wardrobe field or index: ${value}`);
     }
     return [field, choice];
@@ -57,7 +57,10 @@ async function reviewLook(browser: Browser, origin: string, dir: string, choice:
     const character = characterName(appearance);
     const lookId = preset?.id;
     const style = choice.select ? { ...choice.select.style } : preset ? collectionWardrobe(preset, appearance) : signatureWardrobe(appearance);
-    for (const [field, index] of edits) chooseWardrobeItem(style, field, index);
+    for (const [field, index] of edits) {
+        if (field === "hairStyle") chooseHairstyle(appearance, style, index);
+        else chooseWardrobeItem(style, field, index);
+    }
     const look = spriteLook(appearance, style);
     const signature = signatureFor(appearance, style)!;
     const viewport = { width: 1440, height: 960 };
@@ -116,6 +119,7 @@ async function reviewLook(browser: Browser, origin: string, dir: string, choice:
         const preview = stage.locator("canvas:visible");
         await expect(preview).toBeVisible();
         const renderer = await preview.getAttribute("id");
+        await page.locator("#camera-toggle").click();
         await page.locator("#show-front").click();
         let turn = 0;
         for (const [eighths, view] of views) {

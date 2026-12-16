@@ -6,6 +6,10 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ### Added
 
+- Pause, skip or replay the opening film. Choose a scene or enter the valley at any time. Settings remembers sound and reduced motion on this device.
+- Switch between Female and Male without losing your character drafts. Use the back buttons to revisit earlier choices. Open Camera for angles, zoom and poses.
+- Pick a hairstyle once and keep it across fitted outfits. Choose **Outfit hair** to restore the original pairing.
+
 - Linnea joins the cast as a coastal photographer. Try new coastal, summer and city outfits on Linnea, Kit, Mei and Mira. Nordic outfits move to Linnea. Older Kit saves keep their original outfits.
 - Try outfits from the gallery or rack. Pin a look to compare drafts, or use **Three views** for the front, side and back. The selected character smiles in the chooser.
 - Jun, Ren and Rowan now have fitted **Chic** and **Légère** outfits. Existing saves use the same wardrobe choices.

@@ -108,6 +108,7 @@ const signatureAccessorySlot: Readonly<Partial<Record<number, WardrobeField>>> =
 /** Apply an interactive choice, replacing only the pieces it conflicts with. Saved slots are not rewritten. */
 export function chooseWardrobeItem(style: Wardrobe, field: keyof Wardrobe, index: number) {
     style[field] = index;
+    if (field === "hairStyle") style.independentHair = Number(index !== 0);
     if (!index) return;
     if (field === "onePiece") {
         style.top = 0;
@@ -123,9 +124,9 @@ export function chooseWardrobeItem(style: Wardrobe, field: keyof Wardrobe, index
 }
 
 export const wardrobeFields = Object.keys(wardrobe) as WardrobeField[];
-/** Appearance and restyle intents append fit settings after the original item slots. */
-export const lookFields = [...wardrobeFields, ...fitFields];
-export const lookOptions = { ...wardrobe, ...tailoring };
+/** Keep the item and fit slots in order. Old profiles default to the outfit’s own hair. */
+export const lookFields = [...wardrobeFields, ...fitFields, "independentHair" as const];
+export const lookOptions = { ...wardrobe, ...tailoring, independentHair: ["Outfit", "Salon"] };
 export const defaultWardrobe = Object.fromEntries(
     lookFields.map((field) => [field, 0]),
 ) as Wardrobe;

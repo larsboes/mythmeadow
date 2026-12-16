@@ -7,6 +7,7 @@ import { rgb, type Vec3 } from "../mesh";
 import { cast, castEnabled, castStudy, fittedLook, type MeshModule, type StudyName } from "./avatar-cast";
 import type { FittedMesh } from "./avatar-study";
 import { fitJoints } from "./avatar-tailoring";
+import { salonFit } from "./avatar-salon";
 import { decodeLook } from "./avatar-mesh-codec";
 import { standardJoints, type RigJoints } from "./avatar-rig";
 
@@ -105,7 +106,11 @@ export function loadSignatureMesh(name: SignatureName): Promise<void> {
     const existing = pending.get(name);
     if (existing) return existing;
     const request = Promise.all([sourceFor(name).load(), castStudy(name)?.character === "Mira" && loadMiraShoes()])
-        .then(([{ default: data }]) => { meshes.set(name, decodeLook(data)); })
+        .then(([module]) => {
+            const parts = decodeLook(module.default);
+            if ("hairTrim" in module && module.hairTrim) parts[0]!.hairTrim = module.hairTrim;
+            meshes.set(name, parts);
+        })
         .finally(() => pending.delete(name));
     pending.set(name, request);
     return request;
@@ -216,11 +221,12 @@ export function signatureParts(name: SignatureName, style: Wardrobe): FittedMesh
     if (!kit) throw new Error(`Avatar mesh ${name} must be loaded before building a model.`);
     const worn = kit.some(part => part.wear) ? kit.filter(part => !part.wear || part.wear(style)) : kit;
     const pair = shoeChoice(style.footwear);
-    const study = pair && castStudy(name);
+    const study = castStudy(name);
     const parts = pair && study?.character === "Mira" ? fitMiraShoes(study.key, worn, pair.key) : worn;
-    if (!style.coat && !style.hair && !style.skin && (!style.highlights || fitFor(name))) return parts;
-    const dyes = signatureDyes(name, style);
-    return parts.map(mesh => paintPart(mesh, dyes));
+    const tint = style.coat || style.hair || style.skin || (style.highlights && !study);
+    const dyes = tint && signatureDyes(name, style);
+    const painted = dyes ? parts.map(mesh => paintPart(mesh, dyes)) : parts;
+    return study && style.independentHair ? salonFit(study, painted, style) : painted;
 }
 
 function paintPart(mesh: FittedMesh, dyes: AvatarDyes): FittedMesh {

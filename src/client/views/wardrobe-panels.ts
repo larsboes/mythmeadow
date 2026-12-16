@@ -1,5 +1,5 @@
 import { characters, chooseWardrobeItem, deferredJewelry, shoeChoice, styleCollections, wardrobe, type Wardrobe, type WardrobeField } from "../../domain/characters";
-import { castEnabled, castStudy, sharedCast } from "../render/avatar/avatar-cast";
+import { castEnabled, castStudy, chooseHairstyle, fittedLook, sharedCast } from "../render/avatar/avatar-cast";
 import { nordicLooks } from "../render/avatar/avatar-nordic";
 import { borrowed, personalTops } from "../render/avatar/avatar-travel";
 import { hasDetailArt, itemArt } from "./outfit-art";
@@ -38,7 +38,8 @@ export function buildWardrobePanels(options: {
     const pictures = new Map<WardrobeField, HTMLButtonElement[]>();
     let pictured: number | undefined;
     const choose = (field: WardrobeField, index: number) => {
-        chooseWardrobeItem(style, field, index);
+        if (field === "hairStyle" && pictured !== undefined) chooseHairstyle(pictured, style, index);
+        else chooseWardrobeItem(style, field, index);
         if (field === "footwear") options.showShoes();
         options.onChange();
     };
@@ -52,7 +53,7 @@ export function buildWardrobePanels(options: {
             control.id = `style-${field}`;
             const list = wardrobe[field];
             setSelectOptions(control, list.map((entry, index) => {
-                const baseLabel = typeof entry === "string" ? entry : entry.name;
+                const baseLabel = field === "hairStyle" && !index ? "Outfit hair" : typeof entry === "string" ? entry : entry.name;
                 const info = options.price(field, index);
                 if (info) prices.push(() => {
                     const caption = options.owned(field, index) ? baseLabel : `${baseLabel} (${info.price}c)`;
@@ -132,12 +133,14 @@ export function buildWardrobePanels(options: {
                 const shared = sharedCast.some(row => row.character === character && row.top === index);
                 option.hidden = !option.selected && !(castEnabled(character) && (native || shared));
             }
+            const paired = !style.independentHair && castEnabled(character) && fittedLook(character, style);
             pictures.forEach((buttons, field) => buttons.forEach((button, index) => {
                 if (field === "hairStyle" && pictured !== appearance) {
                     button.firstElementChild!.replaceWith(itemArt(field, index, appearance));
                 }
                 button.hidden = controls.get(field)!.options[index]!.hidden;
-                setPressed(button, style[field] === index);
+                const selected = field === "hairStyle" && paired ? 0 : style[field];
+                setPressed(button, selected === index);
             }));
             pictured = appearance;
             swatchGroups.forEach((buttons, field) => {

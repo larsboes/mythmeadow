@@ -69,7 +69,13 @@ test("Mira's fitted studio stays experimental and restores a custom look", async
         await page.locator("#style-blouseDye").selectOption({ label: "Forest" });
         await page.locator("#style-skirtFinish").selectOption({ label: "Satin" });
         await expect(page.locator("#turntable")).not.toHaveAttribute("aria-busy", "true");
+        const camera = page.getByRole("button", { name: "Camera", exact: true });
+        await expect(page.locator("#show-front")).toBeHidden();
+        await camera.click();
+        await expect(camera).toHaveAttribute("aria-expanded", "true");
         await page.locator("#show-front").click();
+        await camera.click();
+        await expect(page.locator("#show-front")).toBeHidden();
         await page.locator(".dressing-room").screenshot({ path: info.outputPath("studio.png") });
         await page.locator(".saved-picker summary").click();
         await page.locator("#look-name").fill("Creek festival");
