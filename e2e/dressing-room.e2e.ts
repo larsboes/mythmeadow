@@ -83,7 +83,30 @@ test("personal cards switch with the character and saved previews restore the ac
     await expect(saved).toHaveAttribute("aria-pressed", "false");
 });
 
-test("filtering keeps the outfit, and a pinned photo swaps the whole draft for this character only", async ({ dressing: page }) => {
+test("Kit’s cap is an undoable option, not another outfit", async ({ dressing: page }) => {
+    test.skip(!castEnabled("Kit"), "Requires Kit’s fitted waistcoat");
+    await page.locator(".look").filter({ hasText: "Kit" }).click();
+    const cap = page.getByRole("button", { name: /^(Take off|Put on) cap$/ });
+    await expect(page.locator(".lookbook .edits button")).toHaveCount(5);
+    await expect(page.locator(".studio-cuts")).not.toContainText("Archive Evening");
+    await expect(cap).toHaveText("Take off cap");
+    await cap.click();
+    await expect(cap).toBeFocused();
+    await expect(cap).toHaveText("Put on cap");
+    await expect(page.locator("#style-headwear")).toHaveValue("1");
+    await expect(page.locator(".look-rail strong")).toHaveText("Field Survey");
+    await page.locator("#undo-style").click();
+    await expect(page.locator("#style-headwear")).toHaveValue("0");
+    await page.getByRole("button", { name: "Try next outfit" }).click();
+    await expect(cap).toBeHidden();
+    await page.locator("#wardrobe-tabs").getByText("Accessories").click();
+    await expect(page.locator("#style-earrings")).toBeHidden();
+    await expect(page.locator("#style-accessory option").nth(8)).toHaveJSProperty("hidden", true);
+    await page.locator("#wardrobe-tabs").getByText("Boutique").click();
+    await expect(page.locator("#boutique-catalog")).not.toContainText(/earrings|choker|chain & rings/i);
+});
+
+test("the full gallery and pinned photo swap the whole draft for this character only", async ({ dressing: page }) => {
     test.skip(!castEnabled("Linnea"), "Requires the fitted Nordic collection");
     await page.locator(".look").filter({ hasText: "Linnea" }).click();
     const button = (name: string) => page.getByRole("button", { name, exact: true });
@@ -93,12 +116,14 @@ test("filtering keeps the outfit, and a pinned photo swaps the whole draft for t
     await button("Pin look").click();
     await expect.poll(() => pin.locator("canvas").evaluate((node: HTMLCanvasElement) =>
         node.getContext("2d")!.getImageData(0, 0, node.width, node.height).data.some(value => value > 0))).toBe(true);
-    await button("Nordic").click();
+    const gallery = page.getByRole("group", { name: "Outfits", exact: true });
+    await expect(gallery.locator("button:visible")).toHaveCount(10);
     await expect(top).toHaveValue("0");
-    await expect(page.locator(".lookbook .edits button:visible")).toHaveCount(3);
     await button("Try previous outfit").click();
     await expect(top).toHaveValue("19");
     await button("Try next outfit").click();
+    await expect(top).toHaveValue("0");
+    await gallery.getByRole("button", { name: "Fjord Cashmere" }).click();
     await expect(top).toHaveValue("17");
     await button("Natural").click();
     await button("Swap with pinned look: Coastal Morning").click();

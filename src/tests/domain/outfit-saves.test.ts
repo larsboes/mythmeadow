@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { collectionClothes, collectionHair, defaultWardrobe, encodeWardrobe, styleCollections } from "../../domain/characters";
+import { collectionClothes, collectionHair, collectionWardrobe, defaultWardrobe, encodeWardrobe, styleCollections } from "../../domain/characters";
 import { readCloudSave } from "../../domain/cloud-save";
 import { readStoredCheckpoint } from "../../game/checkpoint";
 
@@ -14,6 +14,16 @@ const savedLooks = [
     { id: "ridge-tweed", slots: [5, 0, 0, 1, 4, 0, 0, 2, 8, 2, 2, 10] },
     { id: "fair-isle-vest", slots: [5, 0, 0, 1, 4, 0, 0, 2, 9, 2, 2, 10] },
 ];
+
+test("new previews omit jewelry without changing the saved catalog", () => {
+    for (const preset of styleCollections) {
+        const look = collectionWardrobe(preset, 6);
+        expect(look.earrings).toBe(0);
+        expect(look.neckwear).toBeLessThan(2);
+        expect([2, 7, 8, 9]).not.toContain(look.accessory);
+        if (preset.id === "market-promenade") expect(look.accessory).toBe(3);
+    }
+});
 
 // The checkpoint that accompanies a profile is independently stored and has no wardrobe fields.
 const homestead = [13, 0, 0, 0, 0, 144, 0, 0, 0, 1, 0, 1, 0, 3, 1];

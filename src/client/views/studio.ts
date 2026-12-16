@@ -1,6 +1,6 @@
 import { characters, defaultWardrobe, shoeChoice, shoeChoices, wardrobe, type Wardrobe } from "../../domain/characters";
 import { fitFields, limit, steps, tailoring, type FitField } from "../../domain/tailoring";
-import { excursionLook, wearsSneakers, excursions, travelLook, travelLooks } from "../render/avatar/avatar-travel";
+import { excursionLook, hasBootShaft, excursions, travelLook, travelLooks } from "../render/avatar/avatar-travel";
 import { nordicLooks } from "../render/avatar/avatar-nordic";
 import { offeredCast, type StudyName } from "../render/avatar/avatar-cast";
 import type { PieceTable } from "../render/avatar/avatar-study";
@@ -46,8 +46,8 @@ export const lookCopy: Record<StudyName, { label: string; copy?: Copy }> = {
         activeHelp: "Keep the Seed Faire haircut for the fitted outfit. Top dye colors the skirt.",
         idleHelp: "Choose Seed Faire for the fitted blouse, long hair and skirt." } },
     "kit-survey": { label: "Field Survey", copy: {
-        prompt: "Adjust the waistcoat, linen sleeves, trim and boots.",
-        activeHelp: "Top dye colors the waistcoat and cap. Change shirt sleeves and boots here.",
+        prompt: "Adjust the waistcoat, linen sleeves, trim and brogues.",
+        activeHelp: "Top dye colors the waistcoat and cap. Change shirt sleeves and shoe finish here.",
         idleHelp: "Choose Field Survey for the fitted waistcoat, curls, cap and map case." } },
     "kit-chic": { label: "Autumn Edit" },
     "kit-evening": { label: "Archive Evening" },
@@ -191,7 +191,7 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
                     (field === "buttons" && !("clasp" in panels || "studs" in panels)) ||
                     (field === "trim" && !("stitches" in panels || "sprigs" in panels)) ||
                     (field === "sleeve" && (travel || signature === "mira-promenade")) ||
-                    (field === "bootHeight" && (pair ? pair.key !== "lace" : wearsSneakers(style, signature) || signature === "mei-gallery")) ||
+                    (field === "bootHeight" && !hasBootShaft(style, signature)) ||
                     ((field === "hairLength" || field === "volume") && active && !looseHair) ||
                     ((field === "ornamentSide" || field === "ornamentDye") && !style.ornament);
                 if (input instanceof HTMLInputElement) {

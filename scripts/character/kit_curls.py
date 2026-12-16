@@ -238,12 +238,17 @@ def _cascade(hair, tone, short, lapel):
              s*.039, .009, turns - .59, phase + .53, 1.31, s*.035, fine=True)
 
 
-def curls(look, lapel=None, *, cap=False, short=False):
-    """Fit the crown to the skull before adding the shoulder and back layers."""
+def crown(look, *, cap=False):
+    """The cap compresses only the crown and fringe, not the moving lengths."""
     hair = Part("Auburn curls", "hair", panel="lock")
     _crown(hair, look.hair, cap)
     _fringe(hair, look.hair, cap)
     hair.fit_head(look.head_scale)
+    return hair
+
+
+def curls(look, lapel=None, *, cap=False, short=False):
+    hair = crown(look, cap=cap)
     if lapel is None:
         _cascade(hair, look.hair, cap, lapel)
         return (hair,)

@@ -14,7 +14,7 @@ Use the existing crops, room roles, and companion rules in each test. [The Wakin
 
 ## Linnea’s Nordic collection
 
-Linnea wears the three original styles with her own face, hair color and camera pin. The editor no longer offers the collection on Kit. Kit’s saved outfits keep their glasses, curls and compass. The [Nordic cuts](../../../src/client/render/avatar/avatar-nordic.ts) pair Scandinavian knits with French tailoring. The straight cut has a center part, a smooth crown with one shared shine band, layered lengths with honey lowlights and flat face-framing pieces. Linnea starts with flax-blonde hair and blue-grey eyes. Switching to curls keeps the dye.
+Linnea wears the three original styles with her own face, hair color and half-up hairstyle. The editor no longer offers the collection on Kit. Kit’s saved outfits keep their glasses, curls and compass. The [Nordic cuts](../../../src/client/render/avatar/avatar-nordic.ts) pair Scandinavian knits with French tailoring. The straight cut has a center part, a smooth crown with one shared shine band, layered lengths with honey lowlights and flat face-framing pieces. Linnea starts with flax-blonde hair and blue-grey eyes. Switching to curls keeps the dye.
 
 | Cut | Outfit |
 | --- | --- |

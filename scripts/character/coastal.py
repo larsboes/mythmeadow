@@ -9,7 +9,7 @@ from garment_templates import section_surface
 from hair import hair
 from kit_blowout import hair_choices
 from kit_nordic import _jacket, boulevard, fjord, rose
-from linnea import camera_pin, half_up
+from linnea import half_up
 from mapmaker import chic_hair
 from surface import Part, rgb
 from tapered import tapered_trousers
@@ -30,10 +30,6 @@ def _portrait(look, character, front, *, loose=False):
 
 def _nordic(look, design):
     def finish(look, front, parts, clip, *, short=False, lapel=0.):
-        metal = next(part for part in parts if part.binding == "clasp")
-        camera_pin(metal, lambda x, y, lift: front(x, y, lift + lapel), look.gold)
-        for side in (-1, 1):
-            metal.oval((side*.139, 2.846, .059), (.011, .012, .010), rgb("ffedd4"), 12, 6)
         options = hair_choices(look, front, short=short, clip=clip)
         return [*parts, arms(look, rolled=False), trench_sleeves(look)], options
 
@@ -54,8 +50,6 @@ _SETS = {
 def _winter(look, character, design):
     def finish(look, front, parts, clip, *, short=False, lapel=0.):
         head, options = _portrait(look, character, front)
-        if character == "linnea":
-            camera_pin(next(part for part in parts if part.binding == "clasp"), front, look.gold)
         return [*head, *parts, arms(look), trench_sleeves(look)], options
 
     if design not in _SETS:
@@ -113,8 +107,6 @@ def _summer(look, character, design):
     head, options = _portrait(look, character, front, loose=design in ("bloom", "riviera"))
     if layered:
         _collar(edge, buttons, front, look.skirt, look.coat)
-    if character == "linnea":
-        camera_pin(buttons, front, look.gold)
     sleeves = cap_sleeves(look) if linen else dress_sleeves(look, cuff=look.skirt, turned=layered)
     waist = Part("Inset waist", None if linen else "coat")
     _waist(waist, buttons, look.trousers if linen else look.skirt, look.gold, slim=linen)

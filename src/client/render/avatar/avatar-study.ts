@@ -194,7 +194,11 @@ const waistcoatPieces = {
 } as const;
 
 /** Only the long cuts have free lengths below the shoulder. The pinned bob follows the head. */
-export const surveyPieces = { ...waistcoatPieces, tresses: fairePieces.tresses } as const;
+export const surveyPieces = {
+    ...waistcoatPieces, tresses: fairePieces.tresses,
+    hat: { binding: "body", wear: (style: Wardrobe) => !style.headwear },
+    ringlets: { binding: "body", wear: (style: Wardrobe) => style.headwear === 1 },
+} as const;
 export const eveningPieces = { ...waistcoatPieces, pins: fairePieces.pins } as const;
 
 /** Jun’s wrap tunic, rolled sleeves, belt pouch and brass compass. */

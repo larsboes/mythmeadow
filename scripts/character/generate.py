@@ -248,4 +248,5 @@ def generate(output, look, check=False):
 if __name__ == "__main__":
     directory, *flags = sys.argv[sys.argv.index("--") + 1:]
     output = Path(directory).resolve()
-    generate(output, recipe("mira-study" if output.name == "mira-promenade" else output.name), check="--check" in flags)
+    shared = {"mira-promenade": "mira-study", "kit-evening": "kit-survey"}
+    generate(output, recipe(shared.get(output.name, output.name)), check="--check" in flags)

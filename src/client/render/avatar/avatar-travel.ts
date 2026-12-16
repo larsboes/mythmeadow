@@ -44,6 +44,13 @@ export function wearsSneakers(style: Wardrobe, key?: string) {
         !!(travelLook(style) || excursionLook(style)?.sneakers);
 }
 
+/** Low shoes have no shaft to extend, even when a saved boot adjustment is nonzero. */
+export function hasBootShaft(style: Wardrobe, key?: string) {
+    const pair = shoeChoice(style.footwear);
+    return pair ? pair.key === "lace" : !wearsSneakers(style, key) &&
+        key !== "mei-gallery" && key !== "kit-survey" && key !== "kit-evening";
+}
+
 /** Match the cut against its own shoe slot, and retain an explicit pair across Studio changes. */
 export function miraCut(fits: (style: Wardrobe) => boolean, dress: (style: Wardrobe) => void) {
     const original = { ...defaultWardrobe };

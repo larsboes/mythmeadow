@@ -9,7 +9,7 @@ import { castPlan } from "../../scripts/cast-review";
 import { gates } from "../../scripts/doctor";
 import { cast, castEnabled, offeredCast } from "../client/render/avatar/avatar-cast";
 import { signatureFor } from "../client/render/avatar/avatar-signatures";
-import { outfits } from "../client/views/lookbook";
+import { outfitsFor } from "../client/views/lookbook";
 import { characters } from "../domain/characters";
 
 test("the cast book covers every card and every enabled Studio mesh without duplicating Studio rows", () => {
@@ -18,7 +18,7 @@ test("the cast book covers every card and every enabled Studio mesh without dupl
     for (const { name } of characters) {
         const rows = plan.filter(row => row.character === name);
         expect(rows.filter(row => row.choice.select?.source === "card").map(row => row.title))
-            .toEqual(outfits.map(card => card.name));
+            .toEqual(outfitsFor(name).map(card => card.name));
         const meshes = rows.filter(row => row.fitted).map(row => row.mesh);
         const enabled = offeredCast.filter(row => row.character === name && castEnabled(name)).map(row => row.key);
         expect([...new Set(meshes)].sort()).toEqual(enabled.sort());

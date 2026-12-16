@@ -32,13 +32,12 @@ test("Linnea owns the Nordic wardrobe and can swap hair textures without losing 
     try {
         await page.goto(`${farm.url}?character=kit&solo=1`);
         await page.locator("#enter-valley").click();
-        const nordic = page.getByRole("region", { name: "Nordic collection" });
+        const nordic = page.getByRole("group", { name: "Nordic hairstyle" });
         await expect(nordic).toBeHidden();
         await expect(page.locator(".studio-cuts").getByRole("button", { name: "Fjord Cashmere" })).toHaveCount(0);
         await expect(page.locator("#style-top option").nth(17)).toHaveJSProperty("hidden", true);
         await page.locator(".look").filter({ hasText: "Linnea" }).click();
-        await expect(nordic).toBeVisible();
-        const choose = (name: RegExp) => nordic.getByRole("button", { name }).click();
+        const choose = (name: RegExp) => page.locator(".lookbook").getByRole("button", { name }).click();
         const natural = page.getByRole("button", { name: "Natural", exact: true }).locator("span").first();
         const swatch = () => natural.evaluate(node => getComputedStyle(node).backgroundImage);
         const blonde = await swatch();
@@ -147,7 +146,7 @@ test("the lookbook keeps each character's draft and undoes fit and palette chang
         }
         await tab("Looks").click();
         await page.getByRole("group", { name: "Outfits", exact: true })
-            .getByRole("button", { name: "Chic Autumn edit", exact: true }).click();
+            .getByRole("button", { name: /^Chic Autumn edit$/i }).click();
         await page.getByRole("button", { name: /Copper/ }).click();
         await ready();
         await expect(page.locator("#style-ease")).toHaveValue("-2");

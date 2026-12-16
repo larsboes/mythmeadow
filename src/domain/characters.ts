@@ -185,6 +185,12 @@ export const styleCollections = [
         hair: { hairStyle: 12 } },
 ] as const;
 
+/** Keep the old jewelry slots and prices for saved outfits, but pause new selections. */
+export function deferredJewelry(field: WardrobeField, index: number) {
+    return (field === "earrings" && index > 0) || (field === "neckwear" && index > 1) ||
+        (field === "accessory" && [2, 7, 8, 9].includes(index));
+}
+
 export const boutiquePrices: Partial<Record<WardrobeField, Record<number, { price: number; tag: string }>>> = {
     top: {
         1: { price: 65, tag: "Tailored" },
@@ -288,7 +294,16 @@ export function collectionHair(collection: StyleCollection, appearance: number) 
     return collection.hair;
 }
 
-/** A complete preset, including the character-specific versions of shared slots. */
+/** Preserve the original preset for old profiles. New previews omit paused jewelry. */
+export function offeredClothes(collection: StyleCollection, appearance: number) {
+    const clothes: Partial<Wardrobe> = { ...collectionClothes(collection, appearance) };
+    for (const field of ["earrings", "neckwear", "accessory"] as const) {
+        if (deferredJewelry(field, clothes[field] ?? 0)) clothes[field] = field === "accessory" ? 1 : 0;
+    }
+    return clothes;
+}
+
+/** A complete new preset, including the character-specific versions of shared slots. */
 export function collectionWardrobe(collection: StyleCollection, appearance: number): Wardrobe {
-    return { ...defaultWardrobe, ...collectionClothes(collection, appearance), ...collectionHair(collection, appearance) };
+    return { ...defaultWardrobe, ...offeredClothes(collection, appearance), ...collectionHair(collection, appearance) };
 }

@@ -1,5 +1,5 @@
 import {
-    boutiquePrices, chooseWardrobeItem, wardrobe, type Wardrobe, type WardrobeField,
+    boutiquePrices, chooseWardrobeItem, deferredJewelry, wardrobe, type Wardrobe, type WardrobeField,
 } from "../../domain/characters";
 import { itemArt } from "./outfit-art";
 import { playChime } from "../audio";
@@ -123,6 +123,7 @@ export function createBoutiqueController(options: {
             if (!prices) continue;
             for (const [rawIndex, info] of Object.entries(prices)) {
                 const index = Number(rawIndex);
+                if (deferredJewelry(field, index)) continue;
                 const entry = wardrobe[field][index];
                 const label = typeof entry === "string" ? entry : entry?.name ?? "";
                 items.push({

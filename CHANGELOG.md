@@ -7,13 +7,14 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 ### Added
 
 - Linnea joins the cast as a coastal photographer. Try new coastal, summer and city outfits on Linnea, Kit, Mei and Mira. Nordic outfits move to Linnea. Older Kit saves keep their original outfits.
-- Filter outfits, try them on from the rack and pin a look beside the mirror to swap between drafts. New camera controls frame the face, torso or shoes.
+- Choose outfits from one picture gallery, try them on from the rack and pin a look beside the mirror to swap between drafts. New camera controls frame the face, torso or shoes.
 - Each release has a game executable for Linux, macOS and Windows that runs without Bun or a checkout.
 - Cloudwatch Tarn in Highland Pines: a weather trial where rain, petals or clear skies favor different companion affinities.
 - In co-op, a guest proposes Nessa's move-in to the Meadow Cottage and the farm owner confirms or declines it.
 
 ### Changed
 
+- Kit’s Field Survey now has slim trousers, brogues and a removable cap. Older Archive Evening saves keep their original hair. Linnea no longer wears earrings or a camera pin. Jewelry is paused for new outfits.
 - Jun, Ren and Rowan have an athletic taper and a flat chest instead of the women's figure shape, a firmer jaw and chin, a brow ridge, a straighter nose and less blush.
 - Sound starts off. Turning it on is remembered in the browser.
 - The game overlays share one look. Quest, Tools, Companions and Menu have icons. Crops and crowns show as badges. The Willowbank market goals are a checklist that marks finished tasks. Companion rows show level, affinity and other tags, with a bar toward the next level. Town & Bonds shows rank stats as tiles, bonds as bars and descriptions on their own line.

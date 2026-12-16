@@ -1,21 +1,6 @@
 import type { Wardrobe } from "../../domain/characters";
-import type { StudyName } from "../render/avatar/avatar-cast";
 import { btn, el, setPressed, setText } from "../ui/dom";
 import type { Hanger } from "./outfit-rack";
-
-const groups = ["All", "Dresses", "Layers", "Daywear", "Nordic"] as const;
-type Group = typeof groups[number];
-export type Outfit = Hanger & { card: HTMLButtonElement; group: Group };
-
-/** A cut has one place on the rail, regardless of dyes, shoes or its illustrated substitute. */
-export function outfitGroup(key: StudyName | undefined, preset?: number): Group {
-    if (!key) return preset === 1 ? "Layers" : "Daywear";
-    if (["mira-wayfarer", "mira-ferry", "mira-inlet", "mira-festival", "linnea-coastal",
-        "linnea-midsummer", "linnea-riviera", "kit-poppy", "kit-sound", "mei-tea"].includes(key)) return "Dresses";
-    if (["mira-chic", "kit-chic", "mei-chic", "linnea-stockholm", "mei-pearl", "mei-camellia",
-        "mira-cloud", "mira-orchid", "linnea-breeze", "linnea-rose"].includes(key)) return "Layers";
-    return "Daywear";
-}
 
 /** Pin a complete draft, not a catalog preset. Swapping is an ordinary, undoable edit, never a purchase. */
 function mountComparison(root: HTMLElement, style: Wardrobe, onChange: () => void) {
@@ -72,57 +57,31 @@ function mountComparison(root: HTMLElement, style: Wardrobe, onChange: () => voi
     };
 }
 
-/** Browsing a filter never changes the draft. The arrows try on adjacent looks in that filter. */
-export function mountOutfitRail(root: HTMLElement, style: Wardrobe, onChange: () => void, nordic: HTMLElement) {
-    const heading = root.querySelector<HTMLElement>("#personal-heading")!;
-    const edits = root.querySelector<HTMLElement>(".lookbook > .edits")!;
+/** The arrows try on adjacent cards. Unlike rack navigation, they change the draft. */
+export function mountOutfitRail(root: HTMLElement, style: Wardrobe, onChange: () => void) {
     const comparison = mountComparison(root, style, onChange);
     const current = el("strong");
     const index = el("small");
-    const title = el("div", {}, current, index);
+    const title = el("h3", {}, current, index);
     title.setAttribute("aria-live", "polite");
-    let items: Outfit[] = [];
-    let filter: Group = "All";
-    const visible = () => items.filter(item => filter === "All" || item.group === filter);
-    const step = (direction: number) => {
-        const choices = visible();
-        let position = choices.findIndex(item => item.selected());
-        if (position < 0 && direction < 0) position = 0;
-        choices[(position + direction + choices.length) % choices.length]?.wear();
-    };
+    let items: Hanger[] = [];
+    function step(direction: number) {
+        const position = items.findIndex(item => item.selected());
+        const start = position < 0 && direction < 0 ? 0 : position;
+        items[(start + direction + items.length) % items.length]?.wear();
+    }
     const previous = btn("‹", () => step(-1));
     previous.setAttribute("aria-label", "Try previous outfit");
     const next = btn("›", () => step(1));
     next.setAttribute("aria-label", "Try next outfit");
-    const strip = el("div", { className: "look-rail" }, previous, title, next, comparison.toggle);
-    const tabs = el("div", { className: "look-filters" });
-    tabs.setAttribute("role", "group");
-    tabs.setAttribute("aria-label", "Filter outfits");
-    const buttons = groups.map(group => {
-        const button = btn(group, () => { filter = group; paint(); });
-        tabs.append(button);
-        return { button, group };
-    });
-    heading.after(strip, tabs);
-    function paint() {
-        const choices = visible();
-        const active = items.find(item => item.selected());
-        const position = active ? choices.indexOf(active) : -1;
-        setText(current, active?.label ?? "Custom look");
-        setText(index, position < 0 ? choices.length + " to try" : (position + 1) + " of " + choices.length);
-        for (const { button, group } of buttons) {
-            button.hidden = group !== "All" && !items.some(item => item.group === group);
-            setPressed(button, filter === group);
-        }
-        tabs.hidden = items.length <= 3;
-        for (const item of items) item.card.hidden = !choices.includes(item);
-        nordic.hidden = !choices.some(item => item.group === "Nordic");
-        edits.hidden = !choices.some(item => item.group !== "Nordic");
-        return current.textContent!;
-    }
-    return (outfits: Outfit[], id: number, enabled: boolean) => {
-        if (items !== outfits) filter = "All";
+    const rail = el("div", { className: "look-rail" }, previous, title, next, comparison.toggle);
+    root.querySelector(".lookbook")!.prepend(rail);
+    return (outfits: Hanger[], id: number, enabled: boolean) => {
         items = outfits;
-        comparison.sync(id, paint(), enabled);
+        const active = items.find(item => item.selected());
+        const label = active?.label ?? "Custom look";
+        setText(current, label);
+        setText(index, active ? (items.indexOf(active) + 1) + " of " + items.length : items.length + " outfits");
+        comparison.sync(id, label, enabled);
     };
 }

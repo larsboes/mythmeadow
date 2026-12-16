@@ -94,17 +94,34 @@ test("Kit’s compass stays undyed and each loose front curl rests near its lape
     }
 });
 
-test("the moving cargo flap stays below Kit’s map case", () => {
+test("Field Survey switches the crown with the cap, not the curls or clothes", async () => {
+    const style = { ...defaultWardrobe };
+    for (const headwear of [0, 1]) {
+        style.headwear = headwear;
+        expect(fittedLook("Kit", style)).toBe("kit-survey");
+        const panels = kit.filter(part => !part.wear || part.wear(style)).map(part => part.panel);
+        expect(panels).toContain("tresses");
+        expect(panels.includes("hat")).toBe(!headwear);
+        expect(panels.includes("ringlets")).toBe(!!headwear);
+    }
+    const evening = castStudy("kit-evening")!;
+    expect(fittedLook("Kit", collectionWardrobe(styleCollections[3], id))).toBe(evening.key);
+    const original = decodeLook((await evening.load()).default);
+    for (const binding of ["leg", "boot"] as const) {
+        expect(kit.find(part => part.binding === binding)!.vertices)
+            .toEqual(original.find(part => part.binding === binding)!.vertices);
+    }
+});
+
+test("Kit’s slim trousers stay inside the map case at every stride", () => {
     const bag = kit.find(part => part.panel === "case")!;
     const leg = kit.find(part => part.binding === "leg")!;
     const hem = Math.min(...bag.vertices.map(([, y]) => y));
-    // The outer flap extends beyond the thigh on the case side.
-    const flap = leg.vertices.flatMap(([x], i) => x > .30 ? [i] : []);
-    expect(flap.length).toBeGreaterThan(0);
+    expect(Math.max(...leg.vertices.map(([x]) => Math.abs(x)))).toBeLessThan(.30);
     for (const gait of ["walk", "run"] as const) for (const frame of gaitFrames) {
         const pose = gaitPose(gait, frame);
         const moved = poseAvatar([leg], pose, joints)[0]!;
-        expect(Math.max(...flap.map(i => moved.vertices[i]![1])), pose).toBeLessThan(hem);
+        expect(moved.vertices.some(([x, y]) => x > .30 && y >= hem), pose).toBeFalse();
     }
 });
 
@@ -123,7 +140,7 @@ test("Field Survey keeps the linen sleeves, buttons and piping independently col
     }
 });
 
-test("Kit's fitted sleeves and boots keep their own paint and finite normals", () => {
+test("Kit’s fitted sleeves and boots keep their own paint and finite normals", async () => {
     const style = readWardrobe({ ...defaultWardrobe, sleeve: 4, bootHeight: 4, stature: 4, build: 4 });
     const tailored = tailorFigure(study, kit, style);
     expect(avatarFaces(tailored).every(face => face.normal.every(Number.isFinite))).toBeTrue();
@@ -133,11 +150,15 @@ test("Kit's fitted sleeves and boots keep their own paint and finite normals", (
         expect(tailored[i]!.detailUVs).toBe(part.detailUVs);
         expect(tailored[i]!.normals?.every(n => Math.abs(Math.hypot(...n) - 1) < .001)).toBeTrue();
     }
-    for (const binding of ["arm", "boot"] as const) {
-        const index = kit.findIndex(part => part.binding === binding);
-        const vertices = kit[index]!.vertices;
-        expect(vertices.some(([, y], i) => Math.abs(y - tailored[index]!.vertices[i]![1]) > .04)).toBeTrue();
-    }
+    const arm = kit.findIndex(part => part.binding === "arm");
+    expect(kit[arm]!.vertices.some(([, y], i) => Math.abs(y - tailored[arm]!.vertices[i]![1]) > .04)).toBeTrue();
+    const chic = castStudy("kit-chic")!;
+    const coat = decodeLook((await chic.load()).default);
+    const boots = coat.findIndex(part => part.binding === "boot");
+    const adjusted = tailorFigure(chic, coat, style);
+    expect(coat[boots]!.vertices.some(([, y], i) => Math.abs(y - adjusted[boots]!.vertices[i]![1]) > .04)).toBeTrue();
+    const low = kit.findIndex(part => part.binding === "boot");
+    expect(tailorFigure(study, kit, { ...defaultWardrobe, bootHeight: 4 })[low]!.vertices).toEqual(kit[low]!.vertices);
     const { vest, ...incomplete } = survey;
     expect(() => decodeLook(incomplete)).toThrow("Unexpected avatar motion groups");
 });

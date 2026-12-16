@@ -1,4 +1,4 @@
-"""Linnea: a sunlit half-up cut, grey-blue eyes and a brass rangefinder pin."""
+"""Linnea: a sunlit half-up cut and grey-blue eyes."""
 
 from math import cos, sin
 
@@ -55,22 +55,7 @@ def half_up(look, front, *, loose=False):
                     path.append((x, y, max(.142, front(x, y, .056+.012*cos(4*t+k))[2])))
                 _ribbon(locks, path, [.009, .021, .027, .030, .031, .031, .028, .023, .017, .011, .001],
                         mix(look.hair, pearl, .06*k), s+k, .39, head=(0., 2.97, -.016))
-        crown.oval((s*.139, 2.846, .059), (.011, .012, .010), pearl, 12, 6)
         pin.stroke([(s*.002, 2.934, -.211), (s*.045, 2.954, -.211), (s*.07, 2.944, -.201),
                     (s*.048, 2.925, -.208), (s*.002, 2.934, -.211)], .004, look.gold)
     pin.oval((0., 2.935, -.212), (.015, .016, .009), rgb("7fc3c5"), 14, 6)
     return [crown, locks], [(pin,)]
-
-
-def camera_pin(part, front, gold):
-    """An enamel rangefinder with a raised lens, viewfinder and shutter."""
-    x, y = -.129, 2.39
-    _, _, z = front(x, y, .012)
-    ink = rgb("243347")
-    part.loft([(y+h, w, d, x, z, v) for h, w, d, v in
-               [(-.026, .035, .006, .70), (-.022, .044, .014, 1.), (.014, .044, .014, .95),
-                (.016, .044, .014, 1.4), (.024, .044, .013, 1.1)]], gold, 20)
-    part.oval((x-.023, y+.026, z), (.009, .005, .006), ink)
-    for radius, lift, color in [(.024, .014, ink), (.019, .019, gold), (.014, .022, rgb("28566c"))]:
-        part.oval((x, y-.002, z+lift), (radius, radius, .006), color, 18, 7)
-    part.oval((x-.005, y+.004, z+.028), (.004, .004, .002), rgb("f3fbff"))

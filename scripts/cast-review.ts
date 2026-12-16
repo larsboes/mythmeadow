@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { defaultWardrobe } from "../src/domain/characters";
 import { castStudy } from "../src/client/render/avatar/avatar-cast";
 import type { SignatureName } from "../src/client/render/avatar/avatar-signatures";
-import { cardLook, outfits } from "../src/client/views/lookbook";
+import { cardLook, outfitsFor } from "../src/client/views/lookbook";
 import { lookCopy } from "../src/client/views/studio";
 import { withReview, type ReviewLook } from "./avatar-capture";
 import { wardrobeStatus } from "./status";
@@ -25,12 +25,12 @@ export function castPlan(names: string[]): Entry[] {
     for (const [appearance, row] of rows.entries()) {
         const character = row.name, base = character.toLowerCase();
         if (requested.size && !requested.has(base)) continue;
-        for (const [i, card] of outfits.entries()) {
+        for (const [i, card] of outfitsFor(character).entries()) {
             const { mesh, fitted } = row.cards[i]!;
             const id = card.collection ? `${base}-${card.collection.id}` : base;
             plan.push({ id, character, title: card.name, mesh, fitted, sheet: `${id}-turnaround.png`,
-                // Linnea’s projections come from the fitted models, not independent target drawings.
-                sameOutfit: base !== "linnea" && mesh !== "mira-wayfarer" && mesh !== "mira-chic",
+                // Linnea’s sheets are projections. Kit’s original trousers no longer match.
+                sameOutfit: base !== "linnea" && mesh !== "kit-survey" && mesh !== "mira-wayfarer" && mesh !== "mira-chic",
                 choice: { appearance, select: { source: "card", label: card.name, style: cardLook(appearance, card) } } });
         }
         for (const mesh of row.studio) {

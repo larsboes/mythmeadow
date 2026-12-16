@@ -37,7 +37,8 @@ test("More outfits shows the selected character’s cuts without scrolling the p
         await expect(gallery.getByRole("button", { name: "Estate tailoring" })).toHaveAttribute("aria-pressed", "false");
         for (const [id, character] of characters.entries()) {
             await page.locator(".look").filter({ hasText: character.name }).click();
-            await expect(gallery.getByRole("button", { name: collectionName(personal, id) })).toBeVisible();
+            await expect(gallery.getByRole("button", { name: collectionName(personal, id) }))
+                .toBeVisible({ visible: character.name !== "Kit" || !castEnabled("Kit") });
         }
         await summary.click();
         await page.setViewportSize({ width: 390, height: 844 });

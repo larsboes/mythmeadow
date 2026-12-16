@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { offeredCast, castStudy } from "../src/client/render/avatar/avatar-cast";
 import { signatureFor, signatures } from "../src/client/render/avatar/avatar-signatures";
-import { cardLook, outfits } from "../src/client/views/lookbook";
+import { cardLook, outfits, outfitsFor } from "../src/client/views/lookbook";
 import { characters, collectionWardrobe, styleCollections, type Wardrobe } from "../src/domain/characters";
 import { FORAGE_SPOTS, SEEDS, VALLEY_NPCS } from "../src/domain/map";
 import { regions } from "../src/domain/regions";
@@ -43,7 +43,7 @@ export function wardrobeStatus() {
             if (!mesh || !signatures[mesh]) throw new Error(`Missing mesh registration for ${name}: ${mesh}`);
             return { mesh, fitted: Boolean(castStudy(mesh)) };
         }
-        const cards = outfits.map(card => ({ name: card.name, ...resolve(cardLook(index, card)) }));
+        const cards = outfitsFor(name).map(card => ({ name: card.name, ...resolve(cardLook(index, card)) }));
         const collections = styleCollections.map(set => ({ id: set.id, ...resolve(collectionWardrobe(set, index)) }));
         const studio = offeredCast.filter(row => row.character === name && row.key in signatures).map(row => row.key);
         return { name, cards, collections, studio };
@@ -89,7 +89,10 @@ function report({ git, skills, world, mode, wardrobe, issues }: ReturnType<typeo
     const fitted = cards.filter(card => card.fitted).length;
     const table = [["Character", ...outfits.map(card => card.name), "Other Studio looks"],
         ...wardrobe.map(({ name, cards, studio }) => [
-            name, ...cards.map(card => card.fitted ? card.mesh : "illustrated"),
+            name, ...outfits.map(outfit => {
+                const card = cards.find(row => row.name === outfit.name);
+                return card ? card.fitted ? card.mesh : "illustrated" : "—";
+            }),
             studio.filter(mesh => !cards.some(card => card.mesh === mesh)).join(", ") || "—",
         ])];
     const widths = table[0]!.map((_, i) => Math.max(...table.map(row => row[i]!.length)));

@@ -38,7 +38,6 @@ import rose from "../../../../art/characters/kit-rose.json";
 import { nordicLooks } from "./avatar-nordic";
 import survey from "../../../../art/characters/kit-survey.json";
 import kitChic from "../../../../art/characters/kit-chic.json";
-import kitEvening from "../../../../art/characters/kit-evening.json";
 import scout from "../../../../art/characters/jun-scout.json";
 import orchard from "../../../../art/characters/ren-orchard.json";
 import keeper from "../../../../art/characters/rowan-keeper.json";
@@ -135,11 +134,12 @@ export const cast = [
     { key: "mei-faire", character: "Mei", recipe: mei, outfit: "skirt", pieces: fairePieces, scalp: 3.002, sleeve: "coat",
         fits: fitsFaire, dress: dressMei, load: () => import("../../../../art/characters/meshes/mei-faire") },
     { key: "kit-survey", character: "Kit", recipe: survey, outfit: "coat", pieces: surveyPieces, scalp: 2.92, sleeve: "skirt",
-        fits: wearsSignature, dress: dressSignature, load: () => import("../../../../art/characters/meshes/kit-survey") },
+        fits: style => style.headwear <= 1 && wearsSignature({ ...style, headwear: 0 }),
+        dress: dressSignature, load: () => import("../../../../art/characters/meshes/kit-survey") },
     { key: "kit-chic", character: "Kit", recipe: kitChic, outfit: "coat", pieces: longHairTrenchPieces, scalp: 2.96, sleeve: "coat",
         ...collectionCut("Kit", styleCollections[0]),
         load: () => import("../../../../art/characters/meshes/kit-chic") },
-    { key: "kit-evening", character: "Kit", recipe: kitEvening, outfit: "coat", pieces: eveningPieces, scalp: 2.96, sleeve: "skirt",
+    { key: "kit-evening", character: "Kit", recipe: survey, outfit: "coat", pieces: eveningPieces, scalp: 2.96, sleeve: "skirt",
         ...collectionCut("Kit", styleCollections[3]), load: () => import("../../../../art/characters/meshes/kit-evening") },
     { key: "jun-scout", character: "Jun", recipe: scout, outfit: "coat", pieces: scoutPieces, scalp: 2.96, sleeve: "coat",
         fits: wearsSignature, dress: dressSignature, load: () => import("../../../../art/characters/meshes/jun-scout") },
@@ -231,7 +231,7 @@ export type Study = typeof cast[number];
 export type StudyName = Study["key"];
 
 /** The loader also knows retired cuts so old rooms and saved looks keep their art. */
-export const offeredCast = cast.filter(row => !nordicLooks.some(n => n.legacy === row.key));
+export const offeredCast = cast.filter(row => row.key !== "kit-evening" && !nordicLooks.some(n => n.legacy === row.key));
 
 const studies = new Map<string, Study>(cast.map(study => [study.key, study]));
 

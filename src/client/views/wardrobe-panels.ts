@@ -1,4 +1,4 @@
-import { characters, chooseWardrobeItem, shoeChoice, styleCollections, wardrobe, type Wardrobe, type WardrobeField } from "../../domain/characters";
+import { characters, chooseWardrobeItem, deferredJewelry, shoeChoice, styleCollections, wardrobe, type Wardrobe, type WardrobeField } from "../../domain/characters";
 import { castEnabled, castStudy } from "../render/avatar/avatar-cast";
 import { nordicLooks } from "../render/avatar/avatar-nordic";
 import { personalTops } from "../render/avatar/avatar-travel";
@@ -65,6 +65,7 @@ export function buildWardrobePanels(options: {
                     id: field === "top" && index === styleCollections[3].clothes.top ? "personal-outfit" : undefined,
                 };
             }));
+            for (const option of control.options) option.hidden = deferredJewelry(field, Number(option.value));
             control.onchange = () => choose(field, Number(control.value));
             controls.set(field, control);
             label.htmlFor = control.id;
@@ -117,7 +118,10 @@ export function buildWardrobePanels(options: {
             const character = characters[appearance]!.name;
             const mira = character === "Mira" && castEnabled(character);
             prices.forEach(update => update());
-            controls.forEach((control, field) => { control.value = String(style[field]); });
+            controls.forEach((control, field) => {
+                control.value = String(style[field]);
+                if (field === "earrings") control.parentElement!.hidden = !style.earrings;
+            });
             for (const option of controls.get("footwear")!.options) {
                 if (shoeChoice(Number(option.value))) option.hidden = !mira && !option.selected;
             }

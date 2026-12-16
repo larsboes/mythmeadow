@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { currentWork, matchingSkills, wardrobeStatus } from "../../scripts/status";
 import { cast, castEnabled, fittedLook } from "../client/render/avatar/avatar-cast";
 import { nordicLooks } from "../client/render/avatar/avatar-nordic";
-import { cardLook, outfits } from "../client/views/lookbook";
+import { cardLook, outfitsFor } from "../client/views/lookbook";
 import { signatureFor } from "../client/render/avatar/avatar-signatures";
 import { characters, defaultWardrobe, styleCollections } from "../domain/characters";
 
@@ -35,7 +35,7 @@ test("each fresh signature has a fitted default and each Studio button selects i
         expect(row.collections.map(set => set.id)).toEqual(styleCollections.map(set => set.id));
         for (const [i, card] of row.cards.entries()) {
             if (!card.fitted) continue;
-            const style = cardLook(rows.indexOf(row), outfits[i]!);
+            const style = cardLook(rows.indexOf(row), outfitsFor(row.name)[i]!);
             const studio = { ...defaultWardrobe, ease: style.ease, sleeve: style.sleeve };
             cast.find(study => study.key === card.mesh)!.dress(studio);
             expect(style, card.mesh).toEqual(studio);
@@ -47,7 +47,7 @@ test("each fresh signature has a fitted default and each Studio button selects i
         const style = { ...defaultWardrobe };
         dress(style);
         expect(fittedLook(character, style), key).toBe(key);
-        const retired = nordicLooks.some(row => row.legacy === key);
+        const retired = key === "kit-evening" || nordicLooks.some(row => row.legacy === key);
         expect(rows[index]!.studio.includes(key), key).toBe(castEnabled(character) && !retired);
         if (castEnabled(character)) expect(signatureFor(index, style)).toBe(key);
     }

@@ -1,12 +1,12 @@
 import mira from "../../../../art/characters/mira-study.json";
 import { castStudy, type Recipe, type Study } from "./avatar-cast";
-import { shoeChoice, type Wardrobe } from "../../../domain/characters";
+import type { Wardrobe } from "../../../domain/characters";
 import { adjustment, dyes } from "../../../domain/tailoring";
 import { rgb, smooth, type Vec3 } from "../mesh";
 import { fittedClip } from "./avatar-clip-fit";
 import { hairOrnament } from "./avatar-ornaments";
 import type { RigJoints, RigMesh } from "./avatar-rig";
-import { wearsSneakers } from "./avatar-travel";
+import { hasBootShaft, wearsSneakers } from "./avatar-travel";
 import { studyJewelry, type FittedMesh } from "./avatar-study";
 
 /** Stretch the legs and torso separately. Soles stay on the ground and the head moves intact. */
@@ -22,7 +22,7 @@ export function fitJoints(joints: RigJoints, style: Wardrobe): RigJoints {
     return { hip: at(joints.hip), knee: at(joints.knee), shoulder: at(joints.shoulder), elbow: at(joints.elbow) };
 }
 
-function shape(style: Wardrobe, mesh: FittedMesh, recipe: Recipe, sneakers: boolean) {
+function shape(style: Wardrobe, mesh: FittedMesh, recipe: Recipe, boots: boolean) {
     const arm = mesh.binding === "arm";
     const skirt = mesh.binding === "skirt";
     const boot = mesh.binding === "boot";
@@ -39,9 +39,7 @@ function shape(style: Wardrobe, mesh: FittedMesh, recipe: Recipe, sneakers: bool
     const volume = adjustment(style.volume) * .074;
     const locks = adjustment(style.hairLength) * .078;
     const sleeve = adjustment(style.sleeve) * .07;
-    const pair = shoeChoice(style.footwear)?.key;
-    const low = pair ? pair !== "lace" : sneakers;
-    const shaft = low ? 0 : adjustment(style.bootHeight) * .085;
+    const shaft = boots ? adjustment(style.bootHeight) * .085 : 0;
     // Preserve the artist's smooth normals across split UV seams. Use the
     // inverse horizontal scales for the fitted surface instead of re-welding it.
     const normals: Vec3[] = [];
@@ -159,10 +157,11 @@ export function tailorFigure(study: Study, kit: FittedMesh[], style: Wardrobe): 
     // Normalize to the actual base pigment of each outfit's sleeved layer.
     const sleevePigment = study.sleeve ? recipe.pigments[study.sleeve] : undefined;
     const shirtLight = sleevePigment ? sleevePigment.reduce((sum, c) => sum + c, 0) / 765 : .27;
+    const boots = hasBootShaft(style, study.key);
     const sneakers = wearsSneakers(style, study.key);
     const shoeLight = sneakers ? .93 : .38;
     return pieces.map(piece => {
-        const mesh = reshape ? shape(style, piece, recipe, sneakers) : piece;
+        const mesh = reshape ? shape(style, piece, recipe, boots) : piece;
         return recolor ? { ...mesh, vertexColors: paint(style, mesh, shirtLight, shoeLight) } : mesh;
     });
 }

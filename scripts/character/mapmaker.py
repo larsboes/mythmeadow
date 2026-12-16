@@ -4,6 +4,7 @@ from math import cos, pi, sin, tau
 
 import numpy as np
 from detail import ramp, stroke
+from kit_curls import crown as curl_crown
 from kit_curls import curls
 from portrait import EYE_HEIGHT, LIDS, SHEET_MIDLINE, plane
 from surface import Part, rgb
@@ -199,11 +200,17 @@ def _glasses(look):
 
 def millinery(look, lapel):
     """Build Kit's layered auburn spirals, plum field cap, fixed trims and bronze spectacles."""
-    hair = curls(look, lapel, cap=True)
-    headgear = (*_cap(look), _glasses(look))
-    for part in headgear:
+    tucked, lengths = curls(look, lapel, cap=True)
+    full = curl_crown(look)
+    full.binding = "ringlets"
+    glasses = _glasses(look)
+    glasses.fit_head(look.head_scale)
+    cap, trim = _cap(look)
+    for part in (cap, trim):
         part.fit_head(look.head_scale)
-    return (*hair, *headgear)
+    for part in (cap, trim, tucked):
+        part.binding = "hat"
+    return (glasses, lengths), [(tucked, cap, trim), (full,)]
 
 
 def chic_hair(look, lapel):
