@@ -159,6 +159,8 @@ export class ShapeBuilder {
             normalizeInPlace(out);
             const n: Point = [f[i + 4]! + (out[0] - f[i + 4]!) * blend, f[i + 5]! + (out[1] - f[i + 5]!) * blend, f[i + 6]! + (out[2] - f[i + 6]!) * blend];
             normalizeInPlace(n);
+            // A face that looks back into the volume keeps its own normal, so no normal ever opposes its face.
+            if (n[0] * f[i + 4]! + n[1] * f[i + 5]! + n[2] * f[i + 6]! < 0.6) continue;
             f[i + 4] = n[0]; f[i + 5] = n[1]; f[i + 6] = n[2];
         }
     }
