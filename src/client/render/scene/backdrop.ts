@@ -10,7 +10,7 @@ const BACKDROP_H = HEIGHT + PAD_Y * 2;
 const BACKDROP_SCALE = .5;
 
 /** Sky over a sea of cloud: everything beyond the districts is visibly not (yet) land. */
-const palettes: Record<ValleyTime, { skyTop: string; skyLow: string; cloud: string; shade: string; glow: string }> = {
+export const skyPalettes: Readonly<Record<ValleyTime, { skyTop: string; skyLow: string; cloud: string; shade: string; glow: string }>> = {
     day: { skyTop: "#b9d3d8", skyLow: "#dfe9e2", cloud: "#f4f7f1", shade: "#c5d3cf", glow: "#fff8e2" },
     golden: { skyTop: "#e0c3a6", skyLow: "#f1dcc0", cloud: "#fbeedb", shade: "#dcc0a6", glow: "#ffe6b8" },
     dusk: { skyTop: "#5f6f8c", skyLow: "#8a93a6", cloud: "#b7bfcd", shade: "#7c879b", glow: "#d9c3c6" },
@@ -46,7 +46,7 @@ function cloudBank(ctx: CanvasRenderingContext2D, y: number, height: number, col
 function buildBackdrop(time: ValleyTime) {
     const { canvas, context: ctx } = drawingCanvas(Math.ceil(BACKDROP_W * BACKDROP_SCALE), Math.ceil(BACKDROP_H * BACKDROP_SCALE));
     ctx.scale(BACKDROP_SCALE, BACKDROP_SCALE);
-    const p = palettes[time];
+    const p = skyPalettes[time];
     const sky = ctx.createLinearGradient(0, 0, 0, BACKDROP_H);
     sky.addColorStop(0, p.skyTop);
     sky.addColorStop(.55, p.skyLow);

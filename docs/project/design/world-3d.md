@@ -11,8 +11,8 @@ Open the 3D view with `?world=3d`. Without WebGPU, Storybook keeps drawing and t
 | 0. Spike | Terrain, water, cliffs and stairs from the region rows. Orbit camera (right drag), click-to-walk, sun shadows, SSAO on the desktop tier, a phone and a desktop tier (`quality.ts`). The startup budget passes. | The gate: Mac frame time, iPhone memory, the owner's judgment of the look. |
 | 1. World mesher | A worker meshes each district into 16×16 chunk parts. Meshes stay cached. Entities follow the player within `meshReach`. | Rope-bridge decks. A measured walk across every district. |
 | 2. Procedural detail | Generators in `detail.ts` for trees, bushes, thickets, boulders, tufts, flowers, path border stones, reeds, logs, stumps, ferns and cliff ledges, with a per-kind `detailBudget`. | Walls and fences along parcels, roofs, the farm's crop beds and cottage, Willowbank's buildings. |
-| 3. Actors | Stand-in capsules per seat. | Fitted avatar meshes, NPCs, creatures. |
-| 4. Look | Shallot's default tone mapping and the palette from `ground-palette.ts`. | Tilt-shift depth of field, contact shadows, sky and time of day, wind, dither fade. |
+| 3. Actors | Each seat draws its fitted look in one mesh with dyed vertex colors (`avatar-meshes.ts`). It faces its heading, prebuilds the rest pose and the walk frames in `avatarGaitFrames`, and swaps them along the stride. | The illustrated texture projection (faces read plainer than in 2D), run frames, tools, companions, NPCs, creatures. The [character look](#open-questions) needs an owner decision. |
+| 4. Look | Sun, ambient light and sky follow the valley clock (`valleyLight` in `lighting.ts`, sky colors from the 2D backdrop). | Tilt-shift depth of field, contact shadows, weather, wind, dither fade. Shallot's fog is volumetric and too heavy for the phone tier. |
 | 5. Cutover | Nothing. It waits for the gates above and the owner. | Everything in the phase. |
 
 ## Decisions
@@ -176,5 +176,5 @@ The general rules are in [Stage parallel work](../../development.md#stage-parall
 
 ## Open questions
 
-- **Character look.** Do characters keep the current fitted meshes or get a new style for the 3D world?
-- **GPU generators.** Should generators run on the GPU as in the research, or on the CPU in a worker? Decide with phase 2 numbers.
+- **Character look.** The 3D view now draws the fitted meshes with dyed vertex colors. They lack the illustrated texture projection that gives the 2D views their faces and fabric detail. The options are a textured projection in Shallot, a new 3D style, or the plain look as it is.
+- **GPU generators.** Settled for now: CPU generators in a worker. Phase 2 meshes a district in at most 4.5 ms and places at most 1,057 detail pieces (`bun scripts/world3d-report.ts`). Revisit when detail density rises.

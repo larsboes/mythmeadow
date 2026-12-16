@@ -1,21 +1,19 @@
 import {
-    Camera, capsule, DirectionalLight, GlobalAmbientLight, lookAtRotation, runApp, ScreenSpaceAmbientOcclusion,
+    Camera, DirectionalLight, runApp, ScreenSpaceAmbientOcclusion,
     StandardRenderer, Transform, type Plugin, type World,
 } from "@dylanebert/shallot";
 import { Orbit, OrbitPlugin } from "@dylanebert/shallot/extras";
 import { attachCanvas, viewportToWorld } from "@dylanebert/shallot/rendering";
+import type { ValleyTime } from "../../domain/valley-events";
 import { districts, districtTile, type ValleyPosition, worldTile } from "../../domain/valley-map";
-import { avatarLift, avatarPosition } from "../render/scene/avatar-motion";
-import { displayAvatar, LEVEL_HEIGHT, type SceneState } from "../render/scene/projection";
+import { displayAvatar, type SceneState } from "../render/scene/projection";
+import { createAvatarActors } from "./avatar-actors";
 import { districtSampler } from "./district-meshes";
-import { seatColors } from "./palette";
+import { applyValleyLight } from "./lighting";
 import { pickTile } from "./picking";
 import { qualityTier } from "./quality";
 import { createDistrictResidency } from "./residency";
-import { createSceneKit, type SceneKit } from "./scene-kit";
-import { LEVEL_RISE } from "./terrain-mesh";
-
-const avatarHeight = 0.9;
+import { createSceneKit } from "./scene-kit";
 
 /** A Shallot world that draws the valley in 3D from the same scene state as the 2D view. */
 export type World3d = { dispose(): void };
@@ -31,43 +29,34 @@ export async function mountWorld3d(
 ): Promise<World3d> {
     const tier = qualityTier();
     let world: World | undefined;
-    let kit: SceneKit | undefined;
+    let actors: ReturnType<typeof createAvatarActors> | undefined;
     let residency: ReturnType<typeof createDistrictResidency> | undefined;
     let camera = -1;
+    let sun = -1;
+    let litTime: ValleyTime | undefined;
     let focus = -1;
-    const avatarEntities = new Map<number, number>();
 
     function syncAvatars(now: number) {
         const transforms = world!.storage(Transform);
-        const reduced = state.motion.matches;
-        const body = kit!.shape("avatar", () => capsule(0.22, avatarHeight - 0.44));
+        const still = state.motion.matches;
         for (const [slot, confirmed] of state.avatars) {
-            const track = displayAvatar(state, slot, confirmed);
-            let eid = avatarEntities.get(slot);
-            if (eid === undefined) {
-                const look = { color: seatColors[slot % seatColors.length]!, roughness: 0.6 };
-                eid = kit!.spawn(body, kit!.material(`seat-${slot}`, look), [0, 0, 0]);
-                avatarEntities.set(slot, eid);
-            }
-            const [wx, wz] = avatarPosition(track, now, reduced);
-            const y = (avatarLift(track, now, reduced) / LEVEL_HEIGHT) * LEVEL_RISE + avatarHeight / 2;
-            transforms.translation.set(eid, wx + 0.5, y, wz + 0.5);
-            if (slot === state.ownSlot) transforms.translation.set(focus, wx + 0.5, y, wz + 0.5);
+            const feet = actors!.place(slot, displayAvatar(state, slot, confirmed), now, still);
+            if (slot === state.ownSlot) transforms.translation.set(focus, ...feet);
         }
-        for (const [slot, eid] of avatarEntities) {
-            if (state.avatars.has(slot)) continue;
-            world!.destroy(eid);
-            avatarEntities.delete(slot);
-        }
+        actors!.finish(new Set(state.avatars.keys()));
     }
 
-    function addLights(created: World) {
-        Object.assign(created.resource(GlobalAmbientLight), { color: 0xdfe8ff, brightness: 420 });
-        const sun = created.create();
-        created.add(sun, Transform, { rotation: lookAtRotation(0, 0, 0, -0.6, -1.4, -0.9) });
-        created.add(sun, DirectionalLight, {
-            color: 0xffe6c4, illuminance: 6500, shadowMapsEnabled: tier.shadows ? 1 : 0, maximumDistance: 60,
-        });
+    function addSun(created: World) {
+        sun = created.create();
+        created.add(sun, Transform);
+        created.add(sun, DirectionalLight, { shadowMapsEnabled: tier.shadows ? 1 : 0, maximumDistance: 60 });
+    }
+
+    /** Follow the valley clock. Cheap when the time has not changed. */
+    function syncLight(created: World) {
+        if (state.timeMode === litTime) return;
+        litTime = state.timeMode;
+        created.storage(Camera).clearColor.set(camera, applyValleyLight(created, sun, litTime));
     }
 
     function addCamera(created: World) {
@@ -75,7 +64,7 @@ export async function mountWorld3d(
         focus = created.create();
         created.add(focus, Transform, { translation: [ax + 0.5, 0, az + 0.5] });
         camera = created.create();
-        created.add(camera, Camera, { clearColor: 0x9cc8e0, fov: tier.fov, near: 0.3, far: 400 });
+        created.add(camera, Camera, { fov: tier.fov, near: 0.3, far: 400 });
         created.add(camera, StandardRenderer);
         if (tier.ambientOcclusion) created.add(camera, ScreenSpaceAmbientOcclusion);
         created.add(camera, Transform);
@@ -93,9 +82,10 @@ export async function mountWorld3d(
         dependencies: [OrbitPlugin],
         initialize(created) {
             world = created;
-            kit = createSceneKit(created);
+            const kit = createSceneKit(created);
             residency = createDistrictResidency(kit);
-            addLights(created);
+            actors = createAvatarActors(kit);
+            addSun(created);
             addCamera(created);
             residency.follow(state.zone);
         },
@@ -103,6 +93,7 @@ export async function mountWorld3d(
             name: "MythmeadowWorld3d/Sync",
             update() {
                 residency!.follow(state.zone);
+                syncLight(world!);
                 syncAvatars(performance.now());
             },
         }],

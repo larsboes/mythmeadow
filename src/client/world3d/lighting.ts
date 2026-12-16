@@ -1,0 +1,33 @@
+import { DirectionalLight, GlobalAmbientLight, lookAtRotation, Transform, type World } from "@dylanebert/shallot";
+import type { ValleyTime } from "../../domain/valley-events";
+import { skyPalettes } from "../render/scene/backdrop";
+
+type Light = {
+    /** Sun color as a hex number, and its illuminance in lux. */
+    readonly sun: number;
+    readonly lux: number;
+    /** Direction the light travels, before normalization. A low sun gives long shadows. */
+    readonly toward: readonly [number, number, number];
+    readonly ambient: number;
+    readonly ambientBrightness: number;
+};
+
+/** Light for each valley time. The clear color is the lower sky of the 2D backdrop at the same time. */
+export const valleyLight: Readonly<Record<ValleyTime, Light>> = {
+    day: { sun: 0xffe6c4, lux: 6500, toward: [-0.6, -1.4, -0.9], ambient: 0xdfe8ff, ambientBrightness: 420 },
+    golden: { sun: 0xffc98a, lux: 4800, toward: [-1.2, -0.7, -0.5], ambient: 0xffe2c2, ambientBrightness: 360 },
+    dusk: { sun: 0xd8a6b8, lux: 1800, toward: [-1.3, -0.5, 0.2], ambient: 0x93a0c4, ambientBrightness: 300 },
+    starlight: { sun: 0x9fb4e8, lux: 700, toward: [0.5, -1.2, -0.7], ambient: 0x5a6a99, ambientBrightness: 220 },
+};
+
+const hex = (color: string) => Number.parseInt(color.slice(1), 16);
+
+/** Point `sun` and the ambient light at the look for `time`. Returns the matching clear color. */
+export function applyValleyLight(world: World, sun: number, time: ValleyTime) {
+    const light = valleyLight[time];
+    Object.assign(world.resource(GlobalAmbientLight), { color: light.ambient, brightness: light.ambientBrightness });
+    world.storage(Transform).rotation.set(sun, ...lookAtRotation(0, 0, 0, ...light.toward));
+    world.storage(DirectionalLight).color.set(sun, light.sun);
+    world.storage(DirectionalLight).illuminance.set(sun, light.lux);
+    return hex(skyPalettes[time].skyLow);
+}

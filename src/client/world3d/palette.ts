@@ -5,12 +5,14 @@ import { Surface } from "./terrain-mesh";
 type Rgba = readonly [number, number, number, number];
 export type Look = { readonly color: Rgba; readonly roughness: number };
 
+/** Convert one sRGB channel in 0–1 to linear light. */
+export function srgbToLinear(value: number) {
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+}
+
 /** Convert an sRGB hex color to the linear RGBA that Shallot materials take. */
 export function linearColor(hex: string): Rgba {
-    const channel = (offset: number) => {
-        const value = Number.parseInt(hex.slice(offset, offset + 2), 16) / 255;
-        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-    };
+    const channel = (offset: number) => srgbToLinear(Number.parseInt(hex.slice(offset, offset + 2), 16) / 255);
     return [channel(1), channel(3), channel(5), 1];
 }
 
@@ -43,4 +45,3 @@ export const propLook = {
 } as const satisfies Record<string, Look>;
 
 /** Seat colors for stand-in avatars until the fitted meshes move into the scene (plan phase 3). */
-export const seatColors: readonly Rgba[] = ["#d9574a", "#4a7fd9", "#e6bf4a", "#8d5ac0"].map(linearColor);
