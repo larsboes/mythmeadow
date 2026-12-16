@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { defaultWardrobe } from "../../domain/characters";
 import { times } from "../../domain/valley-events";
-import { avatarHeight } from "../../client/world3d/avatar-looks";
+import { avatarGaitFrames, avatarHeight, createAvatarLooks } from "../../client/world3d/avatar-looks";
+import type { SceneKit } from "../../client/world3d/scene-kit";
 import { avatarShape, modelHeight } from "../../client/world3d/avatar-meshes";
 import { valleyLight } from "../../client/world3d/lighting";
 import { FLOATS_PER_VERTEX } from "../../client/world3d/terrain-mesh";
@@ -43,6 +44,29 @@ describe("world3d avatars", () => {
         for (let o = 1; o < shape.vertices.length; o += FLOATS_PER_VERTEX) top = Math.max(top, shape.vertices[o]!);
         expect(top).toBeCloseTo(avatarHeight, 5);
         expect(shape.color.every((channel) => channel >= 0 && channel <= 1)).toBe(true);
+    });
+
+    test("loaded looks prepare one step per frame, rest poses before walk frames", async () => {
+        let added = 0;
+        const kit = { meshes: { add: () => added++ } } as unknown as SceneKit;
+        const looks = createAvatarLooks(kit, false);
+        const appearances = [0, 2];
+        await Promise.all(appearances.map((appearance) => loadSignatureMesh(signatureFor(appearance, defaultWardrobe)!)));
+        const shown = appearances.map((appearance) => looks.lookFor(appearance, defaultWardrobe, true));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        const rests = () => shown.filter((look) => look.poses.has("rest")).length;
+        expect(rests()).toBe(0);
+        // Each look reads its image, then builds its rest pose: four steps, never more than one mesh a frame.
+        const restsByFrame: number[] = [];
+        for (let frame = 0; frame < 4; frame++) {
+            const before = added;
+            looks.buildNext();
+            expect(added - before).toBeLessThanOrEqual(1);
+            restsByFrame.push(rests());
+        }
+        expect(restsByFrame).toEqual([0, 0, 1, 2]);
+        for (let frame = 0; frame < avatarGaitFrames.length * shown.length; frame++) looks.buildNext();
+        for (const look of shown) expect(look.poses.size).toBe(1 + avatarGaitFrames.length);
     });
 
     test("every valley time has a light", () => {

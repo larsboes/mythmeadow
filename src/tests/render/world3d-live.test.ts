@@ -4,7 +4,7 @@ import { landmarkForms } from "../../client/world3d/landmark-shapes";
 import { FORAGE_SPOTS, GARDEN_PLOTS, regionLandmarks, SEEDS, TOWN_BUILDINGS, Zone } from "../../domain/map";
 import { PICKUPS } from "../../domain/pickups";
 import { activeWildSpawns } from "../../domain/progression";
-import { Stage } from "../../domain/story";
+import { Channel, Form, Stage } from "../../domain/story";
 import { districts } from "../../domain/valley-map";
 import { creatures } from "../../client/render/creature-models";
 import { liveBudget, livePieces, type LiveView } from "../../client/world3d/live";
@@ -61,6 +61,22 @@ describe("world3d live pieces", () => {
         const spots = FORAGE_SPOTS.filter((spot) => spot.zone === Zone.Farm && !("rainOnly" in spot)).length;
         expect(farm.filter((mesh) => mesh.startsWith("prop:forage"))).toHaveLength(spots);
         expect(farm.filter((mesh) => mesh.startsWith("creature:"))).toHaveLength(activeWildSpawns(Zone.Farm, "clear", "day").length);
+    });
+
+    test("the farm shows the chapter's story marks on the 2D view's conditions", () => {
+        const at = (stage: number, channel = 0, form = 0) => meshes(Zone.Farm, view({ story: { stage, channel, form, experience: 0, proposal: channel } }));
+        const marks = ["prop:tracks", "prop:offering-stone-fed", "prop:fed-bed", "prop:fed-channel", "prop:delivery-sign", "prop:crossing-bank", "prop:crossing-stones", "prop:watered-bed"];
+        const shown = (stage: number, channel = 0, form = 0) => at(stage, channel, form).filter((mesh) => marks.includes(mesh)).toSorted();
+        expect(shown(Stage.Arrival)).toEqual([]);
+        expect(shown(Stage.Tracks)).toEqual(["prop:tracks"]);
+        expect(shown(Stage.Waiting)).toEqual(["prop:offering-stone-fed"]);
+        expect(at(Stage.Waiting)).not.toContain("prop:offering-stone");
+        // The farm channel runs over two beds; the clearing channel crosses two dry tiles and ends in the creek.
+        expect(shown(Stage.Morning, Channel.Farm)).toEqual(["prop:delivery-sign", "prop:fed-bed", "prop:fed-bed"]);
+        expect(shown(Stage.Morning, Channel.Clearing)).toEqual(["prop:fed-channel", "prop:fed-channel", "prop:tracks"]);
+        expect(shown(Stage.Complete, Channel.Clearing, Form.Reedwake)).toEqual(["prop:crossing-bank", "prop:crossing-stones", "prop:fed-channel", "prop:fed-channel", "prop:tracks"]);
+        expect(shown(Stage.Complete, Channel.Farm, Form.Rainmantle)).toEqual(["prop:delivery-sign", "prop:fed-bed", "prop:fed-bed", "prop:watered-bed"]);
+        expect(shown(Stage.Complete, Channel.Dry, Form.Rillkin)).toEqual([]);
     });
 
     test("every landmark has a shape of its own choosing, so a new one is a decision and not a silent cairn", () => {

@@ -1,0 +1,56 @@
+import { describe, expect, test } from "bun:test";
+import { createWorldLabels } from "../../client/world3d/labels";
+
+type FakeElement = {
+    className: string; textContent: string; dataset: Record<string, string>; style: Record<string, string>;
+    children: FakeElement[]; removed: boolean;
+    setAttribute(): void; append(child: FakeElement): void; after(sibling: FakeElement): void; remove(): void;
+    ownerDocument: FakeDocument;
+};
+type FakeDocument = { createElement(): FakeElement };
+
+/** Just enough of the DOM for the label layer: elements that keep their text, data and children. */
+function fakeCanvas() {
+    const document: FakeDocument = {
+        createElement: () => {
+            const element: FakeElement = {
+                className: "", textContent: "", dataset: {}, style: {}, children: [], removed: false, ownerDocument: document,
+                setAttribute() {}, append(child) { element.children.push(child); }, after() {}, remove() { element.removed = true; },
+            };
+            return element;
+        },
+    };
+    let layer: FakeElement | undefined;
+    const canvas = { ...document.createElement(), after(sibling: FakeElement) { layer = sibling; } };
+    return { canvas: canvas as unknown as HTMLCanvasElement, layer: () => layer! };
+}
+
+describe("world3d labels", () => {
+    test("a kept label follows a change of text and tone", () => {
+        const { canvas, layer } = fakeCanvas();
+        const labels = createWorldLabels(canvas);
+        labels.begin();
+        labels.show("seat:1", "Jun", "name", [10, 20]);
+        labels.end();
+        labels.begin();
+        labels.show("seat:1", "Mira", "gold", [10, 20]);
+        labels.end();
+        const [label] = layer().children;
+        expect(layer().children).toHaveLength(1);
+        expect(label!.textContent).toBe("Mira");
+        expect(label!.dataset.tone).toBe("gold");
+    });
+
+    test("a label that is not shown in a frame is removed", () => {
+        const { canvas, layer } = fakeCanvas();
+        const labels = createWorldLabels(canvas);
+        labels.begin();
+        labels.show("note:1", "+1 Crop", "seed", [0, 0]);
+        labels.show("hidden", "Off screen", "name", null);
+        labels.end();
+        expect(layer().children.map((label) => label.textContent)).toEqual(["+1 Crop"]);
+        labels.begin();
+        labels.end();
+        expect(layer().children[0]!.removed).toBe(true);
+    });
+});

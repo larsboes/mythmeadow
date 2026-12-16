@@ -4,6 +4,7 @@ import type { ShapeData } from "./scene-kit";
 import { house, type HouseLook } from "./house-shapes";
 import { landmarkShape } from "./landmark-shapes";
 import { ShapeBuilder } from "./shape-builder";
+import { storyMarkBuilds } from "./story-shapes";
 
 /** Props keep more of their own color in the shade than foliage does, so small pieces stay readable. */
 const PROP_SHADE = 0.78;
@@ -183,10 +184,6 @@ const namedShapes = {
         s.trunk(0.16, 0.2, 0.17, 9, "#6b4a33");
         s.lobe([0, 0.16, 0], [0.165, 0.015, 0.165], 1, 0, 1, "#d4b483");
     }),
-    "offering-stone": prop((s) => {
-        s.lobe([0, 0.1, 0], [0.3, 0.14, 0.24], 9, 0.25, 1, "#a7a59a");
-        s.lobe([0.05, 0.22, 0], [0.16, 0.05, 0.14], 11, 0.2, 1, "#b9b6a8");
-    }),
     sluice: prop((s) => {
         for (const x of [-0.22, 0.22]) s.box([x, 0.25, 0], [0.07, 0.5, 0.07], "#6b4a33");
         s.box([0, 0.47, 0], [0.56, 0.07, 0.09], "#7b6043");
@@ -244,10 +241,11 @@ const namedShapes = {
 } as const satisfies Record<string, () => ShapeData>;
 
 /** A ripe crop is named by its seed's index in `SEEDS`; a landmark by its index in `regionLandmarks`; a Willowbank house by its parcel index and stage. */
-export type PropName = keyof typeof namedShapes | `crop-${number}` | `willow-${number}-${0 | 1}` | `landmark-${number}`;
+export type PropName = keyof typeof namedShapes | keyof typeof storyMarkBuilds | `crop-${number}` | `willow-${number}-${0 | 1}` | `landmark-${number}`;
 
 export const propShapes: Readonly<Partial<Record<PropName, () => ShapeData>>> = {
     ...namedShapes,
+    ...Object.fromEntries(Object.entries(storyMarkBuilds).map(([name, build]) => [name, prop(build)])),
     ...willowShapes,
     ...Object.fromEntries(SEEDS.map((seed, index) => [`crop-${index}`, prop(ripeCrop(seed, index))])),
     ...Object.fromEntries(regionLandmarks.map((_, index) => [`landmark-${index}`, prop(landmarkShape(index))])),

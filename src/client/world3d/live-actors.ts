@@ -25,6 +25,8 @@ export function createLiveActors(kit: SceneKit, looks: AvatarLooks) {
     const transforms = kit.world.storage(Transform);
     const instances = kit.world.storage(MeshInstance);
     let refreshedAt = -Infinity;
+    const roles = Object.keys(villagers) as Villager[];
+    const warmed = new Set<Villager>();
 
     /** The mesh for a piece, or undefined while a villager's fitted look still loads. */
     function meshFor(name: LiveMesh): MeshHandle | undefined {
@@ -77,11 +79,26 @@ export function createLiveActors(kit: SceneKit, looks: AvatarLooks) {
         }
     }
 
-    /** Show the live pieces of `zones`. `still` holds every piece in place for reduced motion. */
-    function sync(view: LiveView, zones: Iterable<number>, now: number, still: boolean) {
+    /**
+     * Start loading the next villager's look that is not loaded yet, while the look queue is idle. A
+     * villager then never loads at the district crossing that brings it into the scene.
+     */
+    function warmNext() {
+        const role = roles.find((candidate) => !warmed.has(candidate));
+        if (!role || !looks.idle()) return;
+        warmed.add(role);
+        meshFor(`villager:${role}`);
+    }
+
+    /**
+     * Show the live pieces of `zones`. `still` holds every piece in place for reduced motion. With
+     * `warm`, each refresh may start loading one more villager's look ahead of need.
+     */
+    function sync(view: LiveView, zones: Iterable<number>, now: number, still: boolean, warm: boolean) {
         if (now - refreshedAt >= LIVE_REFRESH_MS) {
             refreshedAt = now;
             refresh(view, zones);
+            if (warm) warmNext();
         }
         if (!still) move(now);
     }

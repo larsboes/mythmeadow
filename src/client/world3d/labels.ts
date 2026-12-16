@@ -24,11 +24,12 @@ export function createWorldLabels(canvas: HTMLCanvasElement) {
             if (!label) {
                 label = layer.ownerDocument.createElement("span");
                 label.className = "world-label";
-                label.dataset.tone = tone;
-                label.textContent = text;
                 layer.append(label);
                 labels.set(key, label);
             }
+            // A key can outlive its text: a seat's character arrives after the seat itself.
+            if (label.textContent !== text) label.textContent = text;
+            if (label.dataset.tone !== tone) label.dataset.tone = tone;
             label.style.transform = `translate(${place[0].toFixed(1)}px, ${place[1].toFixed(1)}px) translate(-50%, -100%)`;
             label.style.opacity = opacity.toFixed(2);
         },
