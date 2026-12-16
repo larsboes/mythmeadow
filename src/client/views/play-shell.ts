@@ -1,7 +1,8 @@
 import { isSoundEnabled, setSoundEnabled } from "../audio";
 import type { FarmEntry } from "../net/progress";
 import { setDisclosureOpen } from "../ui/disclosure";
-import { setText } from "../ui/dom";
+import { motion } from "../motion";
+import { setPressed, setText } from "../ui/dom";
 import { isDialogOpen } from "../ui/modal";
 import { mountInviteButton } from "./invite-button";
 
@@ -19,6 +20,19 @@ export function mountPlayShell(root: HTMLElement, farmSection: HTMLElement) {
     const showInvite = mountInviteButton(copyInvite, roomCode);
     const soundToggle = root.querySelector<HTMLButtonElement>("#sound-toggle")!;
     const doc = root.ownerDocument;
+    const entrySettings = root.querySelector<HTMLDetailsElement>("#entry-settings")!;
+    const reduce = root.querySelector<HTMLButtonElement>("#motion-toggle")!;
+    const note = root.querySelector<HTMLElement>("#motion-note")!;
+    function syncMotion() {
+        root.classList.toggle("calm", motion.matches);
+        setPressed(reduce, motion.manual);
+        setText(reduce, motion.manual ? "Motion: Reduced" : "Motion: System");
+        setText(note, motion.matches ? "Reduced motion is active for the film, mirror and farm."
+            : "Select reduced motion to pause the film and limit camera movement.");
+    }
+    motion.addEventListener("change", syncMotion);
+    reduce.onclick = () => motion.toggle();
+    syncMotion();
 
     const showSound = () => {
         soundToggle.setAttribute("aria-pressed", String(isSoundEnabled()));
@@ -32,13 +46,14 @@ export function mountPlayShell(root: HTMLElement, farmSection: HTMLElement) {
 
     root.addEventListener("click", (event) => {
         if (!(event.target instanceof Node)) return;
+        if (entrySettings.open && !entrySettings.contains(event.target)) entrySettings.open = false;
         for (const panel of root.querySelectorAll<HTMLDetailsElement>(openHudPanel)) {
             if (!panel.contains(event.target)) setDisclosureOpen(panel, false, { focusSummary: false });
         }
     });
     doc.addEventListener("keydown", (event) => {
         if (event.key !== "Escape" || event.defaultPrevented || isDialogOpen(doc)) return;
-        const panel = root.querySelector<HTMLDetailsElement>(openHudPanel);
+        const panel = entrySettings.open ? entrySettings : root.querySelector<HTMLDetailsElement>(openHudPanel);
         if (!panel) return;
         event.preventDefault();
         setDisclosureOpen(panel, false);
@@ -47,7 +62,8 @@ export function mountPlayShell(root: HTMLElement, farmSection: HTMLElement) {
     return {
         enter() {
             root.classList.add("playing");
-            settings.append(...root.querySelectorAll("[data-play-setting]"));
+            settings.prepend(...root.querySelectorAll("[data-play-setting]"));
+            entrySettings.open = false;
             menu.hidden = tools.hidden = false;
         },
         showRoom({ code, shared, entry, canGoOnline }: { code: string; shared: boolean; entry: FarmEntry; canGoOnline: boolean }) {

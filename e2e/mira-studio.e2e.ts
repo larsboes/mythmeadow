@@ -1,6 +1,6 @@
 import { expect, test } from "./browser-test";
 import { startFarmServer } from "./farm-server";
-import { castEnabled } from "./cast";
+import { castEnabled, chooseCharacter } from "./cast";
 
 const study = castEnabled("Mira");
 
@@ -76,7 +76,7 @@ test("Mira's fitted studio stays experimental and restores a custom look", async
         await page.locator("#save-look").click();
         await panel.getByRole("button", { name: "Reset fit" }).click();
         await expect(page.locator("#style-hem")).toHaveValue("0");
-        await page.locator(".look").filter({ hasText: "Rowan" }).click();
+        await chooseCharacter(page, "Rowan");
         await expect(summer).toBeHidden();
         await expect(shoes).toBeHidden();
         await expect(studio).toBeVisible();

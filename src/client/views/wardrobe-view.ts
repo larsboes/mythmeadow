@@ -47,6 +47,7 @@ export function mountWardrobeView(options: {
     const crownsBalance = root.querySelector<HTMLElement>("#crowns-balance")!;
     const buySelected = root.querySelector<HTMLButtonElement>("#buy-selected")!;
     const resetLook = root.querySelector<HTMLButtonElement>("#reset-look")!;
+    const previous = root.querySelector<HTMLButtonElement>("#previous-style")!;
     const next = root.querySelector<HTMLButtonElement>("#next-style")!;
     const equipPrice = root.querySelector<HTMLElement>("#equip-price")!;
     const purse = root.querySelector<HTMLElement>(".boutique-bar")!;
@@ -140,17 +141,24 @@ export function mountWardrobeView(options: {
         dressing.dataset.room = openShop?.kind ?? (mirror ? "mirror" : current === "Boutique" ? "boutique"
             : beforeShop ? "home" : "entry");
         setText(resetLook, mirror ? "Reset face & hair" : openShop ? "Reset selection" : "Reset all");
-        next.hidden = Boolean(openShop) || mirror || current === "Boutique";
-        const step = TABS[activeSection + 1]?.name;
-        setText(next, current === "Looks" ? "Next: Adjust the fit →" :
-            current === "Accessories" ? "Review your look →" : `Next: ${step} →`);
+        const first = visible.indexOf(true);
+        const last = visible.lastIndexOf(true);
+        previous.hidden = activeSection === first && !!beforeShop;
+        next.hidden = first === last;
+        const back = visible.lastIndexOf(true, activeSection - 1);
+        const forward = activeSection === last || (!openShop && current === "Accessories")
+            ? first : visible.indexOf(true, activeSection + 1);
+        setText(previous, activeSection === first ? "← Characters" : `← ${TABS[back]!.name}`);
+        setText(next, forward === first ? `Back to ${TABS[first]!.name}` : `Next: ${TABS[forward]!.name} →`);
+        previous.onclick = () => activeSection === first ? turntableView.focusGroup() : goTo(back);
+        next.onclick = () => goTo(forward);
         turntableView.setCloseUp(openShop?.kind === "salon" || current === "Hair" || current === "Face" || (current === "Studio" && studio.hairSelected()));
         syncPurse();
     }
-    next.onclick = () => {
-        selectSection(activeSection === tab("Accessories") ? tab("Looks") : activeSection + 1);
+    function goTo(section: number) {
+        selectSection(section);
         tabs.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
-    };
+    }
     selectSection(activeSection);
 
     const namedLooks = mountNamedLooks({

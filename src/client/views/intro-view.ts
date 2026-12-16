@@ -1,3 +1,4 @@
+import { motion } from "../motion";
 import { createIntroActors, drawIntroActors } from "./intro-actors";
 import { createIntroClouds, createIntroLayout, drawIntroLandscape } from "./intro-scene";
 import { INTRO_SHOTS, lerpMood, mountIntroStory } from "./intro-story";
@@ -10,10 +11,13 @@ function easeInOut(t: number) {
 export function mountIntroScene(canvas: HTMLCanvasElement, host: HTMLElement, autoplay: boolean) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return () => {};
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const clouds = createIntroClouds();
     const actors = createIntroActors();
-    const story = mountIntroStory(host, motion, autoplay);
+    let rafId = 0;
+    function redraw() {
+        if (!rafId) rafId = requestAnimationFrame(draw);
+    }
+    const story = mountIntroStory(host, autoplay, redraw);
     let currentMood = { ...INTRO_SHOTS[0]!.mood };
 
     let targetX = 0;
@@ -24,11 +28,10 @@ export function mountIntroScene(canvas: HTMLCanvasElement, host: HTMLElement, au
     let height = canvas.height;
     let dpr = 1;
     let active = true;
-    let rafId = 0;
-    const mountedAt = performance.now();
+
 
     function syncSize() {
-        const rect = host.getBoundingClientRect();
+        const rect = canvas.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
         dpr = Math.min(window.devicePixelRatio || 1, 2);
         width = Math.max(320, Math.round(rect.width));
@@ -42,7 +45,8 @@ export function mountIntroScene(canvas: HTMLCanvasElement, host: HTMLElement, au
     }
 
     const onPointerMove = (event: PointerEvent) => {
-        const rect = host.getBoundingClientRect();
+        const rect = canvas.getBoundingClientRect();
+        if (event.clientY > rect.bottom) return;
         if (!rect.width || !rect.height) return;
         targetX = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
         targetY = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
@@ -54,10 +58,10 @@ export function mountIntroScene(canvas: HTMLCanvasElement, host: HTMLElement, au
     };
 
     const onPointerDown = (event: PointerEvent) => {
-        if (motion.matches) return;
+        if (!story.running()) return;
         if ((event.target as HTMLElement | null)?.closest("button, a")) return;
-        const rect = host.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height || event.clientY > rect.bottom) return;
         actors.ripples.push({
             x: event.clientX - rect.left,
             y: event.clientY - rect.top,
@@ -71,23 +75,20 @@ export function mountIntroScene(canvas: HTMLCanvasElement, host: HTMLElement, au
     host.addEventListener("pointerdown", onPointerDown);
 
     const observer = typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(() => syncSize())
+        ? new ResizeObserver(redraw)
         : null;
-    observer?.observe(host);
+    observer?.observe(canvas);
     syncSize();
 
     function draw(now: number) {
         if (!active || !ctx) return;
-        if (host.closest("[hidden]")) {
-            rafId = requestAnimationFrame(draw);
-            return;
-        }
+        rafId = 0;
+        if (host.closest("[hidden]")) return;
         syncSize();
+        const { cinema, shot: activeShot, age, progress } = story.frame(now);
+        const targetMood = activeShot.mood;
 
-        const activeShot = story.currentShot();
-        const targetMood = story.isCinema() ? activeShot.mood : INTRO_SHOTS[3]!.mood;
-
-        if (motion.matches) {
+        if (!story.running()) {
             pointerX = 0;
             pointerY = 0;
             currentMood = { ...targetMood };
@@ -97,22 +98,24 @@ export function mountIntroScene(canvas: HTMLCanvasElement, host: HTMLElement, au
             currentMood = lerpMood(currentMood, targetMood, 0.055);
         }
 
-        const t = motion.matches ? 0 : now;
+        const t = motion.matches ? 0 : age;
         const px = motion.matches ? 0 : pointerX * 16;
         const py = motion.matches ? 0 : pointerY * 7;
-        const progress = story.shotProgress(now);
         const eased = easeInOut(progress);
 
         ctx.save();
         ctx.scale(dpr, dpr);
 
-        if (story.isCinema() && !motion.matches) {
+        if (cinema) {
             const camX = activeShot.from.x + (activeShot.to.x - activeShot.from.x) * eased;
             const camY = activeShot.from.y + (activeShot.to.y - activeShot.from.y) * eased;
             const zoom = activeShot.from.zoom + (activeShot.to.zoom - activeShot.from.zoom) * eased;
             ctx.translate(width * 0.5, height * 0.5);
             ctx.scale(zoom, zoom);
-            ctx.translate(-width * camX, -height * camY);
+            // Keep the entire viewport over painted terrain, even during the pullback.
+            const edge = .5 / zoom;
+            const crop = (v: number) => Math.max(edge, Math.min(1 - edge, v));
+            ctx.translate(-width * crop(camX), -height * crop(camY));
         }
 
         const layout = createIntroLayout(width, height, px, py, t, currentMood);
@@ -120,7 +123,7 @@ export function mountIntroScene(canvas: HTMLCanvasElement, host: HTMLElement, au
         drawIntroActors(ctx, layout, actors, now, activeShot.focus, progress);
 
         // Soft cross-fade at the start of each animated shot
-        if (story.isCinema() && !motion.matches && progress < 0.12) {
+        if (cinema && story.running() && progress < 0.12) {
             const fade = 1 - progress / 0.12;
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctx.fillStyle = `rgba(18, 36, 29, ${fade * 0.42})`;
@@ -128,7 +131,7 @@ export function mountIntroScene(canvas: HTMLCanvasElement, host: HTMLElement, au
         }
 
         // Soft opening dawn settle over the first 800ms
-        const introAge = motion.matches ? 1 : Math.min(1, (now - mountedAt) / 800);
+        const introAge = story.running() ? Math.min(1, age / 800) : 1;
         if (introAge < 1) {
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctx.fillStyle = `rgba(22, 43, 35, ${(1 - introAge) * 0.5})`;
@@ -136,10 +139,9 @@ export function mountIntroScene(canvas: HTMLCanvasElement, host: HTMLElement, au
         }
         ctx.restore();
 
-        rafId = requestAnimationFrame(draw);
+        if (story.running()) redraw();
     }
 
-    rafId = requestAnimationFrame(draw);
     return () => {
         active = false;
         cancelAnimationFrame(rafId);

@@ -1,3 +1,4 @@
+import { motion as reducedMotion } from "../../motion";
 import { poseAvatar, type RigMesh, type RigPose } from "./avatar-rig";
 import { hasSignatureMesh, loadSignatureMesh } from "./avatar-signatures";
 import { fitHeight } from "./avatar-tailoring";
@@ -46,8 +47,7 @@ export function mountAvatarPreview(
     let yawVelocity = 0;
     let rafId = 0;
     let lastFrameAt = 0;
-    const reducedMotion = typeof window !== "undefined" && typeof window.matchMedia === "function"
-        ? window.matchMedia("(prefers-reduced-motion: reduce)") : undefined;
+
 
     const draw = () => {
         if (graphics) graphics.draw(view, projection, dyes, signature);

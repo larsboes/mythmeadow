@@ -89,13 +89,27 @@ export function mountTurntableView(options: {
         }, { className: "look", pressed: id === options.initialLook });
     });
     looks.replaceChildren(...lookButtons);
+    const groups = root.querySelector<HTMLElement>("#cast-groups")!;
+    type Group = typeof characters[number]["group"];
+    const last = new Map<Group, number>();
+    const groupButtons = (["Female", "Male"] as const).map(group => {
+        const first = characters.findIndex(row => row.group === group);
+        const button = btn(group, () => onSelectCharacter(last.get(group) ?? first));
+        button.setAttribute("aria-controls", "looks");
+        groups.append(button);
+        return { group, button };
+    });
     let painted = false;
     function drawPortrait(button: HTMLButtonElement, index: number) {
         const portrait = button.querySelector("canvas")!;
         paintAvatarPortrait(portrait.getContext("2d", { willReadFrequently: true })!, index, button.ariaPressed === "true");
     }
     function syncSelected(selected: number) {
+        const current = characters[selected]!.group;
+        last.set(current, selected);
+        for (const { group, button } of groupButtons) setPressed(button, current === group);
         lookButtons.forEach((button, index) => {
+            button.hidden = characters[index]!.group !== current;
             const active = selected === index;
             if (button.ariaPressed === String(active)) return;
             setPressed(button, active);
@@ -104,6 +118,9 @@ export function mountTurntableView(options: {
     }
 
     return {
+        focusGroup() {
+            groups.querySelector<HTMLButtonElement>('[aria-pressed="true"]')!.focus();
+        },
         showShoes() {
             dressingPreview().frame("shoes");
         },

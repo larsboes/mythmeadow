@@ -1,8 +1,8 @@
 # Playing Mythmeadow
 
-On your first visit, choose **Enter the Valley** at any point in the opening film to go straight to character selection. **Skip intro** opens the welcome guide instead. Choose **Replay story** on the guide to watch again; you can reopen it from the character picker with **Valley guide**.
+On your first visit, choose **Enter the Valley** at any point in the opening film to go straight to character selection. **Pause** holds the scene. The four markers jump to a scene. **Skip intro** opens the still guide instead. Choose **Replay story** on the guide to watch again; you can reopen it from the character picker with **Valley guide**.
 
-Choose a character, then select **Create farm**. Open **Quest** or press **Q** to find Iona and see the first farm task. The gold marker at your feet identifies your avatar. With reduced motion enabled, the welcome opens as a still guide and the story scenes advance when you select them.
+Choose **Female** or **Male**, then a portrait. Each group remembers your last choice while you edit. Use **← Characters** in Looks to return to the groups, or **Valley guide** to return to the title. Choose **Create farm** when you’re ready. Open **Quest** or press **Q** to find Iona and see the first farm task. The gold marker at your feet identifies your avatar. With reduced motion enabled, the welcome opens as a still guide and the story scenes advance when you select them.
 
 A plain HTTP LAN link offers **Fresh chapter (temporary)** or **Join farm**. To create or continue a saved homestead, open the HTTPS address or use the printed local URL on the host computer.
 
@@ -10,7 +10,7 @@ A plain HTTP LAN link offers **Fresh chapter (temporary)** or **Join farm**. To 
 
 Walk with **WASD** or the **arrow keys**, hold **Shift** to run, or click a tile to route there. Press **Enter** to advance dialogue, **E** to interact nearby, **Q**/**T**/**C** for Quest/Tools/Companions, **M**/**H** for Map/Town & Bonds, **V** to switch between Storybook and the Retro 2D beta view, and **?** for the full shortcut list. Use **Tab** to move between controls and **Escape** to close an open panel.
 
-Sound starts off. Select **Sound: Off** at the top to turn it on; the game remembers the choice in this browser.
+Open **Settings** on the title screen or **Menu → Settings** on the farm. Sound starts off. Choose **Motion: System** to reduce movement in the film, mirror and farm. The browser remembers both choices. System-level reduced motion always takes priority.
 
 If walking stutters on a fast computer, a browser extension may be slowing the game's drawing. Extensions that record or capture page canvases are the usual cause. Turn off the extension's site access for the game, or try a private window without extensions.
 

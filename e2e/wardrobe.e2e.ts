@@ -1,7 +1,38 @@
 import { characters, defaultWardrobe, encodeWardrobe, wardrobe } from "../src/domain/characters";
-import { castEnabled } from "./cast";
+import { castEnabled, chooseCharacter } from "./cast";
 import { expect, test } from "./browser-test";
 import { startFarmServer } from "./farm-server";
+
+test("groups remember drafts and the guide returns to the same person", async ({ page }) => {
+    const farm = await startFarmServer();
+    try {
+        await page.goto(farm.url);
+        await page.locator("#enter-valley").click();
+        const group = (name: string) => page.getByRole("button", { name, exact: true });
+        await expect(group("Female")).toHaveAttribute("aria-pressed", "true");
+        await expect(page.locator(".look:visible")).toHaveCount(4);
+        await chooseCharacter(page, "Linnea");
+        await group("Hair").click();
+        await page.locator("#style-hair").selectOption("6");
+        await page.locator("#previous-style").click();
+        await expect(group("Face")).toBeFocused();
+        await chooseCharacter(page, "Jun");
+        await expect(page.locator(".look:visible")).toHaveCount(3);
+        await group("Female").click();
+        await expect(page.locator("#model-name")).toHaveText("Linnea");
+        await expect(page.locator("#style-hair")).toHaveValue("6");
+        await group("Looks").click();
+        await page.locator("#previous-style").click();
+        await expect(group("Female")).toBeFocused();
+        await group("Male").click();
+        await group("Valley guide").click();
+        await expect(page.locator("#picker")).toBeHidden();
+        await page.locator("#enter-valley").click();
+        await expect(page.locator("#model-name")).toHaveText("Jun");
+    } finally {
+        await farm.close();
+    }
+});
 
 test("a fresh wardrobe starts with Mira but keeps saved Rowan and Creek Guide outfits", async ({ page }) => {
     const farm = await startFarmServer();
@@ -71,7 +102,7 @@ test("the lookbook keeps each character's draft and undoes fit and palette chang
         await page.goto(`${farm.url}?character=mei&solo=1`);
         await page.locator("#enter-valley").click();
         const tab = (name: string) => page.locator("#wardrobe-tabs").getByRole("button", { name, exact: true });
-        const choose = (name: string) => page.locator(".look").filter({ hasText: name }).click();
+        const choose = (name: string) => chooseCharacter(page, name);
         const stage = page.locator("#turntable");
         const ready = () => expect(stage).not.toHaveAttribute("aria-busy", "true");
         const picker = page.locator("#picker");

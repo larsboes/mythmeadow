@@ -14,52 +14,43 @@
                     <p id="status" role="status">Create a farm to play, or join a friend with their room code.</p>
                 </div>
                 <div class="actions">
-                    <button id="continue-farm" type="button" hidden>Continue →</button>
                     <button id="open-cloud" type="button" data-play-setting>Cloud save</button>
                     <button id="toggle-intro" type="button" hidden>Valley guide</button>
-                    <button id="sound-toggle" type="button" aria-pressed="false" data-play-setting>Sound: Off</button>
+                    <details id="entry-settings">
+                        <summary>Settings</summary>
+                        <div class="preferences" data-play-setting>
+                            <button id="sound-toggle" type="button" aria-pressed="false">Sound: Off</button>
+                            <button id="motion-toggle" type="button" aria-pressed="false" aria-describedby="motion-note">Reduce motion</button>
+                            <small id="motion-note"></small>
+                        </div>
+                    </details>
                     <button id="fresh-room" type="button" hidden title="Replay the opening chapter without changing your saved progress">Fresh chapter (temporary)</button>
-                    <form id="join-code" class="actions">
-                        <label for="room-code-input">Room code</label>
-                        <input id="room-code-input" type="text" required autocomplete="off" autocapitalize="characters" spellcheck="false" size="12">
-                        <button type="submit">Join by code</button>
-                    </form>
                 </div>
             </header>
             <section id="intro-guide" class="intro-card" aria-label="Welcome to Mythmeadow">
                 <canvas id="intro-canvas" class="intro-canvas" width="1040" height="360" aria-hidden="true"></canvas>
-                <div class="intro-content">
-                    <div class="intro-head">
-                        <h2>A Cozy Valley of Crops, Creatures &amp; Tailoring</h2>
-                    </div>
-                    <p class="intro-sub">Tend your shared homestead, explore Willowbank Trail, Lantern Reach, and Mistwood Market, tame wild creatures, build your town, and dress in custom tailored looks.</p>
-                    <div class="intro-grid" id="intro-body">
-                        <div class="intro-pill">
-                            <strong>Plant &amp; Cook</strong>
-                            <p>Till 5 garden plots, brew Bistro dishes, and sell harvests for Crowns.</p>
-                        </div>
-                        <div class="intro-pill">
-                            <strong>Forage &amp; Fish</strong>
-                            <p>Gather wild herbs along the trails or cast a line beside any creek.</p>
-                        </div>
-                        <div class="intro-pill">
-                            <strong>Tame &amp; Battle</strong>
-                            <p>Catch, breed, and evolve creatures, counter-swap types, and challenge Valley Arenas and legendaries.</p>
-                        </div>
-                        <div class="intro-pill">
-                            <strong>Bonds &amp; Town</strong>
-                            <p>Raise town buildings, unlock secret scenes, and toggle the Retro 2D beta view anytime.</p>
-                        </div>
-                    </div>
-                </div>
                 <div class="intro-footer">
-                    <p class="intro-controls" id="intro-controls">
-                        <span class="intro-keyboard-help">Walk with <strong>WASD</strong> or click tiles · Hold <strong>Shift</strong> to run · Press <strong>Enter</strong> for dialog · <strong>?</strong> for shortcuts.</span>
-                        <span class="intro-touch-help">Tap a tile to walk or hold a direction · Toggle <strong>Run</strong> to move faster · Tap <strong>Interact</strong> for nearby actions and dialogue.</span>
-                    </p>
+                    <div class="intro-content">
+                        <h2>The Waking Valley</h2>
+                        <p>Meet Iona at the cottage. Follow the tracks past the spring.</p>
+                    </div>
+                    <button id="continue-farm" type="button" hidden>Continue →</button>
                     <button id="enter-valley" type="button">Enter the Valley →</button>
                 </div>
             </section>
+            <div class="entry-extras">
+                <details id="intro-controls">
+                    <summary>How to play</summary>
+                    <p class="intro-keyboard-help">Walk with WASD or click a tile. Hold Shift to run. Press Enter to interact or ? for shortcuts.</p>
+                    <p class="intro-touch-help">Tap a tile or hold a direction to walk. Tap Run to move faster. Use Interact near a neighbor.</p>
+                    <p>Open Quest to follow the trail. Use Tools to garden and fish. Open Companions to care for your team.</p>
+                </details>
+                <form id="join-code" class="actions">
+                    <label for="room-code-input">Room code</label>
+                    <input id="room-code-input" type="text" required autocomplete="off" autocapitalize="characters" spellcheck="false" size="12">
+                    <button type="submit">Join by code</button>
+                </form>
+            </div>
             <section id="picker" aria-labelledby="picker-title" hidden>
                 <div class="picker-heading">
                     <h2 id="picker-title" tabindex="-1">Choose your character</h2>
@@ -68,7 +59,10 @@
                         <button id="create" type="button" aria-describedby="equip-price" hidden>Create farm</button>
                     </div>
                 </div>
-                <div class="looks" id="looks" role="group" aria-labelledby="picker-title"></div>
+                <div class="cast-picker">
+                    <div id="cast-groups" role="group" aria-label="Character group"></div>
+                    <div class="looks" id="looks" role="group" aria-labelledby="picker-title"></div>
+                </div>
                 <div class="dressing-room">
                     <figure class="portrait">
                         <div class="portrait-name"><strong id="model-name"></strong><span id="model-role"></span></div>
@@ -107,7 +101,10 @@
                                 <summary>More outfits</summary>
                                 <div id="style-collections" class="style-collections" role="group" aria-label="Styled looks"></div>
                             </details>
-                            <button id="next-style" type="button">Next: Adjust the fit →</button>
+                            <div class="style-steps">
+                                <button id="previous-style" type="button"></button>
+                                <button id="next-style" type="button"></button>
+                            </div>
                             <div class="boutique-bar">
                                 <span class="boutique-purse"><strong id="crowns-balance">600</strong> Crowns</span>
                                 <button id="buy-selected" type="button" class="boutique-buy" hidden>Buy &amp; wear</button>
@@ -168,10 +165,13 @@
                             <p id="room-code" hidden></p>
                             <details>
                                 <summary>Settings</summary>
-                                <div class="actions" id="game-settings">
-                                    <button id="view-mode" type="button">View: 2.5D</button>
-                                    <button id="gpu-terrain" type="button" aria-pressed="false">GPU terrain</button>
-                                    <button id="gpu-sprites" type="button" aria-pressed="false" hidden>GPU sprites</button>
+                                <div id="game-settings">
+                                    <div class="renderer-options">
+                                        <strong>Display</strong>
+                                        <button id="view-mode" type="button">View: 2.5D</button>
+                                        <button id="gpu-terrain" type="button" aria-pressed="false">GPU terrain</button>
+                                        <button id="gpu-sprites" type="button" aria-pressed="false" hidden>GPU sprites</button>
+                                    </div>
                                 </div>
                             </details>
                             <details>

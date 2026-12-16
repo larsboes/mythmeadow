@@ -1,7 +1,7 @@
 import { characters, collectionName, styleCollections } from "../src/domain/characters";
 import { expect, test } from "./browser-test";
 import { startFarmServer } from "./farm-server";
-import { castEnabled } from "./cast";
+import { castEnabled, chooseCharacter } from "./cast";
 
 test("More outfits shows the selected character’s cuts without scrolling the preview away", async ({ page }) => {
     const farm = await startFarmServer();
@@ -36,7 +36,7 @@ test("More outfits shows the selected character’s cuts without scrolling the p
         await page.locator("#undo-style").click();
         await expect(gallery.getByRole("button", { name: "Estate tailoring" })).toHaveAttribute("aria-pressed", "false");
         for (const [id, character] of characters.entries()) {
-            await page.locator(".look").filter({ hasText: character.name }).click();
+            await chooseCharacter(page, character.name);
             await expect(gallery.getByRole("button", { name: collectionName(personal, id) }))
                 .toBeVisible({ visible: character.name !== "Kit" || !castEnabled("Kit") });
         }

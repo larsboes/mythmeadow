@@ -8,6 +8,7 @@ import { setMovePreview, syncAvatarTracks } from "./avatar-tracking";
 import { createSceneCamera } from "./camera";
 import { addLootPopup, type PopupTone } from "./popups";
 import { createFrameResolution } from "./frame-resolution";
+import { motion } from "../../motion";
 import { paintAtmosphere } from "./lighting";
 import { paintRetroWorld } from "./retro";
 import { avatarLift, avatarPosition } from "./avatar-motion";
@@ -37,7 +38,6 @@ export function mountFarmScene(
     reportSprites: (active: boolean) => void,
 ) {
     const context = canvas.getContext("2d")!;
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const state: SceneState = {
         context,
         motion,

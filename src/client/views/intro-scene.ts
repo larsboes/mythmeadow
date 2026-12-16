@@ -84,7 +84,7 @@ function drawSkyAndSun(ctx: CanvasRenderingContext2D, layout: IntroLayout, cloud
         const cw = cloud.w * layout.scale;
         ctx.fillStyle = cloud.tint;
         ctx.beginPath();
-        ctx.ellipse(cx, cy, cw * 0.54, 15 * layout.scale, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy - 5 * layout.scale, cw * .28, 19 * layout.scale, 0, 0, Math.PI * 2);
         ctx.ellipse(cx - cw * 0.28, cy + 4 * layout.scale, cw * 0.34, 11 * layout.scale, 0, 0, Math.PI * 2);
         ctx.ellipse(cx + cw * 0.3, cy + 5 * layout.scale, cw * 0.36, 11 * layout.scale, 0, 0, Math.PI * 2);
         ctx.fill();
@@ -168,7 +168,9 @@ function drawCreekAndPath(ctx: CanvasRenderingContext2D, layout: IntroLayout) {
     ctx.beginPath();
     ctx.moveTo(w * 0.14 + px * 0.6, h * 0.49 + py * 0.6);
     ctx.bezierCurveTo(w * 0.26 + px * 0.65, h * 0.53 + py * 0.65, w * 0.18 + px * 0.72, h * 0.63 + py * 0.72, w * 0.34 + px * 0.8, h * 0.74 + py * 0.8);
-    ctx.lineTo(w * 0.45 + px * 0.8, h * 0.74 + py * 0.8);
+    ctx.bezierCurveTo(w * .47, h * .82, w * .09, h * .88, w * .12, h);
+    ctx.lineTo(w * .42, h);
+    ctx.bezierCurveTo(w * .35, h * .91, w * .60, h * .84, w * .45 + px * .8, h * .74 + py * .8);
     ctx.bezierCurveTo(w * 0.29 + px * 0.72, h * 0.63 + py * 0.72, w * 0.34 + px * 0.65, h * 0.53 + py * 0.65, w * 0.19 + px * 0.6, h * 0.49 + py * 0.6);
     ctx.closePath();
     const water = ctx.createLinearGradient(w * 0.15, h * 0.5, w * 0.4, h * 0.72);
@@ -178,6 +180,8 @@ function drawCreekAndPath(ctx: CanvasRenderingContext2D, layout: IntroLayout) {
     ctx.fillStyle = water;
     ctx.fill();
 
+    ctx.save();
+    ctx.clip();
     // Animated water shimmer lines
     ctx.strokeStyle = "#d9f4e677";
     ctx.lineWidth = 1.4 * scale;
@@ -190,6 +194,8 @@ function drawCreekAndPath(ctx: CanvasRenderingContext2D, layout: IntroLayout) {
         ctx.lineTo(rx + 9 * scale, ry);
         ctx.stroke();
     }
+
+    ctx.restore();
 
     // Stepping stones across the creek
     const stones = [
@@ -213,6 +219,7 @@ function drawCreekAndPath(ctx: CanvasRenderingContext2D, layout: IntroLayout) {
     ctx.beginPath();
     ctx.moveTo(layout.cottageX - 24 * scale, layout.cottageY + 26 * scale);
     ctx.quadraticCurveTo(w * 0.58 + px * 0.75, h * 0.54 + py * 0.7, w * 0.44 + px * 0.8, h * 0.60 + py * 0.75);
+    ctx.bezierCurveTo(w * .37, h * .65, w * .82, h * .67, w * .65, h * .92);
     ctx.stroke();
 
     ctx.strokeStyle = "#d6b88566";

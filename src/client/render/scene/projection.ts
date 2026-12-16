@@ -56,7 +56,7 @@ export type SceneState = {
     context: CanvasRenderingContext2D;
     atlasImage?: AvatarSpriteSink;
     atlasPrimitives?: () => void;
-    motion: MediaQueryList;
+    motion: Pick<MediaQueryList, "matches">;
     avatars: Map<number, AvatarTrack>;
     movePreview?: AvatarTrack;
     zone: number;

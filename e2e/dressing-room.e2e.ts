@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { boutiquePrices, wardrobe } from "../src/domain/characters";
 import { Zone } from "../src/domain/map";
 import { expect, test as browserTest } from "./browser-test";
-import { castEnabled } from "./cast";
+import { castEnabled, chooseCharacter } from "./cast";
 import { startFarmServer } from "./farm-server";
 import { holdUntil, reachDistrict, waitForTile } from "./map-route";
 
@@ -91,7 +91,7 @@ test("personal cards switch with the character and saved previews restore the ac
     const outfits = page.getByRole("group", { name: "Outfits", exact: true });
     for (const [name, label] of [["Kit", "Harbour Walk"], ["Jun", "Coastal Express"], ["Rowan", "Cider Terrace"],
         ["Ren", "Sunday Social"], ["Mei", "Gallery Day"]] as const) {
-        await page.locator(".look").filter({ hasText: name }).click();
+        await chooseCharacter(page, name);
         const card = outfits.getByRole("button", { name: label });
         if (!castEnabled(name)) {
             await expect(card).toHaveCount(0);

@@ -3,6 +3,7 @@
 @import "./dialogs.css";
 @import "./touch.css";
 @import "./wardrobe.css";
+@import "./entry.css";
 
 :root {
     color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #f0e7cb; background: #1c352c;
@@ -45,61 +46,6 @@ canvas { display: block; width: 100%; height: auto; background: #b4cbb0; }
 #farm-terrain:not([hidden]) + #farm-scene { background: transparent; }
 #gpu-terrain[aria-pressed="true"], #gpu-sprites[aria-pressed="true"] { background: #264331; color: #fff5ca; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
-.intro-card { position: relative; overflow: hidden; margin: 14px 0; padding: clamp(140px, 19vw, 210px) 26px 26px; border-radius: 20px;
-    background: #182c23; border: 1px solid #6a8e76;
-    box-shadow: 0 22px 65px #06130d80; animation: introCardFadeIn .55s ease-out both; }
-.intro-card.is-cinema { min-height: clamp(340px, 44vw, 470px); padding: 24px 26px; display: flex; flex-direction: column; justify-content: flex-end; }
-.intro-card.is-cinema::before { background: linear-gradient(to bottom, transparent 55%, #0e1e17b8 100%); }
-.intro-card.is-cinema :is(.intro-content, .intro-controls) { display: none; }
-.intro-card.is-cinema .intro-footer { margin: 0; gap: 10px; padding: 10px 16px; border-radius: 14px;
-    background: #102119b8; backdrop-filter: blur(8px); border: 1px solid #f3cd8044; }
-/* Share the footer layout with the single entry button without moving it on Skip or film end. */
-.intro-cinema-bar { display: contents; }
-.intro-cinema-meta { flex: 1 1 250px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
-.intro-cinema-caption { margin: 0; font: 500 1.04rem/1.3 Georgia, serif; color: #fff4d4; text-shadow: 0 1px 6px #08150f; }
-.intro-cinema-skip { margin-left: auto; }
-.intro-cinema-skip, .intro-cinema-replay { padding: .42em .9em; font-size: .84rem; border-radius: 8px;
-    background: #233f33; color: #f0e7cb; border: 1px solid #6a8e7666; }
-.intro-cinema-skip:hover, .intro-cinema-replay:hover { border-color: #f3cd80aa; color: #fff6dc; }
-.intro-card::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
-    background: linear-gradient(to bottom, transparent 0%, #10211926 42%, #0e1e17cf 74%, #0e1e17ee 100%); }
-.intro-canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-    pointer-events: none; background: transparent; opacity: .96; }
-.intro-content { position: relative; z-index: 2; }
-.intro-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: 10px; }
-.intro-head h2 { margin: 0; font: 700 clamp(1.6rem, 3.2vw, 2.3rem)/1.12 Georgia, serif; color: #fff3d1;
-    text-shadow: 0 2px 14px #0c1f16cc; }
-.intro-sub { margin: 0 0 14px; color: #eef3e1; max-width: 62ch; text-shadow: 0 1px 8px #0c1f16cc; }
-.intro-story-dots { display: flex; align-items: center; gap: 6px; }
-.intro-story-dot { width: 24px; height: 24px; padding: 0; display: grid; place-items: center; background: transparent; }
-.intro-story-dot::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: #9ab69e; }
-.intro-story-dot[aria-pressed="true"]::before { background: #f6d992; box-shadow: 0 0 0 2px #f6d99280; }
-.intro-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.intro-pill { padding: 14px; border-radius: 12px; background: #142820cf; backdrop-filter: blur(8px);
-    border: 1px solid #6a8e7666; transition: transform .18s ease, border-color .18s ease, background .18s ease;
-    animation: introFadeUp .6s ease-out both; }
-.intro-pill:nth-child(2) { animation-delay: .06s; }
-.intro-pill:nth-child(3) { animation-delay: .12s; }
-.intro-pill:nth-child(4) { animation-delay: .18s; }
-.intro-pill:hover { transform: translateY(-3px); border-color: #f3cd80aa; background: #193127e6; }
-.intro-pill strong { display: block; color: #f6d992; font-size: .96rem; margin-bottom: 4px; }
-.intro-pill p { margin: 0; font-size: .84rem; color: #dce4cf; line-height: 1.4; }
-.intro-footer { position: relative; z-index: 2; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 20px; }
-.intro-controls { margin: 0; font-size: .85rem; color: #e4ebd6; text-shadow: 0 1px 6px #0c1f16aa; }
-#enter-valley { padding: .78em 1.5em; font-size: 1.05rem; box-shadow: 0 6px 22px #ebc37d44;
-    transition: transform .15s ease, box-shadow .15s ease; }
-#enter-valley:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 26px #ebc37d66; }
-main:has(#continue-farm:not([hidden])) #enter-valley { background: #d8dfc7; box-shadow: none; }
-@keyframes introCardFadeIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes introFadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-@media (prefers-reduced-motion: reduce) { .intro-card, .intro-pill { animation: none; } }
-@media (max-width: 720px) {
-    .intro-card { padding-top: 115px; }
-    .intro-card.is-cinema { padding: 14px; }
-    .intro-card.is-cinema .intro-footer { padding: 10px; }
-    .intro-cinema-meta { flex-basis: 100%; }
-    .intro-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 .keepsake { margin-top: .7rem; padding: 10px 14px; border-radius: 10px;
     background: linear-gradient(135deg, #f3e4b8, #e6cf93); border: 1px solid #be9b56; color: #2d2618; }
 .keepsake strong { display: block; font-family: Georgia, serif; margin-bottom: 2px; }
@@ -256,6 +202,6 @@ header > .actions > [data-play-setting]:hover { box-shadow: inset 0 0 0 1px var(
     :root :focus-visible, #enter-valley:focus-visible { outline-color: Highlight; box-shadow: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .intro-pill, #enter-valley, .look { transition: none; }
-    .intro-pill:hover, #enter-valley:hover:not(:disabled), .look:hover { transform: none; }
+    #enter-valley, .look { transition: none; }
+    .look:hover { transform: none; }
 }

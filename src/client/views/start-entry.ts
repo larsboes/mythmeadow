@@ -68,7 +68,6 @@ export function mountStartEntry(options: {
     function openPicker(focusTitle = true) {
         closeIntro();
         picker.hidden = false;
-        farmSection.hidden = false;
         update(false);
         toggleIntro.hidden = false;
         toggleIntro.textContent = "Valley guide";
@@ -86,10 +85,12 @@ export function mountStartEntry(options: {
 
     toggleIntro.onclick = () => {
         if (introGuide.hidden) {
+            picker.hidden = true;
+            update(false);
             introGuide.hidden = false;
             disposeIntro = mountIntroScene(introCanvas, introGuide, false);
         } else {
-            closeIntro();
+            openPicker();
         }
         toggleIntro.textContent = introGuide.hidden ? "Valley guide" : "Hide guide";
     };

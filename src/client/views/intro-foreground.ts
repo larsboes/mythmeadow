@@ -223,11 +223,46 @@ function drawForegroundMeadow(ctx: CanvasRenderingContext2D, layout: IntroLayout
     }
 }
 
+/** Sunlit garden rows get larger toward the camera. */
+function garden(ctx: CanvasRenderingContext2D, { w, h, px, py, t, scale }: IntroLayout) {
+    ctx.save();
+    ctx.translate(.84 * w + px, .58 * h + py);
+    ctx.transform(Math.min(scale, w / 820), -.07 * scale, .42 * scale, scale, 0, 0);
+    for (let row = 0; row < 3; row++) {
+        const y = row * 24;
+        ctx.fillStyle = "#1a322aa1";
+        ctx.fillRect(-68, y + 5, 151, 15);
+        ctx.fillStyle = "#78503b";
+        ctx.fillRect(-70, y, 150, 16);
+        ctx.fillStyle = "#a7794f";
+        ctx.fillRect(-70, y, 150, 3);
+        for (let i = 0; i < 7; i++) {
+            const x = i * 21 - 58;
+            const lean = 2 * Math.sin(t * .0018 + i + row);
+            for (const side of [-1, 1]) {
+                ctx.fillStyle = side < 0 ? "#83a65c" : "#b2cb72";
+                ctx.beginPath();
+                ctx.ellipse(x + side * 4 + lean, y + 3, 4, 9, side * .65, 0, 2 * Math.PI);
+                ctx.fill();
+            }
+            ctx.fillStyle = row === 0 ? "#ffcc67" : row === 1 ? "#cc6d43" : "#f1b895";
+            ctx.beginPath();
+            ctx.arc(x, y + 8, 4 + row, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+    ctx.restore();
+}
+
 /** Paint the cottage, orchard, lantern, and meadow over the intro landscape. */
 export function drawIntroForeground(ctx: CanvasRenderingContext2D, layout: IntroLayout) {
     drawTree(ctx, layout.w * 0.09 + layout.px * 0.65, layout.h * 0.45 + layout.py * 0.6, layout.scale * 1.05, layout.t, 0.4);
     drawTree(ctx, layout.w * 0.91 + layout.px * 0.7, layout.h * 0.47 + layout.py * 0.65, layout.scale * 0.95, layout.t, 2.1);
     drawCottage(ctx, layout);
+    garden(ctx, layout);
+    for (const [x, y, size] of [[.06, .69, 1.65], [.15, .76, 1.35], [.96, .8, 1.9]] as const) {
+        drawTree(ctx, layout.w * x + layout.px, layout.h * y + layout.py, layout.scale * size, layout.t, x * 12);
+    }
     drawLanternPost(ctx, layout);
     drawForegroundMeadow(ctx, layout);
 }
