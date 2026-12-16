@@ -1,27 +1,35 @@
 import type { RasterContext } from "../sprite-pixels";
 import { paintIllustratedAvatar, type AvatarProjection, type RasterOptions } from "./avatar-projection";
-import { faceNormal, rgb, vec3At, type Mesh, type UV, type Vec3 } from "../mesh";
+import { faceNormal, rgb, unpackVec3s, type Mesh, type UV, type Vec3 } from "../mesh";
 
 export type AvatarFace = { vertices: [Vec3, Vec3, Vec3]; normal: Vec3; normals: [Vec3, Vec3, Vec3]; color: Vec3; vertexColors?: [Vec3, Vec3, Vec3]; paintMasks?: [Vec3, Vec3, Vec3];
     textureVertices?: [Vec3, Vec3, Vec3]; textureWeights?: Vec3; detailUVs?: [UV, UV, UV];
 };
 export type View = { yaw: number; tilt: number; center: number; zoom: number };
 
+/**
+ * One record per face for the software rasterizer. Each vertex stream is unpacked once per part, so faces
+ * that share a vertex share its tuple; the records live only as long as one raster.
+ */
 export function avatarFaces(parts: Mesh[]): AvatarFace[] {
     const result: AvatarFace[] = [];
     for (const { color, vertices, faces, normals, vertexColors, paintMasks, textureVertices, textureWeights, detailUVs } of parts) {
         const base = rgb(color);
+        const points = unpackVec3s(vertices);
+        const shading = normals && unpackVec3s(normals);
+        const painted = vertexColors && unpackVec3s(vertexColors);
+        const masks = paintMasks && unpackVec3s(paintMasks);
+        const projected = textureVertices && (textureVertices === vertices ? points : unpackVec3s(textureVertices));
+        const uvs = detailUVs && Array.from({ length: detailUVs.length / 2 }, (_, i): UV => [detailUVs[2 * i]!, detailUVs[2 * i + 1]!]);
         for (let f = 0; f < faces.length; f += 3) {
             const a = faces[f]!, b = faces[f + 1]!, c = faces[f + 2]!;
-            const corners = (list: Float64Array): [Vec3, Vec3, Vec3] => [vec3At(list, a), vec3At(list, b), vec3At(list, c)];
-            const uv = (list: Float64Array, i: number): UV => [list[2 * i]!, list[2 * i + 1]!];
-            const points = corners(vertices);
-            const normal = faceNormal(...points);
+            const corners = <T>(list: readonly T[]): [T, T, T] => [list[a]!, list[b]!, list[c]!];
+            const triangle = corners(points);
+            const normal = faceNormal(...triangle);
             result.push({
-                vertices: points, normal, normals: normals ? corners(normals) : [normal, normal, normal], color: base,
-                vertexColors: vertexColors && corners(vertexColors), paintMasks: paintMasks && corners(paintMasks),
-                detailUVs: detailUVs ? [uv(detailUVs, a), uv(detailUVs, b), uv(detailUVs, c)] : undefined,
-                textureVertices: textureVertices && corners(textureVertices),
+                vertices: triangle, normal, normals: shading ? corners(shading) : [normal, normal, normal], color: base,
+                vertexColors: painted && corners(painted), paintMasks: masks && corners(masks),
+                detailUVs: uvs && corners(uvs), textureVertices: projected && corners(projected),
                 textureWeights: textureWeights ? [textureWeights[a]!, textureWeights[b]!, textureWeights[c]!] : undefined,
             });
         }

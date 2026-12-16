@@ -16,6 +16,9 @@ import { loadSignatureMesh, rigJoints, signatureDyes, signatureFor } from "../sr
 import { avatarShape, modelHeight } from "../src/client/world3d/avatar-meshes";
 import { villagers, villagerStyle, type Villager } from "../src/client/render/scene/villagers";
 import { vertexCount } from "../src/client/render/mesh";
+import { bakeAvatarSprite, spriteHeight, spriteLook, spriteWidth } from "../src/client/render/avatar/avatar-bake";
+import { gaitFrames, gaitPose } from "../src/client/render/avatar/avatar-gait";
+import { createTestRasterContext } from "../src/tests/render/raster-fixture";
 
 const runsIndex = process.argv.indexOf("--runs");
 const runs = runsIndex < 0 ? 20 : Number(process.argv[runsIndex + 1]);
@@ -76,6 +79,15 @@ const ready = () => {
 const modelMs = mean(() => avatarModel(appearance, style));
 const readyMs = mean(ready);
 const walkMs = mean(() => poseAvatar(models[0]!, "walk-2", rigJoints(signatureFor(0, valley[0]![1])!, valley[0]![1])));
-rows.push(`${signature} model ${modelMs.toFixed(2)} ms, model + rest pose + 3D shape ${readyMs.toFixed(2)} ms; ` +
-    `${signatureFor(0, valley[0]![1])} walk pose ${walkMs.toFixed(2)} ms`);
+const raster = createTestRasterContext(spriteWidth, spriteHeight);
+let frame = 0;
+// A new pose each run, so the bake does the pose, face list and raster work every time.
+const bake = () => bakeAvatarSprite(raster.ctx, { key: `${frame}`, look: spriteLook(appearance, style), appearance, style,
+    direction: 1, pose: gaitPose("walk", gaitFrames[frame++ % gaitFrames.length]!) }, () => Promise.resolve(undefined));
+await bake();
+const bakeStart = performance.now();
+for (let i = 0; i < runs; i++) await bake();
+const spriteMs = (performance.now() - bakeStart) / runs;
+rows.push(`${signature} model ${modelMs.toFixed(2)} ms, model + rest pose + 3D shape ${readyMs.toFixed(2)} ms, ` +
+    `Storybook sprite ${spriteMs.toFixed(2)} ms; ${signatureFor(0, valley[0]![1])} walk pose ${walkMs.toFixed(2)} ms`);
 console.log(rows.join("\n"));
