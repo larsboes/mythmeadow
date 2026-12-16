@@ -266,7 +266,7 @@ test("Linnea’s rack and gallery share a draft without resetting the camera", a
     await expect(page.locator("#full-length")).toHaveAttribute("aria-pressed", "true");
     if (!fitted) await hooks.first().click();
     await enter(page);
-    const close = await visit(page, ["Looks", "Studio", "Face", "Hair", "Clothing", "Accessories", "Boutique"]);
+    const close = await visit(page, ["Looks", "Clothing", "Hair", "Face", "Accessories", "Studio", "Boutique"]);
     await expect(page.locator("#model-name")).toHaveText("Linnea");
     await expect(top).toHaveValue(fitted ? "28" : "0");
     await close();
@@ -276,7 +276,7 @@ test("bedroom mirror edits only face and hair, with cancel, apply and paid previ
     const top = page.locator("#style-top");
     const first = await top.inputValue();
     await enter(page);
-    const mirror = () => visit(page, ["Face", "Hair"], "open-mirror");
+    const mirror = () => visit(page, ["Hair", "Face"], "open-mirror");
     const cancel = await mirror();
     await expect(page.locator(".saved-picker")).toBeHidden();
     await expect(page.locator(".preset-picker")).toBeHidden();
@@ -298,7 +298,7 @@ test("bedroom mirror edits only face and hair, with cancel, apply and paid previ
     await page.locator("#style-hair").selectOption("6");
     await expect(top).toHaveValue(first);
     await apply(true);
-    const close = await visit(page, ["Looks", "Studio", "Face", "Hair", "Clothing", "Accessories", "Boutique"]);
+    const close = await visit(page, ["Looks", "Clothing", "Hair", "Face", "Accessories", "Studio", "Boutique"]);
     await expect(page.locator("#style-hair")).toHaveValue("6");
     await expect(top).toHaveValue(first);
     await close();
