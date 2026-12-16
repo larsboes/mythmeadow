@@ -111,6 +111,7 @@ const signatureAccessorySlot: Readonly<Partial<Record<number, WardrobeField>>> =
 export function chooseWardrobeItem(style: Wardrobe, field: keyof Wardrobe, index: number) {
     style[field] = index;
     if (field === "hairStyle") style.independentHair = Number(index !== 0);
+    if (field === "top" || field === "onePiece" && index) style.fabricVariant = 0;
     if (field === "top" || field === "bottom") style.onePiece = 0;
     if (!index) return;
     if (field === "onePiece") {
@@ -125,9 +126,13 @@ export function chooseWardrobeItem(style: Wardrobe, field: keyof Wardrobe, index
 }
 
 export const wardrobeFields = Object.keys(wardrobe) as WardrobeField[];
-/** Keep the item and fit slots in order. Old profiles default to the outfit’s own hair. */
-export const lookFields = [...wardrobeFields, ...fitFields, "independentHair" as const];
-export const lookOptions = { ...wardrobe, ...tailoring, independentHair: ["Outfit", "Salon"] };
+/** Saved palette IDs. Zero uses the fabric of the active cast row. Append only. */
+export const fabricVariants = [
+    "", "linnea-coastal", "mira-inlet", "kit-sound", "mei-tea", "linnea-islands", "mei-terrace",
+    "mei-chic", "kit-chic", "jun-chic", "ren-chic", "rowan-chic",
+] as const;
+export const lookFields = [...wardrobeFields, ...fitFields, "independentHair" as const, "fabricVariant" as const];
+export const lookOptions = { ...wardrobe, ...tailoring, independentHair: ["Outfit", "Salon"], fabricVariant: fabricVariants };
 export const defaultWardrobe = Object.fromEntries(
     lookFields.map((field) => [field, 0]),
 ) as Wardrobe;

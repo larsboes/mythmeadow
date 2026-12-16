@@ -105,6 +105,12 @@ test("groups remember drafts and the guide returns to the same person", async ({
         await expect(group("Female")).toHaveAttribute("aria-pressed", "true");
         await expect(page.locator(".look:visible")).toHaveCount(4);
         await chooseCharacter(page, "Linnea");
+        if (castEnabled("Linnea")) {
+            const variants = page.getByRole("group", { name: "Fabric variants" });
+            await variants.getByText("Afternoon Tea").click();
+            await expect(variants.getByText("Afternoon Tea")).toHaveAttribute("aria-pressed", "true");
+            await expect(page.locator("#style-top")).toHaveValue("0");
+        }
         await group("Hair").click();
         await page.locator("#style-hair").selectOption("6");
         await page.locator("#previous-style").click();
@@ -115,6 +121,8 @@ test("groups remember drafts and the guide returns to the same person", async ({
         await expect(page.locator("#model-name")).toHaveText("Linnea");
         await expect(page.locator("#style-hair")).toHaveValue("6");
         await group("Looks").click();
+        if (castEnabled("Linnea")) await expect(page.getByRole("group", { name: "Fabric variants" })
+            .getByText("Afternoon Tea")).toHaveAttribute("aria-pressed", "true");
         await page.locator("#previous-style").click();
         await expect(group("Female")).toBeFocused();
         await group("Male").click();

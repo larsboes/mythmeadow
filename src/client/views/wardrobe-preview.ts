@@ -37,7 +37,7 @@ export function mountTryOn(root: HTMLElement, style: Wardrobe, selected: () => n
             });
         }
         const leave = () => { if (current === button) clear(); };
-        button.addEventListener("pointerenter", event => {
+        button.addEventListener("pointermove", event => {
             if (event.pointerType === "mouse" && !event.buttons) show();
         });
         button.addEventListener("pointerleave", leave);

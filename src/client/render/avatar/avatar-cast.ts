@@ -245,6 +245,7 @@ function withFittings<T extends typeof originals[number] | typeof sharedCast[num
         },
         dress(style: Wardrobe) {
             const { hairStyle, footwear } = style;
+            style.fabricVariant = 0;
             row.dress(style);
             if (style.independentHair) style.hairStyle = hairStyle;
             if (shoeChoice(footwear)) style.footwear = footwear;

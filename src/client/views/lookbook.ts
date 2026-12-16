@@ -2,6 +2,7 @@ import {
     characters, offeredClothes, collectionHair, collectionName, collectionWardrobe, lookFields, shopFields, styleCollections,
     wardrobe, wardrobeFields, type StyleShop, type Wardrobe, type WardrobeField,
 } from "../../domain/characters";
+import { fabricChoices } from "../render/avatar/avatar-fabrics";
 import { blowout, nordicLook } from "../render/avatar/avatar-nordic";
 import { offeredCast, castEnabled, castStudy, fittedLook, signatureWardrobe } from "../render/avatar/avatar-cast";
 import { playChime } from "../audio";
@@ -72,6 +73,7 @@ function mountCollections(root: HTMLElement, style: Wardrobe, onChange: () => vo
         const label = el("span");
         const apply = (style: Wardrobe) => {
             if (shop !== "salon") {
+                if (!shop) style.fabricVariant = 0;
                 const outfit: Partial<Wardrobe> = {
                     outerwear: 0, outerDye: 0, bottom: 0, onePiece: 0,
                     shoeDye: 0, hatDye: 0, eyewear: 0, earrings: 0, neckwear: 0, bag: 0, marks: 0,
@@ -169,15 +171,34 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
             if (row.character !== character.name || featured.has(row.key)) continue;
             const label = lookCopy[row.key].label;
             const image = studioArt(row.key);
-            const wear = () => { row.dress(style); onChange(); };
+            const wear = () => { if (!row.fits(style)) row.dress(style); onChange(); };
             const selected = () => row.fits(style);
             const card = btn([image, el("strong", { text: label })], wear);
-            const apply = (draft: Wardrobe) => row.dress(draft);
+            const apply = (draft: Wardrobe) => { if (!row.fits(draft)) row.dress(draft); };
             hangers.push({ label, image, wear, apply, selected });
             edits.append(tryOn(card, apply));
             primary.push(() => setPressed(card, selected()));
         }
         return primary;
+    }
+    const fabrics = el("div", { className: "studio-choices" });
+    fabrics.setAttribute("role", "group");
+    fabrics.setAttribute("aria-label", "Fabric variants");
+    let shown: string | undefined;
+    function syncFabrics(key: ReturnType<typeof fittedLook>) {
+        if (shown !== key) {
+            shown = key;
+            const options = key && fabricChoices(castStudy(key)!);
+            fabrics.replaceChildren(...(options ?? []).map(({ study, index }) => {
+                const name = study.key.endsWith("-chic") ? study.character + " · Autumn" : lookCopy[study.key].label;
+                const change = (draft: Wardrobe) => { draft.fabricVariant = index; };
+                const button = btn(name, () => { change(style); onChange(); });
+                button.value = String(index);
+                return tryOn(button, change);
+            }));
+        }
+        fabrics.hidden = !fabrics.childElementCount;
+        for (const button of fabrics.querySelectorAll("button")) setPressed(button, Number(button.value) === style.fabricVariant);
     }
     const textures = el("div", { className: "studio-choices" });
     textures.setAttribute("role", "group");
@@ -189,7 +210,7 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
     });
     tryOn(cap, toggleCap);
     const details = el("div", { className: "look-options" }, cap, textures);
-    edits.after(details);
+    edits.before(fabrics, details);
     const syncRail = mountOutfitRail(root, style, onChange);
     const textureButtons = [["Straight", blowout], ["Curly", 0]] as const;
     const haircuts = textureButtons.map(([name, hairStyle]) => {
@@ -228,6 +249,7 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
             syncRail(hangers, id, !shop && !mirror);
             const character = characters[id]!.name;
             const key = castEnabled(character) && fittedLook(character, style);
+            syncFabrics(key || undefined);
             cap.hidden = key !== "kit-survey";
             setText(cap, style.headwear ? "Put on cap" : "Take off cap");
             textures.hidden = !key || !nordicLook(style);
