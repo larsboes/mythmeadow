@@ -1,4 +1,5 @@
 import { characters, styleCollections, type Wardrobe } from "../../domain/characters";
+import type { TryOn } from "./wardrobe-preview";
 import { playChime } from "../audio";
 import { mountAvatarPreview, paintAvatarPortrait, type PreviewFocus } from "../render/avatar/avatar-render";
 import { signatureFor } from "../render/avatar/avatar-signatures";
@@ -14,6 +15,8 @@ const POSES = [
 export function mountTurntableView(options: {
     root: HTMLElement;
     initialLook: number;
+    tryOn: TryOn;
+    draft: (id: number) => Wardrobe;
     onSelectCharacter: (id: number) => void;
 }) {
     const { root, onSelectCharacter } = options;
@@ -85,7 +88,7 @@ export function mountTurntableView(options: {
         portrait.width = 160;
         portrait.height = 144;
         portrait.setAttribute("aria-hidden", "true");
-        return btn([
+        const button = btn([
             portrait,
             el("strong", { text: character.name }),
             el("small", { text: character.role }),
@@ -93,6 +96,9 @@ export function mountTurntableView(options: {
             void playChime("soft");
             onSelectCharacter(id);
         }, { className: "look", pressed: id === options.initialLook });
+        return options.tryOn(button, copy => {
+            if (button.ariaPressed !== "true") Object.assign(copy, options.draft(id));
+        }, id);
     });
     looks.replaceChildren(...lookButtons);
     const groups = root.querySelector<HTMLElement>("#cast-groups")!;
@@ -131,6 +137,9 @@ export function mountTurntableView(options: {
             dressingPreview().frame("shoes");
         },
         setCloseUp,
+        tryLook(id: number, draft: Wardrobe) {
+            dressingPreview().setLook(id, draft);
+        },
         updatePreview(selectedLook: number, style: Wardrobe, active: boolean) {
             syncSelected(selectedLook);
             if (active) dressingPreview().setLook(selectedLook, style);

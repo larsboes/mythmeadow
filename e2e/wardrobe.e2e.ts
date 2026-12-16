@@ -22,6 +22,8 @@ test.describe("phone wardrobe", () => {
             await page.locator("#style-top").selectOption({ label: "Harbour Walk" });
             await page.getByRole("button", { name: "Pleated skirt", exact: true }).tap();
             await page.getByRole("button", { name: "Pumps", exact: true }).tap();
+            await page.getByRole("button", { name: "Turn right" }).tap();
+            await expect(page.locator(".try-label")).toBeHidden();
             await tab("Hair");
             await page.getByRole("button", { name: "Twin braids", exact: true }).tap();
             await expect(page.locator("#turntable")).not.toHaveAttribute("aria-busy", "true");
@@ -38,6 +40,60 @@ test.describe("phone wardrobe", () => {
             await farm.close();
         }
     });
+});
+
+test("hover and keyboard previews affect only the mirror until activation", async ({ page }) => {
+    test.skip(!castEnabled("Mira"), "Requires fitted wardrobe");
+    const farm = await startFarmServer();
+    try {
+        await page.goto(farm.url + "?solo=1");
+        await page.keyboard.down("Enter");
+        await page.keyboard.down("Enter");
+        await page.keyboard.up("Enter");
+        const stage = page.locator("#turntable");
+        const ready = () => expect(stage).not.toHaveAttribute("aria-busy", "true");
+        const preview = page.locator(".try-label");
+        const top = page.locator("#style-top");
+        const undo = page.locator("#undo-style");
+        const outfits = page.locator(".edits");
+        const festival = outfits.getByRole("button", { name: /River Festival/ });
+        await expect(page.locator("#picker-title")).toBeFocused();
+        await ready();
+        const original = await stage.screenshot();
+        await festival.hover();
+        await expect(preview).toBeVisible();
+        await ready();
+        await expect.poll(async () => (await stage.screenshot()).equals(original)).toBe(false);
+        await expect(top).toHaveValue("22");
+        await expect(undo).toBeDisabled();
+        await expect(festival).toHaveAttribute("aria-pressed", "false");
+        await expect(page.locator("#equip-price")).toBeHidden();
+        await page.mouse.move(0, 0);
+        await expect(preview).toBeHidden();
+        await festival.focus();
+        await expect(preview).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(preview).toBeHidden();
+        await expect(festival).toBeFocused();
+        await page.keyboard.press("Enter");
+        await expect(festival).toHaveAttribute("aria-pressed", "true");
+        await page.keyboard.press("Control+z");
+        await expect(top).toHaveValue("22");
+        await page.keyboard.press("Control+Shift+z");
+        await expect(top).toHaveValue("4");
+        await page.locator("#wardrobe-tabs").getByText("Hair").click();
+        const cut = page.getByRole("button", { name: "Twin braids", exact: true });
+        await cut.focus();
+        await expect(preview).toBeVisible();
+        await expect(page.locator("#style-hairStyle")).toHaveValue("5");
+        await cut.press("Space");
+        await expect(preview).toBeHidden();
+        await expect(page.locator("#style-hairStyle")).toHaveValue("12");
+        await stage.press("Enter");
+        await expect(page.locator("#picker")).toBeVisible();
+    } finally {
+        await farm.close();
+    }
 });
 
 test("groups remember drafts and the guide returns to the same person", async ({ page }) => {

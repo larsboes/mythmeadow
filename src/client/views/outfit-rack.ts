@@ -1,14 +1,17 @@
+import type { Wardrobe } from "../../domain/characters";
+import type { TryOn } from "./wardrobe-preview";
 import { btn, el, setPressed, setText } from "../ui/dom";
 
 export type Hanger = {
     label: string;
     image: HTMLElement;
     wear: () => void;
+    apply: (draft: Wardrobe) => void;
     selected: () => boolean;
 };
 
 /** Page through the gallery without moving keyboard focus or changing clothes on navigation. */
-export function mountRack(root: HTMLElement) {
+export function mountRack(root: HTMLElement, tryOn: TryOn) {
     const rack = root.querySelector<HTMLElement>("#outfit-rack")!;
     const label = el("span", { className: "hanger-label" });
     label.setAttribute("aria-live", "polite");
@@ -20,7 +23,7 @@ export function mountRack(root: HTMLElement) {
         const hook = btn([], () => { if (!rack.hidden) item().wear(); }, { className: "hanger" });
         hook.onfocus = hook.onpointerenter = () => setText(label, item().label);
         hook.onblur = hook.onpointerleave = () => setText(label, last?.label ?? "Try a look");
-        return hook;
+        return tryOn(hook, copy => item().apply(copy));
     });
     function arrow(text: string, title: string, direction: number) {
         const button = btn(text, () => {

@@ -2,6 +2,7 @@ import { characters, chooseWardrobeItem, deferredJewelry, shoeChoice, styleColle
 import { castEnabled, castStudy, chooseHairstyle, fittedLook, sharedCast } from "../render/avatar/avatar-cast";
 import { nordicLooks } from "../render/avatar/avatar-nordic";
 import { borrowed, personalTops } from "../render/avatar/avatar-travel";
+import type { TryOn } from "./wardrobe-preview";
 import { hasDetailArt, itemArt } from "./outfit-art";
 import { btn, el, setPressed, setSelectOptions, setText } from "../ui/dom";
 
@@ -26,6 +27,7 @@ const SWATCH_FIELDS: ReadonlySet<WardrobeField> = new Set(["skin", "hair", "eyes
 /** One select per field, plus swatches for colors. Changes write into `style` and call `onChange`. */
 export function buildWardrobePanels(options: {
     style: Wardrobe;
+    tryOn: TryOn;
     price: (field: WardrobeField, index: number) => { price: number } | undefined;
     owned: (field: WardrobeField, index: number) => boolean;
     showShoes: () => void;
@@ -37,9 +39,12 @@ export function buildWardrobePanels(options: {
     const prices: (() => void)[] = [];
     const pictures = new Map<WardrobeField, HTMLButtonElement[]>();
     let pictured: number | undefined;
+    const apply = (draft: Wardrobe, field: WardrobeField, index: number) => {
+        if (field === "hairStyle" && pictured !== undefined) chooseHairstyle(pictured, draft, index);
+        else chooseWardrobeItem(draft, field, index);
+    };
     const choose = (field: WardrobeField, index: number) => {
-        if (field === "hairStyle" && pictured !== undefined) chooseHairstyle(pictured, style, index);
-        else chooseWardrobeItem(style, field, index);
+        apply(style, field, index);
         if (field === "footwear") options.showShoes();
         options.onChange();
     };
@@ -78,9 +83,8 @@ export function buildWardrobePanels(options: {
                 const shelf = el("div", { className: "item-shelf" });
                 const buttons = list.map((_, index) => {
                     const caption = el("span", { text: control.options[index]!.label });
-                    if (separate) return btn([caption], () => choose(field, index));
-                    const image = field === "hairStyle" ? el("span") : itemArt(field, index);
-                    return btn([image, caption], () => choose(field, index));
+                    const parts = separate ? [caption] : [field === "hairStyle" ? el("span") : itemArt(field, index), caption];
+                    return options.tryOn(btn(parts, () => choose(field, index)), copy => apply(copy, field, index));
                 });
                 shelf.append(...buttons);
                 shelf.setAttribute("role", "group");
@@ -103,7 +107,7 @@ export function buildWardrobePanels(options: {
                     if (color) swatch.style.backgroundColor = color;
                     swatch.setAttribute("aria-label", `${name}: ${swatch.title}`);
                     setPressed(swatch, style[field] === index);
-                    return swatch;
+                    return options.tryOn(swatch, copy => apply(copy, field, index));
                 });
                 swatchGroups.set(field, buttons);
                 row.append(el("div", { className: "swatches" }, ...buttons));

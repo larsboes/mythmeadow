@@ -87,7 +87,15 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
 }
 .rack-arrows { grid-row: 4; display: flex; gap: .3rem; align-self: end; padding-bottom: 5%; }
 .rack-arrows button { padding: 0; width: clamp(1.8rem, 7cqh, 2.4rem); aspect-ratio: 1; font: bold 1.35rem/1 Georgia,serif; }
-.portrait-name { padding: .38rem; display: flex; align-items: baseline; gap: .55rem; }
+.portrait-name { width: 100%; padding: .38rem; display: flex; align-items: center; justify-content: center; gap: .55rem; flex-wrap: wrap; }
+#turn-left, #turn-right { min-width: 2.75rem; min-height: 2.75rem; font-size: 1.3rem; padding: 0; }
+#turn-left { margin-right: auto; }
+#turn-right { order: 1; margin-left: auto; }
+.try-label {
+    position: absolute; top: .4rem; left: .4rem; padding: .3rem .6rem; border-radius: .6rem;
+    color: #fff6db; background: #19382e; font-size: .82rem; text-align: center; pointer-events: none;
+}
+.turntable[aria-busy=true] ~ .try-label::after { content: "…"; }
 .portrait-name strong { font: 500 1.7rem Georgia, serif; }
 .portrait-name span { font-size: .83rem; }
 .portrait-name button { flex: none; padding: .4rem .6rem; font-size: .8rem; }
@@ -108,7 +116,7 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
     translate: clamp(-12cqw, calc(24cqw - 33cqh), 0px);
 }
 .turntable:active { cursor: grabbing; }
-.turntable:focus-visible { outline: 2px solid #274c3d; outline-offset: 2px; border-radius: 12px; }
+.turntable:focus-visible { outline: 2px solid #274c3d; outline-offset: -3px; border-radius: 12px; }
 .turntable canvas { grid-area: 1 / 1; background: transparent; height: 100%; }
 .portrait figcaption { font-size: .76rem; text-align: center; padding: 0 .6rem .45rem; }
 #look-artwork { color: #23483b; margin-left: .4em; }
@@ -186,7 +194,7 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
 }
 .edits button:is(:hover, :focus-visible) { border-color: #e8a547; background: #fff7e7; color: #223f34; }
 .edits button[aria-pressed=true] { border-color: #f7c266; background: #ffdda0; color: #263d30; }
-.edits button[aria-pressed=true]::before { content: "✓" / ""; position: absolute; top: .25rem; right: .25rem;
+:is(.edits, .item-shelf:not(.separates), .studio-cuts, .looks) button[aria-pressed=true]::before { content: "✓" / ""; position: absolute; top: .25rem; right: .25rem;
     display: grid; place-items: center; color: white; background: #315746; width: 1.4rem; aspect-ratio: 1; border-radius: 50%; }
 .edits .cut-art { width: min(100%, clamp(4rem, 9.5dvh, 7rem)); background-color: transparent; }
 .edits strong { align-self: center; font: 600 1rem/1.1 Georgia, serif; text-wrap: balance; overflow-wrap: anywhere; }
@@ -213,7 +221,6 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
 .studio-shoes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .studio-shoes button { grid-template-columns: auto 1fr; align-items: center; text-align: left; }
 .studio-shoes .cut-art { width: 3rem; }
-.wardrobe button:focus-visible { outline: 2px solid #fff4bd; outline-offset: -2px; }
 .outfit-art { display: block; aspect-ratio: 198/232; border-radius: 9px;
     width: min(100%, 20dvh); justify-self: center;
     background: #faf2e2 url("../../../art/characters/ui/wardrobe.webp") no-repeat; background-size: 300% auto; }
@@ -223,7 +230,14 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
 .wardrobe-actions button { font-weight: 500; padding: .52rem .7rem; }
 .wardrobe-actions #reset-look { margin-left: auto; }
 #next-style { color: #f7d99e; border: 1px solid #6d8b73; background: transparent; padding: .56rem; }
-#turn-left, #turn-right { min-width: 2.45rem; font-size: 1rem; }
+.wardrobe button[data-trying], .looks button[data-trying] { box-shadow: inset 0 0 0 3px #efa655; }
+.wardrobe button:focus-visible, .looks button:focus-visible { outline: 2px solid white; outline-offset: -2px; box-shadow: inset 0 0 0 5px #172e24; }
+:is(.item-shelf, .studio-cuts, .looks, .palette-pairs) button { position: relative; }
+@media (pointer: coarse) {
+    .dressing-room :is(.wardrobe-actions, nav, .studio-choices, .view-actions, .portrait-name) button,
+    .wardrobe :is(select, summary), #cast-groups button { min-height: 44px; }
+    .swatches .swatch { width: 44px; height: 44px; }
+}
 .wardrobe details { border-radius: 8px; background: #1b362d; }
 .wardrobe summary { cursor: pointer; padding: .55rem .8rem; color: #f3deb1; font-size: .9rem; font-weight: 600; }
 .preset-picker summary { position: sticky; top: 0; z-index: 1; background: #19332a; border-radius: 8px; }
@@ -300,8 +314,8 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
     .preset-picker summary { position: static; }
     .portrait { position: static; }
     .portrait-name strong { font-size: 1.18rem; }
-    .portrait-name { align-items: center; gap: .4rem; }
-    .portrait-name span { font-size: .75rem; }
+    .portrait-name { gap: .4rem; }
+    .portrait-name span { display: none; }
     .portrait figcaption { display: none; }
     .mirror-stage { height: min(26svh, 80vw); }
     .view-actions { gap: .16rem; padding: .24rem; }
