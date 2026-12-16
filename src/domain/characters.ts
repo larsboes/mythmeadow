@@ -111,12 +111,11 @@ const signatureAccessorySlot: Readonly<Partial<Record<number, WardrobeField>>> =
 export function chooseWardrobeItem(style: Wardrobe, field: keyof Wardrobe, index: number) {
     style[field] = index;
     if (field === "hairStyle") style.independentHair = Number(index !== 0);
+    if (field === "top" || field === "bottom") style.onePiece = 0;
     if (!index) return;
     if (field === "onePiece") {
         style.top = 0;
         style.bottom = 0;
-    } else if (field === "top" || field === "bottom") {
-        style.onePiece = 0;
     } else if (field === "accessory") {
         const slot = signatureAccessorySlot[index];
         if (slot) style[slot] = 0;

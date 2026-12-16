@@ -49,7 +49,8 @@ export function mountStartEntry(options: {
         freshRoom.hidden = picker.hidden || mode() !== "homestead";
         create.textContent = invitedRoom ? "Join farm" : canContinue ? "Continue" : mode() === "replay"
             ? freshRoom.textContent : "Create farm";
-        enterValley.textContent = invitedRoom ? "Choose your character to join →" : canContinue ? "Choose your look" : "Enter the Valley →";
+        enterValley.querySelector("span")!.textContent = invitedRoom ? "Choose your character to join →" : canContinue ? "Open wardrobe" : "Enter the Valley →";
+        enterValley.querySelector("small")!.hidden = canContinue;
         if (announce) options.status(invitedRoom ? "You've been invited to a friend's farm." : homestead === "damaged"
             ? damagedSaveNote : canContinue ? "Choose Continue to open your homestead." : initialStatus);
     }

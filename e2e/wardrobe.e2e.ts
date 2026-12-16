@@ -3,6 +3,43 @@ import { castEnabled, chooseCharacter } from "./cast";
 import { expect, test } from "./browser-test";
 import { startFarmServer } from "./farm-server";
 
+test.describe("phone wardrobe", () => {
+    test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 812 } });
+
+    test("a new player mixes pieces and enters with the draft shown in the mirror", async ({ page }) => {
+        test.skip(!castEnabled("Kit"), "Requires fitted Harbour Walk");
+        const farm = await startFarmServer();
+        try {
+            await page.goto(farm.url + "?solo=1");
+            await page.getByRole("button", { name: /open wardrobe/i }).tap();
+            await page.locator(".look").filter({ hasText: "Kit" }).tap();
+            const tab = (name: string) => page.locator("#wardrobe-tabs").getByText(name, { exact: true }).tap();
+            await page.getByRole("group", { name: "Outfits", exact: true }).getByRole("button", { name: "Harbour Walk" }).tap();
+            await tab("Clothing");
+            await page.getByRole("button", { name: "Floral dress" }).tap();
+            await page.getByRole("button", { name: "Trousers", exact: true }).tap();
+            await expect(page.locator("#style-onePiece")).toHaveValue("0");
+            await page.locator("#style-top").selectOption({ label: "Harbour Walk" });
+            await page.getByRole("button", { name: "Pleated skirt", exact: true }).tap();
+            await page.getByRole("button", { name: "Pumps", exact: true }).tap();
+            await tab("Hair");
+            await page.getByRole("button", { name: "Twin braids", exact: true }).tap();
+            await expect(page.locator("#turntable")).not.toHaveAttribute("aria-busy", "true");
+            await expect(page.locator("#turntable")).toBeInViewport();
+            await page.locator("#create").tap();
+            await expect(page.locator("#place-name")).toHaveAttribute("data-tile", "0:3:4");
+            await page.locator("#game-menu > summary").tap();
+            await page.locator("#visit-style-shop").tap();
+            await expect(page.locator("#model-name")).toHaveText("Kit");
+            for (const [field, index] of Object.entries({
+                top: wardrobe.top.indexOf("Harbour Walk"), bottom: 1, hairStyle: 12, footwear: 8,
+            })) await expect(page.locator("#style-" + field)).toHaveValue(String(index));
+        } finally {
+            await farm.close();
+        }
+    });
+});
+
 test("groups remember drafts and the guide returns to the same person", async ({ page }) => {
     const farm = await startFarmServer();
     try {

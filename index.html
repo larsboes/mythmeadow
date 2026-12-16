@@ -34,7 +34,7 @@
                         <p>Meet Iona at the cottage. Follow the tracks past the spring.</p>
                     </div>
                     <button id="continue-farm" type="button" hidden>Continue →</button>
-                    <button id="enter-valley" type="button">Enter the Valley →</button>
+                    <button id="enter-valley" type="button" aria-controls="picker"><span>Enter the Valley →</span><small>Choose a character &amp; open wardrobe</small></button>
                 </div>
             </section>
             <div class="entry-extras">
@@ -108,10 +108,6 @@
                                 <button id="previous-style" type="button"></button>
                                 <button id="next-style" type="button"></button>
                             </div>
-                            <div class="boutique-bar">
-                                <span class="boutique-purse"><strong id="crowns-balance">600</strong> Crowns</span>
-                                <button id="buy-selected" type="button" class="boutique-buy" hidden>Buy &amp; wear</button>
-                            </div>
                             <details class="saved-picker">
                                 <summary>Save &amp; load looks</summary>
                                 <div class="saved-cards" role="group" aria-label="Saved outfits"></div>
@@ -122,6 +118,10 @@
                                     <button id="remove-look" type="button" disabled>Remove look</button>
                                 </div>
                             </details>
+                        </div>
+                        <div class="boutique-bar">
+                            <span class="boutique-purse"><strong id="crowns-balance">600</strong> Crowns</span>
+                            <button id="buy-selected" type="button" class="boutique-buy" hidden>Buy &amp; wear</button>
                         </div>
                         <div class="wardrobe-actions">
                             <button id="undo-style" type="button">Undo</button>

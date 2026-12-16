@@ -126,8 +126,9 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
 .wardrobe, .wardrobe-content, .lookbook, .fit-studio { min-width: 0; display: grid; align-content: start; gap: .75rem; }
 .wardrobe { container-type: inline-size; }
 .wardrobe-content { grid-auto-rows: max-content; }
-.boutique-bar { position: sticky; bottom: 0; z-index: 1; }
-.wardrobe-content:has(.boutique-bar:not([hidden])) button { scroll-margin-bottom: 4rem; }
+.piece-note { grid-column: 1 / -1; color: #d3dec9; line-height: 1.4; }
+.item-shelf.separates { display: flex; flex-wrap: wrap; }
+.item-shelf.separates button { flex: 1 1 5rem; min-height: 2.75rem; align-content: center; padding: .45rem; font-size: .85rem; }
 #wardrobe-panels:not(:has(> :not([hidden]))) { display: none; }
 @media (min-width: 761px) and (min-height: 640px) {
     .dressing-room { align-items: stretch; }
@@ -135,7 +136,7 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
     .mirror-stage { height: 100%; }
     .wardrobe {
         height: max(29rem, calc(100dvh - 15.2rem));
-        grid-template-rows: auto minmax(0, 1fr) auto;
+        grid-template-rows: auto minmax(0, 1fr) auto auto;
     }
     .wardrobe-content {
         overflow-y: auto;
@@ -240,11 +241,14 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
     display: block; width: min(100%, 5.6rem); aspect-ratio: 3/5; border-radius: 6px;
     background: #faf2e2 url("../../../art/characters/ui/collection-cards.webp") no-repeat;
 }
-.studio-cuts { grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr)); }
+.studio-cuts {
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 6rem;
+    overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: .35rem;
+}
+.studio-cuts button { scroll-snap-align: start; }
 .studio-cuts .cut-art { width: 3.2rem; }
 @container (width < 32rem) {
     .style-collections { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; padding: .4rem; }
-    .studio-cuts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .edits strong { font-size: .9rem; }
 }
 @container (width < 20rem) {
@@ -289,19 +293,22 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
     .look canvas { width: min(3rem, 94%); }
     .look strong { letter-spacing: -.025em; }
     .dressing-room { grid-template-columns: minmax(0,1fr); gap: .55rem; padding: .5rem; }
-    .wardrobe, .wardrobe-content { gap: .6rem; }
+    .wardrobe, .wardrobe-content { gap: .45rem; }
+    .wardrobe-content { max-height: max(14rem, calc(72svh - 20rem)); overflow-y: auto; }
+    .wardrobe nav { padding-bottom: .25rem; }
+    .wardrobe-actions { padding-top: .35rem; }
     .preset-picker summary { position: static; }
-    .portrait { z-index: 2; top: 0; }
+    .portrait { position: static; }
     .portrait-name strong { font-size: 1.18rem; }
     .portrait-name { align-items: center; gap: .4rem; }
     .portrait-name span { font-size: .75rem; }
     .portrait figcaption { display: none; }
-    .mirror-stage { height: min(28svh, 80vw); }
+    .mirror-stage { height: min(26svh, 80vw); }
     .view-actions { gap: .16rem; padding: .24rem; }
     .view-actions button { flex: auto; padding: .5rem .05rem; font-size: clamp(.66rem, 3.1vw, .76rem); min-height: 2.5rem; }
     #camera-options { gap: .12rem; }
-    .wardrobe :is(input, select, button, summary) { scroll-margin-top: calc(28svh + 8rem); }
-    .wardrobe nav button { min-width: 22%; scroll-margin-top: calc(28svh + 8rem); padding: .65rem .12rem; font-size: .76rem; }
+    .wardrobe-content :is(input, select, button, summary) { scroll-margin: .2rem; }
+    .wardrobe nav button { min-width: 22%; scroll-margin-top: calc(26svh + 7rem); padding: .65rem .12rem; font-size: .76rem; }
     .palette-pairs button { flex-direction: column; font-size: .78rem; }
     .wardrobe-actions button { flex: auto; padding: .55rem .35rem; font-size: .77rem; }
     .style-panel, .edits, .palette-pairs { gap: .55rem; }

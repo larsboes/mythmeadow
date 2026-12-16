@@ -4,7 +4,7 @@ import { castEnabled, chooseCharacter } from "./cast";
 
 const study = castEnabled("Mira");
 
-test("Mira's fitted studio stays experimental and restores a custom look", async ({ page }, info) => {
+test("Mira's fitted studio shares cuts and restores a custom look", async ({ page }, info) => {
     const farm = await startFarmServer();
     const faults: string[] = [];
     page.on("pageerror", error => faults.push(error.message));
@@ -83,8 +83,14 @@ test("Mira's fitted studio stays experimental and restores a custom look", async
         await panel.getByRole("button", { name: "Reset fit" }).click();
         await expect(page.locator("#style-hem")).toHaveValue("0");
         await chooseCharacter(page, "Rowan");
-        await expect(summer).toBeHidden();
-        await expect(shoes).toBeHidden();
+        if (castEnabled("Rowan")) {
+            await summer.click();
+            await expect(summer).toHaveAttribute("aria-pressed", "true");
+            await expect(shoes).toHaveValue("0");
+        } else {
+            await expect(summer).toBeHidden();
+            await expect(shoes).toBeHidden();
+        }
         await expect(studio).toBeVisible();
         await page.reload();
         await page.locator("#enter-valley").click();

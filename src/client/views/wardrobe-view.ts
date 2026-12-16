@@ -132,7 +132,10 @@ export function mountWardrobeView(options: {
         });
         activeSection = visible[index] ? index : visible.indexOf(true);
         updateTabs(TABS.map(({ name }, i) => ({
-            key: i, label: name, pressed: i === activeSection, hidden: !visible[i], onClick: () => selectSection(i),
+            key: i, label: name, pressed: i === activeSection, hidden: !visible[i], onClick: () => {
+                selectSection(i);
+                if (dressing.offsetHeight <= window.innerHeight) dressing.scrollIntoView({ block: "nearest" });
+            },
         })));
         content.scrollTop = 0;
         const current = TABS[activeSection]!.name;

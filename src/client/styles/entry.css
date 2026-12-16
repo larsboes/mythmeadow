@@ -53,6 +53,7 @@ main.calm *, main.calm *::before, main.calm *::after { transition: none; animati
 .intro-story-dot[aria-pressed=true]::before { background: var(--gold); }
 #enter-valley, #continue-farm, #create { background: #f5ce86; color: #20342a; box-shadow: inset 0 1px #fff3cc,0 .25rem .75rem #0a201c59; }
 #enter-valley, #continue-farm { padding: .85rem 1.2rem; font-size: 1rem; }
+#enter-valley small { display: block; margin-top: .2rem; font-size: .82rem; font-weight: 500; }
 #continue-farm:not([hidden]) + #enter-valley { background: #e2ecd9; box-shadow: none; }
 .entry-extras { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .75rem; padding: 1rem .5rem; }
 .playing .entry-extras { display: none; }

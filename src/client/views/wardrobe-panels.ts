@@ -44,8 +44,10 @@ export function buildWardrobePanels(options: {
         options.onChange();
     };
 
-    const panels = WARDROBE_SECTIONS.map(({ fields }) => {
+    const fabricNote = el("small", { className: "piece-note" });
+    const panels = WARDROBE_SECTIONS.map(({ name: section, fields }) => {
         const panel = el("div", { className: "style-panel" });
+        if (section === "Clothing") panel.append(fabricNote);
         for (const [field, name] of fields) {
             const row = el("div", { className: "style-field" });
             const label = el("label", { text: name });
@@ -71,10 +73,12 @@ export function buildWardrobePanels(options: {
             controls.set(field, control);
             label.htmlFor = control.id;
             row.append(label, control);
-            if (field === "hairStyle" || hasDetailArt(field)) {
+            const separate = field === "bottom" || field === "outerwear" || field === "onePiece";
+            if (separate || field === "hairStyle" || hasDetailArt(field)) {
                 const shelf = el("div", { className: "item-shelf" });
                 const buttons = list.map((_, index) => {
                     const caption = el("span", { text: control.options[index]!.label });
+                    if (separate) return btn([caption], () => choose(field, index));
                     const image = field === "hairStyle" ? el("span") : itemArt(field, index);
                     return btn([image, caption], () => choose(field, index));
                 });
@@ -82,7 +86,8 @@ export function buildWardrobePanels(options: {
                 shelf.setAttribute("role", "group");
                 shelf.setAttribute("aria-label", name);
                 pictures.set(field, buttons);
-                if (field === "hairStyle" || field === "footwear") {
+                if (separate || field === "hairStyle" || field === "footwear") {
+                    if (separate) shelf.classList.add("separates");
                     row.classList.add("visual-picker");
                     row.append(shelf);
                 } else {
@@ -133,14 +138,17 @@ export function buildWardrobePanels(options: {
                 const shared = sharedCast.some(row => row.character === character && row.top === index);
                 option.hidden = !option.selected && !(fitted && (native || shared));
             }
-            const paired = !style.independentHair && fitted && fittedLook(character, style);
+            const cut = fitted && fittedLook(character, style);
+            setText(fabricNote, cut ? "Fitted outfit · Mixing separate pieces can switch to the illustrated model."
+                : "Illustrated mix · The mirror shows how these pieces fit together.");
+            const paired = !style.independentHair && cut;
             pictures.forEach((buttons, field) => buttons.forEach((button, index) => {
                 if (field === "hairStyle" && pictured !== appearance) {
                     button.firstElementChild!.replaceWith(itemArt(field, index, appearance));
                 }
                 button.hidden = controls.get(field)!.options[index]!.hidden;
                 const selected = field === "hairStyle" && paired ? 0 : style[field];
-                setPressed(button, selected === index);
+                setPressed(button, !(style.onePiece && field === "bottom") && selected === index);
             }));
             pictured = appearance;
             swatchGroups.forEach((buttons, field) => {
