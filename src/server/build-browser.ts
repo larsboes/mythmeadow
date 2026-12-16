@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { build } from "vite";
+import typegpu from "unplugin-typegpu/vite";
+import { build, type PluginOption } from "vite";
 import { meshBundle } from "./mesh-bundle";
 import type { BrowserFiles } from "./serve";
 
@@ -28,13 +29,19 @@ function supplementText() {
     }).join("\n");
 }
 
+/**
+ * The TypeGPU transform compiles Shallot's TypeScript shaders. The 3D view fails at start without it.
+ * The dev server and the build share this list.
+ */
+export const browserPlugins = (): PluginOption[] => [typegpu({}), meshBundle()];
+
 /** Compile the same browser and worker code for both source and standalone starts. */
 export async function buildBrowser(): Promise<BrowserFiles> {
     const bundle = await build({
         root,
         configFile: false,
-        plugins: [meshBundle()],
-        worker: { format: "es", plugins: () => [meshBundle()] },
+        plugins: browserPlugins(),
+        worker: { format: "es", plugins: () => browserPlugins() },
         build: { write: false, target: "es2022", license: { fileName: noticesPath.slice(1) } },
         logLevel: "error",
     });

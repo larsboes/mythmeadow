@@ -1,0 +1,211 @@
+import {
+    Camera, DirectionalLight, runApp, ScreenSpaceAmbientOcclusion,
+    StandardRenderer, Transform, type Plugin, type World,
+} from "@dylanebert/shallot";
+import { Bloom, BloomPlugin, Orbit, OrbitPlugin } from "@dylanebert/shallot/extras";
+import { attachCanvas, ColorGrading, DepthPrepass, viewportToWorld, worldToViewport } from "@dylanebert/shallot/rendering";
+import type { ValleyTime } from "../../domain/valley-events";
+import { districts, districtTile, type ValleyPosition, worldTile } from "../../domain/valley-map";
+import { characters } from "../../domain/characters";
+import { type Villager, villagers } from "../render/scene/villagers";
+import { willowBuildings } from "../render/scene/willow-buildings";
+import { displayAvatar, type SceneState } from "../render/scene/projection";
+import { createAvatarActors } from "./avatar-actors";
+import { avatarHeight, type AvatarLooks, createAvatarLooks } from "./avatar-looks";
+import { districtSampler } from "./district-meshes";
+import { groundHeight } from "./ground-mesh";
+import { createWorldLabels } from "./labels";
+import { carriesLamp, createLamps } from "./lamps";
+import { applyValleyLight, dioramaGrade, softGlow } from "./lighting";
+import { createLiveActors } from "./live-actors";
+import { pickTile } from "./picking";
+import { qualityTier } from "./quality";
+import { createDistrictResidency } from "./residency";
+import { createSceneKit } from "./scene-kit";
+import { createSmoke } from "./smoke";
+import { TiltShift, TiltShiftPlugin } from "./tilt-shift";
+
+/** A villager shows a name this many tiles from the player, and a badge floats this far above a head. As in the 2D view. */
+const VILLAGER_NAME_RANGE = 3, LABEL_GAP = 0.12;
+/** A shop sign shows this many tiles from the player, this far above the ground at the house. */
+const SIGN_RANGE = 7, SIGN_HEIGHT = 2.3, WILLOW_HOUSE = "prop:willow-";
+/** How long a reward note stays, as in the 2D view's popups. */
+const NOTE_DURATION_MS = 1450;
+
+/** A Shallot world that draws the valley in 3D from the same scene state as the 2D view. */
+export type World3d = { dispose(): void };
+
+/**
+ * Start the 3D view on `canvas`. It reads avatars and the active district from `state` every frame,
+ * and reports a clicked tile through `onTileClick`. Resolves after the first build; rejects without WebGPU.
+ */
+export async function mountWorld3d(
+    canvas: HTMLCanvasElement,
+    state: SceneState,
+    onTileClick: (tile: ValleyPosition) => void,
+): Promise<World3d> {
+    const tier = qualityTier();
+    const labels = createWorldLabels(canvas);
+    let world: World | undefined;
+    let actors: ReturnType<typeof createAvatarActors> | undefined;
+    let residency: ReturnType<typeof createDistrictResidency> | undefined;
+    let looks: AvatarLooks | undefined;
+    let live: ReturnType<typeof createLiveActors> | undefined;
+    let lamps: ReturnType<typeof createLamps> | undefined;
+    let smoke: ReturnType<typeof createSmoke> | undefined;
+    let camera = -1;
+    let sun = -1;
+    let litTime: ValleyTime | undefined;
+    let focus = -1;
+
+    function syncAvatars(now: number) {
+        const transforms = world!.storage(Transform);
+        const still = state.motion.matches;
+        const feet = new Map<number, readonly [number, number, number]>();
+        for (const [slot, confirmed] of state.avatars) {
+            const at = actors!.place(slot, displayAvatar(state, slot, confirmed), now, still);
+            feet.set(slot, at);
+            if (slot === state.ownSlot) transforms.translation.set(focus, ...at);
+        }
+        actors!.finish(new Set(state.avatars.keys()));
+        live!.sync(state, residency!.zones(), now, still);
+        if (!still) residency!.sway(now, transforms.translation.x.get(focus), transforms.translation.z.get(focus));
+        const place = (eid: number) => [transforms.translation.x.get(eid), transforms.translation.y.get(eid), transforms.translation.z.get(eid)] as const;
+        const [px, py, pz] = place(focus);
+        if (!still) residency!.sway(now, px, pz);
+        const eye = place(camera);
+        residency!.reveal([px, py + avatarHeight / 2, pz], eye);
+        // The lens focuses on the player.
+        if (tier.lens) world!.storage(TiltShift).focus.set(camera, Math.hypot(eye[0] - px, eye[1] - py, eye[2] - pz));
+        const houses = live!.where(carriesLamp);
+        lamps!.sync(houses, px, pz, state.timeMode);
+        smoke!.sync(houses, px, pz, now, still);
+        looks!.buildNext();
+        syncLabels(now, feet);
+    }
+
+    /** Name badges over other players and nearby villagers, shop signs, the harvest cue, and reward notes that rise and fade. */
+    function syncLabels(now: number, feet: ReadonlyMap<number, readonly [number, number, number]>) {
+        const at = (x: number, y: number, z: number) => worldToViewport(world!, camera, [x, y, z]);
+        const own = state.ownSlot === undefined ? undefined : feet.get(state.ownSlot);
+        labels.begin();
+        for (const [slot, [x, y, z]] of feet) {
+            if (slot === state.ownSlot) continue;
+            labels.show(`seat:${slot}`, characters[state.avatars.get(slot)!.appearance]?.name ?? "Friend", "name", at(x, y + avatarHeight + LABEL_GAP, z));
+        }
+        for (const { piece, y } of live!.where((shown) => shown.mesh.startsWith("villager:"))) {
+            if (!own || Math.max(Math.abs(own[0] - piece.x), Math.abs(own[2] - piece.z)) > VILLAGER_NAME_RANGE) continue;
+            const role = piece.mesh.slice("villager:".length) as Villager;
+            labels.show(piece.key, villagers[role].name, "name", at(piece.x, y + avatarHeight + LABEL_GAP, piece.z));
+        }
+        const near = (x: number, z: number, range: number) => !!own && Math.max(Math.abs(own[0] - x), Math.abs(own[2] - z)) <= range;
+        for (const { piece, y } of live!.where((shown) => shown.mesh.startsWith(WILLOW_HOUSE))) {
+            // The mesh name ends in the building's index and its stage, as `live.ts` writes it.
+            const [index, stage] = piece.mesh.slice(WILLOW_HOUSE.length).split("-").map(Number) as [number, number];
+            const house = willowBuildings[index]?.[stage ? 2 : 1];
+            const sign = house && "sign" in house ? house.sign : undefined;
+            if (sign && near(piece.x, piece.z, SIGN_RANGE)) labels.show(`sign:${piece.mesh}`, sign, "sign", at(piece.x, y + SIGN_HEIGHT, piece.z));
+        }
+        // The harvest cue: a badge that bobs over the golden crop while the player can reach it.
+        if (state.view === "ready" && state.canReachCrop) {
+            for (const { piece, y } of live!.where((shown) => shown.mesh === "prop:golden-crop")) {
+                const bob = state.motion.matches ? 0 : Math.sin(now / 540) * 0.05;
+                labels.show("harvest", "Harvest", "gold", at(piece.x, y + 0.95 + bob, piece.z));
+            }
+        }
+        for (const note of state.popups) {
+            const age = (now - note.startedAt) / NOTE_DURATION_MS;
+            if (age < 0 || age >= 1) continue;
+            const rise = state.motion.matches ? 0 : age * 0.5;
+            const ground = groundHeight(districtSampler, note.x + 0.5, note.z + 0.5);
+            const opacity = age < 0.14 ? age / 0.14 : age > 0.72 ? (1 - age) / 0.28 : 1;
+            labels.show(`note:${note.startedAt}:${note.stack}`, note.text, note.tone, at(note.x + 0.5, ground + avatarHeight + 0.35 + note.stack * 0.3 + rise, note.z + 0.5), opacity);
+        }
+        labels.end();
+    }
+
+    function addSun(created: World) {
+        sun = created.create();
+        created.add(sun, Transform);
+        created.add(sun, DirectionalLight, { shadowMapsEnabled: tier.shadows ? 1 : 0, maximumDistance: 60 });
+    }
+
+    /** Follow the valley clock. Cheap when the time has not changed. */
+    function syncLight(created: World) {
+        if (state.timeMode === litTime) return;
+        litTime = state.timeMode;
+        created.storage(Camera).clearColor.set(camera, applyValleyLight(created, sun, litTime));
+    }
+
+    function addCamera(created: World) {
+        const [ax, az] = worldTile(state.zone, ...districts[state.zone]!.arrival);
+        focus = created.create();
+        created.add(focus, Transform, { translation: [ax + 0.5, 0, az + 0.5] });
+        camera = created.create();
+        created.add(camera, Camera, { fov: tier.fov, near: 0.3, far: 400 });
+        created.add(camera, StandardRenderer);
+        created.add(camera, ColorGrading, dioramaGrade);
+        if (tier.ambientOcclusion) created.add(camera, ScreenSpaceAmbientOcclusion);
+        if (tier.lens) {
+            created.add(camera, TiltShift);
+            created.add(camera, DepthPrepass);
+            created.add(camera, Bloom, softGlow);
+        }
+        created.add(camera, Transform);
+        attachCanvas(created, camera, canvas);
+        created.add(camera, Orbit, {
+            target: focus, yaw: Math.PI / 4, pitch: 0.72, distance: 16, minDistance: 6, maxDistance: 60,
+            minPitch: 0.35, maxPitch: 1.35, smoothness: 0.2,
+            // Right drag orbits. Left click walks; arrow keys and WASD move the player, not the camera.
+            orbitButton: 2, panButton: 255, flyButton: 255, zoomButton: 255, keyRate: 0,
+        });
+    }
+
+    const scenePlugin: Plugin = {
+        name: "MythmeadowWorld3d",
+        dependencies: tier.lens ? [OrbitPlugin, TiltShiftPlugin, BloomPlugin] : [OrbitPlugin],
+        initialize(created) {
+            world = created;
+            const kit = createSceneKit(created);
+            residency = createDistrictResidency(kit, tier.districtReach);
+            looks = createAvatarLooks(kit, tier.avatarDetail);
+            actors = createAvatarActors(kit, looks);
+            live = createLiveActors(kit, looks);
+            lamps = createLamps(created);
+            smoke = createSmoke(kit);
+            addSun(created);
+            addCamera(created);
+            residency.follow(state.zone);
+        },
+        systems: [{
+            name: "MythmeadowWorld3d/Sync",
+            update() {
+                residency!.follow(state.zone);
+                residency!.fell(state.felled);
+                syncLight(world!);
+                syncAvatars(performance.now());
+            },
+        }],
+    };
+
+    canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+    canvas.addEventListener("click", (event) => {
+        if (!world || camera < 0) return;
+        const bounds = canvas.getBoundingClientRect();
+        const ray = viewportToWorld(world, camera, event.clientX - bounds.left, event.clientY - bounds.top);
+        const tile = ray ? pickTile(districtSampler, ray.origin, ray.dir) : undefined;
+        const position = tile && districtTile(tile[0], tile[1]);
+        if (position) onTileClick(position);
+    });
+
+    // The game shows its own entry screens, so Shallot's loading overlay stays hidden.
+    const loading = { show() {}, update() {} };
+    const app = await runApp({ plugins: [scenePlugin], loading, pixelRatio: tier.pixelRatio });
+    return {
+        dispose() {
+            residency?.dispose();
+            labels.dispose();
+            app.dispose();
+        },
+    };
+}

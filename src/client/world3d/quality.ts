@@ -1,0 +1,31 @@
+/**
+ * Quality tiers for the 3D view. A tier is data: each pass reads its own flag, so a device never
+ * pays for a pass it cannot afford. Measure a tier on its own device before you change a value.
+ */
+export type QualityTier = {
+    readonly name: "phone" | "desktop";
+    /** Fixed render pixel ratio; Shallot keeps it for the life of the app. */
+    readonly pixelRatio: number;
+    readonly shadows: boolean;
+    readonly ambientOcclusion: boolean;
+    /** Vertical field of view in degrees. A narrow lens flattens depth toward the diorama look. */
+    readonly fov: number;
+    /** Districts within this many tiles of the active one stay in the scene. */
+    readonly districtReach: number;
+    /** The miniature-lens blur and the soft glow, each a full-screen pass. */
+    readonly lens: boolean;
+    /** Shade fitted characters by their detail image, which draws faces. One decoded image per look stays in memory. */
+    readonly avatarDetail: boolean;
+};
+
+export const qualityTiers: Readonly<Record<QualityTier["name"], QualityTier>> = {
+    phone: { name: "phone", pixelRatio: 1, shadows: true, ambientOcclusion: false, fov: 30, districtReach: 2, lens: false, avatarDetail: false },
+    desktop: { name: "desktop", pixelRatio: 1.5, shadows: true, ambientOcclusion: true, fov: 30, districtReach: 26, lens: true, avatarDetail: true },
+};
+
+/** `?quality=phone|desktop` overrides the guess; a coarse pointer guesses phone. */
+export function qualityTier(search = globalThis.location?.search ?? "", coarse = globalThis.matchMedia?.("(pointer: coarse)").matches ?? false) {
+    const requested = new URLSearchParams(search).get("quality");
+    if (requested === "phone" || requested === "desktop") return qualityTiers[requested];
+    return qualityTiers[coarse ? "phone" : "desktop"];
+}

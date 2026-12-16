@@ -23,6 +23,7 @@ Set by the owner on 2026-12-15. The issues own the details.
 | [The Waking Valley](design/waking-valley.md) | Write story, places or creatures |
 | [Feature ideas](design/feature-ideas.md) | Propose a feature; each idea names its player problem |
 | [System expansions](design/system-expansions.md) | Plan deeper breeding, legendaries, profiles, shiny boosts or dishes |
+| [3D world plan](design/world-3d.md) | Work on the Shallot 3D world, its generators or the cutover |
 | [Browser and engine plan](design/engine-plan.md) | Question the engine choice (historical commands and pins) |
 | [Whiteboard sources](design/whiteboard/README.md) | Need the original team sketches |
 | [Release decisions](release/decisions.md) | Prepare a release: licences, title, hosting and the public tree |
@@ -39,11 +40,12 @@ Finished work, kept as written history. These notes describe old paths and branc
 | [Systems review, 2026-12-15](archive/systems-review-2026-12-15.md) | Which of five proposed systems shipped, and the order of work the owner set |
 | [Codex run brief](archive/codex-run-brief.md) and [log](archive/codex-run-log.md) | The long agent run of 2026-12-02 and its evidence |
 | [Rex handoffs](archive/rex-handoffs.md) | The 2026-12-02 and 2026-12-11 session checkpoints |
+| [Diorama research, 2026-12-16](archive/diorama-research-2026-12-16.md) | The procedural-detail and lighting research behind the 3D world plan |
 | [Engine brainstorm](archive/engine-brainstorm.md) | The imported planning chat behind the engine and title choices |
 
 ## Scope
 
-Finish the first playable loop before you expand village building, farming depth, companion progression, or arena formats. Keep the current Shallot and Storybook defaults while evidence is gathered. An engine migration is a separate decision.
+Finish the first playable loop before you expand village building, farming depth, companion progression, or arena formats. Keep the current Storybook renderer as the default until the [3D world plan](design/world-3d.md) reaches cutover. The owner chose that direction on 2026-12-16.
 
 **Team and title.** The team whiteboard proposes roles for art and world direction, gameplay, co-op and hosting, and narrative; confirm them together. Mythmeadow is a working title, not a cleared mark ([release decisions](release/decisions.md)).
 

@@ -1,0 +1,205 @@
+import { eulerToQuat, type MeshHandle, Transform } from "@dylanebert/shallot";
+import { type FelledTree, felledIn } from "../../domain/grove";
+import { districts, surroundingDistricts } from "../../domain/valley-map";
+import { type DetailInstance, DetailKind, districtDetail } from "./detail";
+import { detailShapes, shapeVariant } from "./detail-shapes";
+import { createDistrictMesher, districtSampler } from "./district-meshes";
+import { propTiles } from "./live";
+import { linearColor } from "./color";
+import { surfaceLook } from "./palette";
+import { beam } from "./soft-shapes";
+import { SKIRT_BASE } from "./terrain-mesh";
+import type { SceneKit } from "./scene-kit";
+import type { DistrictPart } from "./district-parts";
+
+/** Foliage that leans in the wind. */
+const sways: ReadonlySet<DetailKind> = new Set([DetailKind.TreeCrown, DetailKind.Pine, DetailKind.SnowPine]);
+/** Crowns within this many tiles of the player sway, by up to `WIND_TILT` radians, in a gust `WIND_PERIOD_MS` long. */
+const WIND_REACH = 16, WIND_TILT = 0.045, WIND_PERIOD_MS = 1300;
+
+/** A crown that hides the player shrinks to this share of its size, by this share of the way per frame. */
+const REVEAL_SCALE = 0.3, REVEAL_EASE = 0.18, REVEAL_MARGIN = 0.25;
+
+type Point = readonly [number, number, number];
+/** A crown in the scene: where it stands, its full size, and the share of that size it shows now. */
+type Crown = { readonly eid: number; readonly x: number; readonly y: number; readonly z: number; readonly yaw: number; readonly scale: Point; shown: number };
+
+/** The most detail pieces spawned in one frame. A district takes a few frames to dress. */
+export const SPAWNS_PER_FRAME = 400;
+
+/** Edge length of the lowland block under the valley, in tiles. It reaches past the far clip plane. */
+const LOWLAND_SIZE = 1200;
+const lowlandLook = { color: linearColor("#4f7148"), roughness: 1 };
+
+/** Where a felled tree waits until it regrows: far below the lowest skirt. */
+const FELLED_DEPTH = -500;
+
+type CachedPart = { readonly mesh: MeshHandle; readonly surface: DistrictPart["surface"] };
+
+/**
+ * Keep the districts within `reach` tiles of the player's district in the scene. Terrain arrives from
+ * the mesh worker; detail is placed over the next frames. A district that leaves the reach destroys its entities. Its terrain meshes stay
+ * cached: the whole valley's terrain is small (`bun scripts/world3d-report.ts` prints it), and Shallot's
+ * `Meshes.remove` does not free buffer slices, so re-adding on every return would only grow them.
+ */
+export function createDistrictResidency(kit: SceneKit, reach: number) {
+    const residents = new Map<number, number[]>();
+    /** Per district and tree index: the trunk and crown entities with their standing heights. */
+    const trees = new Map<number, Map<number, [eid: number, y: number][]>>();
+    const transforms = kit.world.storage(Transform);
+    let felledKey = "";
+    const cache = new Map<number, CachedPart[]>();
+    const mesher = createDistrictMesher(addParts);
+    let wanted = new Set<number>();
+    let active = -1;
+    const swaying = new Map<number, Crown[]>();
+    const pending: { readonly zone: number; readonly pieces: readonly DetailInstance[]; next: number }[] = [];
+    // Far lowland under the whole valley, so the view past the last verge is dim forest, not sky.
+    kit.spawn(kit.shape("beam-0", beam), kit.material("lowland", lowlandLook), [0, SKIRT_BASE - LOWLAND_SIZE / 2, 0], [LOWLAND_SIZE, LOWLAND_SIZE, LOWLAND_SIZE]);
+
+    function addParts(zone: number, parts: readonly DistrictPart[]) {
+        const name = districts[zone]!.name;
+        cache.set(zone, parts.map((part) => ({
+            surface: part.surface,
+            mesh: kit.meshes.add({
+                name: `${name} ${part.chunk} ${part.surface}`, vertices: part.vertices, indices: part.indices,
+                ...(part.color ? { color: part.color } : {}),
+            }),
+        })));
+        if (residents.has(zone) && wanted.has(zone)) populate(zone);
+    }
+
+    function populate(zone: number) {
+        const entities = residents.get(zone)!;
+        for (const { mesh, surface } of cache.get(zone)!) {
+            entities.push(kit.spawn(mesh, kit.material(`surface-${surface}`, surfaceLook[surface]), [0, 0, 0]));
+        }
+        const region = districts[zone]!, [ox, oz] = region.origin, props = propTiles(zone);
+        const pieces = districtDetail(region, districtSampler, (x, z) => props.has(`${ox + x},${oz + z}`));
+        // The active district dresses first, so the ground under the player is never bare for long.
+        if (zone === active) pending.unshift({ zone, pieces, next: 0 });
+        else pending.push({ zone, pieces, next: 0 });
+    }
+
+    /** Spawn up to `SPAWNS_PER_FRAME` waiting detail pieces, so a district crossing never stalls a frame. */
+    function dress() {
+        let left = SPAWNS_PER_FRAME;
+        while (left > 0 && pending.length) {
+            const job = pending[0]!;
+            const entities = residents.get(job.zone)!;
+            for (; left > 0 && job.next < job.pieces.length; left--) place(job.zone, entities, job.pieces[job.next++]!);
+            if (job.next < job.pieces.length) return;
+            pending.shift();
+            felledKey = "";
+        }
+    }
+
+    function place(zone: number, entities: number[], piece: DetailInstance) {
+        const shape = detailShapes[piece.kind];
+        const variant = piece.variant % shape.looks.length;
+        const material = kit.material(`detail-${piece.kind}-${variant}`, shape.looks[variant]!);
+        const form = shapeVariant(piece, shape.variants ?? 1);
+        const mesh = kit.shape(`${shape.mesh}-${form}`, () => shape.build(form));
+        const eid = kit.spawn(mesh, material, [piece.x, piece.y, piece.z], [...piece.scale], piece.yaw);
+        entities.push(eid);
+        if (sways.has(piece.kind)) {
+            const crowns = swaying.get(zone) ?? [];
+            swaying.set(zone, crowns);
+            crowns.push({ eid, x: piece.x, y: piece.y, z: piece.z, yaw: piece.yaw, scale: piece.scale, shown: 1 });
+        }
+        if (piece.tree === undefined) return;
+        const standing = trees.get(zone) ?? new Map<number, [number, number][]>();
+        trees.set(zone, standing);
+        standing.set(piece.tree, [...(standing.get(piece.tree) ?? []), [eid, piece.y]]);
+    }
+
+    /**
+     * Take felled trees out of sight and stand regrown ones up again. Cheap when the list is unchanged.
+     * A felled tree sinks below the world: Shallot has no per-entity visibility.
+     */
+    function fell(felled: readonly FelledTree[]) {
+        const key = felled.map((tree) => `${tree.zone}:${tree.index}`).join();
+        if (key === felledKey) return;
+        felledKey = key;
+        for (const [zone, standing] of trees) {
+            const down = felledIn(felled, zone);
+            for (const [index, parts] of standing) {
+                for (const [eid, y] of parts) transforms.translation.y.set(eid, down.has(index) ? FELLED_DEPTH : y);
+            }
+        }
+    }
+
+    /**
+     * Lean the crowns near (x, z) in the wind. A crown turns about its own middle, so it stays on its
+     * trunk. The gust runs across the valley: a crown's place sets where in the gust it is.
+     */
+    function sway(now: number, x: number, z: number) {
+        for (const crowns of swaying.values()) {
+            for (const crown of crowns) {
+                if (Math.abs(crown.x - x) > WIND_REACH || Math.abs(crown.z - z) > WIND_REACH) continue;
+                const gust = now / WIND_PERIOD_MS + crown.x * 0.35 + crown.z * 0.27;
+                transforms.rotation.set(crown.eid, ...eulerToQuat(Math.sin(gust) * WIND_TILT, crown.yaw, Math.sin(gust * 0.7 + 1.3) * WIND_TILT));
+            }
+        }
+    }
+
+    /**
+     * Shrink the crowns that stand between the camera at `eye` and the player at `head`, so the player
+     * stays in view under a tree, as the 2D view turns such trees see-through. A crown eases back
+     * when it no longer hides the player.
+     */
+    function reveal(head: Point, eye: Point) {
+        const sight = [eye[0] - head[0], eye[1] - head[1], eye[2] - head[2]] as const;
+        const length = sight[0] ** 2 + sight[1] ** 2 + sight[2] ** 2 || 1;
+        for (const crowns of swaying.values()) {
+            for (const crown of crowns) {
+                if (Math.abs(crown.x - head[0]) > WIND_REACH || Math.abs(crown.z - head[2]) > WIND_REACH) continue;
+                const to = [crown.x - head[0], crown.y - head[1], crown.z - head[2]] as const;
+                const along = (to[0] * sight[0] + to[1] * sight[1] + to[2] * sight[2]) / length;
+                const off = Math.hypot(to[0] - sight[0] * along, to[1] - sight[1] * along, to[2] - sight[2] * along);
+                const hides = along > 0 && along < 1 && off < Math.max(crown.scale[0], crown.scale[2]) * 0.5 + REVEAL_MARGIN;
+                const shown = crown.shown + ((hides ? REVEAL_SCALE : 1) - crown.shown) * REVEAL_EASE;
+                if (Math.abs(shown - crown.shown) < 0.001) continue;
+                crown.shown = shown;
+                transforms.scale.set(crown.eid, crown.scale[0] * shown, crown.scale[1] * shown, crown.scale[2] * shown);
+            }
+        }
+    }
+
+    function release(zone: number) {
+        swaying.delete(zone);
+        mesher.cancel(zone);
+        const waiting = pending.findIndex((job) => job.zone === zone);
+        if (waiting >= 0) pending.splice(waiting, 1);
+        for (const eid of residents.get(zone) ?? []) kit.world.destroy(eid);
+        residents.delete(zone);
+        trees.delete(zone);
+    }
+
+    /** Load the districts around `zone` and release the rest. Call it every frame: it also dresses waiting districts. */
+    function follow(zone: number) {
+        active = zone;
+        dress();
+        const next = new Set([zone, ...surroundingDistricts(zone, reach)]);
+        if (next.size === wanted.size && [...next].every((z) => wanted.has(z))) return;
+        wanted = next;
+        for (const resident of [...residents.keys()]) if (!wanted.has(resident)) release(resident);
+        for (const district of wanted) {
+            if (residents.has(district)) continue;
+            residents.set(district, []);
+            if (cache.has(district)) populate(district);
+            else mesher.request(district);
+        }
+    }
+
+    return {
+        follow,
+        fell,
+        sway,
+        reveal,
+        /** The districts that are in the scene or on their way into it. */
+        zones: (): ReadonlySet<number> => wanted,
+        residentCount: () => residents.size,
+        dispose: () => mesher.dispose(),
+    };
+}

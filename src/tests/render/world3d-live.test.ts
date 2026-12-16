@@ -1,0 +1,120 @@
+import { describe, expect, test } from "bun:test";
+import { gardenValue, GardenStage } from "../../domain/garden";
+import { landmarkForms } from "../../client/world3d/landmark-shapes";
+import { FORAGE_SPOTS, GARDEN_PLOTS, regionLandmarks, SEEDS, TOWN_BUILDINGS, Zone } from "../../domain/map";
+import { PICKUPS } from "../../domain/pickups";
+import { activeWildSpawns } from "../../domain/progression";
+import { Stage } from "../../domain/story";
+import { districts } from "../../domain/valley-map";
+import { creatures } from "../../client/render/creature-models";
+import { liveBudget, livePieces, type LiveView } from "../../client/world3d/live";
+import { propShapes, type PropName } from "../../client/world3d/prop-shapes";
+import { ShapeBuilder } from "../../client/world3d/shape-builder";
+import { FLOATS_PER_VERTEX } from "../../client/world3d/terrain-mesh";
+
+/** A fresh farm: nothing collected, nothing built, the story at its start. */
+function view(overrides: Partial<LiveView> = {}): LiveView {
+    return {
+        zone: Zone.Farm, garden: GARDEN_PLOTS.map(() => 0), decor: [0, 0, 0, 0], collectedForage: 0, pickups: 0, felled: [],
+        town: { bistro: 0, atelier: 0, greenhouse: 0, pavilion: 0 }, timeMode: "day", weatherMode: "clear",
+        story: { stage: Stage.Arrival, channel: 0, form: 0, experience: 0, proposal: 0 }, view: "ready", market: 0, ferry: 0,
+        avatars: new Map(), ...overrides,
+    };
+}
+
+const meshes = (zone: number, state = view()) => livePieces(state, zone).map(({ mesh }) => mesh);
+
+describe("world3d live pieces", () => {
+    test("the same state gives the same pieces", () => {
+        for (const zone of districts.keys()) expect(livePieces(view(), zone)).toEqual(livePieces(view(), zone));
+    });
+
+    test("every district stays inside the budget with unique keys", () => {
+        const full = view({
+            garden: GARDEN_PLOTS.map((_, index) => gardenValue(index % SEEDS.length, GardenStage.Ripe)), decor: [123, 234, 345, 456],
+            town: { bistro: 1, atelier: 1, greenhouse: 1, pavilion: 1, cottage: 1 }, weatherMode: "rain",
+        });
+        for (const zone of districts.keys()) {
+            const pieces = livePieces(full, zone);
+            expect(pieces.length, districts[zone]!.name).toBeLessThan(liveBudget);
+            expect(new Set(pieces.map(({ key }) => key)).size).toBe(pieces.length);
+        }
+    });
+
+    test("every piece names a mesh that exists", () => {
+        const full = view({ garden: GARDEN_PLOTS.map((_, index) => gardenValue(index % SEEDS.length, GardenStage.Ripe)), decor: [123, 234, 345, 456] });
+        for (const zone of districts.keys()) {
+            for (const { mesh } of livePieces(full, zone)) {
+                const [kind, id] = mesh.split(":") as [string, string];
+                if (kind === "prop") expect(propShapes[id as PropName], mesh).toBeDefined();
+                if (kind === "creature") expect(creatures[id], mesh).toBeDefined();
+            }
+        }
+        for (const building of TOWN_BUILDINGS) expect(propShapes[`town-${building.id}`]).toBeDefined();
+        for (const pickup of PICKUPS) expect(propShapes[`pickup-${pickup.reward.kind}`]).toBeDefined();
+    });
+
+    test("the farm shows its story pieces, plots and uncollected finds", () => {
+        const farm = meshes(Zone.Farm);
+        for (const mesh of ["prop:cottage", "villager:iona", "prop:golden-crop", "prop:offering-stone", "prop:sluice"] as const) expect(farm).toContain(mesh);
+        expect(farm.filter((mesh) => mesh === "prop:plot")).toHaveLength(GARDEN_PLOTS.length);
+        const spots = FORAGE_SPOTS.filter((spot) => spot.zone === Zone.Farm && !("rainOnly" in spot)).length;
+        expect(farm.filter((mesh) => mesh.startsWith("prop:forage"))).toHaveLength(spots);
+        expect(farm.filter((mesh) => mesh.startsWith("creature:"))).toHaveLength(activeWildSpawns(Zone.Farm, "clear", "day").length);
+    });
+
+    test("every landmark has a shape of its own choosing, so a new one is a decision and not a silent cairn", () => {
+        expect(landmarkForms.length).toBe(regionLandmarks.length);
+    });
+
+    test("state changes add and remove pieces", () => {
+        expect(meshes(Zone.Farm, view({ view: "harvested" }))).not.toContain("prop:golden-crop");
+        expect(meshes(Zone.Farm, view({ collectedForage: -1 })).some((mesh) => mesh.startsWith("prop:forage"))).toBe(false);
+        expect(meshes(Zone.Farm, view({ garden: [gardenValue(1, GardenStage.Planted), gardenValue(1, GardenStage.Ripe), 0, 0, 0] })))
+            .toEqual(expect.arrayContaining(["prop:sprout", "prop:crop-1"]));
+        expect(meshes(Zone.Farm, view({ town: { bistro: 0, atelier: 0, greenhouse: 1, pavilion: 0 } }))).toContain("prop:town-greenhouse");
+        expect(meshes(Zone.Farm, view({ felled: [{ zone: Zone.Farm, index: 0, at: 0 }] }))).toContain("prop:stump");
+        const offering = view({ story: { stage: Stage.Offering, channel: 0, form: 0, experience: 0, proposal: 0 } });
+        expect(meshes(Zone.Farm, offering)).toContain("creature:rillkin");
+        expect(meshes(Zone.Willowbank)).toEqual(expect.arrayContaining(["villager:ellis", "villager:vera", "prop:willow-0-0", `prop:landmark-${regionLandmarks.findIndex(({ zone }) => zone === Zone.Willowbank)}`]));
+        expect(meshes(Zone.Willowbank, view({ town: { bistro: 1, atelier: 0, greenhouse: 0, pavilion: 0 } }))).toContain("prop:willow-0-1");
+        expect(meshes(Zone.Farm, view({ marker: [2, 3] }))).toContain("prop:marker");
+        expect(meshes(Zone.Willowbank, view({ marker: [2, 3] }))).not.toContain("prop:marker");
+    });
+});
+
+/** Count triangles whose winding faces away from `center`, the side Shallot draws. */
+function outwardShare({ vertices, indices }: { vertices: Float32Array; indices: Uint32Array }, center: readonly [number, number, number]) {
+    let outward = 0;
+    for (let t = 0; t < indices.length; t += 3) {
+        const [a, b, c] = [0, 1, 2].map((k) => [0, 1, 2].map((axis) => vertices[indices[t + k]! * FLOATS_PER_VERTEX + axis]!));
+        const u = a!.map((value, axis) => b![axis]! - value), v = a!.map((value, axis) => c![axis]! - value);
+        const normal = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
+        const out = a!.map((value, axis) => (value + b![axis]! + c![axis]!) / 3 - center[axis]!);
+        if (normal[0]! * out[0]! + normal[1]! * out[1]! + normal[2]! * out[2]! > 0) outward++;
+    }
+    return outward / (indices.length / 3);
+}
+
+describe("world3d prop shapes", () => {
+    test("a box and a gable roof face outward at any turn", () => {
+        for (const yaw of [0, 0.7, 2.4]) {
+            for (const ridge of [0, 0.5]) {
+                const shape = new ShapeBuilder();
+                shape.box([1, 2, 3], [2, 1, 1.5], "#ffffff", yaw, ridge);
+                expect(outwardShare(shape.build(), [1, 2, 3])).toBe(1);
+            }
+        }
+    });
+
+    test("every prop builds a closed index list with one color per vertex", () => {
+        for (const [name, build] of Object.entries(propShapes)) {
+            const { vertices, indices, color } = build!();
+            const count = vertices.length / FLOATS_PER_VERTEX;
+            expect(indices.length % 3, name).toBe(0);
+            expect(Math.max(...indices), name).toBeLessThan(count);
+            expect(color?.length, name).toBe(count * 4);
+            expect(vertices.every(Number.isFinite), name).toBe(true);
+        }
+    });
+});

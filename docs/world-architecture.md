@@ -41,6 +41,10 @@ At high zoom, [terrain detail](../src/client/render/scene/terrain-detail.ts) shi
 
 The Canvas ground pass crops each submitted rectangle to the camera and the raster’s nontransparent row extents, retaining a texel guard for filtering. It uses the original camera crop until the raster has been drawn and its coverage scanned. [`terrain-coverage.worker.ts`](../src/client/render/scene/terrain-coverage.worker.ts) reads a bitmap snapshot of one raster at a time, because a readback on the page can stall a frame in WebKit. Without `OffscreenCanvas`, the page scans in bands. Each scan or handoff counts as `terrain-slice` work, with `coverage` and `worker` in its detail; `scene-frame` measures report the smaller submitted area as `clippedTerrainTexels`. Scenery and actor ordering is unchanged.
 
+## 3D view (opt-in)
+
+`?world=3d` draws the same valley with Shallot instead of the baked images. [terrain-mesh.ts](../src/client/world3d/terrain-mesh.ts) turns region rows into meshes per surface and world chunk, in a worker. [detail.ts](../src/client/world3d/detail.ts) places detail by rule. [live.ts](../src/client/world3d/live.ts) derives villagers, creatures and interactive props from game state, and [live-actors.ts](../src/client/world3d/live-actors.ts) keeps their entities in step. The [3D world plan](project/design/world-3d.md) owns the phases. The rules above still describe the default view.
+
 ## Not used
 
 - Mesh techniques from voxel engines (greedy meshing, one-triangle quads) do not apply: terrain is a few baked images per frame, not a mesh.

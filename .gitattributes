@@ -2,4 +2,4 @@
 *.glb binary
 *.png binary
 *.webp binary
-*.patch -text
+*.patch -text -whitespace

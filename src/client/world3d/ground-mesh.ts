@@ -1,0 +1,188 @@
+import { Ground, type GroundKind } from "../../domain/terrain/ground";
+import { groundTones, waterTones } from "./ground-tones";
+import { FLOATS_PER_VERTEX, isSink, LEVEL_RISE, type Owns, type SurfaceMesh, tileCorners, type TileSampler, WATER_BED, WATER_DROP } from "./terrain-mesh";
+
+/** Grid cells per tile edge on the ground. Each tile costs `(GROUND_STEPS + 1)²` vertices. */
+export const GROUND_STEPS = 3;
+/** Tiles whose center lies within this distance blend into a ground point. Keep it at 1 or less. */
+const BLEND_RADIUS = 1;
+/** Weight exponent. Higher gives crisper, still rounded, edges between ground kinds. */
+const EDGE_SHARPNESS = 8;
+/** How much darker the ground is along the edge of a path, 0–1. */
+const PATH_RIM = 0.2;
+/** How much noise bends a shoreline, as a share of the water weight. */
+const SHORE_WOBBLE = 0.3;
+
+/** The soft ground of an area, with one linear color per vertex, and the flat water planes above it. */
+export type GroundMeshes = { readonly ground: SurfaceMesh & { readonly color: Float32Array }; readonly water: SurfaceMesh & { readonly color: Float32Array } };
+
+/** Smooth value noise in 0–1, stable per world point. */
+export function valueNoise(x: number, z: number) {
+    const ix = Math.floor(x), iz = Math.floor(z);
+    const fx = x - ix, fz = z - iz;
+    const sx = fx * fx * (3 - 2 * fx), sz = fz * fz * (3 - 2 * fz);
+    const corner = (cx: number, cz: number) => {
+        const h = Math.imul(cx * 374761393 + cz * 668265263, 1274126177) ^ 0x5bd1e995;
+        return ((Math.imul(h ^ (h >>> 13), 1103515245) >>> 0) % 10007) / 10006;
+    };
+    const top = corner(ix, iz) + (corner(ix + 1, iz) - corner(ix, iz)) * sx;
+    const bottom = corner(ix, iz + 1) + (corner(ix + 1, iz + 1) - corner(ix, iz + 1)) * sx;
+    return top + (bottom - top) * sz;
+}
+
+const smoothstep = (a: number, b: number, x: number) => {
+    const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+};
+
+type Blend = { readonly water: number; readonly color: readonly [number, number, number] };
+
+/**
+ * Blend the tiles around a point that share the level of tile (tx, tz). Only tiles within
+ * `BLEND_RADIUS` count, so both tiles on a shared edge compute the same values and the seam closes.
+ */
+function blendAt(sample: TileSampler, tx: number, tz: number, x: number, z: number): Blend {
+    const level = sample(tx, tz)!.level;
+    let total = 0, water = 0, weights = 0, trodden = 0;
+    const color = [0, 0, 0];
+    // Broad patches with a finer mottle on top, so a meadow never reads as one flat color.
+    const tone = smoothstep(0.2, 0.8, 0.65 * valueNoise(x * 0.23, z * 0.23) + 0.35 * valueNoise(x * 0.9 + 31, z * 0.9 - 12));
+    for (let dz = -1; dz <= 1; dz++) {
+        for (let dx = -1; dx <= 1; dx++) {
+            const tile = sample(tx + dx, tz + dz);
+            if (!tile || tile.level !== level) continue;
+            const d = Math.hypot(x - (tx + dx + 0.5), z - (tz + dz + 0.5));
+            if (d >= BLEND_RADIUS) continue;
+            const k = (1 - d / BLEND_RADIUS) ** 2;
+            const weight = k ** EDGE_SHARPNESS;
+            total += k;
+            if (isSink(tile.kind)) water += k;
+            if (tile.kind === Ground.Path || tile.kind === Ground.Stairs) trodden += k;
+            const [a, b] = groundTones(tile.kind, tile.zone);
+            for (let i = 0; i < 3; i++) color[i]! += weight * (a[i]! + (b[i]! - a[i]!) * tone);
+            weights += weight;
+        }
+    }
+    const share = total > 0 ? water / total : 0;
+    const wobble = share > 0 && share < 1 ? (valueNoise(x * 0.9 + 17, z * 0.9 - 5) - 0.5) * SHORE_WOBBLE : 0;
+    // Damp, darker earth where a path meets other ground, so a road has an edge and not only a gradient.
+    const worn = total > 0 ? trodden / total : 0;
+    const rim = 1 - PATH_RIM * smoothstep(0.1, 0.35, worn) * (1 - smoothstep(0.45, 0.8, worn));
+    const shade = (0.94 + 0.12 * valueNoise(x * 1.7 - 40, z * 1.7 + 9)) * rim;
+    const sand = groundTones(Ground.Sand)[0];
+    const shore = smoothstep(0.08, 0.42, share + wobble);
+    return {
+        water: share + wobble,
+        color: [0, 1, 2].map((i) => (color[i]! / (weights || 1) * (1 - shore) + sand[i]! * shore) * shade) as [number, number, number],
+    };
+}
+
+/** The visible ground at a point of tile (tx, tz): its height, with the water bed carved in, and its color. */
+function pointAt(sample: TileSampler, tx: number, tz: number, x: number, z: number) {
+    const tile = sample(tx, tz)!;
+    // Blend this tile's own corners: at its far edge, a world lookup would read the neighbor.
+    const [nw, ne, se, sw] = tileCorners(sample, tx, tz)!;
+    const fx = Math.min(1, Math.max(0, x - tx)), fz = Math.min(1, Math.max(0, z - tz));
+    const north = nw + (ne - nw) * fx, south = sw + (se - sw) * fx;
+    const base = north + (south - north) * fz + (isSink(tile.kind) ? WATER_DROP : 0);
+    const blend = blendAt(sample, tx, tz, x, z);
+    return { y: base - WATER_BED * smoothstep(0.35, 0.75, blend.water), color: blend.color };
+}
+
+/** The visible ground height at a world point, as the mesh draws it. Zero outside every district. */
+export function groundHeight(sample: TileSampler, x: number, z: number) {
+    const tx = Math.floor(x), tz = Math.floor(z);
+    return sample(tx, tz) ? pointAt(sample, tx, tz, x, z).y : 0;
+}
+
+/**
+ * True when a tile and its eight neighbors are the same flat, dry ground on one level. Nothing blends
+ * or dips across such a tile, so one quad draws it without a crack against a finer neighbor.
+ */
+function uniformTile(sample: TileSampler, tx: number, tz: number) {
+    const tile = sample(tx, tz)!;
+    if (tile.kind === Ground.Stairs || isSink(tile.kind)) return false;
+    for (let dz = -1; dz <= 1; dz++) {
+        for (let dx = -1; dx <= 1; dx++) {
+            const other = sample(tx + dx, tz + dz);
+            if (!other || other.kind !== tile.kind || other.level !== tile.level) return false;
+        }
+    }
+    return true;
+}
+
+/**
+ * Mesh the ground of the tiles in `[x0, x1) × [z0, z1)`. Mixed tiles get a `GROUND_STEPS` grid; a
+ * uniform tile gets one quad. Normals come from the height grid, one step beyond each tile edge.
+ */
+export function meshGround(sample: TileSampler, x0: number, z0: number, x1: number, z1: number, owns?: Owns): GroundMeshes {
+    const floats: number[] = [], colors: number[] = [], indices: number[] = [];
+    const waterFloats: number[] = [], waterColors: number[] = [], waterIndices: number[] = [];
+    for (let tz = z0; tz < z1; tz++) {
+        for (let tx = x0; tx < x1; tx++) {
+            const tile = owns && !owns(tx, tz) ? undefined : sample(tx, tz);
+            if (!tile) continue;
+            const steps = uniformTile(sample, tx, tz) ? 1 : GROUND_STEPS;
+            const step = 1 / steps, span = steps + 3;
+            const points: ReturnType<typeof pointAt>[] = [];
+            for (let j = -1; j <= steps + 1; j++) {
+                for (let i = -1; i <= steps + 1; i++) points.push(pointAt(sample, tx, tz, tx + i * step, tz + j * step));
+            }
+            const at = (i: number, j: number) => points[(j + 1) * span + i + 1]!;
+            const base = floats.length / FLOATS_PER_VERTEX;
+            for (let j = 0; j <= steps; j++) {
+                for (let i = 0; i <= steps; i++) {
+                    const x = tx + i * step, z = tz + j * step, { y, color } = at(i, j);
+                    const nx = at(i - 1, j).y - at(i + 1, j).y, nz = at(i, j - 1).y - at(i, j + 1).y;
+                    const length = Math.hypot(nx, 2 * step, nz);
+                    floats.push(x, y, z, x, nx / length, (2 * step) / length, nz / length, z);
+                    colors.push(color[0], color[1], color[2], 1);
+                }
+            }
+            const row = steps + 1;
+            for (let j = 0; j < steps; j++) {
+                for (let i = 0; i < steps; i++) {
+                    const a = base + j * row + i;
+                    // Counter-clockwise seen from above (+y), with z pointing toward the viewer.
+                    indices.push(a, a + row, a + row + 1, a, a + row + 1, a + 1);
+                }
+            }
+            if (touchesWater(sample, tx, tz)) {
+                const y = tile.level * LEVEL_RISE - WATER_DROP;
+                const w = waterFloats.length / FLOATS_PER_VERTEX;
+                for (const [x, z] of [[tx, tz], [tx, tz + 1], [tx + 1, tz + 1], [tx + 1, tz]] as const) {
+                    waterFloats.push(x, y, z, x, 0, 1, 0, z);
+                    waterColors.push(...waterColor(sample, x, z, tile.level), 1);
+                }
+                waterIndices.push(w, w + 1, w + 2, w, w + 2, w + 3);
+            }
+        }
+    }
+    return {
+        ground: { vertices: new Float32Array(floats), indices: new Uint32Array(indices), color: new Float32Array(colors) },
+        water: { vertices: new Float32Array(waterFloats), indices: new Uint32Array(waterIndices), color: new Float32Array(waterColors) },
+    };
+}
+
+/** Water color at a tile corner: deep where all four tiles around it hold water, pale toward a bank. */
+function waterColor(sample: TileSampler, cx: number, cz: number, level: number) {
+    let wet = 0;
+    for (const [dx, dz] of [[-1, -1], [0, -1], [-1, 0], [0, 0]] as const) {
+        const tile = sample(cx + dx, cz + dz);
+        if (tile && tile.level === level && isSink(tile.kind)) wet++;
+    }
+    const depth = smoothstep(0.2, 0.8, wet / 4) * (0.8 + 0.2 * valueNoise(cx * 0.7, cz * 0.7));
+    return [0, 1, 2].map((i) => waterTones.shallow[i]! + (waterTones.deep[i]! - waterTones.shallow[i]!) * depth);
+}
+
+/** A water tile, or a tile on the same level next to one. Land hides the plane where it rises above. */
+function touchesWater(sample: TileSampler, tx: number, tz: number) {
+    const level = sample(tx, tz)!.level;
+    for (let dz = -1; dz <= 1; dz++) {
+        for (let dx = -1; dx <= 1; dx++) {
+            const tile = sample(tx + dx, tz + dz);
+            if (tile && tile.level === level && isSink(tile.kind)) return true;
+        }
+    }
+    return false;
+}

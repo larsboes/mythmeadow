@@ -1,0 +1,127 @@
+import { describe, expect, test } from "bun:test";
+import { WORLD_CHUNK_SIZE } from "../../domain/terrain/world-chunks";
+import { districts } from "../../domain/valley-map";
+import { detailBudget, DetailKind, districtDetail } from "../../client/world3d/detail";
+import { detailShapes } from "../../client/world3d/detail-shapes";
+import { districtSampler } from "../../client/world3d/district-meshes";
+import { meshDistrict, meshDistrictParts } from "../../client/world3d/district-parts";
+import { FLOATS_PER_VERTEX, LEVEL_RISE } from "../../client/world3d/terrain-mesh";
+import { Zone } from "../../domain/map";
+import { CANOPY, ownerOf, VERGE, vergeTile } from "../../client/world3d/verge";
+
+describe("world3d detail", () => {
+    test("generators are deterministic per district", () => {
+        for (const region of districts) {
+            expect(districtDetail(region, districtSampler)).toEqual(districtDetail(region, districtSampler));
+        }
+    });
+
+    test("every district stays inside the per-kind budget", () => {
+        for (const region of districts) {
+            const counts = new Map<number, number>();
+            for (const { kind } of districtDetail(region, districtSampler)) counts.set(kind, (counts.get(kind) ?? 0) + 1);
+            for (const [kind, count] of counts) expect(count, `${region.name} kind ${kind}`).toBeLessThanOrEqual(detailBudget[kind as DetailKind]);
+        }
+    });
+
+    test("every detail kind has a shape and at least one look", () => {
+        for (const kind of Object.values(DetailKind)) expect(detailShapes[kind].looks.length).toBeGreaterThan(0);
+    });
+
+    test("every shape variant winds its faces outward, the side Shallot draws", () => {
+        for (const kind of Object.values(DetailKind)) {
+            const shape = detailShapes[kind];
+            for (let form = 0; form < (shape.variants ?? 1); form++) {
+                const { vertices, indices } = shape.build(form);
+                let outward = 0;
+                for (let t = 0; t < indices.length; t += 3) {
+                    const p = [0, 1, 2].map((k) => indices[t + k]! * FLOATS_PER_VERTEX);
+                    const at = (o: number, axis: number) => vertices[o + axis]!;
+                    const u = [0, 1, 2].map((a) => at(p[1]!, a) - at(p[0]!, a));
+                    const v = [0, 1, 2].map((a) => at(p[2]!, a) - at(p[0]!, a));
+                    const n = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
+                    if (n[0]! * at(p[0]!, 4) + n[1]! * at(p[0]!, 5) + n[2]! * at(p[0]!, 6) >= 0) outward++;
+                }
+                expect(outward, `${shape.mesh} ${form}`).toBe(indices.length / 3);
+            }
+        }
+    });
+
+    test("detail stands in its own district or in the forest it owns around it", () => {
+        const reach = VERGE + CANOPY + 4;
+        for (const [zone, region] of districts.entries()) {
+            const [ox, oz] = region.origin;
+            for (const piece of districtDetail(region, districtSampler)) {
+                expect(piece.x, region.name).toBeGreaterThanOrEqual(ox - reach);
+                expect(piece.x, region.name).toBeLessThanOrEqual(ox + region.size + reach);
+                expect(piece.z, region.name).toBeGreaterThanOrEqual(oz - reach);
+                expect(piece.z, region.name).toBeLessThanOrEqual(oz + region.size + reach);
+                // Trees have no slack: one may never stand on a tile that another district draws.
+                if (piece.kind === DetailKind.TreeTrunk) expect(ownerOf(Math.floor(piece.x), Math.floor(piece.z)), region.name).toBe(zone);
+            }
+        }
+    });
+
+    test("every verge tile has one owner and continues a border level", () => {
+        for (const [zone, { origin: [ox, oz], size, terrain }] of districts.entries()) {
+            for (let i = 0; i < size; i++) {
+                const outside = vergeTile(ox - 1, oz + i);
+                if (!outside || outside.zone !== zone) continue;
+                expect(outside.level).toBe(terrain.level(0, i));
+            }
+        }
+        expect(vergeTile(-4096, -4096)).toBeUndefined();
+        const [fx, fz] = districts[Zone.Farm]!.origin;
+        expect(vergeTile(fx + 3, fz + 3)).toBeUndefined();
+    });
+
+    test("chunked parts hold the same geometry as the whole-district mesh", () => {
+        for (const { origin, size, name } of districts) {
+            const whole = meshDistrict(districtSampler, origin, size).reduce((sum, mesh) => sum + mesh.indices.length, 0);
+            const parts = meshDistrictParts(districtSampler, origin, size, WORLD_CHUNK_SIZE);
+            expect(parts.reduce((sum, part) => sum + part.indices.length, 0), name).toBe(whole);
+            for (const { chunk } of parts) {
+                const [cx, cz] = chunk.split(",").map(Number);
+                expect(Math.abs(cx! % WORLD_CHUNK_SIZE), name).toBe(0);
+                expect(Math.abs(cz! % WORLD_CHUNK_SIZE), name).toBe(0);
+            }
+        }
+    });
+
+    test("bridges lay flat planks at their level, and rope bridges at the span's level", () => {
+        const farm = districtDetail(districts[Zone.Farm]!, districtSampler).filter(({ kind }) => kind === DetailKind.Plank);
+        expect(farm.length).toBeGreaterThan(0);
+        for (const region of districts) {
+            const planks = districtDetail(region, districtSampler).filter(({ kind }) => kind === DetailKind.Plank);
+            const [ox, oz] = region.origin;
+            for (const span of region.spans) {
+                const onSpan = planks.filter(({ x, z }) => {
+                    const [run, cross] = span.axis === "x" ? [x - ox, z - oz] : [z - oz, x - ox];
+                    return Math.floor(cross) === span.line && run > span.from + 1 && run < span.to;
+                });
+                expect(onSpan.length, region.name).toBe((span.to - span.from - 1) * 3);
+                for (const plank of onSpan) expect(plank.y).toBeCloseTo(span.level * LEVEL_RISE + 0.05, 5);
+            }
+        }
+    });
+
+    test("every meadow tree has a trunk and a crown or conifer top that name it, so a felled tree can leave the scene", () => {
+        for (const region of districts) {
+            const named = districtDetail(region, districtSampler).filter(({ tree }) => tree !== undefined);
+            for (const index of region.trees.keys()) {
+                const [trunk, top, ...rest] = named.filter(({ tree }) => tree === index).map(({ kind }) => kind);
+                expect(trunk, region.name).toBe(DetailKind.TreeTrunk);
+                expect(top === DetailKind.TreeCrown || top === DetailKind.Pine || top === DetailKind.SnowPine, region.name).toBe(true);
+                expect(rest, region.name).toEqual([]);
+            }
+        }
+    });
+
+    test("every piece picks a look that its kind has", () => {
+        for (const region of districts) {
+            for (const { kind, variant } of districtDetail(region, districtSampler)) {
+                expect(Number.isInteger(variant) && variant >= 0 && variant < detailShapes[kind].looks.length, `${region.name} kind ${kind} variant ${variant}`).toBe(true);
+            }
+        }
+    });
+});

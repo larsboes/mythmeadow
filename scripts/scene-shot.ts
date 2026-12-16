@@ -23,6 +23,8 @@
  *   --worker-terrain  Opt in to worker terrain and wait for the arrival bake (except with --perf).
  *   --reduced-terrain Capture the active district at reduced detail for comparison with a default shot.
  *   --renderer canvas Draw with Canvas 2D instead of the default WebGL path, to tell renderer bugs from art bugs.
+ *   --world 3d        Draw with the Shallot 3D view (docs/project/design/world-3d.md). Launches full Chromium with WebGPU.
+ *   --quality <tier>  With --world 3d: draw the phone or the desktop tier of `quality.ts`, whatever the device.
  *   --dpr <n>         Device pixel ratio (default 1). Use 2 for HiDPI captures such as README images.
  *   --time <phase>    Wait for day, golden, dusk or starlight before each capture. One phase lasts 60 s of room
  *                     time (`valleyAtmosphere`), so a capture can wait up to 4 minutes. Pair it with --at.
@@ -78,6 +80,13 @@ const holds = walkText === undefined ? undefined : parseHolds(walkText);
 const atText = option("at");
 const spot = atText === undefined ? undefined : parseSpot(atText);
 const renderer = option("renderer");
+const world = option("world");
+if (world !== undefined && world !== "3d") throw new Error("--world takes only 3d.");
+const world3d = world === "3d";
+const quality = option("quality");
+if (quality !== undefined && (!world3d || (quality !== "phone" && quality !== "desktop"))) throw new Error("--quality takes phone or desktop, with --world 3d.");
+/** Chromium flags that expose WebGPU to a Playwright browser, as Shallot's own browser tests use them. */
+const webgpuArgs = ["--enable-unsafe-webgpu", "--enable-features=WebGPUDeveloperFeatures", "--enable-gpu"];
 if (renderer !== undefined && renderer !== "canvas") throw new Error("--renderer takes only canvas; WebGL is the default.");
 const dpr = Number(option("dpr") ?? 1);
 const timeText = option("time");
@@ -131,7 +140,12 @@ async function capture(page: Page, name: string, zone: number, serve = false) {
         }
     }
     await page.waitForTimeout(settle);
-    if (!perf) {
+    if (world3d) {
+        await page.locator(".farm-render[data-world]").waitFor({ state: "attached" });
+        const mode = await page.locator(".farm-render").getAttribute("data-world");
+        if (mode !== "3d") throw new Error(`The 3D view did not start (data-world="${mode}").`);
+        console.log(`Confirmed 3D view: ${name}`);
+    } else if (!perf) {
         // Don't capture a different point of the banner's fade while waiting for terrain.
         await page.locator("#region-banner").waitFor({ state: "hidden" });
         const trees = await page.waitForFunction(({ mark, district, reduced }) => {
@@ -155,7 +169,7 @@ async function capture(page: Page, name: string, zone: number, serve = false) {
 const farm = await startFarmServer();
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 try {
-    browser = await chromium.launch();
+    browser = await chromium.launch(world3d ? { channel: "chromium", args: webgpuArgs } : {});
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: dpr });
     const page = await context.newPage();
     if (perf) await collectShotPerf(page);
@@ -177,10 +191,13 @@ try {
         await page.addInitScript((personal) => localStorage.setItem("mythmeadow:profile", JSON.stringify({ personal })), personal);
     }
     page.on("pageerror", (error) => console.error("page error:", error.message));
+    if (world3d) page.on("console", (message) => { if (message.type() === "warning" || message.type() === "error") console.error(`page ${message.type()}:`, message.text()); });
     const url = new URL(farm.url);
     if (perf) url.searchParams.set("perf", "1");
     else url.searchParams.set("terrainDetail", reducedTerrain ? "reduced" : "inspect");
     if (renderer) url.searchParams.set("renderer", renderer);
+    if (world3d) url.searchParams.set("world", "3d");
+    if (quality) url.searchParams.set("quality", quality);
     if (workerTerrain) url.searchParams.set("terrainWorker", requireWorkerTerrain ? "wait" : "1");
     if (spot) await seedSpot(farm.databasePath, page, spot);
     await page.goto(url.href);
