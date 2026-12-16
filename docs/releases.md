@@ -78,7 +78,7 @@ The public repository starts from a fresh history. Earlier commits stay in this 
    git -C "$out" ls-files | grep -E '\.(sqlite|env)$|(^|/)\.env'
    ```
 
-   Then run `gitleaks git --redact "$out"` and require exit 0. In `art/characters/meshes/`, matches inside the base64 mesh data are not names. The [project archive](project/README.md#archive), the whiteboard sources and the asset provenance note are left out of the name check: they name the games that inspired Mythmeadow as history, not as game content.
+   Then run `gitleaks git --redact "$out"` and require exit 0. In `art/characters/meshes/`, matches inside the base64 mesh data and the binary `.mesh` files are not names. The [project archive](project/README.md#archive), the whiteboard sources and the asset provenance note are left out of the name check: they name the games that inspired Mythmeadow as history, not as game content.
 3. Create the public repository, push `$out`, and turn on private vulnerability reporting ([SECURITY.md](../SECURITY.md)).
 
 ### Browser and image contents

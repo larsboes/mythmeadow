@@ -2,7 +2,7 @@
 paths: >-
   src/client/render/scene/{terrain*,*gpu*,*atlas*,storybook,visible*,foreground,camera,scene-frame,frame-resolution,avatar-tracking}.ts
   src/client/render/avatar/{*bake*,*sprite*}.ts src/client/scene-performance.ts scripts/{benchmark*,scene-shot*}.ts
-  e2e/first-play* src/server/{build-browser,mesh-bundle}.ts src/mesh-delta.ts src/client/render/avatar/avatar-mesh-codec.ts
+  e2e/first-play* src/server/{build-browser,mesh-bundle}.ts src/mesh-delta.ts src/client/render/avatar/avatar-mesh-{codec,file}.ts
 gates:
   - test:e2e first-play-budget first-play-smoke
 ---

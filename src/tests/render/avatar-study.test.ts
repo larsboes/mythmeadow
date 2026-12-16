@@ -1,13 +1,13 @@
 import { expect, test } from "bun:test";
 import { castEnabled, castStudy } from "../../client/render/avatar/avatar-cast";
-import encoded from "../../../art/characters/meshes/mira-study";
-import summer from "../../../art/characters/meshes/mira-promenade";
+import * as encodedModule from "../../../art/characters/meshes/mira-study";
+import * as summerModule from "../../../art/characters/meshes/mira-promenade";
 import { portrait, shape } from "../../../art/characters/mira-study.json";
 import { defaultWardrobe, characters, readWardrobe } from "../../domain/characters";
 import { spriteHeight, spriteView, spriteWidth } from "../../client/render/avatar/avatar-bake";
 import { headings } from "../../client/render/scene/heading";
 import { gaitFrames, gaitPose } from "../../client/render/avatar/avatar-gait";
-import { decodeLook } from "../../client/render/avatar/avatar-mesh-codec";
+import { decodeLook, decodeMesh, readLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { avatarVertexStride, packAvatarVertices } from "../../client/render/avatar/avatar-vertex-buffer";
 import { avatarProjectionUrl, avatarTextureUrl } from "../../client/render/avatar/avatar-projection";
 import { avatarFaces, avatarRasterProjection, paintFaces } from "../../client/render/avatar/avatar-raster";
@@ -19,6 +19,9 @@ import { headPoint, studyJewelry } from "../../client/render/avatar/avatar-study
 import { loadSignatureMesh, rigJoints, signatureFor } from "../../client/render/avatar/avatar-signatures";
 import type { Vec3 } from "../../client/render/mesh";
 import { createTestRasterContext } from "./raster-fixture";
+
+const encoded = await readLook(encodedModule);
+const summer = await readLook(summerModule);
 
 const study = "mira-study";
 const mira = characters.findIndex(({ name }) => name === "Mira");
@@ -252,11 +255,13 @@ test("UV paint samples from the top left and modulates the vertex dye only once"
 });
 
 test("the decoder rejects truncated detail streams and unknown UV versions", () => {
-    const raw = atob(encoded.leg);
+    const raw = encoded.leg!;
     const marker = raw.length - 4 - 4 * parts.find(part => part.binding === "leg")!.vertices.length;
-    expect(raw.slice(marker, marker + 4)).toBe("UV01");
-    for (const bad of [raw.slice(0, -1), raw.slice(0, marker) + "UV02" + raw.slice(marker + 4)]) {
-        expect(() => decodeLook(btoa(bad))).toThrow("Invalid avatar texture stream");
+    expect(String.fromCharCode(...raw.subarray(marker, marker + 4))).toBe("UV01");
+    const unknown = raw.slice();
+    unknown.set(new TextEncoder().encode("UV02"), marker);
+    for (const bad of [raw.subarray(0, -1), unknown]) {
+        expect(() => decodeMesh(bad)).toThrow("Invalid avatar texture stream");
     }
 });
 

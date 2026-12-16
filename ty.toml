@@ -1,0 +1,11 @@
+# Type check for scripts/. Run with `bun run lint:py`.
+
+[environment]
+# Blender 5.3 runs Python 3.13; the uv score tools require 3.12.
+python-version = "3.12"
+# Blender and the score tools put these folders on `sys.path` before they import their siblings.
+extra-paths = ["scripts", "scripts/character"]
+
+[analysis]
+# Blender's bundled modules. Only Blender's own Python can import them.
+allowed-unresolved-imports = ["bpy", "bmesh", "mathutils", "mathutils.**"]

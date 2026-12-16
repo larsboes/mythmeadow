@@ -3,6 +3,7 @@ import { mkdir, mkdtemp } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { castStudy, type MeshModule, type Study } from "../src/client/render/avatar/avatar-cast";
+import { readLook } from "../src/client/render/avatar/avatar-mesh-codec";
 import { avatarFaces, paintFaces } from "../src/client/render/avatar/avatar-raster";
 import { createTestRasterContext } from "../src/tests/render/raster-fixture";
 import { buildLook, candidateFit, checkFit, hasClearancePair, type PoseFit } from "./build-avatar";
@@ -58,7 +59,7 @@ async function trial(root: string, study: Study, id: string, controls: Controls)
     const dir = join(candidate, study.key);
     await buildLook(dir, study, "trial", controls);
     const module: MeshModule = await import(resolve(dir, study.key + ".ts"));
-    const fit = candidateFit(study, module.default);
+    const fit = candidateFit(study, await readLook(module));
     await raster(candidate, fit);
     let clearance: Result["clearance"] = "not-covered";
     if (hasClearancePair(fit)) {
@@ -93,7 +94,7 @@ async function evaluate(root: string) {
     if (new Set(cards.map(row => row.character)).size < 2) throw new Error("Evaluation needs multiple characters. Unset VITE_AVATAR_STUDY.");
     for (const row of cards) {
         const study = castStudy(row.mesh)!;
-        const fit = candidateFit(study, (await study.load()).default);
+        const fit = candidateFit(study, await readLook(await study.load()));
         await raster(join(root, study.key), fit);
         rows.push({ ...row, id: study.key });
     }

@@ -4,7 +4,7 @@ import { characters, decodeWardrobe, defaultWardrobe, encodeWardrobe, shoeChoice
 import { limit, steps } from "../../domain/tailoring";
 import { cast, castEnabled, fittedLook, offeredCast } from "../../client/render/avatar/avatar-cast";
 import { fitShoes, loadShoes } from "../../client/render/avatar/avatar-shoes";
-import { decodeLook } from "../../client/render/avatar/avatar-mesh-codec";
+import { loadLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { loadSignatureMesh, signatureFor, signatureParts } from "../../client/render/avatar/avatar-signatures";
 import { tailorFigure } from "../../client/render/avatar/avatar-tailoring";
 import { avatarPoseTransform } from "../../client/render/avatar/avatar-rig";
@@ -40,7 +40,7 @@ for (const { name } of characters) {
     test(`${name} fits the shared shoes to every hem and keeps the selected hair`, async () => {
         await loadShoes();
         for (const study of offeredCast.filter(row => row.character === name)) {
-            const kit = decodeLook((await study.load()).default);
+            const kit = await loadLook(await study.load());
             const preset = { ...defaultWardrobe };
             study.dress(preset);
             const worn = kit.filter(part => !part.wear || part.wear(preset));

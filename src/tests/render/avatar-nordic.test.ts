@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { characters, decodeWardrobe, defaultWardrobe, encodeWardrobe, wardrobe } from "../../domain/characters";
 import { readCloudSave } from "../../domain/cloud-save";
 import { castEnabled, castStudy, fittedLook, offeredCast } from "../../client/render/avatar/avatar-cast";
-import { decodeLook } from "../../client/render/avatar/avatar-mesh-codec";
+import { loadLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { blowout, nordicLooks } from "../../client/render/avatar/avatar-nordic";
 import { loadSignatureMesh, overlaysFor, signatureFor, signatureParts } from "../../client/render/avatar/avatar-signatures";
 
@@ -53,7 +53,7 @@ for (const character of ["Kit", "Linnea"] as const) {
         const study = castStudy(key)!;
         const style = { ...defaultWardrobe };
         study.dress(style);
-        const all = decodeLook((await study.load()).default);
+        const all = await loadLook(await study.load());
         if (enabled) await loadSignatureMesh(key);
         for (const [hairStyle, root, length] of [[blowout, "smooth", "tresses"], [0, "ringlets", "waves"]] as const) {
             style.hairStyle = hairStyle;

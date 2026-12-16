@@ -58,13 +58,19 @@ import {
     travelCut, nordicCut, nordicPieces, trenchPieces, wearsSignature, type PieceTable,
 } from "./avatar-study";
 
-/** Bound exports also supply the UV detail image. */
-export type MeshModule = {
-    default: string | Readonly<Record<string, string>>;
+/** An illustrated look: one base64 mesh with spatial weights. */
+export type IllustratedModule = { default: string };
+
+/** A fitted look: piece names in file order, its binary `.mesh` file and the UV detail image. See avatar-mesh-file.ts. */
+export type FittedModule = {
+    pieces: readonly string[];
+    meshUrl: string;
     detailUrl?: string;
     /** Body triangle ranges for fixed ribbons that leave with the original braid. */
     hairTrim?: readonly (readonly [number, number])[];
 };
+
+export type MeshModule = IllustratedModule | FittedModule;
 
 type Pigment = keyof typeof mira.pigments;
 /** A Blender recipe from `art/characters/<study>.json`: pigments, joints, sprite and portrait framing. */

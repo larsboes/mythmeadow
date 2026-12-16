@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
-import survey from "../../../art/characters/meshes/kit-survey";
+import * as surveyModule from "../../../art/characters/meshes/kit-survey";
 import { joints } from "../../../art/characters/kit-survey.json";
 import { characters, collectionWardrobe, defaultWardrobe, readWardrobe, styleCollections } from "../../domain/characters";
-import { decodeLook } from "../../client/render/avatar/avatar-mesh-codec";
+import { decodeLook, loadLook, readLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { avatarTextureUrl } from "../../client/render/avatar/avatar-projection";
 import { spriteHeight, spriteView, spriteWidth } from "../../client/render/avatar/avatar-bake";
 import { gaitFrames, gaitPose } from "../../client/render/avatar/avatar-gait";
@@ -12,6 +12,8 @@ import { poseAvatar } from "../../client/render/avatar/avatar-rig";
 import { signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { castEnabled, castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
 import { fitJoints, tailorFigure } from "../../client/render/avatar/avatar-tailoring";
+
+const survey = await readLook(surveyModule);
 
 const id = characters.findIndex(character => character.name === "Kit");
 const kit = decodeLook(survey);
@@ -39,7 +41,7 @@ test("Kit’s dyed curls reach the belt, upper back or collar without coloring t
         ["kit-evening", joints.shoulder, study.scalp],
     ] as const;
     for (const [name, low, high] of lengths) {
-        const parts = decodeLook((await castStudy(name)!.load()).default);
+        const parts = await loadLook(await castStudy(name)!.load());
         const body = parts.find(part => part.binding === "body" && !part.panel)!;
         const fall = parts.find(part => part.panel === "tresses");
         const hair = fall ?? body;
@@ -73,7 +75,7 @@ test("Kit’s dyed curls reach the belt, upper back or collar without coloring t
 
 test("Kit’s compass stays undyed and each loose front curl rests near its lapel", async () => {
     for (const name of ["kit-survey", "kit-chic", "kit-evening"] as const) {
-        const parts = decodeLook((await castStudy(name)!.load()).default);
+        const parts = await loadLook(await castStudy(name)!.load());
         const body = parts.find(part => part.binding === "body" && !part.panel)!;
         const dial = body.paintMasks!.filter((_, i) => {
             const [x, y, z] = body.vertices[i]!;
@@ -106,7 +108,7 @@ test("Field Survey switches the crown with the cap, not the curls or clothes", a
     }
     const evening = castStudy("kit-evening")!;
     expect(fittedLook("Kit", collectionWardrobe(styleCollections[3], id))).toBe(evening.key);
-    const original = decodeLook((await evening.load()).default);
+    const original = await loadLook(await evening.load());
     for (const binding of ["leg", "boot"] as const) {
         expect(kit.find(part => part.binding === binding)!.vertices)
             .toEqual(original.find(part => part.binding === binding)!.vertices);
@@ -153,7 +155,7 @@ test("Kit’s fitted sleeves and boots keep their own paint and finite normals",
     const arm = kit.findIndex(part => part.binding === "arm");
     expect(kit[arm]!.vertices.some(([, y], i) => Math.abs(y - tailored[arm]!.vertices[i]![1]) > .04)).toBeTrue();
     const chic = castStudy("kit-chic")!;
-    const coat = decodeLook((await chic.load()).default);
+    const coat = await loadLook(await chic.load());
     const boots = coat.findIndex(part => part.binding === "boot");
     const adjusted = tailorFigure(chic, coat, style);
     expect(coat[boots]!.vertices.some(([, y], i) => Math.abs(y - adjusted[boots]!.vertices[i]![1]) > .04)).toBeTrue();

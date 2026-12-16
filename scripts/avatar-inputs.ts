@@ -13,8 +13,8 @@ export type InputRecord = Record<string, LookInputs>;
 
 /** Runtime files a look writes. Mira’s wayfarer also writes the shared shoe bundle. */
 export function lookOutputs(key: string) {
-    const files = [`${key}.ts`, `${key}-detail.webp`];
-    if (key === "mira-wayfarer") files.push("mira-shoes.ts");
+    const files = [`${key}.ts`, `${key}.mesh`, `${key}-detail.webp`];
+    if (key === "mira-wayfarer") files.push("mira-shoes.ts", "mira-shoes.mesh");
     return files.map(file => `art/characters/meshes/${file}`);
 }
 

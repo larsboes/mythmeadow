@@ -3,6 +3,7 @@
 from math import cos, pi, sin, tau
 
 import bpy
+import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
@@ -200,7 +201,8 @@ def shade_seams(parts, surroundings=()):
     for part in parts:
         mesh = bpy.data.objects[part.name].data
         paint = mesh.color_attributes["Pigment"].data
-        for vertex, brush in zip(mesh.vertices, paint, strict=True):
+        strengths = np.empty(len(paint))
+        for index, vertex in enumerate(mesh.vertices):
             normal = vertex.normal
             origin = vertex.co + .003 * normal
             shadow = 0.
@@ -212,6 +214,12 @@ def shade_seams(parts, surroundings=()):
                 if distance is not None:
                     shadow += cosine * (1 - distance/.125)
             # Keep some warm reflected light in creases, particularly under the fringe.
-            strength = min(1., shadow / (len(rays)/4)) * part.occlusion
-            r, g, b, _ = brush.color_srgb
-            brush.color_srgb = (r*(1-.36*strength), g*(1-.47*strength), b*(1-.39*strength), 1.)
+            strengths[index] = min(1., shadow / (len(rays)/4)) * part.occlusion
+        # Write all colors at once: a per-vertex `color_srgb` write costs more than the ray casts.
+        # The bulk setter converts exactly like the per-vertex one.
+        rgba = np.empty(4 * len(paint), dtype=np.float32)
+        paint.foreach_get("color_srgb", rgba)
+        rgba = rgba.reshape(-1, 4).astype(np.float64)
+        rgba[:, :3] *= 1 - np.outer(strengths, (.36, .47, .39))
+        rgba[:, 3] = 1.
+        paint.foreach_set("color_srgb", rgba.astype(np.float32).ravel())

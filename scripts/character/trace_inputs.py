@@ -58,7 +58,7 @@ def _import_names(path):
 
 def _module(source):
     return next((m for m in list(sys.modules.values())
-                 if getattr(m, "__file__", None) and Path(m.__file__).resolve() == source), None)
+                 if (file := getattr(m, "__file__", None)) and Path(file).resolve() == source), None)
 
 
 def _unit(code):

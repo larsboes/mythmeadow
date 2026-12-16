@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { fittedLook, offeredCast } from "../../client/render/avatar/avatar-cast";
 import { fabricChoices, fabricKit } from "../../client/render/avatar/avatar-fabrics";
-import { decodeLook } from "../../client/render/avatar/avatar-mesh-codec";
+import { loadLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { spriteLook } from "../../client/render/avatar/avatar-bake";
 import { characters, decodeWardrobe, defaultWardrobe, encodeWardrobe, fabricVariants } from "../../domain/characters";
 
@@ -12,7 +12,7 @@ for (const [id, { name, group }] of characters.entries()) {
         for (const study of offeredCast.filter(row => row.character === name)) {
             const choices = fabricChoices(study);
             if (!choices) continue;
-            const kit = decodeLook((await study.load()).default);
+            const kit = await loadLook(await study.load());
             const base = { ...defaultWardrobe, hairStyle: 12, independentHair: 1, footwear: 8 };
             study.dress(base);
             for (const { study: donor, index } of choices) {

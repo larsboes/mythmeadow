@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
-import faire from "../../../art/characters/meshes/mei-faire";
+import * as faireModule from "../../../art/characters/meshes/mei-faire";
 import { joints } from "../../../art/characters/mei-faire.json";
 import { characters, collectionWardrobe, readWardrobe, styleCollections } from "../../domain/characters";
-import { decodeLook } from "../../client/render/avatar/avatar-mesh-codec";
+import { decodeLook, readLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { avatarTextureUrl } from "../../client/render/avatar/avatar-projection";
 import { spriteHeight, spriteView, spriteWidth } from "../../client/render/avatar/avatar-bake";
 import { gaitFrames, gaitPose } from "../../client/render/avatar/avatar-gait";
@@ -14,6 +14,8 @@ import { signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { dressMei } from "../../client/render/avatar/avatar-study";
 import { castEnabled, castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
 import { fitJoints, tailorFigure } from "../../client/render/avatar/avatar-tailoring";
+
+const faire = await readLook(faireModule);
 
 const id = characters.findIndex(character => character.name === "Mei");
 const personal = collectionWardrobe(styleCollections[3], id);

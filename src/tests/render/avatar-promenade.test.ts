@@ -1,12 +1,14 @@
 import { expect, test } from "bun:test";
-import summer from "../../../art/characters/meshes/mira-promenade";
+import * as summerModule from "../../../art/characters/meshes/mira-promenade";
 import { characters, collectionWardrobe, readWardrobe, styleCollections } from "../../domain/characters";
-import { decodeLook } from "../../client/render/avatar/avatar-mesh-codec";
+import { decodeLook, readLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { avatarTextureUrl } from "../../client/render/avatar/avatar-projection";
 import { poseAvatar } from "../../client/render/avatar/avatar-rig";
 import { loadSignatureMesh, rigJoints, signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { castEnabled, fittedLook } from "../../client/render/avatar/avatar-cast";
+
+const summer = await readLook(summerModule);
 
 const id = "mira-promenade";
 const mira = characters.findIndex(({ name }) => name === "Mira");

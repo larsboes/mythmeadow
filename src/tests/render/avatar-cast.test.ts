@@ -1,15 +1,15 @@
 import { expect, test } from "bun:test";
 import { expectSole } from "./sole";
 import { wearsSneakers } from "../../client/render/avatar/avatar-travel";
-import scout from "../../../art/characters/meshes/jun-scout";
+import * as scoutModule from "../../../art/characters/meshes/jun-scout";
 import scoutRecipe from "../../../art/characters/jun-scout.json";
-import orchard from "../../../art/characters/meshes/ren-orchard";
+import * as orchardModule from "../../../art/characters/meshes/ren-orchard";
 import orchardRecipe from "../../../art/characters/ren-orchard.json";
-import keeper from "../../../art/characters/meshes/rowan-keeper";
+import * as keeperModule from "../../../art/characters/meshes/rowan-keeper";
 import keeperRecipe from "../../../art/characters/rowan-keeper.json";
 import { characters, collectionWardrobe, defaultWardrobe, readWardrobe, styleCollections } from "../../domain/characters";
 import { limit, steps } from "../../domain/tailoring";
-import { decodeLook } from "../../client/render/avatar/avatar-mesh-codec";
+import { decodeLook, loadLook, readLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { avatarTextureUrl } from "../../client/render/avatar/avatar-projection";
 import { spriteHeight, spriteView, spriteWidth } from "../../client/render/avatar/avatar-bake";
 import { gaitFrames, gaitPose } from "../../client/render/avatar/avatar-gait";
@@ -21,11 +21,15 @@ import { loadSignatureMesh, signatureFor, signatureParts } from "../../client/re
 import { cast, castEnabled, castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
 import { fitJoints, tailorFigure } from "../../client/render/avatar/avatar-tailoring";
 
+const scout = await readLook(scoutModule);
+const orchard = await readLook(orchardModule);
+const keeper = await readLook(keeperModule);
+
 test("each cast row lists the optional panels in its own export", async () => {
     const core = new Set<string>([...bindings, "skirt"]);
     for (const { key, load, pieces } of cast) {
-        const { default: encoded } = await load();
-        const panels = Object.keys(encoded).filter(name => !core.has(name));
+        const module = await load();
+        const panels = ("pieces" in module ? module.pieces : []).filter(name => !core.has(name));
         expect(panels.sort(), key).toEqual(Object.keys(pieces).sort());
     }
 });
@@ -34,7 +38,7 @@ const women = cast.filter(({ character }) => ["Mira", "Kit", "Mei", "Linnea"].in
 
 test("the fitted profiles keep the chin forward and the lower lip behind the upper lip", async () => {
     for (const { key, load, recipe } of women) {
-        const head = decodeLook((await load()).default).find(part => part.binding === "body")!;
+        const head = (await loadLook(await load())).find(part => part.binding === "body")!;
         const scale = recipe.shape.head_scale;
         // Sample the central strip in the unscaled head coordinates used by portrait.py.
         const depth = (height: number) => Math.max(...head.vertices
@@ -49,7 +53,7 @@ test("the fitted profiles keep the chin forward and the lower lip behind the upp
 });
 
 test("River Festival leaves the throat open, dyes it with the face and shows the bow beyond the crown", async () => {
-    const parts = decodeLook((await castStudy("mira-festival")!.load()).default);
+    const parts = await loadLook(await castStudy("mira-festival")!.load());
     const head = parts.find(part => part.binding === "body" && !part.panel)!;
     const jacket = parts.find(part => part.panel === "bolero")!;
     const trim = parts.find(part => part.panel === "sprigs")!;
@@ -69,7 +73,7 @@ test("Mira’s and Mei’s fitted layers round into the waist and Mei’s trouse
         ["mira-promenade", "blouse"], ["mira-chic", "trench"], ["mira-festival", "bolero"],
         ["mei-archivist", "bodice"], ["mei-chic", "trench"], ["mei-faire", "blouse"],
     ] as const) {
-        const kit = decodeLook((await castStudy(key)!.load()).default);
+        const kit = await loadLook(await castStudy(key)!.load());
         const top = kit.find(part => part.panel === panel)!;
         // A broad curve needs support on both sides of the peak, not a single projecting row.
         const front = (height: number, band: number) => Math.max(...top.vertices
@@ -90,7 +94,7 @@ test("Mira’s and Mei’s fitted layers round into the waist and Mei’s trouse
 test("the cast plants both feet with flat trainers, open heels or separate walking boot treads", async () => {
     for (const study of cast) {
         const { key } = study;
-        const kit = decodeLook((await study.load()).default);
+        const kit = await loadLook(await study.load());
         // The pattern, not the wearer, determines the boot sole and arch.
         const pattern = "pattern" in study ? study.pattern : key;
         const walking = ["jun", "ren", "rowan"].includes(pattern.split("-")[0]!);
@@ -122,7 +126,7 @@ test("the cast plants both feet with flat trainers, open heels or separate walki
 test("the lower legs fit inside the shoes at both boot height settings", async () => {
     for (const key of ["kit-survey", "mira-study"] as const) {
         const study = castStudy(key)!;
-        const kit = decodeLook((await study.load()).default);
+        const kit = await loadLook(await study.load());
         for (const value of [-limit, limit]) {
             const style = { ...defaultWardrobe, bootHeight: steps.indexOf(value) };
             study.dress(style);
@@ -146,7 +150,7 @@ test("the Chic hem follows each rising knee while the belt and fasteners stay wi
     const coats = cast.filter(study => "trench" in study.pieces);
     expect(coats.length).toBeGreaterThan(0);
     for (const { key, load, recipe } of coats) {
-        const parts = decodeLook((await load()).default);
+        const parts = await loadLook(await load());
         const shell = parts.find(part => part.panel === "trench")!;
         const clasp = parts.find(part => part.panel === "clasp")!;
         expect([shell.binding, clasp.binding], key).toEqual(["coat", "coat"]);
@@ -249,7 +253,7 @@ for (const spec of castSpecs) {
             expect(tailored[i]!.normals?.every(n => Math.abs(Math.hypot(...n) - 1) < .001)).toBeTrue();
         }
         const incomplete = { ...spec.encoded };
-        delete (incomplete as Record<string, string>)[spec.sentinel];
+        delete (incomplete as Record<string, Uint8Array>)[spec.sentinel];
         expect(() => decodeLook(incomplete as typeof spec.encoded)).toThrow("Unexpected avatar motion groups");
 
         for (const { selection, panel } of [

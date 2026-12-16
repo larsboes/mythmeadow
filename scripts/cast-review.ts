@@ -54,7 +54,7 @@ export type Result = Omit<Entry, "choice"> & { source: "card" | "studio"; error?
 
 // A change here can alter every capture, so a changed-only review covers the whole cast.
 const sharedPaths = [/^src\/client\/(render|views|styles)\//, /^scripts\/avatar-(capture|trace)\.ts$/,
-    /^art\/characters\/meshes\/mira-shoes\.ts$/];
+    /^art\/characters\/meshes\/mira-shoes\.(ts|mesh)$/];
 
 /** Plan entries whose runtime mesh changed against `ref`, including uncommitted edits. */
 export function changedPlan(plan: Entry[], changed: readonly string[]) {

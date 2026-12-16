@@ -1,15 +1,18 @@
 import { expect, test } from "bun:test";
-import field from "../../../art/characters/meshes/mira-study";
-import summer from "../../../art/characters/meshes/mira-promenade";
+import * as fieldModule from "../../../art/characters/meshes/mira-study";
+import * as summerModule from "../../../art/characters/meshes/mira-promenade";
 import { readWardrobe, type Wardrobe } from "../../domain/characters";
 import { fitFields, limit, steps, tailoring } from "../../domain/tailoring";
 import { spriteLook } from "../../client/render/avatar/avatar-bake";
-import { decodeLook } from "../../client/render/avatar/avatar-mesh-codec";
+import { decodeLook, readLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { dressMira } from "../../client/render/avatar/avatar-study";
 import { castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
 import { tailorFigure } from "../../client/render/avatar/avatar-tailoring";
 import { avatarFaces } from "../../client/render/avatar/avatar-raster";
 import type { RigMesh } from "../../client/render/avatar/avatar-rig";
+
+const field = await readLook(fieldModule);
+const summer = await readLook(summerModule);
 
 const guide = decodeLook(field);
 const promenade = decodeLook(summer);

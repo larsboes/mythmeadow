@@ -82,7 +82,7 @@ class ClearanceTests(unittest.TestCase):
         with TemporaryDirectory() as root:
             directory = Path(root)
             poses = ["original-rest", "original-run-2"]
-            groups = [{"binding": "body", "count": 6}, {"binding": "arm", "panel": "sleeves", "count": 6}]
+            groups: list[dict[str, object]] = [{"binding": "body", "count": 6}, {"binding": "arm", "panel": "sleeves", "count": 6}]
             for group in groups:
                 group["faces"] = [[0, 1, 2], [3, 4, 5]]
             manifest = {"name": "fixture", "poses": poses, "sleeveAnchor": "body", "topology": groups}
