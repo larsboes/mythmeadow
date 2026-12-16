@@ -26,7 +26,9 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile
-      - run: bun run check
+      # Serial on purpose: on this four-core runner `bun test` took 54 s and 83 s serially and
+      # 161 s with --parallel (2026-12-16). `bun run check` stays parallel on developer machines.
+      - run: bun run typecheck && bun test --timeout 30000
 
   security:
     name: Dependency audit and Git history secret scan
