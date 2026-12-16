@@ -16,7 +16,7 @@ async function openCohosts(page: Page) {
     await expect(page.locator("#cohosts")).toBeVisible();
 }
 
-test("an owner's co-host reopens and saves the farm until the owner revokes the invite", async ({ page, browser }, info) => {
+test("a co-host reopens a restored farm and saves a new position until the owner revokes the invite", async ({ page, browser }, info) => {
     test.slow();
     const server = await startFarmServer();
     try {
@@ -51,7 +51,10 @@ test("an owner's co-host reopens and saves the farm until the owner revokes the 
         await page.setViewportSize({ width: 390, height: 760 });
         await page.locator("#cloud-save").screenshot({ path: info.outputPath("cohosts-narrow.png") });
 
-        // The co-host opens the owner's farm where the owner left it.
+        // The checkpoint and the invite must both survive an online SQLite backup.
+        const original = server.databasePath;
+        await server.restart("snapshot");
+        expect(server.databasePath).not.toBe(original);
         const cohostContext = await browser.newContext({ reducedMotion: "reduce" });
         try {
             const cohost = await cohostContext.newPage();
@@ -61,7 +64,20 @@ test("an owner's co-host reopens and saves the farm until the owner revokes the 
             await cohost.getByRole("button", { name: /^Continue/ }).first().click();
             await expect(location(cohost)).toHaveText("Home Farm");
             await expect(location(cohost)).toHaveAttribute("data-tile", saved!);
+            await cohost.keyboard.press("ArrowLeft");
+            await expect(location(cohost)).not.toHaveAttribute("data-tile", saved!);
+            const moved = await location(cohost).getAttribute("data-tile");
+            expect(moved).toMatch(/^0:\d+:\d+$/);
             await cohost.goto("about:blank");
+
+            // The shared checkpoint follows the co-host. The owner's harvest stays personal.
+            await page.goto(server.url);
+            await skipIntro(page);
+            await page.getByRole("button", { name: /^Continue/ }).first().click();
+            await expect(location(page)).toHaveAttribute("data-tile", moved!);
+            await expect(crops(page)).toHaveText("1");
+            await page.goto(server.url);
+            await openCohosts(page);
 
             // After revocation the same link is refused with a message.
             await page.getByRole("button", { name: "Revoke Sam" }).click();

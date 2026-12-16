@@ -1,3 +1,4 @@
+import { Database } from "bun:sqlite";
 import { spawn } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -9,7 +10,7 @@ const entry = fileURLToPath(new URL("../src/server/server.ts", import.meta.url))
 
 type FarmServerOptions = { maxRooms?: number; lan?: { address?: string }; appRoot?: string };
 
-function startProcess(cwd: string, port: string, { maxRooms, lan, appRoot }: FarmServerOptions) {
+function startProcess(cwd: string, port: string, databasePath: string, { maxRooms, lan, appRoot }: FarmServerOptions) {
     const lanArgs = lan ? ["--lan", ...(lan.address ? ["--lan-address", lan.address] : [])] : [];
     const serverEntry = appRoot ? resolve(appRoot, "src/server/server.ts") : entry;
     const executable = !appRoot && process.env.MYTHMEADOW_TEST_EXECUTABLE;
@@ -19,7 +20,7 @@ function startProcess(cwd: string, port: string, { maxRooms, lan, appRoot }: Far
         cwd,
         stdio: ["ignore", "pipe", "pipe"],
         // Never send dialogue to an external provider from tests, even if enabled locally.
-        env: { ...process.env, MYTHMEADOW_DB: join(cwd, "mythmeadow.sqlite"),
+        env: { ...process.env, MYTHMEADOW_DB: databasePath,
             MYTHMEADOW_GEMINI_API_KEY: "", MYTHMEADOW_GEMINI_MODEL: "",
             ...(maxRooms === undefined ? {} : { MYTHMEADOW_MAX_ROOMS: String(maxRooms) }) },
     });
@@ -53,7 +54,8 @@ function startProcess(cwd: string, port: string, { maxRooms, lan, appRoot }: Far
 /** Run the real production server with an ephemeral port and a disposable SQLite database. */
 export async function startFarmServer(options: FarmServerOptions = {}) {
     const cwd = await mkdtemp(join(tmpdir(), "mythmeadow-e2e-"));
-    let server = startProcess(cwd, "0", options);
+    let databasePath = join(cwd, "mythmeadow.sqlite");
+    let server = startProcess(cwd, "0", databasePath, options);
     const close = async () => {
         try {
             await server.stop();
@@ -66,11 +68,18 @@ export async function startFarmServer(options: FarmServerOptions = {}) {
         return {
             url,
             lanUrl,
-            databasePath: join(cwd, "mythmeadow.sqlite"),
-            async restart() {
+            get databasePath() { return databasePath; },
+            async restart(source: "current" | "snapshot" = "current") {
+                if (source === "snapshot") {
+                    // Snapshot the live WAL database. Start from the copy, never the original or its sidecars.
+                    using db = new Database(databasePath, { readonly: true });
+                    const snapshot = join(cwd, `${crypto.randomUUID()}.sqlite`);
+                    db.run("VACUUM INTO ?", [snapshot]);
+                    databasePath = snapshot;
+                }
                 await server.stop();
                 // Keep the origin stable so Continue reads the same browser-local profile.
-                server = startProcess(cwd, new URL(url).port, options);
+                server = startProcess(cwd, new URL(url).port, databasePath, options);
                 await server.ready;
             },
             close,
