@@ -8,6 +8,7 @@ import type { ValleyTime } from "../../domain/valley-events";
 import { districts, districtTile, type ValleyPosition, worldTile } from "../../domain/valley-map";
 import { characters } from "../../domain/characters";
 import { type Villager, villagers } from "../render/scene/villagers";
+import { willowBuildings } from "../render/scene/willow-buildings";
 import { displayAvatar, type SceneState } from "../render/scene/projection";
 import { createAvatarActors } from "./avatar-actors";
 import { avatarHeight, type AvatarLooks, createAvatarLooks } from "./avatar-looks";
@@ -25,6 +26,8 @@ import { TiltShift, TiltShiftPlugin } from "./tilt-shift";
 
 /** A villager shows a name this many tiles from the player, and a badge floats this far above a head. As in the 2D view. */
 const VILLAGER_NAME_RANGE = 3, LABEL_GAP = 0.12;
+/** A shop sign shows this many tiles from the player, this far above the ground at the house. */
+const SIGN_RANGE = 7, SIGN_HEIGHT = 2.3, WILLOW_HOUSE = "prop:willow-";
 /** How long a reward note stays, as in the 2D view's popups. */
 const NOTE_DURATION_MS = 1450;
 
@@ -70,7 +73,7 @@ export async function mountWorld3d(
         syncLabels(now, feet);
     }
 
-    /** Name badges over other players and nearby villagers, and reward notes that rise and fade. */
+    /** Name badges over other players and nearby villagers, shop signs, the harvest cue, and reward notes that rise and fade. */
     function syncLabels(now: number, feet: ReadonlyMap<number, readonly [number, number, number]>) {
         const at = (x: number, y: number, z: number) => worldToViewport(world!, camera, [x, y, z]);
         const own = state.ownSlot === undefined ? undefined : feet.get(state.ownSlot);
@@ -83,6 +86,21 @@ export async function mountWorld3d(
             if (!own || Math.max(Math.abs(own[0] - piece.x), Math.abs(own[2] - piece.z)) > VILLAGER_NAME_RANGE) continue;
             const role = piece.mesh.slice("villager:".length) as Villager;
             labels.show(piece.key, villagers[role].name, "name", at(piece.x, y + avatarHeight + LABEL_GAP, piece.z));
+        }
+        const near = (x: number, z: number, range: number) => !!own && Math.max(Math.abs(own[0] - x), Math.abs(own[2] - z)) <= range;
+        for (const { piece, y } of live!.where((shown) => shown.mesh.startsWith(WILLOW_HOUSE))) {
+            // The mesh name ends in the building's index and its stage, as `live.ts` writes it.
+            const [index, stage] = piece.mesh.slice(WILLOW_HOUSE.length).split("-").map(Number) as [number, number];
+            const house = willowBuildings[index]?.[stage ? 2 : 1];
+            const sign = house && "sign" in house ? house.sign : undefined;
+            if (sign && near(piece.x, piece.z, SIGN_RANGE)) labels.show(`sign:${piece.mesh}`, sign, "sign", at(piece.x, y + SIGN_HEIGHT, piece.z));
+        }
+        // The harvest cue: a badge that bobs over the golden crop while the player can reach it.
+        if (state.view === "ready" && state.canReachCrop) {
+            for (const { piece, y } of live!.where((shown) => shown.mesh === "prop:golden-crop")) {
+                const bob = state.motion.matches ? 0 : Math.sin(now / 540) * 0.05;
+                labels.show("harvest", "Harvest", "gold", at(piece.x, y + 0.95 + bob, piece.z));
+            }
         }
         for (const note of state.popups) {
             const age = (now - note.startedAt) / NOTE_DURATION_MS;
