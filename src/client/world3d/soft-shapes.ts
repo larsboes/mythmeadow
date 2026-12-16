@@ -4,20 +4,26 @@ import { FLOATS_PER_VERTEX } from "./terrain-mesh";
 
 /**
  * A rounded crown of overlapping lobes, about one unit across and centered on the origin. Each
- * variant places its lobes differently, so neighboring trees do not repeat.
+ * variant places its lobes differently, so neighboring trees do not repeat. Odd variants stand taller.
  */
 export function crown(variant: number): ShadedShape {
     const shape = new ShapeBuilder();
-    const lobes = 5 + (variant % 3);
-    shape.lobe([0, 0.05, 0], [0.38, 0.34, 0.38], variant * 31, 0.12);
+    const lobes = 6 + (variant % 3);
+    const tall = variant % 2 ? 1.25 : 1;
+    shape.lobe([0, 0, 0], [0.36, 0.36 * tall, 0.36], variant * 31, 0.1, 2);
     for (let i = 0; i < lobes; i++) {
         const angle = (i / lobes) * Math.PI * 2 + hash01(variant, i, 1, 9) * 0.8;
-        const out = 0.2 + hash01(variant, i, 2, 9) * 0.12;
-        const r = 0.2 + hash01(variant, i, 3, 9) * 0.1;
-        const y = -0.1 + hash01(variant, i, 4, 9) * 0.3;
-        shape.lobe([Math.sin(angle) * out, y, Math.cos(angle) * out], [r, r * 0.9, r], variant * 31 + i, 0.15);
+        const out = 0.22 + hash01(variant, i, 2, 9) * 0.12;
+        const r = 0.19 + hash01(variant, i, 3, 9) * 0.1;
+        const y = (-0.16 + hash01(variant, i, 4, 9) * 0.3) * tall;
+        shape.lobe([Math.sin(angle) * out, y, Math.cos(angle) * out], [r, r * 0.85, r], variant * 31 + i, 0.12, 2);
     }
-    return shape.build();
+    // A cap of smaller lobes rounds the top into a dome.
+    for (let i = 0; i < 3; i++) {
+        const angle = (i / 3) * Math.PI * 2 + variant;
+        shape.lobe([Math.sin(angle) * 0.12, 0.26 * tall, Math.cos(angle) * 0.12], [0.2, 0.17, 0.2], variant * 7 + i, 0.12, 2);
+    }
+    return shape.build(0.42);
 }
 
 /** A low cluster of three or four lobes, about one unit across, resting on y = -0.5. */
@@ -66,5 +72,56 @@ export function trunk(): ShadedShape {
 export function beam(): ShadedShape {
     const shape = new ShapeBuilder();
     shape.box([0, 0, 0], [1, 1, 1]);
+    return shape.build(0.85);
+}
+
+/** A clump of grass blades about one unit tall and wide, standing on y = -0.5. */
+export function tuft(variant: number): ShadedShape {
+    const shape = new ShapeBuilder();
+    const blades = 6 + (variant % 3);
+    for (let i = 0; i < blades; i++) {
+        const angle = (i / blades) * Math.PI * 2 + variant;
+        const out = 0.08 + hash01(variant, i, 1, 21) * 0.16;
+        const lean = 0.12 + hash01(variant, i, 2, 21) * 0.28;
+        const height = 0.55 + hash01(variant, i, 3, 21) * 0.45;
+        shape.trunk(height, 0.075, 0.006, 3, undefined, [Math.sin(angle) * out, -0.5, Math.cos(angle) * out], [Math.sin(angle) * lean, Math.cos(angle) * lean]);
+    }
+    return shape.build(0.5);
+}
+
+const petals = ["#f2d14b", "#f4efe6", "#e07a9a", "#9a86e0", "#f0a04a"] as const;
+
+/** A small flower on a stalk, one unit tall on y = -0.5. Each variant has its own petal color. */
+export function flower(variant: number): ShadedShape {
+    const shape = new ShapeBuilder();
+    const petal = petals[variant % petals.length]!;
+    shape.trunk(0.75, 0.04, 0.03, 4, "#5d8a4c", [0, -0.5, 0]);
+    shape.lobe([0.14, -0.15, 0], [0.2, 0.05, 0.1], 1, 0, 1, "#6a9650");
+    for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        shape.lobe([Math.sin(a) * 0.2, 0.3, Math.cos(a) * 0.2], [0.17, 0.08, 0.17], i, 0, 1, petal);
+    }
+    shape.lobe([0, 0.34, 0], [0.13, 0.1, 0.13], 9, 0, 1, variant % petals.length === 0 ? "#c9822e" : "#f6d868");
+    return shape.build(0.8);
+}
+
+/** A stand of reeds with seed heads, one unit tall on y = -0.5. */
+export function reed(variant: number): ShadedShape {
+    const shape = new ShapeBuilder();
+    for (let i = 0; i < 5; i++) {
+        const x = (hash01(variant, i, 1, 33) - 0.5) * 0.5, z = (hash01(variant, i, 2, 33) - 0.5) * 0.5;
+        const height = 0.6 + hash01(variant, i, 3, 33) * 0.4;
+        const lean: [number, number] = [(hash01(variant, i, 4, 33) - 0.5) * 0.2, (hash01(variant, i, 5, 33) - 0.5) * 0.2];
+        shape.trunk(height, 0.03, 0.015, 4, "#7f9a52", [x, -0.5, z], lean);
+        if (i % 2 === 0) shape.lobe([x + lean[0], -0.5 + height, z + lean[1]], [0.045, 0.13, 0.045], i, 0, 1, "#7a5a3a");
+    }
+    return shape.build(0.7);
+}
+
+/** A flat lily pad one unit across, with a bloom on some variants. */
+export function lilyPad(variant: number): ShadedShape {
+    const shape = new ShapeBuilder();
+    shape.lobe([0, 0, 0], [0.5, 0.05, 0.44], variant, 0, 1, "#5f9a58");
+    if (variant % 2) shape.lobe([0.08, 0.1, 0.05], [0.16, 0.12, 0.16], 3, 0.1, 1, "#f4dfe6");
     return shape.build(0.85);
 }

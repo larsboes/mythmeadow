@@ -151,3 +151,16 @@ function farmPieces(view: LiveView, add: Add, villager: (role: Villager, tile: T
     add("story-creature", `creature:${storyForms[story.form] ?? "rillkin"}`, [home[0] + 0.32, home[1] + 0.18],
         { yaw: FACING, scale: story.form === Form.Rillkin ? RILLKIN_SCALE : CREATURE_SCALE, motion: "bob" });
 }
+
+const emptyView: LiveView = {
+    zone: -1, garden: GARDEN_PLOTS.map(() => 0), decor: [], collectedForage: 0, pickups: 0, felled: [], town: { bistro: 1, atelier: 1, greenhouse: 1, pavilion: 1, cottage: 1 },
+    timeMode: "day", weatherMode: "rain", story: { stage: 0, channel: 0, form: 0, experience: 0, proposal: 0 }, view: "ready", market: 0, ferry: 0, avatars: new Map(),
+};
+
+/**
+ * World tiles of a district where a prop can stand, whatever the state: plots, finds, landmarks, story
+ * props and buildings. The detail generators keep grass off them.
+ */
+export function propTiles(zone: number): ReadonlySet<string> {
+    return new Set(livePieces(emptyView, zone).filter(({ mesh }) => mesh.startsWith("prop:")).map(({ x, z }) => `${Math.floor(x)},${Math.floor(z)}`));
+}

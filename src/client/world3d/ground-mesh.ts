@@ -1,6 +1,5 @@
 import { Ground, type GroundKind } from "../../domain/terrain/ground";
-import { groundPalette } from "../render/ground-palette";
-import { linearColor, type Rgba } from "./color";
+import { groundTones, waterTones } from "./ground-tones";
 import { FLOATS_PER_VERTEX, isSink, LEVEL_RISE, type SurfaceMesh, tileCorners, type TileSampler, WATER_BED, WATER_DROP } from "./terrain-mesh";
 
 /** Grid cells per tile edge on the ground. Each tile costs `(GROUND_STEPS + 1)²` vertices. */
@@ -13,14 +12,7 @@ const EDGE_SHARPNESS = 8;
 const SHORE_WOBBLE = 0.3;
 
 /** The soft ground of an area, with one linear color per vertex, and the flat water planes above it. */
-export type GroundMeshes = { readonly ground: SurfaceMesh & { readonly color: Float32Array }; readonly water: SurfaceMesh };
-
-const tones = new Map<GroundKind, readonly [Rgba, Rgba]>();
-function tonesOf(kind: GroundKind) {
-    let pair = tones.get(kind);
-    if (!pair) tones.set(kind, pair = [linearColor(groundPalette[kind][0]), linearColor(groundPalette[kind][1])]);
-    return pair;
-}
+export type GroundMeshes = { readonly ground: SurfaceMesh & { readonly color: Float32Array }; readonly water: SurfaceMesh & { readonly color: Float32Array } };
 
 /** Smooth value noise in 0–1, stable per world point. */
 export function valueNoise(x: number, z: number) {
@@ -51,7 +43,8 @@ function blendAt(sample: TileSampler, tx: number, tz: number, x: number, z: numb
     const level = sample(tx, tz)!.level;
     let total = 0, water = 0, weights = 0;
     const color = [0, 0, 0];
-    const tone = valueNoise(x * 0.35, z * 0.35);
+    // Broad patches with a finer mottle on top, so a meadow never reads as one flat color.
+    const tone = smoothstep(0.2, 0.8, 0.65 * valueNoise(x * 0.23, z * 0.23) + 0.35 * valueNoise(x * 0.9 + 31, z * 0.9 - 12));
     for (let dz = -1; dz <= 1; dz++) {
         for (let dx = -1; dx <= 1; dx++) {
             const tile = sample(tx + dx, tz + dz);
@@ -62,7 +55,7 @@ function blendAt(sample: TileSampler, tx: number, tz: number, x: number, z: numb
             const weight = k ** EDGE_SHARPNESS;
             total += k;
             if (isSink(tile.kind)) water += k;
-            const [a, b] = tonesOf(tile.kind);
+            const [a, b] = groundTones[tile.kind];
             for (let i = 0; i < 3; i++) color[i]! += weight * (a[i]! + (b[i]! - a[i]!) * tone);
             weights += weight;
         }
@@ -70,7 +63,7 @@ function blendAt(sample: TileSampler, tx: number, tz: number, x: number, z: numb
     const share = total > 0 ? water / total : 0;
     const wobble = share > 0 && share < 1 ? (valueNoise(x * 0.9 + 17, z * 0.9 - 5) - 0.5) * SHORE_WOBBLE : 0;
     const shade = 0.94 + 0.12 * valueNoise(x * 1.7 - 40, z * 1.7 + 9);
-    const sand = tonesOf(Ground.Sand)[0];
+    const sand = groundTones[Ground.Sand][0];
     const shore = smoothstep(0.08, 0.42, share + wobble);
     return {
         water: share + wobble,
@@ -118,7 +111,7 @@ function uniformTile(sample: TileSampler, tx: number, tz: number) {
  */
 export function meshGround(sample: TileSampler, x0: number, z0: number, x1: number, z1: number): GroundMeshes {
     const floats: number[] = [], colors: number[] = [], indices: number[] = [];
-    const waterFloats: number[] = [], waterIndices: number[] = [];
+    const waterFloats: number[] = [], waterColors: number[] = [], waterIndices: number[] = [];
     for (let tz = z0; tz < z1; tz++) {
         for (let tx = x0; tx < x1; tx++) {
             const tile = sample(tx, tz);
@@ -151,15 +144,29 @@ export function meshGround(sample: TileSampler, x0: number, z0: number, x1: numb
             if (touchesWater(sample, tx, tz)) {
                 const y = tile.level * LEVEL_RISE - WATER_DROP;
                 const w = waterFloats.length / FLOATS_PER_VERTEX;
-                for (const [x, z] of [[tx, tz], [tx, tz + 1], [tx + 1, tz + 1], [tx + 1, tz]] as const) waterFloats.push(x, y, z, x, 0, 1, 0, z);
+                for (const [x, z] of [[tx, tz], [tx, tz + 1], [tx + 1, tz + 1], [tx + 1, tz]] as const) {
+                    waterFloats.push(x, y, z, x, 0, 1, 0, z);
+                    waterColors.push(...waterColor(sample, x, z, tile.level), 1);
+                }
                 waterIndices.push(w, w + 1, w + 2, w, w + 2, w + 3);
             }
         }
     }
     return {
         ground: { vertices: new Float32Array(floats), indices: new Uint32Array(indices), color: new Float32Array(colors) },
-        water: { vertices: new Float32Array(waterFloats), indices: new Uint32Array(waterIndices) },
+        water: { vertices: new Float32Array(waterFloats), indices: new Uint32Array(waterIndices), color: new Float32Array(waterColors) },
     };
+}
+
+/** Water color at a tile corner: deep where all four tiles around it hold water, pale toward a bank. */
+function waterColor(sample: TileSampler, cx: number, cz: number, level: number) {
+    let wet = 0;
+    for (const [dx, dz] of [[-1, -1], [0, -1], [-1, 0], [0, 0]] as const) {
+        const tile = sample(cx + dx, cz + dz);
+        if (tile && tile.level === level && isSink(tile.kind)) wet++;
+    }
+    const depth = smoothstep(0.2, 0.8, wet / 4) * (0.8 + 0.2 * valueNoise(cx * 0.7, cz * 0.7));
+    return [0, 1, 2].map((i) => waterTones.shallow[i]! + (waterTones.deep[i]! - waterTones.shallow[i]!) * depth);
 }
 
 /** A water tile, or a tile on the same level next to one. Land hides the plane where it rises above. */

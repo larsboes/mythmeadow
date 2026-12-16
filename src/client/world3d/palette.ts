@@ -9,7 +9,8 @@ export type Look = { readonly color: Rgba; readonly roughness: number };
 const surfaceSource: Readonly<Record<Surface, { readonly kind?: GroundKind; readonly hex?: string; readonly roughness: number }>> = {
     [Surface.Grass]: { kind: Ground.Grass, roughness: 0.95 },
     [Surface.Path]: { kind: Ground.Path, roughness: 0.95 },
-    [Surface.Water]: { kind: Ground.Water, roughness: 0.15 },
+    // The water plane carries its depth color per vertex.
+    [Surface.Water]: { hex: "#ffffff", roughness: 0.12 },
     [Surface.Sand]: { kind: Ground.Sand, roughness: 0.95 },
     [Surface.Rock]: { kind: Ground.Rock, roughness: 0.85 },
     [Surface.Cliff]: { hex: "#8a7358", roughness: 0.9 },

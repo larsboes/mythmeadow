@@ -72,6 +72,25 @@ export class ShapeBuilder {
     }
 
     /**
+     * A slab under a flat quad: `top` gives its upper corners and `drop` its thickness, straight down.
+     * A pitched roof is two of them.
+     */
+    slab(top: readonly [Point, Point, Point, Point], drop: number, hex: string) {
+        const tint = tintOf(hex);
+        const bottom = top.map(([x, y, z]): Point => [x, y - drop, z]);
+        const middle: Point = [0, 1, 2].map((axis) => top.reduce((sum, corner) => sum + corner[axis]!, 0) / 4 - (axis === 1 ? drop / 2 : 0)) as Point;
+        const sides = [top, bottom, ...top.map((corner, i): Point[] => [corner, top[(i + 1) % 4]!, bottom[(i + 1) % 4]!, bottom[i]!])];
+        for (const side of sides) {
+            // Wind each side so it faces away from the slab's middle.
+            const [a, b, c] = side as [Point, Point, Point];
+            const n = [(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]),
+                (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])];
+            const out = n[0]! * (a[0] - middle[0]) + n[1]! * (a[1] - middle[1]) + n[2]! * (a[2] - middle[2]);
+            this.face(out >= 0 ? side : [...side].reverse(), tint);
+        }
+    }
+
+    /**
      * A box of `size` centered on `center`, turned by `yaw` about the vertical. With `ridge` above 0 the
      * top becomes a gable roof whose ridge runs along the box's x axis, `ridge` above the walls.
      */
@@ -111,8 +130,8 @@ export class ShapeBuilder {
         for (const [a, b, c] of faces) this.indices.push(base + a, base + b, base + c);
     }
 
-    /** A tapered cylinder standing on `foot`, or on the origin. */
-    trunk(height: number, bottom: number, top: number, sides = 7, hex?: string, foot: Point = [0, 0, 0]) {
+    /** A tapered cylinder standing on `foot`, or on the origin. `lean` shifts its top sideways. */
+    trunk(height: number, bottom: number, top: number, sides = 7, hex?: string, foot: Point = [0, 0, 0], lean: readonly [number, number] = [0, 0]) {
         const tint = tintOf(hex);
         const base = this.floats.length / FLOATS_PER_VERTEX;
         for (let i = 0; i <= sides; i++) {
@@ -121,7 +140,7 @@ export class ShapeBuilder {
             const n: Point = [sx, slope, sz];
             normalizeInPlace(n);
             this.vertex([foot[0] + sx * bottom, foot[1], foot[2] + sz * bottom], n, tint);
-            this.vertex([foot[0] + sx * top, foot[1] + height, foot[2] + sz * top], n, tint);
+            this.vertex([foot[0] + lean[0] + sx * top, foot[1] + height, foot[2] + lean[1] + sz * top], n, tint);
         }
         for (let i = 0; i < sides; i++) {
             const a = base + i * 2;
@@ -139,7 +158,9 @@ export class ShapeBuilder {
         const color = new Float32Array((vertices.length / FLOATS_PER_VERTEX) * 4);
         for (let v = 0; v < vertices.length / FLOATS_PER_VERTEX; v++) {
             const t = (vertices[v * FLOATS_PER_VERTEX + 1]! - low) / (high - low || 1);
-            const shade = baseShade + (1 - baseShade) * t ** 0.7;
+            // Height gives the broad gradient; the normal adds a lit top and a darker underside to each part.
+            const facing = vertices[v * FLOATS_PER_VERTEX + 5]! * 0.5 + 0.5;
+            const shade = baseShade + (1 - baseShade) * (0.6 * t ** 0.7 + 0.4 * facing);
             color.set([this.tints[v * 3]! * shade, this.tints[v * 3 + 1]! * shade, this.tints[v * 3 + 2]! * shade, 1], v * 4);
         }
         return { vertices, indices: new Uint32Array(this.indices), color };

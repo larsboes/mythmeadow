@@ -1,8 +1,8 @@
 import { Ground, type GroundKind } from "../../domain/terrain/ground";
 import type { Region } from "../../domain/terrain/region";
 import { LEVEL_HEIGHT } from "../render/scene/projection";
-import { groundHeight } from "./ground-mesh";
-import { isSink, LEVEL_RISE, type TileSampler } from "./terrain-mesh";
+import { groundHeight, valueNoise } from "./ground-mesh";
+import { isSink, LEVEL_RISE, type TileSampler, WATER_DROP } from "./terrain-mesh";
 
 /**
  * Small rule-based generators that dress a district with placed detail, in the spirit of the
@@ -12,7 +12,7 @@ import { isSink, LEVEL_RISE, type TileSampler } from "./terrain-mesh";
  */
 export const DetailKind = {
     TreeTrunk: 0, TreeCrown: 1, Bush: 2, Boulder: 3, Tuft: 4, Flower: 5, Cobble: 6, Reed: 7, Log: 8, Stump: 9, Fern: 10,
-    Ledge: 11, Plank: 12, Rail: 13,
+    Ledge: 11, Plank: 12, Rail: 13, LilyPad: 14,
 } as const;
 export type DetailKind = typeof DetailKind[keyof typeof DetailKind];
 
@@ -35,10 +35,10 @@ export type DetailInstance = {
  * turns into a slow frame. The unit test checks every district against these limits.
  */
 export const detailBudget: Readonly<Record<DetailKind, number>> = {
-    [DetailKind.TreeTrunk]: 400, [DetailKind.TreeCrown]: 400, [DetailKind.Bush]: 900, [DetailKind.Boulder]: 500,
-    [DetailKind.Tuft]: 1500, [DetailKind.Flower]: 800, [DetailKind.Cobble]: 1500, [DetailKind.Reed]: 700,
-    [DetailKind.Log]: 60, [DetailKind.Stump]: 60, [DetailKind.Fern]: 300, [DetailKind.Ledge]: 600,
-    [DetailKind.Plank]: 400, [DetailKind.Rail]: 300,
+    [DetailKind.TreeTrunk]: 700, [DetailKind.TreeCrown]: 700, [DetailKind.Bush]: 900, [DetailKind.Boulder]: 600,
+    [DetailKind.Tuft]: 1500, [DetailKind.Flower]: 900, [DetailKind.Cobble]: 900, [DetailKind.Reed]: 500,
+    [DetailKind.Log]: 60, [DetailKind.Stump]: 60, [DetailKind.Fern]: 400, [DetailKind.Ledge]: 600,
+    [DetailKind.Plank]: 400, [DetailKind.Rail]: 300, [DetailKind.LilyPad]: 200,
 };
 
 /** 2D art sizes are pixels; terrace height sets the ratio to world units. */
@@ -56,8 +56,11 @@ const neighbors = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
 
 type Emit = (kind: DetailKind, x: number, z: number, scale: readonly [number, number, number], yaw?: number, variant?: number, lift?: number, tree?: number) => void;
 
-/** Place every detail instance for one district. */
-export function districtDetail(region: Region, sample: TileSampler): DetailInstance[] {
+/**
+ * Place every detail instance for one district. `keepClear` names district tiles where a prop stands,
+ * so no grass or flowers grow through it. Ground the region blocks, such as a house, stays clear too.
+ */
+export function districtDetail(region: Region, sample: TileSampler, keepClear: (x: number, z: number) => boolean = () => false): DetailInstance[] {
     const out: DetailInstance[] = [];
     const counts = new Map<DetailKind, number>();
     const emit: Emit = (kind, x, z, scale, yaw = 0, variant = 0, lift = 0, tree) => {
@@ -75,23 +78,35 @@ export function districtDetail(region: Region, sample: TileSampler): DetailInsta
         for (let x = 0; x < region.size; x++) {
             const kind = region.terrain.kind(x, z);
             if (kind === undefined) continue;
-            dressTile(kind, ox + x, oz + z, seed, sample, emit);
+            const open = kind !== Ground.Grass || (region.isWalkable(x, z) && !keepClear(x, z));
+            dressTile(kind, ox + x, oz + z, seed, sample, emit, open);
         }
     }
     return out;
+}
+
+/** A meadow tree stands this much taller than its 2D sprite size suggests, to match the painted trees. */
+const TREE_SCALE = 1.4;
+/** Crown looks for meadow trees and for forest trees, as indices into the crown's looks. */
+const MEADOW_CROWNS = 5, FOREST_CROWN = 5, FOREST_CROWNS = 3;
+
+/** One tree: a trunk and a crown. `look` picks the crown color; every tenth trunk is a pale birch. */
+function plantTree(emit: Emit, wx: number, wz: number, height: number, look: number, roll: number, tree?: number) {
+    const trunk = roll < 0.12 ? 1 : look >= FOREST_CROWN ? 2 : 0;
+    const girth = 0.1 + height * 0.035;
+    emit(DetailKind.TreeTrunk, wx, wz, [girth, height * 0.5, girth], roll * 6, trunk, height * 0.25, tree);
+    emit(DetailKind.TreeCrown, wx, wz, [height * 0.74, height * 0.64, height * 0.74], roll * 6, look, height * 0.68, tree);
 }
 
 function placeTrees(region: Region, emit: Emit) {
     const [ox, oz] = region.origin;
     for (const [index, [x, z, size]] of region.trees.entries()) {
         // Tree positions are continuous tile coordinates; `size` is the 2D sprite height in pixels.
-        const height = size / PIXELS_PER_UNIT;
-        const wx = ox + x, wz = oz + z;
-        const variant = Math.floor(hash01(size, Math.floor(x * 10), Math.floor(z * 10), 1) * 5);
-        emit(DetailKind.TreeTrunk, wx, wz, [0.16, height * 0.45, 0.16], 0, 0, height * 0.225, index);
-        emit(DetailKind.TreeCrown, wx, wz, [height * 0.68, height * 0.6, height * 0.68], 0, variant, height * 0.66, index);
+        const height = (size / PIXELS_PER_UNIT) * TREE_SCALE;
+        const roll = hash01(size, Math.floor(x * 10), Math.floor(z * 10), 1);
+        plantTree(emit, ox + x, oz + z, height, Math.floor(roll * MEADOW_CROWNS), hash01(size, Math.floor(x * 10), Math.floor(z * 10), 2), index);
     }
-    for (const [x, z] of region.bushes) emit(DetailKind.Bush, ox + x + 0.5, oz + z + 0.5, [0.7, 0.5, 0.7], 0, 0, 0.18);
+    for (const [x, z] of region.bushes) emit(DetailKind.Bush, ox + x + 0.5, oz + z + 0.5, [0.8, 0.6, 0.8], x + z, Math.floor(x + z) % 3, 0.22);
 }
 
 function placeFeatures(region: Region, emit: Emit, seed: number) {
@@ -99,15 +114,15 @@ function placeFeatures(region: Region, emit: Emit, seed: number) {
     for (const { kind, tile: [x, z], variant } of region.features) {
         const wx = ox + x + 0.5, wz = oz + z + 0.5;
         const yaw = hash01(seed, wx, wz, 2) * Math.PI * 2;
-        if (kind === "boulder") emit(DetailKind.Boulder, wx, wz, [0.8, 0.55, 0.7], yaw, variant, 0.15);
-        else if (kind === "log") emit(DetailKind.Log, wx, wz, [1.1, 0.24, 0.24], yaw, variant, 0.12);
-        else if (kind === "stump") emit(DetailKind.Stump, wx, wz, [0.32, 0.3, 0.32], yaw, variant, 0.15);
+        if (kind === "boulder") emit(DetailKind.Boulder, wx, wz, [0.8, 0.55, 0.7], yaw, variant % 3, 0.15);
+        else if (kind === "log") emit(DetailKind.Log, wx, wz, [1.1, 0.24, 0.24], yaw, 0, 0.12);
+        else if (kind === "stump") emit(DetailKind.Stump, wx, wz, [0.32, 0.3, 0.32], yaw, 0, 0.15);
         else if (kind === "fern") {
-            for (let i = 0; i < 3; i++) emit(DetailKind.Fern, wx + (hash01(seed, wx, wz, 10 + i) - 0.5) * 0.7, wz + (hash01(seed, wx, wz, 20 + i) - 0.5) * 0.7, [0.35, 0.3, 0.35], yaw + i * 2);
+            for (let i = 0; i < 3; i++) emit(DetailKind.Fern, wx + (hash01(seed, wx, wz, 10 + i) - 0.5) * 0.7, wz + (hash01(seed, wx, wz, 20 + i) - 0.5) * 0.7, [0.55, 0.34, 0.55], yaw + i * 2, i % 2, 0.17);
         } else if (kind === "wildflowers") {
             for (let i = 0; i < 9; i++) {
                 emit(DetailKind.Flower, wx + (hash01(seed, wx, wz, 30 + i) - 0.5) * 1.6, wz + (hash01(seed, wx, wz, 40 + i) - 0.5) * 1.6,
-                    [0.07, 0.07, 0.07], 0, Math.floor(hash01(seed, wx, wz, 50 + i) * 4), 0.12);
+                    [0.2, 0.22, 0.2], hash01(seed, wx, wz, 50 + i) * 6, 0, 0.11);
             }
         }
     }
@@ -149,24 +164,40 @@ function placeSpans(region: Region, sample: TileSampler, emit: Emit) {
 }
 
 /** Rules that read one tile and its neighbors. */
-function dressTile(kind: GroundKind, wx: number, wz: number, seed: number, sample: TileSampler, emit: Emit) {
+function dressTile(kind: GroundKind, wx: number, wz: number, seed: number, sample: TileSampler, emit: Emit, open: boolean) {
     const roll = (salt: number) => hash01(seed, wx, wz, salt);
     const near = (match: (kind: GroundKind) => boolean) =>
         neighbors.filter(([dx, dz]) => { const n = sample(wx + dx, wz + dz); return n !== undefined && match(n.kind); });
-    if (kind === Ground.Grass) {
-        if (roll(3) < 0.45) emit(DetailKind.Tuft, wx + roll(4), wz + roll(5), [0.22, 0.18 + roll(6) * 0.12, 0.22], roll(7) * 6);
-        if (roll(8) < 0.06) emit(DetailKind.Flower, wx + roll(9), wz + roll(10), [0.06, 0.06, 0.06], 0, Math.floor(roll(11) * 4), 0.1);
-    } else if (kind === Ground.Thicket || kind === Ground.Briar) {
-        for (let i = 0; i < 2; i++) emit(DetailKind.Bush, wx + 0.25 + roll(12 + i) * 0.5, wz + 0.25 + roll(14 + i) * 0.5, [0.75, 0.55, 0.75], 0, kind === Ground.Briar ? 1 : 0, 0.2);
+    if (kind === Ground.Grass && open) {
+        // Grass grows in drifts: a broad noise decides where clumps and flowers gather.
+        const lush = valueNoise(wx * 0.31 + 7, wz * 0.31 - 3);
+        const clumps = lush > 0.64 ? 2 : lush > 0.42 ? 1 : roll(3) < 0.25 ? 1 : 0;
+        for (let i = 0; i < clumps; i++) {
+            const size = 0.17 + roll(6 + i * 4) * 0.14;
+            emit(DetailKind.Tuft, wx + roll(4 + i * 4), wz + roll(5 + i * 4), [size * 1.3, size, size * 1.3], roll(7 + i * 4) * 6, Math.floor(roll(60 + i) * 3), size / 2);
+        }
+        const bloom = valueNoise(wx * 0.27 - 19, wz * 0.27 + 11);
+        const flowers = bloom > 0.7 ? 2 : roll(8) < 0.05 ? 1 : 0;
+        for (let i = 0; i < flowers; i++) emit(DetailKind.Flower, wx + roll(9 + i * 2), wz + roll(10 + i * 2), [0.18, 0.2, 0.18], roll(11 + i) * 6, 0, 0.1);
+    } else if (kind === Ground.Thicket) {
+        // Thicket is forest: a tall dark tree on most tiles, with undergrowth between the trunks.
+        if (roll(12) < 0.72) plantTree(emit, wx + 0.2 + roll(13) * 0.6, wz + 0.2 + roll(14) * 0.6, 2 + roll(15) * 1.1, FOREST_CROWN + Math.floor(roll(16) * FOREST_CROWNS), roll(17));
+        emit(DetailKind.Bush, wx + 0.2 + roll(64) * 0.6, wz + 0.2 + roll(65) * 0.6, [0.8, 0.6, 0.8], roll(66) * 6, 2, 0.22);
+        if (roll(67) < 0.4) emit(DetailKind.Fern, wx + roll(68), wz + roll(69), [0.5, 0.32, 0.5], roll(70) * 6, 0, 0.16);
+    } else if (kind === Ground.Briar) {
+        for (let i = 0; i < 2; i++) emit(DetailKind.Bush, wx + 0.25 + roll(12 + i) * 0.5, wz + 0.25 + roll(14 + i) * 0.5, [0.75, 0.55, 0.75], roll(71 + i) * 6, 1, 0.2);
     } else if (kind === Ground.Rock) {
-        emit(DetailKind.Boulder, wx + 0.5, wz + 0.5, [0.9, 0.6 + roll(16) * 0.4, 0.85], roll(17) * 6, 0, 0.2);
+        emit(DetailKind.Boulder, wx + 0.5, wz + 0.5, [0.9, 0.6 + roll(16) * 0.4, 0.85], roll(17) * 6, Math.floor(roll(72) * 3), 0.2);
     } else if (kind === Ground.Path || kind === Ground.Stairs) {
-        // Border stones where a path meets grass, so roads read as laid rather than painted.
+        // A few half-sunk stones where a path meets grass, so a road reads as worn in, not painted on.
         for (const [dx, dz] of near((n) => n === Ground.Grass)) {
-            for (let i = 0; i < 3; i++) {
-                const t = (i + 0.2 + roll(18 + i) * 0.6) / 3;
-                const along = dx === 0 ? [wx + t, wz + (dz > 0 ? 0.94 : 0.06)] : [wx + (dx > 0 ? 0.94 : 0.06), wz + t];
-                emit(DetailKind.Cobble, along[0]!, along[1]!, [0.16, 0.07, 0.13], roll(21 + i) * 3, 0, 0.02);
+            const salt = 18 + (dx + 1) * 3 + (dz + 1) * 7;
+            const stones = roll(salt) < 0.3 ? 0 : roll(salt) < 0.8 ? 1 : 2;
+            for (let i = 0; i < stones; i++) {
+                const t = 0.1 + roll(salt + 30 + i) * 0.8, off = 0.9 + roll(salt + 40 + i) * 0.12;
+                const [x, z] = dx === 0 ? [wx + t, wz + (dz > 0 ? off : 1 - off)] : [wx + (dx > 0 ? off : 1 - off), wz + t];
+                const size = 0.13 + roll(salt + 50 + i) * 0.14;
+                emit(DetailKind.Cobble, x, z, [size, size * 0.45, size * 0.8], roll(salt + 60 + i) * 6, Math.floor(roll(salt + 70 + i) * 3), 0.02);
             }
         }
     } else if (kind === Ground.Bridge || kind === Ground.Deck) {
@@ -176,9 +207,17 @@ function dressTile(kind: GroundKind, wx: number, wz: number, seed: number, sampl
         const rails = wet.map(([dx, dz]) => alongX ? dz : dx).filter((side) => side !== 0);
         layDeck(emit, sample, wx, wz, alongX ? 0 : QUARTER, sample(wx, wz)!.level * LEVEL_RISE, rails);
     } else if (kind === Ground.Water) {
-        // Reeds stand in the shallows next to a bank.
-        if (near((n) => n === Ground.Grass || n === Ground.Sand).length > 0 && roll(24) < 0.5) {
-            for (let i = 0; i < 3; i++) emit(DetailKind.Reed, wx + 0.2 + roll(25 + i) * 0.6, wz + 0.2 + roll(28 + i) * 0.6, [0.04, 0.45 + roll(31 + i) * 0.25, 0.04], 0, 0, 0.2);
+        const banks = near((n) => n === Ground.Grass || n === Ground.Sand);
+        const surface = sample(wx, wz)!.level * LEVEL_RISE - WATER_DROP;
+        // Reeds and worn stones gather at a bank; lily pads float on open water.
+        for (const [dx, dz] of banks) {
+            const x = wx + 0.5 + dx * 0.36 + (roll(24) - 0.5) * 0.3, z = wz + 0.5 + dz * 0.36 + (roll(25) - 0.5) * 0.3;
+            if (roll(26 + dx + dz * 2) < 0.3) emit(DetailKind.Reed, x, z, [0.5, 0.75 + roll(31) * 0.35, 0.5], roll(27) * 6, 0, surface + 0.3 - groundHeight(sample, x, z));
+            else if (roll(28 + dx + dz * 2) < 0.28) emit(DetailKind.Boulder, x, z, [0.34 + roll(29) * 0.2, 0.24, 0.3], roll(30) * 6, Math.floor(roll(73) * 3), surface - groundHeight(sample, x, z));
+        }
+        if (banks.length === 0 && roll(74) < 0.14) {
+            const x = wx + 0.3 + roll(75) * 0.4, z = wz + 0.3 + roll(76) * 0.4, size = 0.3 + roll(77) * 0.2;
+            emit(DetailKind.LilyPad, x, z, [size, size, size], roll(78) * 6, 0, surface + 0.012 - groundHeight(sample, x, z));
         }
     }
     // Ledge stones at the foot of a cliff that rises from this tile.

@@ -4,6 +4,7 @@ import { districts, surroundingDistricts } from "../../domain/valley-map";
 import { districtDetail } from "./detail";
 import { detailShapes, shapeVariant } from "./detail-shapes";
 import { createDistrictMesher, districtSampler } from "./district-meshes";
+import { propTiles } from "./live";
 import { surfaceLook } from "./palette";
 import type { SceneKit } from "./scene-kit";
 import type { DistrictPart } from "./district-parts";
@@ -49,7 +50,8 @@ export function createDistrictResidency(kit: SceneKit) {
         for (const { mesh, surface } of cache.get(zone)!) {
             entities.push(kit.spawn(mesh, kit.material(`surface-${surface}`, surfaceLook[surface]), [0, 0, 0]));
         }
-        for (const piece of districtDetail(districts[zone]!, districtSampler)) {
+        const region = districts[zone]!, [ox, oz] = region.origin, props = propTiles(zone);
+        for (const piece of districtDetail(region, districtSampler, (x, z) => props.has(`${ox + x},${oz + z}`))) {
             const shape = detailShapes[piece.kind];
             const variant = piece.variant % shape.looks.length;
             const material = kit.material(`detail-${piece.kind}-${variant}`, shape.looks[variant]!);

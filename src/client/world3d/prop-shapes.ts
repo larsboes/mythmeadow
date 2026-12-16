@@ -1,6 +1,7 @@
 import { COTTAGE, SEEDS } from "../../domain/map";
 import { willowBuildings } from "../render/scene/willow-buildings";
 import type { ShapeData } from "./scene-kit";
+import { house, type HouseLook } from "./house-shapes";
 import { ShapeBuilder } from "./shape-builder";
 
 /** Props keep more of their own color in the shade than foliage does, so small pieces stay readable. */
@@ -39,11 +40,16 @@ function bloom(s: ShapeBuilder, y: number, radius: number, petal: string, center
     s.lobe([0, y + radius * 0.2, 0], [radius * 0.8, radius * 0.6, radius * 0.8], 50, 0, 1, center);
 }
 
+/** Where plants stand in a bed: two per furrow. */
+const bedSpots = [-0.24, 0, 0.24].flatMap((z, row) => [-0.19, 0.19].map((x) => [x + (row % 2 ? 0.05 : -0.05), z] as const));
+
 const ripeCrop = (seed: (typeof SEEDS)[number]): Build => (s) => {
     soil(s);
-    for (const [x, z, h] of [[-0.14, -0.08, 0.34], [0.12, -0.1, 0.4], [0, 0.12, 0.44]] as const) {
+    for (const [i, [x, z]] of bedSpots.entries()) {
+        const h = 0.3 + ((i * 7) % 5) * 0.03;
         stalk(s, h, "#5d8a4c", x, z);
-        s.lobe([x, h + 0.05, z], [0.09, 0.11, 0.09], x * 100, 0.1, 1, seed.color);
+        for (const side of [-1, 1]) s.lobe([x + side * 0.07, h * 0.5, z], [0.08, 0.025, 0.045], i + side, 0, 1, "#6f9c55");
+        s.lobe([x, h + 0.05, z], [0.085, 0.1, 0.085], i * 100, 0.1, 1, seed.color);
         s.lobe([x + 0.02, h + 0.12, z], [0.04, 0.04, 0.04], 2, 0, 1, seed.tip);
     }
 };
@@ -73,24 +79,7 @@ const satchel = (strap: string): Build => (s) => {
     s.box([0, 0.13, 0.11], [0.07, 0.12, 0.02], strap);
 };
 
-type HouseLook = { readonly wall: string; readonly roof: string; readonly door: string; readonly timber?: string; readonly cloth?: string };
-
-/**
- * A gabled house on a stone plinth. The door is in the south wall and a window in the east wall, the
- * two sides the default camera sees; turn the piece to face the door elsewhere.
- */
-const house = (look: HouseLook, [width, depth]: readonly [number, number], height = 1.15, ridge = depth * 0.42): Build => (s) => {
-    const floor = 0.18;
-    s.box([0, floor / 2, 0], [width + 0.08, floor, depth + 0.08], "#8d8676");
-    s.box([0, floor + height / 2, 0], [width, height, depth], look.wall);
-    s.box([0, floor + height + 0.05, 0], [width + 0.24, 0.1, depth + 0.24], look.roof, 0, ridge);
-    s.box([-width * 0.18, floor + 0.33, depth / 2 + 0.01], [0.3, 0.66, 0.04], look.door);
-    s.box([width / 2 + 0.01, floor + height * 0.55, 0.05], [0.04, 0.32, 0.36], "#bfe0e6");
-    s.box([width * 0.22, floor + height + ridge * 0.7, -depth * 0.12], [0.2, 0.55, 0.2], "#9a8f80");
-    if (look.timber) for (const x of [-1, 1]) s.box([x * (width / 2 - 0.03), floor + height / 2, depth / 2 + 0.005], [0.07, height, 0.03], look.timber);
-    // A shop awning over the door.
-    if (look.cloth) s.box([-width * 0.18, floor + 0.78, depth / 2 + 0.14], [0.5, 0.04, 0.28], look.cloth);
-};
+const home = (look: HouseLook, size: readonly [number, number], height = 1.15, ridge = size[1] * 0.42): Build => (s) => house(s, look, size, height, ridge);
 
 /** Willowbank's parcels are two tiles square; a house leaves a walkway around its walls. */
 const WILLOW_HOUSE = [1.7, 1.6] as const;
@@ -100,7 +89,7 @@ const HOUSE_PIXELS = 52;
 /** Both construction stages of each Willowbank parcel, colored as in the 2D view. */
 const willowShapes = Object.fromEntries(willowBuildings.flatMap(([, base, upgrade], index) =>
     [base, upgrade].flatMap((look, stage) => look
-        ? [[`willow-${index}-${stage}`, prop(house(look, WILLOW_HOUSE, look.eaves / HOUSE_PIXELS, (look.ridge - look.eaves) / HOUSE_PIXELS))]]
+        ? [[`willow-${index}-${stage}`, prop(home({ ...look, blooms: "dressing" in look ? look.dressing.blooms : undefined, shutter: "dressing" in look ? look.dressing.shutter : undefined }, WILLOW_HOUSE, look.eaves / HOUSE_PIXELS, (look.ridge - look.eaves) / HOUSE_PIXELS))]]
         : [])));
 
 /**
@@ -108,13 +97,15 @@ const willowShapes = Object.fromEntries(willowBuildings.flatMap(([, base, upgrad
  * carries its color, so all props draw with one white material. A new prop is one row.
  */
 const namedShapes = {
-    cottage: prop(house({ wall: "#e8c796", roof: "#b5533c", door: "#7a5337" }, [COTTAGE.width, COTTAGE.depth])),
+    cottage: prop(home({ wall: "#e8c796", roof: "#b9573f", dark: "#9a4533", door: "#7a5337", timber: "#7a5a40", shutter: "#5f7f6a" }, [COTTAGE.width, COTTAGE.depth])),
     plot: prop(soil),
     sprout: prop((s) => {
         soil(s);
-        stalk(s, 0.14);
-        s.lobe([-0.05, 0.15, 0], [0.07, 0.025, 0.04], 1, 0, 1, "#7ea95b");
-        s.lobe([0.05, 0.16, 0], [0.07, 0.025, 0.04], 2, 0, 1, "#9cc168");
+        for (const [x, z] of bedSpots) {
+            stalk(s, 0.13, "#4d7745", x, z);
+            s.lobe([x - 0.05, 0.14, z], [0.065, 0.022, 0.04], 1, 0, 1, "#7ea95b");
+            s.lobe([x + 0.05, 0.15, z], [0.065, 0.022, 0.04], 2, 0, 1, "#9cc168");
+        }
     }),
     "golden-crop": prop((s) => {
         soil(s);
@@ -163,11 +154,11 @@ const namedShapes = {
         for (const x of [-0.32, 0.32]) s.box([x, 0.3, 0], [0.12, 0.6, 0.14], "#8e968c");
         s.box([0, 0.66, 0], [0.84, 0.14, 0.16], "#9aa297");
     }),
-    "town-bistro": prop(house({ wall: "#e6d3a8", roof: "#7f9a8a", door: "#7a5337" }, [1.5, 1.3])),
-    "town-atelier": prop(house({ wall: "#d9c4c0", roof: "#8a6a8f", door: "#7a5337" }, [1.5, 1.3], 1.4)),
-    "town-greenhouse": prop(house({ wall: "#cfe6dc", roof: "#9ccbb8", door: "#7a5337" }, [1.4, 1.1], 0.8)),
-    "town-pavilion": prop(house({ wall: "#d8cfa6", roof: "#b5853c", door: "#7a5337" }, [1.7, 1.5], 0.9)),
-    "town-cottage": prop(house({ wall: "#ecd9b0", roof: "#a85f44", door: "#7a5337" }, [1.3, 1.2])),
+    "town-bistro": prop(home({ wall: "#e6d3a8", roof: "#7f9a8a", door: "#7a5337" }, [1.5, 1.3])),
+    "town-atelier": prop(home({ wall: "#d9c4c0", roof: "#8a6a8f", door: "#7a5337" }, [1.5, 1.3], 1.4)),
+    "town-greenhouse": prop(home({ wall: "#cfe6dc", roof: "#9ccbb8", door: "#7a5337" }, [1.4, 1.1], 0.8)),
+    "town-pavilion": prop(home({ wall: "#d8cfa6", roof: "#b5853c", door: "#7a5337" }, [1.7, 1.5], 0.9)),
+    "town-cottage": prop(home({ wall: "#ecd9b0", roof: "#a85f44", door: "#7a5337" }, [1.3, 1.2])),
     lens: prop((s) => {
         s.lobe([0, 0.06, 0], [0.13, 0.06, 0.13], 1, 0, 1, "#c7884b");
         s.lobe([0, 0.1, 0], [0.09, 0.04, 0.09], 2, 0, 1, "#cef3df");
