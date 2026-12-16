@@ -86,7 +86,12 @@ export function createLiveActors(kit: SceneKit, looks: AvatarLooks) {
         if (!still) move(now);
     }
 
-    return { sync, count: () => shown.size };
+    return {
+        sync,
+        count: () => shown.size,
+        /** The shown pieces that pass `pick`, with their ground heights. */
+        where: (pick: (piece: LivePiece) => boolean) => [...shown.values()].filter(({ piece }) => pick(piece)),
+    };
 }
 
 function samePlace(a: LivePiece, b: LivePiece) {

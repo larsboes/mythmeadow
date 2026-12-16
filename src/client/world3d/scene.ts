@@ -10,6 +10,7 @@ import { displayAvatar, type SceneState } from "../render/scene/projection";
 import { createAvatarActors } from "./avatar-actors";
 import { type AvatarLooks, createAvatarLooks } from "./avatar-looks";
 import { districtSampler } from "./district-meshes";
+import { carriesLamp, createLamps } from "./lamps";
 import { applyValleyLight, dioramaGrade, softGlow } from "./lighting";
 import { createLiveActors } from "./live-actors";
 import { pickTile } from "./picking";
@@ -36,6 +37,7 @@ export async function mountWorld3d(
     let residency: ReturnType<typeof createDistrictResidency> | undefined;
     let looks: AvatarLooks | undefined;
     let live: ReturnType<typeof createLiveActors> | undefined;
+    let lamps: ReturnType<typeof createLamps> | undefined;
     let camera = -1;
     let sun = -1;
     let litTime: ValleyTime | undefined;
@@ -50,6 +52,7 @@ export async function mountWorld3d(
         }
         actors!.finish(new Set(state.avatars.keys()));
         live!.sync(state, residency!.zones(), now, still);
+        lamps!.sync(live!.where(carriesLamp), transforms.translation.x.get(focus), transforms.translation.z.get(focus), state.timeMode);
         looks!.buildNext();
     }
 
@@ -99,6 +102,7 @@ export async function mountWorld3d(
             looks = createAvatarLooks(kit);
             actors = createAvatarActors(kit, looks);
             live = createLiveActors(kit, looks);
+            lamps = createLamps(created);
             addSun(created);
             addCamera(created);
             residency.follow(state.zone);
