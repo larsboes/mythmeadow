@@ -1,4 +1,5 @@
 import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
+import { availableParallelism } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { gaitFrames, gaitPose } from "../src/client/render/avatar/avatar-gait";
@@ -139,6 +140,14 @@ export async function checkFit(dir: string, { study, kit: parts, style: base }: 
 const maxJobs = 4;
 type Mode = "trial" | "check" | "fit" | "write";
 
+/** Only verification defaults to parallel Blender jobs. Each Blender process also uses threads. */
+export function avatarJobs(mode: Mode, requested?: string, cores = availableParallelism()) {
+    const automatic = mode === "check" ? Math.min(maxJobs, Math.max(1, Math.floor(cores / 3))) : 1;
+    const jobs = requested === undefined ? automatic : Number(requested);
+    validateJobs(jobs);
+    return jobs;
+}
+
 function validateJobs(jobs: number) {
     if (!Number.isInteger(jobs) || jobs < 1 || jobs > maxJobs) {
         throw new Error(`--jobs must be an integer from 1 to ${maxJobs}`);
@@ -168,7 +177,7 @@ export async function buildBatch<T extends { key: string }>(studies: readonly T[
 
 async function main() {
     const { values } = parseArgs({ args: process.argv.slice(2), options: {
-        trial: { type: "boolean" }, jobs: { type: "string", default: "1" }, only: { type: "string", multiple: true },
+        trial: { type: "boolean" }, jobs: { type: "string" }, only: { type: "string", multiple: true },
         check: { type: "boolean" }, fit: { type: "boolean" }, changed: { type: "boolean" }, since: { type: "string" }, keep: { type: "boolean" },
         help: { type: "boolean" },
     } });
@@ -181,12 +190,13 @@ async function main() {
             "--changed: select only looks whose recorded inputs or runtime files changed (art/characters/meshes/inputs.json).",
             "--since ref: select only looks whose recorded inputs differ from those at a Git ref, such as main.",
             "--keep: keep the Blender sources of passing looks. Failed and trial looks are always kept.",
-            `--jobs N: build up to N independent looks at once (1–${maxJobs}, default 1).`,
+            `--jobs N: build up to N independent looks at once (1–${maxJobs}). Default: ${avatarJobs("check")} for --check here, 1 otherwise.`,
             "Repeat --only for each look: " + cast.map(row => row.key).join(", ")].join("\n"));
         return;
     }
     if ([values.fit, values.check, values.trial].filter(Boolean).length > 1) throw new Error(usage);
     const mode: Mode = values.trial ? "trial" : values.check ? "check" : values.fit ? "fit" : "write";
+    const jobs = avatarJobs(mode, values.jobs);
     // Validate the entire selection before opening Blender or overwriting a runtime file.
     const selected = new Set(values.only);
     for (const name of selected) if (!castStudy(name)) throw new Error(`Unknown fitted look: ${name}. Use --help for the list.`);
@@ -201,18 +211,19 @@ async function main() {
     }
     if (!studies.length) return;
     const previous = await readInputs();
-    const jobs = Number(values.jobs);
-    validateJobs(jobs);
     await mkdir("avatar-review", { recursive: true });
     const root = await mkdtemp("avatar-review/build-");
     if (mode === "check") await blender("character/test_fit.py");
     const failures: string[] = [];
     const record: InputRecord = {};
-    console.info(`Building ${studies.length} looks in ${root} with up to ${jobs} jobs.`);
+    const workers = Math.min(jobs, studies.length);
+    let completed = 0;
+    console.info(`Building ${studies.length} looks in ${root} with up to ${workers} ${workers === 1 ? "job" : "jobs"}.`);
     try {
         await buildBatch(studies, jobs, async study => {
             const dir = join(root, study.key);
             const traces = await checkLook(dir, study, mode, failures, selected.size > 0, stale.has(study.key));
+            if (mode === "check") console.info(`Checked ${++completed}/${studies.length}: ${study.key}${failures.includes(study.key) ? " (failed)" : ""}`);
             if (!traces || failures.includes(study.key)) return console.info(`Kept ${dir}`);
             if (traces.length) record[study.key] = await recordLook(study.key, traces, lookRequest(study, await savedControls(study.key)));
             // An untraced rewrite keeps its sources; only the runtime digest can move (a Blender upgrade, for example).

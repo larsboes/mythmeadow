@@ -47,7 +47,7 @@ Each Markdown file in `docs/checks/` owns its space-separated [Bun glob patterns
 
 ## Project health
 
-Run `bun run doctor --changed` while you work. It runs `bun run check`, then the `gates` of each [verification guide](checks) that matches a path changed since `main` (or `--since <ref>`), including uncommitted files. Browser specs merge into one Playwright run. Code that no guide claims falls back to the default plan. Add `--plan` to preview.
+Run `bun run doctor --changed` while you work. It runs `bun run check`, then the `gates` of each [verification guide](checks) that matches a path changed since `main` (or `--since <ref>`), including uncommitted files. Browser specs merge into one Playwright run. Code that no guide claims falls back to the default plan. Add `--plan` to preview. [Blender verification](avatar-pipeline.md#trial-a-fitted-look) runs independent looks in parallel and reports how many finished. After a successful check of a committed branch, use `--since <checked-commit>` for the next local edit. Keep the original base for the final branch check.
 
 Run `bun run doctor --plan` to list the default checks or `bun run doctor` to execute them before a push. The [plan](../scripts/doctor.ts) checks the default build, not an avatar override or a prebuilt executable. It runs the code checks, compares the portrait and wardrobe sheets with a fresh Chromium bake and exercises the editor, accessibility and first-play budget. Install [headless Chromium](#tests) first.
 
