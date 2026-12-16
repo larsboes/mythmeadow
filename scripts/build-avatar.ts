@@ -1,5 +1,5 @@
-import { mkdir, mkdtemp } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
+import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { gaitFrames, gaitPose } from "../src/client/render/avatar/avatar-gait";
 import { defaultWardrobe, type Wardrobe } from "../src/domain/characters";
@@ -9,6 +9,10 @@ import { decodeLook } from "../src/client/render/avatar/avatar-mesh-codec";
 import { cast, castStudy, fittedLook, type MeshModule, type Study } from "../src/client/render/avatar/avatar-cast";
 import type { FittedMesh } from "../src/client/render/avatar/avatar-study";
 import { bindings, poseAvatar, type RigPose } from "../src/client/render/avatar/avatar-rig";
+import {
+    changedLooks, lookOutputs, lookRequest, readControls, rebuiltSince, recordLook, savedControls, writeInputs,
+    type Controls, type InputRecord,
+} from "./avatar-inputs";
 
 /** Keep the Blender source and manifest for inspection. Never write into a released signature. */
 async function blender(script: string, ...args: string[]) {
@@ -18,6 +22,10 @@ async function blender(script: string, ...args: string[]) {
     });
     if (await process.exited !== 0) throw new Error(`Blender failed in ${script}`);
 }
+
+/** Run a Blender script through the input tracer. The trace lists every repository file the output can depend on. */
+const traced = (trace: string, script: string, ...args: string[]) =>
+    blender("character/trace_inputs.py", trace, `scripts/${script}`, ...args);
 
 /** A validated Studio selection and its complete decoded panel set. */
 export type PoseFit = { study: Study; style: Wardrobe; kit: FittedMesh[] };
@@ -127,6 +135,7 @@ export async function checkFit(dir: string, { study, kit: parts, style: base }: 
 }
 
 const maxJobs = 4;
+type Mode = "trial" | "check" | "fit" | "write";
 
 function validateJobs(jobs: number) {
     if (!Number.isInteger(jobs) || jobs < 1 || jobs > maxJobs) {
@@ -134,8 +143,8 @@ function validateJobs(jobs: number) {
     }
 }
 
-/** Each look owns its output folder. Drain running jobs on error before returning to the caller. */
-export async function buildBatch(studies: readonly Study[], jobs: number, run: (study: Study) => Promise<void>) {
+/** Run keyed jobs with bounded concurrency. Each look owns its output folder. Drain running jobs on error before returning to the caller. */
+export async function buildBatch<T extends { key: string }>(studies: readonly T[], jobs: number, run: (study: T) => Promise<void>) {
     validateJobs(jobs);
     const queue = studies.values();
     let stopped = false;
@@ -158,106 +167,112 @@ export async function buildBatch(studies: readonly Study[], jobs: number, run: (
 async function main() {
     const { values } = parseArgs({ args: process.argv.slice(2), options: {
         trial: { type: "boolean" }, jobs: { type: "string", default: "1" }, only: { type: "string", multiple: true },
-        check: { type: "boolean" }, fit: { type: "boolean" }, help: { type: "boolean" },
+        check: { type: "boolean" }, fit: { type: "boolean" }, changed: { type: "boolean" }, since: { type: "string" }, keep: { type: "boolean" },
+        help: { type: "boolean" },
     } });
-    const usage = "Usage: bun run build:avatar [--check | --fit | --trial] [--jobs N] [--only look]...";
+    const usage = "Usage: bun run build:avatar [--check | --fit | --trial] [--changed | --since ref] [--keep] [--jobs N] [--only look]...";
     if (values.help) {
         console.info([usage, "No mode flag: replace selected runtime meshes and textures.",
             "--trial: generate and check candidates under avatar-review only.",
             "--fit: check motion pairs in existing runtime exports without generating assets.",
             "--check: compare regenerated assets byte for byte and check motion pairs.",
+            "--changed: select only looks whose recorded inputs or runtime files changed (art/characters/meshes/inputs.json).",
+            "--since ref: select only looks whose recorded inputs differ from those at a Git ref, such as main.",
+            "--keep: keep the Blender sources of passing looks. Failed and trial looks are always kept.",
             `--jobs N: build up to N independent looks at once (1–${maxJobs}, default 1).`,
             "Repeat --only for each look: " + cast.map(row => row.key).join(", ")].join("\n"));
         return;
     }
     if ([values.fit, values.check, values.trial].filter(Boolean).length > 1) throw new Error(usage);
-    const mode = values.trial ? "trial" : values.check ? "check" : values.fit ? "fit" : "write";
+    const mode: Mode = values.trial ? "trial" : values.check ? "check" : values.fit ? "fit" : "write";
     // Validate the entire selection before opening Blender or overwriting a runtime file.
     const selected = new Set(values.only);
     for (const name of selected) if (!castStudy(name)) throw new Error(`Unknown fitted look: ${name}. Use --help for the list.`);
-    const studies = cast.filter(row => !selected.size || selected.has(row.key));
+    let studies = cast.filter(row => !selected.size || selected.has(row.key));
+    if (values.changed && values.since) throw new Error(usage);
+    if (values.since) studies = await rebuiltSince(studies, values.since);
+    if (values.changed) {
+        studies = await changedLooks(studies);
+        if (!studies.length) return console.info("All selected looks match their recorded inputs. Nothing to build.");
+    }
+    if (!studies.length) return;
     const jobs = Number(values.jobs);
     validateJobs(jobs);
     await mkdir("avatar-review", { recursive: true });
     const root = await mkdtemp("avatar-review/build-");
     if (mode === "check") await blender("character/test_fit.py");
     const failures: string[] = [];
+    const record: InputRecord = {};
     console.info(`Building ${studies.length} looks in ${root} with up to ${jobs} jobs.`);
-    await buildBatch(studies, jobs, async study => {
-        console.info(`Starting ${study.key} (${mode})`);
-        const dir = join(root, study.key);
-        if (mode !== "fit") await buildLook(dir, study, mode);
-        if (mode === "write") return;
-        // A trial uses this run's quantized output, never the old module in art/characters/meshes.
-        const candidate: MeshModule = mode === "trial" ? await import(resolve(dir, study.key + ".ts")) : await study.load();
-        const fit = candidateFit(study, candidate.default);
-        if (mode === "trial") console.info(`${study.key}: Studio match. Candidate: ${dir}`);
-        if (hasClearancePair(fit)) {
-            await mkdir(dir, { recursive: true });
-            try {
-                await checkFit(dir, fit);
-            } catch (error) {
-                console.error(study.key, error);
-                failures.push(study.key);
-            }
-        } else if (mode === "fit" && selected.size) {
-            throw new Error(`${study.key} has no motion pair or sleeve attachment to check.`);
-        } else if (mode === "trial") {
-            console.info("No motion pair or sleeve attachment. No clearance test ran. Inspect in motion.");
-        }
-    });
+    try {
+        await buildBatch(studies, jobs, async study => {
+            const dir = join(root, study.key);
+            const traces = await checkLook(dir, study, mode, failures, selected.size > 0);
+            if (!traces || failures.includes(study.key)) return console.info(`Kept ${dir}`);
+            if (mode !== "fit") record[study.key] = await recordLook(study.key, traces, lookRequest(study, await savedControls(study.key)));
+            if (values.keep) console.info(`Kept ${dir}`);
+            else await rm(dir, { recursive: true, force: true });
+        });
+    } finally {
+        if (Object.keys(record).length) await writeInputs(record);
+        if (!(await readdir(root)).length) await rm(root, { recursive: true });
+    }
     if (failures.length) throw new Error(`Garment clearance failed: ${failures.join(", ")}`);
 }
 
-/** Maximum change from the original recipe. Sweep is in model units; other controls are fractions. */
-export const controlLimits = { jaw: .03, width: .06, depth: .08, sweep: .06 } as const;
-export type Controls = Partial<Record<keyof typeof controlLimits, number>>;
-
-/** Reject typos and absolute overrides outside the authoring range. */
-export function readControls(raw: unknown): Controls {
-    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("Expected an object of fit controls");
-    for (const [field, value] of Object.entries(raw)) {
-        if (!Object.hasOwn(controlLimits, field) || typeof value !== "number" || !Number.isFinite(value) ||
-            Math.abs(value) > controlLimits[field as keyof Controls]) throw new Error(`Invalid fit control: ${field}`);
+/**
+ * Build and check one look. Returns its Blender traces, or null when the run is a trial and the
+ * sources must stay for inspection. Clearance failures are collected instead of stopping the batch.
+ */
+async function checkLook(dir: string, study: Study, mode: Mode, failures: string[], chosen: boolean) {
+    console.info(`Starting ${study.key} (${mode})`);
+    const traces = mode === "fit" ? [] : await buildLook(dir, study, mode);
+    if (mode === "write") return traces;
+    // A trial uses this run's quantized output, never the old module in art/characters/meshes.
+    const candidate: MeshModule = mode === "trial" ? await import(resolve(dir, study.key + ".ts")) : await study.load();
+    const fit = candidateFit(study, candidate.default);
+    if (mode === "trial") console.info(`${study.key}: Studio match. Candidate: ${dir}`);
+    if (hasClearancePair(fit)) {
+        await mkdir(dir, { recursive: true });
+        try {
+            await checkFit(dir, fit);
+        } catch (error) {
+            console.error(study.key, error);
+            failures.push(study.key);
+        }
+    } else if (mode === "fit" && chosen) {
+        throw new Error(`${study.key} has no motion pair or sleeve attachment to check.`);
+    } else if (mode === "trial") {
+        console.info("No motion pair or sleeve attachment. No clearance test ran. Inspect in motion.");
     }
-    return raw as Controls;
+    return mode === "trial" ? null : traces;
 }
 
-/** Only a reviewed per-look file affects normal exports. Trial overrides stay in a private build directory. */
-export async function savedControls(name: string) {
-    const file = Bun.file(`art/characters/${name}.fit.json`);
-    return await file.exists() ? readControls(await file.json()) : {};
-}
-
-/** Generate from source, never patch a runtime mesh. An explicit control override is trial-only. */
+/**
+ * Generate from source, never patch a runtime mesh. An explicit control override is trial-only.
+ * Returns the Blender input traces for the look's record.
+ */
 export async function buildLook(dir: string, study: Study, mode: "trial" | "check" | "write", override?: Controls) {
     const name = study.key;
     if (override && mode !== "trial") throw new Error("Candidate controls are trial-only");
     const values = override ? readControls(override) : await savedControls(name);
-    if (Object.keys(values).length) {
-        const bindings = Object.fromEntries(Object.entries(study.pieces).map(([panel, spec]) => [panel, spec.binding]));
-        await mkdir(dir, { recursive: true });
-        await Bun.write(join(dir, "controls.json"), JSON.stringify({ name, bindings, limits: controlLimits, values }));
+    await mkdir(dir, { recursive: true });
+    for (const [file, body] of Object.entries(lookRequest(study, values))) {
+        await Bun.write(join(dir, `${file}.json`), JSON.stringify(body));
     }
-    if ("pattern" in study) {
-        await mkdir(dir, { recursive: true });
-        await Bun.write(join(dir, "pattern.json"), JSON.stringify({
-            pattern: study.pattern, character: study.character.toLowerCase(), recipe: study.recipe,
-        }));
-    }
-    await blender("character/generate.py", dir, ...(mode === "write" ? [] : ["--check"]));
-    await blender("export-avatar-mesh.py", join(dir, "look.blend"), join(dir, "look.json"), dir);
-    const files = [`${name}.ts`, `${name}-detail.webp`];
+    const traces = ["generate", "export"].map(step => join(dir, `inputs-${step}.json`));
+    await traced(traces[0]!, "character/generate.py", dir, ...(mode === "write" ? [] : ["--check"]));
+    await traced(traces[1]!, "export-avatar-mesh.py", join(dir, "look.blend"), join(dir, "look.json"), dir);
     // Mira’s interchangeable shoes use the active outfit’s atlas.
     if (name === "mira-wayfarer") {
-        await blender("export-avatar-mesh.py", join(dir, "look.blend"), join(dir, "shoes.json"), dir);
-        files.push("mira-shoes.ts");
+        traces.push(join(dir, "inputs-shoes.json"));
+        await traced(traces[2]!, "export-avatar-mesh.py", join(dir, "look.blend"), join(dir, "shoes.json"), dir);
     }
-    for (const file of files) {
+    for (const target of lookOutputs(name)) {
+        const file = basename(target);
         const generated = await Bun.file(join(dir, file)).bytes();
         if (!generated.length) throw new Error(`Empty candidate: ${file}`);
         if (mode === "trial") continue;
-        const target = `art/characters/meshes/${file}`;
         if (mode === "check") {
             if (!Buffer.from(generated).equals(await Bun.file(target).bytes())) {
                 throw new Error(`${target} differs from ${dir}. Review before regenerating.`);
@@ -268,7 +283,7 @@ export async function buildLook(dir: string, study: Study, mode: "trial" | "chec
             console.info(`Built ${target}`);
         }
     }
-    console.info(`Blender source: ${dir}/look.blend`);
+    return traces;
 }
 
 if (import.meta.main) await main();

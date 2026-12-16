@@ -1,0 +1,66 @@
+import { expect, test } from "bun:test";
+import { changedGates, gates } from "../../scripts/doctor";
+import { castPlan, changedPlan } from "../../scripts/cast-review";
+import { matchingChecks, runningChecks } from "../../scripts/status";
+import { activeMs, prunable } from "../../scripts/clean-review";
+import { functionalWorkers, phases } from "../../scripts/e2e";
+
+const join = (list: readonly (readonly string[])[]) => list.map(gate => gate.join(" "));
+
+test("doctor --changed runs only check for prose and nothing without changes", () => {
+    expect(changedGates([], "main")).toEqual([]);
+    expect(join(changedGates(["docs/development.md", "README.md"], "main"))).toEqual(["check"]);
+});
+
+test("doctor --changed follows guide gates, rewrites the base and merges browser runs", () => {
+    const plan = join(changedGates(["scripts/character/kit_nordic.py"], "dev"));
+    expect(plan).toContain("build:avatar --check --since dev");
+    expect(plan.filter(gate => gate.startsWith("test:e2e"))).toHaveLength(1);
+    // A full browser suite from one guide replaces focused runs from another.
+    expect(join(changedGates(["src/game/actions.ts", "art/characters/linnea-fjord.json"], "main"))).toContain("test:e2e");
+});
+
+test("doctor --changed falls back to the default gates for code no guide claims", () => {
+    const plan = join(changedGates(["src/server/unclaimed-module.ts"], "main"));
+    for (const gate of join(gates(false)).filter(gate => !gate.startsWith("test:e2e"))) expect(plan).toContain(gate);
+});
+
+test("every guide declares gates that name package scripts", () => {
+    const samples = ["art/characters/x.json", "src/game/x.ts", "e2e/first-play-budget.e2e.ts", "src/domain/regions/x.ts", "index.html"];
+    const checks = matchingChecks(samples);
+    expect(checks.map(check => check.name).sort()).toEqual(
+        ["avatar-creature-art", "save-and-coop-check", "scene-perf-check", "terrain-authoring", "visual-check"]);
+    for (const check of checks) expect(check.gates.length).toBeGreaterThan(0);
+    expect(() => changedGates(samples, "main")).not.toThrow();
+});
+
+test("a changed-only cast review selects looks by runtime mesh, and all looks after renderer changes", () => {
+    const plan = castPlan([]);
+    expect(changedPlan(plan, ["art/characters/meshes/linnea-boulevard-detail.webp"]).map(entry => entry.mesh))
+        .toEqual(["linnea-boulevard"]);
+    expect(changedPlan(plan, ["docs/README.md"])).toEqual([]);
+    expect(changedPlan(plan, ["src/client/render/avatar/avatar-rig.ts"])).toHaveLength(plan.length);
+});
+
+test("review pruning keeps the newest runs of each kind and every run touched in the last hour", () => {
+    const now = 10 * activeMs;
+    const run = (kind: string, hoursAgo: number) => ({ path: `${kind}-${hoursAgo}`, kind, modified: now - hoursAgo * activeMs });
+    const runs = [run("cast", 5), run("cast", 4), run("cast", 3), run("build", .5), run("build", .2), run("build", 9)];
+    expect(prunable(runs, 1, now).map(r => r.path).sort()).toEqual(["build-9", "cast-4", "cast-5"]);
+    expect(prunable(runs, 0, now).map(r => r.path)).not.toContain("build-0.5");
+});
+
+test("status lists running bun and Playwright checks but not shells that mention them", () => {
+    const ps = ["101 bun scripts/cast-review.ts", "102 node /x/node_modules/.bin/playwright test --output=a",
+        "103 /bin/zsh -c bun scripts/cast-review.ts", "104 vim scripts/doctor.ts"].join("\n");
+    expect(runningChecks(ps).map(line => line.split(" ")[0])).toEqual(["101", "102"]);
+});
+
+test("the browser suite runs functional tests in parallel, then first-play budgets alone, each with its own output", () => {
+    expect(phases(["wardrobe", "--output", "out"])).toEqual([
+        ["wardrobe", "--project", "functional", "--workers", String(functionalWorkers), "--output", "out/functional"],
+        ["wardrobe", "--project", "first-play", "--workers", "1", "--output", "out/first-play"],
+    ]);
+    expect(phases(["--project", "functional", "--workers", "1"])).toEqual([["--project", "functional", "--workers", "1"]]);
+    expect(phases(["--output=x"])[1]).toContain("x/first-play");
+});

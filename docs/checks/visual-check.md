@@ -3,6 +3,8 @@ paths: >-
   src/client/render/** src/client/styles/** src/client/views/** src/domain/{regions,terrain}/** index.html
   scripts/character/** scripts/{scene-shot*,cast*,outfit-cards,*avatar*,bake-portraits}.ts scripts/{*avatar*,turnarounds}.py art/characters/** art/creatures/**
   e2e/{wardrobe,mira-studio,dressing-room,outfit-links}.e2e.ts
+gates:
+  - test:e2e wardrobe mira-studio dressing-room outfit-links accessibility farm
 ---
 
 # Visual checks

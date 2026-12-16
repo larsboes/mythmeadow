@@ -1,6 +1,7 @@
 /** Build a local review book from the same fresh drafts, mesh selectors and draw probe as the game. */
 import { copyFile, mkdir, mkdtemp } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { parseArgs } from "node:util";
 import { defaultWardrobe } from "../src/domain/characters";
 import { castStudy } from "../src/client/render/avatar/avatar-cast";
 import type { SignatureName } from "../src/client/render/avatar/avatar-signatures";
@@ -9,6 +10,8 @@ import { lookCopy } from "../src/client/views/studio";
 import { withReview, type ReviewLook } from "./avatar-capture";
 import { wardrobeStatus } from "./status";
 import { gallery } from "./cast-gallery";
+import { lookOutputs } from "./avatar-inputs";
+import { buildBatch } from "./build-avatar";
 
 type Entry = {
     id: string; character: string; title: string; mesh: SignatureName; fitted: boolean; sheet: string; sameOutfit: boolean;
@@ -49,13 +52,35 @@ export function castPlan(names: string[]): Entry[] {
 /** One attempted capture. Failed rows remain visible but have no links to incomplete evidence. */
 export type Result = Omit<Entry, "choice"> & { source: "card" | "studio"; error?: string };
 
-async function review(plan: Entry[]) {
+// A change here can alter every capture, so a changed-only review covers the whole cast.
+const sharedPaths = [/^src\/client\/(render|views|styles)\//, /^scripts\/avatar-(capture|trace)\.ts$/,
+    /^art\/characters\/meshes\/mira-shoes\.ts$/];
+
+/** Plan entries whose runtime mesh changed against `ref`, including uncommitted edits. */
+export function changedPlan(plan: Entry[], changed: readonly string[]) {
+    if (changed.some(path => sharedPaths.some(shared => shared.test(path)))) {
+        console.info("Shared renderer or capture code changed. Reviewing every selected look.");
+        return plan;
+    }
+    const files = new Set(changed);
+    return plan.filter(entry => lookOutputs(entry.mesh).some(file => files.has(file)));
+}
+
+function changedFiles(ref: string) {
+    const run = Bun.spawnSync(["git", "diff", "--name-only", ref, "--"]);
+    if (!run.success) throw new Error(`git diff ${ref} failed: ${run.stderr}`);
+    const untracked = Bun.spawnSync(["git", "ls-files", "--others", "--exclude-standard"]).stdout.toString();
+    return [...run.stdout.toString().split("\n"), ...untracked.split("\n")].filter(Boolean);
+}
+
+async function review(plan: Entry[], jobs: number) {
     await mkdir("avatar-review", { recursive: true });
     const root = await mkdtemp("avatar-review/cast-");
     const results: Result[] = [];
-    console.info(`Reviewing ${plan.length} looks in ${root}`);
+    console.info(`Reviewing ${plan.length} looks in ${root} with up to ${jobs} pages.`);
     await withReview(async capture => {
-        for (const { choice, ...entry } of plan) {
+        // Each look has its own context and folder. A failed look stays in the gallery without links.
+        await buildBatch(plan.map((entry, index) => ({ key: entry.id, entry, index })), jobs, async ({ entry: { choice, ...entry }, index }) => {
             const dir = join(root, entry.id);
             const result: Result = { ...entry, source: choice.select.source };
             await mkdir(dir);
@@ -67,17 +92,31 @@ async function review(plan: Entry[]) {
                 console.error(entry.id, result.error);
                 process.exitCode = 1;
             }
-            results.push(result);
+            results[index] = result;
+            const done = results.filter(Boolean);
             // Keep a partial gallery useful during a long review, but never label it complete.
-            await Bun.write(join(root, "summary.json"), JSON.stringify({ planned: plan.length, results }, null, 2));
-            await Bun.write(join(root, "index.html"), gallery(results, plan.length));
-        }
+            await Bun.write(join(root, "summary.json"), JSON.stringify({ planned: plan.length, results: done }, null, 2));
+            await Bun.write(join(root, "index.html"), gallery(done, plan.length));
+        });
     });
-    console.info(`${results.filter(row => !row.error).length}/${plan.length} captured. Open ${resolve(root, "index.html")}`);
+    console.info(`${results.filter(row => row && !row.error).length}/${plan.length} captured. Open ${resolve(root, "index.html")}`);
 }
 
+const usage = `Usage: bun run review:cast [character ...] [--changed [--since ref]] [--jobs N]
+  character    Review only these characters (default: entire cast).
+  --changed    Review only looks whose runtime mesh differs from --since (default main), plus
+               uncommitted edits. Shared renderer changes select every look.
+  --jobs N     Capture up to N looks at once (default 1). Each look still gets a fresh page.`;
+
 if (import.meta.main) {
-    const args = process.argv.slice(2);
-    if (args[0] === "--help") console.info("Usage: bun run review:cast [character ...]   (default: entire cast)");
-    else await review(castPlan(args));
+    const { values, positionals } = parseArgs({ args: process.argv.slice(2), allowPositionals: true, options: {
+        changed: { type: "boolean" }, since: { type: "string", default: "main" }, jobs: { type: "string", default: "1" }, help: { type: "boolean" },
+    } });
+    if (values.help) console.info(usage);
+    else {
+        let plan = castPlan(positionals);
+        if (values.changed) plan = changedPlan(plan, changedFiles(values.since));
+        if (!plan.length) console.info("No selected look changed. Nothing to review.");
+        else await review(plan, Number(values.jobs));
+    }
 }

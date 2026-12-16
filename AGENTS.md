@@ -9,7 +9,7 @@
 
 ## Verification
 
-Run `bun run check` after every code slice. Keep strict types, tests and budgets intact. A screenshot cannot replace an assertion. Use disposable farms.
+Run `bun run check` after every code slice and `bun run doctor --changed` before a handoff. Keep strict types, tests and budgets intact. A screenshot cannot replace an assertion. Use disposable farms.
 
 | Behavior | Additional checks |
 | --- | --- |
@@ -23,7 +23,7 @@ Run `bun run doctor --plan` to see the [health checks](docs/development.md#proje
 
 ## Commands
 
-`status`, `doctor`, `build:avatar`, `review:avatar` and `review:cast` print their options with `--help`. The [shot options](scripts/scene-shot.ts) are at the top of the script.
+`status`, `doctor`, `build:avatar`, `review:avatar`, `review:cast` and `clean:review` print their options with `--help`. The [shot options](scripts/scene-shot.ts) are at the top of the script.
 
 | Job | Command | Guide |
 | --- | --- | --- |
@@ -31,14 +31,16 @@ Run `bun run doctor --plan` to see the [health checks](docs/development.md#proje
 | Play locally | `bun run dev` | [Run the game](docs/development.md#run-the-game) |
 | Types and unit tests | `bun run check` | [Tests](docs/development.md#tests) |
 | Browser flows | `bun run test:e2e [file filter]` | [Tests](docs/development.md#tests) |
+| Checks for what you changed | `bun run doctor --changed [--plan]` | [Project health](docs/development.md#project-health) |
 | Health before a push | `bun run doctor --plan`, `bun run doctor` | [Project health](docs/development.md#project-health) |
 | Scene and HUD screenshots | `bun run shot --out <dir> "<district>"` | [Visual review](docs/checks/visual-check.md) |
 | District terrain | `bun run terrain` | [Terrain authoring](docs/checks/terrain-authoring.md) |
-| One avatar look | `bun run review:avatar <character> [--set field=index]` | [Review a character look](docs/development.md#review-a-character-look) |
-| Whole cast gallery | `bun run review:cast [character]` | [Cast gallery](docs/development.md#cast-gallery) |
-| Generate or verify meshes | `bun run build:avatar [--trial \| --check] --only <look>` | [Art trials and review](docs/checks/avatar-creature-art.md) |
+| One avatar look | `bun run review:avatar <character> [--set field=index]` | [Review a character look](docs/avatar-pipeline.md#review-a-character-look) |
+| Cast gallery | `bun run review:cast [character] [--changed] [--jobs N]` | [Cast gallery](docs/avatar-pipeline.md#cast-gallery) |
+| Generate or verify meshes | `bun run build:avatar [--trial \| --check] [--changed \| --only <look>]` | [Art trials and review](docs/checks/avatar-creature-art.md) |
 | Chooser portraits | `bun run bake:portraits [--check]` | [Art trials and review](docs/checks/avatar-creature-art.md) |
 | Load and walk performance | `bun run bench:first-play` | [Scene profiling](docs/checks/scene-perf-check.md) |
+| Prune old review output | `bun run clean:review [--dry]` | [Stage parallel work](docs/development.md#stage-parallel-work) |
 
 ## Where changes belong
 

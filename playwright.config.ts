@@ -7,7 +7,9 @@ export default defineConfig({
     testDir: "./e2e",
     testMatch: "**/*.e2e.ts",
     projects: [
-        { name: "functional", testIgnore: firstPlayTests },
+        // Each functional test owns a disposable server, port and save directory, so `--workers N` may split files.
+        // Timing budgets stay in their own project; run them without other workers.
+        { name: "functional", testIgnore: firstPlayTests, fullyParallel: true },
         { name: "first-play", testMatch: firstPlayTests, use: { ...firstPlayDisplay, reducedMotion: "no-preference" } },
     ],
     forbidOnly: Boolean(process.env.CI),

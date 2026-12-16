@@ -2,6 +2,7 @@
 import { mkdtemp, mkdir } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { scripts } from "../package.json";
+import { matchingChecks } from "./status";
 
 type Gate = readonly [keyof typeof scripts, ...string[]];
 
@@ -13,15 +14,57 @@ export function gates(full: boolean): Gate[] {
     return checks;
 }
 
+const prose = /^(docs\/|.*\.md$|LICENSE|NOTICE)/;
+
+/**
+ * Gates for the paths changed since `base`: `check` always, then each matched guide's gates.
+ * A code path no guide claims falls back to the default gates. Browser runs merge into one.
+ */
+export function changedGates(paths: readonly string[], base: string): Gate[] {
+    if (!paths.length) return [];
+    const listed: string[][] = [["check"]];
+    for (const { gates: commands } of matchingChecks([...paths])) listed.push(...commands.map(line => line.split(/\s+/)));
+    const claimed = new Set(matchingChecks([...paths]).flatMap(check => check.matches));
+    if (paths.some(path => !claimed.has(path) && !prose.test(path))) listed.push(...gates(false).map(gate => [...gate]));
+    for (const gate of listed) {
+        const since = gate.indexOf("--since");
+        if (since >= 0) gate[since + 1] = base;
+    }
+    const known = (gate: string[]): gate is [keyof typeof scripts, ...string[]] => gate[0]! in scripts;
+    const unknown = listed.find(gate => !known(gate));
+    if (unknown) throw new Error(`Unknown script in a gates header: ${unknown.join(" ")}`);
+    const browser = listed.filter(([name]) => name === "test:e2e");
+    const specs = browser.some(gate => gate.length === 1) ? [] : [...new Set(browser.flatMap(gate => gate.slice(1)))];
+    const rest = [...new Map(listed.filter(known).filter(([name]) => name !== "test:e2e").map(gate => [gate.join(" "), gate])).values()];
+    return browser.length ? [...rest, ["test:e2e", ...specs]] : rest;
+}
+
+/** Paths changed against a Git ref, plus uncommitted and untracked files. */
+export function changedPaths(base: string) {
+    const git = (...args: string[]) => {
+        const run = Bun.spawnSync(["git", ...args]);
+        if (!run.success) throw new Error(`git ${args.join(" ")}: ${run.stderr.toString().trim()}`);
+        return run.stdout.toString().split("\n").filter(Boolean);
+    };
+    return [...new Set([...git("diff", "--name-only", base, "--"), ...git("ls-files", "--others", "--exclude-standard")])];
+}
+
 if (import.meta.main) {
     const { values } = parseArgs({ args: process.argv.slice(2), options: {
-        full: { type: "boolean" }, plan: { type: "boolean" }, help: { type: "boolean" },
+        full: { type: "boolean" }, plan: { type: "boolean" }, changed: { type: "boolean" },
+        since: { type: "string", default: "main" }, help: { type: "boolean" },
     } });
     if (values.help) {
-        console.info("Usage: bun run doctor [--full] [--plan]\n--full adds uv, Blender and all browser tests, including LAN. --plan lists commands only.");
+        console.info(["Usage: bun run doctor [--full | --changed [--since ref]] [--plan]",
+            "--full adds uv, Blender and all browser tests, including LAN.",
+            "--changed runs only the gates of the guides that match paths changed since ref (default main).",
+            "--plan lists commands only."].join("\n"));
         process.exit(0);
     }
-    const checks = gates(Boolean(values.full));
+    if (values.full && values.changed) throw new Error("Choose --full or --changed.");
+    const changed = values.changed ? changedPaths(values.since) : [];
+    if (values.changed) console.info(`${changed.length} paths changed since ${values.since}.`);
+    const checks = values.changed ? changedGates(changed, values.since) : gates(Boolean(values.full));
     const failed: string[] = [];
     // A health report is for the default build, not a local study or a previously bundled executable.
     const env = { ...process.env };

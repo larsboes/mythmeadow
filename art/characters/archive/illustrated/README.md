@@ -13,6 +13,6 @@ Keep these original sheets unchanged. Each link opens the front, profile and bac
 
 Linnea’s [Coastal Morning](linnea-turnaround.png), [Café Stockholm](linnea-autumn-turnaround.png) and [Midsummer](linnea-personal-turnaround.png) sheets are front, profile and rear renders of her fitted models. They supply the illustrated fallback. Unlike the drawings above, they cannot independently measure how well a fitted model matches its source.
 
-[Source prompts](Prompts.md) · [Art license](../../../../LICENSE-ART.md) · [Rebuild the illustrated wardrobe](../../../../docs/development.md#guided-wardrobe)
+[Source prompts](Prompts.md) · [Art license](../../../../LICENSE-ART.md) · [Rebuild the illustrated wardrobe](../../../../docs/avatar-pipeline.md#guided-wardrobe)
 
 The archive is an offline input, not a game asset directory. The illustrated mesh bake and outfit cards still use these sheets. Blender also samples fabric from Mira’s signature sheet. Keep runtime projection textures and the editable face plate in [concepts](../../concepts/).

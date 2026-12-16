@@ -13,11 +13,11 @@ Local candidates await owner review. Open issues: [#38 shoulders](https://github
 
 ## Current state
 
-Jun, Ren and Rowan use `build` and `chest` instead of the women's `bust`. Their face settings have a firmer jaw and chin, less open eyes and a wider neck, and `masculine_face: 1.5` sculpts the brow ridge, nose bridge, jaw and chin. Jun wears the bandana under a windblown crown. Ren keeps his side part and open smile. Rowan’s fringe fits under the brim, and `stubble` shades his jaw. The [figure settings](../development.md#review-generated-mira) shape the outside of each sleeve without moving the joint. The [motion checks](../development.md#diagnose-a-fit-failure) require both sleeve caps to touch the garment throughout each turn and stride.
+Jun, Ren and Rowan use `build` and `chest` instead of the women's `bust`. Their face settings have a firmer jaw and chin, less open eyes and a wider neck, and `masculine_face: 1.5` sculpts the brow ridge, nose bridge, jaw and chin. Jun wears the bandana under a windblown crown. Ren keeps his side part and open smile. Rowan’s fringe fits under the brim, and `stubble` shades his jaw. The [figure settings](../avatar-pipeline.md#review-generated-mira) shape the outside of each sleeve without moving the joint. The [motion checks](../avatar-pipeline.md#diagnose-a-fit-failure) require both sleeve caps to touch the garment throughout each turn and stride.
 
 ## Rules
 
-- The men's recipes set `build`, `chest` and `seat`. Shape the body with these [figure settings](../development.md#review-generated-mira) before you add body code to an outfit.
+- The men's recipes set `build`, `chest` and `seat`. Shape the body with these [figure settings](../avatar-pipeline.md#review-generated-mira) before you add body code to an outfit.
 - Changes to shared generator files stay opt-in, so the women's exports still verify byte for byte with `bun run build:avatar --check`.
 - Ask before you change joints or the rig, because they affect every character.
 - Judge each look against `art/characters/archive/illustrated/` at equal height, not against the previous pass.

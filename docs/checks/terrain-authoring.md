@@ -2,6 +2,8 @@
 paths: >-
   src/domain/regions/** src/domain/terrain/** src/domain/{zone,map,valley-map}.ts
   src/tests/domain/terrain*.ts scripts/terrain-report.ts
+gates:
+  - test:e2e movement return-walk willowbank-guidance farm
 ---
 
 # Author a district

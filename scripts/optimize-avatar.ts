@@ -5,8 +5,8 @@ import { parseArgs } from "node:util";
 import { castStudy, type MeshModule, type Study } from "../src/client/render/avatar/avatar-cast";
 import { avatarFaces, paintFaces } from "../src/client/render/avatar/avatar-raster";
 import { createTestRasterContext } from "../src/tests/render/raster-fixture";
-import { buildLook, candidateFit, checkFit, controlLimits, hasClearancePair, savedControls,
-    type Controls, type PoseFit } from "./build-avatar";
+import { buildLook, candidateFit, checkFit, hasClearancePair, type PoseFit } from "./build-avatar";
+import { controlLimits, savedControls, type Controls } from "./avatar-inputs";
 import { castPlan } from "./cast-review";
 
 type Row = { id: string; character: string; sheet: string; mesh: string };

@@ -18,6 +18,26 @@ function git(...args: string[]) {
     return result.stdout.toString();
 }
 
+/** Every checkout of this repository with its branch and number of local changes. */
+export function worktrees(porcelain = git("worktree", "list", "--porcelain")) {
+    return porcelain.split("\n\n").filter(Boolean).map(block => {
+        const field = (name: string) => block.match(new RegExp(`^${name} (.*)$`, "m"))?.[1];
+        const path = field("worktree")!;
+        const status = Bun.spawnSync(["git", "--no-optional-locks", "-C", path, "status", "--porcelain"]);
+        return { path, branch: field("branch")?.replace("refs/heads/", "") ?? "detached",
+            changes: status.success ? status.stdout.toString().split("\n").filter(Boolean).length : null };
+    });
+}
+
+// Long checks that write into a checkout. Another session may own them.
+const checkCommands = /^\d+ (\S*\/)?(bun|node) .*(scripts\/(build-avatar|cast-review|avatar-review|doctor|bake-portraits)\.ts|playwright test)/;
+
+/** Running checks on this machine, from `ps`. The command line shows which checkout runs it only when the path is absolute. */
+export function runningChecks(ps = Bun.spawnSync(["ps", "-Ao", "pid=,command="]).stdout.toString()) {
+    return ps.split("\n").map(line => line.trim()).filter(line => checkCommands.test(line))
+        .map(line => line.slice(0, 140));
+}
+
 type Issue = { number: number; title: string; labels: readonly { name: string }[] };
 
 /** Order open issues: the `now` label first, then by number. Reads `gh issue list --json` output. */
@@ -50,7 +70,7 @@ export function wardrobeStatus() {
     });
 }
 
-/** Each checklist owns its path hints. Report every match without executing Markdown. */
+/** Each checklist owns its path hints and the gates that `doctor --changed` runs. Report every match without executing Markdown. */
 export function matchingChecks(paths: string[]) {
     const dir = "docs/checks";
     return readdirSync(join(root, dir)).filter(entry => entry.endsWith(".md")).sort()
@@ -58,14 +78,18 @@ export function matchingChecks(paths: string[]) {
             const file = `${dir}/${entry}`;
             const name = entry.slice(0, -3);
             const header = readFileSync(join(root, file), "utf8").split(/^---\r?$/m)[1];
-            const meta = Bun.YAML.parse(header ?? "") as { paths?: unknown } | null;
+            const meta = Bun.YAML.parse(header ?? "") as { paths?: unknown; gates?: unknown } | null;
             const patterns = meta?.paths;
             if (typeof patterns !== "string" || !patterns.trim()) {
                 throw new Error(`${file}: expected path patterns in the paths header`);
             }
+            const gates = meta?.gates ?? [];
+            if (!Array.isArray(gates) || gates.some(gate => typeof gate !== "string")) {
+                throw new Error(`${file}: expected a list of bun run commands in the gates header`);
+            }
             const globs = patterns.trim().split(/\s+/).map(pattern => new Bun.Glob(pattern));
             const matches = paths.filter(path => globs.some(glob => glob.match(path.replace(/^\.\//, ""))));
-            return matches.length ? [{ name, file, matches }] : [];
+            return matches.length ? [{ name, file, matches, gates: gates as string[] }] : [];
         });
 }
 
@@ -76,6 +100,7 @@ function snapshot(paths: string[]) {
     const scope = paths.length ? paths : changes.map(line => line.slice(3));
     return {
         git: { branch: branch!.slice(3), changes, recent: git("log", "-3", "--oneline").trimEnd().split("\n") },
+        worktrees: worktrees(), running: runningChecks(),
         checks: matchingChecks(scope),
         world: { districts: regions.length, species: species.length, npcs: VALLEY_NPCS.length,
             seeds: SEEDS.length, forageSpots: FORAGE_SPOTS.length },
@@ -85,7 +110,7 @@ function snapshot(paths: string[]) {
     };
 }
 
-function report({ git, checks, world, mode, wardrobe, issues }: ReturnType<typeof snapshot>) {
+function report({ git, worktrees, running, checks, world, mode, wardrobe, issues }: ReturnType<typeof snapshot>) {
     const cards = wardrobe.flatMap(row => row.cards);
     const fitted = cards.filter(card => card.fitted).length;
     const table = [["Character", ...outfits.map(card => card.name), "Other Studio looks"],
@@ -100,8 +125,13 @@ function report({ git, checks, world, mode, wardrobe, issues }: ReturnType<typeo
     return [
         `${git.branch} · ${git.changes.length ? "local changes" : "clean"} (local refs)`,
         ...git.changes, ...git.recent, "",
+        "Worktrees · one session each; do not edit another session's checkout",
+        ...worktrees.map(({ path, branch, changes }) => `- ${branch} · ${changes ?? "?"} local changes · ${path}`),
+        ...(running.length ? ["Running checks (may belong to another session):", ...running.map(line => `  ${line}`)] : []), "",
         "Verification guides · read before editing",
-        ...(checks.length ? checks.map(({ file, matches }) => `- ${file} (${matches.length} matched)`) : ["No path matches. Check AGENTS.md."]), "",
+        ...(checks.length ? checks.flatMap(({ file, matches, gates }) => [`- ${file} (${matches.length} matched)`,
+            ...gates.map(gate => `    bun run ${gate}`)]) : ["No path matches. Check AGENTS.md."]),
+        ...(checks.length ? ["  Run them all once: bun run doctor --changed"] : []), "",
         Object.entries(world).map(([label, count]) => `${label}: ${count}`).join(" · "),
         `Wardrobe (${mode}): ${fitted}/${cards.length} fresh cards use Blender`,
         ...table.map(row => row.map((cell, i) => cell.padEnd(widths[i]!)).join("  ").trimEnd()),
