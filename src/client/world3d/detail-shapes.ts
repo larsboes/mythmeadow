@@ -45,5 +45,6 @@ export const detailShapes: Readonly<Record<DetailKind, DetailShape>> = {
     [DetailKind.Ledge]: { mesh: "ledge", build: stone, variants: 3, looks: [look("#a08c72", 0.85)] },
     [DetailKind.Plank]: { mesh: "beam", build: beam, looks: [look("#b08a5c", 0.8), look("#9c774d", 0.8)] },
     [DetailKind.Rail]: { mesh: "beam", build: beam, looks: [look("#7a5a40", 0.85)] },
+    [DetailKind.Canopy]: { mesh: "crown", build: crown, variants: 6, looks: [look("#346c47"), look("#40794a"), look("#3a6453")] },
     [DetailKind.LilyPad]: { mesh: "lily", build: lilyPad, variants: 4, looks: [painted] },
 };

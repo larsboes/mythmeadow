@@ -48,6 +48,9 @@ export function isSink(kind: GroundKind) {
 /** The ground at a world tile, or undefined outside every district. */
 export type TileSampler = (wx: number, wz: number) => { readonly kind: GroundKind; readonly level: number } | undefined;
 
+/** Picks the tiles of an area that one mesh draws. Lookups still read every tile around them. */
+export type Owns = (wx: number, wz: number) => boolean;
+
 /** Typed arrays in Shallot's packed vertex layout: position, u, normal, v (eight floats per vertex). */
 export type SurfaceMesh = { readonly vertices: Float32Array; readonly indices: Uint32Array };
 
@@ -118,11 +121,11 @@ const sides = [
  * Mesh the cliff walls of the tiles in `[x0, x1) × [z0, z1)`: a wall wherever a tile stands above its
  * neighbor, or above the district skirt. A wall above water reaches down to the water bed.
  */
-export function meshWalls(sample: TileSampler, x0: number, z0: number, x1: number, z1: number): SurfaceMesh | undefined {
+export function meshWalls(sample: TileSampler, x0: number, z0: number, x1: number, z1: number, owns?: Owns): SurfaceMesh | undefined {
     const walls = new SurfaceBuilder();
     for (let wz = z0; wz < z1; wz++) {
         for (let wx = x0; wx < x1; wx++) {
-            const corners = tileCorners(sample, wx, wz);
+            const corners = owns && !owns(wx, wz) ? undefined : tileCorners(sample, wx, wz);
             if (!corners) continue;
             for (const side of sides) {
                 const neighbor = sample(wx + side.dx, wz + side.dz);

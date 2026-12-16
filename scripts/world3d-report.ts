@@ -5,16 +5,14 @@
  *
  * Use it to check the residency and detail budgets in docs/project/design/world-3d.md.
  */
-import { WORLD_CHUNK_SIZE } from "../src/domain/terrain/world-chunks";
 import { districts } from "../src/domain/valley-map";
 import { districtDetail } from "../src/client/world3d/detail";
-import { districtSampler } from "../src/client/world3d/district-meshes";
-import { meshDistrictParts } from "../src/client/world3d/district-parts";
+import { districtSampler, meshDistrictWithVerge } from "../src/client/world3d/district-meshes";
 let total = 0;
 let totalDetail = 0;
-for (const r of districts) {
+for (const [zone, r] of districts.entries()) {
     const t0 = performance.now();
-    const parts = meshDistrictParts(districtSampler, r.origin, r.size, WORLD_CHUNK_SIZE);
+    const parts = meshDistrictWithVerge(zone);
     const t1 = performance.now();
     const detail = districtDetail(r, districtSampler);
     const t2 = performance.now();

@@ -1,12 +1,19 @@
-import { sampleWorldTile, WORLD_CHUNK_SIZE } from "../../domain/terrain/world-chunks";
+import { WORLD_CHUNK_SIZE } from "../../domain/terrain/world-chunks";
 import { districts } from "../../domain/valley-map";
 import { type DistrictPart, meshDistrictParts } from "./district-parts";
 import type { TileSampler } from "./terrain-mesh";
+import { ownerOf, VERGE, worldSampler } from "./verge";
 
-/** Ground lookups across every district, so walls at a border see the neighbor's height. */
-export const districtSampler: TileSampler = (wx, wz) => sampleWorldTile(districts, wx, wz);
+/** Ground lookups across every district and its forest verge. */
+export const districtSampler: TileSampler = worldSampler;
 
-export type MeshJob = { readonly id: number; readonly zone: number; readonly origin: readonly [number, number]; readonly size: number };
+/** Mesh one district with its verge, split along world chunks. */
+export function meshDistrictWithVerge(zone: number) {
+    const { origin: [ox, oz], size } = districts[zone]!;
+    return meshDistrictParts(worldSampler, [ox - VERGE, oz - VERGE], size + 2 * VERGE, WORLD_CHUNK_SIZE, (wx, wz) => ownerOf(wx, wz) === zone);
+}
+
+export type MeshJob = { readonly id: number; readonly zone: number };
 export type MeshReply = { readonly id: number; readonly zone: number; readonly parts: readonly DistrictPart[] };
 
 /**
@@ -19,8 +26,7 @@ export function createDistrictMesher(onParts: (zone: number, parts: readonly Dis
     const pending = new Map<number, number>();
 
     function meshOnPage(zone: number) {
-        const { origin, size } = districts[zone]!;
-        onParts(zone, meshDistrictParts(districtSampler, origin, size, WORLD_CHUNK_SIZE));
+        onParts(zone, meshDistrictWithVerge(zone));
     }
 
     function request(zone: number) {
@@ -35,8 +41,7 @@ export function createDistrictMesher(onParts: (zone: number, parts: readonly Dis
         }
         const id = nextId++;
         pending.set(id, zone);
-        const { origin, size } = districts[zone]!;
-        worker.postMessage({ id, zone, origin, size } satisfies MeshJob);
+        worker.postMessage({ id, zone } satisfies MeshJob);
     }
 
     /** Drop a pending request, so a district that left the camera is not added late. */

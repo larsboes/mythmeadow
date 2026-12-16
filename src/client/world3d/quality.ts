@@ -10,11 +10,13 @@ export type QualityTier = {
     readonly ambientOcclusion: boolean;
     /** Vertical field of view in degrees. A narrow lens flattens depth toward the diorama look. */
     readonly fov: number;
+    /** Districts within this many tiles of the active one stay in the scene. */
+    readonly districtReach: number;
 };
 
 export const qualityTiers: Readonly<Record<QualityTier["name"], QualityTier>> = {
-    phone: { name: "phone", pixelRatio: 1, shadows: true, ambientOcclusion: false, fov: 30 },
-    desktop: { name: "desktop", pixelRatio: 1.5, shadows: true, ambientOcclusion: true, fov: 30 },
+    phone: { name: "phone", pixelRatio: 1, shadows: true, ambientOcclusion: false, fov: 30, districtReach: 2 },
+    desktop: { name: "desktop", pixelRatio: 1.5, shadows: true, ambientOcclusion: true, fov: 30, districtReach: 26 },
 };
 
 /** `?quality=phone|desktop` overrides the guess; a coarse pointer guesses phone. */

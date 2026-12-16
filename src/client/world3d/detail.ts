@@ -3,6 +3,7 @@ import type { Region } from "../../domain/terrain/region";
 import { LEVEL_HEIGHT } from "../render/scene/projection";
 import { groundHeight, valueNoise } from "./ground-mesh";
 import { isSink, LEVEL_RISE, type TileSampler, WATER_DROP } from "./terrain-mesh";
+import { CANOPY, nearestDistrict, ownerOf, VERGE } from "./verge";
 
 /**
  * Small rule-based generators that dress a district with placed detail, in the spirit of the
@@ -12,7 +13,7 @@ import { isSink, LEVEL_RISE, type TileSampler, WATER_DROP } from "./terrain-mesh
  */
 export const DetailKind = {
     TreeTrunk: 0, TreeCrown: 1, Bush: 2, Boulder: 3, Tuft: 4, Flower: 5, Cobble: 6, Reed: 7, Log: 8, Stump: 9, Fern: 10,
-    Ledge: 11, Plank: 12, Rail: 13, LilyPad: 14,
+    Ledge: 11, Plank: 12, Rail: 13, LilyPad: 14, Canopy: 15,
 } as const;
 export type DetailKind = typeof DetailKind[keyof typeof DetailKind];
 
@@ -35,10 +36,10 @@ export type DetailInstance = {
  * turns into a slow frame. The unit test checks every district against these limits.
  */
 export const detailBudget: Readonly<Record<DetailKind, number>> = {
-    [DetailKind.TreeTrunk]: 700, [DetailKind.TreeCrown]: 700, [DetailKind.Bush]: 900, [DetailKind.Boulder]: 600,
+    [DetailKind.TreeTrunk]: 900, [DetailKind.TreeCrown]: 900, [DetailKind.Bush]: 900, [DetailKind.Boulder]: 600,
     [DetailKind.Tuft]: 1500, [DetailKind.Flower]: 900, [DetailKind.Cobble]: 900, [DetailKind.Reed]: 500,
     [DetailKind.Log]: 60, [DetailKind.Stump]: 60, [DetailKind.Fern]: 400, [DetailKind.Ledge]: 600,
-    [DetailKind.Plank]: 400, [DetailKind.Rail]: 300, [DetailKind.LilyPad]: 200,
+    [DetailKind.Plank]: 400, [DetailKind.Rail]: 300, [DetailKind.LilyPad]: 200, [DetailKind.Canopy]: 900,
 };
 
 /** 2D art sizes are pixels; terrace height sets the ratio to world units. */
@@ -82,7 +83,37 @@ export function districtDetail(region: Region, sample: TileSampler, keepClear: (
             dressTile(kind, ox + x, oz + z, seed, sample, emit, open);
         }
     }
+    plantVerge(region, seed, emit);
     return out;
+}
+
+/** Tiles between far canopy mounds. A mound is wide enough to close the gap to the next one. */
+const CANOPY_STEP = 2;
+
+/**
+ * Forest around the district: real trees on the verge tiles it owns, then broad canopy mounds out to
+ * the lowland. A mound stands for several treetops and sinks with distance, so the far forest is cheap
+ * and settles into the lowland.
+ */
+function plantVerge(region: Region, seed: number, emit: Emit) {
+    const [ox, oz] = region.origin;
+    const zone = ownerOf(ox, oz), reach = VERGE + CANOPY;
+    for (let z = oz - reach; z < oz + region.size + reach; z++) {
+        for (let x = ox - reach; x < ox + region.size + reach; x++) {
+            const near = nearestDistrict(x, z);
+            if (!near || near.zone !== zone) continue;
+            const roll = (salt: number) => hash01(seed, x, z, salt);
+            if (near.distance <= VERGE && roll(80) < 0.78) {
+                plantTree(emit, x + 0.2 + roll(81) * 0.6, z + 0.2 + roll(82) * 0.6, 2.1 + roll(83) * 1.3, FOREST_CROWN + Math.floor(roll(84) * FOREST_CROWNS), roll(85));
+            }
+            // Mounds start on the last verge row, so they hide the verge's outer drop.
+            if (near.distance >= VERGE && x % CANOPY_STEP === 0 && z % CANOPY_STEP === 0) {
+                const width = CANOPY_STEP * (1.25 + roll(86) * 0.5);
+                emit(DetailKind.Canopy, x + roll(87) * CANOPY_STEP, z + roll(88) * CANOPY_STEP, [width, 2.8 + roll(89) * 1.2, width], roll(90) * 6,
+                    Math.floor(roll(91) * FOREST_CROWNS), near.level * LEVEL_RISE + 0.5 - (near.distance - VERGE) * 0.12);
+            }
+        }
+    }
 }
 
 /** A meadow tree stands this much taller than its 2D sprite size suggests, to match the painted trees. */

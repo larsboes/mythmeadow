@@ -1,6 +1,6 @@
 import { Ground, type GroundKind } from "../../domain/terrain/ground";
 import { groundTones, waterTones } from "./ground-tones";
-import { FLOATS_PER_VERTEX, isSink, LEVEL_RISE, type SurfaceMesh, tileCorners, type TileSampler, WATER_BED, WATER_DROP } from "./terrain-mesh";
+import { FLOATS_PER_VERTEX, isSink, LEVEL_RISE, type Owns, type SurfaceMesh, tileCorners, type TileSampler, WATER_BED, WATER_DROP } from "./terrain-mesh";
 
 /** Grid cells per tile edge on the ground. Each tile costs `(GROUND_STEPS + 1)²` vertices. */
 export const GROUND_STEPS = 3;
@@ -109,12 +109,12 @@ function uniformTile(sample: TileSampler, tx: number, tz: number) {
  * Mesh the ground of the tiles in `[x0, x1) × [z0, z1)`. Mixed tiles get a `GROUND_STEPS` grid; a
  * uniform tile gets one quad. Normals come from the height grid, one step beyond each tile edge.
  */
-export function meshGround(sample: TileSampler, x0: number, z0: number, x1: number, z1: number): GroundMeshes {
+export function meshGround(sample: TileSampler, x0: number, z0: number, x1: number, z1: number, owns?: Owns): GroundMeshes {
     const floats: number[] = [], colors: number[] = [], indices: number[] = [];
     const waterFloats: number[] = [], waterColors: number[] = [], waterIndices: number[] = [];
     for (let tz = z0; tz < z1; tz++) {
         for (let tx = x0; tx < x1; tx++) {
-            const tile = sample(tx, tz);
+            const tile = owns && !owns(tx, tz) ? undefined : sample(tx, tz);
             if (!tile) continue;
             const steps = uniformTile(sample, tx, tz) ? 1 : GROUND_STEPS;
             const step = 1 / steps, span = steps + 3;

@@ -7,6 +7,7 @@ import { districtSampler } from "../../client/world3d/district-meshes";
 import { meshDistrict, meshDistrictParts } from "../../client/world3d/district-parts";
 import { FLOATS_PER_VERTEX, LEVEL_RISE } from "../../client/world3d/terrain-mesh";
 import { Zone } from "../../domain/map";
+import { CANOPY, ownerOf, VERGE, vergeTile } from "../../client/world3d/verge";
 
 describe("world3d detail", () => {
     test("generators are deterministic per district", () => {
@@ -46,16 +47,32 @@ describe("world3d detail", () => {
         }
     });
 
-    test("detail stands inside its own district", () => {
-        for (const region of districts) {
+    test("detail stands in its own district or in the forest it owns around it", () => {
+        const reach = VERGE + CANOPY + 4;
+        for (const [zone, region] of districts.entries()) {
             const [ox, oz] = region.origin;
             for (const piece of districtDetail(region, districtSampler)) {
-                expect(piece.x, region.name).toBeGreaterThanOrEqual(ox - 1);
-                expect(piece.x, region.name).toBeLessThanOrEqual(ox + region.size + 1);
-                expect(piece.z, region.name).toBeGreaterThanOrEqual(oz - 1);
-                expect(piece.z, region.name).toBeLessThanOrEqual(oz + region.size + 1);
+                expect(piece.x, region.name).toBeGreaterThanOrEqual(ox - reach);
+                expect(piece.x, region.name).toBeLessThanOrEqual(ox + region.size + reach);
+                expect(piece.z, region.name).toBeGreaterThanOrEqual(oz - reach);
+                expect(piece.z, region.name).toBeLessThanOrEqual(oz + region.size + reach);
+                // Trees have no slack: one may never stand on a tile that another district draws.
+                if (piece.kind === DetailKind.TreeTrunk) expect(ownerOf(Math.floor(piece.x), Math.floor(piece.z)), region.name).toBe(zone);
             }
         }
+    });
+
+    test("every verge tile has one owner and continues a border level", () => {
+        for (const [zone, { origin: [ox, oz], size, terrain }] of districts.entries()) {
+            for (let i = 0; i < size; i++) {
+                const outside = vergeTile(ox - 1, oz + i);
+                if (!outside || outside.zone !== zone) continue;
+                expect(outside.level).toBe(terrain.level(0, i));
+            }
+        }
+        expect(vergeTile(-4096, -4096)).toBeUndefined();
+        const [fx, fz] = districts[Zone.Farm]!.origin;
+        expect(vergeTile(fx + 3, fz + 3)).toBeUndefined();
     });
 
     test("chunked parts hold the same geometry as the whole-district mesh", () => {
