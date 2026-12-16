@@ -380,6 +380,9 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
    --portrait-height is measured in wardrobe-view.ts. */
 @media (max-width: 760px) and (min-height: 531px) {
     .portrait { position: sticky; top: 0; z-index: 3; box-shadow: inset 0 0 0 1px #c99d62, 0 .5rem 1rem #0f201b80; }
+    /* In the shop dialog, pin over the dialog padding so the list cannot show above the mirror. */
+    #style-shop .portrait { top: calc(-1 * var(--shop-padding)); }
+    #style-shop .piece-jumps { top: calc(var(--portrait-height, 0px) - var(--shop-padding)); }
     .piece-jumps { top: var(--portrait-height, 0px); }
     .wardrobe nav, .wardrobe-content .piece-card { scroll-margin-top: calc(var(--portrait-height, 0px) + .5rem); }
     .clothing-panel .piece-card { scroll-margin-top: calc(var(--portrait-height, 0px) + 3.6rem); }
