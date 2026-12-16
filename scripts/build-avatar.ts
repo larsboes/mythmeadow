@@ -11,6 +11,7 @@ import { decodeMeshFile } from "../src/client/render/avatar/avatar-mesh-file";
 import { encodeMeshFile, readPackedPieces } from "./avatar-mesh-encoder";
 import { cast, castStudy, fittedLook, type MeshModule, type Study } from "../src/client/render/avatar/avatar-cast";
 import type { FittedMesh } from "../src/client/render/avatar/avatar-study";
+import { faceCount, vertexCount } from "../src/client/render/mesh";
 import { bindings, poseAvatar, type RigPose } from "../src/client/render/avatar/avatar-rig";
 import {
     changedLooks, lookOutputs, lookRequest, outputDigest, readControls, readInputs, rebuiltSince, recordLook, savedControls, writeInputs,
@@ -49,9 +50,9 @@ export function candidateFit(study: Study, encoded: BoundLook): PoseFit {
     const kit = decodeLook(encoded);
     for (const part of kit) {
         const { vertices, normals, detailUVs, faces } = part;
-        if (!vertices.length || !faces.length || normals?.length !== vertices.length ||
-            normals.some(n => !Number.isFinite(Math.hypot(...n))) || detailUVs?.length !== vertices.length ||
-            faces.some(face => face.some(i => i >= vertices.length))) {
+        const count = vertexCount(part);
+        if (!count || !faces.length || normals?.length !== vertices.length ||
+            !normals.every(Number.isFinite) || detailUVs?.length !== 2 * count || faces.some(i => i >= count)) {
             throw new Error(`${study.key}: invalid geometry, normals or UVs on ${part.panel ?? part.binding}`);
         }
     }
@@ -109,7 +110,8 @@ export async function checkFit(dir: string, { study, kit: parts, style: base }: 
     console.info(`Checking garment clearance: ${name} in ${dir}`);
     const poses: RigPose[] = ["rest", "poised", "heroic", ...gaitFrames.flatMap(frame =>
         [gaitPose("walk", frame), gaitPose("run", frame)])];
-    const topology = kit.map(({ binding, panel, vertices, faces }) => ({ binding, panel, count: vertices.length, faces }));
+    const topology = kit.map(part => ({ binding: part.binding, panel: part.panel, count: vertexCount(part),
+        faces: Array.from({ length: faceCount(part) }, (_, i) => Array.from(part.faces.subarray(3 * i, 3 * i + 3))) }));
     const max = steps.indexOf(limit), min = steps.indexOf(-limit);
     const fits = {
         original: {},
@@ -129,8 +131,14 @@ export async function checkFit(dir: string, { study, kit: parts, style: base }: 
         const pivots = fitJoints(joints, style);
         for (const pose of poses) {
             const sample = label + "-" + pose;
-            const vertices = poseAvatar(groups, pose, pivots).flatMap(mesh => mesh.vertices.flat());
-            await Bun.write(join(dir, sample + ".bin"), new Float32Array(vertices));
+            const posed = poseAvatar(groups, pose, pivots);
+            const vertices = new Float32Array(posed.reduce((sum, mesh) => sum + mesh.vertices.length, 0));
+            let at = 0;
+            for (const mesh of posed) {
+                vertices.set(mesh.vertices, at);
+                at += mesh.vertices.length;
+            }
+            await Bun.write(join(dir, sample + ".bin"), vertices);
             samples.push(sample);
         }
     }

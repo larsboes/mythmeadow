@@ -9,6 +9,8 @@ import { loadSignatureMesh, signatureFor, signatureParts } from "../../client/re
 import { tailorFigure } from "../../client/render/avatar/avatar-tailoring";
 import { avatarPoseTransform } from "../../client/render/avatar/avatar-rig";
 import { gaitFrames, gaitPose } from "../../client/render/avatar/avatar-gait";
+import { v3 } from "./mesh-tuples";
+import { vec3At } from "../../client/render/mesh";
 
 const mira = characters.findIndex(row => row.name === "Mira");
 const outfits = cast.filter(row => row.character === "Mira");
@@ -55,11 +57,11 @@ for (const { name } of characters) {
                 expect(shoes, study.key).toHaveLength(1);
                 const boot = shoes[0]!;
                 for (const side of [-1, 1]) {
-                    const foot = boot.vertices.filter(([x]) => x * side > 0);
+                    const foot = v3(boot.vertices).filter(([x]) => x * side > 0);
                     const center = foot.reduce((sum, [x]) => sum + x, 0) / foot.length;
                     expect(Math.abs(center), study.key).toBeCloseTo(study.recipe.shape.stance, 1);
                     const spans = fitted.filter(p => p.binding === "leg").map(part => {
-                        const heights = part.vertices.filter(([x]) => x * side > 0).map(v => v[1]);
+                        const heights = v3(part.vertices).filter(([x]) => x * side > 0).map(v => v[1]);
                         return { low: Math.min(...heights), high: Math.max(...heights) };
                     }).sort((a, b) => a.low - b.low);
                     let reach = Math.max(...foot.map(v => v[1]));
@@ -76,9 +78,9 @@ test.if(castEnabled("Mira"))("removing Festival boots removes the baked cuff sha
     await loadSignatureMesh(key);
     const style = { ...defaultWardrobe, footwear: wardrobe.footwear.indexOf("Pumps") };
     const leg = signatureParts(key, style).find(part => part.binding === "leg")!;
-    expect(leg.paintMasks!.every(mask => mask[2] === 1)).toBeTrue();
+    expect(v3(leg.paintMasks!).every(mask => mask[2] === 1)).toBeTrue();
     const red = (height: number) => {
-        const ring = leg.vertexColors!.filter((_, i) => Math.abs(leg.vertices[i]![1] - height) < .001);
+        const ring = v3(leg.vertexColors!).filter((_, i) => Math.abs(vec3At(leg.vertices, i)[1] - height) < .001);
         return ring.reduce((sum, color) => sum + color[0], 0) / ring.length;
     };
     expect(Math.abs(red(.34) - red(.50))).toBeLessThan(.09);
@@ -106,11 +108,11 @@ test.if(castEnabled("Mira"))("one grounded pair per outfit, with no gaps at the 
                 const boot = kit[index]!;
                 if (label !== "Lace-up boots") expect(boot.vertices).toEqual(shoe.vertices);
                 for (const side of [-1, 1]) {
-                    const foot = boot.vertices.filter(([x]) => x*side > 0);
+                    const foot = v3(boot.vertices).filter(([x]) => x*side > 0);
                     expectSole(foot, pair === "sneakers", `${key} ${label} side=${side} height=${value}`);
                     let reach = Math.max(...foot.map(v => v[1]));
                     const legs = kit.filter(part => part.binding === "leg").map(part => {
-                        const heights = part.vertices.filter(([x]) => side*x > 0).map(v => v[1]);
+                        const heights = v3(part.vertices).filter(([x]) => side*x > 0).map(v => v[1]);
                         return { low: Math.min(...heights), high: Math.max(...heights) };
                     }).sort((a, b) => a.low - b.low);
                     for (const leg of legs) if (leg.low < reach) reach = Math.max(reach, leg.high);

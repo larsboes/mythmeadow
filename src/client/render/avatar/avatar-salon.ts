@@ -1,6 +1,6 @@
 import { wardrobe, type Wardrobe } from "../../../domain/characters";
 import { adjustment } from "../../../domain/tailoring";
-import { ellipsoid, rgb, rings, smooth, smoothNormals, type Mesh, type Ring, type Vec3 } from "../mesh";
+import { ellipsoid, faceCount, mapVec3s, rgb, rings, smooth, smoothNormals, vec3At, type Mesh, type Ring, type Vec3 } from "../mesh";
 import type { Study } from "./avatar-cast";
 import type { FittedMesh } from "./avatar-study";
 
@@ -10,9 +10,12 @@ const hairPanels = new Set(["smooth", "ringlets", "braid", "clip", "pins", "wave
  * Keep the original buffers for UVs and undo. Only the visible index list changes. */
 function removeHair(mesh: FittedMesh): FittedMesh {
     const { paintMasks, hairTrim } = mesh;
-    const faces = mesh.faces.filter(([a], i) => !paintMasks![a]![1] &&
-        !hairTrim?.some(([start, end]) => i >= start && i < end));
-    return { ...mesh, faces };
+    const kept: number[] = [];
+    for (let i = 0; i < faceCount(mesh); i++) {
+        if (paintMasks![3 * mesh.faces[3 * i]! + 1] || hairTrim?.some(([start, end]) => i >= start && i < end)) continue;
+        kept.push(mesh.faces[3 * i]!, mesh.faces[3 * i + 1]!, mesh.faces[3 * i + 2]!);
+    }
+    return { ...mesh, faces: Uint32Array.from(kept) };
 }
 
 /** Loose lengths use the same shoulder clearance and motion as the authored tresses. */
@@ -39,8 +42,8 @@ export function salonFit(study: Study, parts: FittedMesh[], style: Wardrobe): Fi
     const radius = crop || quiff ? .173 : cut === 6 ? .177 : .184;
     const height = crop || quiff ? 3.116 : 3.14;
     function add(mesh: Mesh, brightness = 1, binding: FittedMesh["binding"] = "body") {
-        const vertexColors = mesh.vertices.map(([x, y, z], i): Vec3 => {
-            const [nx, ny, nz] = mesh.normals![i]!;
+        const vertexColors = mapVec3s(mesh.vertices, (x, y, z, i): Vec3 => {
+            const [nx, ny, nz] = vec3At(mesh.normals!, i);
             const wave = 22 * Math.atan2(x, z) + y * 6;
             const sheen = Math.max(0, .66 * ny - .45 * nx + .48 * nz);
             const light = brightness * (.82 + .34 * sheen + .078 * Math.sin(wave) + .05 * Math.cos(2.7 * wave));
@@ -48,7 +51,7 @@ export function salonFit(study: Study, parts: FittedMesh[], style: Wardrobe): Fi
             const channel = (i: number) => Math.min(1, tone[i]! * light + band);
             return [channel(0), channel(1), channel(2)];
         });
-        mesh.vertices = mesh.vertices.map(([x, y, z]): Vec3 => {
+        mesh.vertices = mapVec3s(mesh.vertices, (x, y, z): Vec3 => {
             const factor = 1 + (scale - 1) * smooth(2.53, 2.85, y);
             const tuck = brim ? smooth(2.90, 3.12, y) : 0;
             return [x * factor * (1 - .28 * tuck), 3.15 + (y - 3.15) * factor - .065 * tuck, z * factor * (1 - .33 * tuck)];
@@ -58,7 +61,7 @@ export function salonFit(study: Study, parts: FittedMesh[], style: Wardrobe): Fi
     // A continuous hairline rises from the nape, clears both ears and follows the brow.
     const rows = 15, sides = 48;
     const cap = rings("#ffffff", Array.from({ length: rows }, (_, i) => [i, 1, 1] as Ring), sides);
-    cap.vertices = cap.vertices.map(([x, row, z]): Vec3 => {
+    cap.vertices = mapVec3s(cap.vertices, (x, row, z): Vec3 => {
         const t = row / (rows - 1);
         const hairline = cut === 6 ? .151 : cut === 2 ? .14 : .105;
         const edge = quiff ? 2.758 + .125 * smooth(-.86, -.08, z) + .11 * smooth(.2, .66, z)
@@ -92,7 +95,7 @@ export function salonFit(study: Study, parts: FittedMesh[], style: Wardrobe): Fi
                 const width = .002 + (.023 + .002 * wave) * Math.sin(Math.PI * t) ** .72;
                 return [t, width * 1.2, width * (1 + .21 * Math.cos(i * 3))];
             }), 12);
-            strand.vertices = strand.vertices.map(([x, t, z]): Vec3 => {
+            strand.vertices = mapVec3s(strand.vertices, (x, t, z): Vec3 => {
                 const a = .29 + 2.38 * t + .035 * wave;
                 const crest = Math.sin(Math.PI * t);
                 const lift = (.023 + .005 * wave) * crest + .022 * Math.sin(2 * Math.PI * t);

@@ -5,6 +5,7 @@ import { encodeMeshFile } from "../../../scripts/avatar-mesh-encoder";
 import { decodeMeshFile, meshFileMagic, readMeshFile } from "../../client/render/avatar/avatar-mesh-file";
 import { decodeMesh, readLook } from "../../client/render/avatar/avatar-mesh-codec";
 import type { MeshModule } from "../../client/render/avatar/avatar-cast";
+import { tris } from "./mesh-tuples";
 
 const meshes = resolve(import.meta.dirname, "../../../art/characters/meshes");
 
@@ -30,7 +31,7 @@ test("a fitted mesh file restores the exact packed bytes in their original order
     expect(new TextDecoder().decode(file.subarray(0, 4))).toBe(meshFileMagic);
     const decoded = await decodeMeshFile(file);
     expect(decoded).toEqual(pieces);
-    expect(decodeMesh(decoded[0]!).faces).toEqual([[0, 1, 2], [2, 1, 3], [3, 0, 2]]);
+    expect(tris(decodeMesh(decoded[0]!).faces)).toEqual([[0, 1, 2], [2, 1, 3], [3, 0, 2]]);
     expect(await encodeMeshFile(decoded)).toEqual(file);
 });
 

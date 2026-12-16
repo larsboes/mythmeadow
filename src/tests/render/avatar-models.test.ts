@@ -6,6 +6,7 @@ import { signatureFor, signatureParts } from "../../client/render/avatar/avatar-
 import { characters, collectionClothes, collectionHair, defaultWardrobe, styleCollections, wardrobe, wardrobeFields, type Wardrobe } from "../../domain/characters";
 import { makeGlb } from "../../../scripts/glb";
 import { loadSignatureMesh, signatures, type SignatureName } from "../../client/render/avatar/avatar-signatures";
+import { tris, v3 } from "./mesh-tuples";
 
 // This suite uses the illustrations and native presets, never the borrowed Studio kits.
 await Promise.all((Object.keys(signatures) as SignatureName[])
@@ -19,9 +20,9 @@ test("each wardrobe control changes actual avatar geometry or materials", () => 
     for (const field of wardrobeFields) {
         const base = { ...defaultWardrobe, ...fits[field] };
         const value = alternate[field] ?? 1;
-        const original = JSON.stringify(avatarModel(0, base));
-        const variant = JSON.stringify(avatarModel(0, { ...base, [field]: value }));
-        expect(variant === original, field).toBe(false);
+        const original = avatarModel(0, base);
+        const variant = avatarModel(0, { ...base, [field]: value });
+        expect(Bun.deepEquals(variant, original), field).toBe(false);
     }
 });
 
@@ -29,13 +30,13 @@ for (const [i, preset] of characters.entries()) {
     test(`${preset.name}: all wardrobe options keep the illustrated base and its original texture coordinates`, () => {
         const baseModel = avatarModel(i, defaultWardrobe);
         const signature = baseModel[0]!;
-        expect(signature.vertexColors?.length, preset.name).toBe(signature.vertices.length);
-        expect(signature.paintMasks?.length, preset.name).toBe(signature.vertices.length);
+        expect(v3(signature.vertexColors)?.length, preset.name).toBe(v3(signature.vertices).length);
+        expect(v3(signature.paintMasks)?.length, preset.name).toBe(v3(signature.vertices).length);
         for (const [field, value] of [["coat", 2], ["hair", 2], ["skin", 2]] as const) {
             const dyedModel = avatarModel(i, { ...defaultWardrobe, [field]: value });
             expect(dyedModel[0]!.vertices === signature.vertices).toBe(true);
-            expect(dyedModel.some((part, p) => part.vertexColors?.some((rgb, index) =>
-                rgb.some((channel, j) => channel !== baseModel[p]?.vertexColors?.[index]?.[j]),
+            expect(dyedModel.some((part, p) => v3(part.vertexColors)?.some((rgb, index) =>
+                rgb.some((channel, j) => channel !== baseModel[p]?.vertexColors?.[3 * index + j]),
             )), `${preset.name} ${field}`).toBe(true);
         }
         // The study can replace the default. Overlay paint must still refer to the illustration.
@@ -45,7 +46,7 @@ for (const [i, preset] of characters.entries()) {
                 const candidate = { ...defaultWardrobe, [field]: value };
                 if (signatureFor(i, candidate) !== preset.name.toLowerCase()) continue;
                 const mesh = avatarModel(i, candidate)[0]!;
-                expect(mesh.faces.length, `${preset.name} ${field} ${value}`).toBeGreaterThan(drawing.faces.length * .80);
+                expect(tris(mesh.faces).length, `${preset.name} ${field} ${value}`).toBeGreaterThan(tris(drawing.faces).length * .80);
                 expect(mesh.paintMasks === drawing.paintMasks).toBe(true);
                 expect((mesh.textureVertices ?? mesh.vertices) === drawing.vertices).toBe(true);
             }
@@ -113,7 +114,7 @@ test("personal outfits have their own fitted mesh and keep it through face and h
         expect(dyed.vertices).toBe(mesh!.vertices);
         const edited = avatarModel(index, { ...look, hairStyle: 2, eyes: 3, marks: 1 });
         expect(edited[0]!.textureVertices).toBe(mesh!.vertices);
-        expect(edited[0]!.faces.length).toBeGreaterThan(mesh!.faces.length * .8);
+        expect(tris(edited[0]!.faces).length).toBeGreaterThan(tris(mesh!.faces).length * .8);
         expect(edited.length).toBeGreaterThan(1);
     }
 });
@@ -123,9 +124,9 @@ test("procedural garment shells have outward normals on both the front and back"
     const band = .035;
     for (const outfit of outfits) {
         const [, ...parts] = avatarModel(0, { ...defaultWardrobe, ...outfit });
-        const shell = parts.find((part) => part.vertexColors && part.vertices.length > 500);
+        const shell = parts.find((part) => part.vertexColors && v3(part.vertices).length > 500);
         expect(shell).toBeDefined();
-        const { vertices, normals } = shell!;
+        const vertices = v3(shell!.vertices), normals = v3(shell!.normals);
         expect(normals?.length).toBe(vertices.length);
         for (const side of [-1, 1]) {
             const facing = vertices.flatMap(([x, y, z], i) =>

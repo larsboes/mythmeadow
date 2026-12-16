@@ -1,5 +1,5 @@
 import { fabricVariants, shoeChoice, type Wardrobe } from "../../../domain/characters";
-import type { Vec3 } from "../mesh";
+import { mapVec3s, vec3At, type Vec3 } from "../mesh";
 import { castStudy, type Study, type StudyName } from "./avatar-cast";
 import type { FittedMesh } from "./avatar-study";
 
@@ -47,10 +47,11 @@ export function fabricKit(study: Study, parts: FittedMesh[], style: Wardrobe) {
         const waist = coastal && binding === "body" && !panel;
         if (!cloth && !edge && !boot && !legs && !waist && binding !== "skirt") return part;
         const panelGain = boot ? gains("boots") : legs ? gains("trousers") : edge ? ivory : knit;
-        const colors = vertexColors.map((source, i): Vec3 => {
-            const [dye, hair, skin] = paintMasks[i]!;
+        const colors = mapVec3s(vertexColors, (r, g, b, i): Vec3 => {
+            const source: Vec3 = [r, g, b];
+            const [dye, hair, skin] = vec3At(paintMasks, i);
             if (hair || skin || (waist && !dye) || (dye && style.coat)) return source;
-            const cuff = trench && panel === "sleeves" && part.vertices[i]![1] < 1.845;
+            const cuff = trench && panel === "sleeves" && part.vertices[3 * i + 1]! < 1.845;
             const mixed = panel === "scarf" || panel === "sleeves";
             const dark = panel === "blouse" || (mixed && light(source) < midtone);
             const ratio = cuff ? facing : coastal ? (dark ? knit : ivory) : panelGain;

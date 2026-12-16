@@ -14,6 +14,8 @@ import { signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { dressMei } from "../../client/render/avatar/avatar-study";
 import { castEnabled, castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
 import { fitJoints, tailorFigure } from "../../client/render/avatar/avatar-tailoring";
+import { n1, uv2, v3 } from "./mesh-tuples";
+import { vec3At } from "../../client/render/mesh";
 
 const faire = await readLook(faireModule);
 
@@ -69,8 +71,8 @@ test("Seed Faire keeps the linen, knit, buttons and embroidery independently col
     ] as const;
     for (const { selection, panels } of groups) {
         const pieces = tailorFigure(study, kit, { ...personal, ...selection });
-        const changed = kit.flatMap((part, i) => part.vertexColors!.some((color, j) =>
-            color.some((channel, k) => channel !== pieces[i]!.vertexColors![j]![k]))
+        const changed = kit.flatMap((part, i) => v3(part.vertexColors!).some((color, j) =>
+            color.some((channel, k) => channel !== vec3At(pieces[i]!.vertexColors!, j)[k]))
             ? [part.panel ?? part.binding] : []);
         expect(changed.sort()).toEqual([...panels].sort());
     }
@@ -81,15 +83,15 @@ test("Mei's fitted sleeves, hair and pleats keep their own paint and finite norm
     const tailored = tailorFigure(study, kit, style);
     expect(avatarFaces(tailored).every(face => face.normal.every(Number.isFinite))).toBeTrue();
     for (const [i, part] of kit.entries()) {
-        expect(part.detailUVs?.length).toBe(part.vertices.length);
-        expect(part.textureWeights?.every(w => !w)).toBeTrue();
+        expect(uv2(part.detailUVs)?.length).toBe(v3(part.vertices).length);
+        expect(n1(part.textureWeights)?.every(w => !w)).toBeTrue();
         expect(tailored[i]!.detailUVs).toBe(part.detailUVs);
-        expect(tailored[i]!.normals?.every(n => Math.abs(Math.hypot(...n) - 1) < .001)).toBeTrue();
+        expect(v3(tailored[i]!.normals)?.every(n => Math.abs(Math.hypot(...n) - 1) < .001)).toBeTrue();
     }
     for (const binding of ["skirt", "waves", "arm"] as const) {
         const index = kit.findIndex(part => part.binding === binding);
-        const vertices = kit[index]!.vertices;
-        expect(vertices.some(([, y], i) => Math.abs(y - tailored[index]!.vertices[i]![1]) > .04)).toBeTrue();
+        const vertices = v3(kit[index]!.vertices);
+        expect(vertices.some(([, y], i) => Math.abs(y - vec3At(tailored[index]!.vertices, i)[1]) > .04)).toBeTrue();
     }
     const { tresses, ...incomplete } = faire;
     expect(() => decodeLook(incomplete)).toThrow("Unexpected avatar motion groups");
@@ -97,10 +99,10 @@ test("Mei's fitted sleeves, hair and pleats keep their own paint and finite norm
 
 test("the long hem stays in the sprite at full stride and hangs straight in a dressing pose", () => {
     const skirt = kit.find(mesh => mesh.binding === "skirt")!;
-    const hem = skirt.vertices.filter(([, y]) => y < .75);
+    const hem = v3(skirt.vertices).filter(([, y]) => y < .75);
     for (const pose of ["poised", "heroic"] as const) {
         const posed = poseAvatar([skirt], pose, joints)[0]!;
-        const depth = Math.max(...posed.vertices.map(v => Math.abs(v[2])));
+        const depth = Math.max(...v3(posed.vertices).map(v => Math.abs(v[2])));
         expect(depth).toBeLessThan(Math.max(...hem.map(v => Math.abs(v[2]))) + .02);
     }
     const style = { ...personal, stature: 4, legs: 4, flare: 4, hem: 4, build: 4, hips: 4 };
@@ -110,7 +112,7 @@ test("the long hem stays in the sprite at full stride and hangs straight in a dr
         for (const heading of headings) {
             const view = spriteView("mei-faire", heading);
             const { transform, unit } = avatarRasterProjection(view, spriteHeight);
-            expect(posed.every(piece => piece.vertices.every(vertex => {
+            expect(posed.every(piece => v3(piece.vertices).every(vertex => {
                 const [x, y] = transform(vertex, view.center);
                 return Math.abs(x * unit) < spriteWidth / 2 - 1 && Math.abs(y * unit) < spriteHeight / 2 - 1;
             })), `sprint ${frame} heading ${heading}`).toBeTrue();
@@ -123,8 +125,8 @@ test("Mei's roots and waistband stay put while her hair and hem move independent
     for (const binding of ["skirt", "waves"] as const) {
         const index = kit.findIndex(piece => piece.binding === binding);
         const anchor = binding === "skirt" ? joints.hip + .16 : joints.shoulder + .14;
-        const rest = kit[index]!.vertices;
-        const posed = sprint[index]!.vertices;
+        const rest = v3(kit[index]!.vertices);
+        const posed = v3(sprint[index]!.vertices);
         const fixed = rest.filter(([, y]) => y >= anchor);
         expect(fixed.length).toBeGreaterThan(0);
         expect(posed.filter(([, y]) => y >= anchor)).toEqual(fixed);

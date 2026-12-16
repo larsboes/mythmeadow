@@ -1,4 +1,4 @@
-import type { Vec3 } from "../mesh";
+import { mapVec3s, type Vec3 } from "../mesh";
 import { sharpenPixels } from "../sprite-pixels";
 import { defaultWardrobe } from "../../../domain/characters";
 import { castStudy, signatureWardrobe, type StudyName } from "./avatar-cast";
@@ -77,7 +77,7 @@ export async function renderFittedPortrait(ctx: CanvasRenderingContext2D, name: 
     const scale = study.recipe.shape.head_scale;
     const parts = signatureParts(name, style);
     const faces = avatarFaces(selected ? parts.map(part => ({
-        ...part, vertices: part.vertices.map(vertex => smile(vertex, scale)),
+        ...part, vertices: mapVec3s(part.vertices, (x, y, z) => smile([x, y, z], scale)),
     })) : parts);
     const texture = image && readAvatarTexturePixels(image);
     const art = texture && { texture, signature: name, dyes: signatureDyes(name, style) };

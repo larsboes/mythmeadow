@@ -2,7 +2,7 @@ import mira from "../../../../art/characters/mira-study.json";
 import type { Recipe, Study } from "./avatar-cast";
 import type { Wardrobe } from "../../../domain/characters";
 import { adjustment, dyes } from "../../../domain/tailoring";
-import { rgb, smooth, type Vec3 } from "../mesh";
+import { mapVec3s, rgb, smooth, vec3At, type Vec3 } from "../mesh";
 import { fabricKit } from "./avatar-fabrics";
 import { fittedClip } from "./avatar-clip-fit";
 import { hairOrnament } from "./avatar-ornaments";
@@ -49,8 +49,9 @@ function shape(style: Wardrobe, mesh: FittedMesh, recipe: Recipe, boots: boolean
     const shaft = boots ? adjustment(style.bootHeight) * .085 : 0;
     // Preserve the artist's smooth normals across split UV seams. Use the
     // inverse horizontal scales for the fitted surface instead of re-welding it.
-    const normals: Vec3[] = [];
-    const vertices = mesh.vertices.map(([x, y, z], i): Vec3 => {
+    const source = mesh.normals;
+    const normals = source && new Float64Array(source.length);
+    const vertices = mapVec3s(mesh.vertices, (x, y, z, i): Vec3 => {
         const body = smooth(.4, 1.4, y) * smooth(2.69, 2.49, y);
         const shoulder = smooth(2.21, 2.49, y) * smooth(2.68, 2.55, y);
         const belt = smooth(1.68, 2.06, y) * smooth(2.39, 2.11, y);
@@ -89,15 +90,17 @@ function shape(style: Wardrobe, mesh: FittedMesh, recipe: Recipe, boots: boolean
             v -= locks * fall;
         }
         if (boot) v += shaft * smooth(.16, summer ? .336 : .54, y);
-        const n = mesh.normals?.[i];
-        if (n) {
-            const nx = n[0] / sx, nz = n[2] / sz;
-            const length = Math.hypot(nx, n[1], nz) || 1;
-            normals.push([nx / length, n[1] / length, nz / length]);
+        if (source && normals) {
+            const o = 3 * i;
+            const nx = source[o]! / sx, ny = source[o + 1]!, nz = source[o + 2]! / sz;
+            const length = Math.hypot(nx, ny, nz) || 1;
+            normals[o] = nx / length;
+            normals[o + 1] = ny / length;
+            normals[o + 2] = nz / length;
         }
         return [x * sx + dx, v, z * sz + dz];
     });
-    return { ...mesh, vertices, normals: mesh.normals ? normals : undefined };
+    return { ...mesh, vertices, normals };
 }
 
 function dye(index: number, fallback: string) {
@@ -120,10 +123,10 @@ function paint(style: Wardrobe, mesh: FittedMesh, shirtLight: number, shoeLight:
     const button = rgb(["#ffd277", "#e4ac51", "#fff3dc", "#353043"][style.buttons]!);
     const color = rgb(dye(boots ? style.shoeDye : style.blouseDye, "#ffffff"));
     const highlights = adjustment(style.highlights);
-    return vertexColors.map((source, i): Vec3 => {
-        const [cloth, hair] = paintMasks[i]!;
-        const [r, g, b] = source;
-        const [x, y, z] = mesh.vertices[i]!;
+    return mapVec3s(vertexColors, (r, g, b, i): Vec3 => {
+        const source: Vec3 = [r, g, b];
+        const cloth = paintMasks[3 * i]!, hair = paintMasks[3 * i + 1]!;
+        const [x, y, z] = vec3At(mesh.vertices, i);
         const light = (r + 2 * g + b) / 4;
         if (hair && highlights) {
             const shine = 1 + highlights * (.22 + .19 * Math.sin(x * 91 + y * 8 + z * 39));
@@ -139,7 +142,7 @@ function paint(style: Wardrobe, mesh: FittedMesh, shirtLight: number, shoeLight:
             (boots && style.shoeDye) || (blouse && !piping && !stud && style.blouseDye) ? color : undefined;
         if (!finish && !tint) return source;
         const scale = light / (stud || piping ? .75 : boots ? shoeLight : shirtLight);
-        const normal = mesh.normals![i]!;
+        const normal = vec3At(mesh.normals!, i);
         const sheen = Math.max(0, normal[1] * .61 + normal[2] * .79) ** 8;
         const channel = (k: 0 | 1 | 2) => {
             const base = tint ? tint[k] * scale : source[k];

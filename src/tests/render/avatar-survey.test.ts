@@ -12,6 +12,8 @@ import { poseAvatar } from "../../client/render/avatar/avatar-rig";
 import { signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { castEnabled, castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
 import { fitJoints, tailorFigure } from "../../client/render/avatar/avatar-tailoring";
+import { n1, uv2, v3 } from "./mesh-tuples";
+import { vec3At } from "../../client/render/mesh";
 
 const survey = await readLook(surveyModule);
 
@@ -45,21 +47,21 @@ test("Kit’s dyed curls reach the belt, upper back or collar without coloring t
         const body = parts.find(part => part.binding === "body" && !part.panel)!;
         const fall = parts.find(part => part.panel === "tresses");
         const hair = fall ?? body;
-        const curls = hair.vertices.filter((_, i) => hair.paintMasks![i]![1]);
+        const curls = v3(hair.vertices).filter((_, i) => vec3At(hair.paintMasks!, i)[1]);
         const tip = Math.min(...curls.map(([, y]) => y));
         expect(tip, name).toBeGreaterThan(low);
         expect(tip, name).toBeLessThan(high);
         if (name !== "kit-evening") {
             expect(fall?.binding).toBe("waves");
-            const tipIndex = hair.vertices.findIndex(([, y]) => y === tip);
-            const root = hair.vertices.findIndex(([, y]) => y > joints.shoulder + .14);
+            const tipIndex = v3(hair.vertices).findIndex(([, y]) => y === tip);
+            const root = v3(hair.vertices).findIndex(([, y]) => y > joints.shoulder + .14);
             expect(root).toBeGreaterThanOrEqual(0);
             for (const gait of ["walk", "run"] as const) {
                 const depths = gaitFrames.map(frame => {
                     const moved = poseAvatar([hair], gaitPose(gait, frame), joints)[0]!;
-                    expect(moved.vertices[root]).toEqual(hair.vertices[root]);
+                    expect(vec3At(moved.vertices, root)).toEqual(vec3At(hair.vertices, root));
                     expect(moved.textureVertices).toBe(hair.vertices);
-                    return moved.vertices[tipIndex]![2];
+                    return vec3At(moved.vertices, tipIndex)[2];
                 });
                 expect(Math.max(...depths) - Math.min(...depths), name).toBeGreaterThan(.005);
             }
@@ -67,8 +69,8 @@ test("Kit’s dyed curls reach the belt, upper back or collar without coloring t
         }
         expect(fall).toBeUndefined();
         const pins = parts.find(part => part.panel === "pins")!;
-        expect(pins.paintMasks!.every(([, hair]) => !hair)).toBeTrue();
-        expect(pins.vertices.some(([x, y, z]) => curls.some(([u, v, w]) =>
+        expect(v3(pins.paintMasks!).every(([, hair]) => !hair)).toBeTrue();
+        expect(v3(pins.vertices).some(([x, y, z]) => curls.some(([u, v, w]) =>
             Math.hypot(u - x, v - y, w - z) < .012))).toBeTrue();
     }
 });
@@ -77,8 +79,8 @@ test("Kit’s compass stays undyed and each loose front curl rests near its lape
     for (const name of ["kit-survey", "kit-chic", "kit-evening"] as const) {
         const parts = await loadLook(await castStudy(name)!.load());
         const body = parts.find(part => part.binding === "body" && !part.panel)!;
-        const dial = body.paintMasks!.filter((_, i) => {
-            const [x, y, z] = body.vertices[i]!;
+        const dial = v3(body.paintMasks!).filter((_, i) => {
+            const [x, y, z] = vec3At(body.vertices, i);
             return Math.hypot(x - .097, y - 2.488) < .029 && z > .153;
         });
         expect(dial.length, name).toBeGreaterThan(0);
@@ -88,8 +90,8 @@ test("Kit’s compass stays undyed and each loose front curl rests near its lape
         const hair = parts.find(part => part.panel === "tresses")!;
         const shell = parts.find(part => part.panel === "vest" || part.panel === "trench")!;
         for (const side of [-1, 1]) {
-            const lapel = shell.vertices.filter(([x, y, z]) => side * x > 0 && z > .065 && y > 2.35 && y < 2.57);
-            const near = hair.vertices.some(([x, y, z]) => side * x > 0 && z > .107 && y > 2.39 && y < 2.53 &&
+            const lapel = v3(shell.vertices).filter(([x, y, z]) => side * x > 0 && z > .065 && y > 2.35 && y < 2.57);
+            const near = v3(hair.vertices).some(([x, y, z]) => side * x > 0 && z > .107 && y > 2.39 && y < 2.53 &&
                 lapel.some(([u, v, w]) => Math.hypot(x - u, y - v, z - w) < .020));
             expect(near, name).toBeTrue();
         }
@@ -118,12 +120,12 @@ test("Field Survey switches the crown with the cap, not the curls or clothes", a
 test("Kit’s slim trousers stay inside the map case at every stride", () => {
     const bag = kit.find(part => part.panel === "case")!;
     const leg = kit.find(part => part.binding === "leg")!;
-    const hem = Math.min(...bag.vertices.map(([, y]) => y));
-    expect(Math.max(...leg.vertices.map(([x]) => Math.abs(x)))).toBeLessThan(.30);
+    const hem = Math.min(...v3(bag.vertices).map(([, y]) => y));
+    expect(Math.max(...v3(leg.vertices).map(([x]) => Math.abs(x)))).toBeLessThan(.30);
     for (const gait of ["walk", "run"] as const) for (const frame of gaitFrames) {
         const pose = gaitPose(gait, frame);
         const moved = poseAvatar([leg], pose, joints)[0]!;
-        expect(moved.vertices.some(([x, y]) => x > .30 && y >= hem), pose).toBeFalse();
+        expect(v3(moved.vertices).some(([x, y]) => x > .30 && y >= hem), pose).toBeFalse();
     }
 });
 
@@ -135,8 +137,8 @@ test("Field Survey keeps the linen sleeves, buttons and piping independently col
     ] as const;
     for (const { selection, panels } of groups) {
         const pieces = tailorFigure(study, kit, readWardrobe({ ...defaultWardrobe, ...selection }));
-        const changed = kit.flatMap((part, i) => part.vertexColors!.some((color, j) =>
-            color.some((channel, k) => channel !== pieces[i]!.vertexColors![j]![k]))
+        const changed = kit.flatMap((part, i) => v3(part.vertexColors!).some((color, j) =>
+            color.some((channel, k) => channel !== vec3At(pieces[i]!.vertexColors!, j)[k]))
             ? [part.panel ?? part.binding] : []);
         expect(changed.sort()).toEqual([...panels].sort());
     }
@@ -147,20 +149,20 @@ test("Kit’s fitted sleeves and boots keep their own paint and finite normals",
     const tailored = tailorFigure(study, kit, style);
     expect(avatarFaces(tailored).every(face => face.normal.every(Number.isFinite))).toBeTrue();
     for (const [i, part] of kit.entries()) {
-        expect(part.detailUVs?.length).toBe(part.vertices.length);
-        expect(part.textureWeights?.every(w => !w)).toBeTrue();
+        expect(uv2(part.detailUVs)?.length).toBe(v3(part.vertices).length);
+        expect(n1(part.textureWeights)?.every(w => !w)).toBeTrue();
         expect(tailored[i]!.detailUVs).toBe(part.detailUVs);
-        expect(tailored[i]!.normals?.every(n => Math.abs(Math.hypot(...n) - 1) < .001)).toBeTrue();
+        expect(v3(tailored[i]!.normals)?.every(n => Math.abs(Math.hypot(...n) - 1) < .001)).toBeTrue();
     }
     const arm = kit.findIndex(part => part.binding === "arm");
-    expect(kit[arm]!.vertices.some(([, y], i) => Math.abs(y - tailored[arm]!.vertices[i]![1]) > .04)).toBeTrue();
+    expect(v3(kit[arm]!.vertices).some(([, y], i) => Math.abs(y - vec3At(tailored[arm]!.vertices, i)[1]) > .04)).toBeTrue();
     const chic = castStudy("kit-chic")!;
     const coat = await loadLook(await chic.load());
     const boots = coat.findIndex(part => part.binding === "boot");
     const adjusted = tailorFigure(chic, coat, style);
-    expect(coat[boots]!.vertices.some(([, y], i) => Math.abs(y - adjusted[boots]!.vertices[i]![1]) > .04)).toBeTrue();
+    expect(v3(coat[boots]!.vertices).some(([, y], i) => Math.abs(y - vec3At(adjusted[boots]!.vertices, i)[1]) > .04)).toBeTrue();
     const low = kit.findIndex(part => part.binding === "boot");
-    expect(tailorFigure(study, kit, { ...defaultWardrobe, bootHeight: 4 })[low]!.vertices).toEqual(kit[low]!.vertices);
+    expect(v3(tailorFigure(study, kit, { ...defaultWardrobe, bootHeight: 4 })[low]!.vertices)).toEqual(v3(kit[low]!.vertices));
     const { vest, ...incomplete } = survey;
     expect(() => decodeLook(incomplete)).toThrow("Unexpected avatar motion groups");
 });
@@ -173,7 +175,7 @@ test("Kit stays inside the sprite frame across all headings at full stride", () 
         for (const heading of headings) {
             const view = spriteView("kit-survey", heading);
             const { transform, unit } = avatarRasterProjection(view, spriteHeight);
-            expect(posed.every(piece => piece.vertices.every(vertex => {
+            expect(posed.every(piece => v3(piece.vertices).every(vertex => {
                 const [x, y] = transform(vertex, view.center);
                 return Math.abs(x * unit) < spriteWidth / 2 - 1 && Math.abs(y * unit) < spriteHeight / 2 - 1;
             })), `sprint ${frame} heading ${heading}`).toBeTrue();

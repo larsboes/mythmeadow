@@ -3,7 +3,7 @@ import { fitShoes, loadShoes } from "./avatar-shoes";
 import { excursionLook, travelLook } from "./avatar-travel";
 import { nordicLook } from "./avatar-nordic";
 import { adjustment } from "../../../domain/tailoring";
-import { rgb, type Vec3 } from "../mesh";
+import { mapVec3s, rgb, type Vec3 } from "../mesh";
 import { cast, castEnabled, castStudy, fittedLook, type MeshModule, type StudyName } from "./avatar-cast";
 import type { FittedMesh } from "./avatar-study";
 import { fitJoints } from "./avatar-tailoring";
@@ -173,9 +173,12 @@ function hairMidtone(name: SignatureName) {
     if (cached) return cached;
     const mesh = meshes.get(name)?.[0];
     const samples: number[] = [];
-    mesh?.vertexColors?.forEach(([r, g, b], i) => {
-        if (mesh.paintMasks![i]![1] > .6) samples.push((r + 2 * g + b) / 4);
-    });
+    const colors = mesh?.vertexColors, masks = mesh?.paintMasks;
+    if (colors && masks) {
+        for (let o = 0; o < colors.length; o += 3) {
+            if (masks[o + 1]! > .6) samples.push((colors[o]! + 2 * colors[o + 1]! + colors[o + 2]!) / 4);
+        }
+    }
     samples.sort((a, b) => a - b);
     const [r, g, b] = sourceFor(name).base[1];
     const midtone = samples[Math.floor(samples.length / 2)] || (r + 2 * g + b) / 1020;
@@ -226,9 +229,8 @@ export function signatureParts(name: SignatureName, style: Wardrobe): FittedMesh
 }
 
 function paintPart(mesh: FittedMesh, dyes: AvatarDyes): FittedMesh {
-    const vertexColors = mesh.vertexColors!.map(([r, g, b], index): Vec3 => {
-        const [coat, hair, skin] = mesh.paintMasks![index]!;
-        return dyePixel(r, g, b, coat, hair, skin, dyes);
-    });
+    const masks = mesh.paintMasks!;
+    const vertexColors = mapVec3s(mesh.vertexColors!, (r, g, b, index) =>
+        dyePixel(r, g, b, masks[3 * index]!, masks[3 * index + 1]!, masks[3 * index + 2]!, dyes));
     return { ...mesh, vertexColors };
 }

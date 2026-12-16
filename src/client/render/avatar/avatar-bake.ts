@@ -6,7 +6,7 @@ import { avatarFaces, avatarRasterProjection, paintFaces, type View } from "./av
 import { avatarPoseTransform, poseAvatar, type RigPose, type RigMesh, type RigJoints } from "./avatar-rig";
 import { gaitFrames, gaitPose } from "./avatar-gait";
 import { loadSignatureMesh, rigJoints, signatureDyes, signatureFor, spriteFrame, type SignatureName } from "./avatar-signatures";
-import type { Mesh, Vec3 } from "../mesh";
+import { vec3At, type Mesh, type Vec3 } from "../mesh";
 import { headingYaw, type Heading } from "../scene/heading";
 
 export const spriteWidth = 176;
@@ -34,14 +34,12 @@ function findHeel(parts: readonly Mesh[], side: -1 | 1): Heel {
     let best: Heel = [0, 0];
     let nearest = Infinity;
     for (const [part, { vertices, faces }] of parts.entries()) {
-        for (const face of faces) {
-            for (const index of face) {
-                const [x, y, z] = vertices[index]!;
-                const distance = (x - side * .18) ** 2 + (y - .05) ** 2 + z ** 2;
-                if (distance < nearest) {
-                    nearest = distance;
-                    best = [part, index];
-                }
+        for (const index of faces) {
+            const [x, y, z] = vec3At(vertices, index);
+            const distance = (x - side * .18) ** 2 + (y - .05) ** 2 + z ** 2;
+            if (distance < nearest) {
+                nearest = distance;
+                best = [part, index];
             }
         }
     }
@@ -54,9 +52,9 @@ function spriteContacts(model: SpriteModel, posed: Mesh[], pose: RigPose, view: 
     const [left, right] = model.heels ??= [findHeel(model.parts, -1), findHeel(model.parts, 1)];
     const start = ([part, index]: Heel, frame: typeof gaitFrames[number]) => {
         const mesh = model.parts[part]!;
-        return avatarPoseTransform(gaitPose(gait, frame), model.joints)(mesh.vertices[index]!, undefined, mesh.binding);
+        return avatarPoseTransform(gaitPose(gait, frame), model.joints)(vec3At(mesh.vertices, index), undefined, mesh.binding);
     };
-    const now = ([part, index]: Heel) => posed[part]!.vertices[index]!;
+    const now = ([part, index]: Heel) => vec3At(posed[part]!.vertices, index);
     const { transform, unit } = avatarRasterProjection(view, height);
     const toRaster = (point: Vec3): SpritePoint => {
         const [x, y] = transform(point, view.center);

@@ -1,4 +1,4 @@
-import { faceNormal, type Mesh } from "../src/client/render/mesh";
+import { faceNormal, vec3At, type Mesh } from "../src/client/render/mesh";
 
 export function makeGlb(name: string, model: Mesh[], generator: string) {
     const buffers: Buffer[] = [];
@@ -41,21 +41,23 @@ export function makeGlb(name: string, model: Mesh[], generator: string) {
         if (vertexColors && smooth) {
             return {
                 attributes: {
-                    POSITION: add(vertices.flat(), true),
-                    NORMAL: add(smooth.flat()),
-                    COLOR_0: add(vertexColors.flat().map(linear)),
+                    POSITION: add(Array.from(vertices), true),
+                    NORMAL: add(Array.from(smooth)),
+                    COLOR_0: add(Array.from(vertexColors, linear)),
                 },
-                indices: addIndices(faces.flat(), vertices.length),
+                indices: addIndices(Array.from(faces), vertices.length / 3),
                 material,
             };
         }
         const positions: number[] = [];
         const normals: number[] = [];
-        for (const [i, j, k] of faces) {
-            const a = vertices[i]!, b = vertices[j]!, c = vertices[k]!;
+        for (let f = 0; f < faces.length; f += 3) {
+            const [i, j, k] = [faces[f]!, faces[f + 1]!, faces[f + 2]!];
+            const a = vec3At(vertices, i), b = vec3At(vertices, j), c = vec3At(vertices, k);
             const normal = faceNormal(a, b, c);
             positions.push(...a, ...b, ...c);
-            normals.push(...(smooth?.[i] ?? normal), ...(smooth?.[j] ?? normal), ...(smooth?.[k] ?? normal));
+            const shade = (index: number) => smooth ? vec3At(smooth, index) : normal;
+            normals.push(...shade(i), ...shade(j), ...shade(k));
         }
         return { attributes: { POSITION: add(positions, true), NORMAL: add(normals) }, material };
     });

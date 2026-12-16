@@ -1,20 +1,20 @@
 import { expect, test } from "bun:test";
 import { avatarFaces } from "../../client/render/avatar/avatar-raster";
 import { avatarVertexStride, packAvatarVertices } from "../../client/render/avatar/avatar-vertex-buffer";
-import type { Mesh, Vec3 } from "../../client/render/mesh";
+import { packFaces, packVec3s, type Mesh, type Triangle, type Vec3 } from "../../client/render/mesh";
 
 const vertices: Vec3[] = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]];
-const faces: Mesh["faces"] = [[0, 1, 2], [0, 3, 1]];
+const faces: Triangle[] = [[0, 1, 2], [0, 3, 1]];
 
 test("indexed preview preserves vertex attributes, triangle order, and flat normals", () => {
-    const flat: Mesh = { color: "#123456", vertices, faces };
+    const flat: Mesh = { color: "#123456", vertices: packVec3s(vertices), faces: packFaces(faces) };
     const smooth: Mesh = {
         ...flat,
-        normals: vertices.map(() => [0, 1, 0]),
-        vertexColors: vertices.map((_, i) => [i / 4, .5, .25]),
-        paintMasks: vertices.map(() => [.2, .3, .4]),
-        textureVertices: vertices.map(([x, y, z]) => [x + 1, y + 2, z + 3]),
-        textureWeights: [.1, .2, .3, .4],
+        normals: packVec3s(vertices.map(() => [0, 1, 0])),
+        vertexColors: packVec3s(vertices.map((_, i) => [i / 4, .5, .25])),
+        paintMasks: packVec3s(vertices.map(() => [.2, .3, .4])),
+        textureVertices: packVec3s(vertices.map(([x, y, z]) => [x + 1, y + 2, z + 3])),
+        textureWeights: Float64Array.of(.1, .2, .3, .4),
     };
     const meshes = [smooth, flat, { ...smooth, textureVertices: undefined, textureWeights: undefined }];
     const packed = packAvatarVertices(meshes);

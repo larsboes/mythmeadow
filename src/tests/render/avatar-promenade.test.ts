@@ -7,6 +7,8 @@ import { avatarTextureUrl } from "../../client/render/avatar/avatar-projection";
 import { poseAvatar } from "../../client/render/avatar/avatar-rig";
 import { loadSignatureMesh, rigJoints, signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { castEnabled, fittedLook } from "../../client/render/avatar/avatar-cast";
+import { n1, uv2, v3 } from "./mesh-tuples";
+import { vec3At } from "../../client/render/mesh";
 
 const summer = await readLook(summerModule);
 
@@ -56,10 +58,10 @@ test("a braid replaces the waves, tall boots replace stockings and accessories n
 
 test("summer pieces have their own UVs and the decoder rejects incomplete kits", () => {
     for (const item of kit) {
-        expect(item.detailUVs?.length).toBe(item.vertices.length);
-        expect(item.detailUVs?.every(([u,v]) => u > 0 && u < 1 && v > 0 && v < 1)).toBeTrue();
-        expect(item.textureWeights?.every(w => !w)).toBeTrue();
-        expect(item.normals?.every(n => n.every(Number.isFinite))).toBeTrue();
+        expect(uv2(item.detailUVs)?.length).toBe(v3(item.vertices).length);
+        expect(uv2(item.detailUVs)?.every(([u,v]) => u > 0 && u < 1 && v > 0 && v < 1)).toBeTrue();
+        expect(n1(item.textureWeights)?.every(w => !w)).toBeTrue();
+        expect(v3(item.normals)?.every(n => n.every(Number.isFinite))).toBeTrue();
     }
     const { waves, ...incomplete } = summer;
     expect(() => decodeLook(incomplete)).toThrow("Unexpected avatar motion groups");
@@ -74,10 +76,10 @@ test("strides move the hem and wave tips without moving the waist or the roots",
         const anchor = binding === "skirt" ? joints.hip + .16 : joints.shoulder + .14;
         const [left] = poseAvatar([part], "walk-0", joints);
         const [right] = poseAvatar([part], "walk-4", joints);
-        const fixed = part.vertices.filter(([, y]) => y >= anchor);
+        const fixed = v3(part.vertices).filter(([, y]) => y >= anchor);
         expect(fixed.length).toBeGreaterThan(0);
-        expect(left!.vertices.filter(([, y]) => y >= anchor)).toEqual(fixed);
-        expect(left!.vertices.some(([, y, z], i) => y < anchor && Math.abs(z - right!.vertices[i]![2]) > .01)).toBeTrue();
+        expect(v3(left!.vertices).filter(([, y]) => y >= anchor)).toEqual(fixed);
+        expect(v3(left!.vertices).some(([, y, z], i) => y < anchor && Math.abs(z - vec3At(right!.vertices, i)[2]) > .01)).toBeTrue();
         expect(left!.detailUVs).toBe(part.detailUVs);
         expect(right!.detailUVs).toBe(part.detailUVs);
     }

@@ -142,15 +142,25 @@ export function avatarPoseTransform(pose: RigPose, joints = standardJoints): (po
 export function poseAvatar(parts: RigMesh[], pose: RigPose, joints = standardJoints): RigMesh[] {
     if (pose === "rest") return parts;
     const transform = avatarPoseTransform(pose, joints);
+    // The transform reads its inputs and never keeps them, so two scratch tuples serve every vertex.
+    const point: [number, number, number] = [0, 0, 0];
+    const normal: [number, number, number] = [0, 0, 0];
     return parts.map((mesh) => {
+        const { vertices: rest, normals: restNormals, binding } = mesh;
+        const vertices = new Float64Array(rest.length);
+        const normals = restNormals && new Float64Array(restNormals.length);
+        for (let o = 0; o < rest.length; o += 3) {
+            point[0] = rest[o]!; point[1] = rest[o + 1]!; point[2] = rest[o + 2]!;
+            const moved = transform(point, undefined, binding);
+            vertices[o] = moved[0]; vertices[o + 1] = moved[1]; vertices[o + 2] = moved[2];
+            if (!restNormals || !normals) continue;
+            normal[0] = restNormals[o]!; normal[1] = restNormals[o + 1]!; normal[2] = restNormals[o + 2]!;
+            const turned = transform(point, normal, binding);
+            const length = Math.hypot(...turned) || 1;
+            normals[o] = turned[0] / length; normals[o + 1] = turned[1] / length; normals[o + 2] = turned[2] / length;
+        }
         return {
-            ...mesh,
-            vertices: mesh.vertices.map((vertex) => transform(vertex, undefined, mesh.binding)),
-            normals: mesh.normals?.map((normal, i) => {
-                const result = transform(mesh.vertices[i]!, normal, mesh.binding);
-                const length = Math.hypot(...result) || 1;
-                return [result[0] / length, result[1] / length, result[2] / length];
-            }),
+            ...mesh, vertices, normals,
             textureVertices: mesh.paintMasks ? mesh.textureVertices ?? mesh.vertices : mesh.textureVertices,
         };
     });

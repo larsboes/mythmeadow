@@ -1,5 +1,5 @@
 import type { Wardrobe } from "../../../domain/characters";
-import { ellipsoid, rings, smooth, thread, tint, type Mesh, type Ring, type Vec3 } from "../mesh";
+import { ellipsoid, mapVec3s, rings, smooth, thread, tint, vec3At, type Mesh, type Ring, type Vec3 } from "../mesh";
 import { headCenter } from "./avatar-clip-fit";
 
 export type AvatarFitting = {
@@ -52,8 +52,8 @@ export function appendAvatarHairAndHats(
                 Math.abs(x) > .085 ? x + side * collar : x];
         });
         const mesh = rings(hair, fitted, segments);
-        mesh.vertexColors = mesh.vertices.map(([, y], index): Vec3 => {
-            const [nx, ny, nz] = mesh.normals![index]!;
+        mesh.vertexColors = mapVec3s(mesh.vertices, (_x, y, _z, index): Vec3 => {
+            const [nx, ny, nz] = vec3At(mesh.normals!, index);
             const strand = Math.sin(17 * Math.atan2(nx, nz) + (y - fit.scalp) * 5);
             const sheen = Math.max(0, -.55 * nx + .68 * ny + .48 * nz);
             const shade = fit.curlInset ? .74 + .58 * sheen + strand * .21 + .15 * Math.sin(66 * y + nx * 2) :
@@ -178,8 +178,8 @@ export function appendAvatarHairAndHats(
                 [scalp - .017, .064, .055, -.210, -.006], [scalp + .034, .055, .051, -.183]];
             const pony = rings(hair, ponyProfile.map(([y, xRadius, zRadius, z = 0, x = 0]): Ring =>
                 [crownY(y) - tuck, xRadius, zRadius, z - shoulderRoom * (1 - smooth(scalp - .45, scalp - .18, y)), x]), 48);
-            pony.vertexColors = pony.vertices.map(([, y], index): Vec3 => {
-                const [nx, ny, nz] = pony.normals![index]!;
+            pony.vertexColors = mapVec3s(pony.vertices, (_x, y, _z, index): Vec3 => {
+                const [nx, ny, nz] = vec3At(pony.normals!, index);
                 const strand = Math.sin(19 * Math.atan2(nx, nz) + (y - scalp) * 4);
                 const sweep = Math.max(0, -.73 * nx + .52 * ny - .35 * nz);
                 const shade = .78 + .33 * sweep + strand * .036;
@@ -301,7 +301,7 @@ export function appendAvatarHairAndHats(
         if (headX || headZ) {
             for (let i = hairEnd; i < parts.length; i++) {
                 const mesh = parts[i]!;
-                mesh.vertices = mesh.vertices.map(([vx, vy, vz]): Vec3 => [vx + headX, vy, vz + headZ]);
+                mesh.vertices = mapVec3s(mesh.vertices, (vx, vy, vz): Vec3 => [vx + headX, vy, vz + headZ]);
             }
         }
     }

@@ -1,4 +1,4 @@
-import { meshGround } from "./ground-mesh";
+import { type GroundShade, meshGround } from "./ground-mesh";
 import { meshWalls, type Owns, Surface, type SurfaceMesh, type TileSampler } from "./terrain-mesh";
 
 /** One drawable part of a district: the tiles of one world chunk with one surface. */
@@ -6,9 +6,9 @@ export type DistrictPart = { readonly chunk: string; readonly surface: Surface; 
 
 type AreaPart = Omit<DistrictPart, "chunk">;
 
-/** Mesh the tiles in `[x0, x1) × [z0, z1)`: the soft ground, water planes and cliff walls. */
-export function meshArea(sample: TileSampler, x0: number, z0: number, x1: number, z1: number, owns?: Owns): AreaPart[] {
-    const { ground, water } = meshGround(sample, x0, z0, x1, z1, owns);
+/** Mesh the tiles in `[x0, x1) × [z0, z1)`: the soft ground, water planes and cliff walls. `shade` darkens the ground. */
+export function meshArea(sample: TileSampler, x0: number, z0: number, x1: number, z1: number, owns?: Owns, shade?: GroundShade): AreaPart[] {
+    const { ground, water } = meshGround(sample, x0, z0, x1, z1, owns, shade);
     const walls = meshWalls(sample, x0, z0, x1, z1, owns);
     const parts: AreaPart[] = [];
     if (ground.indices.length) parts.push({ surface: Surface.Ground, ...ground });
@@ -27,14 +27,14 @@ export function meshDistrict(sample: TileSampler, [ox, oz]: readonly [number, nu
  * `owns`, only the tiles it accepts are meshed: pass a box that includes the verge and a rule that
  * picks this district's tiles from it.
  */
-export function meshDistrictParts(sample: TileSampler, [ox, oz]: readonly [number, number], size: number, chunkSize: number, owns?: Owns): DistrictPart[] {
+export function meshDistrictParts(sample: TileSampler, [ox, oz]: readonly [number, number], size: number, chunkSize: number, owns?: Owns, shade?: GroundShade): DistrictPart[] {
     const parts: DistrictPart[] = [];
     const first = (value: number) => Math.floor(value / chunkSize) * chunkSize;
     for (let cz = first(oz); cz < oz + size; cz += chunkSize) {
         for (let cx = first(ox); cx < ox + size; cx += chunkSize) {
             const x0 = Math.max(cx, ox), z0 = Math.max(cz, oz);
             const x1 = Math.min(cx + chunkSize, ox + size), z1 = Math.min(cz + chunkSize, oz + size);
-            for (const part of meshArea(sample, x0, z0, x1, z1, owns)) parts.push({ chunk: `${cx},${cz}`, ...part });
+            for (const part of meshArea(sample, x0, z0, x1, z1, owns, shade)) parts.push({ chunk: `${cx},${cz}`, ...part });
         }
     }
     return parts;

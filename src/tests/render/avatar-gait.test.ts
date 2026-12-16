@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { gaitContactTravel, gaitFrame, gaitPhase, gaitPose, gaitRiseWeight, gaitStrideTiles, type Gait, strideAt } from "../../client/render/avatar/avatar-gait";
 import { poseAvatar, standardJoints, type RigJoints } from "../../client/render/avatar/avatar-rig";
-import type { Mesh } from "../../client/render/mesh";
+import { packMesh, unpackVec3s, vec3At } from "../../client/render/mesh";
 
 test("gait samples follow rendered distance through partial segments and a support change", () => {
     const stride = gaitStrideTiles("walk");
@@ -22,13 +22,13 @@ const rigs = [["walk", standardJoints], ["run", standardJoints], ["walk", shortL
 test.each(rigs)("%s stance retreats evenly at ground height on either foot (hip %#)", (gait, joints) => {
     for (const [side, frames] of [[-1, [0, 1, 2, 3, 4]], [1, [4, 5, 6, 7, 0]]] as const) {
         // A fully weighted heel under the pivot is the rig's reference contact, not a fitted shoe mesh.
-        const heel: Mesh = { color: "#000000", faces: [], vertices: [[side * .18, .05, 0]] };
-        const points = frames.map((frame) => poseAvatar([heel], gaitPose(gait, frame), joints)[0]!.vertices[0]!);
+        const heel = packMesh({ color: "#000000", faces: [], vertices: [[side * .18, .05, 0]] });
+        const points = frames.map((frame) => vec3At(poseAvatar([heel], gaitPose(gait, frame), joints)[0]!.vertices, 0));
         const start = points[0]![2], end = points[4]![2];
         expect(start).toBeGreaterThan(end);
         for (const [i, [x, y, z]] of points.entries()) {
-            expect(x).toBeCloseTo(heel.vertices[0]![0]);
-            expect(y).toBeCloseTo(heel.vertices[0]![1]);
+            expect(x).toBeCloseTo(vec3At(heel.vertices, 0)[0]);
+            expect(y).toBeCloseTo(vec3At(heel.vertices, 0)[1]);
             expect(z).toBeCloseTo(start + (end - start) * i / (points.length - 1));
         }
     }
@@ -37,14 +37,14 @@ test.each(rigs)("%s stance retreats evenly at ground height on either foot (hip 
 test.each(["walk", "run"] satisfies Gait[])("%s keeps each shoe rigid, including its inner edge near the midline", (gait) => {
     for (const side of [-1, 1] as const) {
         // Inner sole edge, outer sole edge, toe and heel of one foot below the knee.
-        const shoe: Mesh = { color: "#000000", faces: [], vertices: [
+        const shoe = packMesh({ color: "#000000", faces: [], vertices: [
             [side * .07, .02, .02], [side * .27, .02, .02], [side * .18, .03, .26], [side * .18, .05, -.08],
-        ] };
-        const rest = shoe.vertices;
+        ] });
+        const rest = unpackVec3s(shoe.vertices);
         const span = (a: number, b: number, points: readonly (readonly number[])[]) =>
             Math.hypot(points[a]![0]! - points[b]![0]!, points[a]![1]! - points[b]![1]!, points[a]![2]! - points[b]![2]!);
         for (const frame of [0, 1, 2, 3, 4, 5, 6, 7] as const) {
-            const posed = poseAvatar([shoe], gaitPose(gait, frame))[0]!.vertices;
+            const posed = unpackVec3s(poseAvatar([shoe], gaitPose(gait, frame))[0]!.vertices);
             for (const [a, b] of [[0, 1], [0, 2], [1, 3], [2, 3]] as const) {
                 expect(span(a, b, posed)).toBeCloseTo(span(a, b, rest), 3);
             }

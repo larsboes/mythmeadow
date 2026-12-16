@@ -15,6 +15,8 @@ import { homesteadIntent, saveHomestead } from "../../domain/homestead-save";
 import { Zone } from "../../domain/map";
 import { routeTo, valleyAccess, valleyStep } from "../../domain/valley-map";
 import { personalFixture } from "../fixtures/personal";
+import { v3 } from "../render/mesh-tuples";
+import { vec3At } from "../../client/render/mesh";
 
 test("rig poses preserve painted coordinates and keep layered builds finite", async () => {
     for (const index of characters.keys()) {
@@ -25,11 +27,11 @@ test("rig poses preserve painted coordinates and keep layered builds finite", as
             for (const pose of ["walk-0", "walk-6", "run-2", "heroic"] as const) {
                 const result = poseAvatar(model, pose);
                 expect(result[0]!.textureVertices).toBe(model[0]!.textureVertices ?? model[0]!.vertices);
-                expect(result[0]!.vertices.some(([x, y, z], vertex) => {
-                    const original = model[0]!.vertices[vertex]!;
+                expect(v3(result[0]!.vertices).some(([x, y, z], vertex) => {
+                    const original = vec3At(model[0]!.vertices, vertex);
                     return Math.hypot(x - original[0], y - original[1], z - original[2]) > .08;
                 })).toBe(true);
-                expect(result.every((part) => part.vertices.every((vertex) => vertex.every((v) => Number.isFinite(v) && Math.abs(v) < 5)))).toBe(true);
+                expect(result.every((part) => v3(part.vertices).every((vertex) => vertex.every((v) => Number.isFinite(v) && Math.abs(v) < 5)))).toBe(true);
             }
         }
     }

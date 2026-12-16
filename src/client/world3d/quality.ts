@@ -18,11 +18,13 @@ export type QualityTier = {
     readonly avatarDetail: boolean;
     /** Load every villager's look ahead of need, so a district crossing never loads one. Each look stays in memory. */
     readonly warmVillagers: boolean;
+    /** Darken the ground's vertex colors around houses and trunks when a district is meshed: a stand-in for ambient occlusion. */
+    readonly groundShade: boolean;
 };
 
 export const qualityTiers: Readonly<Record<QualityTier["name"], QualityTier>> = {
-    phone: { name: "phone", pixelRatio: 1, shadows: true, ambientOcclusion: false, fov: 30, districtReach: 2, lens: false, avatarDetail: false, warmVillagers: false },
-    desktop: { name: "desktop", pixelRatio: 1.5, shadows: true, ambientOcclusion: true, fov: 30, districtReach: 26, lens: true, avatarDetail: true, warmVillagers: true },
+    phone: { name: "phone", pixelRatio: 1, shadows: true, ambientOcclusion: false, fov: 30, districtReach: 2, lens: false, avatarDetail: false, warmVillagers: false, groundShade: true },
+    desktop: { name: "desktop", pixelRatio: 1.5, shadows: true, ambientOcclusion: true, fov: 30, districtReach: 26, lens: true, avatarDetail: true, warmVillagers: true, groundShade: false },
 };
 
 /** `?quality=phone|desktop` overrides the guess; a coarse pointer guesses phone. */

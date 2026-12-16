@@ -20,6 +20,8 @@ import { bindings, poseAvatar } from "../../client/render/avatar/avatar-rig";
 import { loadSignatureMesh, signatureFor, signatureParts } from "../../client/render/avatar/avatar-signatures";
 import { cast, castEnabled, castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
 import { fitJoints, tailorFigure } from "../../client/render/avatar/avatar-tailoring";
+import { n1, uv2, v3 } from "./mesh-tuples";
+import { vec3At } from "../../client/render/mesh";
 
 const scout = await readLook(scoutModule);
 const orchard = await readLook(orchardModule);
@@ -41,7 +43,7 @@ test("the fitted profiles keep the chin forward and the lower lip behind the upp
         const head = (await loadLook(await load())).find(part => part.binding === "body")!;
         const scale = recipe.shape.head_scale;
         // Sample the central strip in the unscaled head coordinates used by portrait.py.
-        const depth = (height: number) => Math.max(...head.vertices
+        const depth = (height: number) => Math.max(...v3(head.vertices)
             .filter(([x, y]) => Math.abs(x) < .007 && Math.abs((y - 3.15) / scale + 3.15 - height) < .006)
             .map(([, , z]) => z / scale));
         const chin = depth(2.531), lower = depth(2.579), upper = depth(2.601), nose = depth(2.654);
@@ -60,12 +62,12 @@ test("River Festival leaves the throat open, dyes it with the face and shows the
     // In the V between the shirt leaves, only the neck should reach the center.
     const throat = ([x, y, z]: readonly [number, number, number]) =>
         Math.abs(x) < .02 && y > 2.536 && y < 2.57 && z > .065;
-    expect(jacket.vertices.some(throat)).toBeFalse();
-    const exposed = head.vertices.flatMap((v, i) => throat(v) ? [head.paintMasks![i]!] : []);
+    expect(v3(jacket.vertices).some(throat)).toBeFalse();
+    const exposed = v3(head.vertices).flatMap((v, i) => throat(v) ? [vec3At(head.paintMasks!, i)] : []);
     expect(exposed.length).toBeGreaterThan(0);
     for (const mask of exposed) expect(mask).toEqual([0, 0, 1]);
-    const crown = Math.max(...head.vertices.filter(([, y]) => y > 2.84).map(([x]) => x));
-    expect(trim.vertices.some(([x, y]) => y > 2.95 && x > crown + .025)).toBeTrue();
+    const crown = Math.max(...v3(head.vertices).filter(([, y]) => y > 2.84).map(([x]) => x));
+    expect(v3(trim.vertices).some(([x, y]) => y > 2.95 && x > crown + .025)).toBeTrue();
 });
 
 test("Mira’s and Mei’s fitted layers round into the waist and Mei’s trouser seat tapers into the thigh", async () => {
@@ -76,7 +78,7 @@ test("Mira’s and Mei’s fitted layers round into the waist and Mei’s trouse
         const kit = await loadLook(await castStudy(key)!.load());
         const top = kit.find(part => part.panel === panel)!;
         // A broad curve needs support on both sides of the peak, not a single projecting row.
-        const front = (height: number, band: number) => Math.max(...top.vertices
+        const front = (height: number, band: number) => Math.max(...v3(top.vertices)
             .filter(([x, y]) => Math.abs(x) < .14 && Math.abs(y - height) < band).map(v => v[2]));
         const peak = front(2.4, .06);
         for (const height of [2.35, 2.4, 2.45]) {
@@ -84,7 +86,7 @@ test("Mira’s and Mei’s fitted layers round into the waist and Mei’s trouse
         }
         if (key !== "mei-archivist" && key !== "mei-chic") continue; // The other cuts have skirts.
         const legs = kit.find(part => part.binding === "leg")!;
-        const back = (height: number) => Math.max(...legs.vertices
+        const back = (height: number) => Math.max(...v3(legs.vertices)
             .filter(([, y]) => Math.abs(y - height) < .02).map(v => -v[2]));
         expect(back(1.72), key).toBeGreaterThan(back(1.62) + .01);
         expect(back(1.72), key).toBeGreaterThan(back(1.815));
@@ -106,7 +108,7 @@ test("the cast plants both feet with flat trainers, open heels or separate walki
             const sneakers = wearsSneakers(style, key);
             if (walking) expect(sneakers, key).toBe(["jun-coast", "ren-sunday", "ren-promenade", "rowan-linen"].includes(pattern));
             for (const side of [-1, 1]) {
-                const foot = boot.vertices.filter(([x]) => x * side > 0);
+                const foot = v3(boot.vertices).filter(([x]) => x * side > 0);
                 const label = `${key} side=${side} bootHeight=${bootHeight}`;
                 if (!walking || sneakers) {
                     expectSole(foot, sneakers, label);
@@ -131,8 +133,8 @@ test("the lower legs fit inside the shoes at both boot height settings", async (
             const style = { ...defaultWardrobe, bootHeight: steps.indexOf(value) };
             study.dress(style);
             const parts = tailorFigure(study, kit, style);
-            const pants = parts.find(part => part.binding === "leg")!.vertices;
-            const boots = parts.find(part => part.binding === "boot")!.vertices;
+            const pants = v3(parts.find(part => part.binding === "leg")!.vertices);
+            const boots = v3(parts.find(part => part.binding === "boot")!.vertices);
             const rim = Math.max(...boots.map(v => v[1]));
             const tucked = pants.filter(([, y]) => y <= rim);
             const label = `${key} height=${value}`;
@@ -154,20 +156,20 @@ test("the Chic hem follows each rising knee while the belt and fasteners stay wi
         const shell = parts.find(part => part.panel === "trench")!;
         const clasp = parts.find(part => part.panel === "clasp")!;
         expect([shell.binding, clasp.binding], key).toEqual(["coat", "coat"]);
-        const hem = Math.min(...shell.vertices.map(v => v[1]));
+        const hem = Math.min(...v3(shell.vertices).map(v => v[1]));
         for (const gait of ["walk", "run"] as const) {
             for (const [frame, side] of [[2, 1], [6, -1]] as const) {
                 const pose = gaitPose(gait, frame);
                 const [raised, torso, hardware, fixed] = poseAvatar([
                     shell, { ...shell, binding: "body" }, clasp, { ...clasp, binding: "body" },
                 ], pose, recipe.joints);
-                const lift = (leg: number) => Math.max(...shell.vertices.map(([x, y, z], i) =>
-                    y < hem + .04 && x * leg > .1 && z > 0 ? raised!.vertices[i]![1] - y : 0));
+                const lift = (leg: number) => Math.max(...v3(shell.vertices).map(([x, y, z], i) =>
+                    y < hem + .04 && x * leg > .1 && z > 0 ? vec3At(raised!.vertices, i)[1] - y : 0));
                 expect(lift(side), key + pose).toBeGreaterThan(.03);
                 expect(lift(side), key + pose).toBeGreaterThan(lift(-side));
                 for (const [rest, moving, rigid] of [[shell, raised!, torso!], [clasp, hardware!, fixed!]] as const) {
-                    const attached = rest.vertices.every(([, y], i) => y < recipe.joints.hip + .2 ||
-                        moving.vertices[i]!.every((value, axis) => value === rigid.vertices[i]![axis]));
+                    const attached = v3(rest.vertices).every(([, y], i) => y < recipe.joints.hip + .2 ||
+                        vec3At(moving.vertices, i).every((value, axis) => value === vec3At(rigid.vertices, i)[axis]));
                     expect(attached, key + pose).toBeTrue();
                 }
             }
@@ -247,10 +249,10 @@ for (const spec of castSpecs) {
         const tailored = tailorFigure(study, kit, style);
         expect(avatarFaces(tailored).every(face => face.normal.every(Number.isFinite))).toBeTrue();
         for (const [i, part] of kit.entries()) {
-            expect(part.detailUVs?.length).toBe(part.vertices.length);
-            expect(part.textureWeights?.every(w => !w)).toBeTrue();
+            expect(uv2(part.detailUVs)?.length).toBe(v3(part.vertices).length);
+            expect(n1(part.textureWeights)?.every(w => !w)).toBeTrue();
             expect(tailored[i]!.detailUVs).toBe(part.detailUVs);
-            expect(tailored[i]!.normals?.every(n => Math.abs(Math.hypot(...n) - 1) < .001)).toBeTrue();
+            expect(v3(tailored[i]!.normals)?.every(n => Math.abs(Math.hypot(...n) - 1) < .001)).toBeTrue();
         }
         const incomplete = { ...spec.encoded };
         delete (incomplete as Record<string, Uint8Array>)[spec.sentinel];
@@ -262,8 +264,8 @@ for (const spec of castSpecs) {
             { selection: { trim: 1 }, panel: "sprigs" },
         ] as const) {
             const pieces = tailorFigure(study, kit, readWardrobe({ ...defaultWardrobe, ...selection }));
-            const changed = kit.flatMap((part, i) => part.vertexColors!.some((color, j) =>
-                color.some((channel, k) => channel !== pieces[i]!.vertexColors![j]![k]))
+            const changed = kit.flatMap((part, i) => v3(part.vertexColors!).some((color, j) =>
+                color.some((channel, k) => channel !== vec3At(pieces[i]!.vertexColors!, j)[k]))
                 ? [part.panel ?? part.binding] : []);
             expect(changed).toEqual([panel]);
         }
@@ -273,7 +275,7 @@ for (const spec of castSpecs) {
             for (const heading of headings) {
                 const view = spriteView(spec.key, heading);
                 const { transform, unit } = avatarRasterProjection(view, spriteHeight);
-                expect(posed.every(piece => piece.vertices.every(vertex => {
+                expect(posed.every(piece => v3(piece.vertices).every(vertex => {
                     const [x, y] = transform(vertex, view.center);
                     return Math.abs(x * unit) < spriteWidth / 2 - 1 && Math.abs(y * unit) < spriteHeight / 2 - 1;
                 })), `${spec.key} sprint ${frame} heading ${heading}`).toBeTrue();

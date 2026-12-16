@@ -208,6 +208,10 @@ function placeFeatures(region: Region, emit: Emit, seed: number) {
 const QUARTER = Math.PI / 2;
 /** How high a handrail stands above its deck. */
 const RAIL_HEIGHT = 0.36;
+/** How far a plank's center floats above its deck level, and how thick a plank is. */
+const PLANK_LIFT = 0.05, PLANK_THICKNESS = 0.06;
+/** The plank tops above a deck's level: where a walker on a bridge or a deck stands. */
+export const DECK_TOP = PLANK_LIFT + PLANK_THICKNESS / 2;
 
 /**
  * Three planks across one deck tile and a handrail on each side in `rails`. `yaw` 0 walks along x. The
@@ -219,7 +223,7 @@ function layDeck(emit: Emit, sample: TileSampler, wx: number, wz: number, yaw: n
         emit(kind, x, z, scale, yaw, variant, y + above - groundHeight(sample, x, z));
     for (let i = 0; i < 3; i++) {
         const t = (i + 0.5) / 3;
-        at(DetailKind.Plank, alongX ? wx + t : wx + 0.5, alongX ? wz + 0.5 : wz + t, [0.29, 0.06, 0.98], i % 2, 0.05);
+        at(DetailKind.Plank, alongX ? wx + t : wx + 0.5, alongX ? wz + 0.5 : wz + t, [0.29, PLANK_THICKNESS, 0.98], i % 2, PLANK_LIFT);
     }
     for (const side of rails) {
         const edge = 0.5 + side * 0.46;

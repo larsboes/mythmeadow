@@ -6,7 +6,7 @@ A measurement study of how the fitted looks in `art/characters/meshes/` are stor
 
 - Recommendation 1, the batched seam color write, is in `surface.py` since issue #57. All 252 looks reproduce their bytes with it on Blender 5.3.1; see the [log](../log.md#batched-seam-shading-and-python-type-check-2026-12-16).
 - Recommendation 2 is done in issue #58: fitted looks are [mesh files](../../avatar-pipeline.md#fitted-mesh-files) in the `mo-seq` format described here. Recommendation 4 is decided: the wearer-in-outfit combinations stay committed in Git in that format, without LFS or CI artifacts. See the [log](../log.md#fitted-looks-as-meshopt-files-2026-12-16).
-- Recommendation 3 is open. meshoptimizer decodes into typed arrays, but the game still builds arrays of `[x, y, z]` tuples from them, so the decoded heap per vertex is unchanged.
+- Recommendation 3 is done: a decoded look keeps packed typed arrays, about 119 instead of 400 bytes per vertex in Bun on 2026-12-16 (`bun scripts/avatar-heap.ts`). See [Fitted mesh files](../../avatar-pipeline.md#fitted-mesh-files) and the [log](../log.md#decoded-looks-as-typed-arrays-2026-12-16).
 
 The measurement script read the base64 modules and was removed with them. To repeat a number, check out commit `278e1ab` in a separate worktree and run `bun scripts/mesh-storage-study.ts mira-wayfarer kit-fjord rowan-in-mira-promenade`, `--all`, or `--emit <dir> <module.ts>...` there. It reads the committed modules and writes nothing.
 

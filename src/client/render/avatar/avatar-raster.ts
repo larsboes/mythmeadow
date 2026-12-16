@@ -1,32 +1,40 @@
 import type { RasterContext } from "../sprite-pixels";
 import { paintIllustratedAvatar, type AvatarProjection, type RasterOptions } from "./avatar-projection";
-import { faceNormal, rgb, type Mesh, type UV, type Vec3 } from "../mesh";
+import { faceNormal, rgb, unpackVec3s, type Mesh, type UV, type Vec3 } from "../mesh";
 
 export type AvatarFace = { vertices: [Vec3, Vec3, Vec3]; normal: Vec3; normals: [Vec3, Vec3, Vec3]; color: Vec3; vertexColors?: [Vec3, Vec3, Vec3]; paintMasks?: [Vec3, Vec3, Vec3];
     textureVertices?: [Vec3, Vec3, Vec3]; textureWeights?: Vec3; detailUVs?: [UV, UV, UV];
 };
 export type View = { yaw: number; tilt: number; center: number; zoom: number };
 
+/**
+ * One record per face for the software rasterizer. Each vertex stream is unpacked once per part, so faces
+ * that share a vertex share its tuple; the records live only as long as one raster.
+ */
 export function avatarFaces(parts: Mesh[]): AvatarFace[] {
-    return parts.flatMap(({ color, vertices, faces, normals, vertexColors, paintMasks, textureVertices, textureWeights, detailUVs }) => {
+    const result: AvatarFace[] = [];
+    for (const { color, vertices, faces, normals, vertexColors, paintMasks, textureVertices, textureWeights, detailUVs } of parts) {
         const base = rgb(color);
-        return faces.map(([a, b, c]) => {
-            const points = [vertices[a]!, vertices[b]!, vertices[c]!] as [Vec3, Vec3, Vec3];
-            const normal = faceNormal(...points);
-            const shading: [Vec3, Vec3, Vec3] = normals ?
-                [normals[a]!, normals[b]!, normals[c]!] : [normal, normal, normal];
-            const painted: [Vec3, Vec3, Vec3] | undefined = vertexColors ?
-                [vertexColors[a]!, vertexColors[b]!, vertexColors[c]!] : undefined;
-            const masks: [Vec3, Vec3, Vec3] | undefined = paintMasks ?
-                [paintMasks[a]!, paintMasks[b]!, paintMasks[c]!] : undefined;
-            return {
-                vertices: points, normal, normals: shading, color: base, vertexColors: painted, paintMasks: masks,
-                detailUVs: detailUVs ? [detailUVs[a]!, detailUVs[b]!, detailUVs[c]!] : undefined,
-                textureVertices: textureVertices ? [textureVertices[a]!, textureVertices[b]!, textureVertices[c]!] : undefined,
+        const points = unpackVec3s(vertices);
+        const shading = normals && unpackVec3s(normals);
+        const painted = vertexColors && unpackVec3s(vertexColors);
+        const masks = paintMasks && unpackVec3s(paintMasks);
+        const projected = textureVertices && (textureVertices === vertices ? points : unpackVec3s(textureVertices));
+        const uvs = detailUVs && Array.from({ length: detailUVs.length / 2 }, (_, i): UV => [detailUVs[2 * i]!, detailUVs[2 * i + 1]!]);
+        for (let f = 0; f < faces.length; f += 3) {
+            const a = faces[f]!, b = faces[f + 1]!, c = faces[f + 2]!;
+            const corners = <T>(list: readonly T[]): [T, T, T] => [list[a]!, list[b]!, list[c]!];
+            const triangle = corners(points);
+            const normal = faceNormal(...triangle);
+            result.push({
+                vertices: triangle, normal, normals: shading ? corners(shading) : [normal, normal, normal], color: base,
+                vertexColors: painted && corners(painted), paintMasks: masks && corners(masks),
+                detailUVs: uvs && corners(uvs), textureVertices: projected && corners(projected),
                 textureWeights: textureWeights ? [textureWeights[a]!, textureWeights[b]!, textureWeights[c]!] : undefined,
-            };
-        });
-    });
+            });
+        }
+    }
+    return result;
 }
 
 /** Keep projected contact points in the same view as the rasterized silhouette. */

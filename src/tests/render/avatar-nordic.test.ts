@@ -5,6 +5,8 @@ import { castEnabled, castStudy, fittedLook, offeredCast } from "../../client/re
 import { loadLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { blowout, nordicLooks } from "../../client/render/avatar/avatar-nordic";
 import { loadSignatureMesh, overlaysFor, signatureFor, signatureParts } from "../../client/render/avatar/avatar-signatures";
+import { v3 } from "./mesh-tuples";
+import { vec3At } from "../../client/render/mesh";
 
 test("Only Linnea offers Nordic cuts. Kit’s saved outfits still resolve to their own models", () => {
     for (const { key, legacy, top } of nordicLooks) {
@@ -58,18 +60,18 @@ for (const character of ["Kit", "Linnea"] as const) {
         for (const [hairStyle, root, length] of [[blowout, "smooth", "tresses"], [0, "ringlets", "waves"]] as const) {
             style.hairStyle = hairStyle;
             const parts = all.filter(part => !part.wear || part.wear(style));
-            const hair = parts.filter(part => part.paintMasks!.some(mask => mask[1]));
+            const hair = parts.filter(part => v3(part.paintMasks!).some(mask => mask[1]));
             expect(hair.map(part => part.panel)).toEqual([root, length]);
             // Each outfit's clip sits on the sleek crown and must not float over the curls.
             expect(parts.some(part => part.panel === "clip")).toBe(hairStyle === blowout);
             expect(hair.map(part => part.binding)).toEqual(["body", "waves"]);
-            expect(hair.every(part => part.paintMasks!.every(mask => mask[1] === 1))).toBeTrue();
+            expect(hair.every(part => v3(part.paintMasks!).every(mask => mask[1] === 1))).toBeTrue();
             if (!enabled) continue;
             const copper = signatureParts(key, { ...style, hair: 6 });
             const blonde = signatureParts(key, { ...style, hair: 5 });
             expect(copper.map(part => part.panel)).toEqual(parts.map(part => part.panel));
-            expect(copper.filter((part, i) => part.vertexColors!.some((color, j) =>
-                color[0] !== blonde[i]!.vertexColors![j]![0])).map(part => part.panel)).toEqual([root, length]);
+            expect(copper.filter((part, i) => v3(part.vertexColors!).some((color, j) =>
+                color[0] !== vec3At(blonde[i]!.vertexColors!, j)[0])).map(part => part.panel)).toEqual([root, length]);
         }
     });
 }

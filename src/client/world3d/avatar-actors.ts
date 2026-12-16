@@ -7,6 +7,11 @@ import { avatarHeading, avatarLift, avatarPosition, avatarStrideActive, avatarSt
 import { LEVEL_HEIGHT } from "../render/scene/projection";
 import { avatarGaitFrames, type AvatarLooks, type LookMeshes } from "./avatar-looks";
 import { creatureMesh } from "./creature-meshes";
+import { DECK_TOP } from "./detail";
+import { districtSampler } from "./district-meshes";
+import { districtTile, districts } from "../../domain/valley-map";
+import { spanAt } from "../../domain/terrain/spans";
+import { Ground } from "../../domain/terrain/ground";
 import type { SceneKit } from "./scene-kit";
 import { LEVEL_RISE } from "./terrain-mesh";
 
@@ -22,6 +27,31 @@ const COMPANION_SCALE = 0.24, LEGENDARY_COMPANION_SCALE = 0.36;
 const COMPANION_EASE = 0.14;
 
 type Companion = { readonly eid: number; readonly model: string; x: number; z: number };
+
+/**
+ * The height of a walker's feet in world units. The room's lift puts a walker at its tile's level. On planks,
+ * a rope-bridge deck or a bridge or deck tile, the feet stand on the plank tops, `DECK_TOP` higher. The rise
+ * blends across a step onto or off the planks, so the walker does not jump.
+ */
+export function standingHeight(track: AvatarTrack, now: number, still: boolean): number {
+    const level = (avatarLift(track, now, still) / LEVEL_HEIGHT) * LEVEL_RISE;
+    const from = onPlanks(track.fromX, track.fromZ, track.fromLift);
+    const to = onPlanks(track.x, track.z, track.toLift);
+    if (from === to) return level + (to ? DECK_TOP : 0);
+    const [x, z] = avatarPosition(track, now, still);
+    const total = Math.abs(track.x - track.fromX) + Math.abs(track.z - track.fromZ);
+    const progress = total ? Math.min(1, (Math.abs(x - track.fromX) + Math.abs(z - track.fromZ)) / total) : 1;
+    return level + DECK_TOP * (to ? progress : 1 - progress);
+}
+
+/** True when a walker at this world tile and 2D lift stands on planks: a span's deck at its level, or a bridge or deck tile. */
+function onPlanks(wx: number, wz: number, lift: number) {
+    const tile = districtTile(wx, wz);
+    const span = tile && spanAt(districts[tile.zone]!.spans, tile.x, tile.z);
+    if (span && span.level * LEVEL_HEIGHT === lift) return true;
+    const kind = districtSampler(wx, wz)?.kind;
+    return kind === Ground.Bridge || kind === Ground.Deck;
+}
 
 /** Draw every seat with its fitted look and its active companion. A seat faces its heading and steps through the walk frames. */
 export function createAvatarActors(kit: SceneKit, looks: AvatarLooks) {
@@ -41,8 +71,7 @@ export function createAvatarActors(kit: SceneKit, looks: AvatarLooks) {
     /** Place one seat. Returns the world position of its feet. */
     function place(slot: number, track: AvatarTrack, now: number, still: boolean): [number, number, number] {
         const [x, z] = avatarPosition(track, now, still);
-        const y = (avatarLift(track, now, still) / LEVEL_HEIGHT) * LEVEL_RISE;
-        const feet: [number, number, number] = [x + 0.5, y, z + 0.5];
+        const feet: [number, number, number] = [x + 0.5, standingHeight(track, now, still), z + 0.5];
         const yaw = headingYaw[avatarHeading(track, now)];
         follow(slot, track, feet, yaw, now, still);
         const look = looks.lookFor(track.appearance, track.style, true);

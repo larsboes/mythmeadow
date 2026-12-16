@@ -10,6 +10,8 @@ import {
     dyePixel, loadSignatureMesh, rigJoints, signatureDyes, signatureFor, signatureParts, spriteFrame,
 } from "../../client/render/avatar/avatar-signatures";
 import { headings } from "../../client/render/scene/heading";
+import { tris, v3 } from "./mesh-tuples";
+import { vec3At } from "../../client/render/mesh";
 
 for (const [id, character] of characters.entries()) {
     test(`${character.name} keeps the original drawing under every illustrated cut`, async () => {
@@ -29,14 +31,14 @@ for (const [id, character] of characters.entries()) {
             expect(base.vertices).not.toBe(original.vertices);
             expect(base.textureVertices).toBe(original.vertices);
             const finish = avatarModel(id, { ...style, topFinish: 2, bootFinish: 1 })[0]!;
-            const changed = (low: number, high: number) => base.vertices.some(([, y], i) => y > low && y < high &&
-                finish.vertexColors![i]![0] !== base.vertexColors![i]![0]);
+            const changed = (low: number, high: number) => v3(base.vertices).some(([, y], i) => y > low && y < high &&
+                vec3At(finish.vertexColors!, i)[0] !== vec3At(base.vertexColors!, i)[0]);
             expect(changed(.08, .20)).toBe(true);
             expect(changed(1.9, 2.4)).toBe(true);
             expect(changed(2.8, 3.2)).toBe(false);
             expect(model.length).toBeGreaterThan(1);
-            expect(base.vertices.every(vertex => vertex.every(Number.isFinite))).toBe(true);
-            expect(base.normals?.every(n => Math.abs(1 - Math.hypot(...n)) < .001)).toBe(true);
+            expect(v3(base.vertices).every(vertex => vertex.every(Number.isFinite))).toBe(true);
+            expect(v3(base.normals)?.every(n => Math.abs(1 - Math.hypot(...n)) < .001)).toBe(true);
             const joints = rigJoints(name, style);
             expect(joints.hip).toBeGreaterThan(rigJoints(name).hip);
             for (const frame of gaitFrames) {
@@ -44,7 +46,7 @@ for (const [id, character] of characters.entries()) {
                 for (const direction of headings) {
                     const view = spriteView(name, direction);
                     const { transform, unit } = avatarRasterProjection(view, spriteHeight);
-                    expect(posed.every(mesh => mesh.vertices.every(vertex => {
+                    expect(posed.every(mesh => v3(mesh.vertices).every(vertex => {
                         const [x, y] = transform(vertex, view.center);
                         return Math.abs(x * unit) < spriteWidth / 2 - 1 && Math.abs(y * unit) < spriteHeight / 2 - 1;
                     })), `${name} sprint ${frame} heading ${direction}`).toBe(true);
@@ -70,17 +72,18 @@ for (const character of ["Kit", "Mira"]) test(`${character} keeps neighboring ha
         expect([`${base}-autumn`, `${base}-personal`]).toContain(name);
         await loadSignatureMesh(name);
         const mesh = avatarModel(id, style)[0]!;
-        const original = mesh.textureVertices!;
+        const original = v3(mesh.textureVertices!);
         // A seam that stretches farther than a whole original triangle draws a spike at the neck.
         let longest = 0, stretch = 0;
-        for (const face of mesh.faces) for (const [i, a] of face.entries()) {
+        const moved = v3(mesh.vertices);
+        for (const face of tris(mesh.faces)) for (const [i, a] of face.entries()) {
             if (original[a]![1] < 2.32) continue;
             const b = face[(i + 1) % 3]!;
             const length = (points: typeof original) =>
                 Math.hypot(...points[a]!.map((v, axis) => v - points[b]![axis]!));
             const before = length(original);
             longest = Math.max(longest, before);
-            stretch = Math.max(stretch, length(mesh.vertices) - before);
+            stretch = Math.max(stretch, length(moved) - before);
         }
         expect(longest).toBeGreaterThan(0);
         expect(stretch, name).toBeLessThan(longest);
@@ -91,7 +94,7 @@ test("Kit’s blonde dye reaches the lit curls without washing out the field cap
     for (const name of ["kit", "kit-autumn", "kit-personal"] as const) {
         await loadSignatureMesh(name);
         const mesh = signatureParts(name, defaultWardrobe)[0]!;
-        const crown = mesh.vertices.flatMap(([, y], i) => y > 3.06 ? [mesh.paintMasks![i]![1]] : []);
+        const crown = v3(mesh.vertices).flatMap(([, y], i) => y > 3.06 ? [vec3At(mesh.paintMasks!, i)[1]] : []);
         expect(crown.length).toBeGreaterThan(0);
         const coverage = crown.reduce((sum, mask) => sum + mask, 0) / crown.length;
         if (name === "kit") expect(coverage).toBeLessThan(.05);
@@ -111,10 +114,10 @@ test("blonde preserves the ink and highlights in Mei’s hair down to the waist"
         }
         const original = signatureParts(name, defaultWardrobe)[0]!;
         const dyed = signatureParts(name, style)[0]!;
-        const tips = original.vertices.flatMap(([x,y,z], i) =>
+        const tips = v3(original.vertices).flatMap(([x,y,z], i) =>
             Math.abs(x) < .09 && y > 2.12 && y < 2.22 && z < -.2 ? [i] : []);
         expect(tips.length).toBeGreaterThan(0);
-        expect(tips.filter(i => dyed.vertexColors![i]![0] > original.vertexColors![i]![0] + .15).length)
+        expect(tips.filter(i => vec3At(dyed.vertexColors!, i)[0] > vec3At(original.vertexColors!, i)[0] + .15).length)
             .toBeGreaterThan(tips.length * .8);
     }
 });

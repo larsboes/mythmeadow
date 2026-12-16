@@ -1,6 +1,6 @@
 import type { Wardrobe } from "../../../domain/characters";
 import { dyes } from "../../../domain/tailoring";
-import { faceNormal, type Vec3 } from "../mesh";
+import { faceNormal, vec3At, vertexCount, type Vec3 } from "../mesh";
 import { hairOrnament, type Temple } from "./avatar-ornaments";
 import type { RigMesh } from "./avatar-rig";
 
@@ -29,14 +29,14 @@ export function headCenter(base: RigMesh | undefined, scalp: number): readonly [
     let skinMinX = Infinity, skinMaxX = -Infinity;
     let headMinZ = Infinity, headMaxZ = -Infinity;
     const masks = base.paintMasks;
-    for (let i = 0; i < base.vertices.length; i++) {
-        const [x, y, z] = base.vertices[i]!;
+    for (let i = 0; i < vertexCount(base); i++) {
+        const [x, y, z] = vec3At(base.vertices, i);
         if (y < scalp - .15 || y > scalp - .02) continue;
         if (Math.hypot(x, z) <= MAX_HEAD_RADIUS) {
             if (z < headMinZ) headMinZ = z;
             if (z > headMaxZ) headMaxZ = z;
         }
-        if (!masks || masks[i]![2] >= .25) {
+        if (!masks || masks[3 * i + 2]! >= .25) {
             if (x < skinMinX) skinMinX = x;
             if (x > skinMaxX) skinMaxX = x;
         }
@@ -75,9 +75,9 @@ function castTempleRay(
     for (let p = 0; p < parts.length; p++) {
         const mesh = parts[p]!;
         const { vertices, faces, normals, paintMasks } = mesh;
-        for (let f = 0; f < faces.length; f++) {
-            const [ia, ib, ic] = faces[f]!;
-            const a = vertices[ia]!, b = vertices[ib]!, c = vertices[ic]!;
+        for (let f = 0; f < faces.length; f += 3) {
+            const ia = faces[f]!, ib = faces[f + 1]!, ic = faces[f + 2]!;
+            const a = vec3At(vertices, ia), b = vec3At(vertices, ib), c = vec3At(vertices, ic);
             if (Math.max(a[1], b[1], c[1]) < y - .01 || Math.min(a[1], b[1], c[1]) > y + .01) continue;
             if (Math.max(a[0] * side, b[0] * side, c[0] * side) < .02) continue;
             if (Math.max(a[2], b[2], c[2]) < -.02) continue;
@@ -92,7 +92,7 @@ function castTempleRay(
             const w = 1 - hit.u - hit.v;
             let rawN: Vec3;
             if (normals) {
-                const na = normals[ia]!, nb = normals[ib]!, nc = normals[ic]!;
+                const na = vec3At(normals, ia), nb = vec3At(normals, ib), nc = vec3At(normals, ic);
                 rawN = unit([
                     w * na[0] + hit.u * nb[0] + hit.v * nc[0],
                     w * na[1] + hit.u * nb[1] + hit.v * nc[1],
@@ -103,8 +103,8 @@ function castTempleRay(
             }
             if (!rawN.every(Number.isFinite)) continue;
             const normal: Vec3 = dot(rawN, dir) < 0 ? [-rawN[0], -rawN[1], -rawN[2]] : rawN;
-            const hair = paintMasks ? w * paintMasks[ia]![1] + hit.u * paintMasks[ib]![1] + hit.v * paintMasks[ic]![1] : 1;
-            const coat = paintMasks ? w * paintMasks[ia]![0] + hit.u * paintMasks[ib]![0] + hit.v * paintMasks[ic]![0] : 0;
+            const hair = paintMasks ? w * paintMasks[3 * ia + 1]! + hit.u * paintMasks[3 * ib + 1]! + hit.v * paintMasks[3 * ic + 1]! : 1;
+            const coat = paintMasks ? w * paintMasks[3 * ia]! + hit.u * paintMasks[3 * ib]! + hit.v * paintMasks[3 * ic]! : 0;
             if (!best || hit.t > best.t) {
                 best = { point, normal, t: hit.t, hair, coat, partIndex: p };
             }
