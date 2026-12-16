@@ -11,15 +11,21 @@ export type Triangle = readonly [number, number, number];
  */
 export type Mesh = {
     color: string;
-    vertices: Float64Array;
+    vertices: Positions;
     normals?: Float64Array;
     vertexColors?: Float64Array;
     paintMasks?: Float64Array;
-    textureVertices?: Float64Array;
+    textureVertices?: Positions;
     textureWeights?: Float64Array;
     detailUVs?: Float64Array;
-    faces: Uint32Array;
+    faces: Uint16Array | Uint32Array;
 };
+
+/**
+ * Positions. A decoded look keeps 16-bit fixed-point positions as `Float32Array`, which holds them exactly;
+ * computed positions are `Float64Array`. Both read as the same numbers.
+ */
+export type Positions = Float32Array | Float64Array;
 
 /** A procedural mesh under construction, as tuples. `packMesh` turns it into a `Mesh`. */
 export type MeshDraft = {
@@ -57,18 +63,18 @@ export function packMesh({ color, vertices, faces, normals, vertexColors }: Mesh
 }
 
 /** The 3-vector at `index` of a packed stream. */
-export function vec3At(list: Float64Array, index: number): Vec3 {
+export function vec3At(list: Positions, index: number): Vec3 {
     const o = 3 * index;
     return [list[o]!, list[o + 1]!, list[o + 2]!];
 }
 
 /** Unpack a stream of 3-vectors into tuples. For small meshes and tests, not for fitted looks. */
-export function unpackVec3s(list: Float64Array): Vec3[] {
+export function unpackVec3s(list: Positions): Vec3[] {
     return Array.from({ length: list.length / 3 }, (_, i) => vec3At(list, i));
 }
 
 /** Map each 3-vector of a packed stream to a new one. */
-export function mapVec3s(list: Float64Array, map: (x: number, y: number, z: number, index: number) => Vec3): Float64Array {
+export function mapVec3s(list: Positions, map: (x: number, y: number, z: number, index: number) => Vec3): Float64Array {
     const mapped = new Float64Array(list.length);
     for (let i = 0, o = 0; o < list.length; i++, o += 3) {
         const [x, y, z] = map(list[o]!, list[o + 1]!, list[o + 2]!, i);

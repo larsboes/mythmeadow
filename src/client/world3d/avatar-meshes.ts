@@ -1,4 +1,4 @@
-import { mapVec3s, vertexCount, type Mesh, type Vec3 } from "../render/mesh";
+import { mapVec3s, vertexCount, type Mesh, type Positions, type Vec3 } from "../render/mesh";
 import { dyePixel, type AvatarDyes } from "../render/avatar/avatar-signatures";
 import { rgb } from "../render/mesh";
 import { srgbToLinear } from "./color";
@@ -93,7 +93,7 @@ function faceNormals(part: Mesh): Float64Array {
 }
 
 /** Cross product of the edges from vertex `a` to `b` and to `c` of a packed position stream. */
-function cross(points: Float64Array, a: number, b: number, c: number): Vec3 {
+function cross(points: Positions, a: number, b: number, c: number): Vec3 {
     const ax = points[3 * a]!, ay = points[3 * a + 1]!, az = points[3 * a + 2]!;
     const u0 = points[3 * b]! - ax, u1 = points[3 * b + 1]! - ay, u2 = points[3 * b + 2]! - az;
     const v0 = points[3 * c]! - ax, v1 = points[3 * c + 1]! - ay, v2 = points[3 * c + 2]! - az;

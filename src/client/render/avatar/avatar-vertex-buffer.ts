@@ -1,4 +1,4 @@
-import { faceNormal, rgb, vec3At, type Mesh } from "../mesh";
+import { faceNormal, rgb, vec3At, type Mesh, type Positions } from "../mesh";
 
 /** Position, normal, tint, paint mask + color flag, and projection point + weight. */
 export const avatarVertexStride = 17;
@@ -19,7 +19,7 @@ export function packAvatarVertices(parts: readonly Mesh[]) {
     for (const mesh of parts) {
         const { normals, faces, color, vertexColors, paintMasks, textureVertices, textureWeights, detailUVs } = mesh;
         const tint = rgb(color);
-        const three = (list: Float64Array, index: number) => list.subarray(3 * index, 3 * index + 3);
+        const three = (list: Positions, index: number) => list.subarray(3 * index, 3 * index + 3);
         const write = (index: number, normal: ArrayLike<number>) => {
             const at = nextVertex++ * avatarVertexStride;
             const position = three(mesh.vertices, index);

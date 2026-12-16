@@ -1,9 +1,9 @@
-import { unpackVec3s, type Triangle, type UV, type Vec3 } from "../../client/render/mesh";
+import { unpackVec3s, type Positions, type Triangle, type UV, type Vec3 } from "../../client/render/mesh";
 
 /** Tuples of a packed stream of 3-vectors, for assertions. */
-export function v3(list: Float64Array): Vec3[];
-export function v3(list: Float64Array | undefined): Vec3[] | undefined;
-export function v3(list: Float64Array | undefined) {
+export function v3(list: Positions): Vec3[];
+export function v3(list: Positions | undefined): Vec3[] | undefined;
+export function v3(list: Positions | undefined) {
     return list && unpackVec3s(list);
 }
 
@@ -15,7 +15,7 @@ export function uv2(list: Float64Array | undefined) {
 }
 
 /** Triangles of a packed index stream, for assertions. */
-export function tris(faces: Uint32Array): Triangle[] {
+export function tris(faces: Uint16Array | Uint32Array): Triangle[] {
     return Array.from({ length: faces.length / 3 }, (_, i): Triangle => [faces[3 * i]!, faces[3 * i + 1]!, faces[3 * i + 2]!]);
 }
 

@@ -62,9 +62,10 @@ export function decodeMesh(data: string | Uint8Array): Mesh {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const count = view.getUint32(0, true);
     const triangles = view.getUint32(4, true);
-    const vertices = new Float64Array(3 * count);
+    // 16-bit fixed point fits a float32 exactly, and the packed indices are 16-bit.
+    const vertices = new Float32Array(3 * count);
     const normals = new Float64Array(3 * count);
-    const faces = new Uint32Array(3 * triangles);
+    const faces = new Uint16Array(3 * triangles);
     let offset = 8;
     for (let i = 0; i < 3 * count; i++, offset += 2) vertices[i] = view.getInt16(offset, true) / 8192;
     for (let i = 0; i < 3 * count; i += 3, offset += 3) {

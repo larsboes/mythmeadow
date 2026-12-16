@@ -9,7 +9,7 @@ import { appendAvatarClothing } from "./avatar-clothing";
 import { appendAvatarHairAndHats, type AvatarFitting } from "./avatar-hair";
 import { fitUnderlyingHair } from "./avatar-hair-fit";
 import { hairProjection, overlaysFor, signatureFor, signatureParts } from "./avatar-signatures";
-import { ellipsoid, mapVec3s, packVec3s, rgb, smooth, thread, tint, vec3At, type Mesh, type Vec3 } from "../mesh";
+import { ellipsoid, mapVec3s, packVec3s, rgb, smooth, thread, tint, vec3At, type Mesh, type Positions, type Vec3 } from "../mesh";
 
 /** Registration points for each illustrated base mesh and its variants. */
 export const fittings = {
@@ -22,7 +22,7 @@ export const fittings = {
     kit: { eyes: [[-.056, 2.861], [.079, 2.867]], boot: .72, scalp: 2.987, neck: 2.63, cut: 2.691, complexion: [241, 183, 143] },
 } as const;
 
-function someVertex(points: Float64Array, test: (x: number, y: number, z: number) => boolean) {
+function someVertex(points: Positions, test: (x: number, y: number, z: number) => boolean) {
     for (let o = 0; o < points.length; o += 3) if (test(points[o]!, points[o + 1]!, points[o + 2]!)) return true;
     return false;
 }

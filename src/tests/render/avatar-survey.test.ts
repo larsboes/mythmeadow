@@ -162,7 +162,7 @@ test("Kit’s fitted sleeves and boots keep their own paint and finite normals",
     const adjusted = tailorFigure(chic, coat, style);
     expect(v3(coat[boots]!.vertices).some(([, y], i) => Math.abs(y - vec3At(adjusted[boots]!.vertices, i)[1]) > .04)).toBeTrue();
     const low = kit.findIndex(part => part.binding === "boot");
-    expect(tailorFigure(study, kit, { ...defaultWardrobe, bootHeight: 4 })[low]!.vertices).toEqual(kit[low]!.vertices);
+    expect(v3(tailorFigure(study, kit, { ...defaultWardrobe, bootHeight: 4 })[low]!.vertices)).toEqual(v3(kit[low]!.vertices));
     const { vest, ...incomplete } = survey;
     expect(() => decodeLook(incomplete)).toThrow("Unexpected avatar motion groups");
 });
