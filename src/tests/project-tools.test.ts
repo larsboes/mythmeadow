@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { targets, variations } from "../../scripts/optimize-avatar";
-import { buildLook, candidateFit, controlLimits, hasClearancePair, readControls } from "../../scripts/build-avatar";
+import { buildBatch, buildLook, candidateFit, controlLimits, hasClearancePair, readControls } from "../../scripts/build-avatar";
 import { decodeLook } from "../client/render/avatar/avatar-mesh-codec";
 import { gallery } from "../../scripts/cast-gallery";
 import { castPlan } from "../../scripts/cast-review";
@@ -41,6 +41,33 @@ test("a focused gallery rejects unknown names and identifies failed rows without
     expect(html).toContain(`0 of ${plan.length} captured`);
     expect(html).not.toContain("motion.webm");
     expect(html).not.toContain("evidence.json");
+});
+
+test("avatar jobs bound concurrency, run each cut once and wait for active jobs on failure", async () => {
+    const studies = cast.slice(0, 5);
+    const started: string[] = [];
+    let active = 0, peak = 0;
+    for (const jobs of [0, -1, 1.5, NaN, 5]) {
+        await expect(buildBatch(studies, jobs, async row => { started.push(row.key); })).rejects.toThrow("--jobs");
+    }
+    await buildBatch(studies, 2, async row => {
+        started.push(row.key);
+        peak = Math.max(peak, ++active);
+        await Promise.resolve();
+        active--;
+    });
+    expect(peak).toBe(2);
+    expect(started).toEqual(studies.map(row => row.key));
+    started.length = 0;
+    let finished = false;
+    await expect(buildBatch(studies, 2, async row => {
+        started.push(row.key);
+        if (row === studies[0]) throw new Error("failed export");
+        await Promise.resolve();
+        finished = true;
+    })).rejects.toThrow("failed export");
+    expect(started).toHaveLength(2);
+    expect(finished).toBeTrue();
 });
 
 test("the avatar CLI lists the current registry without launching Blender", () => {

@@ -117,17 +117,47 @@ export async function checkFit(dir: string, { study, kit: parts, style: base }: 
     await blender("character/check_fit.py", dir);
 }
 
+const maxJobs = 4;
+
+function validateJobs(jobs: number) {
+    if (!Number.isInteger(jobs) || jobs < 1 || jobs > maxJobs) {
+        throw new Error(`--jobs must be an integer from 1 to ${maxJobs}`);
+    }
+}
+
+/** Each look owns its output folder. Drain running jobs on error before returning to the caller. */
+export async function buildBatch(studies: readonly Study[], jobs: number, run: (study: Study) => Promise<void>) {
+    validateJobs(jobs);
+    const queue = studies.values();
+    let stopped = false;
+    async function worker() {
+        for (const study of queue) {
+            if (stopped) return;
+            try {
+                await run(study);
+            } catch (error) {
+                stopped = true;
+                throw new Error(`${study.key}: ${error}`, { cause: error });
+            }
+        }
+    }
+    const results = await Promise.allSettled(Array.from({ length: Math.min(jobs, studies.length) }, worker));
+    const failed = results.flatMap(result => result.status === "rejected" ? [result.reason] : []);
+    if (failed.length) throw new AggregateError(failed, failed.join("\n"));
+}
+
 async function main() {
     const { values } = parseArgs({ args: process.argv.slice(2), options: {
-        trial: { type: "boolean" }, only: { type: "string", multiple: true },
+        trial: { type: "boolean" }, jobs: { type: "string", default: "1" }, only: { type: "string", multiple: true },
         check: { type: "boolean" }, fit: { type: "boolean" }, help: { type: "boolean" },
     } });
-    const usage = "Usage: bun run build:avatar [--check | --fit | --trial] [--only look]...";
+    const usage = "Usage: bun run build:avatar [--check | --fit | --trial] [--jobs N] [--only look]...";
     if (values.help) {
         console.info([usage, "No mode flag: replace selected runtime meshes and textures.",
             "--trial: generate and check candidates under avatar-review only.",
             "--fit: check motion pairs in existing runtime exports without generating assets.",
             "--check: compare regenerated assets byte for byte and check motion pairs.",
+            `--jobs N: build up to N independent looks at once (1–${maxJobs}, default 1).`,
             "Repeat --only for each look: " + cast.map(row => row.key).join(", ")].join("\n"));
         return;
     }
@@ -137,14 +167,18 @@ async function main() {
     const selected = new Set(values.only);
     for (const name of selected) if (!castStudy(name)) throw new Error(`Unknown fitted look: ${name}. Use --help for the list.`);
     const studies = cast.filter(row => !selected.size || selected.has(row.key));
+    const jobs = Number(values.jobs);
+    validateJobs(jobs);
     await mkdir("avatar-review", { recursive: true });
     const root = await mkdtemp("avatar-review/build-");
     if (mode === "check") await blender("character/test_fit.py");
     const failures: string[] = [];
-    for (const study of studies) {
+    console.info(`Building ${studies.length} looks in ${root} with up to ${jobs} jobs.`);
+    await buildBatch(studies, jobs, async study => {
+        console.info(`Starting ${study.key} (${mode})`);
         const dir = join(root, study.key);
         if (mode !== "fit") await buildLook(dir, study, mode);
-        if (mode === "write") continue;
+        if (mode === "write") return;
         // A trial uses this run's quantized output, never the old module in art/characters/meshes.
         const candidate: MeshModule = mode === "trial" ? await import(resolve(dir, study.key + ".ts")) : await study.load();
         const fit = candidateFit(study, candidate.default);
@@ -162,7 +196,7 @@ async function main() {
         } else if (mode === "trial") {
             console.info("No motion pair or sleeve attachment. No clearance test ran. Inspect in motion.");
         }
-    }
+    });
     if (failures.length) throw new Error(`Garment clearance failed: ${failures.join(", ")}`);
 }
 
