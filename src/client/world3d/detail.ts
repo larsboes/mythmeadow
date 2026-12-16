@@ -1,7 +1,8 @@
 import { Ground, type GroundKind } from "../../domain/terrain/ground";
 import type { Region } from "../../domain/terrain/region";
 import { LEVEL_HEIGHT } from "../render/scene/projection";
-import { groundAt, LEVEL_RISE, type TileSampler } from "./terrain-mesh";
+import { groundHeight } from "./ground-mesh";
+import { LEVEL_RISE, type TileSampler } from "./terrain-mesh";
 
 /**
  * Small rule-based generators that dress a district with placed detail, in the spirit of the
@@ -60,7 +61,7 @@ export function districtDetail(region: Region, sample: TileSampler): DetailInsta
         const count = counts.get(kind) ?? 0;
         if (count >= detailBudget[kind]) return;
         counts.set(kind, count + 1);
-        out.push({ kind, x, y: groundAt(sample, x, z) + lift, z, scale, yaw, variant });
+        out.push({ kind, x, y: groundHeight(sample, x, z) + lift, z, scale, yaw, variant });
     };
     const [ox, oz] = region.origin;
     const seed = region.terrain.size * 7919 + ox * 31 + oz;

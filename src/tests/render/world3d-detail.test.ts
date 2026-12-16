@@ -4,7 +4,7 @@ import { districts } from "../../domain/valley-map";
 import { detailBudget, DetailKind, districtDetail } from "../../client/world3d/detail";
 import { detailShapes } from "../../client/world3d/detail-shapes";
 import { districtSampler } from "../../client/world3d/district-meshes";
-import { meshDistrict, meshDistrictParts } from "../../client/world3d/terrain-mesh";
+import { meshDistrict, meshDistrictParts } from "../../client/world3d/district-parts";
 
 describe("world3d detail", () => {
     test("generators are deterministic per district", () => {
@@ -39,7 +39,7 @@ describe("world3d detail", () => {
 
     test("chunked parts hold the same geometry as the whole-district mesh", () => {
         for (const { origin, size, name } of districts) {
-            const whole = [...meshDistrict(districtSampler, origin, size).values()].reduce((sum, mesh) => sum + mesh.indices.length, 0);
+            const whole = meshDistrict(districtSampler, origin, size).reduce((sum, mesh) => sum + mesh.indices.length, 0);
             const parts = meshDistrictParts(districtSampler, origin, size, WORLD_CHUNK_SIZE);
             expect(parts.reduce((sum, part) => sum + part.indices.length, 0), name).toBe(whole);
             for (const { chunk } of parts) {

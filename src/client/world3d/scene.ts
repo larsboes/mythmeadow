@@ -3,13 +3,13 @@ import {
     StandardRenderer, Transform, type Plugin, type World,
 } from "@dylanebert/shallot";
 import { Orbit, OrbitPlugin } from "@dylanebert/shallot/extras";
-import { attachCanvas, viewportToWorld } from "@dylanebert/shallot/rendering";
+import { attachCanvas, ColorGrading, viewportToWorld } from "@dylanebert/shallot/rendering";
 import type { ValleyTime } from "../../domain/valley-events";
 import { districts, districtTile, type ValleyPosition, worldTile } from "../../domain/valley-map";
 import { displayAvatar, type SceneState } from "../render/scene/projection";
 import { createAvatarActors } from "./avatar-actors";
 import { districtSampler } from "./district-meshes";
-import { applyValleyLight } from "./lighting";
+import { applyValleyLight, dioramaGrade } from "./lighting";
 import { pickTile } from "./picking";
 import { qualityTier } from "./quality";
 import { createDistrictResidency } from "./residency";
@@ -66,11 +66,12 @@ export async function mountWorld3d(
         camera = created.create();
         created.add(camera, Camera, { fov: tier.fov, near: 0.3, far: 400 });
         created.add(camera, StandardRenderer);
+        created.add(camera, ColorGrading, dioramaGrade);
         if (tier.ambientOcclusion) created.add(camera, ScreenSpaceAmbientOcclusion);
         created.add(camera, Transform);
         attachCanvas(created, camera, canvas);
         created.add(camera, Orbit, {
-            target: focus, yaw: Math.PI / 4, pitch: 0.78, distance: 30, minDistance: 8, maxDistance: 60,
+            target: focus, yaw: Math.PI / 4, pitch: 0.72, distance: 16, minDistance: 6, maxDistance: 60,
             minPitch: 0.35, maxPitch: 1.35, smoothness: 0.2,
             // Right drag orbits. Left click walks; arrow keys and WASD move the player, not the camera.
             orbitButton: 2, panButton: 255, flyButton: 255, zoomButton: 255, keyRate: 0,

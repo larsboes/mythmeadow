@@ -1,6 +1,7 @@
 import { sampleWorldTile, WORLD_CHUNK_SIZE } from "../../domain/terrain/world-chunks";
 import { districts } from "../../domain/valley-map";
-import { type DistrictPart, meshDistrictParts, type TileSampler } from "./terrain-mesh";
+import { type DistrictPart, meshDistrictParts } from "./district-parts";
+import type { TileSampler } from "./terrain-mesh";
 
 /** Ground lookups across every district, so walls at a border see the neighbor's height. */
 export const districtSampler: TileSampler = (wx, wz) => sampleWorldTile(districts, wx, wz);

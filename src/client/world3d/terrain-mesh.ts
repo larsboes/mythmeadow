@@ -5,14 +5,18 @@ import { Ground, type GroundKind } from "../../domain/terrain/ground";
  * `LEVEL_HEIGHT` pixels over a tile depth of `2 * SY` pixels, which is close to this ratio.
  */
 export const LEVEL_RISE = 0.75;
-/** How far open water sits below the bank around it. */
+/** How far the water surface sits below the bank around it. */
 export const WATER_DROP = 0.16;
+/** How far a water bed sinks below its bank, under the water surface. */
+export const WATER_BED = 0.45;
 /** The bottom of the skirt below a district edge that borders no other district. */
 export const SKIRT_BASE = -1.5;
 
 /** One material per surface, so a district draws in a few batches. A new ground kind maps to one row. */
 export const Surface = {
     Grass: 0, Path: 1, Water: 2, Sand: 3, Rock: 4, Cliff: 5, Deck: 6, Thicket: 7, Frost: 8, Mist: 9,
+    /** The blended ground of every kind, colored per vertex. */
+    Ground: 10,
 } as const;
 export type Surface = typeof Surface[keyof typeof Surface];
 export const surfaceCount = Object.keys(Surface).length;
@@ -35,6 +39,11 @@ const surfaceOf: Readonly<Record<GroundKind, Surface>> = {
 };
 
 const sinks = new Set<GroundKind>([Ground.Water, Ground.Ford, Ground.Wake]);
+
+/** Ground kinds that hold water: their surface sits `WATER_DROP` below the bank. */
+export function isSink(kind: GroundKind) {
+    return sinks.has(kind);
+}
 
 /** The ground at a world tile, or undefined outside every district. */
 export type TileSampler = (wx: number, wz: number) => { readonly kind: GroundKind; readonly level: number } | undefined;
@@ -60,18 +69,6 @@ export function tileCorners(sample: TileSampler, wx: number, wz: number): Corner
     if (up(0, 1)) return [top, top, high, high];
     if (up(-1, 0)) return [high, top, top, high];
     return [top, top, top, top];
-}
-
-/** The ground height at a world point, blended across the corners of its tile. */
-export function groundAt(sample: TileSampler, wx: number, wz: number) {
-    const tx = Math.floor(wx), tz = Math.floor(wz);
-    const corners = tileCorners(sample, tx, tz);
-    if (!corners) return 0;
-    const [nw, ne, se, sw] = corners;
-    const fx = wx - tx, fz = wz - tz;
-    const north = nw + (ne - nw) * fx;
-    const south = sw + (se - sw) * fx;
-    return north + (south - north) * fz;
 }
 
 class SurfaceBuilder {
@@ -116,35 +113,25 @@ const sides = [
 ] as const;
 
 /**
- * Mesh the tiles in `[x0, x1) × [z0, z1)` of world space: a top quad per tile and a wall wherever a tile
- * stands above its neighbor. Positions are world tiles, so every part shares one transform.
+ * Mesh the cliff walls of the tiles in `[x0, x1) × [z0, z1)`: a wall wherever a tile stands above its
+ * neighbor, or above the district skirt. A wall above water reaches down to the water bed.
  */
-export function meshArea(sample: TileSampler, x0: number, z0: number, x1: number, z1: number): Map<Surface, SurfaceMesh> {
-    const builders = new Map<Surface, SurfaceBuilder>();
-    const surface = (key: Surface) => {
-        let builder = builders.get(key);
-        if (!builder) builders.set(key, builder = new SurfaceBuilder());
-        return builder;
-    };
+export function meshWalls(sample: TileSampler, x0: number, z0: number, x1: number, z1: number): SurfaceMesh | undefined {
+    const walls = new SurfaceBuilder();
     for (let wz = z0; wz < z1; wz++) {
         for (let wx = x0; wx < x1; wx++) {
-            const tile = sample(wx, wz);
-            const corners = tile && tileCorners(sample, wx, wz);
-            if (!tile || !corners) continue;
-            const kind = surfaceOf[tile.kind];
-            const [nw, ne, se, sw] = corners;
-            surface(kind).quad([[wx, nw, wz], [wx + 1, ne, wz], [wx + 1, se, wz + 1], [wx, sw, wz + 1]], [0, 1, 0]);
+            const corners = tileCorners(sample, wx, wz);
+            if (!corners) continue;
             for (const side of sides) {
+                const neighbor = sample(wx + side.dx, wz + side.dz);
                 const theirs = tileCorners(sample, wx + side.dx, wz + side.dz);
-                const bottom = side.theirs.map((i) => theirs ? theirs[i]! : SKIRT_BASE);
+                const bed = neighbor && sinks.has(neighbor.kind) ? WATER_BED : 0;
+                const bottom = side.theirs.map((i) => theirs ? theirs[i]! - bed : SKIRT_BASE);
                 const top = side.mine.map((i) => corners[i]!);
                 if (top[0]! <= bottom[0]! && top[1]! <= bottom[1]!) continue;
+                if (neighbor && neighbor.level === sample(wx, wz)!.level) continue;
                 const [[ax, az], [bx, bz]] = side.edge;
-                // A low bank above water reads as sand; any other drop is a cliff face.
-                const neighbor = sample(wx + side.dx, wz + side.dz);
-                const bank = neighbor !== undefined && sinks.has(neighbor.kind) && neighbor.level === tile.level;
-                const wall = surface(bank ? Surface.Sand : Surface.Cliff);
-                wall.quad([
+                walls.quad([
                     [wx + ax, Math.min(top[0]!, bottom[0]!), wz + az],
                     [wx + bx, Math.min(top[1]!, bottom[1]!), wz + bz],
                     [wx + bx, top[1]!, wz + bz],
@@ -153,9 +140,7 @@ export function meshArea(sample: TileSampler, x0: number, z0: number, x1: number
             }
         }
     }
-    const meshes = new Map<Surface, SurfaceMesh>();
-    for (const [key, builder] of builders) if (!builder.empty) meshes.set(key, builder.build());
-    return meshes;
+    return walls.empty ? undefined : walls.build();
 }
 
 function sub(a: Vec3, b: Vec3): Vec3 {
@@ -173,29 +158,4 @@ function dot(a: Vec3, b: Vec3) {
 function normalize(v: Vec3): Vec3 {
     const length = Math.hypot(...v) || 1;
     return [v[0] / length, v[1] / length, v[2] / length];
-}
-
-/** One drawable part of a district: the tiles of one world chunk with one surface. */
-export type DistrictPart = { readonly chunk: string; readonly surface: Surface } & SurfaceMesh;
-
-/** Mesh a whole district in one part per surface. Tests and small districts use this form. */
-export function meshDistrict(sample: TileSampler, [ox, oz]: readonly [number, number], size: number) {
-    return meshArea(sample, ox, oz, ox + size, oz + size);
-}
-
-/**
- * Mesh a district split along world chunks, so the renderer can cull each chunk on its own.
- * Each chunk keeps one mesh per surface.
- */
-export function meshDistrictParts(sample: TileSampler, [ox, oz]: readonly [number, number], size: number, chunkSize: number): DistrictPart[] {
-    const parts: DistrictPart[] = [];
-    const first = (value: number) => Math.floor(value / chunkSize) * chunkSize;
-    for (let cz = first(oz); cz < oz + size; cz += chunkSize) {
-        for (let cx = first(ox); cx < ox + size; cx += chunkSize) {
-            const x0 = Math.max(cx, ox), z0 = Math.max(cz, oz);
-            const x1 = Math.min(cx + chunkSize, ox + size), z1 = Math.min(cz + chunkSize, oz + size);
-            for (const [surface, mesh] of meshArea(sample, x0, z0, x1, z1)) parts.push({ chunk: `${cx},${cz}`, surface, ...mesh });
-        }
-    }
-    return parts;
 }

@@ -5,7 +5,7 @@ import { detailShapes } from "./detail-shapes";
 import { createDistrictMesher, districtSampler } from "./district-meshes";
 import { surfaceLook } from "./palette";
 import type { SceneKit } from "./scene-kit";
-import type { DistrictPart } from "./terrain-mesh";
+import type { DistrictPart } from "./district-parts";
 
 /** Districts this many steps from the active one keep their entities; farther ones are released. */
 export const meshReach = 2;
@@ -28,7 +28,10 @@ export function createDistrictResidency(kit: SceneKit) {
         const name = districts[zone]!.name;
         cache.set(zone, parts.map((part) => ({
             surface: part.surface,
-            mesh: kit.meshes.add({ name: `${name} ${part.chunk} ${part.surface}`, vertices: part.vertices, indices: part.indices }),
+            mesh: kit.meshes.add({
+                name: `${name} ${part.chunk} ${part.surface}`, vertices: part.vertices, indices: part.indices,
+                ...(part.color ? { color: part.color } : {}),
+            }),
         })));
         if (residents.has(zone) && wanted.has(zone)) populate(zone);
     }

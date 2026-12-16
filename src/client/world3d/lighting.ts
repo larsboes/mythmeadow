@@ -20,6 +20,14 @@ export const valleyLight: Readonly<Record<ValleyTime, Light>> = {
     starlight: { sun: 0x9fb4e8, lux: 700, toward: [0.5, -1.2, -0.7], ambient: 0x5a6a99, ambientBrightness: 220 },
 };
 
+/** Warm, slightly saturated grade with lifted shadows, for the soft diorama look. Identity is all defaults. */
+export const dioramaGrade = {
+    temperature: 0.015,
+    postSaturation: 1.06,
+    lift: [0.015, 0.012, 0.02] as [number, number, number],
+    gain: [1.02, 1.01, 0.99] as [number, number, number],
+};
+
 const hex = (color: string) => Number.parseInt(color.slice(1), 16);
 
 /** Point `sun` and the ambient light at the look for `time`. Returns the matching clear color. */

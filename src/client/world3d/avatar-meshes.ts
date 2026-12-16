@@ -1,7 +1,7 @@
 import type { Mesh, Vec3 } from "../render/mesh";
 import { dyePixel, type AvatarDyes } from "../render/avatar/avatar-signatures";
 import { rgb } from "../render/mesh";
-import { srgbToLinear } from "./palette";
+import { srgbToLinear } from "./color";
 import { FLOATS_PER_VERTEX } from "./terrain-mesh";
 
 /** Packed geometry with one linear RGBA color per vertex, as `Meshes.add` takes it. */

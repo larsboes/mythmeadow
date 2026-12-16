@@ -1,4 +1,5 @@
-import { groundAt, type TileSampler } from "./terrain-mesh";
+import { groundHeight } from "./ground-mesh";
+import type { TileSampler } from "./terrain-mesh";
 
 type Vec3 = readonly [number, number, number];
 
@@ -11,7 +12,7 @@ export function pickTile(sample: TileSampler, origin: Vec3, direction: Vec3): [n
     for (let t = 0; t < pickReach; t += pickStep) {
         const x = origin[0] + direction[0] * t, y = origin[1] + direction[1] * t, z = origin[2] + direction[2] * t;
         const tx = Math.floor(x), tz = Math.floor(z);
-        if (sample(tx, tz) !== undefined && y <= groundAt(sample, x, z)) return [tx, tz];
+        if (sample(tx, tz) !== undefined && y <= groundHeight(sample, x, z)) return [tx, tz];
     }
     return undefined;
 }

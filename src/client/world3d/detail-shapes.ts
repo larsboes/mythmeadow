@@ -1,6 +1,7 @@
 import { cube, sphere } from "@dylanebert/shallot";
 import { DetailKind } from "./detail";
-import { linearColor, type Look } from "./palette";
+import { linearColor } from "./color";
+import type { Look } from "./palette";
 import { FLOATS_PER_VERTEX } from "./terrain-mesh";
 
 import type { ShapeData } from "./scene-kit";
