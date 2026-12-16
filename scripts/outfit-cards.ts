@@ -1,6 +1,6 @@
 /** Browser side of bake:portraits. Keep previews out of the first-play mesh download. */
 import { characters, collectionWardrobe, defaultWardrobe, shoeChoice, styleCollections, wardrobe } from "../src/domain/characters";
-import { detailCells, detailColumns, detailRows, studioSheets, illustratedColumns } from "../src/client/views/outfit-art";
+import { detailCells, detailColumns, detailRows, studioSheets, illustratedColumns, wearerCells } from "../src/client/views/outfit-art";
 import { fittedPortraitCell, renderFittedPortrait } from "../src/client/render/avatar/avatar-portraits";
 import { castEnabled, castStudy, signatureWardrobe } from "../src/client/render/avatar/avatar-cast";
 import { renderCard } from "../src/client/render/avatar/avatar-card";
@@ -78,28 +78,32 @@ export async function bakeCards(fitted: boolean, wearer: string): Promise<Record
             return renderCard(ctx, id, hairStyle ? { ...signatureWardrobe(id), hairStyle, independentHair: 1 } : signatureWardrobe(id),
                 { yaw, tilt: .02, center: 2.81, zoom: 1.88 });
         }),
+        // Each character wears the garment on their own body; rows follow `characters`.
+        "clothing-cards": await sheet(wearerCells.length, characters.length, 136, 136, (ctx, column, id) => {
+            const { field, index } = wearerCells[column]!;
+            const style = field === "footwear" && shoeChoice(index) ? signatureWardrobe(id) : { ...defaultWardrobe };
+            style[field] = index;
+            if (field === "footwear") return renderCard(ctx, id, style, { yaw: .81, tilt: .03, center: .30, zoom: 2.85 });
+            const center = field === "bottom" ? 1.36 : field === "outerwear" ? 2.1 : 1.83;
+            return renderCard(ctx, id, style, { yaw: .36, tilt: .02, center, zoom: field === "bottom" ? 1.23 : .95 });
+        }),
         "item-cards": await sheet(detailColumns, detailRows, 136, 136, async (ctx, column, row) => {
             const item = detailCells[row * detailColumns + column];
             if (!item) return;
             const { field, index } = item;
-            const style = field === "footwear" && shoeChoice(index) ? signatureWardrobe(mira) : { ...defaultWardrobe };
+            const style = { ...defaultWardrobe };
             style[field] = index;
             if (field === "top" || field === "trousers") {
                 return renderCard(ctx, mira, style, { yaw: .23, tilt: .02,
                     center: field === "top" ? 2.03 : 1.03, zoom: 1.03 });
             }
-            if (field === "bottom" || field === "onePiece" || field === "outerwear") {
-                const center = field === "bottom" ? 1.36 : field === "outerwear" ? 2.1 : 1.83;
-                return renderCard(ctx, mira, style, { yaw: .36, tilt: .02, center, zoom: field === "bottom" ? 1.23 : .95 });
-            }
             const face = field === "headwear" || field === "eyewear" || field === "earrings" ||
                 field === "accessory" && [4, 6, 8].includes(index);
             const chest = field === "neckwear" || field === "accessory" && [2, 5, 7, 9].includes(index);
-            const shoes = field === "footwear";
             return renderCard(ctx, mira, style, {
-                yaw: shoes ? .81 : field === "earrings" ? 1.14 : .23, tilt: .03,
-                center: shoes ? .30 : face ? 2.84 : chest ? 2.53 : 2.06,
-                zoom: shoes ? 2.85 : face ? 2.05 : chest ? 3.2 : 1.42,
+                yaw: field === "earrings" ? 1.14 : .23, tilt: .03,
+                center: face ? 2.84 : chest ? 2.53 : 2.06,
+                zoom: face ? 2.05 : chest ? 3.2 : 1.42,
             });
         }),
     };

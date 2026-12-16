@@ -153,9 +153,11 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
         style.footwear = Number(shoes.value) || original.footwear;
         onChange();
     };
+    // Shoe pictures follow the wearer; `sync` draws them once the character is known.
+    let pictured: number | undefined;
     const shoeButtons = shoeChoices.map(({ label }) => {
         const index = wardrobe.footwear.indexOf(label);
-        return tryOn(btn([itemArt("footwear", index), el("span", { text: label })], () => {
+        return tryOn(btn([el("span"), el("span", { text: label })], () => {
             shoes.value = String(index);
             shoes.dispatchEvent(new Event("change"));
             showShoes();
@@ -166,6 +168,11 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
 
     function sync(id = appearance) {
         appearance = id;
+        if (pictured !== id) {
+            pictured = id;
+            shoeButtons.forEach((button, i) => button.firstElementChild!.replaceWith(
+                itemArt("footwear", wardrobe.footwear.indexOf(shoeChoices[i]!.label), id)));
+        }
         const character = characters[id]!;
         const looks = offeredCast.filter(study => study.character === character.name && study.key in signatures);
         const active = looks.find(study => study.fits(style));

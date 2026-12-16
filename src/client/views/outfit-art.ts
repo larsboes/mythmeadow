@@ -2,11 +2,17 @@ import { boutiquePrices, characters, collectionWardrobe, styleCollections, wardr
 import { offeredCast, castEnabled, fittedLook, type StudyName } from "../render/avatar/avatar-cast";
 import { el } from "../ui/dom";
 
-/** Each accessory field gets a contiguous run in the detail sheet. */
-const detailFields = ["footwear", "headwear", "eyewear", "earrings", "neckwear", "bag", "accessory", "bottom", "outerwear", "onePiece"] as const;
-type DetailField = typeof detailFields[number];
-export function hasDetailArt(field: WardrobeField): field is DetailField {
-    return detailFields.some(item => field === item);
+/** Each accessory field gets a contiguous run in the detail sheet, shown on one model. */
+const detailFields = ["headwear", "eyewear", "earrings", "neckwear", "bag", "accessory"] as const;
+/** Garments and shoes get a row per character, so each wearer sees them on their own body. */
+const wearerFields = ["footwear", "bottom", "outerwear", "onePiece"] as const;
+type PictureField = typeof detailFields[number] | typeof wearerFields[number];
+export function hasDetailArt(field: WardrobeField): field is PictureField {
+    return [...detailFields, ...wearerFields].some(item => field === item);
+}
+/** True when the picture changes with the character, so a character switch must redraw it. */
+export function perWearer(field: WardrobeField) {
+    return field === "hairStyle" || wearerFields.some(item => field === item);
 }
 
 export const detailCells = [
@@ -17,6 +23,8 @@ export const detailCells = [
 // Pack onto several rows so even mobile browsers can decode the sheet.
 export const detailColumns = 16;
 export const detailRows = Math.ceil(detailCells.length / detailColumns);
+/** Columns of the clothing sheet; its rows follow `characters`. */
+export const wearerCells = wearerFields.flatMap(field => wardrobe[field].map((_, index) => ({ field, index })));
 
 /** Each cell is decorative. Its button supplies the outfit name and pressed state. */
 function cell(column: number, columns: number, row = 0, rows = 1) {
@@ -27,12 +35,21 @@ function cell(column: number, columns: number, row = 0, rows = 1) {
 }
 
 export function itemArt(field: WardrobeField, index: number, appearance = 0) {
-    const hair = field === "hairStyle";
+    if (field === "hairStyle") {
+        const image = cell(index, wardrobe.hairStyle.length, appearance, characters.length);
+        image.classList.add("hair-card");
+        return image;
+    }
+    const worn = wearerCells.findIndex(row => row.field === field && row.index === index);
+    if (worn >= 0) {
+        const image = cell(worn, wearerCells.length, appearance, characters.length);
+        image.classList.add("clothing-card");
+        return image;
+    }
     const slot = detailCells.findIndex(row => row.field === field && row.index === index);
-    if (!hair && slot < 0) throw new Error(`Missing item picture for ${field}:${index}`);
-    const image = hair ? cell(index, wardrobe.hairStyle.length, appearance, characters.length)
-        : cell(slot % detailColumns, detailColumns, Math.floor(slot / detailColumns), detailRows);
-    image.classList.add(hair ? "hair-card" : "item-card");
+    if (slot < 0) throw new Error(`Missing item picture for ${field}:${index}`);
+    const image = cell(slot % detailColumns, detailColumns, Math.floor(slot / detailColumns), detailRows);
+    image.classList.add("item-card");
     return image;
 }
 
