@@ -263,7 +263,7 @@ def main():
         layers = [layer for group in pieces.values() for layer in group]
     if hair_trim:
         body += f"export const hairTrim = {json.dumps(hair_trim)} as const;\n"
-    if detail:
+    if detail and image:
         # Keep the asset reference in the lazy mesh module so disabled looks ship neither file.
         body += f'export const detailUrl = new URL("./{name}-detail.{image[0]}", import.meta.url).href;\n'
     (args.output / f"{name}.ts").write_text(header + body, encoding="ascii")

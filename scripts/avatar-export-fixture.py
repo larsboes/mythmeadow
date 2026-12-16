@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import struct
 import sys
+from typing import Any
 
 
 FRONT = (192, 64, 32)
@@ -83,7 +84,8 @@ def create(root):
     mesh("Overflow", [(x + 4, y, z) for x, y, z in BODY], [(0, 1, 2)])
     mesh("Hidden", BODY, [(0, 1, 2)]).hide_render = True
     bpy.ops.wm.save_as_mainfile(filepath=str((root / "fixture.blend").resolve()))
-    manifest = {
+    shell: dict[str, Any] = {"match": "Shell", "role": "shell", "decimate": .5}
+    manifest: dict[str, Any] = {
         "name": "fixture", "atlas": atlas.name,
         "roles": {
             "body": {"paint": "atlas", "projection": .5, "masks": {"coat": {
@@ -96,7 +98,7 @@ def create(root):
         },
         "parts": [{"match": "Body", "role": "body"}, {"match": "Detail", "role": "detail"},
                   {"match": "PointPaint", "role": "point"}, {"match": "CornerPaint", "role": "corner"},
-                  {"match": "Shell", "role": "shell", "decimate": .5}],
+                  shell],
     }
     def write(name):
         (root / f"{name}.json").write_text(json.dumps(manifest, indent=2) + "\n")
@@ -108,9 +110,9 @@ def create(root):
     }
     (root / "tailored.json").write_text(json.dumps(detail_manifest) + "\n")
     write("fixture")
-    manifest["parts"][-1]["decimate"] = 1
+    shell["decimate"] = 1
     write("undecimated")
-    manifest["parts"][-1]["decimate"] = .5
+    shell["decimate"] = .5
     manifest["roles"]["body"].update(paint={"atlas": manifest.pop("atlas")}, projection=0)
     write("baked")
     manifest["parts"] = [{"match": "Overflow", "role": "shell", "outer_cuts": 0}]

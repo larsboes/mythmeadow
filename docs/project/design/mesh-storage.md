@@ -2,6 +2,8 @@
 
 A measurement study of how the fitted looks in `art/characters/meshes/` are stored, sent and decoded, what they cost in Git, and where one `build:avatar --check` spends its time. Nothing in the pipeline changed. Measured on 2026-12-16 on a 12-core Apple Silicon Mac, Blender 5.3.1, meshoptimizer 1.3.0. A long Blender check ran in parallel, so every timing lists the load average (`uptime`) that was current when it ran.
 
+**Status:** Recommendation 1, the batched seam color write, is in `surface.py` since issue #57. All 252 looks reproduce their bytes with it on Blender 5.3.1; see the [log](../log.md#batched-seam-shading-and-python-type-check-2026-12-16).
+
 The [measurement script](../../../scripts/mesh-storage-study.ts) repeats the size, round-trip and decode numbers. It reads the committed modules and writes nothing:
 
 ```sh
@@ -191,7 +193,7 @@ Rejected: glTF with Draco or `EXT_meshopt_compression` through Shallot (see abov
 - Decoding becomes asynchronous through `fetch`. Today the `import()` is already asynchronous, so the load points remain the same, but tests that import a mesh module directly (for example `src/tests/server/compression.test.ts`) need a file read.
 - The meshopt decoder is WebAssembly. Storybook must still work where WASM is unavailable. Check whether any supported browser lacks WebAssembly before you depend on it, or keep a JavaScript fallback (`meshopt_decoder_reference.js` ships in the package).
 - The encoder output can change between meshoptimizer versions. Pin it exactly, as above.
-- The bulk color write depends on `foreach_set("color_srgb")` converting exactly as the per-item setter. Two looks are bit-identical. Other looks and other Blender versions are not checked.
+- The bulk color write depends on `foreach_set("color_srgb")` converting exactly as the per-item setter. All 252 looks are byte-identical on Blender 5.3.1. Other Blender versions are not checked.
 
 ## Not verified
 
@@ -199,6 +201,6 @@ Rejected: glTF with Draco or `EXT_meshopt_compression` through Shallot (see abov
 - The heap per decoded vertex in a browser engine. Bun uses JavaScriptCore like Safari, but the number comes from `process.memoryUsage()`, not from a browser.
 - That base64 module strings stay resident after decode. This follows from ES module semantics but was not measured.
 - Whether reordered triangles change rendered pixels. This is moot if the order is kept.
-- The bulk-write change beyond mira-wayfarer and kit-fjord, and the cause of the per-write cost.
+- The cause of the per-write cost.
 - Git LFS quotas and costs, and the time to build combinations in CI.
 - Brotli quality 11 for the whole folder. It was measured on three looks only.

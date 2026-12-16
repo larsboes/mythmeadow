@@ -43,6 +43,8 @@ def align(rgb, mask, materials=None):
 def describe(rgb, shape, materials, palette=None):
     """Reference hair and face are palette estimates. Exports supply visible pigment masks."""
     if materials is None:
+        if palette is None:
+            raise ValueError("a reference view needs its registered palette")
         distance = np.linalg.norm(rgb[:, :, None].astype(float) - np.array(palette), axis=3)
         # The registered skin pigment is a midtone. Allow the same hue under bright cheek highlights.
         highlight = .45 * np.asarray(palette[2]) + .55 * np.array([255, 247, 234])
