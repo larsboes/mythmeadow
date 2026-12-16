@@ -1,3 +1,4 @@
+import { Database } from "bun:sqlite";
 import type { Page } from "@playwright/test";
 import { expect, test, throttlePage } from "./browser-test";
 import { startFarmServer } from "./farm-server";
@@ -5,6 +6,14 @@ import { startFarmServer } from "./farm-server";
 const crops = (page: Page) => page.locator("#inventory");
 const harvest = (page: Page) => page.getByRole("button", { name: "Harvest", exact: true });
 const location = (page: Page) => page.locator("#place-name");
+
+/** The resume tile in the only homestead of a disposable farm database. */
+function savedTile(databasePath: string) {
+    using db = new Database(databasePath, { readonly: true });
+    const row = db.query<{ data: string }, []>("SELECT data FROM homesteads").get();
+    const resume = row && (JSON.parse(row.data) as { resume?: { zone: number; x: number; z: number } }).resume;
+    return resume ? `${resume.zone}:${resume.x}:${resume.z}` : "";
+}
 
 async function skipIntro(page: Page) {
     const skip = page.getByRole("button", { name: "Skip intro" });
@@ -68,6 +77,8 @@ test("a co-host reopens a restored farm and saves a new position until the owner
             await expect(location(cohost)).not.toHaveAttribute("data-tile", saved!);
             const moved = await location(cohost).getAttribute("data-tile");
             expect(moved).toMatch(/^0:\d+:\d+$/);
+            // The HUD shows the predicted step. Leave only after the room has saved it, or the step is lost with the socket.
+            await expect.poll(() => savedTile(server.databasePath)).toBe(moved);
             await cohost.goto("about:blank");
 
             // The shared checkpoint follows the co-host. The owner's harvest stays personal.
