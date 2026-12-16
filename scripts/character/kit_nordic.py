@@ -84,9 +84,11 @@ def boulevard(look, finish=_finish):
     opening = [(1.397, .133), (1.50, .104), (1.72, .065), (1.945, .036), (2.025, .034),
                (2.115, .034), (2.215, .042), (2.345, .056), (2.455, .073), (2.54, .090),
                (2.602, .105), (2.63, .08)]
+    # The roll neck shows down to the hip. Below it the coat front is closed, so the
+    # trouser colour stays on the legs instead of reading as a dark skirt panel.
     inset = Part("Walking coat lining", binding="trench")
-    inset.patch([[(front(w*i/10, y, .012), (look.skirt if y >= 2.115 else look.trousers)
-                   * (.97 + .052*cos(2*i))) for i in range(-10, 11)] for y, w in opening], "gaiter")
+    inset.patch([[(front(w*i/10, y, .012), look.skirt * (.97 + .052*cos(2*i)))
+                  for i in range(-10, 11)] for y, w in opening if y >= 1.72], "gaiter")
     for s in (-1, 1):
         coat.stroke([front(s*w, y, .013) for y, w in opening], .007, look.coat * 1.13, depth=.55)
         lapel = [(2.141, .033, .035), (2.345, .056, .114), (2.455, .073, .171),
