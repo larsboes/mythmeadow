@@ -9,7 +9,7 @@ export const TiltShift = component(
     "TiltShift",
     { radius: f32, band: f32, falloff: f32 },
     // radius: blur radius at the edge. band: half height of the sharp middle. falloff: height of the ramp.
-    { defaults: () => ({ radius: 0.011, band: 0.17, falloff: 0.36 }) },
+    { defaults: () => ({ radius: 0.009, band: 0.25, falloff: 0.34 }) },
 );
 
 /** Sample count of the blur disc. The taps follow a golden-angle spiral, so the disc has no visible rings. */

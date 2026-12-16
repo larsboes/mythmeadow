@@ -43,15 +43,74 @@ function bloom(s: ShapeBuilder, y: number, radius: number, petal: string, center
 /** Where plants stand in a bed: two per furrow. */
 const bedSpots = [-0.24, 0, 0.24].flatMap((z, row) => [-0.19, 0.19].map((x) => [x + (row % 2 ? 0.05 : -0.05), z] as const));
 
-const ripeCrop = (seed: (typeof SEEDS)[number]): Build => (s) => {
+/** A bed of seedlings `height` tall, each with `pairs` pairs of leaves. */
+function seedlings(s: ShapeBuilder, height: number, pairs: number) {
     soil(s);
-    for (const [i, [x, z]] of bedSpots.entries()) {
-        const h = 0.3 + ((i * 7) % 5) * 0.03;
-        stalk(s, h, "#5d8a4c", x, z);
-        for (const side of [-1, 1]) s.lobe([x + side * 0.07, h * 0.5, z], [0.08, 0.025, 0.045], i + side, 0, 1, "#6f9c55");
-        s.lobe([x, h + 0.05, z], [0.085, 0.1, 0.085], i * 100, 0.1, 1, seed.color);
-        s.lobe([x + 0.02, h + 0.12, z], [0.04, 0.04, 0.04], 2, 0, 1, seed.tip);
+    for (const [x, z] of bedSpots) {
+        stalk(s, height, "#4d7745", x, z);
+        for (let pair = 0; pair < pairs; pair++) {
+            const y = height * (1 - pair * 0.45) + 0.01, reach = 0.05 + pair * 0.015;
+            s.lobe([x - reach, y, z], [0.065 + pair * 0.01, 0.022, 0.04], 1 + pair, 0, 1, "#7ea95b");
+            s.lobe([x + reach, y + 0.01, z], [0.065 + pair * 0.01, 0.022, 0.04], 2 + pair, 0, 1, "#9cc168");
+        }
     }
+}
+
+type Seed = (typeof SEEDS)[number];
+/** Draws one ripe plant of a seed at a bed spot. `i` is the spot's index, for variety between plants. */
+type Plant = (s: ShapeBuilder, seed: Seed, i: number, x: number, z: number) => void;
+const LEAF = "#5d8a4c", LEAF_LIGHT = "#6f9c55";
+
+/** Tall stalks that lean apart, each under a long ear. */
+const grain: Plant = (s, seed, i, x, z) => {
+    for (const [k, lean] of [-0.045, 0.01, 0.05].entries()) {
+        const h = 0.36 + ((i * 7 + k * 3) % 5) * 0.025, sx = x + lean, sz = z + (k - 1) * 0.04;
+        stalk(s, h, "#a9a455", sx, sz);
+        s.lobe([sx + lean * 0.3, h + 0.07, sz], [0.03, 0.09, 0.03], i * 10 + k, 0.1, 1, seed.color);
+        s.lobe([sx + lean * 0.4, h + 0.16, sz], [0.015, 0.035, 0.015], k, 0, 1, seed.tip);
+    }
+};
+
+/** A low bush that carries berries on its outside. */
+const berryBush: Plant = (s, seed, i, x, z) => {
+    s.lobe([x, 0.14, z], [0.14, 0.12, 0.13], i * 31, 0.18, 1, "#4f7f4f");
+    for (let k = 0; k < 5; k++) {
+        const a = k * 1.3 + i, hex = k % 3 === 0 ? seed.tip : seed.color;
+        s.lobe([x + Math.sin(a) * 0.11, 0.13 + (k % 3) * 0.05, z + Math.cos(a) * 0.1], [0.032, 0.032, 0.032], k, 0, 1, hex);
+    }
+};
+
+/** A clipped shrub with pale new growth on top. */
+const shrub: Plant = (s, seed, i, x, z) => {
+    s.lobe([x, 0.13, z], [0.15, 0.12, 0.12], i * 17, 0.14, 1, seed.color);
+    for (const [k, dx] of [-0.06, 0.05].entries()) s.lobe([x + dx, 0.24, z + (k - 0.5) * 0.06], [0.06, 0.035, 0.05], i + k, 0.1, 1, seed.tip);
+};
+
+/** A gourd on the soil among broad leaves. Every second spot stays free, so each gourd has room. */
+const gourd: Plant = (s, seed, i, x, z) => {
+    for (const side of [-1, 1]) s.lobe([x + side * 0.12, 0.05, z + side * 0.04], [0.1, 0.02, 0.075], i + side, 0.1, 1, side > 0 ? LEAF : LEAF_LIGHT);
+    if (i % 2) return;
+    const r = 0.13 + (i % 3) * 0.012;
+    s.lobe([x, r * 0.72, z], [r, r * 0.74, r], i * 13, 0.06, 2, seed.color);
+    s.lobe([x + 0.03, r * 1.25, z - 0.02], [r * 0.5, r * 0.2, r * 0.4], 3, 0, 1, seed.tip);
+    s.trunk(0.07, 0.02, 0.014, 5, "#6c7a3c", [x, r * 1.4, z], [0.015, 0]);
+};
+
+/** A stalk with a pair of leaves under one round head: the plant for a seed without a habit of its own. */
+const flowerHead: Plant = (s, seed, i, x, z) => {
+    const h = 0.3 + ((i * 7) % 5) * 0.03;
+    stalk(s, h, LEAF, x, z);
+    for (const side of [-1, 1]) s.lobe([x + side * 0.07, h * 0.5, z], [0.08, 0.025, 0.045], i + side, 0, 1, LEAF_LIGHT);
+    s.lobe([x, h + 0.05, z], [0.085, 0.1, 0.085], i * 100, 0.1, 1, seed.color);
+    s.lobe([x + 0.02, h + 0.12, z], [0.04, 0.04, 0.04], 2, 0, 1, seed.tip);
+};
+
+/** How each seed grows, in the order of `SEEDS`. A seed past the end of this list grows as a flower head. */
+const habits: readonly Plant[] = [grain, berryBush, shrub, gourd];
+
+const ripeCrop = (seed: Seed, index: number): Build => (s) => {
+    soil(s);
+    for (const [i, [x, z]] of bedSpots.entries()) (habits[index] ?? flowerHead)(s, seed, i, x, z);
 };
 
 /** A mushroom pair or a herb cluster, by the spot's index parity as in the 2D view. */
@@ -99,14 +158,9 @@ const willowShapes = Object.fromEntries(willowBuildings.flatMap(([, base, upgrad
 const namedShapes = {
     cottage: prop(home({ wall: "#e8c796", roof: "#b9573f", dark: "#9a4533", door: "#7a5337", timber: "#7a5a40", shutter: "#5f7f6a" }, [COTTAGE.width, COTTAGE.depth])),
     plot: prop(soil),
-    sprout: prop((s) => {
-        soil(s);
-        for (const [x, z] of bedSpots) {
-            stalk(s, 0.13, "#4d7745", x, z);
-            s.lobe([x - 0.05, 0.14, z], [0.065, 0.022, 0.04], 1, 0, 1, "#7ea95b");
-            s.lobe([x + 0.05, 0.15, z], [0.065, 0.022, 0.04], 2, 0, 1, "#9cc168");
-        }
-    }),
+    sprout: prop((s) => seedlings(s, 0.13, 1)),
+    // The second stage of growth: taller, with a second pair of leaves.
+    young: prop((s) => seedlings(s, 0.22, 2)),
     "golden-crop": prop((s) => {
         soil(s);
         stalk(s, 0.62);
@@ -202,5 +256,5 @@ export type PropName = keyof typeof namedShapes | `crop-${number}` | `willow-${n
 export const propShapes: Readonly<Partial<Record<PropName, () => ShapeData>>> = {
     ...namedShapes,
     ...willowShapes,
-    ...Object.fromEntries(SEEDS.map((seed, index) => [`crop-${index}`, prop(ripeCrop(seed))])),
+    ...Object.fromEntries(SEEDS.map((seed, index) => [`crop-${index}`, prop(ripeCrop(seed, index))])),
 };

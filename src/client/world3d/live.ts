@@ -127,7 +127,7 @@ function farmPieces(view: LiveView, add: Add, villager: (role: Villager, tile: T
         const tile = GARDEN_PLOTS[index];
         if (!tile) return;
         const seed = gardenSeed(value);
-        const mesh = !value || !SEEDS[seed] ? "plot" : gardenGrowth(value) < GardenStage.Ripe ? "sprout" : `crop-${seed}` as const;
+        const mesh = !value || !SEEDS[seed] ? "plot" : gardenGrowth(value) >= GardenStage.Ripe ? `crop-${seed}` as const : gardenGrowth(value) > GardenStage.Planted ? "young" : "sprout";
         add(`plot:${index}`, `prop:${mesh}`, tile);
     });
     view.decor.forEach((encoded, index) => {
