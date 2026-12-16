@@ -4,7 +4,11 @@ import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { avatarFaces } from "../../client/render/avatar/avatar-render";
 import { loadSignatureMesh, signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { characters, chooseWardrobeItem, defaultWardrobe, styleCollections, wardrobe } from "../../domain/characters";
-import { v3 } from "./mesh-tuples";
+import { vertexCount, type Mesh } from "../../client/render/mesh";
+
+// Serializing typed arrays as objects repeats every numeric key. Compare the same values in vertex order.
+const positions = (mesh: Mesh) => Array.from(mesh.vertices);
+const finiteFaces = (model: Mesh[]) => model.every(part => avatarFaces([part]).every(face => face.normal.every(Number.isFinite)));
 
 for (const name of ["Mira", "Kit", "Mei", "Linnea"]) {
     const wearer = characters.findIndex(row => row.name === name);
@@ -21,8 +25,8 @@ for (const name of ["Mira", "Kit", "Mei", "Linnea"]) {
                 chooseWardrobeItem(mix, field, index);
                 await loadSignatureMesh(signatureFor(wearer, mix)!);
                 const model = avatarModel(wearer, mix);
-                expect(avatarFaces(model).every(face => face.normal.every(Number.isFinite))).toBeTrue();
-                const shape = Bun.hash.wyhash(JSON.stringify(model.map(mesh => [mesh.color, mesh.vertices])));
+                expect(finiteFaces(model)).toBeTrue();
+                const shape = Bun.hash.wyhash(JSON.stringify(model.map(mesh => [mesh.color, positions(mesh)])));
                 expect(shapes.has(shape), `${field}:${index}`).toBeFalse();
                 shapes.add(shape);
             }
@@ -39,18 +43,25 @@ for (const name of ["Mira", "Kit", "Mei", "Linnea"]) {
                 await loadSignatureMesh(key);
                 const model = avatarModel(wearer, mix);
                 const [, ...parts] = model;
-                expect(avatarFaces(model).every(face => face.normal.every(Number.isFinite))).toBeTrue();
-                const skirts = parts.filter(mesh => mesh.vertexColors && v3(mesh.vertices).length > 500 &&
-                    v3(mesh.vertices).every(([, y]) => y <= 2));
+                expect(finiteFaces(model)).toBeTrue();
+                const heights = parts.map(mesh => {
+                    let min = Infinity, max = -Infinity;
+                    for (let i = 1; i < mesh.vertices.length; i += 3) {
+                        min = Math.min(min, mesh.vertices[i]!);
+                        max = Math.max(max, mesh.vertices[i]!);
+                    }
+                    return { mesh, min, max };
+                });
+                const skirts = heights.filter(({ mesh, max }) => mesh.vertexColors && vertexCount(mesh) > 500 && max <= 2);
                 expect(skirts).toHaveLength(bottom === 1 ? 1 : 0);
                 if (wardrobe.bottom[bottom] === "Trousers") {
-                    const legs = parts.filter(mesh => v3(mesh.vertices).some(([, y]) => y > 1.3) && v3(mesh.vertices).some(([, y]) => y < .94));
+                    const legs = heights.filter(({ min, max }) => max > 1.3 && min < .94);
                     expect(legs.length).toBeGreaterThanOrEqual(2);
                 }
-                const shoes = parts.filter(part => v3(part.vertices).every(([, y]) => y < .94));
+                const shoes = heights.filter(({ max }) => max < .94).map(({ mesh }) => mesh);
                 expect(shoes.length).toBeGreaterThanOrEqual(4);
-                expect(shoes.every(mesh => v3(mesh.vertices).every(v => v.every(Number.isFinite)))).toBeTrue();
-                pairs.add(JSON.stringify(shoes.map(mesh => mesh.vertices)));
+                expect(shoes.every(mesh => mesh.vertices.every(Number.isFinite))).toBeTrue();
+                pairs.add(JSON.stringify(shoes.map(positions)));
             }
             expect(pairs.size).toBe(wardrobe.footwear.length - 1);
         }

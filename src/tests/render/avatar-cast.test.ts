@@ -17,7 +17,7 @@ import { headings } from "../../client/render/scene/heading";
 import { avatarFaces, avatarRasterProjection } from "../../client/render/avatar/avatar-raster";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { bindings, poseAvatar } from "../../client/render/avatar/avatar-rig";
-import { loadSignatureMesh, signatureFor, signatureParts } from "../../client/render/avatar/avatar-signatures";
+import { hasSignatureMesh, signatureFor, signatureParts, withOfflineSignature } from "../../client/render/avatar/avatar-signatures";
 import { cast, castEnabled, castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
 import { fitJoints, tailorFigure } from "../../client/render/avatar/avatar-tailoring";
 import { n1, uv2, v3 } from "./mesh-tuples";
@@ -43,7 +43,8 @@ test("the fitted profiles keep the chin forward and the lower lip behind the upp
         const head = (await loadLook(await load())).find(part => part.binding === "body")!;
         const scale = recipe.shape.head_scale;
         // Sample the central strip in the unscaled head coordinates used by portrait.py.
-        const depth = (height: number) => Math.max(...v3(head.vertices)
+        const points = v3(head.vertices);
+        const depth = (height: number) => Math.max(...points
             .filter(([x, y]) => Math.abs(x) < .007 && Math.abs((y - 3.15) / scale + 3.15 - height) < .006)
             .map(([, , z]) => z / scale));
         const chin = depth(2.531), lower = depth(2.579), upper = depth(2.601), nose = depth(2.654);
@@ -107,8 +108,9 @@ test("the cast plants both feet with flat trainers, open heels or separate walki
             const boot = tailorFigure(study, kit, style).find(part => part.binding === "boot")!;
             const sneakers = wearsSneakers(style, key);
             if (walking) expect(sneakers, key).toBe(["jun-coast", "ren-sunday", "ren-promenade", "rowan-linen"].includes(pattern));
+            const points = v3(boot.vertices);
             for (const side of [-1, 1]) {
-                const foot = v3(boot.vertices).filter(([x]) => x * side > 0);
+                const foot = points.filter(([x]) => x * side > 0);
                 const label = `${key} side=${side} bootHeight=${bootHeight}`;
                 if (!walking || sneakers) {
                     expectSole(foot, sneakers, label);
@@ -181,7 +183,6 @@ test("replacing pins with a clip keeps the selected garment’s sleeve fit and d
     for (const { key, character, dress, pieces } of cast) {
         if (!castEnabled(character) || !("pins" in pieces) || !("sleeves" in pieces)) continue;
         const index = characters.findIndex(row => row.name === character);
-        await loadSignatureMesh(key);
         const sleeve = (ornament: number) => {
             const style = { ...defaultWardrobe, ornament, sleeve: 4, blouseDye: 3 };
             dress(style);
@@ -189,10 +190,24 @@ test("replacing pins with a clip keeps the selected garment’s sleeve fit and d
             expect(parts.some(part => part.panel === "pins")).toBe(!ornament);
             return avatarModel(index, style)[parts.findIndex(part => part.panel === "sleeves")]!;
         };
-        const pinned = sleeve(0), clipped = sleeve(1);
-        expect(clipped.vertices, key).toEqual(pinned.vertices);
-        expect(clipped.vertexColors, key).toEqual(pinned.vertexColors);
+        const resident = hasSignatureMesh(key);
+        await withOfflineSignature(key, () => {
+            const pinned = sleeve(0), clipped = sleeve(1);
+            expect(clipped.vertices, key).toEqual(pinned.vertices);
+            expect(clipped.vertexColors, key).toEqual(pinned.vertexColors);
+        });
+        expect(hasSignatureMesh(key)).toBe(resident);
     }
+});
+
+test("offline visits preserve a borrowed mesh and release their own after an error", async () => {
+    const resident = hasSignatureMesh("rowan");
+    await expect(withOfflineSignature("rowan", async () => {
+        await withOfflineSignature("rowan", () => expect(hasSignatureMesh("rowan")).toBeTrue());
+        expect(hasSignatureMesh("rowan")).toBeTrue();
+        throw new Error("failed export");
+    })).rejects.toThrow("failed export");
+    expect(hasSignatureMesh("rowan")).toBe(resident);
 });
 
 const castSpecs = [

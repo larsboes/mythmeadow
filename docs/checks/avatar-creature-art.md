@@ -1,6 +1,6 @@
 ---
 paths: >-
-  art/characters/** art/creatures/** scripts/character/** scripts/*avatar* scripts/turnarounds.py scripts/*cast* scripts/{bake-portraits,outfit-cards}.ts src/client/styles/wardrobe.css scripts/*creature*
+  art/characters/** art/creatures/** scripts/character/** scripts/*avatar* scripts/turnarounds.py scripts/*cast* scripts/{bake-portraits,portrait-cache,outfit-cards}.ts src/client/styles/wardrobe.css scripts/*creature*
   src/client/render/avatar/** src/client/render/creature* src/client/views/{studio,lookbook,outfit-*,named-looks,wardrobe*,turntable*,boutique*}.ts
   src/domain/{characters,tailoring}.ts src/tests/render/{avatar*,creature*}.ts e2e/{wardrobe,mira-studio,dressing-room,outfit-links}.e2e.ts
 gates:

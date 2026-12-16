@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { cast, offeredCast, castStudy } from "../src/client/render/avatar/avatar-cast";
-import { lookRequest, readInputs, savedControls, staleReason } from "./avatar-inputs";
+import { changedLooks } from "./avatar-inputs";
 import { signatureFor, signatures } from "../src/client/render/avatar/avatar-signatures";
 import { cardLook, outfits, outfitsFor } from "../src/client/views/lookbook";
 import { characters, collectionWardrobe, styleCollections, type Wardrobe } from "../src/domain/characters";
@@ -31,7 +31,7 @@ export function worktrees(porcelain = git("worktree", "list", "--porcelain")) {
 }
 
 // Long checks that write into a checkout. Another session may own them.
-const checkCommands = /^\d+ (\S*\/)?(bun|node) .*(scripts\/(build-avatar|cast-review|avatar-review|doctor|bake-portraits)\.ts|playwright test)/;
+const checkCommands = /^\d+ (\S*\/)?(bun|node) .*(scripts\/(build-avatar|optimize-avatar|cast-review|avatar-review|checks|doctor|bake-portraits|bundle-game|e2e|benchmark-first-play|scene-shot)\.ts|playwright test)/;
 
 /** Running checks on this machine, from `ps`. The command line shows which checkout runs it only when the path is absolute. */
 export function runningChecks(ps = Bun.spawnSync(["ps", "-Ao", "pid=,command="]).stdout.toString()) {
@@ -71,7 +71,7 @@ export function wardrobeStatus() {
     });
 }
 
-/** Each checklist owns its path hints and the gates that `doctor --changed` runs. Report every match without executing Markdown. */
+/** Each checklist owns its path hints and the gates that `doctor` runs. Report every match without executing Markdown. */
 export function matchingChecks(paths: string[]) {
     const dir = "docs/checks";
     return readdirSync(join(root, dir)).filter(entry => entry.endsWith(".md")).sort()
@@ -94,16 +94,6 @@ export function matchingChecks(paths: string[]) {
         });
 }
 
-/** Looks whose recorded inputs or runtime files changed since their last build. Hashes only; no Blender. */
-export async function staleMeshes() {
-    const record = await readInputs();
-    const stale: string[] = [];
-    for (const study of cast) {
-        if (await staleReason(study, record, lookRequest(study, await savedControls(study.key)))) stale.push(study.key);
-    }
-    return stale;
-}
-
 async function snapshot(paths: string[]) {
     // Report both paths of a rename so a move across layers matches both owners.
     const [branch, ...changes] = git("status", "--porcelain=v1", "-z", "--no-renames", "--branch",
@@ -111,7 +101,8 @@ async function snapshot(paths: string[]) {
     const scope = paths.length ? paths : changes.map(line => line.slice(3));
     return {
         git: { branch: branch!.slice(3), changes, recent: git("log", "-3", "--oneline").trimEnd().split("\n") },
-        worktrees: worktrees(), running: runningChecks(), staleMeshes: await staleMeshes(),
+        worktrees: worktrees(), running: runningChecks(),
+        staleMeshes: (await changedLooks(cast, { quiet: true })).map(study => study.key),
         checks: matchingChecks(scope),
         world: { districts: regions.length, species: species.length, npcs: VALLEY_NPCS.length,
             seeds: SEEDS.length, forageSpots: FORAGE_SPOTS.length },
@@ -144,7 +135,7 @@ function report({ git, worktrees, running, staleMeshes, checks, world, mode, war
         "Verification guides · read before editing",
         ...(checks.length ? checks.flatMap(({ file, matches, gates }) => [`- ${file} (${matches.length} matched)`,
             ...gates.map(gate => `    bun run ${gate}`)]) : ["No path matches. Check AGENTS.md."]),
-        ...(checks.length ? ["  Run them all once: bun run doctor --changed"] : []), "",
+        ...(checks.length ? ["  Preview checks for the checkout: bun run doctor --plan"] : []), "",
         Object.entries(world).map(([label, count]) => `${label}: ${count}`).join(" · "),
         `Wardrobe (${mode}): ${fitted}/${cards.length} fresh cards use Blender`,
         ...table.map(row => row.map((cell, i) => cell.padEnd(widths[i]!)).join("  ").trimEnd()),

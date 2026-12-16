@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp } from "node:fs/promises";
 import { join } from "node:path";
 import { characters, styleCollections } from "../src/domain/characters";
+import { startJob } from "./test-job";
 import { characterName, wardrobeEdit, withReview, type ReviewLook } from "./avatar-capture";
 
 const output = "avatar-review";
@@ -29,6 +30,7 @@ const selected = appearance >= 0 ? [appearance] : characters.map((_, index) => i
 const choices: ReviewLook[] = catalogue
     ? selected.flatMap(appearance => [undefined, ...styleCollections].map(preset => ({ appearance, preset })))
     : [{ appearance, preset, edits }];
+startJob("background");
 await withReview(async capture => {
     await mkdir(output, { recursive: true });
     const root = await mkdtemp(join(output, `${catalogue ? `catalog${character ? `-${character}` : ""}` : label(choices[0]!)}-`));

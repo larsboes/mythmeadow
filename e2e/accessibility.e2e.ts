@@ -276,6 +276,7 @@ test.describe("phone entry", () => {
     test("touch scene controls are large and remain usable after reducing motion", async ({ page }) => {
         const farm = await startFarmServer();
         try {
+            await page.clock.install();
             await page.goto(farm.url);
             const dawn = page.getByRole("button", { name: "Scene 1: Dawn" });
             const home = page.getByRole("button", { name: "Scene 4: Home" });
@@ -283,9 +284,14 @@ test.describe("phone entry", () => {
             const area = await home.boundingBox();
             expect(area?.width).toBeGreaterThanOrEqual(44);
             expect(area?.height).toBeGreaterThanOrEqual(44);
+            const pause = page.locator(".intro-cinema-bar").getByRole("button", { name: "Pause", exact: true });
+            await expect(pause).toBeVisible();
+            // The browser must paint the initial preference before it can dispatch a change.
+            await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
             await page.emulateMedia({ reducedMotion: "reduce" });
-            // Wait through a film scene change. The setting should take effect while viewing the film.
-            await page.waitForTimeout(4_600);
+            // Advance every frame through a scene change. A single time jump would hit the film's delta cap.
+            await expect(pause).toBeHidden();
+            await page.clock.runFor(4_600);
             await expect(dawn).toHaveAttribute("aria-pressed", "true");
             await home.tap();
             await expect(home).toHaveAttribute("aria-pressed", "true");

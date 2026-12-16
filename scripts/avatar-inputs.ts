@@ -18,16 +18,26 @@ export function lookOutputs(key: string) {
     return files.map(file => `art/characters/meshes/${file}`);
 }
 
-/** Hash each recorded file, or one unit of a Python file (`path#name`). A unit that cannot be found hashes its whole file. */
-async function digest(entries: readonly string[], extra = "") {
+type PythonSources = Map<string, { bytes: Uint8Array; units: Map<string, string> }>;
+
+async function readEntry(entry: string, sources: PythonSources) {
+    const [file, unit] = entry.split("#") as [string, string?];
+    const cached = sources.get(file);
+    if (unit && cached) return cached.units.get(unit) ?? cached.bytes;
+
+    const input = Bun.file(resolve(root, file));
+    if (!await input.exists()) return "missing";
+    const bytes = await input.bytes();
+    if (!unit) return bytes;
+    const units = pythonUnits(new TextDecoder().decode(bytes));
+    sources.set(file, { bytes, units });
+    return units.get(unit) ?? bytes;
+}
+
+/** Reuse parsed Python files within one scan only. Missing units still hash the whole file. */
+export async function digestFiles(entries: readonly string[], extra = "", sources: PythonSources = new Map()) {
     const hash = createHash("sha256").update(extra);
-    for (const entry of entries) {
-        const [file, unit] = entry.split("#") as [string, string?];
-        const source = Bun.file(resolve(root, file));
-        const bytes = await source.exists() ? await source.bytes() : "missing";
-        const text = unit && typeof bytes !== "string" ? pythonUnits(new TextDecoder().decode(bytes)).get(unit) : undefined;
-        hash.update(`\0${entry}\0`).update(text ?? bytes);
-    }
+    for (const entry of entries) hash.update(`\0${entry}\0`).update(await readEntry(entry, sources));
     return hash.digest("hex").slice(0, 16);
 }
 
@@ -39,11 +49,11 @@ export async function recordLook(key: string, traces: readonly string[], request
     const files = new Set<string>([tracer]);
     for (const trace of traces) for (const file of (await Bun.file(trace).json() as { files: string[] }).files) files.add(file);
     const sorted = [...files].sort();
-    return { files: sorted, inputs: await digest(sorted, JSON.stringify(request)), outputs: await outputDigest(key) };
+    return { files: sorted, inputs: await digestFiles(sorted, JSON.stringify(request)), outputs: await outputDigest(key) };
 }
 
 /** Digest of the runtime files a look writes. */
-export const outputDigest = (key: string) => digest(lookOutputs(key));
+export const outputDigest = (key: string) => digestFiles(lookOutputs(key));
 
 export async function readInputs(): Promise<InputRecord> {
     const file = Bun.file(inputsPath);
@@ -58,10 +68,10 @@ export async function writeInputs(update: InputRecord) {
 }
 
 /** Why a look needs a rebuild, or null when its sources and runtime files match the record. */
-export async function staleReason(study: Study, record: InputRecord, request: object) {
+async function staleReason(study: Study, record: InputRecord, request: object, sources: PythonSources) {
     const entry = record[study.key];
     if (!entry) return "no recorded inputs";
-    if (await digest(entry.files, JSON.stringify(request)) !== entry.inputs) return "sources changed";
+    if (await digestFiles(entry.files, JSON.stringify(request), sources) !== entry.inputs) return "sources changed";
     if (await outputDigest(study.key) !== entry.outputs) return "runtime files changed without a build";
     return null;
 }
@@ -100,13 +110,15 @@ export function lookRequest(study: Study, values: Controls) {
 }
 
 /** Looks whose sources or runtime files no longer match the input record, with the reason for each. */
-export async function changedLooks(studies: readonly Study[]) {
+export async function changedLooks(studies: readonly Study[], { quiet = false } = {}) {
     const record = await readInputs();
+    const sources: PythonSources = new Map();
     const stale: Study[] = [];
     for (const study of studies) {
-        const reason = await staleReason(study, record, lookRequest(study, await savedControls(study.key)));
-        if (reason) console.info(`${study.key}: ${reason}`);
-        if (reason) stale.push(study);
+        const reason = await staleReason(study, record, lookRequest(study, await savedControls(study.key)), sources);
+        if (!reason) continue;
+        if (!quiet) console.info(`${study.key}: ${reason}`);
+        stale.push(study);
     }
     return stale;
 }

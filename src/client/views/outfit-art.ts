@@ -2,17 +2,13 @@ import { boutiquePrices, characters, collectionWardrobe, styleCollections, wardr
 import { offeredCast, castEnabled, fittedLook, type StudyName } from "../render/avatar/avatar-cast";
 import { el } from "../ui/dom";
 
-/** Each accessory field gets a contiguous run in the detail sheet, shown on one model. */
+/** Each accessory field gets a contiguous run in the detail sheet, one sheet per wearer. */
 const detailFields = ["headwear", "eyewear", "earrings", "neckwear", "bag", "accessory"] as const;
 /** Garments and shoes get a row per character, so each wearer sees them on their own body. */
 const wearerFields = ["footwear", "bottom", "outerwear", "onePiece"] as const;
 type PictureField = typeof detailFields[number] | typeof wearerFields[number];
 export function hasDetailArt(field: WardrobeField): field is PictureField {
     return [...detailFields, ...wearerFields].some(item => field === item);
-}
-/** True when the picture changes with the character, so a character switch must redraw it. */
-export function perWearer(field: WardrobeField) {
-    return field === "hairStyle" || wearerFields.some(item => field === item);
 }
 
 export const detailCells = [
@@ -34,7 +30,11 @@ function cell(column: number, columns: number, row = 0, rows = 1) {
     return image;
 }
 
-export function itemArt(field: WardrobeField, index: number, appearance = 0) {
+function sheetUrl(file: string) {
+    return new URL(`../../../art/characters/ui/${file}.webp`, import.meta.url);
+}
+
+export function itemArt(field: WardrobeField, index: number, appearance: number) {
     if (field === "hairStyle") {
         const image = cell(index, wardrobe.hairStyle.length, appearance, characters.length);
         image.classList.add("hair-card");
@@ -50,6 +50,8 @@ export function itemArt(field: WardrobeField, index: number, appearance = 0) {
     if (slot < 0) throw new Error(`Missing item picture for ${field}:${index}`);
     const image = cell(slot % detailColumns, detailColumns, Math.floor(slot / detailColumns), detailRows);
     image.classList.add("item-card");
+    // A hidden shelf needs no download. CSS fetches the active sheet when its panel appears.
+    image.style.backgroundImage = `url("${studioSheets[appearance]!.itemUrl}")`;
     return image;
 }
 
@@ -57,7 +59,8 @@ export function itemArt(field: WardrobeField, index: number, appearance = 0) {
 export const studioSheets = characters.map(({ name }) => {
     const cards = offeredCast.filter(row => row.character === name);
     const rows = Math.ceil(cards.length / 16);
-    return { name, file: "studio-cards-" + name.toLowerCase(), cards,
+    const itemFile = "item-cards-" + name.toLowerCase();
+    return { name, file: "studio-cards-" + name.toLowerCase(), itemFile, itemUrl: sheetUrl(itemFile).href, cards,
         columns: Math.ceil(cards.length / rows), rows };
 });
 
@@ -67,7 +70,7 @@ export async function loadStudioSheet(root: HTMLElement, character: string) {
     const property = "--" + file;
     if (root.style.getPropertyValue(property)) return;
 
-    const url = new URL(`../../../art/characters/ui/${file}.webp`, import.meta.url);
+    const url = sheetUrl(file);
     const image = new Image();
     image.src = url.href;
     try {

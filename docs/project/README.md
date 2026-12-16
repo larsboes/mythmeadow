@@ -9,8 +9,8 @@ These notes hold direction, plans, decisions and the dated record. What the game
 Set by the owner on 2026-12-15. The issues own the details.
 
 - **3D world.** Since 2026-12-16 the game [starts in 3D with Storybook as the fallback](log.md#3d-and-wardrobe-merged-2026-12-16). Continue the [3D world plan](design/world-3d.md); the phone tier and the owner's look review are open.
-- **Walking.** [#29](https://github.com/larsboes/mythmeadow/issues/29) needs a comparison in the affected browser. [Clean Chromium did not reproduce the hitch](log.md#walking-villagers-and-willowbank-light-2026-12-16).
-- **Characters.** Use the [wardrobe review](playtest.md#wardrobe-review) for the dressing room and the [men’s art pass](men-art-pass.md) for the remaining visual review.
+- **Walking.** [#29](https://github.com/larsboes/mythmeadow/issues/29) needs a [comparison in the affected browser](playtest.md#walking-comparison). [Desktop Chromium did not reproduce the hitch](log.md#3d-buffer-owners-and-local-test-scheduling-2026-12-16).
+- **Characters.** Use the [wardrobe review](playtest.md#wardrobe-review) to check the [wearer-specific previews](log.md#accessory-and-boutique-previews-2026-12-16). The [men’s art pass](men-art-pass.md) still needs visual review.
 - **Systems wait.** Breeding, legendaries, profiles, shiny boosts and dishes ship thin. Their [expansions](design/system-expansions.md) wait until the first loop is stable ([systems review](archive/systems-review-2026-12-15.md)).
 
 ## Notes

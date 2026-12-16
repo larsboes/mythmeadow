@@ -38,19 +38,39 @@ export async function bakeCards(fitted: boolean, wearer: string): Promise<Record
             return renderCard(ctx, id, preset ? collectionWardrobe(preset, id) : defaultWardrobe);
         }),
     };
-    const mira = characters.findIndex(({ name }) => name === "Mira");
     if (wearer) {
-        const { file, cards, columns, rows } = studioSheets.find(s => s.name === wearer)!;
+        const appearance = characters.findIndex(c => c.name === wearer);
+        const { file, itemFile, cards, columns, rows } = studioSheets[appearance]!;
         const image = await sheet(columns, rows, 144, 240, async (ctx, column, row) => {
             const study = cards[row * columns + column];
             if (!study) return;
             const style = { ...defaultWardrobe };
             study.dress(style);
-            const id = characters.findIndex(c => c.name === study.character);
-            if (signatureFor(id, style) !== study.key) throw new Error(`Wrong fitted card for ${study.key}`);
-            await renderCard(ctx, id, style);
+            if (signatureFor(appearance, style) !== study.key) throw new Error(`Wrong fitted card for ${study.key}`);
+            await renderCard(ctx, appearance, style);
         });
-        return { [file]: image };
+        return {
+            [file]: image,
+            [itemFile]: await sheet(detailColumns, detailRows, 136, 136, async (ctx, column, row) => {
+                const item = detailCells[row * detailColumns + column];
+                if (!item) return;
+                const { field, index } = item;
+                const style = { ...defaultWardrobe };
+                style[field] = index;
+                if (field === "top" || field === "trousers") {
+                    return renderCard(ctx, appearance, style, { yaw: .23, tilt: .02,
+                        center: field === "top" ? 2.03 : 1.03, zoom: 1.03 });
+                }
+                const face = field === "headwear" || field === "eyewear" || field === "earrings" ||
+                    field === "accessory" && [4, 6, 8].includes(index);
+                const chest = field === "neckwear" || field === "accessory" && [2, 5, 7, 9].includes(index);
+                return renderCard(ctx, appearance, style, {
+                    yaw: field === "earrings" ? 1.14 : .23, tilt: .03,
+                    center: face ? 2.84 : chest ? 2.53 : 2.06,
+                    zoom: face ? 2.05 : chest ? 3.2 : 1.42,
+                });
+            }),
+        };
     }
     return {
         villagers: await sheet(villagerOrder.length, 1, spriteWidth * 2, spriteHeight * 2, async (ctx, column) => {
@@ -86,25 +106,6 @@ export async function bakeCards(fitted: boolean, wearer: string): Promise<Record
             if (field === "footwear") return renderCard(ctx, id, style, { yaw: .81, tilt: .03, center: .30, zoom: 2.85 });
             const center = field === "bottom" ? 1.36 : field === "outerwear" ? 2.1 : 1.83;
             return renderCard(ctx, id, style, { yaw: .36, tilt: .02, center, zoom: field === "bottom" ? 1.23 : .95 });
-        }),
-        "item-cards": await sheet(detailColumns, detailRows, 136, 136, async (ctx, column, row) => {
-            const item = detailCells[row * detailColumns + column];
-            if (!item) return;
-            const { field, index } = item;
-            const style = { ...defaultWardrobe };
-            style[field] = index;
-            if (field === "top" || field === "trousers") {
-                return renderCard(ctx, mira, style, { yaw: .23, tilt: .02,
-                    center: field === "top" ? 2.03 : 1.03, zoom: 1.03 });
-            }
-            const face = field === "headwear" || field === "eyewear" || field === "earrings" ||
-                field === "accessory" && [4, 6, 8].includes(index);
-            const chest = field === "neckwear" || field === "accessory" && [2, 5, 7, 9].includes(index);
-            return renderCard(ctx, mira, style, {
-                yaw: field === "earrings" ? 1.14 : .23, tilt: .03,
-                center: face ? 2.84 : chest ? 2.53 : 2.06,
-                zoom: face ? 2.05 : chest ? 3.2 : 1.42,
-            });
         }),
     };
 }

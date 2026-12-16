@@ -253,7 +253,6 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
 .boutique-picture { min-width: 0; overflow: clip; pointer-events: none; }
 .boutique-picture .cut-art, .item-shelf .cut-art { aspect-ratio: 1; width: min(100%, 6rem); }
 .cut-art.hair-card { background-image: url("../../../art/characters/ui/hair-cards.webp"); }
-.cut-art.item-card { background-image: url("../../../art/characters/ui/item-cards.webp"); }
 .cut-art.clothing-card { background-image: url("../../../art/characters/ui/clothing-cards.webp"); }
 .saved-cards:not(:empty) { padding: .55rem; }
 .saved-cards canvas { aspect-ratio: 3/5; background: #fff3da; border-radius: 6px; }

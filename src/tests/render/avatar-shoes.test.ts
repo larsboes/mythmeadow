@@ -5,7 +5,7 @@ import { limit, steps } from "../../domain/tailoring";
 import { cast, castEnabled, fittedLook, offeredCast } from "../../client/render/avatar/avatar-cast";
 import { fitShoes, loadShoes } from "../../client/render/avatar/avatar-shoes";
 import { loadLook } from "../../client/render/avatar/avatar-mesh-codec";
-import { loadSignatureMesh, signatureFor, signatureParts } from "../../client/render/avatar/avatar-signatures";
+import { loadSignatureMesh, signatureFor, signatureParts, withOfflineSignature } from "../../client/render/avatar/avatar-signatures";
 import { tailorFigure } from "../../client/render/avatar/avatar-tailoring";
 import { avatarPoseTransform } from "../../client/render/avatar/avatar-rig";
 import { gaitFrames, gaitPose } from "../../client/render/avatar/avatar-gait";
@@ -87,9 +87,10 @@ test.if(castEnabled("Mira"))("removing Festival boots removes the baked cuff sha
 });
 
 test.if(castEnabled("Mira"))("one grounded pair per outfit, with no gaps at the ankles or dye on the legs", async () => {
-    for (const study of outfits) {
+    for (const study of outfits) await withOfflineSignature(study.key, () => checkPairs(study));
+
+    function checkPairs(study: typeof outfits[number]) {
         const { key } = study;
-        await loadSignatureMesh(key);
         for (const { key: pair, label } of shoeChoices) {
             const style = { ...defaultWardrobe, footwear: wardrobe.footwear.indexOf(label) };
             study.dress(style);

@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test";
-import { byCost, changedGates, formatDuration, gates, loadWarning, stageMinutes, summary } from "../../scripts/doctor";
+import { byCost, changedGates, formatDuration, loadWarning, stageMinutes, summary } from "../../scripts/doctor";
+import { quickPlan } from "../../scripts/checks";
+import { closeSync } from "node:fs";
+import { lockJob, niceIncrement } from "../../scripts/test-job";
+import { testResources, testEnv } from "../../scripts/test-resources";
 import { castPlan, changedPlan } from "../../scripts/cast-review";
 import { gallery } from "../../scripts/cast-gallery";
 import { matchingChecks, runningChecks } from "../../scripts/status";
@@ -13,9 +17,9 @@ import { join as joinPath } from "node:path";
 
 const join = (list: readonly (readonly string[])[]) => list.map(gate => gate.join(" "));
 
-test("doctor --changed runs only check for prose and nothing without changes", () => {
+test("doctor runs only repository checks for prose and nothing without changes", () => {
     expect(changedGates([], "main")).toEqual([]);
-    expect(join(changedGates(["docs/development.md", "README.md"], "main"))).toEqual(["check"]);
+    expect(join(changedGates(["docs/development.md", "README.md"], "main"))).toEqual(["quick --since main"]);
 });
 
 test("doctor --changed follows guide gates, rewrites the base and merges browser runs", () => {
@@ -28,18 +32,68 @@ test("doctor --changed follows guide gates, rewrites the base and merges browser
 
 test("doctor --changed falls back to the default gates for code no guide claims", () => {
     const plan = join(changedGates(["src/server/unclaimed-module.ts"], "main"));
-    for (const gate of join(gates(false)).filter(gate => !gate.startsWith("test:e2e"))) expect(plan).toContain(gate);
+    expect(plan).toContain("bake:portraits --check");
+    expect(plan.find(gate => gate.startsWith("test:e2e"))).toContain("first-play-budget");
 });
 
 test("doctor runs short gates first and the Blender check last, keeping planned order on ties", () => {
-    for (const plan of [gates(false), gates(true), changedGates(["scripts/character/kit_nordic.py", "src/game/actions.ts"], "main")]) {
+    for (const paths of [["src/server/unclaimed-module.ts"], ["scripts/character/kit_nordic.py", "src/game/actions.ts"]]) {
+        const plan = changedGates(paths, "main");
         expect(plan[0]).toEqual(["check"]);
         const minutes = plan.map(([name]) => stageMinutes[name] ?? 0);
         expect(minutes).toEqual([...minutes].sort((a, b) => a - b));
     }
-    expect(gates(true).at(-1)).toEqual(["build:avatar", "--check"]);
+    expect(changedGates(["scripts/character/kit_nordic.py"], "main").at(-1)).toEqual(["build:avatar", "--check", "--since", "main"]);
     expect(join(byCost([["test:e2e", "a"], ["unlisted"], ["check"], ["test:e2e", "b"]])))
         .toEqual(["check", "test:e2e a", "test:e2e b", "unlisted"]);
+});
+
+test("quick follows imports but includes disk-based rules and widens on deletions and global inputs", () => {
+    const live = () => true;
+    expect(quickPlan([], "main")).toEqual([]);
+    expect(quickPlan(["docs/checks/visual-check.md"], "main"))
+        .toEqual([["src/tests/repo-rules.test.ts", "src/tests/incremental-tools.test.ts"]]);
+    expect(quickPlan(["src/server/sample.ts"], "dev", live)).toEqual([["--changed=dev"]]);
+    expect(quickPlan(["src/server/sample.ts", "README.md"], "dev", live))
+        .toEqual([["--changed=dev"], ["src/tests/repo-rules.test.ts"]]);
+    expect(quickPlan(["src/server/gone.ts"], "dev", () => false)).toEqual([[]]);
+    for (const path of ["art/characters/meshes/x.mesh", "bun.lock", "tsconfig.json"]) {
+        expect(quickPlan([path], "main", live)).toEqual([[]]);
+    }
+});
+
+test("doctor scopes individual browser edits but shared fixtures cover both projects", () => {
+    expect(join(changedGates(["e2e/accessibility.e2e.ts"], "main"))).toEqual(["check", "test:e2e e2e/accessibility.e2e.ts"]);
+    expect(join(changedGates(["e2e/shared-build.ts"], "main"))).toEqual(["check", "test:e2e"]);
+    expect(join(changedGates(["src/tests/project-tools.test.ts"], "main"))).toEqual(["check"]);
+});
+
+test("resource profiles leave headroom and back off under load without disabling isolation", () => {
+    expect(testResources("auto", 12, 0, false)).toEqual({ profile: "auto", units: 6, browsers: 2 });
+    expect(testResources("auto", 12, 0, true)).toEqual({ profile: "auto", units: 4, browsers: 1 });
+    expect(testResources("auto", 12, 13)).toEqual({ profile: "auto", units: 3, browsers: 1 });
+    expect(testResources("quiet", 12, 0)).toEqual({ profile: "quiet", units: 2, browsers: 1 });
+    expect(testResources("unrestricted", 12, 14)).toEqual({ profile: "unrestricted", units: 12, browsers: 3 });
+    expect(testEnv(testResources("auto", 1, 0)).RAYON_NUM_THREADS).toBe("1");
+    expect(() => testResources("typo")).toThrow("MYTHMEADOW_TEST_PROFILE");
+});
+
+test.if(process.platform === "darwin")("one verification slot stays locked until its file descriptor closes", async () => {
+    const dir = await mkdtemp(joinPath(tmpdir(), "mythmeadow-lock-"));
+    const file = joinPath(dir, "test.lock");
+    try {
+        const owner = lockJob(file);
+        try {
+            expect(() => lockJob(file)).toThrow("Another Mythmeadow build or check");
+        } finally {
+            closeSync(owner);
+        }
+        closeSync(lockJob(file));
+        expect(niceIncrement("quiet")).toBeGreaterThanOrEqual(niceIncrement("auto"));
+        expect(niceIncrement("unrestricted")).toBe(0);
+    } finally {
+        await rm(dir, { recursive: true, force: true });
+    }
 });
 
 test("doctor times each gate and names failed and unfinished gates after the summary", () => {
@@ -96,12 +150,30 @@ test("status lists running bun and Playwright checks but not shells that mention
 });
 
 test("the browser suite runs functional tests in parallel, then first-play budgets alone, each with its own output", () => {
-    expect(phases(["wardrobe", "--output", "out"])).toEqual([
-        ["wardrobe", "--project", "functional", "--workers", String(functionalWorkers), "--output", "out/functional"],
-        ["wardrobe", "--project", "first-play", "--workers", "1", "--output", "out/first-play"],
+    expect(phases(["--output", "out"])).toEqual([
+        ["--project", "functional", "--workers", String(functionalWorkers), "--output", "out/functional"],
+        ["--project", "first-play", "--workers", "1", "--output", "out/first-play"],
     ]);
     expect(phases(["--project", "functional", "--workers", "1"])).toEqual([["--project", "functional", "--workers", "1"]]);
     expect(phases(["--output=x"])[1]).toContain("x/first-play");
+});
+
+test("browser filters skip only empty projects and fail if neither has any matches", () => {
+    const filter = ["-g", "a title", "--output=x"];
+    for (const project of ["functional", "first-play"]) {
+        const runs = phases(filter, args => {
+            expect(args).toEqual(["-g", "a title"]);
+            return new Set([project]);
+        });
+        expect(runs).toHaveLength(1);
+        expect(runs[0]).toContain("x/" + project);
+    }
+    expect(phases(filter, () => new Set(["first-play", "functional"]))).toEqual([
+        ["-g", "a title", "--project", "functional", "--workers", String(functionalWorkers), "--output", "x/functional"],
+        ["-g", "a title", "--project", "first-play", "--workers", "1", "--output", "x/first-play"],
+    ]);
+    expect(() => phases(filter, () => new Set())).toThrow("No tests found");
+    expect(phases(["--list", "missing"])).toEqual([["--list", "missing"]]);
 });
 
 test("the shared browser build reads back every URL with its text or byte type", async () => {
@@ -110,7 +182,14 @@ test("the shared browser build reads back every URL with its text or byte type",
         const files = new Map<string, string | Uint8Array<ArrayBuffer>>([
             ["/index.html", "<!doctype html>"], ["/assets/a b.wasm", new Uint8Array([0, 1, 255])]]);
         await writeBrowserFiles(dir, files);
-        expect(await readBrowserFiles(dir)).toEqual(files);
+        const built = await readBrowserFiles(dir);
+        for (const [url, value] of files) expect(built.get(url)).toEqual(value);
+        expect(built.get("/missing")).toBeUndefined();
+        const cold = await readBrowserFiles(dir);
+        await rm(joinPath(dir, "1.bin"));
+        expect(built.get("/assets/a b.wasm")).toEqual(files.get("/assets/a b.wasm"));
+        expect(cold.get("/index.html")).toBe(files.get("/index.html"));
+        expect(() => cold.get("/assets/a b.wasm")).toThrow("ENOENT");
     } finally {
         await rm(dir, { recursive: true, force: true });
     }

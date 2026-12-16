@@ -1,4 +1,5 @@
 /** Run existing gates in sequence. Never regenerate stale art or turn a failed check into a warning. */
+import { existsSync } from "node:fs";
 import { mkdtemp, mkdir } from "node:fs/promises";
 import { availableParallelism, loadavg } from "node:os";
 import { parseArgs } from "node:util";
@@ -7,6 +8,9 @@ import { cast } from "../src/client/render/avatar/avatar-cast";
 import { rebuiltSince } from "./avatar-inputs";
 import { avatarJobs } from "./build-avatar";
 import { matchingChecks } from "./status";
+import { changedPaths, defaultBase, prose } from "./changes";
+import { startJob } from "./test-job";
+import { testEnv, testResources, usageLabel } from "./test-resources";
 
 type Script = keyof typeof scripts;
 type Gate = readonly [Script, ...string[]];
@@ -28,26 +32,31 @@ export function byCost<T extends readonly [string, ...string[]]>(list: readonly 
     return [...list].sort((a, b) => minutes(a) - minutes(b));
 }
 
-/** The full browser suite includes the focused tests. Blender also runs the fit checks under --check. */
-export function gates(full: boolean): Gate[] {
-    const checks: Gate[] = [["check"], ["bake:portraits", "--check"]];
-    if (full) checks.push(["test:avatar-tools"], ["build:avatar", "--check"], ["test:e2e"]);
-    else checks.push(["test:e2e", "wardrobe", "mira-studio", "dressing-room", "outfit-links", "accessibility", "first-play-budget"]);
-    return byCost(checks);
-}
+/** Unclaimed source still needs the editor, accessibility and first-play smoke checks. */
+const fallback = ["wardrobe", "mira-studio", "dressing-room", "outfit-links", "accessibility", "first-play-budget"];
 
-const prose = /^(docs\/|.*\.md$|LICENSE|NOTICE)/;
-
-/**
- * Gates for the paths changed since `base`: `check` always, then each matched guide's gates.
- * A code path no guide claims falls back to the default gates. Browser runs merge into one.
- */
+/** Match guides once. An unfiltered browser gate subsumes all focused runs. */
 export function changedGates(paths: readonly string[], base: string): Gate[] {
     if (!paths.length) return [];
+    if (paths.every(path => prose.test(path))) return [["quick", "--since", base]];
     const listed: string[][] = [["check"]];
-    for (const { gates: commands } of matchingChecks([...paths])) listed.push(...commands.map(line => line.split(/\s+/)));
-    const claimed = new Set(matchingChecks([...paths]).flatMap(check => check.matches));
-    if (paths.some(path => !claimed.has(path) && !prose.test(path))) listed.push(...gates(false).map(gate => [...gate]));
+    const guides = matchingChecks([...paths]);
+    for (const { gates } of guides) listed.push(...gates.map(line => line.split(/\s+/)));
+    const claimed = new Set(guides.flatMap(check => check.matches));
+    let unclaimed = false;
+    for (const path of paths) {
+        if (prose.test(path)) continue;
+        if (/^scripts\/(?:score-avatars|test-avatar-score|avatar_rank)\.py$/.test(path)) listed.push(["test:avatar-tools"]);
+        if (claimed.has(path) || path.startsWith("src/tests/")) continue;
+        if (path.startsWith("e2e/") && path.endsWith(".e2e.ts") && existsSync(path)) {
+            listed.push(["test:e2e", path]);
+        } else if (path.startsWith("e2e/") || ["scripts/e2e.ts", "playwright.config.ts", "bun.lock"].includes(path)) {
+            listed.push(["test:e2e"]);
+        } else {
+            unclaimed = true;
+        }
+    }
+    if (unclaimed) listed.push(["bake:portraits", "--check"], ["test:e2e", ...fallback]);
     for (const gate of listed) {
         const since = gate.indexOf("--since");
         if (since >= 0) gate[since + 1] = base;
@@ -59,16 +68,6 @@ export function changedGates(paths: readonly string[], base: string): Gate[] {
     const specs = browser.some(gate => gate.length === 1) ? [] : [...new Set(browser.flatMap(gate => gate.slice(1)))];
     const rest = [...new Map(listed.filter(known).filter(([name]) => name !== "test:e2e").map(gate => [gate.join(" "), gate])).values()];
     return byCost(browser.length ? [...rest, ["test:e2e", ...specs]] : rest);
-}
-
-/** Paths changed against a Git ref, plus uncommitted and untracked files. */
-export function changedPaths(base: string) {
-    const git = (...args: string[]) => {
-        const run = Bun.spawnSync(["git", ...args]);
-        if (!run.success) throw new Error(`git ${args.join(" ")}: ${run.stderr.toString().trim()}`);
-        return run.stdout.toString().split("\n").filter(Boolean);
-    };
-    return [...new Set([...git("diff", "--name-only", base, "--"), ...git("ls-files", "--others", "--exclude-standard")])];
 }
 
 /** Gate details that `--plan` prints after the command, so a long gate shows its size before the run. */
@@ -129,10 +128,11 @@ async function plan(checks: readonly Gate[]) {
 }
 
 async function run(checks: readonly Gate[]) {
+    startJob("coordinator");
     const warning = loadWarning();
     if (warning) console.warn(warning);
     // A health report is for the default build, not a local study or a previously bundled executable.
-    const env = { ...process.env };
+    const env = testEnv();
     delete env.VITE_AVATAR_STUDY;
     delete env.MYTHMEADOW_TEST_EXECUTABLE;
     delete env.MYTHMEADOW_FIRST_PLAY_BUILD;
@@ -156,7 +156,7 @@ async function run(checks: readonly Gate[]) {
         const child = Bun.spawn([process.execPath, "run", ...args], { env, stdout: "inherit", stderr: "inherit" });
         const passed = await child.exited === 0;
         Object.assign(stage, { result: passed ? "pass" : "FAIL", ms: performance.now() - started });
-        const line = `[${index + 1}/${checks.length}] ${passed ? "Passed" : "FAILED"} ${stage.label} in ${formatDuration(stage.ms!)}`;
+        const line = `[${index + 1}/${checks.length}] ${passed ? "Passed" : "FAILED"} ${stage.label} in ${formatDuration(stage.ms!)}${usageLabel(child.resourceUsage())}`;
         if (passed) console.info(line);
         else console.error(line);
     }
@@ -166,22 +166,31 @@ async function run(checks: readonly Gate[]) {
 
 if (import.meta.main) {
     const { values } = parseArgs({ args: process.argv.slice(2), options: {
-        full: { type: "boolean" }, plan: { type: "boolean" }, changed: { type: "boolean" },
-        since: { type: "string", default: "main" }, help: { type: "boolean" },
+        plan: { type: "boolean" }, changed: { type: "boolean" }, since: { type: "string" }, help: { type: "boolean" },
     } });
     if (values.help) {
-        console.info(["Usage: bun run doctor [--full | --changed [--since ref]] [--plan]",
-            "--full adds uv, Blender and all browser tests, including LAN.",
-            "--changed runs only the gates of the guides that match paths changed since ref (default main).",
-            "--plan lists commands only, in run order, with the number of looks for the avatar check.",
-            "Gates run from short to long (stageMinutes in scripts/doctor.ts). A failed gate does not stop the others."].join("\n"));
+        console.info(["Usage: bun run doctor [--since ref] [--plan]",
+            "Select gates from changed paths. --changed is accepted for compatibility.",
+            "--since replaces the default base (main, or origin/main on main when available).",
+            "--plan lists commands without running them. A failed gate does not stop later gates."].join("\n"));
         process.exit(0);
     }
-    if (values.full && values.changed) throw new Error("Choose --full or --changed.");
-    const changed = values.changed ? changedPaths(values.since) : [];
-    if (values.changed) console.info(`${changed.length} paths changed since ${values.since}.`);
-    const checks = values.changed ? changedGates(changed, values.since) : gates(Boolean(values.full));
+    const base = values.since ?? defaultBase();
+    const changed = changedPaths(base);
+    const resources = testResources();
+    console.info(`${changed.length} paths changed since ${base}. Profile: ${resources.profile}.`);
+    const checks = changedGates(changed, base).map((gate): Gate => {
+        if (gate[0] !== "build:avatar" || gate.includes("--jobs") || resources.profile === "unrestricted") return gate;
+        const jobs = Math.min(avatarJobs("check"), resources.browsers);
+        return [...gate, "--jobs", String(jobs)];
+    });
+    if (!checks.length) {
+        console.info("No changed paths. No checks ran.");
+        process.exit(0);
+    }
     if (values.plan) await plan(checks);
     else await run(checks);
-    console.info("Manual: inspect the cast and default scene, then test on supported phones. See docs/project/playtest.md.");
+    if (checks.some(([script]) => script === "test:e2e" || script === "shot")) {
+        console.info("Manual: follow the matching review guides. See docs/project/playtest.md.");
+    }
 }

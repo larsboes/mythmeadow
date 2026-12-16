@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import { chromium, firefox, webkit, type Page } from "@playwright/test";
 import { startFarmServer } from "../e2e/farm-server";
+import { startJob } from "./test-job";
 import { traceReturns, type ReturnWalk } from "./benchmark-returns";
 import { firstPlayDisplay } from "../e2e/first-play-display";
 
@@ -278,6 +279,7 @@ if (import.meta.main) {
     if (values.function) {
         console.log(measureFirstPlay.toString());
     } else {
+        startJob("timing");
         const selected = entryModes.find((mode) => mode === values.mode);
         if (values.mode !== undefined && !selected) throw new Error("Choose --mode enter, skip or watch.");
         const returns = Number(values.returns ?? 0);
