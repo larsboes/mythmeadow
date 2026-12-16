@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { targets, variations } from "../../scripts/optimize-avatar";
 import { avatarJobs, buildBatch, buildLook, candidateFit, hasClearancePair } from "../../scripts/build-avatar";
 import { controlLimits, readControls } from "../../scripts/avatar-inputs";
-import { decodeLook } from "../client/render/avatar/avatar-mesh-codec";
+import { decodeLook, readLook } from "../client/render/avatar/avatar-mesh-codec";
 import { gallery } from "../../scripts/cast-gallery";
 import { castPlan } from "../../scripts/cast-review";
 import { gates } from "../../scripts/doctor";
@@ -90,13 +90,12 @@ test("the avatar CLI lists the current registry without launching Blender", () =
 
 test("Blender checks sleeve attachments, independent hair, coats and skirts using the intended Studio cut and all leg options", async () => {
     for (const study of cast) {
-        const { default: encoded } = await study.load();
+        const encoded = await readLook(await study.load());
         const bindings = decodeLook(encoded).map(part => part.binding);
         const plan = candidateFit(study, encoded);
         expect(plan.kit.some(part => part.panel === "sleeves"), study.key).toBe("sleeves" in study.pieces);
         // Only these legacy exports have neither an attachment check nor a clearance pair.
         expect(hasClearancePair(plan), study.key).toBe(study.key !== "kit-evening" && study.key !== "mira-study");
-        if (typeof encoded === "string") throw new Error(`Missing motion groups: ${study.key}`);
         expect(() => candidateFit(study, { ...encoded, unexpected: "" })).toThrow("expected bound panels");
         expect(study.fits(plan.style)).toBeTrue();
         expect(plan.kit.map(part => part.binding).filter(binding => binding !== "body"))
@@ -119,7 +118,7 @@ test("the optimizer rejects invalid controls and cannot substitute a signature f
         expect(() => readControls(invalid)).toThrow();
     }
     for (const study of cast) {
-        const fit = candidateFit(study, (await study.load()).default);
+        const fit = candidateFit(study, await readLook(await study.load()));
         const plan = variations(fit, {});
         expect(plan[0]).toEqual({ id: "original", controls: {} });
         expect(new Set(plan.map(row => row.id)).size).toBe(plan.length);

@@ -8,7 +8,7 @@ import { cast, castEnabled, castStudy, fittedLook, type MeshModule, type StudyNa
 import type { FittedMesh } from "./avatar-study";
 import { fitJoints } from "./avatar-tailoring";
 import { salonFit } from "./avatar-salon";
-import { decodeLook } from "./avatar-mesh-codec";
+import { loadLook } from "./avatar-mesh-codec";
 import { standardJoints, type RigJoints } from "./avatar-rig";
 
 function pigment(channels: number[]): Vec3 {
@@ -105,12 +105,8 @@ export function loadSignatureMesh(name: SignatureName): Promise<void> {
     if (meshes.has(name)) return Promise.resolve();
     const existing = pending.get(name);
     if (existing) return existing;
-    const request = Promise.all([sourceFor(name).load(), castStudy(name) && loadShoes()])
-        .then(([module]) => {
-            const parts = decodeLook(module.default);
-            if ("hairTrim" in module && module.hairTrim) parts[0]!.hairTrim = module.hairTrim;
-            meshes.set(name, parts);
-        })
+    const request = Promise.all([sourceFor(name).load().then(loadLook), castStudy(name) && loadShoes()])
+        .then(([parts]) => { meshes.set(name, parts); })
         .finally(() => pending.delete(name));
     pending.set(name, request);
     return request;

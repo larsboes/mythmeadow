@@ -1,4 +1,8 @@
-"""Export one packed Blender look as a Mythmeadow signature module, offline."""
+"""Export one packed Blender look as a Mythmeadow signature module, offline.
+
+A single mesh is written as base64 inside `<name>.ts`. A bound look writes `<name>.ts` with its piece
+names and `<name>.packed` with the packed pieces, which build-avatar.ts encodes into `<name>.mesh`.
+"""
 
 import argparse
 import base64
@@ -190,7 +194,7 @@ def pack(layers):
     data += b"".join(face.tobytes() for face in faces) + block(5)
     if layers[0][6].size:
         data += b"UV01" + block(6)
-    return base64.b64encode(data).decode("ascii"), vertices, triangles
+    return data, vertices, triangles
 
 
 def packed_atlas(paint, name):
@@ -251,14 +255,15 @@ def main():
     header = "// Generated with scripts/export-avatar-mesh.py.\n"
     if None in pieces:
         layers = pieces[None]
-        encoded, vertices, triangles = pack(layers)
-        body = f'export default "{encoded}";\n'
+        data, vertices, triangles = pack(layers)
+        body = f'export default "{base64.b64encode(data).decode("ascii")}";\n'
         summary = f"{len(layers)} parts, {vertices} vertices, {triangles} triangles"
     else:
-        # A kit module maps each piece name to its own mesh, in manifest order.
+        # A kit module names its pieces in manifest order. build-avatar.ts encodes the packed pieces into `<name>.mesh`.
         packed = {piece: pack(layers) for piece, layers in pieces.items()}
-        entries = "".join(f'    "{piece}": "{encoded}",\n' for piece, (encoded, _, _) in packed.items())
-        body = f"export default {{\n{entries}}} as const;\n"
+        body = f"export const pieces = {json.dumps(list(packed))} as const;\n"
+        body += f'export const meshUrl = new URL("./{name}.mesh", import.meta.url).href;\n'
+        (args.output / f"{name}.packed").write_bytes(b"".join(struct.pack("<I", len(data)) + data for data, _, _ in packed.values()))
         summary = ", ".join(f"{piece} {v}/{t}" for piece, (_, v, t) in packed.items()) + " (vertices/triangles)"
         layers = [layer for group in pieces.values() for layer in group]
     if hair_trim:

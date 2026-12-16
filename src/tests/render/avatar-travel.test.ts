@@ -4,7 +4,7 @@ import { characters, decodeWardrobe, defaultWardrobe, encodeWardrobe, wardrobe }
 import { limit, steps } from "../../domain/tailoring";
 import { readCloudSave } from "../../domain/cloud-save";
 import { castEnabled, castStudy, fittedLook, signatureWardrobe } from "../../client/render/avatar/avatar-cast";
-import { decodeLook } from "../../client/render/avatar/avatar-mesh-codec";
+import { loadLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { loadSignatureMesh, overlaysFor, signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { tailorFigure } from "../../client/render/avatar/avatar-tailoring";
@@ -56,7 +56,7 @@ test("Trips append distinct fitted tops and preserve dyes, saves, fallbacks and 
         const base = signatureFor(id, mixed)!;
         expect(base).toBe(fallback);
         expect(overlaysFor(id, mixed, base).top).toBe(overlay);
-        const parts = decodeLook((await study.load()).default);
+        const parts = await loadLook(await study.load());
         const boot = parts.findIndex(part => part.binding === "boot");
         const fit = tailorFigure(study, parts, { ...style, bootHeight: 4 });
         expect(fit[boot]!.vertexColors).not.toEqual(parts[boot]!.vertexColors);
@@ -97,7 +97,7 @@ test("Mira’s travel cuts append to the catalog without replacing Creek Guide o
 
 test("Poppy Picnic has a folded collar and shell buttons, not a contrast T-shirt", async () => {
     const study = castStudy("kit-poppy")!;
-    const parts = decodeLook((await study.load()).default);
+    const parts = await loadLook(await study.load());
     const blouse = parts.find(part => part.panel === "blouse")!;
     const buttons = parts.find(part => part.panel === "clasp")!;
     expect(Math.max(...blouse.vertices.map(([, y]) => y))).toBeGreaterThan(2.65);
@@ -107,7 +107,7 @@ test("Poppy Picnic has a folded collar and shell buttons, not a contrast T-shirt
 
 test("Camellia’s cropped tweed jacket covers the waistband and leaves the throat open", async () => {
     const study = castStudy("mei-camellia")!;
-    const parts = decodeLook((await study.load()).default);
+    const parts = await loadLook(await study.load());
     const jacket = parts.findIndex(part => part.panel === "jacket");
     const skirt = parts.findIndex(part => part.binding === "skirt");
     const style = { ...defaultWardrobe };
@@ -126,7 +126,7 @@ test("Camellia’s cropped tweed jacket covers the waistband and leaves the thro
 });
 
 test("Wayfarer keeps the river collar, fitted waist and pinned twist clear of the shoulders", async () => {
-    const kit = decodeLook((await castStudy("mira-wayfarer")!.load()).default);
+    const kit = await loadLook(await castStudy("mira-wayfarer")!.load());
     const top = kit.find(part => part.panel === "blouse")!;
     const widthAt = (height: number) => Math.max(...top.vertices
         .filter(([, y]) => Math.abs(y - height) < .02).map(([x]) => Math.abs(x)));
@@ -142,7 +142,7 @@ test("Wayfarer has a white shirt and mini hem with independent dyes and shaded s
     const study = castStudy("mira-wayfarer")!;
     const style = { ...defaultWardrobe, blouseDye: 1 };
     study.dress(style);
-    const kit = decodeLook((await study.load()).default);
+    const kit = await loadLook(await study.load());
     const dyed = tailorFigure(study, kit, style);
     const blouse = kit.findIndex(part => part.panel === "blouse");
     const sleeves = kit.findIndex(part => part.panel === "sleeves");
@@ -171,7 +171,7 @@ test("Mira can add the boater independently of the bag, skirt and hair", async (
         const study = castStudy(key)!;
         const style = { ...defaultWardrobe };
         study.dress(style);
-        const kit = decodeLook((await study.load()).default);
+        const kit = await loadLook(await study.load());
         const worn = (headwear: number) => kit.filter(part => !part.wear || part.wear({ ...style, headwear }));
         expect(worn(0).some(part => part.panel === "hat")).toBeFalse();
         expect(worn(2)).toHaveLength(worn(0).length + 1);
@@ -188,7 +188,7 @@ test("Mira can add the boater independently of the bag, skirt and hair", async (
 
 test("the swept fringe fits inside the tilted boater above the brim", async () => {
     for (const key of ["mira-promenade", ...travelLooks.map(row => row.key)]) {
-        const parts = decodeLook((await castStudy(key)!.load()).default);
+        const parts = await loadLook(await castStudy(key)!.load());
         // Undo the hat's tilt to measure the narrowest side of its crown, away from the sunglasses.
         const level = ([x, y, z]: readonly number[]) => y! - .079*x! + .028*z!;
         const hat = parts.find(part => part.panel === "hat")!;
@@ -201,7 +201,7 @@ test("the swept fringe fits inside the tilted boater above the brim", async () =
 });
 
 test("Chic’s sand coat stays open from collar to hem over a separately colored dress", async () => {
-    const kit = decodeLook((await castStudy("mira-chic")!.load()).default);
+    const kit = await loadLook(await castStudy("mira-chic")!.load());
     const coat = kit.find(part => part.panel === "trench")!;
     expect(coat.vertices.some(([x, , z]) => Math.abs(x) < .045 && z > .05)).toBeFalse();
     for (const panel of [kit.find(part => part.panel === "bodice")!, kit.find(part => part.binding === "skirt")!]) {

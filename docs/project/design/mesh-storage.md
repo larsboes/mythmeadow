@@ -2,17 +2,15 @@
 
 A measurement study of how the fitted looks in `art/characters/meshes/` are stored, sent and decoded, what they cost in Git, and where one `build:avatar --check` spends its time. Nothing in the pipeline changed. Measured on 2026-12-16 on a 12-core Apple Silicon Mac, Blender 5.3.1, meshoptimizer 1.3.0. A long Blender check ran in parallel, so every timing lists the load average (`uptime`) that was current when it ran.
 
-**Status:** Recommendation 1, the batched seam color write, is in `surface.py` since issue #57. All 252 looks reproduce their bytes with it on Blender 5.3.1; see the [log](../log.md#batched-seam-shading-and-python-type-check-2026-12-16).
+**Status:**
 
-The [measurement script](../../../scripts/mesh-storage-study.ts) repeats the size, round-trip and decode numbers. It reads the committed modules and writes nothing:
+- Recommendation 1, the batched seam color write, is in `surface.py` since issue #57. All 252 looks reproduce their bytes with it on Blender 5.3.1; see the [log](../log.md#batched-seam-shading-and-python-type-check-2026-12-16).
+- Recommendation 2 is done in issue #58: fitted looks are [mesh files](../../avatar-pipeline.md#fitted-mesh-files) in the `mo-seq` format described here. Recommendation 4 is decided: the wearer-in-outfit combinations stay committed in Git in that format, without LFS or CI artifacts. See the [log](../log.md#fitted-looks-as-meshopt-files-2026-12-16).
+- Recommendation 3 is open. meshoptimizer decodes into typed arrays, but the game still builds arrays of `[x, y, z]` tuples from them, so the decoded heap per vertex is unchanged.
 
-```sh
-bun scripts/mesh-storage-study.ts mira-wayfarer kit-fjord rowan-in-mira-promenade   # sizes, round trips, decode times
-bun scripts/mesh-storage-study.ts --all                                              # sizes for the whole folder
-bun scripts/mesh-storage-study.ts --emit <dir> <module.ts>...                        # each format as files, for Git experiments
-```
+The measurement script read the base64 modules and was removed with them. To repeat a number, check out commit `278e1ab` in a separate worktree and run `bun scripts/mesh-storage-study.ts mira-wayfarer kit-fjord rowan-in-mira-promenade`, `--all`, or `--emit <dir> <module.ts>...` there. It reads the committed modules and writes nothing.
 
-## Current format
+## Format at the time of the study
 
 The [exporter](../../../scripts/export-avatar-mesh.py) writes one `.ts` module per look. A bound look exports an object with one base64 string per piece: the four [rig bindings](../../../src/client/render/avatar/avatar-rig.ts) (`body`, `arm`, `leg`, `boot`), an optional `skirt` and the optional panels of its [cast row](../../../src/client/render/avatar/avatar-cast.ts). Older illustrated looks export one string. A module can also export `hairTrim`, which lists triangle ranges `[start, end)` inside `body`, and `detailUrl`, the sibling `-detail.webp` atlas.
 

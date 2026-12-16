@@ -1,24 +1,19 @@
 import { expect, test } from "bun:test";
 import { brotliDecompressSync, gunzipSync } from "node:zlib";
-import wayfarer from "../../../art/characters/meshes/mira-wayfarer";
+import rowan from "../../../art/characters/meshes/rowan";
 import { deltaPrefix, differenceMesh, restoreMesh } from "../../mesh-delta";
 import { decodeMesh } from "../../client/render/avatar/avatar-mesh-codec";
 import { acceptedEncoding, createCompressionCache } from "../../server/compression";
 
-test("the browser gets identical mesh bytes with smaller compressed transfers", () => {
+test("the browser gets identical illustrated mesh bytes with smaller compressed transfers", () => {
     const compress = createCompressionCache();
-    let raw = 0, packed = 0;
-    for (const [part, data] of Object.entries(wayfarer)) {
-        const bytes = Buffer.from(data, "base64");
-        differenceMesh(bytes);
-        const encoded = deltaPrefix + bytes.toString("base64");
-        raw += compress(part, "br", data).length;
-        packed += compress(part + "-packed", "br", encoded).length;
-        restoreMesh(bytes);
-        expect(bytes.toString("base64") === data, part).toBeTrue();
-        if (part === "clasp") expect(decodeMesh(encoded)).toEqual(decodeMesh(data));
-    }
-    expect(packed).toBeLessThan(raw);
+    const bytes = Buffer.from(rowan, "base64");
+    differenceMesh(bytes);
+    const encoded = deltaPrefix + bytes.toString("base64");
+    expect(compress("packed", "br", encoded).length).toBeLessThan(compress("raw", "br", rowan).length);
+    restoreMesh(bytes);
+    expect(bytes.toString("base64") === rowan).toBeTrue();
+    expect(decodeMesh(encoded)).toEqual(decodeMesh(rowan));
 });
 
 test("Brotli wins over gzip, and q=0 refuses an encoding", () => {

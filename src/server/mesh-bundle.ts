@@ -1,31 +1,30 @@
 import type { Plugin } from "vite";
 import { deltaPrefix, differenceMesh } from "../mesh-delta";
 
-/** Apply a reversible byte filter before HTTP compression. Leave URLs and the source exports intact. */
+/**
+ * Apply a reversible byte filter to illustrated base64 meshes before HTTP compression. Fitted looks
+ * keep their mesh in a binary `.mesh` file and pass through. Leave URLs and the source exports intact.
+ */
 export function meshBundle(): Plugin {
     return {
         name: "mythmeadow:mesh-deltas",
         enforce: "post",
         transform(code, id) {
             if (!id.includes("/art/characters/meshes/") || !id.endsWith(".ts")) return;
-            const declaration = this.parse(code).body.find(node => node.type === "ExportDefaultDeclaration");
-            if (!declaration) throw new Error(`Missing mesh export in ${id}`);
-            const mesh = declaration.declaration;
-            const values = mesh.type === "ObjectExpression"
-                ? mesh.properties.map(property => property.type === "Property" ? property.value : property)
-                : [mesh];
-            const chunks = [];
-            let offset = 0;
-            for (const value of values) {
-                if (value.type !== "Literal" || typeof value.value !== "string") {
-                    throw new Error(`Expected a base64 mesh literal in ${id}`);
-                }
-                const bytes = Buffer.from(value.value, "base64");
-                differenceMesh(bytes);
-                chunks.push(code.slice(offset, value.start), JSON.stringify(deltaPrefix + bytes.toString("base64")));
-                offset = value.end;
+            const body = this.parse(code).body;
+            const declaration = body.find(node => node.type === "ExportDefaultDeclaration");
+            if (!declaration) {
+                const fitted = body.some(node => node.type === "ExportNamedDeclaration" &&
+                    node.declaration?.type === "VariableDeclaration" &&
+                    node.declaration.declarations.some(item => item.id.type === "Identifier" && item.id.name === "meshUrl"));
+                if (fitted) return;
+                throw new Error(`Missing mesh export in ${id}`);
             }
-            return { code: chunks.join("") + code.slice(offset), map: null };
+            const mesh = declaration.declaration;
+            if (mesh.type !== "Literal" || typeof mesh.value !== "string") throw new Error(`Expected a base64 mesh literal in ${id}`);
+            const bytes = Buffer.from(mesh.value, "base64");
+            differenceMesh(bytes);
+            return { code: code.slice(0, mesh.start) + JSON.stringify(deltaPrefix + bytes.toString("base64")) + code.slice(mesh.end), map: null };
         },
     };
 }

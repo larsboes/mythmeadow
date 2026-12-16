@@ -6,7 +6,9 @@ import { gaitFrames, gaitPose } from "../src/client/render/avatar/avatar-gait";
 import { defaultWardrobe, type Wardrobe } from "../src/domain/characters";
 import { limit, steps } from "../src/domain/tailoring";
 import { fitJoints, tailorFigure } from "../src/client/render/avatar/avatar-tailoring";
-import { decodeLook } from "../src/client/render/avatar/avatar-mesh-codec";
+import { decodeLook, readLook, type BoundLook } from "../src/client/render/avatar/avatar-mesh-codec";
+import { decodeMeshFile } from "../src/client/render/avatar/avatar-mesh-file";
+import { encodeMeshFile, readPackedPieces } from "./avatar-mesh-encoder";
 import { cast, castStudy, fittedLook, type MeshModule, type Study } from "../src/client/render/avatar/avatar-cast";
 import type { FittedMesh } from "../src/client/render/avatar/avatar-study";
 import { bindings, poseAvatar, type RigPose } from "../src/client/render/avatar/avatar-rig";
@@ -32,8 +34,7 @@ const run = (trace: string | undefined, script: string, ...args: string[]) =>
 export type PoseFit = { study: Study; style: Wardrobe; kit: FittedMesh[] };
 
 /** Verify the candidate against its own Studio row, even before a runtime mesh exists. */
-export function candidateFit(study: Study, encoded: MeshModule["default"]): PoseFit {
-    if (typeof encoded === "string") throw new Error(`${study.key}: expected bound panels, not a single mesh`);
+export function candidateFit(study: Study, encoded: BoundLook): PoseFit {
     const core = new Set<string>([...bindings, "skirt"]);
     const panels = Object.keys(encoded).filter(key => !core.has(key)).sort();
     const expected = Object.keys(study.pieces).sort();
@@ -249,7 +250,7 @@ async function checkLook(dir: string, study: Study, mode: Mode, failures: string
     if (mode === "write") return traces;
     // A trial uses this run's quantized output, never the old module in art/characters/meshes.
     const candidate: MeshModule = mode === "trial" ? await import(resolve(dir, study.key + ".ts")) : await study.load();
-    const fit = candidateFit(study, candidate.default);
+    const fit = candidateFit(study, await readLook(candidate));
     if (mode === "trial") console.info(`${study.key}: Studio match. Candidate: ${dir}`);
     if (hasClearancePair(fit)) {
         await mkdir(dir, { recursive: true });
@@ -265,6 +266,23 @@ async function checkLook(dir: string, study: Study, mode: Mode, failures: string
         console.info("No motion pair or sleeve attachment. No clearance test ran. Inspect in motion.");
     }
     return mode === "trial" ? null : traces;
+}
+
+/** Encode each exported `<look>.packed` into `<look>.mesh` beside it. Returns the packed pieces by look. */
+async function encodeExports(dir: string, looks: readonly string[]) {
+    const packed = new Map<string, Uint8Array[]>();
+    for (const look of looks) {
+        const pieces = readPackedPieces(await Bun.file(join(dir, `${look}.packed`)).bytes());
+        await Bun.write(join(dir, `${look}.mesh`), await encodeMeshFile(pieces));
+        packed.set(look, pieces);
+    }
+    return packed;
+}
+
+/** Compare the decoded geometry of a committed `.mesh` file. This holds even when a codec upgrade changes the file bytes. */
+async function decodesTo(target: string, pieces: readonly Uint8Array[]) {
+    const committed = await decodeMeshFile(await Bun.file(target).bytes());
+    return committed.length === pieces.length && committed.every((bytes, i) => Buffer.from(bytes).equals(pieces[i]!));
 }
 
 /**
@@ -287,12 +305,17 @@ export async function buildLook(dir: string, study: Study, mode: "trial" | "chec
     if (name === "mira-wayfarer") {
         await run(traces[2], "export-avatar-mesh.py", join(dir, "look.blend"), join(dir, "shoes.json"), dir);
     }
+    const packed = await encodeExports(dir, name === "mira-wayfarer" ? [name, "mira-shoes"] : [name]);
     for (const target of lookOutputs(name)) {
         const file = basename(target);
         const generated = await Bun.file(join(dir, file)).bytes();
         if (!generated.length) throw new Error(`Empty candidate: ${file}`);
         if (mode === "trial") continue;
         if (mode === "check") {
+            const pieces = packed.get(basename(file, ".mesh"));
+            if (pieces && !await decodesTo(target, pieces)) {
+                throw new Error(`${target} decodes to other geometry than ${dir}. Review before regenerating.`);
+            }
             if (!Buffer.from(generated).equals(await Bun.file(target).bytes())) {
                 throw new Error(`${target} differs from ${dir}. Review before regenerating.`);
             }

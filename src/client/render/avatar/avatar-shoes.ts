@@ -6,17 +6,18 @@ import type { shoeChoices } from "../../../domain/characters";
 import type { Study, StudyName } from "./avatar-cast";
 import type { FittedMesh } from "./avatar-study";
 import type { Vec3 } from "../mesh";
-import { decodeMesh } from "./avatar-mesh-codec";
+import { decodeMesh, readLook } from "./avatar-mesh-codec";
 
-type Library = typeof import("../../../../art/characters/meshes/mira-shoes").default;
-type Piece = keyof Library;
+type Piece = typeof import("../../../../art/characters/meshes/mira-shoes").pieces[number];
 type Pair = typeof shoeChoices[number]["key"];
 const decoded = new Map<Piece, FittedMesh>();
-let library: Library | undefined;
+let library: Promise<Readonly<Record<Piece, Uint8Array>>> | undefined;
+let loaded: Readonly<Record<Piece, Uint8Array>> | undefined;
 
-/** One shared last. Decode only the pieces the player selects. */
+/** One shared last. Read its file once; decode only the pieces the player selects. */
 export async function loadShoes() {
-    library ??= (await import("../../../../art/characters/meshes/mira-shoes")).default;
+    library ??= import("../../../../art/characters/meshes/mira-shoes").then(readLook) as Promise<Record<Piece, Uint8Array>>;
+    loaded = await library;
 }
 
 // Replace the original instep or shadowed leg rather than stacking two feet.
@@ -33,8 +34,8 @@ const insteps: Partial<Record<StudyName, Piece>> = {
 function piece(study: Study, name: Piece, binding: "boot" | "leg", cuff = 0): FittedMesh {
     let source = decoded.get(name);
     if (!source) {
-        if (!library) throw new Error("Load the shoe kit before selecting a pair.");
-        source = { ...decodeMesh(library[name]), binding };
+        if (!loaded) throw new Error("Load the shoe kit before selecting a pair.");
+        source = { ...decodeMesh(loaded[name]), binding };
         decoded.set(name, source);
     }
     const { pigments, shape } = study.recipe;
