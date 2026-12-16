@@ -57,25 +57,28 @@ General farming, creature training, and venue mechanics are not the same as copy
 
 The public repository starts from a fresh history. Earlier commits stay in this private repository.
 
-1. From a clean checkout of the release commit, export the tree into a new repository with one commit:
+1. Check out the intended release tag in a clean worktree. Run this block in Bash. Stop if it fails. The version in `package.json` can still refer to the previous release on a development branch.
 
-   ```sh
-   tag="v$(bun -p "require('./package.json').version")"
-   out=$(mktemp -d) &&
-     git archive "$tag" | tar -x -C "$out" &&
+   ```bash
+   set -o pipefail
+   tag="v$(jq -r '.version' package.json)" &&
+     test "$(git rev-parse "refs/tags/$tag^{commit}")" = "$(git rev-parse HEAD)" &&
+     test -z "$(git status --porcelain)" &&
+     out=$(mktemp -d) &&
+     git archive HEAD | tar -x -C "$out" &&
      git -C "$out" init -q -b main &&
      git -C "$out" add -A &&
      git -C "$out" commit -q -m "Publish Mythmeadow $tag"
    ```
 
-2. Check the export before you push it. Each command must print nothing. The bracketed letters keep the pattern from matching this page:
+2. Check the export before you push it. Each search must return no matches (exit 1). Stop on a match or a command error. The bracketed letters keep the pattern from matching this page:
 
    ```sh
    git -C "$out" grep -n -i -E '<third-party names>' -- . ':!art/characters/meshes' ':!docs/project/archive' ':!docs/project/design/whiteboard' ':!docs/project/release/asset-provenance.md'
    git -C "$out" ls-files | grep -E '\.(sqlite|env)$|(^|/)\.env'
    ```
 
-   Then run `gitleaks git` on `$out`. In `art/characters/meshes/`, matches inside the base64 mesh data are not names. The [project archive](project/README.md#archive), the whiteboard sources and the asset provenance note are left out of the name check: they name the games that inspired Mythmeadow as history, not as game content.
+   Then run `gitleaks git --redact "$out"` and require exit 0. In `art/characters/meshes/`, matches inside the base64 mesh data are not names. The [project archive](project/README.md#archive), the whiteboard sources and the asset provenance note are left out of the name check: they name the games that inspired Mythmeadow as history, not as game content.
 3. Create the public repository, push `$out`, and turn on private vulnerability reporting ([SECURITY.md](../SECURITY.md)).
 
 ### Browser and image contents
@@ -84,7 +87,7 @@ Check assets reachable from the shipped browser bundle as well as assets in the 
 
 The [Compose smoke test](../deploy/smoke-compose.sh) checks that the image contains only the runtime art files under `/app/art`, including the WebP textures and portraits, the avatar mesh modules with their detail textures, and the character recipes the cast imports. The image installs the production dependency tree and clears Bun’s download cache in the install layer. An exact Shallot package can contain example assets and fixtures beyond the engine code Mythmeadow imports. Inventory the actual image, including the Bun binary and operating-system layers, and retain notices and required source or relinking materials for every distributed component. A browser or source inventory covers a different set of files.
 
-The Deployment smoke test verifies the saved config digest and checks the platform and ordered uncompressed layers against Docker’s inspected image. The report counts whiteouts and retained payloads by layer and lists overwritten or deleted app and Bun cache paths that still ship in the image. The merged filesystem section includes Debian and application packages and file hashes or link targets for the Bun binary, application source, art, dependency media, WebAssembly, and notices. The asset inventory includes model buffers, texture containers and font atlases. Run `MYTHMEADOW_IMAGE_INVENTORY=1 sh deploy/smoke-compose.sh` with Python 3.11 or newer to reproduce both inventories locally. Record the registry digest if the image is published.
+The same smoke test verifies the saved config digest and checks the platform and ordered uncompressed layers against Docker’s inspected image. The report counts whiteouts and retained payloads by layer and lists overwritten or deleted app and Bun cache paths that still ship in the image. The merged filesystem section includes Debian and application packages and file hashes or link targets for the Bun binary, application source, art, dependency media, WebAssembly, and notices. The asset inventory includes model buffers, texture containers and font atlases. Run `MYTHMEADOW_IMAGE_INVENTORY=1 sh deploy/smoke-compose.sh` with Python 3.11 or newer to reproduce both inventories locally. Record the registry digest if the image is published.
 
 ## Optional private Docker image
 
