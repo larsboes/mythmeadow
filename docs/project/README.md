@@ -25,6 +25,7 @@ Set by the owner on 2026-12-15. The issues own the details.
 | [Feature ideas](design/feature-ideas.md) | Propose a feature; each idea names its player problem |
 | [System expansions](design/system-expansions.md) | Plan deeper breeding, legendaries, profiles, shiny boosts or dishes |
 | [3D world plan](design/world-3d.md) | Work on the Shallot 3D world, its generators or the cutover |
+| [Mesh storage study](design/mesh-storage.md) | Change how fitted looks are stored, sent or decoded, or speed up `build:avatar --check` |
 | [Browser and engine plan](design/engine-plan.md) | Question the engine choice (historical commands and pins) |
 | [Whiteboard sources](design/whiteboard/README.md) | Need the original team sketches |
 | [Release decisions](release/decisions.md) | Prepare a release: licences, title, hosting and the public tree |
