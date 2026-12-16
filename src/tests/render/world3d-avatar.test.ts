@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { defaultWardrobe } from "../../domain/characters";
 import { times } from "../../domain/valley-events";
-import { avatarHeight } from "../../client/world3d/avatar-actors";
+import { avatarHeight } from "../../client/world3d/avatar-looks";
 import { avatarShape, modelHeight } from "../../client/world3d/avatar-meshes";
 import { valleyLight } from "../../client/world3d/lighting";
 import { FLOATS_PER_VERTEX } from "../../client/world3d/terrain-mesh";

@@ -71,5 +71,11 @@ export function createDistrictResidency(kit: SceneKit) {
         }
     }
 
-    return { follow, residentCount: () => residents.size, dispose: () => mesher.dispose() };
+    return {
+        follow,
+        /** The districts that are in the scene or on their way into it. */
+        zones: (): ReadonlySet<number> => wanted,
+        residentCount: () => residents.size,
+        dispose: () => mesher.dispose(),
+    };
 }

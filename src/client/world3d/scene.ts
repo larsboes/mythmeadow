@@ -8,8 +8,10 @@ import type { ValleyTime } from "../../domain/valley-events";
 import { districts, districtTile, type ValleyPosition, worldTile } from "../../domain/valley-map";
 import { displayAvatar, type SceneState } from "../render/scene/projection";
 import { createAvatarActors } from "./avatar-actors";
+import { type AvatarLooks, createAvatarLooks } from "./avatar-looks";
 import { districtSampler } from "./district-meshes";
 import { applyValleyLight, dioramaGrade } from "./lighting";
+import { createLiveActors } from "./live-actors";
 import { pickTile } from "./picking";
 import { qualityTier } from "./quality";
 import { createDistrictResidency } from "./residency";
@@ -31,6 +33,8 @@ export async function mountWorld3d(
     let world: World | undefined;
     let actors: ReturnType<typeof createAvatarActors> | undefined;
     let residency: ReturnType<typeof createDistrictResidency> | undefined;
+    let looks: AvatarLooks | undefined;
+    let live: ReturnType<typeof createLiveActors> | undefined;
     let camera = -1;
     let sun = -1;
     let litTime: ValleyTime | undefined;
@@ -44,6 +48,8 @@ export async function mountWorld3d(
             if (slot === state.ownSlot) transforms.translation.set(focus, ...feet);
         }
         actors!.finish(new Set(state.avatars.keys()));
+        live!.sync(state, residency!.zones(), now, still);
+        looks!.buildNext();
     }
 
     function addSun(created: World) {
@@ -85,7 +91,9 @@ export async function mountWorld3d(
             world = created;
             const kit = createSceneKit(created);
             residency = createDistrictResidency(kit);
-            actors = createAvatarActors(kit);
+            looks = createAvatarLooks(kit);
+            actors = createAvatarActors(kit, looks);
+            live = createLiveActors(kit, looks);
             addSun(created);
             addCamera(created);
             residency.follow(state.zone);
