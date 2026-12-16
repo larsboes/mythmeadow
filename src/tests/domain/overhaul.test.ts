@@ -142,7 +142,7 @@ test("four players share crossing, market contributions, a waypoint and the retu
         tick();
 
         go(explorer, { zone: Zone.Mistwood, x: ridgeMistwood[0], z: ridgeMistwood[1] });
-        explorer.move(1, 0);
+        explorer.move(-1, 0);
         tick();
         expect(position(explorer)).toMatchObject({ zone: Zone.Farm, x: ridgeFarm[0], z: ridgeFarm[1] });
         explorer.travel(Zone.LanternReach);

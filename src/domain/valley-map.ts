@@ -50,11 +50,12 @@ type Warp = readonly [from: ValleyPosition, to: ValleyPosition, forward: Tile, r
 
 /**
  * Story routes between tiles that are not neighbors. Every other crossing is a seam: stepping off a
- * district edge enters whichever district owns the next world tile.
+ * district edge enters whichever district owns the next world tile. `reverse` must differ from
+ * `forward`, or a held key carries the walker back through the route on the next step.
  */
-const warps: readonly Warp[] = [
-    [site(Zone.Farm, CROSSING), site(Zone.Willowbank, TRAIL_CROSSING), [1, 0], [1, 0], "reed"],
-    [site(Zone.Farm, ridgeFarm), site(Zone.Mistwood, ridgeMistwood), [1, 0], [1, 0], "ridge"],
+export const warps: readonly Warp[] = [
+    [site(Zone.Farm, CROSSING), site(Zone.Willowbank, TRAIL_CROSSING), [1, 0], [-1, 0], "reed"],
+    [site(Zone.Farm, ridgeFarm), site(Zone.Mistwood, ridgeMistwood), [1, 0], [-1, 0], "ridge"],
     [site(Zone.LanternReach, ferryCrossings.creek.from), site(Zone.Mistwood, ferryCrossings.creek.to), [0, 1], [-1, 0], "ferryCreek"],
     [site(Zone.Willowbank, ferryCrossings.ridge.from), site(Zone.Mistwood, ferryCrossings.ridge.to), [-1, 0], [1, 0], "ferryRidge"],
 ];

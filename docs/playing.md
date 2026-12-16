@@ -59,7 +59,7 @@ After either ending, open **Quest** for the next step toward Willowbank. The sou
 
 ## Explore the valley
 
-Follow the south farm path to **Willowbank**, then walk through **Lantern Reach** to **Mistwood Market**. You can leave a district anywhere its ground continues into the next one; thicket walls and crags close the rest of each border. Open **Valley map** to see each district's terrain, friends' live positions, and pings, or to walk there. You can keep tabbing through the map while friends move, join or ping a district. On touch screens, **Close map** stays visible as you scroll. Inspect a landmark to unlock fast travel. The Reedwake ending opens a second farm crossing.
+Follow the south farm path to **Willowbank**, then walk through **Lantern Reach** to **Mistwood Market**. You can leave a district anywhere its ground continues into the next one; thicket walls and crags close the rest of each border. Open **Valley map** to see each district's terrain, friends' live positions, and pings, or to walk there. You can keep tabbing through the map while friends move, join or ping a district. On touch screens, **Close map** stays visible as you scroll. Inspect a landmark to unlock fast travel. The Reedwake ending opens a second farm crossing: walk east from the reed ford to reach Willowbank, and west from where you arrive to return. The ridge route between the farm orchard and Mistwood works the same way.
 
 **Heights and shores.** Climb terraces only by stone stairs. Frostpeak Pass rises to a snowfield, and Suncrest Ridge has a high shelf toward it. West of Clover Hollow, take the cliff stairs down to the beach and jetty of **Saltmarrow Coast**. Whispering Fen is a lake with two boardwalks.
 

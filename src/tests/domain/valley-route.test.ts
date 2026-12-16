@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { Ferry, ferryCrossings } from "../../domain/ferry-quest";
 import { Zone, type Tile } from "../../domain/map";
 import { Channel, Form, OFFERING_STONE, Stage } from "../../domain/story";
-import { districts, routeTo, valleyAccess, valleyStep, type ValleyPosition } from "../../domain/valley-map";
+import { districts, routeTo, valleyAccess, valleyStep, warps, type ValleyPosition } from "../../domain/valley-map";
 
 const story = { stage: Stage.Arrival, channel: Channel.Dry, form: Form.Rillkin, experience: 0, proposal: 0 };
 const position = (zone: number, [x, z]: Tile): ValleyPosition => ({ zone, x, z });
@@ -26,4 +26,21 @@ test("the search does not bypass the offering stone or overestimate an unlocked 
     expect(routeTo(from, to, valleyAccess(story, 0, Ferry.Creek))).toEqual([[0, 1]]);
     expect(routeTo(to, from, valleyAccess(story, 0, Ferry.Creek))).toEqual([[-1, 0]]);
     expect(routeTo(from, to, valleyAccess(story, 0, Ferry.Ready))?.length).toBeGreaterThan(1);
+});
+
+test("holding the key that takes a story route never carries the walker straight back", () => {
+    const open = valleyAccess(story);
+    for (const [a, b, forward, reverse, gate] of warps) {
+        const access = { ...open, [gate]: true };
+        expect(valleyStep(a, ...forward, access)).toEqual(b);
+        expect(valleyStep(b, ...reverse, access)).toEqual(a);
+        // The arrival tile must not send the same held key back through the route.
+        expect(valleyStep(b, ...forward, access)).not.toEqual(a);
+        expect(valleyStep(a, ...reverse, access)).not.toEqual(b);
+        // The neighbor the route key shadows stays reachable on foot.
+        for (const [end, [dx, dz]] of [[a, forward], [b, reverse]] as const) {
+            const shadowed = valleyStep(end, dx, dz, { ...access, [gate]: false });
+            if (shadowed) expect(routeTo(end, shadowed, access)?.length).toBeGreaterThan(1);
+        }
+    }
 });

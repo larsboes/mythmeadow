@@ -128,7 +128,13 @@ for (const wetland of [true, false]) {
                 player.move(1, 0);
                 step();
                 expect(position()).toMatchObject({ x: 12, z: 6, zone: Zone.Willowbank });
+                // A held key keeps walking into Willowbank; the opposite key takes the ford back.
                 player.move(1, 0);
+                step();
+                expect(position()).toMatchObject({ x: 13, z: 6, zone: Zone.Willowbank });
+                player.move(-1, 0);
+                step();
+                player.move(-1, 0);
                 step();
                 expect(position()).toMatchObject({ x: 8, z: 4, zone: Zone.Farm });
             }

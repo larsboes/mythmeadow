@@ -6,7 +6,7 @@ export const hitchMs = 1000 / 60 * 2;
 const slowSceneMs = 1000 / 120;
 
 type Hitch = { atMs: number; ms: number; tile: string };
-type WalkProbe = { frames: number[]; hitches: Hitch[]; slow: Hitch[]; stop: boolean; observer?: PerformanceObserver };
+type WalkProbe = { frames: number[]; hitches: Hitch[]; slow: Hitch[]; tiles: string[]; stop: boolean; observer?: PerformanceObserver };
 type WalkWindow = Window & { walkProbe?: WalkProbe };
 
 /** Parse `"ArrowUp:3000,ArrowRight+Shift:1500"`: hold the keys for the given milliseconds, in order. */
@@ -20,11 +20,12 @@ export function parseHolds(text: string) {
 
 /**
  * Hold each step's keys and record every animation-frame interval meanwhile. Print the interval
- * percentiles, each hitch and each slow scene frame with the confirmed tile, so it can be tied to a place.
+ * percentiles, each hitch and each slow scene frame with the confirmed tile, so it can be tied to a place,
+ * and the confirmed tiles in the order the walk reached them.
  */
 export async function traceWalk(page: Page, holds: ReturnType<typeof parseHolds>) {
     await page.evaluate((limits) => {
-        const probe: WalkProbe = { frames: [], hitches: [], slow: [], stop: false };
+        const probe: WalkProbe = { frames: [], hitches: [], slow: [], tiles: [], stop: false };
         (window as WalkWindow).walkProbe = probe;
         const start = performance.now();
         const tileNow = () => document.querySelector("#place-name")?.getAttribute("data-tile") ?? "?";
@@ -41,6 +42,8 @@ export async function traceWalk(page: Page, holds: ReturnType<typeof parseHolds>
             const ms = now - last;
             last = now;
             probe.frames.push(ms);
+            const tile = tileNow();
+            if (probe.tiles.at(-1) !== tile) probe.tiles.push(tile);
             if (ms > limits.hitch) probe.hitches.push({ atMs: Math.round(now - start), ms: Math.round(ms), tile: tileNow() });
             if (!probe.stop) requestAnimationFrame(tick);
         };
@@ -51,11 +54,11 @@ export async function traceWalk(page: Page, holds: ReturnType<typeof parseHolds>
         await page.waitForTimeout(ms);
         for (const key of keys.toReversed()) await page.keyboard.up(key);
     }
-    const { frames, hitches, slow } = await page.evaluate(() => {
+    const { frames, hitches, slow, tiles } = await page.evaluate(() => {
         const probe = (window as WalkWindow).walkProbe!;
         probe.stop = true;
         probe.observer?.disconnect();
-        return { frames: probe.frames, hitches: probe.hitches, slow: probe.slow };
+        return { frames: probe.frames, hitches: probe.hitches, slow: probe.slow, tiles: probe.tiles };
     });
     const sorted = frames.slice(1).toSorted((a, b) => a - b);
     const at = (q: number) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))]?.toFixed(1);
@@ -64,5 +67,6 @@ export async function traceWalk(page: Page, holds: ReturnType<typeof parseHolds>
     for (const { atMs, ms, tile } of hitches) console.log(`  hitch ${ms} ms at ${atMs} ms, tile ${tile}`);
     console.log(`Scene frames over ${slowSceneMs.toFixed(1)} ms (needs ?perf=1, so add --perf): ${slow.length}`);
     for (const { atMs, ms, tile } of slow) console.log(`  scene-frame ${ms} ms at ${atMs} ms, tile ${tile}`);
+    console.log(`Confirmed tiles in order: ${tiles.join(" → ")}`);
     console.log(`Walk ended at tile ${await page.locator("#place-name").getAttribute("data-tile")}`);
 }
