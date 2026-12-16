@@ -61,6 +61,20 @@ async function walkToCrop(page: Page) {
     }
 }
 
+test("Storybook keeps the farm playable when WebGPU has no adapter", async ({ page, farm }) => {
+    await page.addInitScript(() => {
+        Object.defineProperty(navigator, "gpu", { value: { requestAdapter: async () => null } });
+    });
+    await page.goto(farm.url);
+    await enterFarm(page, "Create farm");
+    await expect(page.locator(".farm-render")).toHaveAttribute("data-world", "unavailable");
+    await expect(page.locator("#farm-world, .world-labels")).toHaveCount(0);
+    await expect(page.locator("#view-mode")).toHaveText("View: 2.5D");
+    await walkToCrop(page);
+    await harvest(page).click();
+    await expect(crops(page)).toHaveText("1");
+});
+
 test.describe("opening film", () => {
     test.use({ reducedMotion: "no-preference" });
 

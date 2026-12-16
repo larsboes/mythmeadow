@@ -69,6 +69,7 @@ const scene = mountFarmScene(
     gpuCanvas,
     viewControls.reportTerrain,
     viewControls.reportSprites,
+    viewControls.reportWorld3d,
 );
 viewControls.bindRenderers(scene.toggleGpuTerrain, scene.toggleGpuSprites);
 
