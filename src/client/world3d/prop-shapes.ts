@@ -1,7 +1,8 @@
-import { COTTAGE, SEEDS } from "../../domain/map";
+import { COTTAGE, regionLandmarks, SEEDS } from "../../domain/map";
 import { willowBuildings } from "../render/scene/willow-buildings";
 import type { ShapeData } from "./scene-kit";
 import { house, type HouseLook } from "./house-shapes";
+import { landmarkShape } from "./landmark-shapes";
 import { ShapeBuilder } from "./shape-builder";
 
 /** Props keep more of their own color in the shade than foliage does, so small pieces stay readable. */
@@ -217,14 +218,6 @@ const namedShapes = {
         s.lobe([0, 0.06, 0], [0.13, 0.06, 0.13], 1, 0, 1, "#c7884b");
         s.lobe([0, 0.1, 0], [0.09, 0.04, 0.09], 2, 0, 1, "#cef3df");
     }),
-    landmark: prop((s) => {
-        for (const [y, r, hex] of [[0.08, 0.26, "#8e8572"], [0.22, 0.21, "#969184"], [0.35, 0.16, "#b1a995"], [0.46, 0.12, "#a9a38d"]] as const) {
-            s.lobe([0, y, 0], [r, 0.09, r * 0.9], y * 100, 0.3, 1, hex);
-        }
-        s.box([0, 0.66, 0], [0.16, 0.2, 0.16], "#634f3e");
-        s.box([0, 0.66, 0.085], [0.09, 0.12, 0.01], "#e9b875");
-        s.box([0, 0.78, 0], [0.22, 0.03, 0.22], "#74675d", 0, 0.08);
-    }),
     stall: prop((s) => {
         for (const [x, z] of [[-0.36, -0.28], [0.36, -0.28], [-0.36, 0.28], [0.36, 0.28]] as const) s.box([x, 0.4, z], [0.05, 0.8, 0.05], "#6b4a33");
         s.box([0, 0.36, 0], [0.8, 0.06, 0.62], "#b08a5c");
@@ -250,11 +243,12 @@ const namedShapes = {
     }),
 } as const satisfies Record<string, () => ShapeData>;
 
-/** A ripe crop is named by its seed's index in `SEEDS`; a Willowbank house by its parcel index and stage. */
-export type PropName = keyof typeof namedShapes | `crop-${number}` | `willow-${number}-${0 | 1}`;
+/** A ripe crop is named by its seed's index in `SEEDS`; a landmark by its index in `regionLandmarks`; a Willowbank house by its parcel index and stage. */
+export type PropName = keyof typeof namedShapes | `crop-${number}` | `willow-${number}-${0 | 1}` | `landmark-${number}`;
 
 export const propShapes: Readonly<Partial<Record<PropName, () => ShapeData>>> = {
     ...namedShapes,
     ...willowShapes,
     ...Object.fromEntries(SEEDS.map((seed, index) => [`crop-${index}`, prop(ripeCrop(seed, index))])),
+    ...Object.fromEntries(regionLandmarks.map((_, index) => [`landmark-${index}`, prop(landmarkShape(index))])),
 };

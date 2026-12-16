@@ -74,7 +74,7 @@ export function livePieces(view: LiveView, zone: number): LivePiece[] {
         if (building.zone === zone && zone !== Zone.Willowbank && view.town[building.id]) add(`town:${building.id}`, `prop:town-${building.id}`, building.tile);
     }
     regionLandmarks.forEach((landmark, index) => {
-        if (landmark.zone === zone) add(`landmark:${index}`, "prop:landmark", landmark.tile, { yaw: FACING });
+        if (landmark.zone === zone) add(`landmark:${index}`, `prop:landmark-${index}`, landmark.tile, { yaw: FACING });
     });
     if (zone === Zone.Willowbank) {
         const phase = willowHouseAtNight(view) ? 2 : 0;

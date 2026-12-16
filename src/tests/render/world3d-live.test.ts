@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { gardenValue, GardenStage } from "../../domain/garden";
-import { FORAGE_SPOTS, GARDEN_PLOTS, SEEDS, TOWN_BUILDINGS, Zone } from "../../domain/map";
+import { landmarkForms } from "../../client/world3d/landmark-shapes";
+import { FORAGE_SPOTS, GARDEN_PLOTS, regionLandmarks, SEEDS, TOWN_BUILDINGS, Zone } from "../../domain/map";
 import { PICKUPS } from "../../domain/pickups";
 import { activeWildSpawns } from "../../domain/progression";
 import { Stage } from "../../domain/story";
@@ -62,6 +63,10 @@ describe("world3d live pieces", () => {
         expect(farm.filter((mesh) => mesh.startsWith("creature:"))).toHaveLength(activeWildSpawns(Zone.Farm, "clear", "day").length);
     });
 
+    test("every landmark has a shape of its own choosing, so a new one is a decision and not a silent cairn", () => {
+        expect(landmarkForms.length).toBe(regionLandmarks.length);
+    });
+
     test("state changes add and remove pieces", () => {
         expect(meshes(Zone.Farm, view({ view: "harvested" }))).not.toContain("prop:golden-crop");
         expect(meshes(Zone.Farm, view({ collectedForage: -1 })).some((mesh) => mesh.startsWith("prop:forage"))).toBe(false);
@@ -71,7 +76,7 @@ describe("world3d live pieces", () => {
         expect(meshes(Zone.Farm, view({ felled: [{ zone: Zone.Farm, index: 0, at: 0 }] }))).toContain("prop:stump");
         const offering = view({ story: { stage: Stage.Offering, channel: 0, form: 0, experience: 0, proposal: 0 } });
         expect(meshes(Zone.Farm, offering)).toContain("creature:rillkin");
-        expect(meshes(Zone.Willowbank)).toEqual(expect.arrayContaining(["villager:ellis", "villager:vera", "prop:willow-0-0", "prop:landmark"]));
+        expect(meshes(Zone.Willowbank)).toEqual(expect.arrayContaining(["villager:ellis", "villager:vera", "prop:willow-0-0", `prop:landmark-${regionLandmarks.findIndex(({ zone }) => zone === Zone.Willowbank)}`]));
         expect(meshes(Zone.Willowbank, view({ town: { bistro: 1, atelier: 0, greenhouse: 0, pavilion: 0 } }))).toContain("prop:willow-0-1");
         expect(meshes(Zone.Farm, view({ marker: [2, 3] }))).toContain("prop:marker");
         expect(meshes(Zone.Willowbank, view({ marker: [2, 3] }))).not.toContain("prop:marker");
