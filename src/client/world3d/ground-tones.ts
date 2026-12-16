@@ -7,7 +7,7 @@ import { linearColor, type Rgba } from "./color";
  */
 const groundHex: Readonly<Record<GroundKind, readonly [string, string]>> = {
     [Ground.Grass]: ["#668f4d", "#8dab5c"],
-    [Ground.Path]: ["#c9a878", "#dcc08e"],
+    [Ground.Path]: ["#cdb48c", "#e0cca4"],
     [Ground.Water]: ["#3f8394", "#4f96a3"],
     [Ground.Wake]: ["#517d96", "#6199ac"],
     [Ground.Bridge]: ["#8f6a45", "#a07850"],

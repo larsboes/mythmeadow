@@ -105,11 +105,14 @@ describe("world3d detail", () => {
         }
     });
 
-    test("every meadow tree has a trunk and a crown that name it, so a felled tree can leave the scene", () => {
+    test("every meadow tree has a trunk and a crown or conifer top that name it, so a felled tree can leave the scene", () => {
         for (const region of districts) {
             const named = districtDetail(region, districtSampler).filter(({ tree }) => tree !== undefined);
             for (const index of region.trees.keys()) {
-                expect(named.filter(({ tree }) => tree === index).map(({ kind }) => kind), region.name).toEqual([DetailKind.TreeTrunk, DetailKind.TreeCrown]);
+                const [trunk, top, ...rest] = named.filter(({ tree }) => tree === index).map(({ kind }) => kind);
+                expect(trunk, region.name).toBe(DetailKind.TreeTrunk);
+                expect(top === DetailKind.TreeCrown || top === DetailKind.Pine, region.name).toBe(true);
+                expect(rest, region.name).toEqual([]);
             }
         }
     });

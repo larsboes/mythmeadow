@@ -138,16 +138,49 @@ export function meshWalls(sample: TileSampler, x0: number, z0: number, x1: numbe
                 const here = sample(wx, wz)!;
                 if (neighbor && neighbor.level === here.level && here.kind !== Ground.Stairs) continue;
                 const [[ax, az], [bx, bz]] = side.edge;
-                walls.quad([
-                    [wx + ax, Math.min(top[0]!, bottom[0]!), wz + az],
-                    [wx + bx, Math.min(top[1]!, bottom[1]!), wz + bz],
-                    [wx + bx, top[1]!, wz + bz],
-                    [wx + ax, top[0]!, wz + az],
-                ], side.outward, true);
+                const from: Vec3 = [wx + ax, Math.min(top[0]!, bottom[0]!), wz + az], to: Vec3 = [wx + bx, Math.min(top[1]!, bottom[1]!), wz + bz];
+                const level = top[0] === top[1] && here.kind !== Ground.Stairs;
+                if (level && top[0]! - Math.max(from[1], to[1]) >= ROCK_MIN) rockFace(walls, from, to, top[0]!, side.outward);
+                else walls.quad([from, to, [to[0], top[1]!, to[2]], [from[0], top[0]!, from[2]]], side.outward, true);
             }
         }
     }
     return walls.empty ? undefined : walls.build();
+}
+
+/** A wall at least this tall is a rock face. A lower one, such as a stream bank, stays a plain wall. */
+const ROCK_MIN = 0.5;
+/** Height of one row of rock facets, and the stops along a tile edge where a face bends. */
+export const ROCK_ROW = 0.38;
+export const ROCK_STOPS = [0, 0.3, 0.7, 1] as const;
+
+/** A repeatable value in 0–1 for a point in the world, so two walls that share an edge agree on it. */
+function grain(x: number, y: number, z: number, salt: number) {
+    const value = Math.sin(x * 127.1 + y * 311.7 + z * 74.7 + salt * 19.3) * 43758.5453;
+    return value - Math.floor(value);
+}
+
+/**
+ * A cliff as faceted rock between two foot points and a level top. The top row and both end columns
+ * stay on the tile edge, so the face meets the ground above and the faces beside it without a gap.
+ * The points between bulge outward, more toward the foot, and every facet takes its own normal.
+ */
+function rockFace(walls: SurfaceBuilder, from: Vec3, to: Vec3, top: number, outward: Vec3) {
+    const rows = Math.max(2, Math.round((top - Math.min(from[1], to[1])) / ROCK_ROW));
+    const point = (stop: number, row: number): Vec3 => {
+        const inner = stop > 0 && stop < ROCK_STOPS.length - 1, rise = row / rows;
+        const along = ROCK_STOPS[stop]! + (inner ? (grain(from[0] + stop, row, from[2], 1) - 0.5) * 0.16 : 0);
+        const x = from[0] + (to[0] - from[0]) * along, z = from[2] + (to[2] - from[2]) * along;
+        const foot = from[1] + (to[1] - from[1]) * along;
+        const lift = row > 0 && row < rows ? (grain(x, row, z, 2) - 0.5) * 0.14 : 0;
+        const bulge = inner && row < rows ? 0.06 + grain(x, row, z, 3) * 0.2 + (1 - rise) * 0.14 : 0;
+        return [x + outward[0] * bulge, foot + (top - foot) * rise + lift, z + outward[2] * bulge];
+    };
+    for (let row = 0; row < rows; row++) {
+        for (let stop = 0; stop < ROCK_STOPS.length - 1; stop++) {
+            walls.quad([point(stop, row), point(stop + 1, row), point(stop + 1, row + 1), point(stop, row + 1)], outward);
+        }
+    }
 }
 
 function sub(a: Vec3, b: Vec3): Vec3 {

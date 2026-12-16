@@ -27,6 +27,21 @@ export function crown(variant: number): ShadedShape {
     return shape.build(0.5);
 }
 
+/** Tiers of a conifer, from the widest at the foot to the tip. */
+const PINE_TIERS = 5;
+
+/** A conifer crown of stacked, drooping tiers, one unit tall and wide, centered on the origin. */
+export function pine(variant: number): ShadedShape {
+    const shape = new ShapeBuilder();
+    for (let tier = 0; tier < PINE_TIERS; tier++) {
+        const rise = tier / PINE_TIERS;
+        const wide = (0.5 - rise * 0.36) * (0.9 + hash01(variant, tier, 1, 21) * 0.2);
+        const lean: [number, number] = [(hash01(variant, tier, 2, 21) - 0.5) * 0.05, (hash01(variant, tier, 3, 21) - 0.5) * 0.05];
+        shape.trunk(tier === PINE_TIERS - 1 ? 0.34 : 0.3, wide, wide * 0.22, 9, undefined, [lean[0], -0.5 + rise * 0.83, lean[1]], lean);
+    }
+    return shape.build(0.45);
+}
+
 /** A low cluster of three or four lobes, about one unit across, resting on y = -0.5. */
 export function bush(variant: number): ShadedShape {
     const shape = new ShapeBuilder();

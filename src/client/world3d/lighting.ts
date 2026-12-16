@@ -30,6 +30,9 @@ export const dioramaGrade = {
     gain: [1.02, 1.01, 0.99] as [number, number, number],
 };
 
+/** A faint wide glow, so sunlit roofs and water bleed a little light into their surroundings. */
+export const softGlow = { intensity: 0.1, lowFrequencyBoost: 0.55 };
+
 const hex = (color: string) => Number.parseInt(color.slice(1), 16);
 
 /** Point `sun` and the ambient light at the look for `time`. Returns the matching clear color. */

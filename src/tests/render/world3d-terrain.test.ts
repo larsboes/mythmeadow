@@ -5,7 +5,7 @@ import { districts } from "../../domain/valley-map";
 import { meshDistrict } from "../../client/world3d/district-parts";
 import { GROUND_STEPS } from "../../client/world3d/ground-mesh";
 import {
-    FLOATS_PER_VERTEX, LEVEL_RISE, Surface, tileCorners, type TileSampler, WATER_DROP,
+    FLOATS_PER_VERTEX, LEVEL_RISE, ROCK_ROW, ROCK_STOPS, SKIRT_BASE, Surface, tileCorners, type TileSampler, WATER_DROP,
 } from "../../client/world3d/terrain-mesh";
 
 type Cell = { kind: GroundKind; level: number };
@@ -40,7 +40,9 @@ describe("world3d terrain mesh", () => {
         expect(ground.vertices.length / FLOATS_PER_VERTEX).toBe((GROUND_STEPS + 1) ** 2);
         expect(ground.indices.length).toBe(GROUND_STEPS ** 2 * 6);
         expect(ground.color!.length).toBe((GROUND_STEPS + 1) ** 2 * 4);
-        expect(part(parts, Surface.Cliff)!.indices.length).toBe(4 * 6);
+        // Each skirt wall is a rock face: rows of facets between the stops along the tile edge.
+        const facets = Math.round(-SKIRT_BASE / ROCK_ROW) * (ROCK_STOPS.length - 1);
+        expect(part(parts, Surface.Cliff)!.indices.length).toBe(4 * facets * 6);
     });
 
     test("a tile inside uniform ground is one quad", () => {
@@ -51,15 +53,17 @@ describe("world3d terrain mesh", () => {
 
     test("a raised tile draws a cliff only toward the lower side", () => {
         const vertices = part(meshDistrict(grid([[grass(1), grass(0)]]), [0, 0], 2), Surface.Cliff)!.vertices;
-        let found = false;
+        // The face between the tiles stands on the edge x = 1 and bulges toward the low tile. The skirt
+        // walls beside it bulge past z = 0 and z = 1, so they fall outside this box.
+        const ys: number[] = [];
         for (let i = 0; i < vertices.length; i += FLOATS_PER_VERTEX * 4) {
-            const xs = [0, 1, 2, 3].map((k) => vertices[i + k * FLOATS_PER_VERTEX]!);
-            if (!xs.every((x) => x === 1) || vertices[i + 4] !== 1) continue;
-            const ys = [0, 1, 2, 3].map((k) => vertices[i + k * FLOATS_PER_VERTEX + 1]!);
-            expect(Math.max(...ys)).toBeCloseTo(LEVEL_RISE);
-            expect(Math.min(...ys)).toBeCloseTo(0);
-            found = true;
+            const corner = (k: number, axis: number) => vertices[i + k * FLOATS_PER_VERTEX + axis]!;
+            const inside = [0, 1, 2, 3].every((k) => corner(k, 0) >= 1 && corner(k, 0) < 1.5 && corner(k, 2) >= 0 && corner(k, 2) <= 1);
+            if (inside) ys.push(...[0, 1, 2, 3].map((k) => corner(k, 1)));
         }
+        const found = ys.length > 0;
+        expect(Math.max(...ys)).toBeCloseTo(LEVEL_RISE);
+        expect(Math.min(...ys)).toBeCloseTo(0);
         expect(found).toBe(true);
     });
 
@@ -75,7 +79,9 @@ describe("world3d terrain mesh", () => {
         // Same-level banks need no wall: the ground slopes into the water.
         const walls = part(parts, Surface.Cliff)!;
         for (let i = 0; i < walls.vertices.length; i += FLOATS_PER_VERTEX) {
-            if (walls.vertices[i + 4] !== 0) expect([0, 5]).toContain(walls.vertices[i]!);
+            // A wall between two tiles would stand inside the row. The skirt's rock faces bulge away from it.
+            const x = walls.vertices[i]!, z = walls.vertices[i + 2]!;
+            if (z > 0 && z < 1) expect(x <= 0 || x >= 5, `wall vertex at ${x},${z}`).toBe(true);
         }
     });
 

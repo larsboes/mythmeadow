@@ -13,7 +13,7 @@ const surfaceSource: Readonly<Record<Surface, { readonly kind?: GroundKind; read
     [Surface.Water]: { hex: "#ffffff", roughness: 0.12 },
     [Surface.Sand]: { kind: Ground.Sand, roughness: 0.95 },
     [Surface.Rock]: { kind: Ground.Rock, roughness: 0.85 },
-    [Surface.Cliff]: { hex: "#8a7358", roughness: 0.9 },
+    [Surface.Cliff]: { hex: "#a39684", roughness: 0.95 },
     [Surface.Deck]: { kind: Ground.Deck, roughness: 0.8 },
     [Surface.Thicket]: { kind: Ground.Thicket, roughness: 0.95 },
     [Surface.Frost]: { kind: Ground.Frost, roughness: 0.5 },

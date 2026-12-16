@@ -2,7 +2,7 @@ import { linearColor } from "./color";
 import type { Look } from "./palette";
 
 import type { ShapeData } from "./scene-kit";
-import { beam, bush, crown, flower, lilyPad, log, reed, stone, trunk, tuft } from "./soft-shapes";
+import { beam, bush, crown, flower, lilyPad, log, reed, stone, trunk, tuft, pine } from "./soft-shapes";
 import { DetailKind, hash01, type DetailInstance } from "./detail";
 
 type DetailShape = {
@@ -46,5 +46,7 @@ export const detailShapes: Readonly<Record<DetailKind, DetailShape>> = {
     [DetailKind.Plank]: { mesh: "beam", build: beam, looks: [look("#b08a5c", 0.8), look("#9c774d", 0.8)] },
     [DetailKind.Rail]: { mesh: "beam", build: beam, looks: [look("#7a5a40", 0.85)] },
     [DetailKind.Canopy]: { mesh: "crown", build: crown, variants: 6, looks: [look("#52784a"), look("#5f8550"), look("#4f7256")] },
+    // Three greens, then the frosted look of a snow district.
+    [DetailKind.Pine]: { mesh: "pine", build: pine, variants: 3, looks: [look("#4a6f52"), look("#55784f"), look("#3f6657"), look("#b4cdc6")] },
     [DetailKind.LilyPad]: { mesh: "lily", build: lilyPad, variants: 4, looks: [painted] },
 };

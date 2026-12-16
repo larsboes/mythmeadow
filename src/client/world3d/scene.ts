@@ -2,7 +2,7 @@ import {
     Camera, DirectionalLight, runApp, ScreenSpaceAmbientOcclusion,
     StandardRenderer, Transform, type Plugin, type World,
 } from "@dylanebert/shallot";
-import { Orbit, OrbitPlugin } from "@dylanebert/shallot/extras";
+import { Bloom, BloomPlugin, Orbit, OrbitPlugin } from "@dylanebert/shallot/extras";
 import { attachCanvas, ColorGrading, viewportToWorld } from "@dylanebert/shallot/rendering";
 import type { ValleyTime } from "../../domain/valley-events";
 import { districts, districtTile, type ValleyPosition, worldTile } from "../../domain/valley-map";
@@ -10,12 +10,13 @@ import { displayAvatar, type SceneState } from "../render/scene/projection";
 import { createAvatarActors } from "./avatar-actors";
 import { type AvatarLooks, createAvatarLooks } from "./avatar-looks";
 import { districtSampler } from "./district-meshes";
-import { applyValleyLight, dioramaGrade } from "./lighting";
+import { applyValleyLight, dioramaGrade, softGlow } from "./lighting";
 import { createLiveActors } from "./live-actors";
 import { pickTile } from "./picking";
 import { qualityTier } from "./quality";
 import { createDistrictResidency } from "./residency";
 import { createSceneKit } from "./scene-kit";
+import { TiltShift, TiltShiftPlugin } from "./tilt-shift";
 
 /** A Shallot world that draws the valley in 3D from the same scene state as the 2D view. */
 export type World3d = { dispose(): void };
@@ -74,6 +75,10 @@ export async function mountWorld3d(
         created.add(camera, StandardRenderer);
         created.add(camera, ColorGrading, dioramaGrade);
         if (tier.ambientOcclusion) created.add(camera, ScreenSpaceAmbientOcclusion);
+        if (tier.lens) {
+            created.add(camera, TiltShift);
+            created.add(camera, Bloom, softGlow);
+        }
         created.add(camera, Transform);
         attachCanvas(created, camera, canvas);
         created.add(camera, Orbit, {
@@ -86,7 +91,7 @@ export async function mountWorld3d(
 
     const scenePlugin: Plugin = {
         name: "MythmeadowWorld3d",
-        dependencies: [OrbitPlugin],
+        dependencies: tier.lens ? [OrbitPlugin, TiltShiftPlugin, BloomPlugin] : [OrbitPlugin],
         initialize(created) {
             world = created;
             const kit = createSceneKit(created);

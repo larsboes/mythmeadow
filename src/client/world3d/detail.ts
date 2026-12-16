@@ -3,6 +3,7 @@ import type { Region } from "../../domain/terrain/region";
 import { LEVEL_HEIGHT } from "../render/scene/projection";
 import { groundHeight, valueNoise } from "./ground-mesh";
 import { isSink, LEVEL_RISE, type TileSampler, WATER_DROP } from "./terrain-mesh";
+import { type Biome, biomeOf } from "./biomes";
 import { CANOPY, nearestDistrict, ownerOf, VERGE } from "./verge";
 
 /**
@@ -13,7 +14,7 @@ import { CANOPY, nearestDistrict, ownerOf, VERGE } from "./verge";
  */
 export const DetailKind = {
     TreeTrunk: 0, TreeCrown: 1, Bush: 2, Boulder: 3, Tuft: 4, Flower: 5, Cobble: 6, Reed: 7, Log: 8, Stump: 9, Fern: 10,
-    Ledge: 11, Plank: 12, Rail: 13, LilyPad: 14, Canopy: 15,
+    Ledge: 11, Plank: 12, Rail: 13, LilyPad: 14, Canopy: 15, Pine: 16,
 } as const;
 export type DetailKind = typeof DetailKind[keyof typeof DetailKind];
 
@@ -39,7 +40,7 @@ export const detailBudget: Readonly<Record<DetailKind, number>> = {
     [DetailKind.TreeTrunk]: 900, [DetailKind.TreeCrown]: 900, [DetailKind.Bush]: 900, [DetailKind.Boulder]: 600,
     [DetailKind.Tuft]: 1500, [DetailKind.Flower]: 900, [DetailKind.Cobble]: 900, [DetailKind.Reed]: 500,
     [DetailKind.Log]: 60, [DetailKind.Stump]: 60, [DetailKind.Fern]: 400, [DetailKind.Ledge]: 600,
-    [DetailKind.Plank]: 400, [DetailKind.Rail]: 300, [DetailKind.LilyPad]: 200, [DetailKind.Canopy]: 900,
+    [DetailKind.Plank]: 400, [DetailKind.Rail]: 300, [DetailKind.LilyPad]: 200, [DetailKind.Canopy]: 900, [DetailKind.Pine]: 900,
 };
 
 /** 2D art sizes are pixels; terrace height sets the ratio to world units. */
@@ -72,7 +73,8 @@ export function districtDetail(region: Region, sample: TileSampler, keepClear: (
     };
     const [ox, oz] = region.origin;
     const seed = region.terrain.size * 7919 + ox * 31 + oz;
-    placeTrees(region, emit);
+    const biome = biomeOf(ownerOf(ox, oz) ?? -1);
+    placeTrees(region, biome, emit);
     placeFeatures(region, emit, seed);
     placeSpans(region, sample, emit);
     for (let z = 0; z < region.size; z++) {
@@ -80,10 +82,10 @@ export function districtDetail(region: Region, sample: TileSampler, keepClear: (
             const kind = region.terrain.kind(x, z);
             if (kind === undefined) continue;
             const open = kind !== Ground.Grass || (region.isWalkable(x, z) && !keepClear(x, z));
-            dressTile(kind, ox + x, oz + z, seed, sample, emit, open);
+            dressTile(kind, biome, ox + x, oz + z, seed, sample, emit, open);
         }
     }
-    plantVerge(region, seed, emit);
+    plantVerge(region, biome, seed, emit);
     return out;
 }
 
@@ -95,7 +97,7 @@ const CANOPY_STEP = 2;
  * the lowland. A mound stands for several treetops and sinks with distance, so the far forest is cheap
  * and settles into the lowland.
  */
-function plantVerge(region: Region, seed: number, emit: Emit) {
+function plantVerge(region: Region, biome: Biome, seed: number, emit: Emit) {
     const [ox, oz] = region.origin;
     const zone = ownerOf(ox, oz), reach = VERGE + CANOPY;
     for (let z = oz - reach; z < oz + region.size + reach; z++) {
@@ -104,7 +106,7 @@ function plantVerge(region: Region, seed: number, emit: Emit) {
             if (!near || near.zone !== zone) continue;
             const roll = (salt: number) => hash01(seed, x, z, salt);
             if (near.distance <= VERGE && roll(80) < 0.78) {
-                plantTree(emit, x + 0.2 + roll(81) * 0.6, z + 0.2 + roll(82) * 0.6, 2.1 + roll(83) * 1.3, FOREST_CROWN + Math.floor(roll(84) * FOREST_CROWNS), roll(85));
+                plantTree(emit, biome, x + 0.2 + roll(81) * 0.6, z + 0.2 + roll(82) * 0.6, 2.1 + roll(83) * 1.3, FOREST_CROWN + Math.floor(roll(84) * FOREST_CROWNS), roll(85));
             }
             // Mounds start on the last verge row, so they hide the verge's outer drop.
             if (near.distance >= VERGE && x % CANOPY_STEP === 0 && z % CANOPY_STEP === 0) {
@@ -120,22 +122,30 @@ function plantVerge(region: Region, seed: number, emit: Emit) {
 const TREE_SCALE = 1.4;
 /** Crown looks for meadow trees and for forest trees, as indices into the crown's looks. */
 const MEADOW_CROWNS = 5, FOREST_CROWN = 5, FOREST_CROWNS = 3;
+/** The russet meadow crown, kept rare, and the frosted pine look after the green ones. */
+const RUSSET_CROWN = 4, RUSSET_SHARE = 0.07, PINE_FROST = 3;
 
 /** One tree: a trunk and a crown. `look` picks the crown color; every tenth trunk is a pale birch. */
-function plantTree(emit: Emit, wx: number, wz: number, height: number, look: number, roll: number, tree?: number) {
-    const trunk = roll < 0.12 ? 1 : look >= FOREST_CROWN ? 2 : 0;
+function plantTree(emit: Emit, biome: Biome, wx: number, wz: number, height: number, look: number, roll: number, tree?: number) {
     const girth = 0.1 + height * 0.035;
+    // The pine roll reuses `roll` at another scale, so a tree keeps its kind when the district reloads.
+    if ((roll * 7.31) % 1 < biome.pine) {
+        emit(DetailKind.TreeTrunk, wx, wz, [girth * 0.8, height * 0.3, girth * 0.8], roll * 6, 2, height * 0.15, tree);
+        emit(DetailKind.Pine, wx, wz, [height * 0.5, height * 1.05, height * 0.5], roll * 6, biome.frosted ? PINE_FROST : Math.floor(roll * PINE_FROST), height * 0.7, tree);
+        return;
+    }
+    const trunk = roll < 0.12 ? 1 : look >= FOREST_CROWN ? 2 : 0;
     emit(DetailKind.TreeTrunk, wx, wz, [girth, height * 0.5, girth], roll * 6, trunk, height * 0.25, tree);
     emit(DetailKind.TreeCrown, wx, wz, [height * 0.74, height * 0.64, height * 0.74], roll * 6, look, height * 0.68, tree);
 }
 
-function placeTrees(region: Region, emit: Emit) {
+function placeTrees(region: Region, biome: Biome, emit: Emit) {
     const [ox, oz] = region.origin;
     for (const [index, [x, z, size]] of region.trees.entries()) {
         // Tree positions are continuous tile coordinates; `size` is the 2D sprite height in pixels.
         const height = (size / PIXELS_PER_UNIT) * TREE_SCALE;
         const roll = hash01(size, Math.floor(x * 10), Math.floor(z * 10), 1);
-        plantTree(emit, ox + x, oz + z, height, Math.floor(roll * MEADOW_CROWNS), hash01(size, Math.floor(x * 10), Math.floor(z * 10), 2), index);
+        plantTree(emit, biome, ox + x, oz + z, height, roll < RUSSET_SHARE ? RUSSET_CROWN : Math.floor(roll * (MEADOW_CROWNS - 1)), hash01(size, Math.floor(x * 10), Math.floor(z * 10), 2), index);
     }
     for (const [x, z] of region.bushes) emit(DetailKind.Bush, ox + x + 0.5, oz + z + 0.5, [0.8, 0.6, 0.8], x + z, Math.floor(x + z) % 3, 0.22);
 }
@@ -195,7 +205,7 @@ function placeSpans(region: Region, sample: TileSampler, emit: Emit) {
 }
 
 /** Rules that read one tile and its neighbors. */
-function dressTile(kind: GroundKind, wx: number, wz: number, seed: number, sample: TileSampler, emit: Emit, open: boolean) {
+function dressTile(kind: GroundKind, biome: Biome, wx: number, wz: number, seed: number, sample: TileSampler, emit: Emit, open: boolean) {
     const roll = (salt: number) => hash01(seed, wx, wz, salt);
     const near = (match: (kind: GroundKind) => boolean) =>
         neighbors.filter(([dx, dz]) => { const n = sample(wx + dx, wz + dz); return n !== undefined && match(n.kind); });
@@ -212,7 +222,7 @@ function dressTile(kind: GroundKind, wx: number, wz: number, seed: number, sampl
         for (let i = 0; i < flowers; i++) emit(DetailKind.Flower, wx + roll(9 + i * 2), wz + roll(10 + i * 2), [0.18, 0.2, 0.18], roll(11 + i) * 6, 0, 0.1);
     } else if (kind === Ground.Thicket) {
         // Thicket is forest: a tall dark tree on most tiles, with undergrowth between the trunks.
-        if (roll(12) < 0.72) plantTree(emit, wx + 0.2 + roll(13) * 0.6, wz + 0.2 + roll(14) * 0.6, 2 + roll(15) * 1.1, FOREST_CROWN + Math.floor(roll(16) * FOREST_CROWNS), roll(17));
+        if (roll(12) < 0.72) plantTree(emit, biome, wx + 0.2 + roll(13) * 0.6, wz + 0.2 + roll(14) * 0.6, 2 + roll(15) * 1.1, FOREST_CROWN + Math.floor(roll(16) * FOREST_CROWNS), roll(17));
         emit(DetailKind.Bush, wx + 0.2 + roll(64) * 0.6, wz + 0.2 + roll(65) * 0.6, [0.8, 0.6, 0.8], roll(66) * 6, 2, 0.22);
         if (roll(67) < 0.4) emit(DetailKind.Fern, wx + roll(68), wz + roll(69), [0.5, 0.32, 0.5], roll(70) * 6, 0, 0.16);
     } else if (kind === Ground.Briar) {
