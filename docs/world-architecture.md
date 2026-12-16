@@ -43,7 +43,7 @@ The Canvas ground pass crops each submitted rectangle to the camera and the rast
 
 ## 3D view (opt-in)
 
-`?world=3d` draws the same valley with Shallot instead of the baked images. [terrain-mesh.ts](../src/client/world3d/terrain-mesh.ts) turns region rows into meshes per surface and world chunk, in a worker. [detail.ts](../src/client/world3d/detail.ts) places detail by rule. The [3D world plan](project/design/world-3d.md) owns the phases. The rules above still describe the default view.
+`?world=3d` draws the same valley with Shallot instead of the baked images. [terrain-mesh.ts](../src/client/world3d/terrain-mesh.ts) turns region rows into meshes per surface and world chunk, in a worker. [detail.ts](../src/client/world3d/detail.ts) places detail by rule. [live.ts](../src/client/world3d/live.ts) derives villagers, creatures and interactive props from game state, and [live-actors.ts](../src/client/world3d/live-actors.ts) keeps their entities in step. The [3D world plan](project/design/world-3d.md) owns the phases. The rules above still describe the default view.
 
 ## Not used
 

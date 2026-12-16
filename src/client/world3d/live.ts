@@ -1,21 +1,23 @@
 import { Ferry, ferryCrossings, ferrySites } from "../../domain/ferry-quest";
 import { gardenGrowth, gardenSeed, GardenStage } from "../../domain/garden";
 import { felledIn } from "../../domain/grove";
-import { COTTAGE, CROP_TILE, FORAGE_SPOTS, GARDEN_PLOTS, SEEDS, TOWN_BUILDINGS, type Tile, Zone } from "../../domain/map";
+import { COTTAGE, CROP_TILE, FORAGE_SPOTS, GARDEN_PLOTS, regionLandmarks, SEEDS, TOWN_BUILDINGS, type Tile, Zone } from "../../domain/map";
 import { PICKUPS } from "../../domain/pickups";
 import { activeWildSpawns } from "../../domain/progression";
 import { species } from "../../domain/species";
 import { distance, DRY_BED, FARM_CHANNEL, Form, IONA, OFFERING_STONE, REED_BANK, SLUICE, Stage } from "../../domain/story";
+import { Market } from "../../domain/valley-events";
 import { districts, shopTile, worldTile } from "../../domain/valley-map";
+import { gardenWalls, nightStalls } from "../../domain/willowbank";
 import { rillkinBank } from "../render/scene/farm-details";
 import type { SceneState } from "../render/scene/projection";
 import { type Villager, villagers } from "../render/scene/villagers";
-import { willowHouseAtNight } from "../render/scene/willow-buildings";
+import { willowBuildings, willowHouseAtNight } from "../render/scene/willow-buildings";
 import type { PropName } from "./prop-shapes";
 
 /** The game state that decides which pieces stand in a district. */
 export type LiveView = Pick<SceneState,
-    "garden" | "decor" | "collectedForage" | "pickups" | "felled" | "town" | "timeMode" | "weatherMode" | "story" | "view" | "market" | "ferry" | "avatars">;
+    "zone" | "marker" | "garden" | "decor" | "collectedForage" | "pickups" | "felled" | "town" | "timeMode" | "weatherMode" | "story" | "view" | "market" | "ferry" | "avatars">;
 
 export type LiveMesh = `prop:${PropName}` | `creature:${string}` | `villager:${Villager}`;
 /** `bob` floats a find up and down. `wander` walks a creature around its tile with small hops. */
@@ -67,11 +69,22 @@ export function livePieces(view: LiveView, zone: number): LivePiece[] {
     };
 
     if (zone === Zone.Farm) farmPieces(view, add, villager);
+    if (view.marker && zone === view.zone) add("marker", "prop:marker", view.marker, { motion: "bob" });
     for (const building of TOWN_BUILDINGS) {
         if (building.zone === zone && zone !== Zone.Willowbank && view.town[building.id]) add(`town:${building.id}`, `prop:town-${building.id}`, building.tile);
     }
+    regionLandmarks.forEach((landmark, index) => {
+        if (landmark.zone === zone) add(`landmark:${index}`, "prop:landmark", landmark.tile, { yaw: FACING });
+    });
     if (zone === Zone.Willowbank) {
         const phase = willowHouseAtNight(view) ? 2 : 0;
+        for (const [index, [parcel, , upgrade, flag]] of willowBuildings.entries()) {
+            const [x, z] = parcel.tile, [width, depth] = parcel.size;
+            const stage = upgrade && flag && view.town[flag] ? 1 : 0;
+            add(`willow:${index}`, `prop:willow-${index}-${stage}`, [x + width / 2 - 0.5, z + depth / 2 - 0.5], { yaw: parcel.face === "court-x" ? Math.PI / 2 : 0 });
+        }
+        for (const [index, tile] of gardenWalls.entries()) add(`garden-wall:${index}`, "prop:garden-wall", tile, { yaw: Math.PI / 2 });
+        if (phase && view.market === Market.Open) for (const [index, tile] of nightStalls.entries()) add(`stall:${index}`, "prop:stall", tile, { yaw: Math.PI / 2 });
         for (const [index, role] of (["ellis", "vera"] as const).entries()) villager(role, shopTile(index, view.market, phase)!);
         if (view.town.cottage) villager("nessa", [26, 12]);
         if (view.ferry === Ferry.Ridge) add("signal", "prop:signal", ferryCrossings.ridge.from);

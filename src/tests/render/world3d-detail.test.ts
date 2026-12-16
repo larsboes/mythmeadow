@@ -5,7 +5,8 @@ import { detailBudget, DetailKind, districtDetail } from "../../client/world3d/d
 import { detailShapes } from "../../client/world3d/detail-shapes";
 import { districtSampler } from "../../client/world3d/district-meshes";
 import { meshDistrict, meshDistrictParts } from "../../client/world3d/district-parts";
-import { FLOATS_PER_VERTEX } from "../../client/world3d/terrain-mesh";
+import { FLOATS_PER_VERTEX, LEVEL_RISE } from "../../client/world3d/terrain-mesh";
+import { Zone } from "../../domain/map";
 
 describe("world3d detail", () => {
     test("generators are deterministic per district", () => {
@@ -67,6 +68,30 @@ describe("world3d detail", () => {
                 expect(Math.abs(cx! % WORLD_CHUNK_SIZE), name).toBe(0);
                 expect(Math.abs(cz! % WORLD_CHUNK_SIZE), name).toBe(0);
             }
+        }
+    });
+
+    test("bridges lay flat planks at their level, and rope bridges at the span's level", () => {
+        const farm = districtDetail(districts[Zone.Farm]!, districtSampler).filter(({ kind }) => kind === DetailKind.Plank);
+        expect(farm.length).toBeGreaterThan(0);
+        for (const region of districts) {
+            const planks = districtDetail(region, districtSampler).filter(({ kind }) => kind === DetailKind.Plank);
+            const [ox, oz] = region.origin;
+            for (const span of region.spans) {
+                const onSpan = planks.filter(({ x, z }) => {
+                    const [run, cross] = span.axis === "x" ? [x - ox, z - oz] : [z - oz, x - ox];
+                    return Math.floor(cross) === span.line && run > span.from + 1 && run < span.to;
+                });
+                expect(onSpan.length, region.name).toBe((span.to - span.from - 1) * 3);
+                for (const plank of onSpan) expect(plank.y).toBeCloseTo(span.level * LEVEL_RISE + 0.05, 5);
+            }
+        }
+    });
+
+    test("every trunk and crown names its tree, so a felled tree can leave the scene", () => {
+        for (const region of districts) {
+            const parts = districtDetail(region, districtSampler).filter(({ kind }) => kind === DetailKind.TreeTrunk || kind === DetailKind.TreeCrown);
+            for (const part of parts) expect(region.trees[part.tree!], region.name).toBeDefined();
         }
     });
 });

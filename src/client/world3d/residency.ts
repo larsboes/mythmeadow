@@ -1,4 +1,5 @@
-import type { MeshHandle } from "@dylanebert/shallot";
+import { type MeshHandle, Transform } from "@dylanebert/shallot";
+import { type FelledTree, felledIn } from "../../domain/grove";
 import { districts, surroundingDistricts } from "../../domain/valley-map";
 import { districtDetail } from "./detail";
 import { detailShapes, shapeVariant } from "./detail-shapes";
@@ -10,6 +11,9 @@ import type { DistrictPart } from "./district-parts";
 /** Districts this many steps from the active one keep their entities; farther ones are released. */
 export const meshReach = 2;
 
+/** Where a felled tree waits until it regrows: far below the lowest skirt. */
+const FELLED_DEPTH = -500;
+
 type CachedPart = { readonly mesh: MeshHandle; readonly surface: DistrictPart["surface"] };
 
 /**
@@ -20,6 +24,10 @@ type CachedPart = { readonly mesh: MeshHandle; readonly surface: DistrictPart["s
  */
 export function createDistrictResidency(kit: SceneKit) {
     const residents = new Map<number, number[]>();
+    /** Per district and tree index: the trunk and crown entities with their standing heights. */
+    const trees = new Map<number, Map<number, [eid: number, y: number][]>>();
+    const transforms = kit.world.storage(Transform);
+    let felledKey = "";
     const cache = new Map<number, CachedPart[]>();
     const mesher = createDistrictMesher(addParts);
     let wanted = new Set<number>();
@@ -47,7 +55,29 @@ export function createDistrictResidency(kit: SceneKit) {
             const material = kit.material(`detail-${piece.kind}-${variant}`, shape.looks[variant]!);
             const form = shapeVariant(piece, shape.variants ?? 1);
             const mesh = kit.shape(`${shape.mesh}-${form}`, () => shape.build(form));
-            entities.push(kit.spawn(mesh, material, [piece.x, piece.y, piece.z], [...piece.scale], piece.yaw));
+            const eid = kit.spawn(mesh, material, [piece.x, piece.y, piece.z], [...piece.scale], piece.yaw);
+            entities.push(eid);
+            if (piece.tree === undefined) continue;
+            const standing = trees.get(zone) ?? new Map<number, [number, number][]>();
+            trees.set(zone, standing);
+            standing.set(piece.tree, [...(standing.get(piece.tree) ?? []), [eid, piece.y]]);
+        }
+        felledKey = "";
+    }
+
+    /**
+     * Take felled trees out of sight and stand regrown ones up again. Cheap when the list is unchanged.
+     * A felled tree sinks below the world: Shallot has no per-entity visibility.
+     */
+    function fell(felled: readonly FelledTree[]) {
+        const key = felled.map((tree) => `${tree.zone}:${tree.index}`).join();
+        if (key === felledKey) return;
+        felledKey = key;
+        for (const [zone, standing] of trees) {
+            const down = felledIn(felled, zone);
+            for (const [index, parts] of standing) {
+                for (const [eid, y] of parts) transforms.translation.y.set(eid, down.has(index) ? FELLED_DEPTH : y);
+            }
         }
     }
 
@@ -55,6 +85,7 @@ export function createDistrictResidency(kit: SceneKit) {
         mesher.cancel(zone);
         for (const eid of residents.get(zone) ?? []) kit.world.destroy(eid);
         residents.delete(zone);
+        trees.delete(zone);
     }
 
     /** Load the districts around `zone` and release the rest. Cheap when nothing changed. */
@@ -73,6 +104,7 @@ export function createDistrictResidency(kit: SceneKit) {
 
     return {
         follow,
+        fell,
         /** The districts that are in the scene or on their way into it. */
         zones: (): ReadonlySet<number> => wanted,
         residentCount: () => residents.size,

@@ -75,7 +75,7 @@ export class ShapeBuilder {
      * A box of `size` centered on `center`, turned by `yaw` about the vertical. With `ridge` above 0 the
      * top becomes a gable roof whose ridge runs along the box's x axis, `ridge` above the walls.
      */
-    box(center: Point, size: Point, hex: string, yaw = 0, ridge = 0) {
+    box(center: Point, size: Point, hex?: string, yaw = 0, ridge = 0) {
         const tint = tintOf(hex);
         const [hx, hy, hz] = [size[0] / 2, size[1] / 2, size[2] / 2];
         const cos = Math.cos(yaw), sin = Math.sin(yaw);

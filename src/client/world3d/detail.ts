@@ -2,7 +2,7 @@ import { Ground, type GroundKind } from "../../domain/terrain/ground";
 import type { Region } from "../../domain/terrain/region";
 import { LEVEL_HEIGHT } from "../render/scene/projection";
 import { groundHeight } from "./ground-mesh";
-import { LEVEL_RISE, type TileSampler } from "./terrain-mesh";
+import { isSink, LEVEL_RISE, type TileSampler } from "./terrain-mesh";
 
 /**
  * Small rule-based generators that dress a district with placed detail, in the spirit of the
@@ -12,7 +12,7 @@ import { LEVEL_RISE, type TileSampler } from "./terrain-mesh";
  */
 export const DetailKind = {
     TreeTrunk: 0, TreeCrown: 1, Bush: 2, Boulder: 3, Tuft: 4, Flower: 5, Cobble: 6, Reed: 7, Log: 8, Stump: 9, Fern: 10,
-    Ledge: 11,
+    Ledge: 11, Plank: 12, Rail: 13,
 } as const;
 export type DetailKind = typeof DetailKind[keyof typeof DetailKind];
 
@@ -26,6 +26,8 @@ export type DetailInstance = {
     readonly yaw: number;
     /** Picks a color or shape variant for kinds that have several. */
     readonly variant: number;
+    /** The index in `region.trees` for a trunk or crown, so a felled tree can leave the scene. */
+    readonly tree?: number;
 };
 
 /**
@@ -36,6 +38,7 @@ export const detailBudget: Readonly<Record<DetailKind, number>> = {
     [DetailKind.TreeTrunk]: 400, [DetailKind.TreeCrown]: 400, [DetailKind.Bush]: 900, [DetailKind.Boulder]: 500,
     [DetailKind.Tuft]: 1500, [DetailKind.Flower]: 800, [DetailKind.Cobble]: 1500, [DetailKind.Reed]: 700,
     [DetailKind.Log]: 60, [DetailKind.Stump]: 60, [DetailKind.Fern]: 300, [DetailKind.Ledge]: 600,
+    [DetailKind.Plank]: 400, [DetailKind.Rail]: 300,
 };
 
 /** 2D art sizes are pixels; terrace height sets the ratio to world units. */
@@ -51,22 +54,23 @@ export function hash01(seed: number, x: number, z: number, salt: number) {
 
 const neighbors = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
 
-type Emit = (kind: DetailKind, x: number, z: number, scale: readonly [number, number, number], yaw?: number, variant?: number, lift?: number) => void;
+type Emit = (kind: DetailKind, x: number, z: number, scale: readonly [number, number, number], yaw?: number, variant?: number, lift?: number, tree?: number) => void;
 
 /** Place every detail instance for one district. */
 export function districtDetail(region: Region, sample: TileSampler): DetailInstance[] {
     const out: DetailInstance[] = [];
     const counts = new Map<DetailKind, number>();
-    const emit: Emit = (kind, x, z, scale, yaw = 0, variant = 0, lift = 0) => {
+    const emit: Emit = (kind, x, z, scale, yaw = 0, variant = 0, lift = 0, tree) => {
         const count = counts.get(kind) ?? 0;
         if (count >= detailBudget[kind]) return;
         counts.set(kind, count + 1);
-        out.push({ kind, x, y: groundHeight(sample, x, z) + lift, z, scale, yaw, variant });
+        out.push({ kind, x, y: groundHeight(sample, x, z) + lift, z, scale, yaw, variant, ...(tree !== undefined && { tree }) });
     };
     const [ox, oz] = region.origin;
     const seed = region.terrain.size * 7919 + ox * 31 + oz;
     placeTrees(region, emit);
     placeFeatures(region, emit, seed);
+    placeSpans(region, sample, emit);
     for (let z = 0; z < region.size; z++) {
         for (let x = 0; x < region.size; x++) {
             const kind = region.terrain.kind(x, z);
@@ -79,13 +83,13 @@ export function districtDetail(region: Region, sample: TileSampler): DetailInsta
 
 function placeTrees(region: Region, emit: Emit) {
     const [ox, oz] = region.origin;
-    for (const [x, z, size] of region.trees) {
+    for (const [index, [x, z, size]] of region.trees.entries()) {
         // Tree positions are continuous tile coordinates; `size` is the 2D sprite height in pixels.
         const height = size / PIXELS_PER_UNIT;
         const wx = ox + x, wz = oz + z;
         const variant = Math.floor(hash01(size, Math.floor(x * 10), Math.floor(z * 10), 1) * 5);
-        emit(DetailKind.TreeTrunk, wx, wz, [0.16, height * 0.45, 0.16], 0, 0, height * 0.225);
-        emit(DetailKind.TreeCrown, wx, wz, [height * 0.68, height * 0.6, height * 0.68], 0, variant, height * 0.66);
+        emit(DetailKind.TreeTrunk, wx, wz, [0.16, height * 0.45, 0.16], 0, 0, height * 0.225, index);
+        emit(DetailKind.TreeCrown, wx, wz, [height * 0.68, height * 0.6, height * 0.68], 0, variant, height * 0.66, index);
     }
     for (const [x, z] of region.bushes) emit(DetailKind.Bush, ox + x + 0.5, oz + z + 0.5, [0.7, 0.5, 0.7], 0, 0, 0.18);
 }
@@ -105,6 +109,41 @@ function placeFeatures(region: Region, emit: Emit, seed: number) {
                 emit(DetailKind.Flower, wx + (hash01(seed, wx, wz, 30 + i) - 0.5) * 1.6, wz + (hash01(seed, wx, wz, 40 + i) - 0.5) * 1.6,
                     [0.07, 0.07, 0.07], 0, Math.floor(hash01(seed, wx, wz, 50 + i) * 4), 0.12);
             }
+        }
+    }
+}
+
+const QUARTER = Math.PI / 2;
+/** How high a handrail stands above its deck. */
+const RAIL_HEIGHT = 0.36;
+
+/**
+ * Three planks across one deck tile and a handrail on each side in `rails`. `yaw` 0 walks along x. The
+ * deck lies flat at height `y`, whatever the ground does below it.
+ */
+function layDeck(emit: Emit, sample: TileSampler, wx: number, wz: number, yaw: number, y: number, rails: readonly number[]) {
+    const alongX = yaw === 0;
+    const at = (kind: DetailKind, x: number, z: number, scale: readonly [number, number, number], variant: number, above: number) =>
+        emit(kind, x, z, scale, yaw, variant, y + above - groundHeight(sample, x, z));
+    for (let i = 0; i < 3; i++) {
+        const t = (i + 0.5) / 3;
+        at(DetailKind.Plank, alongX ? wx + t : wx + 0.5, alongX ? wz + 0.5 : wz + t, [0.29, 0.06, 0.98], i % 2, 0.05);
+    }
+    for (const side of rails) {
+        const edge = 0.5 + side * 0.46;
+        const [rx, rz] = alongX ? [wx + 0.5, wz + edge] : [wx + edge, wz + 0.5];
+        at(DetailKind.Rail, rx, rz, [1, 0.05, 0.05], 0, RAIL_HEIGHT);
+        at(DetailKind.Rail, rx, rz, [0.07, RAIL_HEIGHT, 0.07], 0, RAIL_HEIGHT / 2);
+    }
+}
+
+/** Rope bridges: a railed deck at the span's level, above the ground it crosses. */
+function placeSpans(region: Region, sample: TileSampler, emit: Emit) {
+    const [ox, oz] = region.origin;
+    for (const span of region.spans) {
+        for (let run = span.from + 1; run < span.to; run++) {
+            const [x, z] = span.axis === "x" ? [ox + run, oz + span.line] : [ox + span.line, oz + run];
+            layDeck(emit, sample, x, z, span.axis === "x" ? 0 : QUARTER, span.level * LEVEL_RISE, [-1, 1]);
         }
     }
 }
@@ -130,6 +169,12 @@ function dressTile(kind: GroundKind, wx: number, wz: number, seed: number, sampl
                 emit(DetailKind.Cobble, along[0]!, along[1]!, [0.16, 0.07, 0.13], roll(21 + i) * 3, 0, 0.02);
             }
         }
+    } else if (kind === Ground.Bridge || kind === Ground.Deck) {
+        // A bridge runs between its banks, so its rails stand on the sides that face water.
+        const wet = near(isSink);
+        const alongX = wet.some(([, dz]) => dz !== 0) || wet.length === 0;
+        const rails = wet.map(([dx, dz]) => alongX ? dz : dx).filter((side) => side !== 0);
+        layDeck(emit, sample, wx, wz, alongX ? 0 : QUARTER, sample(wx, wz)!.level * LEVEL_RISE, rails);
     } else if (kind === Ground.Water) {
         // Reeds stand in the shallows next to a bank.
         if (near((n) => n === Ground.Grass || n === Ground.Sand).length > 0 && roll(24) < 0.5) {

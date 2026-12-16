@@ -102,6 +102,7 @@ export async function mountWorld3d(
             name: "MythmeadowWorld3d/Sync",
             update() {
                 residency!.follow(state.zone);
+                residency!.fell(state.felled);
                 syncLight(world!);
                 syncAvatars(performance.now());
             },

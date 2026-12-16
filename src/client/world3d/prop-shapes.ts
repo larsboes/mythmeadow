@@ -1,4 +1,5 @@
 import { COTTAGE, SEEDS } from "../../domain/map";
+import { willowBuildings } from "../render/scene/willow-buildings";
 import type { ShapeData } from "./scene-kit";
 import { ShapeBuilder } from "./shape-builder";
 
@@ -72,22 +73,42 @@ const satchel = (strap: string): Build => (s) => {
     s.box([0, 0.13, 0.11], [0.07, 0.12, 0.02], strap);
 };
 
-const house = (walls: string, roof: string, [width, depth]: readonly [number, number], height = 1.15): Build => (s) => {
-    s.box([0, 0.09, 0], [width + 0.08, 0.18, depth + 0.08], "#8d8676");
-    s.box([0, 0.18 + height / 2, 0], [width, height, depth], walls);
-    s.box([0, 0.18 + height + 0.05, 0], [width + 0.24, 0.1, depth + 0.24], roof, 0, depth * 0.42);
-    // Door and window sit proud of the south and east walls, the two sides the default camera sees.
-    s.box([-width * 0.18, 0.18 + 0.33, depth / 2 + 0.01], [0.3, 0.66, 0.04], "#7a5337");
-    s.box([width / 2 + 0.01, 0.18 + height * 0.55, 0.05], [0.04, 0.32, 0.36], "#bfe0e6");
-    s.box([width * 0.22, 0.18 + height + depth * 0.3, -depth * 0.12], [0.2, 0.55, 0.2], "#9a8f80");
+type HouseLook = { readonly wall: string; readonly roof: string; readonly door: string; readonly timber?: string; readonly cloth?: string };
+
+/**
+ * A gabled house on a stone plinth. The door is in the south wall and a window in the east wall, the
+ * two sides the default camera sees; turn the piece to face the door elsewhere.
+ */
+const house = (look: HouseLook, [width, depth]: readonly [number, number], height = 1.15, ridge = depth * 0.42): Build => (s) => {
+    const floor = 0.18;
+    s.box([0, floor / 2, 0], [width + 0.08, floor, depth + 0.08], "#8d8676");
+    s.box([0, floor + height / 2, 0], [width, height, depth], look.wall);
+    s.box([0, floor + height + 0.05, 0], [width + 0.24, 0.1, depth + 0.24], look.roof, 0, ridge);
+    s.box([-width * 0.18, floor + 0.33, depth / 2 + 0.01], [0.3, 0.66, 0.04], look.door);
+    s.box([width / 2 + 0.01, floor + height * 0.55, 0.05], [0.04, 0.32, 0.36], "#bfe0e6");
+    s.box([width * 0.22, floor + height + ridge * 0.7, -depth * 0.12], [0.2, 0.55, 0.2], "#9a8f80");
+    if (look.timber) for (const x of [-1, 1]) s.box([x * (width / 2 - 0.03), floor + height / 2, depth / 2 + 0.005], [0.07, height, 0.03], look.timber);
+    // A shop awning over the door.
+    if (look.cloth) s.box([-width * 0.18, floor + 0.78, depth / 2 + 0.14], [0.5, 0.04, 0.28], look.cloth);
 };
+
+/** Willowbank's parcels are two tiles square; a house leaves a walkway around its walls. */
+const WILLOW_HOUSE = [1.7, 1.6] as const;
+/** Pixels of 2D building art per world unit of 3D wall. */
+const HOUSE_PIXELS = 52;
+
+/** Both construction stages of each Willowbank parcel, colored as in the 2D view. */
+const willowShapes = Object.fromEntries(willowBuildings.flatMap(([, base, upgrade], index) =>
+    [base, upgrade].flatMap((look, stage) => look
+        ? [[`willow-${index}-${stage}`, prop(house(look, WILLOW_HOUSE, look.eaves / HOUSE_PIXELS, (look.ridge - look.eaves) / HOUSE_PIXELS))]]
+        : [])));
 
 /**
  * One mesh per prop, in world units with the origin on the ground at the tile center. Every part
  * carries its color, so all props draw with one white material. A new prop is one row.
  */
 const namedShapes = {
-    cottage: prop(house("#e8c796", "#b5533c", [COTTAGE.width, COTTAGE.depth])),
+    cottage: prop(house({ wall: "#e8c796", roof: "#b5533c", door: "#7a5337" }, [COTTAGE.width, COTTAGE.depth])),
     plot: prop(soil),
     sprout: prop((s) => {
         soil(s);
@@ -142,14 +163,40 @@ const namedShapes = {
         for (const x of [-0.32, 0.32]) s.box([x, 0.3, 0], [0.12, 0.6, 0.14], "#8e968c");
         s.box([0, 0.66, 0], [0.84, 0.14, 0.16], "#9aa297");
     }),
-    "town-bistro": prop(house("#e6d3a8", "#7f9a8a", [1.5, 1.3])),
-    "town-atelier": prop(house("#d9c4c0", "#8a6a8f", [1.5, 1.3], 1.4)),
-    "town-greenhouse": prop(house("#cfe6dc", "#9ccbb8", [1.4, 1.1], 0.8)),
-    "town-pavilion": prop(house("#d8cfa6", "#b5853c", [1.7, 1.5], 0.9)),
-    "town-cottage": prop(house("#ecd9b0", "#a85f44", [1.3, 1.2])),
+    "town-bistro": prop(house({ wall: "#e6d3a8", roof: "#7f9a8a", door: "#7a5337" }, [1.5, 1.3])),
+    "town-atelier": prop(house({ wall: "#d9c4c0", roof: "#8a6a8f", door: "#7a5337" }, [1.5, 1.3], 1.4)),
+    "town-greenhouse": prop(house({ wall: "#cfe6dc", roof: "#9ccbb8", door: "#7a5337" }, [1.4, 1.1], 0.8)),
+    "town-pavilion": prop(house({ wall: "#d8cfa6", roof: "#b5853c", door: "#7a5337" }, [1.7, 1.5], 0.9)),
+    "town-cottage": prop(house({ wall: "#ecd9b0", roof: "#a85f44", door: "#7a5337" }, [1.3, 1.2])),
     lens: prop((s) => {
         s.lobe([0, 0.06, 0], [0.13, 0.06, 0.13], 1, 0, 1, "#c7884b");
         s.lobe([0, 0.1, 0], [0.09, 0.04, 0.09], 2, 0, 1, "#cef3df");
+    }),
+    landmark: prop((s) => {
+        for (const [y, r, hex] of [[0.08, 0.26, "#8e8572"], [0.22, 0.21, "#969184"], [0.35, 0.16, "#b1a995"], [0.46, 0.12, "#a9a38d"]] as const) {
+            s.lobe([0, y, 0], [r, 0.09, r * 0.9], y * 100, 0.3, 1, hex);
+        }
+        s.box([0, 0.66, 0], [0.16, 0.2, 0.16], "#634f3e");
+        s.box([0, 0.66, 0.085], [0.09, 0.12, 0.01], "#e9b875");
+        s.box([0, 0.78, 0], [0.22, 0.03, 0.22], "#74675d", 0, 0.08);
+    }),
+    stall: prop((s) => {
+        for (const [x, z] of [[-0.36, -0.28], [0.36, -0.28], [-0.36, 0.28], [0.36, 0.28]] as const) s.box([x, 0.4, z], [0.05, 0.8, 0.05], "#6b4a33");
+        s.box([0, 0.36, 0], [0.8, 0.06, 0.62], "#b08a5c");
+        s.box([0, 0.84, 0], [0.9, 0.04, 0.72], "#ba7958", 0, 0.18);
+        for (const [x, hex] of [[-0.22, "#d86a4a"], [0, "#e5b84b"], [0.22, "#6aa175"]] as const) s.lobe([x, 0.44, 0], [0.1, 0.07, 0.1], x * 40, 0.1, 1, hex);
+    }),
+    "garden-wall": prop((s) => {
+        s.box([0, 0.16, 0], [0.9, 0.32, 0.22], "#9b9182");
+        s.box([0, 0.34, 0], [0.94, 0.05, 0.26], "#b3a892");
+        s.lobe([-0.2, 0.42, 0], [0.16, 0.1, 0.14], 3, 0.15, 1, "#5f9a48");
+        s.lobe([0.18, 0.41, 0], [0.13, 0.08, 0.12], 4, 0.15, 1, "#d86a8a");
+    }),
+    // The quest beacon floats above head height, so it shows over a villager on the marked tile.
+    marker: prop((s) => {
+        s.lobe([0, 1.3, 0], [0.13, 0.13, 0.13], 1, 0, 1, "#fff5ca");
+        s.lobe([0, 1.3, 0], [0.19, 0.035, 0.19], 2, 0, 1, "#e9b44c");
+        s.trunk(0.16, 0.012, 0.06, 6, "#e9b44c", [0, 1.0, 0]);
     }),
     signal: prop((s) => {
         s.box([0, 0.3, 0], [0.07, 0.6, 0.07], "#5c4731");
@@ -158,10 +205,11 @@ const namedShapes = {
     }),
 } as const satisfies Record<string, () => ShapeData>;
 
-/** A ripe crop per seed, named by the seed's index in `SEEDS`. */
-export type PropName = keyof typeof namedShapes | `crop-${number}`;
+/** A ripe crop is named by its seed's index in `SEEDS`; a Willowbank house by its parcel index and stage. */
+export type PropName = keyof typeof namedShapes | `crop-${number}` | `willow-${number}-${0 | 1}`;
 
 export const propShapes: Readonly<Partial<Record<PropName, () => ShapeData>>> = {
     ...namedShapes,
+    ...willowShapes,
     ...Object.fromEntries(SEEDS.map((seed, index) => [`crop-${index}`, prop(ripeCrop(seed))])),
 };

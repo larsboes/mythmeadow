@@ -4,7 +4,7 @@ import type { Look } from "./palette";
 import { FLOATS_PER_VERTEX } from "./terrain-mesh";
 
 import type { ShapeData } from "./scene-kit";
-import { bush, crown, log, stone, trunk } from "./soft-shapes";
+import { beam, bush, crown, log, stone, trunk } from "./soft-shapes";
 import { DetailKind, hash01, type DetailInstance } from "./detail";
 
 /** A unit cone (radius 0.5, height 1, base at y = -0.5) with flat side normals, in Shallot's vertex layout. */
@@ -60,4 +60,6 @@ export const detailShapes: Readonly<Record<DetailKind, DetailShape>> = {
     [DetailKind.Stump]: { mesh: "stump", build: trunk, looks: [look("#8a6444")] },
     [DetailKind.Fern]: { mesh: "fern", build: () => cone(5), looks: [look("#4d8a46")] },
     [DetailKind.Ledge]: { mesh: "ledge", build: stone, variants: 3, looks: [look("#a08c72", 0.85)] },
+    [DetailKind.Plank]: { mesh: "beam", build: beam, looks: [look("#b08a5c", 0.8), look("#9c774d", 0.8)] },
+    [DetailKind.Rail]: { mesh: "beam", build: beam, looks: [look("#7a5a40", 0.85)] },
 };

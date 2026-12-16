@@ -61,3 +61,10 @@ export function trunk(): ShadedShape {
     for (let i = 1; i < built.vertices.length; i += FLOATS_PER_VERTEX) built.vertices[i]! -= 0.5;
     return built;
 }
+
+/** A unit box centered on the origin, for planks, rails and posts. */
+export function beam(): ShadedShape {
+    const shape = new ShapeBuilder();
+    shape.box([0, 0, 0], [1, 1, 1]);
+    return shape.build(0.85);
+}

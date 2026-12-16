@@ -14,7 +14,7 @@ import { FLOATS_PER_VERTEX } from "../../client/world3d/terrain-mesh";
 /** A fresh farm: nothing collected, nothing built, the story at its start. */
 function view(overrides: Partial<LiveView> = {}): LiveView {
     return {
-        garden: GARDEN_PLOTS.map(() => 0), decor: [0, 0, 0, 0], collectedForage: 0, pickups: 0, felled: [],
+        zone: Zone.Farm, garden: GARDEN_PLOTS.map(() => 0), decor: [0, 0, 0, 0], collectedForage: 0, pickups: 0, felled: [],
         town: { bistro: 0, atelier: 0, greenhouse: 0, pavilion: 0 }, timeMode: "day", weatherMode: "clear",
         story: { stage: Stage.Arrival, channel: 0, form: 0, experience: 0, proposal: 0 }, view: "ready", market: 0, ferry: 0,
         avatars: new Map(), ...overrides,
@@ -71,7 +71,10 @@ describe("world3d live pieces", () => {
         expect(meshes(Zone.Farm, view({ felled: [{ zone: Zone.Farm, index: 0, at: 0 }] }))).toContain("prop:stump");
         const offering = view({ story: { stage: Stage.Offering, channel: 0, form: 0, experience: 0, proposal: 0 } });
         expect(meshes(Zone.Farm, offering)).toContain("creature:rillkin");
-        expect(meshes(Zone.Willowbank)).toEqual(expect.arrayContaining(["villager:ellis", "villager:vera"]));
+        expect(meshes(Zone.Willowbank)).toEqual(expect.arrayContaining(["villager:ellis", "villager:vera", "prop:willow-0-0", "prop:landmark"]));
+        expect(meshes(Zone.Willowbank, view({ town: { bistro: 1, atelier: 0, greenhouse: 0, pavilion: 0 } }))).toContain("prop:willow-0-1");
+        expect(meshes(Zone.Farm, view({ marker: [2, 3] }))).toContain("prop:marker");
+        expect(meshes(Zone.Willowbank, view({ marker: [2, 3] }))).not.toContain("prop:marker");
     });
 });
 
