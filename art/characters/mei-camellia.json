@@ -56,14 +56,14 @@
     "pleat_count": 12,
     "eye_opening": 0.99,
     "neck_width": 0.83,
-    "high_collar": true,
+    "high_collar": false,
     "feminine_face": 1.15,
     "hourglass": 1.2,
     "bust": 2.45,
     "seat": 1.45,
     "soft_contours": true,
     "polished_detail": true,
-    "open_collar": false
+    "open_collar": true
   },
   "joints": {
     "hip": 1.66,

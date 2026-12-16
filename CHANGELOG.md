@@ -14,6 +14,7 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ### Changed
 
+- Poppy Picnic pairs Kit’s embroidered skirt with an ivory blouse. Mei’s Camellia Tweed has a cropped, collarless jacket and finer checks.
 - Kit’s Field Survey now has slim trousers, brogues and a removable cap. Older Archive Evening saves keep their original hair. Linnea no longer wears earrings or a camera pin. Jewelry is paused for new outfits.
 - Jun, Ren and Rowan have an athletic taper and a flat chest instead of the women's figure shape, a firmer jaw and chin, a brow ridge, a straighter nose and less blush.
 - Sound starts off. Turning it on is remembered in the browser.

@@ -4,7 +4,7 @@ from math import cos, sin, tau
 
 from autumn_coat import _COAT_SECTIONS, trench_sleeves
 from figure import arms
-from garment_templates import open_hem_skirt, section_surface
+from garment_templates import contour_rows, open_hem_skirt, section_surface
 from heels import BUTTON, WALK, heels
 from kit_blowout import hair_choices
 from kit_clips import pearl_clip, tortoiseshell_barrette, velvet_bow
@@ -101,6 +101,42 @@ def boulevard(look, finish=_finish):
     return finish(look, front, [coat, buttons, scarf, inset, _handbag(front, look.gold), *_tailored(look)], tortoiseshell_barrette, lapel=.021)
 
 
+def _cropped_jacket(look):
+    """Use one curved surface for the neckline, bound edges and covered buttons."""
+    top = Part("Collarless tweed jacket", "coat", "jacket")
+    brass = Part("Shell fastenings", binding="clasp")
+    sections = list(contour_rows([(1.932, .271, .201, 0., 0., .83),
+                                  (1.944, .272, .202, 0., 0., 1.03),
+                                  (2.072, .219, .168, 0., .003, .98),
+                                  (2.15, .205, .160, 0., .004, .99), *_COAT_SECTIONS[-6:]]))
+
+    def scoop(x, y, z, facing):
+        turn = max(0., (y-2.455)/.177)*max(0., facing)**2
+        return x, y-.060*turn, z+.030*turn
+
+    def front(x, y, lift=0.):
+        return scoop(*section_surface(sections, x, y, lift=lift), 1.)
+
+    angles = [tau*i/72 for i in range(72)]
+    rows = [[(scoop(w*sin(a), y, z+d*cos(a), cos(a)), look.coat*light*(.9+.1*cos(a+.45)))
+             for a in angles] for y, w, d, _, z, light in sections]
+    # A cap across the scooped collar would cut through the neckline.
+    lo, hi = sections[0][0], sections[-1][0]
+    top.rings(rows, "shirt", [(hi-y)/(hi-lo) for y, *_ in sections], capped=False)
+    # Turn the edge in to meet the neck. Otherwise the background shows through
+    # beneath the back binding on a wearer with a side braid.
+    facing = [((x*.55, y-.024, z*.74), color*.69) for (x, y, z), color in rows[-1]]
+    top.rings([rows[-1], facing], "neutral", [0., 1.], capped=False)
+    rim = [point for point, _ in rows[-1]]
+    top.stroke([*rim, rim[0]], .005, look.coat*1.28, steps=1)
+    for s in (-1, 1):
+        top.stroke([front(s*.011, y, .004) for y, *_ in sections], .003, look.coat*1.16, steps=1)
+    for y in (2.039, 2.203, 2.367, 2.553):
+        brass.oval(front(0., y, .008), (.010, .010, .005), look.gold, 12, 6)
+        brass.oval(front(0., y, .011), (.008, .008, .005), look.skirt*1.18, 12, 6)
+    return top, brass, front
+
+
 def _jacket(look, knit):
     top = Part("Cashmere pullover" if knit else "Rose tweed jacket", "coat", "tunic" if knit else "jacket")
     brass = Part("Collar fasteners", binding="clasp")
@@ -154,12 +190,15 @@ def _riding(pair, trim, x, s, look, dark):
     trim.oval((x*.90 + s*.101, .932, .006), (.006, .013, .012), look.gold, 10, 5)
 
 
-def rose(look, finish=_finish):
-    top, brass, front = _jacket(look, False)
+def rose(look, finish=_finish, *, tailored=False):
+    top, brass, front = _cropped_jacket(look) if tailored else _jacket(look, False)
     skirt = Part("Rose tweed skirt", "coat", "skirt")
     seam = Part("Hem braid", binding="stitches")
     sections = [(1.18, .403, .365), (1.20, .403, .365), (1.34, .374, .349),
                 (1.5, .338, .315), (1.69, .311, .255), (1.81, .292, .217), (1.96, .253, .185)]
+    if tailored:
+        # Keep the waistband inside the cropped jacket even at full stride.
+        sections[-1:] = [(1.937, .245, .178), (2.023, .204, .147)]
     angles = [tau*i/64 for i in range(64)]
 
     def ring(section, t):
@@ -168,7 +207,8 @@ def rose(look, finish=_finish):
                  look.coat * (.98 + .068*cos(10*a))) for a in angles]
 
     rings, _ = open_hem_skirt(skirt, sections, ring, panel="shirt")
-    seam.stroke([point for point, _ in [*rings[1], rings[1][0]]], .005, look.skirt * 1.3, steps=1, sides=6)
+    seam.stroke([point for point, _ in [*rings[1], rings[1][0]]], .003 if tailored else .005,
+                look.coat*1.18 if tailored else look.skirt*1.3, steps=1, sides=6)
     tights = Part("Charcoal tights", binding="leg")
     for s in (-1, 1):
         tights.loft([(y, w, w*1.12, s*look.stance*k, z, v) for y, w, k, z, v in (

@@ -292,8 +292,8 @@ def _scarf_and_turtleneck(look):
     return scarf
 
 
-def trench_sleeves(look):
-    """Build full-length tailored camel wool coat sleeves with folded cuff bands at the wrist."""
+def trench_sleeves(look, *, plain=False):
+    """Finish full-length sleeves with a stitched edge or a folded cuff."""
     sleeves = Part("Trench sleeves", "coat", binding="sleeves")
     camel = look.coat
     seam = camel * .62
@@ -315,6 +315,12 @@ def trench_sleeves(look):
             (2.606, .024, .032, s * .158, .001, .96),
         ])
         sleeves.loft(shell, camel, 32, sleeve_drape, panel="sleeve", mirror=s < 0)
+
+        if plain:
+            y, w, d, x, z, _ = shell[0]
+            sleeves.stroke([(x+w*sin(a), y+.012, z+d*cos(a)) for a in (tau*i/32 for i in range(33))],
+                           .0024, camel*1.14, steps=1)
+            continue
 
         # Wide folded wrist cuff band tilted cleanly along the forearm angle.
         def cuff_tilt(p, pigment, a, i, s=s):

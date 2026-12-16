@@ -43,6 +43,25 @@ def hair_ink(u, v):
     return base[..., None] + shine[..., None] * [1.06, .94, .84]
 
 
+def crepe(u, v):
+    """Diffuse light on a tucked blouse, without printed darts or ribs."""
+    x = abs(np.sin(tau*(u-.5)))
+    shade = 1 + .011*np.sin(411*u + 3*np.sin(29*v))*np.cos(365*v)
+    shade -= .055*_band(x-.89, .04, .09)
+    shade += .085*_fold(x, v, (.86, .70), (.42, .94), .024, .031)
+    shade += .055*_fold(x, v, (.69, .89), (.18, .99), .019)
+    return shade[..., None] * [1., 1., 1.]
+
+
+def fine_tweed(u, v):
+    """Fine tonal checks shared by the jacket and skirt, without waistcoat seams."""
+    warp = np.sin(tau*16*u)
+    weft = np.sin(tau*10*v)
+    yarn = .017*np.sin(tau*96*u + 1.4*weft)*np.cos(tau*72*v)
+    shade = 1 + yarn + .024*warp*weft - .063*(_band(warp, .19, .23) + _band(weft, .23, .29))
+    return shade[..., None] * [1., 1., 1.]
+
+
 def fitted_front(u, v, *, waist, chest):
     """Paint an open jacket. Its UV seam is the front opening, unlike a closed loft."""
     x = np.minimum(u, 1-u) * 4

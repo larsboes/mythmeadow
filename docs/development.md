@@ -220,7 +220,15 @@ magick montage art/characters/archive/illustrated/{rowan,jun,mira,kit,ren,mei,li
 
 The side drawing includes an arm across the hip. Never project that strip onto the trousers or skirt. Keep the exclusion in the preview, software rasterizer and [fallback pigment bake](../scripts/reconstruct-avatars.py) together. Run `uv run scripts/reconstruct-avatars.py` for the whole cast after changing the bake.
 
-Linnea’s [turnarounds](../art/characters/archive/illustrated/README.md) are projections from her fitted models. Use them for fallback reconstruction, never as independent optimizer targets. Run `uv run scripts/reconstruct-avatars.py linnea linnea-autumn linnea-personal` for those meshes. The [coastal generator](../scripts/character/coastal.py) fits garments to each character’s recipe. The [travel table](../src/client/render/avatar/avatar-travel.ts) maps extra tops to illustrated layers.
+Linnea’s [turnarounds](../art/characters/archive/illustrated/README.md) are projections from her fitted models. Use them for fallback reconstruction, never as independent optimizer targets. Run `uv run scripts/reconstruct-avatars.py linnea linnea-autumn linnea-personal` for those meshes. The [travel table](../src/client/render/avatar/avatar-travel.ts) maps extra tops to illustrated layers.
+
+#### Fit a shared outfit
+
+The [coastal generator](../scripts/character/coastal.py) fits garments to each character’s recipe. For warm-weather outfits, choose the neckline, trousers or skirt, embroidery and hair in `SummerCut`. An unknown design fails instead of producing a generic dress.
+
+- [shirt_front](../scripts/character/travel_basics.py) fits a collar, pressed placket and shell buttons to the supplied surface. Wayfarer and Poppy Picnic use different spreads.
+- [Camellia Tweed](../scripts/character/kit_nordic.py) uses the same skirt construction as Rose Tweed, with a higher waistband under the shorter jacket. Keep the original Nordic cut for old saves. Check waist overlap at both fit limits as well as leg clearance in motion.
+- Pass `skirt_ease` and `flare_start` to [Mei’s hair generator](../scripts/character/archivist.py) for a flared skirt. A smooth skirt needs clearance too. Check the neck opening from behind and above. Long hair can hide a gap in the lining.
 
 #### Review the Blender cast
 

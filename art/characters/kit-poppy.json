@@ -16,9 +16,9 @@
       162
     ],
     "coat": [
-      255,
-      231,
-      194
+      252,
+      247,
+      235
     ],
     "skirt": [
       171,
@@ -61,6 +61,7 @@
     "hourglass": 1.5,
     "bust": 2.6,
     "seat": 1.0,
+    "soft_contours": true,
     "polished_detail": true,
     "open_collar": true
   },

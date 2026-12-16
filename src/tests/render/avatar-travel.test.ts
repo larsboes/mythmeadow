@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { expectSole } from "./sole";
 import { characters, decodeWardrobe, defaultWardrobe, encodeWardrobe, wardrobe } from "../../domain/characters";
+import { limit, steps } from "../../domain/tailoring";
 import { readCloudSave } from "../../domain/cloud-save";
 import { castEnabled, castStudy, fittedLook, signatureWardrobe } from "../../client/render/avatar/avatar-cast";
 import { decodeLook } from "../../client/render/avatar/avatar-mesh-codec";
@@ -92,6 +93,36 @@ test("Mira’s travel cuts append to the catalog without replacing Creek Guide o
         expect(signatureFor(mira, mixed)).toBe("mira-autumn");
         expect(overlaysFor(mira, mixed, "mira-autumn").top).toBe(overlay);
     }
+});
+
+test("Poppy Picnic has a folded collar and shell buttons, not a contrast T-shirt", async () => {
+    const study = castStudy("kit-poppy")!;
+    const parts = decodeLook((await study.load()).default);
+    const blouse = parts.find(part => part.panel === "blouse")!;
+    const buttons = parts.find(part => part.panel === "clasp")!;
+    expect(Math.max(...blouse.vertices.map(([, y]) => y))).toBeGreaterThan(2.65);
+    expect(buttons.vertices.some(([, y]) => y > 2.45)).toBeTrue();
+    expect(Math.min(...study.recipe.pigments.coat)).toBeGreaterThan(230);
+});
+
+test("Camellia’s cropped tweed jacket covers the waistband and leaves the throat open", async () => {
+    const study = castStudy("mei-camellia")!;
+    const parts = decodeLook((await study.load()).default);
+    const jacket = parts.findIndex(part => part.panel === "jacket");
+    const skirt = parts.findIndex(part => part.binding === "skirt");
+    const style = { ...defaultWardrobe };
+    study.dress(style);
+    for (const step of [0, steps.indexOf(limit), steps.indexOf(-limit)]) {
+        const fit = tailorFigure(study, parts, { ...style, ease: step, hem: step, waist: step });
+        const bottom = Math.min(...fit[jacket]!.vertices.map(([, y]) => y));
+        const top = Math.max(...fit[skirt]!.vertices.map(([, y]) => y));
+        expect(top - bottom).toBeGreaterThan(.05);
+    }
+    const front = parts[jacket]!.vertices.filter(([x, , z]) => Math.abs(x) < .02 && z > .07);
+    expect(Math.max(...front.map(([, y]) => y))).toBeLessThan(2.60);
+    // The back edge must turn inward to the nape, even if long hair hides the gap.
+    const nape = parts[jacket]!.vertices.filter(([x, y, z]) => Math.abs(x) < .012 && y > 2.59 && z < 0);
+    expect(Math.max(...nape.map(([, , z]) => z))).toBeGreaterThan(-.085);
 });
 
 test("Wayfarer has a white shirt and mini hem with independent dyes and shaded sleeves", async () => {

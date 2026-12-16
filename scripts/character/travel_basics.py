@@ -3,11 +3,11 @@
 from math import cos, exp, sin, tau
 
 from figure import ARM, TORSO, bust_light
-from garment_templates import contour_rows
+from garment_templates import contour_rows, folded_collar
 from surface import Part, rgb
 
 
-def knit(look, cloth, edge, color, *, scoop, piping):
+def knit(look, cloth, edge, color, *, scoop, piping, split=0.):
     """Turn the neckline back onto bare skin. Bind its edging to the same surface as the knit."""
     sections = [*contour_rows(TORSO[:-1]), (2.62, .142, .110, 0., .003, 1.03),
                 (2.624, .112, .104, 0., .004, .92)]
@@ -24,8 +24,10 @@ def knit(look, cloth, edge, color, *, scoop, piping):
             # row bridges the scoop and leaves a triangle across bare skin.
             turn = max(0., (y-2.457)/.167)
             x = (w + radius)*sin(a)
-            h = y - turn*(scoop*front**2 + .011*sin(a)**2)
-            depth = z + (d + radius)*cos(a) + turn*scoop*.55*front**2
+            # The blouse opens between the collar points, not across the whole shoulder.
+            drop = scoop + split*max(0., 1-abs(sin(a))/.52)
+            h = y - turn*(drop*front**2 + .011*sin(a)**2)
+            depth = z + (d + radius)*cos(a) + turn*drop*.55*front**2
             value = light*(.93 + .07*cos(a+.42) + .078*folds)*bust_light(look, x, h, front)
             row.append(((x, h, depth), color*value))
         rows.append(row)
@@ -40,6 +42,19 @@ def knit(look, cloth, edge, color, *, scoop, piping):
     rim = [point for point, _ in rows[-1]]
     edge.stroke([*rim, rim[0]], .006, color*.81, sides=6, steps=1)
     edge.stroke([(x, y+.003, z+.002) for x, y, z in [*rim, rim[0]]], .0022, piping, sides=5, steps=1)
+
+
+def shirt_front(look, bodice, clasp, front, *, spread):
+    """Fold a point collar over a pressed placket with small shell buttons."""
+    folded_collar(bodice, front, look.coat, look.coat*1.09, spread=spread)
+    # A raised placket follows the shirt instead of bridging across the bust.
+    for side in (-1, 1):
+        bodice.stroke([front(.015*side, 2.048+.025*i, .006) for i in range(21)],
+                      .0018, look.coat*.76, steps=1)
+    for i in range(5):
+        y = 2.105 + .098*i
+        clasp.oval(front(0., y, .008), (.010, .010, .006), look.gold*.92)
+        clasp.oval(front(0., y, .012), (.008, .008, .004), look.coat*1.15)
 
 
 def cap_sleeves(look):

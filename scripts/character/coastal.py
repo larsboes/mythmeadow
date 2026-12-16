@@ -1,6 +1,8 @@
 """The women's coastal capsule. Cut the same cloth on each character's own figure."""
 
+from dataclasses import dataclass
 from math import cos, sin, tau
+from typing import Literal
 
 from archivist import locks
 from autumn_coat import trench_sleeves
@@ -14,7 +16,14 @@ from mapmaker import chic_hair
 from surface import Part, rgb
 from tapered import tapered_trousers
 from travel import _FERRY, _PANELLED, _skirt, _waist
-from travel_basics import bare_legs, cap_sleeves, dress_sleeves, knit, trainers
+from travel_basics import (
+    bare_legs,
+    cap_sleeves,
+    dress_sleeves,
+    knit,
+    shirt_front,
+    trainers,
+)
 
 
 def _portrait(look, character, front, *, loose=False):
@@ -50,10 +59,12 @@ _SETS = {
 def _winter(look, character, design):
     def finish(look, front, parts, clip, *, short=False, lapel=0.):
         head, options = _portrait(look, character, front)
-        return [*head, *parts, arms(look), trench_sleeves(look)], options
+        return [*head, *parts, arms(look), trench_sleeves(look, plain=design == "tweed")], options
 
-    if design not in _SETS:
-        return {"knit": fjord, "tweed": rose}[design](look, finish)
+    if design == "knit":
+        return fjord(look, finish)
+    if design == "tweed":
+        return rose(look, finish, tailored=True)
     layer, leg, pigment = _SETS[design]
     top, brass, front = _jacket(look, layer == "knit")
     if leg == "trousers":
@@ -93,23 +104,47 @@ def _collar(edge, buttons, front, ivory, color):
     edge.oval(front(0., 2.407, .049), (.050, .039, .035), color*1.17, 18, 8)
 
 
-def _summer(look, character, design):
-    layered = design == "coastal"
-    linen = design == "linen"
+@dataclass(frozen=True)
+class SummerCut:
+    neckline: Literal["knit", "round", "shirt"]
+    trousers: bool = False
+    flowers: bool = False
+    loose_hair: bool = False
+
+
+_SUMMER = {
+    "coastal": SummerCut("knit"),
+    "linen": SummerCut("round", trousers=True),
+    "bloom": SummerCut("round", flowers=True, loose_hair=True),
+    "poppy": SummerCut("shirt", flowers=True),
+    "riviera": SummerCut("round", loose_hair=True),
+}
+
+
+def _summer(look, character, cut):
+    layered = cut.neckline == "knit"
+    linen = cut.trousers
+    blouse = cut.neckline == "shirt"
     shirt = Part("Shirtwaist", "coat" if linen else None, "blouse")
     edge = Part("Shoulder knit" if layered else "Bound edges", binding="scarf")
     buttons = Part("Dress fastenings", binding="clasp")
-    knit(look, shirt, edge, look.coat, scoop=.008 if layered else .075, piping=look.skirt)
+    if blouse:
+        knit(look, shirt, edge, look.coat, scoop=.021, split=.056, piping=look.coat)
+    else:
+        knit(look, shirt, edge, look.coat, scoop=.008 if layered else .075, piping=look.skirt)
 
     def front(x, y, lift=0.):
         return section_surface(TORSO, x, y, lift=lift)
 
-    head, options = _portrait(look, character, front, loose=design in ("bloom", "riviera"))
+    head, options = _portrait(look, character, front, loose=cut.loose_hair)
     if layered:
         _collar(edge, buttons, front, look.skirt, look.coat)
-    sleeves = cap_sleeves(look) if linen else dress_sleeves(look, cuff=look.skirt, turned=layered)
+    if blouse:
+        shirt_front(look, shirt, buttons, front, spread=.105)
+    sleeves = cap_sleeves(look) if linen else dress_sleeves(look, cuff=None if blouse else look.skirt,
+                                                            turned=layered or blouse)
     waist = Part("Inset waist", None if linen else "coat")
-    _waist(waist, buttons, look.trousers if linen else look.skirt, look.gold, slim=linen)
+    _waist(waist, buttons, look.trousers if linen else look.skirt, look.gold, slim=linen, offset=-.106 if blouse else 0.)
     clothes = [shirt, waist, sleeves, buttons, edge, arms(look), trainers(look, low=True)]
     if linen:
         clothes.extend([tapered_trousers(look, cropped=True, relaxed=True), bare_legs(look, ankle_only=True)])
@@ -121,7 +156,7 @@ def _summer(look, character, design):
 
         skirt, hem = _skirt(look.skirt, _PANELLED if layered else _FERRY,
                             pattern=stripe if layered else None)
-        if design == "bloom":
+        if cut.flowers:
             # Anchor the embroidered daisies on the actual folds, including the back.
             for i in range(18):
                 x, back, y = skirt.points[72*(3+i % 2)+4*i]
@@ -141,4 +176,4 @@ def capsule(look, character, design):
         return _nordic(look, design)
     if design in _SETS or design in ("knit", "tweed"):
         return _winter(look, character, design)
-    return _summer(look, character, design)
+    return _summer(look, character, _SUMMER[design])

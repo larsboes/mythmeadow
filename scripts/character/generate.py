@@ -22,7 +22,14 @@ from figure import shape_figure
 from footwear import gaiter
 from hair import hair
 from heels import WALK, heels
-from illustration import fitted_front, sleeve_ink, work_shirt, work_trousers
+from illustration import (
+    crepe,
+    fine_tweed,
+    fitted_front,
+    sleeve_ink,
+    work_shirt,
+    work_trousers,
+)
 from keeper import keeper
 from kit_nordic import boulevard, fjord, rose
 from linnea import expression as coastal_expression
@@ -132,7 +139,7 @@ COASTAL = {
     "mei-camellia": ("mei", "tweed"),
     "mei-terrace": ("mei", "linen"),
     "kit-sound": ("kit", "coastal"),
-    "kit-poppy": ("kit", "bloom"),
+    "kit-poppy": ("kit", "poppy"),
     "mira-inlet": ("mira", "coastal"),
     "mira-cloud": ("mira", "knit-trousers"),
     "mira-orchid": ("mira", "tweed-skirt"),
@@ -173,6 +180,11 @@ OUTFITS = {
 # Open jackets start at the front edge. Closed coats and vests have their UV seam at the back.
 _PUFF = partial(sleeve_ink, elbow=.67, gathered=True)
 _CHECKED = {"shirt": checks, "sleeve": _PUFF}
+_CAPSULE_PAINT = {
+    "poppy": {"shirt": crepe},
+    "tweed": {"shirt": fine_tweed, "sleeve": fine_tweed},
+    "tweed-skirt": _CHECKED, "tweed-trousers": _CHECKED, "rose": _CHECKED,
+}
 _WORK = {"leg": work_trousers, "sleeve": partial(sleeve_ink, elbow=.69, gathered=True)}
 _PAINT = {
     gallery: {"shirt": partial(fitted_front, waist=.78, chest=.31), "sleeve": _PUFF},
@@ -234,7 +246,7 @@ def generate(output, look, check=False):
     output.mkdir(parents=True, exist_ok=True)
     texture = bake(sheet, complexion, summer=outfit is promenade,
                    faire_folds=look.pleat_count if outfit is faire else 0,
-                   panels=(_CHECKED if trip and trip[1].split("-")[0] in ("tweed", "rose") else _PAINT.get(outfit, {})),
+                   panels=_CAPSULE_PAINT.get(trip[1], {}) if trip else _PAINT.get(outfit, {}),
                    polished=look.polished_detail)
     manifest = {"name": output.name, "detail": texture, "roles": roles, "parts": rules}
     (output / "look.json").write_text(json.dumps(manifest, indent=2) + "\n")

@@ -99,6 +99,25 @@ class ClearanceTests(unittest.TestCase):
             report = json.loads((directory / "clearance.json").read_text())
             self.assertEqual(report["detached"], ["original-run-2"])
 
+    def test_smooth_skirt_keeps_the_requested_hair_clearance(self):
+        from types import SimpleNamespace
+
+        from archivist import locks
+        from mathutils import Vector
+
+        pigment = Vector((.5, .4, .3))
+        look = SimpleNamespace(pleat_count=0, head_scale=.614, hair=pigment, gold=pigment, coat=pigment)
+        straight = np.array(locks(look)[1].points)
+        def drape():
+            return np.array(locks(look, skirt_ease=.18, flare_start=1.99)[1].points)
+
+        smooth = drape()
+        # Blender stores depth on the second axis. Check that the ends move back.
+        self.assertGreater((smooth[:, 1] - straight[:, 1]).max(), .15)
+        look.pleat_count = 12
+        np.testing.assert_array_equal(smooth, drape())
+        np.testing.assert_array_equal(straight, locks(look)[1].points)
+
     def test_reject_a_move_that_only_works_at_rest(self):
         def load(pose):
             sleeve = np.array(self.sleeve)

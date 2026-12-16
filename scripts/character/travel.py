@@ -6,7 +6,6 @@ from autumn_coat import trench_sleeves
 from figure import TORSO, arms, bust_light
 from garment_templates import (
     contour_rows,
-    folded_collar,
     open_hem_skirt,
     section_surface,
 )
@@ -15,7 +14,14 @@ from heels import BUCKLE, heels
 from summer import boater, crossbody
 from surface import Part, rgb
 from tapered import tapered_trousers
-from travel_basics import bare_legs, cap_sleeves, dress_sleeves, knit, trainers
+from travel_basics import (
+    bare_legs,
+    cap_sleeves,
+    dress_sleeves,
+    knit,
+    shirt_front,
+    trainers,
+)
 from waves import waves
 
 
@@ -97,15 +103,7 @@ def wayfarer(look):
     def front(x, y, lift):
         return section_surface(TORSO, x, y, lift=lift)
 
-    folded_collar(bodice, front, look.coat, look.coat*1.09, spread=.117)
-    # A raised placket follows the shirt instead of bridging across the bust.
-    for side in (-1, 1):
-        bodice.stroke([front(.015*side, 2.048+.025*i, .006) for i in range(21)],
-                      .0018, look.coat*.76, steps=1)
-    for i in range(5):
-        y = 2.105 + .098*i
-        clasp.oval(front(0., y, .008), (.010, .010, .006), look.gold*.92)
-        clasp.oval(front(0., y, .012), (.008, .008, .004), look.coat*1.15)
+    shirt_front(look, bodice, clasp, front, spread=.117)
     skirt, seam = _skirt(look.skirt, _MINI)
     waist = Part("Shirt dress waist", "coat")
     _waist(waist, clasp, look.skirt, look.gold, offset=-.083)
