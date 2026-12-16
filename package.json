@@ -18,7 +18,7 @@
         "test:avatar-tools": "uv run scripts/test-avatar-score.py",
         "test:e2e": "bun scripts/e2e.ts",
         "typecheck": "tsc --project tsconfig.json",
-        "check": "bun run typecheck && bun test --parallel",
+        "check": "bun run typecheck && bun test --parallel --timeout 30000",
         "shot": "bun scripts/scene-shot.ts",
         "build:avatar": "bun scripts/build-avatar.ts",
         "optimize:avatar": "bun scripts/optimize-avatar.ts",

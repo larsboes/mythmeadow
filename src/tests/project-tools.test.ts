@@ -80,10 +80,6 @@ test("the avatar CLI lists the current registry without launching Blender", () =
     expect(cli.stdout.toString()).toContain("--trial");
 });
 
-// Decodes every fitted look, so the time grows with the cast: 4.3 s serially and past Bun's 5 s
-// default under `bun test --parallel` on 2026-12-16 (113 looks). The timeout only stops a hung test.
-const CAST_DECODE_TIMEOUT_MS = 30_000;
-
 test("Blender checks sleeve attachments, independent hair, coats and skirts using the intended Studio cut and all leg options", async () => {
     for (const study of cast) {
         const { default: encoded } = await study.load();
@@ -104,7 +100,7 @@ test("Blender checks sleeve attachments, independent hair, coats and skirts usin
             expect(plan.kit.some(part => part.panel === "blouse")).toBeTrue();
         }
     }
-}, CAST_DECODE_TIMEOUT_MS);
+});
 
 test("the optimizer rejects invalid controls and cannot substitute a signature for a Studio outfit", async () => {
     await expect(buildLook("unused", cast[0]!, "write", { jaw: Infinity })).rejects.toThrow("trial-only");
