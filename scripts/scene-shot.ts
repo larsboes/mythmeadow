@@ -24,6 +24,7 @@
  *   --reduced-terrain Capture the active district at reduced detail for comparison with a default shot.
  *   --renderer canvas Draw with Canvas 2D instead of the default WebGL path, to tell renderer bugs from art bugs.
  *   --world 3d        Draw with the Shallot 3D view (docs/project/design/world-3d.md). Launches full Chromium with WebGPU.
+ *   --quality <tier>  With --world 3d: draw the phone or the desktop tier of `quality.ts`, whatever the device.
  *   --dpr <n>         Device pixel ratio (default 1). Use 2 for HiDPI captures such as README images.
  *   --time <phase>    Wait for day, golden, dusk or starlight before each capture. One phase lasts 60 s of room
  *                     time (`valleyAtmosphere`), so a capture can wait up to 4 minutes. Pair it with --at.
@@ -82,6 +83,8 @@ const renderer = option("renderer");
 const world = option("world");
 if (world !== undefined && world !== "3d") throw new Error("--world takes only 3d.");
 const world3d = world === "3d";
+const quality = option("quality");
+if (quality !== undefined && (!world3d || (quality !== "phone" && quality !== "desktop"))) throw new Error("--quality takes phone or desktop, with --world 3d.");
 /** Chromium flags that expose WebGPU to a Playwright browser, as Shallot's own browser tests use them. */
 const webgpuArgs = ["--enable-unsafe-webgpu", "--enable-features=WebGPUDeveloperFeatures", "--enable-gpu"];
 if (renderer !== undefined && renderer !== "canvas") throw new Error("--renderer takes only canvas; WebGL is the default.");
@@ -194,6 +197,7 @@ try {
     else url.searchParams.set("terrainDetail", reducedTerrain ? "reduced" : "inspect");
     if (renderer) url.searchParams.set("renderer", renderer);
     if (world3d) url.searchParams.set("world", "3d");
+    if (quality) url.searchParams.set("quality", quality);
     if (workerTerrain) url.searchParams.set("terrainWorker", requireWorkerTerrain ? "wait" : "1");
     if (spot) await seedSpot(farm.databasePath, page, spot);
     await page.goto(url.href);
