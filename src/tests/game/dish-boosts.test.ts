@@ -1,14 +1,14 @@
 import { expect, test } from "bun:test";
 import { createApp } from "@dylanebert/shallot/app";
-import { Time } from "@dylanebert/shallot/ecs";
-import { local, type ClientId, type Connection } from "@dylanebert/shallot/multiplayer";
+import type { ClientId, Connection } from "@dylanebert/shallot/multiplayer";
+import { steppedFarm } from "./stepped-farm";
 import { addCreature, emptyRoster } from "../../domain/creature-roster";
 import { dishCount, dishServingCrowns, DISHES } from "../../domain/dishes";
 import { FORAGE_SPOTS } from "../../domain/map";
 import { battleDefaults, Result, TrainingAction, xpFor } from "../../domain/progression";
 import { addPacked } from "../../domain/valley-items";
 import { readRoster, readTraining, writeRoster } from "../../game/creature-state";
-import { farm, FarmSession } from "../../game/farm";
+import { farm } from "../../game/farm";
 import { Action, Avatar, Bonds, CreatureTraining, DishBoost, ForageState, Inventory, PlayerStats, Plot } from "../../game/schema";
 
 const transport: Connection = { send() {}, close() {}, receive: () => [] };
@@ -118,46 +118,31 @@ test("cooking preserves chowder XP and tea bond perks without starting a boost",
 });
 
 test("an old profile loads its tart, and only the serving guest receives its timed boost", async () => {
-    const host = await local(farm, { rooms: true, seed: 31, faults: { minDelay: 0, maxDelay: 0, loss: 0, duplication: 0 } });
-    const room = host.create()!;
-    const owner = await host.join(room.code, room.creator);
-    const guest = await host.join(room.code);
-    const apps = await Promise.all([owner, guest].map(({ plugin }) => createApp({ defaults: false, plugins: [plugin] })));
+    const session = await steppedFarm(31);
     try {
-        function advance(steps = 16) {
-            for (let i = 0; i < steps; i++) {
-                host.pump(Time.FIXED_DT);
-                for (const { world } of apps) {
-                    world.step(Time.FIXED_DT);
-                    world.resource(FarmSession).client?.update();
-                }
-            }
-        }
-        advance();
-        const [first, second] = apps.map(({ world }) => world.resource(FarmSession).client!);
+        const { players: [first, second], advance } = session;
         // Pre-dish-bag profile, with the optional gathered goods already present.
         const legacy = Array<number>(25).fill(0);
         legacy[1] = 1;
         second!.loadProfile(legacy);
         first!.chooseAppearance(0);
         second!.chooseAppearance(1);
-        advance();
+        await advance();
         expect(second!.snapshot()!.dishBag).toBe(addPacked(0, 0, 1));
         expect(second!.snapshot()!.dishBoost).toBeUndefined();
         second!.serveDish(0);
-        advance();
+        await advance();
         const initial = second!.snapshot()!;
         const tart = DISHES[0];
         expect(initial).toMatchObject({ dishBag: 0, dishCrowns: dishServingCrowns(tart, 0), dishBoost: { dish: tart } });
         expect(first!.snapshot()!.dishBoost).toBeUndefined();
         expect(first!.snapshot()!.dishCrowns).toBe(0);
-        expect(Array.from(apps[0]!.world.query([DishBoost]))).toHaveLength(1);
-        advance(120);
+        expect(Array.from(session.worlds[0]!.query([DishBoost]))).toHaveLength(1);
+        await advance(120);
         expect(second!.snapshot()!.dishBoost!.remainingTicks).toBeLessThan(initial.dishBoost!.remainingTicks);
-        advance(tart.duration);
+        await advance(tart.duration);
         expect(second!.snapshot()!.dishBoost).toBeUndefined();
     } finally {
-        for (const app of apps) app.dispose();
-        host.dispose();
+        await session.dispose();
     }
 });

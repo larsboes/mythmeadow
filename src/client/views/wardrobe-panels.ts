@@ -3,7 +3,7 @@ import { castEnabled, castStudy, chooseHairstyle, fittedLook, offeredCollection,
 import { nordicLooks } from "../render/avatar/avatar-nordic";
 import { borrowed, personalTops } from "../render/avatar/avatar-travel";
 import type { TryOn } from "./wardrobe-preview";
-import { hasDetailArt, itemArt, perWearer } from "./outfit-art";
+import { hasDetailArt, itemArt } from "./outfit-art";
 import { btn, el, setPressed, setSelectOptions, setText } from "../ui/dom";
 import { rovingGroup } from "../ui/roving";
 
@@ -142,7 +142,7 @@ export function buildWardrobePanels(options: {
                     // Slot zero follows the outfit. Fixed pictures can contradict the mirror.
                     // Pictures that follow the wearer are drawn by `sync`, which knows the character.
                     const art = (field === "footwear" || field === "bottom") && !index ? el("span", { className: "outfit-default", text: "↺" })
-                        : perWearer(field) ? el("span") : itemArt(field, index);
+                        : el("span");
                     art.setAttribute("aria-hidden", "true");
                     return options.tryOn(btn([art, caption], () => choose(field, index)), copy => apply(copy, field, index));
                 });
@@ -226,7 +226,7 @@ export function buildWardrobePanels(options: {
             const paired = !style.independentHair && cut;
             pictures.forEach((buttons, field) => buttons.forEach((button, index) => {
                 const art = button.firstElementChild!;
-                if (perWearer(field) && pictured !== appearance && !art.classList.contains("outfit-default")) {
+                if (pictured !== appearance && !art.classList.contains("outfit-default")) {
                     const fresh = itemArt(field, index, appearance);
                     fresh.setAttribute("aria-hidden", "true");
                     art.replaceWith(fresh);

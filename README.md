@@ -54,24 +54,23 @@ Start with `bun run status` to see what changed, which outfits use Blender and t
 | Which changes fit the original sheet? | [`bun run optimize:avatar mei-faire`](docs/avatar-pipeline.md#compare-candidate-fits) |
 | How do I compare outfits and movement? | [`bun run review:cast kit mei`](docs/avatar-pipeline.md#cast-gallery) or omit the names for everyone |
 | Which symbols can I use in a map? | `bun run terrain --legend` |
-| What would a health check run? | [`bun run doctor --plan`](docs/development.md#project-health) |
 
 Read [AGENTS.md](AGENTS.md) before changing code. Use `bun run` for the complete script list.
 
 ## Verify
 
-```sh
-bun run check
-```
-
-For the Playwright browser checks, install headless Chromium once and run:
+Use `bun run quick` while editing. Before handing off a change, preview the checks and run them:
 
 ```sh
-bun x --bun --no-install playwright install --only-shell chromium
-bun run test:e2e
+bun run doctor --plan
+bun run doctor
 ```
 
-Run `bun run doctor` for code, portraits, editor and first-play checks. The browser checks start their own server and disposable save. They never touch your local homestead. They run locally only; the [GitHub workflow](.github/workflows/check.yml) keeps the types and Bun tests, the security scans and the Compose smoke test. `bun run shot "<district>"` saves screenshots the same way, and `bun run terrain` checks the district maps; see [Development](docs/development.md).
+[Doctor](docs/development.md#project-health) selects checks from the Git diff, including uncommitted changes. A clean checkout with no differences from the base runs nothing. Use `bun run check` to run types, lint and all unit tests independently of the diff. To leave more CPU for other work, use `MYTHMEADOW_TEST_PROFILE=quiet bun run doctor`.
+
+If the plan needs a browser, install Chromium once with `bun x --bun --no-install playwright install --only-shell chromium`. Browser tests use disposable farms and run locally, outside [CI](.github/workflows/check.yml). See [Tests](docs/development.md#tests) for individual browser flows.
+
+## Guides
 
 - [Playing guide](docs/playing.md): Chapters, co-op, outfits, and saves.
 - [Development](docs/development.md): Running the server, test setup, rendering, and benchmarks.

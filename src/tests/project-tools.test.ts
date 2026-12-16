@@ -2,13 +2,15 @@ import { expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { targets, variations } from "../../scripts/optimize-avatar";
-import { avatarJobs, buildBatch, buildLook, candidateFit, hasClearancePair } from "../../scripts/build-avatar";
+import { avatarJobs, buildBatch, buildLook, candidateFit, hasClearancePair, type PoseFit } from "../../scripts/build-avatar";
 import { controlLimits, readControls } from "../../scripts/avatar-inputs";
-import { decodeLook, readLook } from "../client/render/avatar/avatar-mesh-codec";
+import type { PieceTable } from "../client/render/avatar/avatar-study";
+import { bindings } from "../client/render/avatar/avatar-rig";
+import { readLook } from "../client/render/avatar/avatar-mesh-codec";
 import { gallery } from "../../scripts/cast-gallery";
 import { castPlan } from "../../scripts/cast-review";
-import { gates } from "../../scripts/doctor";
-import { cast, castEnabled, offeredCast } from "../client/render/avatar/avatar-cast";
+import { changedGates } from "../../scripts/doctor";
+import { cast, castEnabled, offeredCast, piecesFor } from "../client/render/avatar/avatar-cast";
 import { signatureFor } from "../client/render/avatar/avatar-signatures";
 import { outfitsFor } from "../client/views/lookbook";
 import { characters } from "../domain/characters";
@@ -91,20 +93,41 @@ test("the avatar CLI lists the current registry without launching Blender", () =
 test("Blender checks sleeve attachments, independent hair, coats and skirts using the intended Studio cut and all leg options", async () => {
     for (const study of cast) {
         const encoded = await readLook(await study.load());
-        const bindings = decodeLook(encoded).map(part => part.binding);
+        // Compare with the rig and recipe, not a second invocation of the decoder under test.
+        const pieces: PieceTable = study.pieces;
+        const panels = Object.keys(piecesFor(Object.keys(pieces))!);
+        const expected = [...bindings, ...("skirt" in encoded ? ["skirt" as const] : []),
+            ...panels.map(panel => pieces[panel]!.binding)];
         const plan = candidateFit(study, encoded);
+        expectVariations(plan);
         expect(plan.kit.some(part => part.panel === "sleeves"), study.key).toBe("sleeves" in study.pieces);
         // Only these legacy exports have neither an attachment check nor a clearance pair.
         expect(hasClearancePair(plan), study.key).toBe(study.key !== "kit-evening" && study.key !== "mira-study");
         expect(() => candidateFit(study, { ...encoded, unexpected: "" })).toThrow("expected bound panels");
         expect(study.fits(plan.style)).toBeTrue();
-        expect(plan.kit.map(part => part.binding).filter(binding => binding !== "body"))
-            .toEqual(bindings.filter(binding => binding !== "body"));
+        expect(plan.kit.map(part => part.binding), study.key).toEqual(expected);
         if ("sleeves" in study.pieces && "blouse" in study.pieces) {
             expect(plan.kit.some(part => part.panel === "blouse")).toBeTrue();
         }
     }
 });
+
+// Validate optimizer choices before releasing the kit. Do not retain decoded models across tests.
+function expectVariations(fit: PoseFit) {
+    const plan = variations(fit, {});
+    expect(plan[0]).toEqual({ id: "original", controls: {} });
+    expect(new Set(plan.map(row => row.id)).size).toBe(plan.length);
+    for (const { controls } of plan.slice(1)) {
+        expect(Object.keys(readControls(controls))).toHaveLength(1);
+        const binding = controls.sweep ? "waves" : controls.jaw ? "body" : "skirt";
+        expect(fit.kit.some(part => part.binding === binding)).toBeTrue();
+    }
+    const baseline = { jaw: controlLimits.jaw };
+    const revised = variations(fit, baseline);
+    expect(revised[0]!.controls).toEqual(baseline);
+    expect(revised[1]).toEqual({ id: "reset", controls: {} });
+    expect(revised.some(row => row.id === "jaw-high")).toBeFalse();
+}
 
 test("the optimizer rejects invalid controls and cannot substitute a signature for a Studio outfit", async () => {
     await expect(buildLook("unused", cast[0]!, "write", { jaw: Infinity })).rejects.toThrow("trial-only");
@@ -117,36 +140,15 @@ test("the optimizer rejects invalid controls and cannot substitute a signature f
     for (const invalid of [{ sweep: Infinity }, { jaw: -1 }, { unknown: 0 }, [], null, { depth: "1" }]) {
         expect(() => readControls(invalid)).toThrow();
     }
-    for (const study of cast) {
-        const fit = candidateFit(study, await readLook(await study.load()));
-        const plan = variations(fit, {});
-        expect(plan[0]).toEqual({ id: "original", controls: {} });
-        expect(new Set(plan.map(row => row.id)).size).toBe(plan.length);
-        for (const { controls } of plan.slice(1)) {
-            expect(Object.keys(readControls(controls))).toHaveLength(1);
-            const binding = controls.sweep ? "waves" : controls.jaw ? "body" : "skirt";
-            expect(fit.kit.some(part => part.binding === binding)).toBeTrue();
-        }
-        const baseline = { jaw: controlLimits.jaw };
-        const revised = variations(fit, baseline);
-        expect(revised[0]!.controls).toEqual(baseline);
-        expect(revised[1]).toEqual({ id: "reset", controls: {} });
-        expect(revised.some(row => row.id === "jaw-high")).toBeFalse();
-    }
 });
 
-test("doctor checks generated assets without rewriting them and keeps the budget in both plans", () => {
-    for (const full of [false, true]) {
-        const steps = gates(full);
-        expect(steps).toContainEqual(["check"]);
-        expect(steps).toContainEqual(["bake:portraits", "--check"]);
-        if (full) {
-            expect(steps).toContainEqual(["test:avatar-tools"]);
-            expect(steps).toContainEqual(["build:avatar", "--check"]);
-        }
-        const browser = steps.filter(([name]) => name === "test:e2e");
-        expect(browser).toHaveLength(1);
-        if (full) expect(browser[0]).toEqual(["test:e2e"]);
-        else expect(browser[0]).toContain("first-play-budget");
-    }
+test("doctor verifies generated assets without rewriting them and keeps the budget for shared changes", () => {
+    const steps = changedGates(["scripts/score-avatars.py", "src/game/actions.ts", "src/server/build-browser.ts"], "main");
+    expect(steps).toContainEqual(["check"]);
+    expect(steps).toContainEqual(["bake:portraits", "--check"]);
+    expect(steps).toContainEqual(["test:avatar-tools"]);
+    expect(steps).toContainEqual(["build:avatar", "--check", "--since", "main"]);
+    expect(steps.filter(([name]) => name === "test:e2e")).toEqual([["test:e2e"]]);
+    expect(changedGates(["src/server/build-browser.ts"], "main").find(([name]) => name === "test:e2e"))
+        .toContain("first-play-budget");
 });

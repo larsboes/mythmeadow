@@ -4,14 +4,38 @@
  * Arguments pass through. `--project`, `--workers` and interactive modes run as given in one phase.
  */
 import { join } from "node:path";
+import type { JSONReport, JSONReportSuite } from "@playwright/test/reporter";
 import { buildShared, sharedBuildVariable } from "../e2e/global-setup";
+import { testEnv, testResources } from "./test-resources";
 
-/** Three workers measured 4.3 and 4.5 min for the functional suite against 10.1 min serially (2026-12-16). */
-export const functionalWorkers = 3;
-const single = /^--(project|workers|ui|debug|list|headed|last-failed)\b|^-j\b/;
+const resources = testResources();
+export const functionalWorkers = resources.browsers;
+const single = /^--(project|workers|ui|debug|list|headed|last-failed|help|version)\b|^-[jhv]\b/;
+const playwright = ["bun", "x", "--bun", "--no-install", "playwright", "test"];
+
+/** Let Playwright evaluate file and title filters before we build. Nested describe blocks have their own suites. */
+function selectedProjects(args: readonly string[]) {
+    const env = { ...process.env };
+    delete env.PLAYWRIGHT_JSON_OUTPUT_FILE;
+    delete env.PLAYWRIGHT_JSON_OUTPUT_NAME;
+    // Extra reporters can write to stdout or overwrite a report during discovery.
+    const filters = args.filter((arg, i) => !/^--(?:add-)?reporter(?:=|$)/.test(arg)
+        && args[i - 1] !== "--add-reporter" && args[i - 1] !== "--reporter");
+    const run = Bun.spawnSync([...playwright, ...filters, "--list", "--reporter=json"], { env, stderr: "inherit" });
+    if (!run.stdout.length) throw new Error("Playwright did not return a test list.");
+    const report: JSONReport = JSON.parse(run.stdout.toString());
+    if (!run.success) throw new Error(report.errors.map(error => error.message).join("\n") || "Playwright discovery failed.");
+    const names = new Set<string>();
+    function visit(suite: JSONReportSuite) {
+        for (const spec of suite.specs) for (const test of spec.tests) names.add(test.projectName);
+        suite.suites?.forEach(visit);
+    }
+    report.suites.forEach(visit);
+    return names;
+}
 
 /** Split `--output` so each phase keeps its own traces; Playwright clears its output folder on start. */
-export function phases(args: readonly string[]): string[][] {
+export function phases(args: readonly string[], discover = selectedProjects): string[][] {
     if (args.some(arg => single.test(arg))) return [[...args]];
     const rest: string[] = [];
     let output = "test-results";
@@ -21,22 +45,32 @@ export function phases(args: readonly string[]): string[][] {
         else if (arg.startsWith("--output=")) output = arg.slice("--output=".length);
         else rest.push(arg);
     }
-    return [
-        [...rest, "--project", "functional", "--workers", String(functionalWorkers), "--output", join(output, "functional")],
-        [...rest, "--project", "first-play", "--workers", "1", "--output", join(output, "first-play")],
-    ];
+    const selected = rest.length ? discover(rest) : undefined;
+    const runs: string[][] = [];
+    for (const [project, workers] of [["functional", functionalWorkers], ["first-play", 1]] as const) {
+        if (selected && !selected.has(project)) continue;
+        runs.push([...rest, "--project", project, "--workers", String(workers), "--output", join(output, project)]);
+    }
+    if (!runs.length && !rest.includes("--pass-with-no-tests")) throw new Error("No tests found in either browser project.");
+    return runs;
 }
 
 if (import.meta.main) {
     let failed = false;
-    const runs = phases(process.argv.slice(2));
+    let runs: string[][];
+    try {
+        runs = phases(process.argv.slice(2));
+    } catch (error) {
+        console.error(error instanceof Error ? error.message : error);
+        process.exit(1);
+    }
     // Both phases reuse one browser build; a single invocation builds in its own Playwright setup.
-    const shared = runs.length > 1 && !process.env[sharedBuildVariable] ? await buildShared() : undefined;
-    const env = shared ? { ...process.env, [sharedBuildVariable]: shared.dir } : process.env;
+    const env = testEnv(resources);
+    const shared = runs.length > 1 && !env[sharedBuildVariable] ? await buildShared(env) : undefined;
+    if (shared) env[sharedBuildVariable] = shared.dir;
     try {
         for (const args of runs) {
-            // A filter that matches no test in one phase is not a failure of that phase.
-            const run = Bun.spawn(["bun", "x", "--bun", "--no-install", "playwright", "test", "--pass-with-no-tests", ...args],
+            const run = Bun.spawn([...playwright, ...args],
                 { env, stdout: "inherit", stderr: "inherit" });
             if (await run.exited !== 0) failed = true;
         }

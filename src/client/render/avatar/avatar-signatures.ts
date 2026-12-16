@@ -112,6 +112,23 @@ export function loadSignatureMesh(name: SignatureName): Promise<void> {
     return request;
 }
 
+/**
+ * Serial offline jobs can visit the whole cast without retaining every decoded mesh.
+ * Leave previously loaded looks alone. Never run this alongside a live scene or another job.
+ */
+export async function withOfflineSignature<T>(name: SignatureName, use: () => T): Promise<T> {
+    const owned = !meshes.has(name) && !pending.has(name);
+    await loadSignatureMesh(name);
+    try {
+        return await use();
+    } finally {
+        if (owned) {
+            meshes.delete(name);
+            hairLight.delete(name);
+        }
+    }
+}
+
 function palette(hex: string | undefined, reference: Vec3): Vec3 {
     if (!hex) return natural;
     const ratio = (channel: 0 | 1 | 2) =>

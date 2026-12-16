@@ -1,4 +1,4 @@
-import { characters, collectionName, styleCollections } from "../src/domain/characters";
+import { characters, collectionName, styleCollections, wardrobe } from "../src/domain/characters";
 import { expect, test } from "./browser-test";
 import { startFarmServer } from "./farm-server";
 import { castEnabled, chooseCharacter } from "./cast";
@@ -46,6 +46,49 @@ test("More outfits shows the selected character’s cuts without scrolling the p
         await expect(pictures.first()).toBeInViewport({ ratio: 1 });
         await expect(page.locator("#turntable")).toBeInViewport();
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    } finally {
+        await farm.close();
+    }
+});
+
+test("accessory and Boutique cards follow the wearer without fetching the other sheets", async ({ page }) => {
+    const farm = await startFarmServer();
+    try {
+        const requested = new Set<string>();
+        page.on("request", request => {
+            const file = new URL(request.url()).pathname.split("/").pop()!;
+            if (file.startsWith("item-cards-")) requested.add(file);
+        });
+        await page.goto(`${farm.url}?character=mira&solo=1`);
+        await page.locator("#enter-valley").click();
+        const tabs = page.locator("#wardrobe-tabs");
+        const catalog = page.locator("#boutique-catalog");
+        await expect(tabs).toBeVisible();
+        expect(requested.size).toBe(0);
+        for (const [name, width, height] of [["Mira", 1280, 800], ["Rowan", 375, 812], ["Mira", 375, 812]] as const) {
+            await page.setViewportSize({ width, height });
+            await chooseCharacter(page, name);
+            const sheet = new RegExp("item-cards-" + name.toLowerCase());
+            await tabs.getByText("Accessories").click();
+            const hat = page.locator("#style-headwear-cards .item-card").first();
+            await expect(hat).toBeVisible();
+            await expect(hat).toHaveCSS("background-image", sheet);
+            await hat.evaluate(async node => {
+                const image = new Image();
+                image.src = getComputedStyle(node).backgroundImage.slice(5, -2);
+                await image.decode();
+            });
+            for (const field of ["eyewear", "earrings", "neckwear", "bag", "accessory"]) {
+                await expect(page.locator(`#style-${field}-cards .item-card`).first()).toHaveCSS("background-image", sheet);
+            }
+            await tabs.getByText("Boutique").click();
+            for (const label of [wardrobe.top[2], wardrobe.trousers[4]]) {
+                const card = catalog.getByRole("button").filter({ hasText: label }).locator(".item-card");
+                await expect(card).toHaveCSS("background-image", sheet);
+            }
+            expect([...requested].some(url => sheet.test(url))).toBe(true);
+        }
+        expect(requested.size).toBe(2);
     } finally {
         await farm.close();
     }

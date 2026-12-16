@@ -1,4 +1,5 @@
 /** Build a local review book from the same fresh drafts, mesh selectors and draw probe as the game. */
+import { changedPaths } from "./changes";
 import { copyFile, mkdir, mkdtemp } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -66,13 +67,6 @@ export function changedPlan(plan: Entry[], changed: readonly string[]) {
     return plan.filter(entry => lookOutputs(entry.mesh).some(file => files.has(file)));
 }
 
-function changedFiles(ref: string) {
-    const run = Bun.spawnSync(["git", "diff", "--name-only", ref, "--"]);
-    if (!run.success) throw new Error(`git diff ${ref} failed: ${run.stderr}`);
-    const untracked = Bun.spawnSync(["git", "ls-files", "--others", "--exclude-standard"]).stdout.toString();
-    return [...run.stdout.toString().split("\n"), ...untracked.split("\n")].filter(Boolean);
-}
-
 async function review(plan: Entry[], jobs: number, stills: boolean) {
     await mkdir("avatar-review", { recursive: true });
     const root = await mkdtemp("avatar-review/cast-");
@@ -116,7 +110,7 @@ if (import.meta.main) {
     if (values.help) console.info(usage);
     else {
         let plan = castPlan(positionals);
-        if (values.changed) plan = changedPlan(plan, changedFiles(values.since));
+        if (values.changed) plan = changedPlan(plan, changedPaths(values.since));
         if (!plan.length) console.info("No selected look changed. Nothing to review.");
         else await review(plan, Number(values.jobs), Boolean(values.stills));
     }

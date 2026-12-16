@@ -1,36 +1,16 @@
 import { expect, test } from "bun:test";
-import { createApp } from "@dylanebert/shallot/app";
-import { Time } from "@dylanebert/shallot/ecs";
-import { local } from "@dylanebert/shallot/multiplayer";
+import { steppedFarm } from "./stepped-farm";
 import { createRewardFeed } from "../../client/views/hud-rewards";
 import { Zone } from "../../domain/map";
 import { PICKUPS } from "../../domain/pickups";
 import { routeTo, valleyAccess } from "../../domain/valley-map";
-import { farm } from "../../game/farm";
-import { FarmSession } from "../../game/schema";
 
 test("only the opener earns Crowns when both clients see the shared lost purse disappear", async () => {
-    const host = await local(farm, {
-        rooms: true, seed: 19, faults: { minDelay: 0, maxDelay: 0, loss: 0, duplication: 0 },
-    });
-    const room = host.create()!;
-    const owner = await host.join(room.code, room.creator);
-    const visitor = await host.join(room.code);
-    const apps = await Promise.all([owner, visitor].map(({ plugin }) => createApp({ defaults: false, plugins: [plugin] })));
+    const session = await steppedFarm(19);
     try {
-        const tick = () => {
-            for (let i = 0; i < 16; i++) {
-                host.pump(Time.FIXED_DT);
-                for (const { world } of apps) {
-                    world.step(Time.FIXED_DT);
-                    world.resource(FarmSession).client?.update();
-                }
-            }
-        };
-        tick();
-        const players = apps.map(({ world }) => world.resource(FarmSession).client!);
+        const { players, advance } = session;
         for (const player of players) player.chooseAppearance(0);
-        tick();
+        await advance();
 
         const index = PICKUPS.findIndex((pickup) => pickup.zone === Zone.Mistwood && pickup.reward.kind === "crowns");
         const { reward, name, zone, tile: [x, z] } = PICKUPS[index]!;
@@ -46,7 +26,7 @@ test("only the opener earns Crowns when both clients see the shared lost purse d
 
         // Both players are still on Home Farm, far from the lost purse.
         for (const player of players) player.openPickup();
-        tick();
+        await advance();
         render();
         for (const player of players) {
             const snapshot = player.snapshot()!;
@@ -65,13 +45,13 @@ test("only the opener earns Crowns when both clients see the shared lost purse d
                 const delta = paths[idx]![i];
                 if (delta) player.move(...delta);
             });
-            tick();
+            await advance();
         }
         for (const player of players) expect(player.snapshot()!.nearPickup).toBe(index);
         render();
 
         players[1]!.openPickup(); // A guest can be the opener, not just the room owner.
-        tick();
+        await advance();
         render();
         for (const player of players) {
             expect(player.snapshot()!.pickups & bit).toBe(bit);
@@ -83,13 +63,12 @@ test("only the opener earns Crowns when both clients see the shared lost purse d
 
         // A duplicate click and repeated HUD renders don't award it again.
         for (const player of players) player.openPickup();
-        tick();
+        await advance();
         render();
         render();
         expect(wallets).toEqual([[], [reward.amount]]);
         expect(notices).toEqual([[], [`Found ${name}!`]]);
     } finally {
-        for (const app of apps) app.dispose();
-        host.dispose();
+        await session.dispose();
     }
 });

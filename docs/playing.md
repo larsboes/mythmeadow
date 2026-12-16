@@ -12,7 +12,7 @@ Walk with **WASD** or the **arrow keys**, hold **Shift** to run, or click a tile
 
 Open **Settings** on the title screen or **Menu → Settings** on the farm. Sound starts off. Choose **Motion: System** to reduce movement in the film, mirror and farm. The browser remembers both choices. System-level reduced motion always takes priority.
 
-If walking stutters on a fast computer, a browser extension may be slowing the game's drawing. Extensions that record or capture page canvases are the usual cause. Turn off the extension's site access for the game, or try a private window without extensions.
+If walking stutters, try the same route in a fresh browser profile without extensions. Note whether the delay happens on the first step, during a long walk or at a district crossing. See [Walking comparison](project/playtest.md#walking-comparison).
 
 On a phone or tablet, tap a tile to walk there, tap an arrow to step once, or hold an arrow to keep walking. **Run** toggles sprinting; **Interact** advances available dialogue or performs a nearby action. **Valley map**, **Quest**, and **Tools** are still available on screen. In short landscape viewports, the movement pad sits beside the scene.
 

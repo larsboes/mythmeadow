@@ -19,6 +19,7 @@
  *   --breeding        Breed at the cottage path; capture the egg and a hybrid portrait sheet.
  *   --dish-boost      Cook and serve a tart at the first requested district (or Home Farm if none).
  *   --perf            Print terrain and frame timings from the ?perf=1 marks.
+ *   --buffers         Profile CPU ArrayBuffer owners after each arrival. Heap snapshots distort frame timings.
  *   --memory          Print live pixel memory and the JS heap after each arrival, then the largest owners.
  *   --worker-terrain  Opt in to worker terrain and wait for the arrival bake (except with --perf).
  *   --reduced-terrain Capture the active district at reduced detail for comparison with a default shot.
@@ -47,6 +48,7 @@ import { times, timeLabels, type ValleyTime } from "../src/domain/valley-events"
 import { parseSpot, seedSpot } from "./shot-spot";
 import { parseHolds, traceWalk } from "./shot-walk";
 import { capturePanels } from "./shot-panels";
+import { printBufferOwners } from "./shot-buffers";
 import { printMemoryLedger, printMemoryTotal, sampleMemory, traceMemory } from "./shot-memory";
 
 const args = process.argv.slice(2);
@@ -68,6 +70,8 @@ const panels = flag("panels");
 const mapDistrict = option("map-district");
 const perf = flag("perf");
 const memory = flag("memory");
+const buffers = flag("buffers");
+if (buffers && perf) throw new Error("Run --buffers separately from --perf. Heap snapshots pause the game.");
 const dewfin = flag("dewfin");
 const captureRoster = flag("roster");
 const breeding = flag("breeding");
@@ -177,6 +181,7 @@ try {
     let peakPixels = 0;
     const recordMemory = async (label: string) => {
         if (memory) peakPixels = Math.max(peakPixels, printMemoryTotal(label, await sampleMemory(page)));
+        if (buffers) await printBufferOwners(page, label);
     };
     if (dewfin || dishBoost || captureRoster || breeding) {
         const mosskip = species.findIndex(({ key }) => key === "mosskip");
@@ -222,7 +227,7 @@ try {
         await page.locator("#place-name").filter({ hasText: "Home Farm" }).waitFor();
         await capture(page, "farm", Zone.Farm, dishBoost && !stops.length);
     }
-    await recordMemory("farm");
+    await recordMemory(spot ? districts[spot.zone]!.name : "farm");
     if (holds) {
         await traceWalk(page, holds);
         await page.screenshot({ path: file("walk") });

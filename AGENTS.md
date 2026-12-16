@@ -9,17 +9,19 @@
 
 ## Verification
 
-Run `bun run check` after every code slice and `bun run doctor --changed` before a handoff. Keep strict types, tests and budgets intact. A screenshot cannot replace an assertion. Use disposable farms.
+Keep verification **incremental, dynamic and adaptive**. Start with the Git diff, including untracked files. Select checks from the affected behavior and the matching guides. Widen coverage when shared code changes or dependencies are uncertain. Adapt worker counts to available CPU. Never trade away isolation, assertions or timing budgets.
+
+Use `bun run quick` during edits. Run `bun run doctor --plan` and then `bun run doctor` before handoff or push. Check the base and the selected gates. If the plan misses affected behavior, run the missing check and correct the guide. Do not repeat a gate that already passed on the same inputs. Use disposable farms. A screenshot cannot replace an assertion.
 
 | Behavior | Additional checks |
 | --- | --- |
-| Rendering, scenery, map or UI | [Visual review](docs/checks/visual-check.md) on wide and narrow screens |
+| Rendering, scenery, map or UI | [Visual review](docs/checks/visual-check.md) on wide and narrow screens. For the 3D world, also follow the [3D checks](docs/checks/world-3d.md). |
 | District data | [Terrain reports and crossings](docs/checks/terrain-authoring.md) and visual review |
 | Movement, saves, map dialog or co-op | [Save and room checks](docs/checks/save-and-coop-check.md) and `bun run test:e2e` |
 | Avatars, garments, portraits or creatures | [Art trials and review](docs/checks/avatar-creature-art.md) before replacing assets. Inspect motion and the default scene. Scores are not approval. |
 | Rendering or loading performance | [Profile the changed path](docs/checks/scene-perf-check.md). Measure the baseline twice. Report the effect alongside baseline variation. |
 
-Run `bun run doctor --plan` to see the [health checks](docs/development.md#project-health). Run `bun run doctor` before pushing. Its Chromium and first-play checks supplement [CI](.github/workflows/check.yml), not manual review. Report failures and distinguish confirmed causes from guesses.
+The [health checks](docs/development.md#project-health) supplement [CI](.github/workflows/check.yml) and manual review. Report the scope, failures and unverified work. Compare CPU time, wall time and peak memory when changing test performance.
 
 ## Commands
 
@@ -29,10 +31,10 @@ Run `bun run doctor --plan` to see the [health checks](docs/development.md#proje
 | --- | --- | --- |
 | Orient, match guides to paths | `bun run status`, `bun run status --for <path>` | [Project status](docs/development.md#project-status) |
 | Play locally | `bun run dev` | [Run the game](docs/development.md#run-the-game) |
-| Types and unit tests | `bun run check` | [Tests](docs/development.md#tests) |
+| Affected tests during edits | `bun run quick [--since ref] [--plan]` | [Tests](docs/development.md#tests) |
+| Types and all unit tests | `bun run check` | [Tests](docs/development.md#tests) |
 | Browser flows | `bun run test:e2e [file filter]` | [Tests](docs/development.md#tests) |
-| Checks for what you changed | `bun run doctor --changed [--plan]` | [Project health](docs/development.md#project-health) |
-| Health before a push | `bun run doctor --plan`, `bun run doctor` | [Project health](docs/development.md#project-health) |
+| Checks for what you changed | `bun run doctor [--since ref] [--plan]` | [Project health](docs/development.md#project-health) |
 | Scene and HUD screenshots | `bun run shot --out <dir> "<district>"` | [Visual review](docs/checks/visual-check.md) |
 | District terrain | `bun run terrain` | [Terrain authoring](docs/checks/terrain-authoring.md) |
 | One avatar look | `bun run review:avatar <character> [--set field=index]` | [Review a character look](docs/avatar-pipeline.md#review-a-character-look) |
@@ -56,7 +58,7 @@ Run `bun run doctor --plan` to see the [health checks](docs/development.md#proje
 - Append to `Zone`, `regionLandmarks`, `FORAGE_SPOTS`, saved wardrobe choices and serialized fields. Never reuse an index. Read gated access from existing progress through `valleyAccess`, not a new save field.
 - Author terrain as rows in [regions](src/domain/regions), never coordinate predicates. Keep border levels equal. Put visible high ground north or west of low ground. Read trees, features and walkability only after the registry is complete.
 - The [cast table](src/client/render/avatar/avatar-cast.ts) owns fitted looks. Keep illustrated fallbacks for unsupported combinations and preserve [the original sheets](art/characters/archive/illustrated/README.md). Never infer the active recipe from visible pieces.
-- Build new art and polish for Storybook. [Retro 2D](README.md#views) stays playable with working movement and menus. Use plain fallbacks where needed. Do not add Retro-specific art or tests.
+- Follow the [3D world direction](docs/project/owner-decisions.md#3d-world--2026-12-16). Keep Storybook working as the fallback. [Retro 2D](README.md#views) stays playable with working movement and menus. Use plain fallbacks where needed. Do not add Retro-specific art or tests.
 
 ## Code and handoff
 

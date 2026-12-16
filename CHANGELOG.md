@@ -20,6 +20,7 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ### Changed
 
+- Accessory and Boutique cards now show the selected character instead of always showing Mira.
 - The Boulevard Coat closes below the hip. Only the trousers are dark; the coat front no longer shows a dark panel like a skirt.
 - Mira, Kit, Mei and Linnea can wear each other’s fitted outfits. Fjord Cashmere, Boulevard Coat and Rose Tweed remain exclusive to Linnea for new looks.
 - Poppy Picnic pairs Kit’s embroidered skirt with an ivory blouse. Mei’s Camellia Tweed has a cropped, collarless jacket and finer checks.

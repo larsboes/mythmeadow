@@ -14,7 +14,7 @@ import { cloudSavePath, requestPolicy } from "./request-policy";
 export type BrowserFiles = ReadonlyMap<string, string | Uint8Array<ArrayBuffer>>;
 
 /** Host the game and its immutable browser assets without a development server. */
-export async function serveMythmeadow(files: BrowserFiles) {
+export async function serveMythmeadow(files: Pick<BrowserFiles, "get">) {
     const loopbackHost = "127.0.0.1";
     const { values } = parseArgs({
         options: {

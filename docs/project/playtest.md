@@ -1,6 +1,6 @@
 # First friends playtest
 
-Use desktop for the first remote session and repeat the critical controls on physical iPhone and Android before widening access. Start with a fresh save on a disposable instance of the [private draft](https://github.com/larsboes/mythmeadow/pull/10) and follow its [playing guide](../playing.md). Use a separate browser profile for the guest. The full route is Chapter One, Willowbank market, Ferry Light, Battle Pavilion, and Moss Court. The earlier checkpoint (private project archive) records the baseline invite and Willowbank runs.
+Use desktop for the first remote session and repeat the critical controls on physical iPhone and Android before widening access. Record the build you want to test. Start a fresh save on a disposable [server](../hosting.md) and follow the [playing guide](../playing.md). Use a separate browser profile for the guest. The full route is Chapter One, Willowbank market, Ferry Light, Battle Pavilion, and Moss Court. The earlier checkpoint (private project archive) records the baseline invite and Willowbank runs.
 
 | Check | Pass |
 | --- | --- |
@@ -15,9 +15,18 @@ Pickup is confirmed by the awarded item or crop and its disappearance for both p
 
 **Browser rehearsal.** On the private draft, two clean Mac Chromium profiles played the first loop locally. The guest finished the Ridge ferry route, built the Pavilion, trained their own Mosskip and won at Moss Court. The owner saw the shared milestones and retained their own companion progress. The session used one Mac and a disposable loopback server. 2026-12-03 — Invited guest through the Ridge ending and Moss Court (private project archive)
 
-**Current draft preflight.** Emulated phone touch input reached the farm, held and released movement, opened Quest, and used Valley map. Close map stayed visible in short portrait and landscape layouts while the district details scrolled. Repeat on the two physical devices. After winning Moss Court, use Valley map to choose Reed Ring or Lantern Steps while the Quest handoff awaits a decision. 2026-12-03 — Keep Close map in reach on touch screens (private project archive) · [Moss Court handoff · 2026-12-03](owner-decisions.md#moss-court-handoff--2026-12-03)
+**Earlier touch rehearsal.** Emulated phone touch input reached the farm, held and released movement, opened Quest, and used Valley map. Close map stayed visible in short portrait and landscape layouts while the district details scrolled. Repeat on the two physical devices. After winning Moss Court, use Valley map to choose Reed Ring or Lantern Steps while the Quest handoff awaits a decision. 2026-12-03 — Keep Close map in reach on touch screens (private project archive) · [Moss Court handoff · 2026-12-03](owner-decisions.md#moss-court-handoff--2026-12-03)
+
+## Walking comparison
+
+1. On the affected browser, start at Home Farm. Record the build, browser version, input method and [view](../../README.md#views). For a physical phone, use a trusted HTTPS test site. A plain HTTP LAN session can exercise touch controls but does not establish that WebGPU works.
+2. Take one step. Hold south along the path into Willowbank, then walk back. Repeat the route after the first crossing. Note the direction, the nearest landmark and whether the hitch repeats. Record any reload or lost input.
+3. Repeat with the same view in a clean browser profile. Then try Storybook with `?world=2d` in the original browser. Change one variable at a time. If you have Web Inspector, look for `.farm-render[data-world="3d"]` before reporting a 3D result. If you cannot identify the view, record it as unknown.
+4. For 3D, record frame intervals across the crossing. If available, record the browser process’s memory before the walk and after the return. Mark missing readings as unmeasured. Do not substitute [desktop measurements](log.md#3d-buffer-owners-and-local-test-scheduling-2026-12-16). Report reproducible steps in [#29](https://github.com/larsboes/mythmeadow/issues/29) without invite URLs or save data.
 
 ## Wardrobe review
+
+On a narrow screen, choose Mira, then Rowan, then Mira again. Open **Accessories** and **Boutique** after each switch. Check the wearer in the hat, top and trouser pictures. Look for clipped faces or garments. Compare with the [browser check](../../e2e/outfit-links.e2e.ts#L54).
 
 Choose Linnea. Inspect the collar and tied knit. Check that the ears and neckline are free of jewelry in **Torso**, then check the sneaker soles in **Shoes**. Turn to the side and change outfits on the rack. Confirm the view stays put, the selected card follows and **Undo** restores the clothes. Try the rack arrows by keyboard. Check the price of Café Stockholm before applying it. Reopen the wardrobe on the farm and check the same outfit on another player’s screen. The bedroom mirror and shops must not offer the full rack.
 
