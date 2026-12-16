@@ -21,23 +21,6 @@ export const Surface = {
 export type Surface = typeof Surface[keyof typeof Surface];
 export const surfaceCount = Object.keys(Surface).length;
 
-const surfaceOf: Readonly<Record<GroundKind, Surface>> = {
-    [Ground.Grass]: Surface.Grass,
-    [Ground.Path]: Surface.Path,
-    [Ground.Water]: Surface.Water,
-    [Ground.Bridge]: Surface.Deck,
-    [Ground.Deck]: Surface.Deck,
-    [Ground.Sand]: Surface.Sand,
-    [Ground.Thicket]: Surface.Thicket,
-    [Ground.Rock]: Surface.Rock,
-    [Ground.Stairs]: Surface.Path,
-    [Ground.Briar]: Surface.Thicket,
-    [Ground.Ford]: Surface.Water,
-    [Ground.Frost]: Surface.Frost,
-    [Ground.Mist]: Surface.Mist,
-    [Ground.Wake]: Surface.Water,
-};
-
 const sinks = new Set<GroundKind>([Ground.Water, Ground.Ford, Ground.Wake]);
 
 /** Ground kinds that hold water: their surface sits `WATER_DROP` below the bank. */

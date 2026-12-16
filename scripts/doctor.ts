@@ -122,7 +122,7 @@ const label = (gate: Gate) => `bun run ${gate.join(" ")}`;
 
 async function plan(checks: readonly Gate[]) {
     for (const gate of checks) {
-        const detail = await planDetails[gate[0]]?.([...gate.slice(1)]);
+        const detail = await planDetails[gate[0]]?.(gate.slice(1));
         console.info(detail ? `${label(gate)}  (${detail})` : label(gate));
     }
     console.info("Plan only. No checks ran.");

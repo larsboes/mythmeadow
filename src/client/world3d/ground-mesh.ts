@@ -1,4 +1,4 @@
-import { Ground, type GroundKind } from "../../domain/terrain/ground";
+import { Ground } from "../../domain/terrain/ground";
 import { groundTones, waterTones } from "./ground-tones";
 import { FLOATS_PER_VERTEX, isSink, LEVEL_RISE, type Owns, type SurfaceMesh, tileCorners, type TileSampler, WATER_BED, WATER_DROP } from "./terrain-mesh";
 

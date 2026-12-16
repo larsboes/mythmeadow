@@ -1,4 +1,3 @@
-import type { Tile } from "../../domain/map";
 import { Result } from "../../domain/progression";
 import { gateHint } from "../../domain/valley-gates";
 import { gateAhead, routeTo, sameTile, valleyAccess, type ValleyPosition } from "../../domain/valley-map";

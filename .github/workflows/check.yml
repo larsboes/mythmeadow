@@ -28,7 +28,8 @@ jobs:
       - run: bun install --frozen-lockfile
       # Serial on purpose: on this four-core runner `bun test` took 54 s and 83 s serially and
       # 161 s with --parallel (2026-12-16). `bun run check` stays parallel on developer machines.
-      - run: bun run typecheck && bun test --timeout 30000
+      # `bun run lint:py` needs uv and stays local, inside `bun run check`.
+      - run: bun run typecheck && bun run lint && bun test --timeout 30000
 
   security:
     name: Dependency audit and Git history secret scan

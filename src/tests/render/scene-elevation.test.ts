@@ -3,7 +3,7 @@ import { confirmedStepAnimationMs } from "../../client/movement-timing";
 import { gaitStepTravel } from "../../client/render/avatar/avatar-gait";
 import { setMovePreview, syncAvatarTracks } from "../../client/render/scene/avatar-tracking";
 import { projectedHeading } from "../../client/render/scene/heading";
-import { avatarHeading, avatarLift, avatarPosition, avatarStride, type AvatarTrack } from "../../client/render/scene/avatar-motion";
+import { avatarHeading, avatarLift, avatarPosition, avatarStride } from "../../client/render/scene/avatar-motion";
 import { groundHeight, projectWorld } from "../../client/render/scene/projection";
 import { readWardrobe } from "../../domain/characters";
 import { worldTile, type ValleyPosition } from "../../domain/valley-map";

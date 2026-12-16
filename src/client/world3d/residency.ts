@@ -183,6 +183,7 @@ export function createDistrictResidency(kit: SceneKit, reach: number) {
         const next = new Set([zone, ...surroundingDistricts(zone, reach)]);
         if (next.size === wanted.size && [...next].every((z) => wanted.has(z))) return;
         wanted = next;
+        // oxlint-disable-next-line unicorn/no-useless-spread -- release() deletes from the map, so iterate a copy
         for (const resident of [...residents.keys()]) if (!wanted.has(resident)) release(resident);
         for (const district of wanted) {
             if (residents.has(district)) continue;

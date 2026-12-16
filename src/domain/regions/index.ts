@@ -35,6 +35,7 @@ export const regions: readonly Region[] = Object.values(Zone).map((zone) => byZo
 
 // Grow scenery now that every district is defined, so border gaps see both sides and no import
 // order can change where a tree stands.
+// oxlint-disable-next-line typescript/no-meaningless-void-operator -- reading the lazy getter grows the scenery
 for (const region of regions) void region.trees;
 
 export {

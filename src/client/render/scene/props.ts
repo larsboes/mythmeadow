@@ -5,7 +5,7 @@ import { Channel, CROSSING, DRY_BED, Form, OFFERING_STONE, REED_BANK, SLUICE, St
 import { farmLight, paintFarmSluice, paintFedBank, paintOfferingStone } from "./farm-details";
 import { paintMatureCrop, paintSprout } from "./garden-crops";
 import { paintPearlOyster } from "./offshore-art";
-import { diamond, ellipse, projectTile, tileCenter, type DistrictDraw, type MarkSink, type SceneState } from "./projection";
+import { diamond, ellipse, tileCenter, type DistrictDraw, type MarkSink, type SceneState } from "./projection";
 
 function paintSign(state: SceneState, tile: Tile, label: string) {
     const { context } = state;

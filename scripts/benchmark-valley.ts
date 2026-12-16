@@ -288,5 +288,3 @@ try {
 } finally {
     await Promise.all(pages.map((page) => page.close()));
 }
-
-export {};

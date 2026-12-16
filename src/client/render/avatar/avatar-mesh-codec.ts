@@ -2,8 +2,7 @@ import { deltaPrefix, restoreMesh } from "../../../mesh-delta";
 import { piecesFor } from "./avatar-cast";
 import type { FittedMesh } from "./avatar-study";
 import type { Mesh, UV, Vec3 } from "../mesh";
-import type { Wardrobe } from "../../../domain/characters";
-import { bindings, type RigMesh } from "./avatar-rig";
+import { bindings } from "./avatar-rig";
 
 /** A bound look: one mesh per rig binding, an optional skirt, and the optional pieces of its cast row. */
 type BoundLook = Readonly<Record<string, string>>;

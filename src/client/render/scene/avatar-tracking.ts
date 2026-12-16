@@ -5,7 +5,7 @@ import { keyboardStepAnimationMs } from "../../movement-timing";
 import type { MovePreview, PreviewEnd } from "../../net/movement-preview";
 import { movementConfirmed, movementPreviewCancelled, movementPreviewed, sceneMeasure, traceScene } from "../../scene-performance";
 import { gaitPhase } from "../avatar/avatar-gait";
-import { stepHeading, type Heading } from "./heading";
+import { stepHeading } from "./heading";
 import {
     avatarHeading, avatarLift, avatarPosition, avatarStride,
     type AvatarCorner, type AvatarLiftWaypoint, type AvatarTrack,

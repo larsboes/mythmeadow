@@ -7,7 +7,7 @@ test("Iona's Gemini adapter sends only the supplied story memory and accepts a b
         expect(url).toBe("https://generativelanguage.googleapis.com/v1beta/models/test-model:generateContent");
         expect(options.redirect).toBe("error");
         expect(new Headers(options?.headers).get("x-goog-api-key")).toBe("test-key");
-        const body = JSON.parse(String(options?.body));
+        const body = JSON.parse(options?.body as string);
         expect(JSON.parse(body.contents[0].parts[0].text)).toEqual({
             scene: "Water reached the reeds.",
             facts: ["The clearing received water."],

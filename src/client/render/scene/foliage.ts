@@ -1,6 +1,6 @@
 import type { Tile } from "../../../domain/map";
 import { farmArtRandom } from "./farm-scatter";
-import { ellipse, projectTile, shape, type SceneState } from "./projection";
+import { projectTile, shape, type SceneState } from "./projection";
 import type { MarkBatch } from "./mark-batch";
 import { placeSceneSprite, type TerrainLayer } from "./scenery";
 import { drawingCanvas } from "../canvas";

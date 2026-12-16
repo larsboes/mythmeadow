@@ -1,0 +1,21 @@
+{
+    "$schema": "./node_modules/oxlint/configuration_schema.json",
+    "categories": { "correctness": "error" },
+    "rules": {
+        // Rooms, stores and views here are objects of closures, not classes, so passing a method never loses `this`.
+        "typescript/unbound-method": "off",
+        // Number tuples are joined on purpose, as in `rgb(${pigments.skin})`.
+        "typescript/restrict-template-expressions": "off",
+        // `new Array(length)` sizes a slot table; the length is the intent.
+        "unicorn/no-new-array": "off",
+        "no-unused-vars": ["error", { "ignoreRestSiblings": true, "varsIgnorePattern": "^_", "argsIgnorePattern": "^_", "destructuredArrayIgnorePattern": "^_" }]
+    },
+    "overrides": [
+        // Playwright requires the empty object pattern for a fixture that takes no other fixture.
+        { "files": ["e2e/**"], "rules": { "no-empty-pattern": "off" } },
+        // bun:test types `expect(promise).rejects` matchers as non-thenable, but they must be awaited.
+        { "files": ["src/tests/**"], "rules": { "typescript/await-thenable": "off" } },
+        // Tests and reports sort both sides of a comparison the same way, so the default order is enough.
+        { "files": ["src/tests/**", "e2e/**", "scripts/**"], "rules": { "typescript/require-array-sort-compare": "off" } }
+    ]
+}
