@@ -3,7 +3,7 @@ import {
     StandardRenderer, Transform, type Plugin, type World,
 } from "@dylanebert/shallot";
 import { Bloom, BloomPlugin, Orbit, OrbitPlugin } from "@dylanebert/shallot/extras";
-import { attachCanvas, ColorGrading, viewportToWorld, worldToViewport } from "@dylanebert/shallot/rendering";
+import { attachCanvas, ColorGrading, DepthPrepass, viewportToWorld, worldToViewport } from "@dylanebert/shallot/rendering";
 import type { ValleyTime } from "../../domain/valley-events";
 import { districts, districtTile, type ValleyPosition, worldTile } from "../../domain/valley-map";
 import { characters } from "../../domain/characters";
@@ -73,7 +73,10 @@ export async function mountWorld3d(
         const place = (eid: number) => [transforms.translation.x.get(eid), transforms.translation.y.get(eid), transforms.translation.z.get(eid)] as const;
         const [px, py, pz] = place(focus);
         if (!still) residency!.sway(now, px, pz);
-        residency!.reveal([px, py + avatarHeight / 2, pz], place(camera));
+        const eye = place(camera);
+        residency!.reveal([px, py + avatarHeight / 2, pz], eye);
+        // The lens focuses on the player.
+        if (tier.lens) world!.storage(TiltShift).focus.set(camera, Math.hypot(eye[0] - px, eye[1] - py, eye[2] - pz));
         const houses = live!.where(carriesLamp);
         lamps!.sync(houses, px, pz, state.timeMode);
         smoke!.sync(houses, px, pz, now, still);
@@ -145,6 +148,7 @@ export async function mountWorld3d(
         if (tier.ambientOcclusion) created.add(camera, ScreenSpaceAmbientOcclusion);
         if (tier.lens) {
             created.add(camera, TiltShift);
+            created.add(camera, DepthPrepass);
             created.add(camera, Bloom, softGlow);
         }
         created.add(camera, Transform);
