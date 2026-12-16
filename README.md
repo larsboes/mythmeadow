@@ -6,9 +6,11 @@ A browser co-op game about tending a shared farm, befriending creatures, and sha
 
 ## Views
 
+The game starts in 3D on browsers with a hardware WebGPU adapter. Right-drag to orbit and scroll to zoom. If 3D cannot start, the game keeps the Storybook view. Add `?world=2d` to the game URL to choose Storybook directly.
+
 In Storybook, use the mouse wheel, trackpad pinch or **+** and **−** to zoom. Press **0** to reset the view. At close range the game redraws the ground around your character in finer detail.
 
-Storybook (2.5D) is the game's look and gets all new art. Retro 2D is a beta view: it stays playable, but it is not developed further, so new features may appear in it plainly or not at all.
+Press **V** to switch between the current view and Retro 2D. Retro is a beta view: it stays playable, but it is not developed further, so new features may appear in it plainly or not at all.
 
 ## Quick start
 

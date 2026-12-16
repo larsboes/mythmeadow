@@ -4,16 +4,16 @@ Storybook becomes a real-time 3D world in Shallot. Rule-based generators add the
 
 ## Status
 
-Open the 3D view with `?world=3d`. Without WebGPU, Storybook keeps drawing and the console names the reason. The [3D world checks](../../checks/world-3d.md) list the commands.
+The integration branch starts in 3D on hardware WebGPU. If it cannot start, Storybook keeps drawing. Use `?world=2d` to choose Storybook. The [3D world checks](../../checks/world-3d.md) list the commands.
 
 | Phase | Built | Missing |
 |---|---|---|
 | 0. Spike | Terrain, water, cliffs and stairs from the region rows. Orbit camera (right drag), click-to-walk, sun shadows, SSAO on the desktop tier, a phone and a desktop tier (`quality.ts`). The startup budget passes. | The gate: Mac frame time, iPhone memory, the owner's judgment of the look. |
 | 1. World mesher | A worker meshes each district into 16×16 chunk parts. The ground is one vertex-colored mesh per chunk (`ground-mesh.ts`) in its own tones (`ground-tones.ts`): ground kinds on one level blend with rounded edges, water carves a bed under a plane that darkens with depth, and a tall wall is a faceted rock face (`rockFace` in `terrain-mesh.ts`). A biome row gives a district its own ground tones (`biomes.ts`). Meshes stay cached. Bridges and boardwalks get planks and handrails, and rope bridges get a railed deck at the span's level (`layDeck` in `detail.ts`). Every district owns `VERGE` tiles of forest ground around it (`verge.ts`), so no district ends at a bare cliff. The desktop tier keeps districts within `districtReach` tiles in the scene. | Crisper path edges (color changes only at grid vertices, a third of a tile apart). A walker on a rope bridge is not yet checked against the deck height. A measured walk across every district. On the phone tier a far district still shows as bare lowland. |
 | 2. Procedural detail | Generators in `detail.ts` with a per-kind `detailBudget`: meadow trees, forest on thicket and on the verge, conifers by the district's biome with snow caps in the frost pass, far canopy mounds out to the lowland, bushes, boulders, grass clumps and flowers in drifts, path stones, the paved court of Willowbank, reeds, bank stones, lily pads, logs, stumps, ferns and cliff ledges. Shapes are soft lobed meshes with a vertex shade (`soft-shapes.ts`). A district dresses over several frames (`SPAWNS_PER_FRAME`). Interactive props follow game state (`live.ts`, shapes in `prop-shapes.ts`) inside `liveBudget`: the farm cottage, garden plots with three growth stages and a plant shape per seed, the golden crop, forage, pickups, stumps, decor, the offering stone, the sluice, a shape per landmark (`landmark-shapes.ts`), the quest marker, ferry signals, bought town buildings, and Willowbank's houses in both construction stages with its garden walls and night stalls. Houses have steep shingle roofs with a dormer, timber framing over a stone course, shuttered windows with flower boxes, a porch, a door lantern, ivy and a chimney (`house-shapes.ts`). A felled tree leaves the scene until it regrows. | Fences along parcels. Story marks (tracks, the delivery sign, the crossing, the watered bed). |
-| 3. Actors | Each seat draws its fitted look in one mesh with dyed vertex colors (`avatar-meshes.ts`). On the desktop tier the look's detail image shades the vertices, which draws faces. Name badges, shop signs, the harvest cue and reward notes float over the view (`labels.ts`). It faces its heading, prebuilds the rest pose and the walk frames in `avatarGaitFrames`, and swaps them along the stride. Villagers stand in their fitted costumes at rest, from the same look cache (`avatar-looks.ts`). Wild creatures and the story creature draw from the creature models and wander or bob (`live-actors.ts`). A seat's active companion follows a step behind it. | The illustrated texture projection (faces read plainer than in 2D), run frames, tools, riding a companion across water, the shiny companion palette, villager name badges, floating reward text, the harvest cue on the golden crop. The [character look](#open-questions) needs an owner decision. |
-| 4. Look | Sun, ambient light and sky follow the valley clock (`valleyLight` in `lighting.ts`, sky colors from the 2D backdrop). A muted sage and ochre palette, a low warm day sun, and crowns shaded as one soft volume. The desktop tier adds a miniature-lens blur that focuses on the player by scene depth (`tilt-shift.ts`, a game plugin on Shallot's effect passes, no fork change) and Shallot's bloom. Door lanterns light the nearest houses after dark (`lamps.ts`). Crowns near the player sway in the wind. Smoke rises from the chimneys of nearby houses (`smoke.ts`), and a crown that hides the player shrinks out of the way. The owner judged the look on 2026-12-16: not good enough yet ([log](../log.md#3d-look-owner-verdict-2026-12-16)). | Tilt-shift depth of field, contact shadows, weather, wind, dither fade. Shallot's fog is volumetric and too heavy for the phone tier. |
-| 5. Cutover | Nothing. It waits for the gates above and the owner. | Everything in the phase. |
+| 3. Actors | Each seat draws its fitted look in one mesh with dyed vertex colors (`avatar-meshes.ts`). On the desktop tier the look's detail image shades the vertices, which draws faces. Name badges, shop signs, the harvest cue and reward notes float over the view (`labels.ts`). It faces its heading, prebuilds the rest pose and the walk frames in `avatarGaitFrames`, and swaps them along the stride. Villagers stand in their fitted costumes at rest, from the same look cache (`avatar-looks.ts`). Wild creatures and the story creature draw from the creature models and wander or bob (`live-actors.ts`). A seat's active companion follows a step behind it. | The illustrated texture projection (faces read plainer than in 2D), run frames, tools, riding a companion across water, the shiny companion palette. The [character look](#open-questions) needs an owner decision. |
+| 4. Look | Sun, ambient light and sky follow the valley clock (`valleyLight` in `lighting.ts`, sky colors from the 2D backdrop). A muted sage and ochre palette, a low warm day sun, and crowns shaded as one soft volume. The desktop tier adds a miniature-lens blur that focuses on the player by scene depth (`tilt-shift.ts`, a game plugin on Shallot's effect passes, no fork change) and Shallot's bloom. Door lanterns light the nearest houses after dark (`lamps.ts`). Crowns near the player sway in the wind. Smoke rises from the chimneys of nearby houses (`smoke.ts`), and a crown that hides the player shrinks out of the way. The owner judged the look on 2026-12-16: not good enough yet ([log](../log.md#3d-look-owner-verdict-2026-12-16)). | Tilt-shift depth of field, contact shadows, weather, dither fade. Shallot's fog is volumetric and too heavy for the phone tier. |
+| 5. Cutover | The integration branch tries 3D first and keeps Storybook. | Verify play on supported devices before changing the release default. |
 
 ## Decisions
 
@@ -23,7 +23,7 @@ Set by the owner on 2026-12-16.
 |---|---|
 | A full 3D world | Terrain, buildings, props, characters and creatures become meshes. The depth buffer replaces baked rasters, terrace clipping and sprite sorting. |
 | A free orbit camera | Every side of the world needs finished art. The fixed southeast rules (high ground north or west, rims on north- and west-facing drops, see-through crowns) stop applying at cutover. |
-| WebGPU required | Retro 2D and the Canvas Storybook renderer are deleted at cutover. A browser without WebGPU cannot play. |
+| 3D first, with fallback | The local integration keeps Storybook and Retro 2D. See [owner decisions](../owner-decisions.md#3d-world--2026-12-16). |
 | Engine work in the fork only | Engine changes go to [larsboes/shallot](https://github.com/larsboes/shallot). Upstream merges stay manual. Nothing is offered upstream. |
 
 ## Stay light and fast
@@ -47,7 +47,7 @@ The owner set this on 2026-12-16: the 3D world must stay lightweight and fast. P
   - Use one shadow cascade on phones.
 - **Use quality tiers.** "Phone" and "desktop" tiers switch passes on or off. Measure each tier on its own device. A tier is data, not scattered `if` checks.
 - **Keep the main thread free.** Meshing and generators run in a worker, chunk by chunk, around the camera. Cache chunk output with a byte budget and evict the oldest first. No allocations per frame in the draw loop.
-- **Remove more than you add.** Cutover deletes the bake tiers, both workers, the terrace clipping and the sprite sorting. Measure source size with `fd -e ts . src/client/render | xargs wc -l` before and after. The overhaul should end smaller than it started.
+- **Keep the fallback separate.** Load the 3D scene only after the browser reports a hardware adapter. Keep the Storybook bake tiers and workers for browsers that need them.
 
 ### Proof
 
@@ -66,11 +66,11 @@ Players still move tile by tile. The 3D view interpolates between confirmed tile
 
 ## Phases
 
-Each phase ends at a gate. Do not start the next phase until its gate passes. Work on a branch in a worktree. The current Storybook stays the default until cutover.
+Each phase ends at a gate. Do not start the next phase until its gate passes. Work on a branch in a worktree. The integration default does not change the release branch.
 
 ### 0. Spike: one district in Shallot
 
-Render Home Farm in a Shallot scene behind a URL flag:
+Render Home Farm in a Shallot scene:
 
 1. Build a terrain mesh from the region rows and levels: flat tops, cliff walls with a bevel, stairs, a water plane.
 2. Draw the local avatar from its existing mesh and gait, plus one creature.
@@ -129,10 +129,7 @@ Add these engine features to the fork:
 
 ### 5. Cutover
 
-1. Make the 3D world the only view.
-2. Delete the Canvas and WebGL Storybook renderer, Retro 2D, the terrain bake tiers and workers, `mark-batch.ts` and the terrace clipping.
-3. Rewrite `bun run shot`, `bun run terrain`, `bench:first-play` and the e2e flows for the new view.
-4. In the same change, update the [AGENTS.md](../../../AGENTS.md) invariants (Retro, the terrain direction rule), the [README views](../../../README.md#views) and the [world architecture](../../world-architecture.md).
+The owner approved a local 3D default, not removal of the fallback. Keep the [view controls](../../../README.md#views) and [Storybook renderer](../../world-architecture.md) working. Check both views before a release. Retiring either 2D renderer needs a separate decision.
 
 ## Work alongside other sessions
 
@@ -148,8 +145,8 @@ The general rules are in [Stage parallel work](../../development.md#stage-parall
 
 ### Contracts where the lanes meet
 
-- **Who stands where.** `livePieces` in `live.ts` repeats the placement rules of `paintDistrictActors` in the 2D view, because the 3D lane does not edit `src/client/render/scene/`. A change to a villager's tile, a spawn rule or a prop's condition must change both until cutover deletes the 2D copy.
-- **Mount point.** The 3D view enters through one branch in [mount.ts](../../../src/client/render/scene/mount.ts), behind a URL flag. That branch is the only existing file the 3D lane edits before cutover. The edit stays small so it merges without conflict.
+- **Who stands where.** `livePieces` in `live.ts` repeats the placement rules of `paintDistrictActors` in the 2D view, because the 3D lane does not edit `src/client/render/scene/`. A change to a villager's tile, a spawn rule or a prop's condition must change both while both renderers ship.
+- **Mount point.** [World selection](../../../src/client/render/scene/world-view.ts) starts and stops the 3D renderer for [mount.ts](../../../src/client/render/scene/mount.ts).
 - **Character meshes.** The 3D lane reads avatar meshes only through the decoder in `avatar-mesh-codec.ts` and the cast table in `avatar-cast.ts`. It does not fork them. When the characters lane changes the mesh format or the rig, the 3D view must still load every fitted look. A test in the 3D lane decodes every look to check this, and the characters lane runs that test.
 - **Shared files.** These files have one writer at a time:
   - `package.json` and `bun.lock`: the switch from the published Shallot to the fork. The parent session makes this switch in one integration commit on `main`. Until then the spike links the fork only inside its worktree.
@@ -161,7 +158,7 @@ The general rules are in [Stage parallel work](../../development.md#stage-parall
 
 - **Phases 0–4 add files only.** They run in parallel with the other lanes and conflict only at the mount point.
 - **Phase 3 (actors) needs a stable character interface.** Start it after the characters lane finishes its current pass (#38–#40), or freeze the mesh format for the duration.
-- **Phase 5 (cutover) deletes files that other lanes edit.** Before it starts:
+- **If the owner later retires a renderer**, before deleting files that other lanes edit:
   1. List the open branches that touch the deleted paths with `git diff --name-only main...<branch>`.
   2. Merge or rebase those branches first.
   3. Announce the deletion in the log.
@@ -177,5 +174,5 @@ The general rules are in [Stage parallel work](../../development.md#stage-parall
 
 ## Open questions
 
-- **Character restyle.** The owner chose a soft diorama style (see [owner decisions](../owner-decisions.md#3d-world--2026-12-16)). The fitted meshes currently draw with dyed vertex colors and no illustrated texture. How far should characters move toward the diorama style, and who reviews them?
+- **Character restyle.** The owner chose a soft diorama style (see [owner decisions](../owner-decisions.md#3d-world--2026-12-16)). The desktop tier samples the detail image per vertex. The phone tier uses dyed vertex colors alone. How far should characters move toward the diorama style, and who reviews them?
 - **GPU generators.** Settled for now: CPU generators in a worker. `bun scripts/world3d-report.ts` prints the meshing time and the piece count per district. Revisit when a district dresses too slowly on a phone.

@@ -39,6 +39,7 @@ export function createWorldLabels(canvas: HTMLCanvasElement) {
                 labels.delete(key);
             }
         },
+        bounds: (key: string) => labels.get(key)?.getBoundingClientRect(),
         dispose: () => layer.remove(),
     };
 }

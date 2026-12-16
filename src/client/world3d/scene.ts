@@ -43,6 +43,7 @@ export async function mountWorld3d(
     canvas: HTMLCanvasElement,
     state: SceneState,
     onTileClick: (tile: ValleyPosition) => void,
+    harvest: () => void,
 ): Promise<World3d> {
     const tier = qualityTier();
     const labels = createWorldLabels(canvas);
@@ -57,6 +58,7 @@ export async function mountWorld3d(
     let sun = -1;
     let litTime: ValleyTime | undefined;
     let focus = -1;
+    let cropBase: readonly [number, number] | null = null;
 
     function syncAvatars(now: number) {
         const transforms = world!.storage(Transform);
@@ -107,9 +109,11 @@ export async function mountWorld3d(
             if (sign && near(piece.x, piece.z, SIGN_RANGE)) labels.show(`sign:${piece.mesh}`, sign, "sign", at(piece.x, y + SIGN_HEIGHT, piece.z));
         }
         // The harvest cue: a badge that bobs over the golden crop while the player can reach it.
+        cropBase = null;
         if (state.view === "ready" && state.canReachCrop) {
             for (const { piece, y } of live!.where((shown) => shown.mesh === "prop:golden-crop")) {
                 const bob = state.motion.matches ? 0 : Math.sin(now / 540) * 0.05;
+                cropBase = at(piece.x, y, piece.z);
                 labels.show("harvest", "Harvest", "gold", at(piece.x, y + 0.95 + bob, piece.z));
             }
         }
@@ -192,6 +196,15 @@ export async function mountWorld3d(
     canvas.addEventListener("click", (event) => {
         if (!world || camera < 0) return;
         const bounds = canvas.getBoundingClientRect();
+        // The bloom projects above its tile. Hit-test from the badge to the soil before picking ground.
+        if (cropBase && state.view === "ready" && state.canReachCrop) {
+            const badge = labels.bounds("harvest");
+            if (badge && event.clientX >= badge.left && event.clientX <= badge.right &&
+                event.clientY >= badge.top && event.clientY <= bounds.top + cropBase[1]) {
+                harvest();
+                return;
+            }
+        }
         const ray = viewportToWorld(world, camera, event.clientX - bounds.left, event.clientY - bounds.top);
         const tile = ray ? pickTile(districtSampler, ray.origin, ray.dir) : undefined;
         const position = tile && districtTile(tile[0], tile[1]);
@@ -200,7 +213,11 @@ export async function mountWorld3d(
 
     // The game shows its own entry screens, so Shallot's loading overlay stays hidden.
     const loading = { show() {}, update() {} };
-    const app = await runApp({ plugins: [scenePlugin], loading, pixelRatio: tier.pixelRatio });
+    const app = await runApp({ plugins: [scenePlugin], loading, pixelRatio: tier.pixelRatio }).catch((error: unknown) => {
+        residency?.dispose();
+        labels.dispose();
+        throw error;
+    });
     return {
         dispose() {
             residency?.dispose();

@@ -45,7 +45,7 @@ Finished work, kept as written history. These notes describe old paths and branc
 
 ## Scope
 
-Finish the first playable loop before you expand village building, farming depth, companion progression, or arena formats. Keep the current Storybook renderer as the default until the [3D world plan](design/world-3d.md) reaches cutover. The owner chose that direction on 2026-12-16.
+Finish the first playable loop before you expand village building, farming depth, companion progression, or arena formats. The local [3D integration](design/world-3d.md) starts in 3D where supported and keeps Storybook as the fallback. See the [owner decision](owner-decisions.md#3d-world--2026-12-16).
 
 **Team and title.** The team whiteboard proposes roles for art and world direction, gameplay, co-op and hosting, and narrative; confirm them together. Mythmeadow is a working title, not a cleared mark ([release decisions](release/decisions.md)).
 

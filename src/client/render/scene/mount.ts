@@ -16,12 +16,11 @@ import { cameraAvatar, displayAvatar, HEIGHT, type SceneState, WIDTH } from "./p
 import type { TerrainMode } from "./gpu-terrain";
 import { createFireflyStudy } from "./firefly-study";
 import { applySceneFrame, type SceneFrame } from "./scene-frame";
+import { createWorldView } from "./world-view";
 import { createStorybookRenderer } from "./storybook";
 import type { TerrainApproach } from "./terrain-residency";
 
 const crossingWarmReach = 7;
-/** `?world=3d` draws the valley with the Shallot 3D view ([plan](../../../../docs/project/design/world-3d.md)). */
-const world3dRequested = new URLSearchParams(globalThis.location?.search).get("world") === "3d";
 const idlePaintInterval = 1000 / 30 - 1;
 
 // A frame's callbacks share this timestamp. Using wall time to splice a step
@@ -38,6 +37,7 @@ export function mountFarmScene(
     gpuCanvas: HTMLCanvasElement,
     reportTerrain: (mode: TerrainMode) => void,
     reportSprites: (active: boolean) => void,
+    reportWorld3d: (active: boolean) => void,
 ) {
     const context = canvas.getContext("2d")!;
     const state: SceneState = {
@@ -71,8 +71,15 @@ export function mountFarmScene(
     };
 
     const storybook = createStorybookRenderer(state, gpuCanvas, reportTerrain, reportSprites);
-    let world3d = false;
-    let world3dStarted = false;
+    const world = createWorldView(canvas, state, onTileClick, harvest, (active) => {
+        reportWorld3d(active);
+        if (active) {
+            gpuCanvas.hidden = true;
+            fireflyStudy?.hide();
+            context.clearRect(0, 0, WIDTH, HEIGHT);
+        }
+        invalidate();
+    });
     let crossingKey = "";
     let approach: TerrainApproach | undefined;
 
@@ -135,32 +142,9 @@ export function mountFarmScene(
         }
     }
 
-    /** Hand the valley to the 3D view. Without WebGPU, Storybook keeps drawing. */
-    async function startWorld3d() {
-        world3dStarted = true;
-        const host = canvas.parentElement!;
-        const worldCanvas = canvas.ownerDocument.createElement("canvas");
-        worldCanvas.id = "farm-world";
-        worldCanvas.setAttribute("aria-hidden", "true");
-        host.insertBefore(worldCanvas, host.firstChild);
-        try {
-            const { mountWorld3d } = await import("../../world3d/scene");
-            await mountWorld3d(worldCanvas, state, onTileClick);
-            world3d = true;
-            host.dataset.world = "3d";
-            gpuCanvas.hidden = true;
-            context.clearRect(0, 0, WIDTH, HEIGHT);
-        } catch (error) {
-            // Storybook keeps drawing; the warning names why the 3D view could not start.
-            console.warn("3D view unavailable:", error);
-            worldCanvas.remove();
-            host.dataset.world = "unavailable";
-        }
-    }
-
     function draw(now: number) {
         drawFrame = undefined;
-        if (world3d) return;
+        if (world.active) return;
         const elapsed = previousFrame === undefined ? Infinity : now - previousFrame;
         previousFrame = now;
         updateResolution(elapsed);
@@ -227,7 +211,7 @@ export function mountFarmScene(
         if (camera.adjustZoom(event.deltaY, event.ctrlKey)) invalidate();
     }, { passive: false });
     window.addEventListener("keydown", (event) => {
-        if (state.retroMode || event.metaKey || event.ctrlKey || event.altKey) return;
+        if (world.active || state.retroMode || event.metaKey || event.ctrlKey || event.altKey) return;
         const target = event.target as HTMLElement | null;
         if (target && (target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")) return;
         if (document.querySelector("dialog[open]")) return;
@@ -255,14 +239,14 @@ export function mountFarmScene(
         // A crossing is timed only between two frames that both had a local seat.
         const timedCrossing = localSlot !== undefined && state.ownSlot !== undefined;
         const applied = applySceneFrame(state, frame, performance.now());
-        if (world3dRequested && !world3dStarted && localSlot !== undefined) void startWorld3d();
+        world.sync(localSlot !== undefined && !retro);
         if (applied.crossed && timedCrossing) districtCrossingAt = performance.mark("mythmeadow:district-crossing").startTime;
         if (applied.changed) invalidate();
         if (applied.clearHover) setHover(false);
 
         syncAvatarTracks(state, players, animationTime());
         const local = players.find(({ slot }) => slot === localSlot);
-        if (!local || retro) {
+        if (!local || retro || world.active) {
             approach = undefined;
             crossingKey = "";
             return;

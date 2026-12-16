@@ -23,7 +23,7 @@
  *   --worker-terrain  Opt in to worker terrain and wait for the arrival bake (except with --perf).
  *   --reduced-terrain Capture the active district at reduced detail for comparison with a default shot.
  *   --renderer canvas Draw with Canvas 2D instead of the default WebGL path, to tell renderer bugs from art bugs.
- *   --world 3d        Draw with the Shallot 3D view (docs/project/design/world-3d.md). Launches full Chromium with WebGPU.
+ *   --world 3d        Verify the default in full Chromium with WebGPU. Without this option, capture Storybook.
  *   --quality <tier>  With --world 3d: draw the phone or the desktop tier of `quality.ts`, whatever the device.
  *   --dpr <n>         Device pixel ratio (default 1). Use 2 for HiDPI captures such as README images.
  *   --time <phase>    Wait for day, golden, dusk or starlight before each capture. One phase lasts 60 s of room
@@ -196,7 +196,7 @@ try {
     if (perf) url.searchParams.set("perf", "1");
     else url.searchParams.set("terrainDetail", reducedTerrain ? "reduced" : "inspect");
     if (renderer) url.searchParams.set("renderer", renderer);
-    if (world3d) url.searchParams.set("world", "3d");
+    if (!world3d) url.searchParams.set("world", "2d");
     if (quality) url.searchParams.set("quality", quality);
     if (workerTerrain) url.searchParams.set("terrainWorker", requireWorkerTerrain ? "wait" : "1");
     if (spot) await seedSpot(farm.databasePath, page, spot);
