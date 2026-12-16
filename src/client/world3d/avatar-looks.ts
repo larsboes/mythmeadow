@@ -3,6 +3,7 @@ import type { Wardrobe } from "../../domain/characters";
 import { gaitPose } from "../render/avatar/avatar-gait";
 import { avatarModel } from "../render/avatar/avatar-models";
 import { poseAvatar, type RigMesh, type RigPose } from "../render/avatar/avatar-rig";
+import { loadAvatarTexture, readAvatarTexturePixels } from "../render/avatar/avatar-projection";
 import { hasSignatureMesh, loadSignatureMesh, rigJoints, signatureDyes, signatureFor } from "../render/avatar/avatar-signatures";
 import { avatarShape, modelHeight } from "./avatar-meshes";
 import type { SceneKit } from "./scene-kit";
@@ -25,9 +26,10 @@ export type LookMeshes = {
 /**
  * Posed meshes per fitted look, shared by players and villagers. A look loads its signature mesh and
  * builds the rest pose. A look that walks queues its walk frames, and `buildNext` builds one per call
- * so a new player never stalls a frame for long. Looks stay cached.
+ * so a new player never stalls a frame for long. Looks stay cached. With `detail`, a look also loads its
+ * detail image, which costs memory: the phone tier goes without.
  */
-export function createAvatarLooks(kit: SceneKit) {
+export function createAvatarLooks(kit: SceneKit, detail: boolean) {
     const looks = new Map<string, LookMeshes>();
     const pending: [LookMeshes, RigPose][] = [];
 
@@ -35,7 +37,7 @@ export function createAvatarLooks(kit: SceneKit) {
         for (const frame of avatarGaitFrames) pending.push([look, gaitPose("walk", frame)]);
     }
 
-    function prepare(look: LookMeshes, appearance: number, style: Wardrobe) {
+    function prepare(look: LookMeshes, appearance: number, style: Wardrobe, wash?: ImageData) {
         const signature = signatureFor(appearance, style);
         const parts: RigMesh[] = avatarModel(appearance, style);
         const joints = signature ? rigJoints(signature, style) : undefined;
@@ -43,7 +45,7 @@ export function createAvatarLooks(kit: SceneKit) {
         const rest = poseAvatar(parts, "rest", joints);
         const scale = avatarHeight / (modelHeight(rest) || 1);
         const add = (pose: RigPose, posed: RigMesh[]) => {
-            const handle = kit.meshes.add({ name: `avatar ${appearance} ${pose}`, ...avatarShape(posed, scale, dyes) });
+            const handle = kit.meshes.add({ name: `avatar ${appearance} ${pose}`, ...avatarShape(posed, scale, dyes, wash) });
             look.poses.set(pose, handle);
             return handle;
         };
@@ -67,11 +69,16 @@ export function createAvatarLooks(kit: SceneKit) {
         looks.set(key, look);
         const signature = signatureFor(appearance, style);
         const ready = look;
-        if (signature && !hasSignatureMesh(signature)) {
-            loadSignatureMesh(signature).then(() => prepare(ready, appearance, style)).catch((error: unknown) => {
-                console.warn("3D avatar look unavailable:", error);
-            });
-        } else prepare(look, appearance, style);
+        if (!signature) {
+            prepare(look, appearance, style);
+            return look;
+        }
+        // A fitted look waits for its mesh and, where the tier draws it, for its detail image.
+        const mesh = hasSignatureMesh(signature) ? undefined : loadSignatureMesh(signature);
+        const image = detail ? loadAvatarTexture(signature) : undefined;
+        Promise.all([mesh, image]).then(([, loaded]) => prepare(ready, appearance, style, loaded && readAvatarTexturePixels(loaded))).catch((error: unknown) => {
+            console.warn("3D avatar look unavailable:", error);
+        });
         return look;
     }
 

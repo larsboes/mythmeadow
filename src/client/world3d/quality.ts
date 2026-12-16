@@ -14,11 +14,13 @@ export type QualityTier = {
     readonly districtReach: number;
     /** The miniature-lens blur and the soft glow, each a full-screen pass. */
     readonly lens: boolean;
+    /** Shade fitted characters by their detail image, which draws faces. One decoded image per look stays in memory. */
+    readonly avatarDetail: boolean;
 };
 
 export const qualityTiers: Readonly<Record<QualityTier["name"], QualityTier>> = {
-    phone: { name: "phone", pixelRatio: 1, shadows: true, ambientOcclusion: false, fov: 30, districtReach: 2, lens: false },
-    desktop: { name: "desktop", pixelRatio: 1.5, shadows: true, ambientOcclusion: true, fov: 30, districtReach: 26, lens: true },
+    phone: { name: "phone", pixelRatio: 1, shadows: true, ambientOcclusion: false, fov: 30, districtReach: 2, lens: false, avatarDetail: false },
+    desktop: { name: "desktop", pixelRatio: 1.5, shadows: true, ambientOcclusion: true, fov: 30, districtReach: 26, lens: true, avatarDetail: true },
 };
 
 /** `?quality=phone|desktop` overrides the guess; a coarse pointer guesses phone. */

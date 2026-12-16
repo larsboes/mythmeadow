@@ -16,10 +16,11 @@ export function modelHeight(parts: readonly Mesh[]) {
 
 /**
  * Pack posed avatar parts into one mesh. The model stands on y = 0 and faces +z. `scale` maps model
- * units to world units. Each vertex takes its painted color with the wardrobe dyes applied; the
- * illustrated texture projection of the 2D views is not reproduced.
+ * units to world units. Each vertex takes its painted color with the wardrobe dyes applied. With `wash`,
+ * the look's UV detail image shades each vertex as in the 2D view, which draws faces and cloth folds;
+ * the detail is only as fine as the mesh. The multi-view projection of illustrated looks is not reproduced.
  */
-export function avatarShape(parts: readonly Mesh[], scale: number, dyes?: AvatarDyes): ColoredShape {
+export function avatarShape(parts: readonly Mesh[], scale: number, dyes?: AvatarDyes, wash?: ImageData): ColoredShape {
     const count = parts.reduce((sum, part) => sum + part.vertices.length, 0);
     const faces = parts.reduce((sum, part) => sum + part.faces.length, 0);
     const vertices = new Float32Array(count * FLOATS_PER_VERTEX);
@@ -34,7 +35,9 @@ export function avatarShape(parts: readonly Mesh[], scale: number, dyes?: Avatar
             const o = (base + i) * FLOATS_PER_VERTEX;
             const normal = normals[i]!;
             vertices.set([point[0] * scale, point[1] * scale, point[2] * scale, 0, normal[0], normal[1], normal[2], 0], o);
-            const painted = paint(part.vertexColors?.[i] ?? fallback, part.paintMasks?.[i], dyes);
+            const dyed = paint(part.vertexColors?.[i] ?? fallback, part.paintMasks?.[i], dyes);
+            const uv = wash && part.detailUVs?.[i];
+            const painted = uv ? washed(dyed, wash, uv[0], uv[1]) : dyed;
             color.set([srgbToLinear(painted[0]), srgbToLinear(painted[1]), srgbToLinear(painted[2]), 1], (base + i) * 4);
         });
         for (const [a, b, c] of part.faces) {
@@ -46,6 +49,18 @@ export function avatarShape(parts: readonly Mesh[], scale: number, dyes?: Avatar
         base += part.vertices.length;
     }
     return { vertices, indices, color };
+}
+
+/** The detail image's neutral value: a texel of this value leaves the painted color as it is. */
+const WASH_NEUTRAL = 128;
+
+/** Shade a color by the detail texel at (u, v), as the 2D rasterizer does per pixel. */
+function washed(color: Vec3, wash: ImageData, u: number, v: number): Vec3 {
+    const column = Math.min(wash.width - 1, Math.max(0, Math.round(u * wash.width - 0.5)));
+    const row = Math.min(wash.height - 1, Math.max(0, Math.round(v * wash.height - 0.5)));
+    const at = (row * wash.width + column) * 4;
+    const shade = (channel: 0 | 1 | 2) => Math.min(1, color[channel] * wash.data[at + channel]! / WASH_NEUTRAL);
+    return [shade(0), shade(1), shade(2)];
 }
 
 function paint(color: Vec3, mask: Vec3 | undefined, dyes: AvatarDyes | undefined): Vec3 {

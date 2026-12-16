@@ -100,7 +100,7 @@ export async function mountWorld3d(
             world = created;
             const kit = createSceneKit(created);
             residency = createDistrictResidency(kit, tier.districtReach);
-            looks = createAvatarLooks(kit);
+            looks = createAvatarLooks(kit, tier.avatarDetail);
             actors = createAvatarActors(kit, looks);
             live = createLiveActors(kit, looks);
             lamps = createLamps(created);
