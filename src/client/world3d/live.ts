@@ -1,15 +1,16 @@
 import { Ferry, ferryCrossings, ferrySites } from "../../domain/ferry-quest";
 import { gardenGrowth, gardenSeed, GardenStage } from "../../domain/garden";
 import { felledIn } from "../../domain/grove";
-import { COTTAGE, CROP_TILE, FORAGE_SPOTS, GARDEN_PLOTS, regionLandmarks, SEEDS, TOWN_BUILDINGS, type Tile, Zone } from "../../domain/map";
+import { COTTAGE, CROP_TILE, FORAGE_SPOTS, GARDEN_PLOTS, homeFarm, regionLandmarks, SEEDS, TOWN_BUILDINGS, type Tile, Zone } from "../../domain/map";
 import { PICKUPS } from "../../domain/pickups";
 import { activeWildSpawns } from "../../domain/progression";
 import { species } from "../../domain/species";
-import { distance, DRY_BED, FARM_CHANNEL, Form, IONA, OFFERING_STONE, REED_BANK, SLUICE, Stage } from "../../domain/story";
+import { Channel, CROSSING, distance, DRY_BED, FARM_CHANNEL, Form, IONA, OFFERING_STONE, REED_BANK, SLUICE, Stage, type StoryState, TRACKS } from "../../domain/story";
 import { Market } from "../../domain/valley-events";
 import { districts, shopTile, worldTile } from "../../domain/valley-map";
 import { gardenWalls, nightStalls } from "../../domain/willowbank";
 import { rillkinBank } from "../render/scene/farm-details";
+import { farmFedBanks } from "../render/scene/farm-scatter";
 import type { SceneState } from "../render/scene/projection";
 import { type Villager, villagers } from "../render/scene/villagers";
 import { willowBuildings, willowHouseAtNight } from "../render/scene/willow-buildings";
@@ -139,8 +140,9 @@ function farmPieces(view: LiveView, add: Add, villager: (role: Villager, tile: T
     const { story } = view;
     if (!story) return;
     villager("iona", IONA);
-    add("offering-stone", "prop:offering-stone", OFFERING_STONE);
+    add("offering-stone", story.stage === Stage.Waiting ? "prop:offering-stone-fed" : "prop:offering-stone", OFFERING_STONE);
     add("sluice", "prop:sluice", SLUICE);
+    storyMarks(story, add);
     if (story.stage < Stage.Offering) return;
     const skittish = story.stage < Stage.Sluice && [...view.avatars.values()].some((track) => distance(track.x, track.z, OFFERING_STONE) <= 1);
     const home = story.stage < Stage.Sluice ? (skittish ? SLUICE : OFFERING_STONE)
@@ -150,6 +152,30 @@ function farmPieces(view: LiveView, add: Add, villager: (role: Villager, tile: T
     // The creature stands beside its tile's prop, not inside it.
     add("story-creature", `creature:${storyForms[story.form] ?? "rillkin"}`, [home[0] + 0.32, home[1] + 0.18],
         { yaw: FACING, scale: story.form === Form.Rillkin ? RILLKIN_SCALE : CREATURE_SCALE, motion: "bob" });
+}
+
+/**
+ * The chapter's marks on the farm ground, on the conditions of `paintStoryScenery` in the 2D view: the fed
+ * channel with Iona's delivery sign, the creature's tracks, Reedwake's crossing and the watered dry bed.
+ */
+function storyMarks(story: StoryState, add: Add) {
+    const morning = story.stage >= Stage.Morning;
+    for (const { tile: [x, z], alongX } of farmFedBanks(story)) {
+        // The creek already draws the water of a fed tile inside it. On a garden bed the water lies over the furrows.
+        if (homeFarm.terrain.is(x, z, "water")) continue;
+        const bed = GARDEN_PLOTS.some(([px, pz]) => px === x && pz === z);
+        add(`fed:${x},${z}`, bed ? "prop:fed-bed" : "prop:fed-channel", [x, z], { yaw: alongX ? 0 : Math.PI / 2 });
+    }
+    if (morning && story.channel === Channel.Farm) add("delivery", "prop:delivery-sign", [FARM_CHANNEL[0] - 0.36, FARM_CHANNEL[1] - 0.4]);
+    if (story.stage === Stage.Tracks) add("tracks", "prop:tracks", TRACKS, { yaw: -Math.PI / 6 });
+    // Fresh tracks on the reed bank run beside the fed channel, toward the far bank.
+    else if (morning && story.channel === Channel.Clearing) add("tracks", "prop:tracks", [REED_BANK[0] - 0.3, REED_BANK[1]], { yaw: -Math.PI / 2 });
+    if (story.stage !== Stage.Complete) return;
+    if (story.form === Form.Reedwake) {
+        add("crossing-bank", "prop:crossing-bank", REED_BANK);
+        add("crossing", "prop:crossing-stones", CROSSING);
+    }
+    if (story.form === Form.Rainmantle) add("watered-bed", "prop:watered-bed", DRY_BED);
 }
 
 const emptyView: LiveView = {
