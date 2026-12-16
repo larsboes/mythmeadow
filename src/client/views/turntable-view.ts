@@ -133,6 +133,9 @@ export function mountTurntableView(options: {
         focusGroup() {
             groups.querySelector<HTMLButtonElement>('[aria-pressed="true"]')!.focus();
         },
+        leaveShoes() {
+            if (focus === "shoes") dressingPreview().frame("full");
+        },
         showShoes() {
             dressingPreview().frame("shoes");
         },

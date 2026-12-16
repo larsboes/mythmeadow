@@ -16,6 +16,18 @@ test.describe("phone wardrobe", () => {
             const tab = (name: string) => page.locator("#wardrobe-tabs").getByText(name, { exact: true }).tap();
             await page.getByRole("group", { name: "Outfits", exact: true }).getByRole("button", { name: "Harbour Walk" }).tap();
             await tab("Clothing");
+            const find = (name: string) => page.getByRole("button", { name: "Find " + name, exact: true }).tap();
+            await find("shoes");
+            await expect(page.locator("#style-footwear")).toBeFocused();
+            await expect(page.getByRole("button", { name: "Pumps", exact: true })).toBeInViewport();
+            await expect(page.locator(".portrait-name")).toBeInViewport();
+            await find("top");
+            const colors = page.getByRole("button", { name: "Colors for top dye" });
+            await colors.tap();
+            await expect(page.locator("#style-coat-colors")).toBeVisible();
+            await colors.tap();
+            await expect(colors).toHaveAttribute("aria-expanded", "false");
+            await find("one-piece");
             await page.getByRole("button", { name: "Floral dress" }).tap();
             await page.getByRole("button", { name: "Trousers", exact: true }).tap();
             await expect(page.locator("#style-onePiece")).toHaveValue("0");

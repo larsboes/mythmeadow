@@ -112,7 +112,7 @@ export function mountWardrobeView(options: {
     const updateTabs = buttonList(tabs);
 
     const stylePanels = buildWardrobePanels({
-        style, tryOn: preview.bind, showShoes: turntableView.showShoes,
+        style, tryOn: preview.bind, showShoes: turntableView.showShoes, leaveShoes: turntableView.leaveShoes,
         price: (field, index) => boutique.itemPrice(field, index),
         owned: (field, index) => boutique.isOwned(field, index),
         onChange: () => updateLook(),
