@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { changedGates, gates } from "../../scripts/doctor";
+import { byCost, changedGates, formatDuration, gates, loadWarning, stageMinutes, summary } from "../../scripts/doctor";
 import { castPlan, changedPlan } from "../../scripts/cast-review";
 import { gallery } from "../../scripts/cast-gallery";
 import { matchingChecks, runningChecks } from "../../scripts/status";
@@ -24,6 +24,37 @@ test("doctor --changed follows guide gates, rewrites the base and merges browser
 test("doctor --changed falls back to the default gates for code no guide claims", () => {
     const plan = join(changedGates(["src/server/unclaimed-module.ts"], "main"));
     for (const gate of join(gates(false)).filter(gate => !gate.startsWith("test:e2e"))) expect(plan).toContain(gate);
+});
+
+test("doctor runs short gates first and the Blender check last, keeping planned order on ties", () => {
+    for (const plan of [gates(false), gates(true), changedGates(["scripts/character/kit_nordic.py", "src/game/actions.ts"], "main")]) {
+        expect(plan[0]).toEqual(["check"]);
+        const minutes = plan.map(([name]) => stageMinutes[name] ?? 0);
+        expect(minutes).toEqual([...minutes].sort((a, b) => a - b));
+    }
+    expect(gates(true).at(-1)).toEqual(["build:avatar", "--check"]);
+    expect(join(byCost([["test:e2e", "a"], ["unlisted"], ["check"], ["test:e2e", "b"]])))
+        .toEqual(["check", "test:e2e a", "test:e2e b", "unlisted"]);
+});
+
+test("doctor times each gate and names failed and unfinished gates after the summary", () => {
+    expect([formatDuration(400), formatDuration(42_000), formatDuration(543_000), formatDuration(3_900_000)])
+        .toEqual(["0s", "42s", "9m 03s", "1h 05m"]);
+    const text = summary([
+        { label: "bun run check", result: "pass", ms: 48_000 },
+        { label: "bun run test:e2e", result: "FAIL", ms: 540_000 },
+        { label: "bun run build:avatar --check", result: "not run" },
+    ]);
+    expect(text).toMatch(/bun run test:e2e\s+FAIL\s+9m 00s/);
+    expect(text).toMatch(/Total\s+9m 48s/);
+    expect(text).toContain("Automated: 1/3 gates passed.");
+    expect(text).toContain("Failed: bun run test:e2e");
+    expect(text).toContain("Not finished: bun run build:avatar --check");
+});
+
+test("doctor warns only when the load average already exceeds the cores", () => {
+    expect(loadWarning(12, 12)).toBeUndefined();
+    expect(loadWarning(18.4, 12)).toContain("18.4 on 12 cores");
 });
 
 test("every guide declares gates that name package scripts", () => {
