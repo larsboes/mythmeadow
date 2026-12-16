@@ -6,24 +6,35 @@ import { FLOATS_PER_VERTEX } from "./terrain-mesh";
  * A rounded crown of overlapping lobes, about one unit across and centered on the origin. Each
  * variant places its lobes differently, so neighboring trees do not repeat. Odd variants stand taller.
  */
+/** The crown's lobes are a shade darker than its leaf clumps, which keep the full color of the look. */
+const CROWN_BODY = "#d3dcc6", CROWN_LEAVES = 34;
+
 export function crown(variant: number): ShadedShape {
     const shape = new ShapeBuilder();
     const lobes = 6 + (variant % 3);
     const tall = variant % 2 ? 1.25 : 1;
-    shape.lobe([0, 0, 0], [0.36, 0.36 * tall, 0.36], variant * 31, 0.1, 2);
+    shape.lobe([0, 0, 0], [0.36, 0.36 * tall, 0.36], variant * 31, 0.1, 2, CROWN_BODY);
     for (let i = 0; i < lobes; i++) {
         const angle = (i / lobes) * Math.PI * 2 + hash01(variant, i, 1, 9) * 0.8;
         const out = 0.22 + hash01(variant, i, 2, 9) * 0.12;
         const r = 0.19 + hash01(variant, i, 3, 9) * 0.1;
         const y = (-0.16 + hash01(variant, i, 4, 9) * 0.3) * tall;
-        shape.lobe([Math.sin(angle) * out, y, Math.cos(angle) * out], [r, r * 0.85, r], variant * 31 + i, 0.12, 2);
+        shape.lobe([Math.sin(angle) * out, y, Math.cos(angle) * out], [r, r * 0.85, r], variant * 31 + i, 0.12, 2, CROWN_BODY);
     }
     // A cap of smaller lobes rounds the top into a dome.
     for (let i = 0; i < 3; i++) {
         const angle = (i / 3) * Math.PI * 2 + variant;
-        shape.lobe([Math.sin(angle) * 0.12, 0.26 * tall, Math.cos(angle) * 0.12], [0.2, 0.17, 0.2], variant * 7 + i, 0.12, 2);
+        shape.lobe([Math.sin(angle) * 0.12, 0.26 * tall, Math.cos(angle) * 0.12], [0.2, 0.17, 0.2], variant * 7 + i, 0.12, 2, CROWN_BODY);
     }
     shape.roundNormals([0, -0.25, 0], 0.8);
+    // Paler leaf clumps on the surface break the smooth lobes into foliage and fray the outline. They come
+    // after the rounding and keep their own normals, so each clump catches the light by itself.
+    for (let i = 0; i < CROWN_LEAVES; i++) {
+        const angle = hash01(variant, i, 5, 9) * Math.PI * 2, up = hash01(variant, i, 6, 9);
+        const ring = Math.sqrt(1 - (up * 0.9) ** 2) * (0.4 + hash01(variant, i, 7, 9) * 0.07);
+        const size = 0.055 + hash01(variant, i, 8, 9) * 0.04;
+        shape.lobe([Math.sin(angle) * ring, (-0.18 + up * 0.62) * tall, Math.cos(angle) * ring], [size, size * 0.62, size], i, 0.22, 1);
+    }
     return shape.build(0.5);
 }
 
