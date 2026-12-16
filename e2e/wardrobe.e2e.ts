@@ -23,7 +23,17 @@ test.describe("phone wardrobe", () => {
             await expect(shoes.locator('button[aria-pressed="true"]')).toBeFocused();
             await expect(shoes.locator('button[tabindex="0"]')).toHaveCount(1);
             await expect(page.getByRole("button", { name: "Pumps", exact: true })).toBeInViewport();
-            await expect(page.locator(".portrait-name")).toBeInViewport();
+            // Deep in the list the pinned mirror shortens, keeps the figure in view and holds still.
+            const room = page.locator(".dressing-room");
+            await expect(room).toHaveAttribute("data-compact", "");
+            await expect(page.locator("#turntable")).toBeInViewport();
+            const flips = await room.evaluate(node => new Promise<number>(done => {
+                let count = 0;
+                const watch = new MutationObserver(records => { count += records.length; });
+                watch.observe(node, { attributeFilter: ["data-compact"] });
+                setTimeout(() => { watch.disconnect(); done(count); }, 800);
+            }));
+            expect(flips).toBe(0);
             await find("top");
             // The dye palette sits in the top's card as one sideways row with a single tab stop.
             const colors = page.getByRole("group", { name: "Top dye", exact: true });

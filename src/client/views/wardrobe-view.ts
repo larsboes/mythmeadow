@@ -19,6 +19,7 @@ import { mountNamedLooks } from "./named-looks";
 import { mountOutfitViews } from "./outfit-views";
 import { mountTryOn } from "./wardrobe-preview";
 import { mountTurntableView } from "./turntable-view";
+import { pinMirror } from "./mirror-pin";
 import { buildWardrobePanels, WARDROBE_SECTIONS as SECTIONS } from "./wardrobe-panels";
 
 // Whole outfits first, then pieces by how often players change them. Studio fine-tunes, so it comes last.
@@ -57,8 +58,7 @@ export function mountWardrobeView(options: {
     const more = root.querySelector<HTMLDetailsElement>(".preset-picker")!;
     const content = root.querySelector<HTMLElement>(".wardrobe-content")!;
     const portrait = root.querySelector<HTMLElement>(".portrait")!;
-    // Phones pin the mirror; choices and shortcuts scroll to just below it.
-    new ResizeObserver(() => dressing.style.setProperty("--portrait-height", `${portrait.offsetHeight}px`)).observe(portrait);
+    pinMirror(dressing, portrait);
 
     const remembered = loadLook();
     const requestedLook = characters.findIndex(({ name }) => name.toLowerCase() === options.pageParams.get("character"));
