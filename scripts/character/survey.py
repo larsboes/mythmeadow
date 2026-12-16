@@ -1,4 +1,4 @@
-"""Kit’s survey clothes: checked waistcoat, folded cravat, cuffed field trousers and a flush map case."""
+"""Kit’s checked waistcoat, ribbon bow, cuffed slim trousers and map case."""
 
 from dataclasses import replace
 from math import cos, sin, tau
@@ -220,7 +220,6 @@ def _tailored(look, head_parts, choices):
     """Both saved versions wear the same bow, slim trousers and brogues."""
     linen = replace(look, coat=look.skirt)
     pants, _, _ = trousers(look, slim=True)
-    # Bare ankles peeking cleanly between the cuffed trousers (y = 0.34) and low brogue oxfords (y = 0.22).
     ankles = Part("Bare ankles", "skin", "leg")
     for s in (-1, 1):
         x = s * look.stance

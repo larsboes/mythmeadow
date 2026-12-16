@@ -105,7 +105,7 @@ test("The women plant heels and forefeet with flat sneakers and open arches on h
     }
 });
 
-test("the field trouser cuffs stay inside the shafts at both boot heights", async () => {
+test("the lower legs fit inside the shoes at both boot height settings", async () => {
     for (const key of ["kit-survey", "mira-study"] as const) {
         const study = castStudy(key)!;
         const kit = decodeLook((await study.load()).default);
@@ -119,7 +119,7 @@ test("the field trouser cuffs stay inside the shafts at both boot heights", asyn
             const tucked = pants.filter(([, y]) => y <= rim);
             const label = `${key} height=${value}`;
             expect(tucked.length, label).toBeGreaterThan(0);
-            // The narrowest part of the calf inside the cuff bounds the cloth, including raised seams.
+            // Check Kit’s ankles and Mira’s tucked trousers, including raised seams.
             for (const [x, , z] of tucked) {
                 const dx = Math.abs(x) - study.recipe.shape.stance;
                 expect(Math.hypot(dx / .09, z / .10), label).toBeLessThan(1);

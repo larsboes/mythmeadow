@@ -57,7 +57,9 @@ test("Linnea owns the Nordic wardrobe and can swap hair textures without losing 
         await page.locator(".look").filter({ hasText: "Kit" }).click();
         await expect(nordic).toBeHidden();
         await page.locator(".look").filter({ hasText: "Linnea" }).click();
-        await expect(nordic.getByRole("button", { name: /Rose Tweed/ })).toHaveAttribute("aria-pressed", "true");
+        const gallery = page.getByRole("group", { name: "Outfits", exact: true });
+        await expect(gallery.getByRole("button", { name: "Rose Tweed" })).toHaveAttribute("aria-pressed", "true");
+        await expect(nordic.getByRole("button", { name: "Curly" })).toHaveAttribute("aria-pressed", "true");
     } finally {
         await farm.close();
     }
