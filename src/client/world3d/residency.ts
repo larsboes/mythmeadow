@@ -1,7 +1,7 @@
-import { type MeshHandle, Transform } from "@dylanebert/shallot";
+import { eulerToQuat, type MeshHandle, Transform } from "@dylanebert/shallot";
 import { type FelledTree, felledIn } from "../../domain/grove";
 import { districts, surroundingDistricts } from "../../domain/valley-map";
-import { type DetailInstance, districtDetail } from "./detail";
+import { type DetailInstance, DetailKind, districtDetail } from "./detail";
 import { detailShapes, shapeVariant } from "./detail-shapes";
 import { createDistrictMesher, districtSampler } from "./district-meshes";
 import { propTiles } from "./live";
@@ -11,6 +11,11 @@ import { beam } from "./soft-shapes";
 import { SKIRT_BASE } from "./terrain-mesh";
 import type { SceneKit } from "./scene-kit";
 import type { DistrictPart } from "./district-parts";
+
+/** Foliage that leans in the wind. */
+const sways: ReadonlySet<DetailKind> = new Set([DetailKind.TreeCrown, DetailKind.Pine, DetailKind.SnowPine]);
+/** Crowns within this many tiles of the player sway, by up to `WIND_TILT` radians, in a gust `WIND_PERIOD_MS` long. */
+const WIND_REACH = 16, WIND_TILT = 0.045, WIND_PERIOD_MS = 1300;
 
 /** The most detail pieces spawned in one frame. A district takes a few frames to dress. */
 export const SPAWNS_PER_FRAME = 400;
@@ -40,6 +45,7 @@ export function createDistrictResidency(kit: SceneKit, reach: number) {
     const mesher = createDistrictMesher(addParts);
     let wanted = new Set<number>();
     let active = -1;
+    const swaying = new Map<number, { readonly eid: number; readonly x: number; readonly z: number; readonly yaw: number }[]>();
     const pending: { readonly zone: number; readonly pieces: readonly DetailInstance[]; next: number }[] = [];
     // Far lowland under the whole valley, so the view past the last verge is dim forest, not sky.
     kit.spawn(kit.shape("beam-0", beam), kit.material("lowland", lowlandLook), [0, SKIRT_BASE - LOWLAND_SIZE / 2, 0], [LOWLAND_SIZE, LOWLAND_SIZE, LOWLAND_SIZE]);
@@ -89,6 +95,11 @@ export function createDistrictResidency(kit: SceneKit, reach: number) {
         const mesh = kit.shape(`${shape.mesh}-${form}`, () => shape.build(form));
         const eid = kit.spawn(mesh, material, [piece.x, piece.y, piece.z], [...piece.scale], piece.yaw);
         entities.push(eid);
+        if (sways.has(piece.kind)) {
+            const crowns = swaying.get(zone) ?? [];
+            swaying.set(zone, crowns);
+            crowns.push({ eid, x: piece.x, z: piece.z, yaw: piece.yaw });
+        }
         if (piece.tree === undefined) return;
         const standing = trees.get(zone) ?? new Map<number, [number, number][]>();
         trees.set(zone, standing);
@@ -111,7 +122,22 @@ export function createDistrictResidency(kit: SceneKit, reach: number) {
         }
     }
 
+    /**
+     * Lean the crowns near (x, z) in the wind. A crown turns about its own middle, so it stays on its
+     * trunk. The gust runs across the valley: a crown's place sets where in the gust it is.
+     */
+    function sway(now: number, x: number, z: number) {
+        for (const crowns of swaying.values()) {
+            for (const crown of crowns) {
+                if (Math.abs(crown.x - x) > WIND_REACH || Math.abs(crown.z - z) > WIND_REACH) continue;
+                const gust = now / WIND_PERIOD_MS + crown.x * 0.35 + crown.z * 0.27;
+                transforms.rotation.set(crown.eid, ...eulerToQuat(Math.sin(gust) * WIND_TILT, crown.yaw, Math.sin(gust * 0.7 + 1.3) * WIND_TILT));
+            }
+        }
+    }
+
     function release(zone: number) {
+        swaying.delete(zone);
         mesher.cancel(zone);
         const waiting = pending.findIndex((job) => job.zone === zone);
         if (waiting >= 0) pending.splice(waiting, 1);
@@ -139,6 +165,7 @@ export function createDistrictResidency(kit: SceneKit, reach: number) {
     return {
         follow,
         fell,
+        sway,
         /** The districts that are in the scene or on their way into it. */
         zones: (): ReadonlySet<number> => wanted,
         residentCount: () => residents.size,
