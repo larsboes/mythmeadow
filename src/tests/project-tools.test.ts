@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { targets, variations } from "../../scripts/optimize-avatar";
-import { buildBatch, buildLook, candidateFit, hasClearancePair } from "../../scripts/build-avatar";
+import { avatarJobs, buildBatch, buildLook, candidateFit, hasClearancePair } from "../../scripts/build-avatar";
 import { controlLimits, readControls } from "../../scripts/avatar-inputs";
 import { decodeLook } from "../client/render/avatar/avatar-mesh-codec";
 import { gallery } from "../../scripts/cast-gallery";
@@ -42,6 +42,14 @@ test("a focused gallery rejects unknown names and identifies failed rows without
     expect(html).toContain(`0 of ${plan.length} captured`);
     expect(html).not.toContain("motion.webm");
     expect(html).not.toContain("evidence.json");
+});
+
+test("avatar checks scale to the host without changing writes or overriding --jobs", () => {
+    expect([1, 4, 6, 12, 32].map(cores => avatarJobs("check", undefined, cores))).toEqual([1, 1, 2, 4, 4]);
+    for (const mode of ["trial", "fit", "write"] as const) expect(avatarJobs(mode, undefined, 12)).toBe(1);
+    expect(avatarJobs("check", "1", 12)).toBe(1);
+    expect(avatarJobs("trial", "3", 4)).toBe(3);
+    expect(() => avatarJobs("check", "0")).toThrow("--jobs");
 });
 
 test("avatar jobs bound concurrency, run each cut once and wait for active jobs on failure", async () => {
