@@ -205,3 +205,5 @@ header > .actions > [data-play-setting]:hover { box-shadow: inset 0 0 0 1px var(
     #enter-valley, .look { transition: none; }
     .look:hover { transform: none; }
 }
+#farm-world { position: absolute; inset: 0; width: 100%; height: 100%; }
+.farm-render[data-world="3d"] #farm-scene { background: transparent; pointer-events: none; }

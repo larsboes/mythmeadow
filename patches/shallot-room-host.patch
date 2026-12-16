@@ -1,10 +1,124 @@
+diff --git a/src/core/rendering/fullscreen.ts b/src/core/rendering/fullscreen.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..5bbdea5a3a6ae224fb583f299ce766b2412b1295
+--- /dev/null
++++ b/src/core/rendering/fullscreen.ts
+@@ -0,0 +1,18 @@
++import tgpu from "typegpu";
++import * as d from "typegpu/data";
++import * as std from "typegpu/std";
++
++// Kept apart from tonemapping: importing this shader must not pull the tonemapping LUT data
++// (hundreds of KiB of source) into a consumer's bundle.
++/** Bevy's `fullscreen_vertex_shader`: one triangle covering the viewport at depth 0, drawn with
++ * three vertices and no vertex buffer. `uv` is (0, 0) at the top-left corner and (1, 1) at the
++ * bottom-right. Bloom and the effect stack hold Bevy parity through this exact triangle: another one
++ * covering the viewport interpolates uv with different rounding. */
++export const fullscreenVertex = tgpu.vertexFn({
++    in: { index: d.builtin.vertexIndex },
++    out: { position: d.builtin.position, uv: d.vec2f },
++})((input) => {
++    "use gpu";
++    const uv = std.mul(d.vec2f(d.f32(input.index >>> 1), d.f32(input.index & 1)), 2);
++    return { position: d.vec4f(std.add(std.mul(uv, d.vec2f(2, -2)), d.vec2f(-1, 1)), 0, 1), uv };
++});
+diff --git a/src/core/rendering/image.ts b/src/core/rendering/image.ts
+index f9ba447c6eb69692fccb47003be6e128ab4abacb..7335586212acb7a3f3feb9a3a54e40132f373a16 100644
+--- a/src/core/rendering/image.ts
++++ b/src/core/rendering/image.ts
+@@ -2,7 +2,7 @@ import tgpu, { type TgpuRenderPipeline } from "typegpu";
+ import * as d from "typegpu/data";
+ import * as std from "typegpu/std";
+ import { checkTextureLimits, precompile, Registry, type World } from "../../engine";
+-import { fullscreenVertex } from "./tonemapping";
++import { fullscreenVertex } from "./fullscreen";
+ 
+ /** @internal Native 2D images, indexed by independent color and data ids. */
+ export const imageTextures = {
+diff --git a/src/core/rendering/index.ts b/src/core/rendering/index.ts
+index 9380efe2903591098968dfd8834b667a34254502..89ceb62533df2fa970cfa986299384d7fb50e549 100644
+--- a/src/core/rendering/index.ts
++++ b/src/core/rendering/index.ts
+@@ -51,6 +51,8 @@ export {
+     Tonemapping,
+     TonemappingSystem,
+ } from "./tonemapping-state";
++/** Bind a camera to a specific canvas instead of the first `<canvas>` in the document. */
++export { attachCanvas } from "./view";
+ export { viewportToWorld, worldToViewport } from "./viewport-to-world";
+ export { VisualCorrection } from "./visual-correction";
+ export { Xform, xformMat, xformNormal, xformPoint, xformQuat, xformWgsl } from "./xform";
+diff --git a/src/core/rendering/tonemapping.ts b/src/core/rendering/tonemapping.ts
+index 85e0dec76202176f3cf998c6d71b29bd3ba25347..db894276387b9c1d93917d1791c83f793bc85ba2 100644
+--- a/src/core/rendering/tonemapping.ts
++++ b/src/core/rendering/tonemapping.ts
+@@ -3,23 +3,14 @@ import * as d from "typegpu/data";
+ import * as std from "typegpu/std";
+ import type { World } from "../../engine";
+ import { agxLut } from "./agx-lut";
++import { fullscreenVertex } from "./fullscreen";
+ import { GradingConfig, grade } from "./color-grading";
+ import { tmAgxLog, tmLuma, tonemap } from "./tonemap";
+ import { tonyLut } from "./tony-lut";
+ import { linearToSrgb3 } from "./view";
+ 
+-/** Bevy's `fullscreen_vertex_shader`: one triangle covering the viewport at depth 0, drawn with
+- * three vertices and no vertex buffer. `uv` is (0, 0) at the top-left corner and (1, 1) at the
+- * bottom-right. Bloom and the effect stack hold Bevy parity through this exact triangle: another one
+- * covering the viewport interpolates uv with different rounding. */
+-export const fullscreenVertex = tgpu.vertexFn({
+-    in: { index: d.builtin.vertexIndex },
+-    out: { position: d.builtin.position, uv: d.vec2f },
+-})((input) => {
+-    "use gpu";
+-    const uv = std.mul(d.vec2f(d.f32(input.index >>> 1), d.f32(input.index & 1)), 2);
+-    return { position: d.vec4f(std.add(std.mul(uv, d.vec2f(2, -2)), d.vec2f(-1, 1)), 0, 1), uv };
+-});
++
++export { fullscreenVertex };
+ 
+ export function tonemappingLayout() {
+     return tgpu
+diff --git a/src/core/rendering/upscaling.ts b/src/core/rendering/upscaling.ts
+index 3c46d5c6fe35b350481ee695306d40ccb92003d2..a117e3444b051ac6f29e90b77137dbcf5907b9d0 100644
+--- a/src/core/rendering/upscaling.ts
++++ b/src/core/rendering/upscaling.ts
+@@ -12,7 +12,7 @@ import {
+     setViewport,
+ } from "../../engine/runtime";
+ import { Camera } from "./camera";
+-import { fullscreenVertex } from "./tonemapping";
++import { fullscreenVertex } from "./fullscreen";
+ import type { View } from "./view";
+ 
+ const upscalingLayout = tgpu.bindGroupLayout({
+diff --git a/src/core/rendering/view.ts b/src/core/rendering/view.ts
+index bb54f46aa9f19ff257e88f0bb8bdd79bf7262649..e7413f8a4e7c4bf4cc5255289472b070137956a9 100644
+--- a/src/core/rendering/view.ts
++++ b/src/core/rendering/view.ts
+@@ -269,7 +269,9 @@ function rejectFrameCaptures(view: View, error: Error): void {
+ // Consumer bundlers may omit import.meta.env; missing or inaccessible DEV means production.
+ export function devEnabled(): boolean {
+     try {
+-        const env = import.meta.env as Record<string, unknown> | undefined;
++        // A local type, not a global ImportMeta augmentation: an augmentation would make this
++        // property optional in every consumer program that imports the package entry.
++        const env = (import.meta as { readonly env?: Record<string, unknown> }).env;
+         return env?.DEV === true;
+     } catch {
+         return false;
 diff --git a/src/extras/multiplayer/bun.ts b/src/extras/multiplayer/bun.ts
-index 7e7a9ef..bcab808 100644
+index 7e7a9ef3e68ef60e1d817a82c021fedbe43db15b..bcab808e69401e14c2d4ddf485ecdeb7eaf757e8 100644
 --- a/src/extras/multiplayer/bun.ts
 +++ b/src/extras/multiplayer/bun.ts
-@@ -20 +20,2 @@
+@@ -18,6 +18,7 @@ const IngressBurst = 500 * 7;
+ const MaxQueued = 64 * MAX_MESSAGE_BYTES;
+ 
  type SocketData = { url: URL } | ServerWebSocketConnection | undefined;
 +type RequestGuard = (request: Request, address: string | undefined) => Response | undefined;
+ 
+ /** A single accepted peer. close releases queued bytes as well as the socket. */
+ export class ServerWebSocketConnection implements Connection {
 @@ -104,11 +105,18 @@ export function serveWebSocket(options: {
      validate?: (bytes: Uint8Array) => boolean;
      disconnect: (connection: ServerWebSocketConnection, code: number) => void;
@@ -76,7 +190,7 @@ index 7e7a9ef..bcab808 100644
              headers.set("Retry-After", String(ROOM_CODE_CLAIM_MS / 1000));
              return new Response(null, { status: 503, headers });
 diff --git a/src/extras/multiplayer/game.ts b/src/extras/multiplayer/game.ts
-index 6fc8f7c..7c8ff0d 100644
+index 6fc8f7c25ec7746fe3ad2a42f5693096e7dcddf0..7c8ff0d0b6520b418ce332eb084df297628b1f91 100644
 --- a/src/extras/multiplayer/game.ts
 +++ b/src/extras/multiplayer/game.ts
 @@ -481,6 +481,7 @@ export function client(
@@ -100,7 +214,7 @@ index 6fc8f7c..7c8ff0d 100644
          faults: options.faults,
          pump(delta: number) {
 diff --git a/src/extras/multiplayer/room-host.ts b/src/extras/multiplayer/room-host.ts
-index 7bc1174..08145c4 100644
+index 7bc1174097bb4fe61751733619d2d156c7be34ea..08145c4d18348bc4abbe86434f578adb567e0557 100644
 --- a/src/extras/multiplayer/room-host.ts
 +++ b/src/extras/multiplayer/room-host.ts
 @@ -103,6 +103,7 @@ const CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -129,7 +243,10 @@ index 7bc1174..08145c4 100644
      const reconnectMs = game.reconnectMs ?? 0;
      if (!Number.isFinite(reconnectMs) || reconnectMs < 0)
          throw new Error("reconnectMs must be finite and nonnegative");
-@@ -169,3 +174,7 @@ export function roomHost<
+@@ -166,6 +171,10 @@ export function roomHost<
+         }
+     }
+ 
 +    function atRoomLimit() {
 +        return maxRooms !== undefined && rooms.size + unclaimed.size >= maxRooms;
 +    }
@@ -157,3 +274,15 @@ index 7bc1174..08145c4 100644
          if (unclaimed.size >= MAX_UNCLAIMED_CODES) return;
          const code = issueCode();
          const creator = crypto.randomUUID();
+diff --git a/src/index.ts b/src/index.ts
+index 7d2fd0fb12ab9ba94abceeac7ac04324c33366c0..b5eaa39806a9ffee2fb64d2864a5ac575aa0850b 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -1,4 +1,3 @@
+-/// <reference path="./types/env.d.ts" />
+ export * from "./core";
+ export * from "./engine";
+ export * from "./extras";
+diff --git a/src/types/env.d.ts b/src/types/env.d.ts
+deleted file mode 100644
+index d03652583fca90d8e9f9fd92b17f2f303ac85a7d..0000000000000000000000000000000000000000

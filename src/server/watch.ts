@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import typegpu from "unplugin-typegpu/vite";
 import { createServer } from "vite";
 
 const root = resolve(import.meta.dirname, "../..");
@@ -8,7 +9,9 @@ const target = `http://127.0.0.1:${roomPort}`;
 const web = await createServer({
     root,
     configFile: false,
-    worker: { format: "es" },
+    // Shallot's shaders need the TypeGPU transform; the build adds it through `browserPlugins`.
+    plugins: [typegpu({})],
+    worker: { format: "es", plugins: () => [typegpu({})] },
     optimizeDeps: { noDiscovery: true },
     server: {
         host: "127.0.0.1",
