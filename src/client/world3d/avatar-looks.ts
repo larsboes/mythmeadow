@@ -25,12 +25,15 @@ export type LookMeshes = {
 
 /**
  * Posed meshes per fitted look, shared by players and villagers. A look loads its signature mesh and
- * builds the rest pose. A look that walks queues its walk frames, and `buildNext` builds one per call
- * so a new player never stalls a frame for long. Looks stay cached. With `detail`, a look also loads its
- * detail image, which costs memory: the phone tier goes without.
+ * builds the rest pose. A look that walks queues its walk frames. `buildNext` does one step per call:
+ * reading a loaded detail image, building a rest pose, or building one walk frame, so a crossing that
+ * brings several villagers into the scene never stacks their work in one frame. Looks stay cached.
+ * With `detail`, a look also loads its detail image, which costs memory: the phone tier goes without.
  */
 export function createAvatarLooks(kit: SceneKit, detail: boolean) {
     const looks = new Map<string, LookMeshes>();
+    /** Loaded looks waiting for their image read or their rest pose. They go before walk frames. */
+    const steps: (() => void)[] = [];
     const pending: [LookMeshes, RigPose][] = [];
 
     function queueWalk(look: LookMeshes) {
@@ -76,19 +79,32 @@ export function createAvatarLooks(kit: SceneKit, detail: boolean) {
         // A fitted look waits for its mesh and, where the tier draws it, for its detail image.
         const mesh = hasSignatureMesh(signature) ? undefined : loadSignatureMesh(signature);
         const image = detail ? loadAvatarTexture(signature) : undefined;
-        Promise.all([mesh, image]).then(([, loaded]) => prepare(ready, appearance, style, loaded && readAvatarTexturePixels(loaded))).catch((error: unknown) => {
+        Promise.all([mesh, image]).then(([, loaded]) => steps.push(() => {
+            const wash = loaded && readAvatarTexturePixels(loaded);
+            steps.push(() => prepare(ready, appearance, style, wash));
+        })).catch((error: unknown) => {
             console.warn("3D avatar look unavailable:", error);
         });
         return look;
     }
 
-    /** Build at most one queued walk frame. */
+    /** Do one queued step: an image read, a rest pose, or a walk frame. */
     function buildNext() {
+        const step = steps.shift();
+        if (step) {
+            try { step(); } catch (error) { console.warn("3D avatar look unavailable:", error); }
+            return;
+        }
         const next = pending.shift();
         if (next && !next[0].poses.has(next[1])) next[0].build?.(next[1]);
     }
 
-    return { lookFor, buildNext };
+    return {
+        lookFor,
+        buildNext,
+        /** True when no loaded look waits for a step and no walk frame is queued. */
+        idle: () => !steps.length && !pending.length,
+    };
 }
 
 export type AvatarLooks = ReturnType<typeof createAvatarLooks>;
