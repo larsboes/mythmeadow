@@ -24,6 +24,8 @@
  *   --reduced-terrain Capture the active district at reduced detail for comparison with a default shot.
  *   --renderer canvas Draw with Canvas 2D instead of the default WebGL path, to tell renderer bugs from art bugs.
  *   --dpr <n>         Device pixel ratio (default 1). Use 2 for HiDPI captures such as README images.
+ *   --time <phase>    Wait for day, golden, dusk or starlight before each capture. One phase lasts 60 s of room
+ *                     time (`valleyAtmosphere`), so a capture can wait up to 4 minutes. Pair it with --at.
  *
  * Districts are reached on foot, or by fast travel once discovered, in the order given.
  */
@@ -39,6 +41,7 @@ import { personalFixture } from "../src/tests/fixtures/personal";
 import { districts } from "../src/domain/valley-map";
 import { terrainPaintedMark, terrainWorkerReadyMark } from "../src/client/scene-performance";
 import { collectShotPerf, printShotPerf } from "./scene-shot-perf";
+import { times, timeLabels, type ValleyTime } from "../src/domain/valley-events";
 import { parseSpot, seedSpot } from "./shot-spot";
 import { parseHolds, traceWalk } from "./shot-walk";
 import { capturePanels } from "./shot-panels";
@@ -77,6 +80,9 @@ const spot = atText === undefined ? undefined : parseSpot(atText);
 const renderer = option("renderer");
 if (renderer !== undefined && renderer !== "canvas") throw new Error("--renderer takes only canvas; WebGL is the default.");
 const dpr = Number(option("dpr") ?? 1);
+const timeText = option("time");
+const phase = timeText === undefined ? undefined : times.indexOf(timeText as ValleyTime);
+if (phase === -1) throw new Error(`--time needs one of ${times.join(", ")}; got "${timeText}".`);
 if (!(dpr > 0)) throw new Error("--dpr needs a positive number.");
 if (spot && (dewfin || dishBoost || captureRoster || breeding)) throw new Error("--at seeds its own save; drop the roster and dish options.");
 if (reducedTerrain && (workerTerrain || perf)) throw new Error("--reduced-terrain is a visual comparison, not a worker or perf run.");
@@ -100,6 +106,10 @@ async function serveTart(page: Page) {
 }
 
 async function capture(page: Page, name: string, zone: number, serve = false) {
+    if (phase !== undefined) {
+        const label = timeLabels[phase]!;
+        await page.locator("#time-weather").filter({ hasText: new RegExp(`^${label} ·`) }).waitFor({ timeout: 300_000 });
+    }
     if (requireWorkerTerrain) {
         await page.waitForFunction(({ district, mark }) => performance.getEntriesByName(mark, "mark")
             .some((entry) => (entry as PerformanceMark).detail === district), { district: zone, mark: terrainWorkerReadyMark })

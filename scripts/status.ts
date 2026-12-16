@@ -2,7 +2,8 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { offeredCast, castStudy } from "../src/client/render/avatar/avatar-cast";
+import { cast, offeredCast, castStudy } from "../src/client/render/avatar/avatar-cast";
+import { lookRequest, readInputs, savedControls, staleReason } from "./avatar-inputs";
 import { signatureFor, signatures } from "../src/client/render/avatar/avatar-signatures";
 import { cardLook, outfits, outfitsFor } from "../src/client/views/lookbook";
 import { characters, collectionWardrobe, styleCollections, type Wardrobe } from "../src/domain/characters";
@@ -93,14 +94,24 @@ export function matchingChecks(paths: string[]) {
         });
 }
 
-function snapshot(paths: string[]) {
+/** Looks whose recorded inputs or runtime files changed since their last build. Hashes only; no Blender. */
+export async function staleMeshes() {
+    const record = await readInputs();
+    const stale: string[] = [];
+    for (const study of cast) {
+        if (await staleReason(study, record, lookRequest(study, await savedControls(study.key)))) stale.push(study.key);
+    }
+    return stale;
+}
+
+async function snapshot(paths: string[]) {
     // Report both paths of a rename so a move across layers matches both owners.
     const [branch, ...changes] = git("status", "--porcelain=v1", "-z", "--no-renames", "--branch",
         "--ahead-behind", "--untracked-files=all").split("\0").filter(Boolean);
     const scope = paths.length ? paths : changes.map(line => line.slice(3));
     return {
         git: { branch: branch!.slice(3), changes, recent: git("log", "-3", "--oneline").trimEnd().split("\n") },
-        worktrees: worktrees(), running: runningChecks(),
+        worktrees: worktrees(), running: runningChecks(), staleMeshes: await staleMeshes(),
         checks: matchingChecks(scope),
         world: { districts: regions.length, species: species.length, npcs: VALLEY_NPCS.length,
             seeds: SEEDS.length, forageSpots: FORAGE_SPOTS.length },
@@ -110,7 +121,7 @@ function snapshot(paths: string[]) {
     };
 }
 
-function report({ git, worktrees, running, checks, world, mode, wardrobe, issues }: ReturnType<typeof snapshot>) {
+function report({ git, worktrees, running, staleMeshes, checks, world, mode, wardrobe, issues }: Awaited<ReturnType<typeof snapshot>>) {
     const cards = wardrobe.flatMap(row => row.cards);
     const fitted = cards.filter(card => card.fitted).length;
     const table = [["Character", ...outfits.map(card => card.name), "Other Studio looks"],
@@ -127,7 +138,9 @@ function report({ git, worktrees, running, checks, world, mode, wardrobe, issues
         ...git.changes, ...git.recent, "",
         "Worktrees · one session each; do not edit another session's checkout",
         ...worktrees.map(({ path, branch, changes }) => `- ${branch} · ${changes ?? "?"} local changes · ${path}`),
-        ...(running.length ? ["Running checks (may belong to another session):", ...running.map(line => `  ${line}`)] : []), "",
+        ...(running.length ? ["Running checks (may belong to another session):", ...running.map(line => `  ${line}`)] : []),
+        staleMeshes.length ? `Stale meshes: ${staleMeshes.length} (${staleMeshes.slice(0, 4).join(", ")}${staleMeshes.length > 4 ? ", …" : ""}). Run bun run build:avatar --changed.`
+            : "Meshes match their recorded inputs.", "",
         "Verification guides · read before editing",
         ...(checks.length ? checks.flatMap(({ file, matches, gates }) => [`- ${file} (${matches.length} matched)`,
             ...gates.map(gate => `    bun run ${gate}`)]) : ["No path matches. Check AGENTS.md."]),
@@ -148,7 +161,7 @@ if (import.meta.main) {
     if (values.help) console.info(usage + "\nList verification guides for the worktree or the specified paths. No tests run.");
     else {
         if (Boolean(values.for) !== Boolean(positionals.length)) throw new Error(usage);
-        const state = snapshot(positionals);
+        const state = await snapshot(positionals);
         console.info(values.json ? JSON.stringify(state, null, 2) : report(state));
     }
 }

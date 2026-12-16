@@ -1,12 +1,12 @@
-"""Run a Blender script and record the repository files that its output can depend on.
+"""Run a Blender script and record the repository code and data that its output can depend on.
 
 Usage inside Blender: --python scripts/character/trace_inputs.py -- <record.json> <script.py> [script args...]
 
-The record lists the Python modules whose functions ran after import, every module from which
-they import a value that is not a plain function (constants, tables and classes, with that
-module's own imports, because import-time code computes them), and every data file the run
-opened under the repository. A plain function that never ran cannot change the output, and one
-that ran is recorded itself.
+Python dependencies are recorded per top-level unit as `path#name`: each top-level function that
+ran, every top-level class, and `path#<module>` for the module-level statements of each module
+that ran or whose values were read. A module's import-time code counts for the module that ran
+it. Data files that the run opened are recorded whole. A unit that is not listed cannot change
+the output of this run.
 """
 
 import ast
@@ -56,15 +56,42 @@ def _import_names(path):
     return _IMPORTS[path]
 
 
-def _reads_values(source, names):
-    """True unless every imported name is a plain function, which the profile records when it runs."""
-    if names is None or "*" in names:
-        return True
-    module = next((m for m in list(sys.modules.values())
-                   if getattr(m, "__file__", None) and Path(m.__file__).resolve() == source), None)
-    if module is None:
-        return True
-    return any(not inspect.isfunction(getattr(module, name, None)) for name in names)
+def _module(source):
+    return next((m for m in list(sys.modules.values())
+                 if getattr(m, "__file__", None) and Path(m.__file__).resolve() == source), None)
+
+
+def _unit(code):
+    """The top-level function or class a code object belongs to; module-level code is `<module>`."""
+    name = code.co_qualname.split(".")[0]
+    return "<module>" if name.startswith("<") else name
+
+
+_CLASSES = {}
+
+
+def _classes(path):
+    """Top-level classes. Generated methods such as dataclass `__init__` never report a start."""
+    if path not in _CLASSES:
+        tree = ast.parse(path.read_text(), str(path))
+        _CLASSES[path] = [node.name for node in tree.body if isinstance(node, ast.ClassDef)]
+    return _CLASSES[path]
+
+
+def _value_units(source, names):
+    """Units read by importing names from a module. A plain function counts only when it runs."""
+    module = _module(source)
+    if names is None or "*" in names or module is None:
+        return {(source, "<module>")}
+    units = set()
+    for name in names:
+        value = getattr(module, name, None)
+        if inspect.isfunction(value):
+            continue
+        units.add((source, "<module>"))
+        if inspect.isclass(value) and name in _classes(source):
+            units.add((source, name))
+    return units
 
 
 def _importer(frame):
@@ -100,14 +127,17 @@ def main():
     tool = monitoring.PROFILER_ID
 
     def started(code, _offset):
+        if not code.co_filename.endswith(".py") or not _local(code.co_filename):
+            return monitoring.DISABLE if not importing else None
+        unit = (Path(code.co_filename).resolve(), _unit(code))
         if not importing:
             # One report per function is enough after import; stop paying for the rest.
-            executed.add(code.co_filename)
+            executed.add(unit)
             return monitoring.DISABLE
-        if code.co_name != "<module>" and code.co_filename.endswith(".py") and _local(code.co_filename):
+        if code.co_name != "<module>":
             owner = _importer(sys._getframe(1))
             if owner:
-                at_import.setdefault(owner, set()).add(Path(code.co_filename).resolve())
+                at_import.setdefault(owner, set()).add(unit)
         return None
 
     sys.argv = [str(script), "--", *rest]
@@ -125,19 +155,23 @@ def main():
     finally:
         monitoring.set_events(tool, 0)
         monitoring.free_tool_id(tool)
-    ran = {Path(name).resolve() for name in executed if _local(name) and name.endswith(".py")}
-    # Start from the code that ran. Add each module whose values it reads, and the code and
-    # files that computed those values at import. The entry script's function imports are skipped.
-    modules, queue = set(), [script, *ran]
+    # Start from the units that ran and the entry script. Each module that contributes code adds its
+    # module-level statements, its classes, the values it imports and the code that computed them.
+    units, seen, queue = set(executed), set(), [script, *{path for path, _ in executed}]
     while queue:
         path = queue.pop()
-        if path in modules or not _local(path):
+        if path in seen or not _local(path):
             continue
-        modules.add(path)
-        queue.extend(at_import.get(path, ()))
+        seen.add(path)
+        units.add((path, "<module>"))
+        units.update((path, name) for name in _classes(path))
         opened.update(read_at_import.get(path, ()))
-        queue.extend(source for source, names in _import_names(path) if _reads_values(source, names))
-    files = sorted({_local(path) for path in modules} | opened)
+        imported = set(at_import.get(path, ()))
+        for source, names in _import_names(path):
+            imported |= _value_units(source, names)
+        units |= imported
+        queue.extend(source for source, _ in imported)
+    files = sorted({f"{_local(path)}#{name}" for path, name in units if _local(path)} | opened)
     record.write_text(json.dumps({"script": _local(script), "files": files}, indent=1) + "\n")
 
 
