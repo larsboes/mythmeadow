@@ -20,7 +20,7 @@ To verify that exact executable with the disposable server harness, run `MYTHMEA
 2. Open the local URL and choose **Create farm** or **Continue**. Keep using the same local URL and port to keep your browser save. **Menu → Copy invite** now uses the LAN address, even when you play through `127.0.0.1`.
 3. Friends can open the invite link and choose **Join farm**, or open the printed LAN URL and use **Join by code**. Plain HTTP works for guests; host via the local URL for persistent saves. Don’t send save keys over LAN HTTP.
 
-If the wrong network adapter is selected, run `bun run lan --lan-address <your LAN IPv4 address>`. If friends can’t load the LAN URL, check the host firewall and make sure the network allows devices to talk to each other (guest Wi-Fi often doesn’t). No router port forwarding is needed.
+LAN mode never picks a VPN tunnel by itself: it skips interfaces with a host-only `/32` address and `utun`, `tun`, `wg`, `ppp` and `ipsec` interfaces. If the wrong network adapter is selected, run `bun run lan --lan-address <your LAN IPv4 address>`. If friends can’t load the LAN URL, check the host firewall and make sure the network allows devices to talk to each other (guest Wi-Fi often doesn’t). No router port forwarding is needed.
 
 ## Deploy to a server
 
@@ -100,11 +100,14 @@ data from traces. The live dev preview is for hands-on checks; it does not repla
 disposable room server. Use `bun run shot` for visual changes and the performance marks below
 for lag. Headless browsers and phone emulation do not replace performance checks on real devices.
 
-If a VPN default route advertises an unreachable LAN address, choose a reachable local interface
-with `E2E_LAN_ADDRESS=<local IPv4> bun run test:e2e`. This passes the same `--lan-address` option
-as manual hosting. The test checks the advertised address and still opens the copied invite in
-a second browser context. Omit the override to check automatic selection; a same-machine guest
-does not verify access from a second device.
+The two LAN tests let the server choose its address the same way `bun run lan` does. Automatic
+selection skips VPN tunnels, so a VPN that owns the default route does not break them while Wi-Fi
+or Ethernet is up. Without a usable LAN interface, or with several and no default route through
+one, the test server exits at startup with the resolver's message. Then choose a reachable local
+interface with `E2E_LAN_ADDRESS=<local IPv4> bun run test:e2e`. This passes the same
+`--lan-address` option as manual hosting. The test checks the advertised address and still opens
+the copied invite in a second browser context. A same-machine guest does not verify access from a
+second device.
 
 To reproduce renderer CPU pressure locally, run `CI=1 E2E_CPU_THROTTLE=2.5 bun run test:e2e`. `E2E_CPU_THROTTLE` is a Chromium renderer slowdown multiplier; unset it to run at normal speed. It does not throttle the Bun room server or reproduce the runner's shared CPU and graphics environment. Run it before pushing movement, room-tick or renderer-scheduling changes. CI does not run it, because the Chromium suites run locally only. On 2026-12-15 the full suite passed at 2.5× (59 tests, 8.1 min), and the coast-stairs sprint-reversal test passed at 3× and 4×.
 
