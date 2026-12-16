@@ -4,15 +4,37 @@ export type RasterContext = CanvasRenderingContext2D | OffscreenCanvasRenderingC
 /** Vertical source range in bitmap pixels; omitted for a whole-sprite draw. */
 export type SpriteRows = readonly [from: number, to: number];
 
-/** Reused between calls so outlining a sprite does not allocate per frame. */
-let outlineScratch = new Uint8ClampedArray(0);
+// Both filters read an unmodified copy. They run sequentially on each thread.
+let scratch = new Uint8ClampedArray(0);
+function copyPixels(data: Uint8ClampedArray) {
+    if (scratch.length < data.length) scratch = new Uint8ClampedArray(data.length);
+    scratch.set(data);
+    return scratch;
+}
+
+/** Restore fine contrast after downsampling. Do not mix transparent pixels into the silhouette. */
+export function sharpenPixels(data: Uint8ClampedArray, width: number, height: number) {
+    const copy = copyPixels(data);
+    for (let y = 1; y < height - 1; y++) {
+        for (let x = 1; x < width - 1; x++) {
+            const idx = (y * width + x) * 4;
+            if (Math.min(copy[idx + 3]!, copy[idx - 1]!, copy[idx + 7]!,
+                copy[idx - width * 4 + 3]!, copy[idx + width * 4 + 3]!) < 240) continue;
+            for (let c = 0; c < 3; c++) {
+                const center = copy[idx + c]!;
+                const blur = (copy[idx - 4 + c]! + copy[idx + 4 + c]! +
+                    copy[idx - width * 4 + c]! + copy[idx + width * 4 + c]!) * .25;
+                data[idx + c] = Math.max(0, Math.min(255, center + (center - blur) * .35));
+            }
+        }
+    }
+}
 
 /** Ink transparent pixels that touch an opaque neighbor, giving a sprite a one-pixel outline. */
 export function outlinePixels(data: Uint8ClampedArray, width: number, height: number,
     ink: readonly [number, number, number], alpha: number,
 ) {
-    if (outlineScratch.length < data.length) outlineScratch = new Uint8ClampedArray(data.length);
-    outlineScratch.set(data);
+    const outlineScratch = copyPixels(data);
     for (let y = 1; y < height - 1; y++) {
         for (let x = 1; x < width - 1; x++) {
             const idx = (y * width + x) * 4;

@@ -1,4 +1,4 @@
-import { downsampleBox, outlinePixels, type RasterContext } from "../sprite-pixels";
+import { downsampleBox, outlinePixels, sharpenPixels, type RasterContext } from "../sprite-pixels";
 import type { AvatarFace } from "./avatar-raster";
 import type { Vec3 } from "../mesh";
 import { drawingCanvas } from "../canvas";
@@ -108,9 +108,11 @@ function sampleSharpened(source: Uint8ClampedArray, row: number, nextRow: number
 let depthScratch = new Float32Array(0);
 let rasterScratch = new Uint8ClampedArray(0);
 
+export type RasterOptions = { outline?: boolean; supersample?: number; sharpen?: boolean };
+
 export function paintIllustratedAvatar(ctx: RasterContext, faces: AvatarFace[],
     transform: (vertex: Vec3, center?: number) => Vec3, center: number, unit: number, art?: AvatarProjection,
-    options?: { outline?: boolean; supersample?: number },
+    options?: RasterOptions,
 ) {
     const { width: outWidth, height: outHeight } = ctx.canvas;
     const ss = Math.max(1, Math.min(2, Math.floor(options?.supersample ?? 1)));
@@ -283,5 +285,6 @@ export function paintIllustratedAvatar(ctx: RasterContext, faces: AvatarFace[],
     }
     if (options?.outline) outlinePixels(data, width, height, [36, 27, 23], ss > 1 ? 235 : 210);
     if (ss > 1) downsampleBox(data, outWidth, outHeight, ss, pixels.data);
+    if (options?.sharpen) sharpenPixels(pixels.data, outWidth, outHeight);
     ctx.putImageData(pixels, 0, 0);
 }

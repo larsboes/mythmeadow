@@ -4,6 +4,9 @@ import { detailCells, detailColumns, detailRows, studioSheets, illustratedColumn
 import { fittedPortraitCell, renderFittedPortrait } from "../src/client/render/avatar/avatar-portraits";
 import { castEnabled, castStudy, signatureWardrobe } from "../src/client/render/avatar/avatar-cast";
 import { renderCard } from "../src/client/render/avatar/avatar-card";
+import { bakeAvatarSprite, spriteHeight, spriteLook, spriteWidth } from "../src/client/render/avatar/avatar-bake";
+import { loadAvatarTexture, readAvatarTexturePixels } from "../src/client/render/avatar/avatar-projection";
+import { villagers, villagerOrder, villagerStyle } from "../src/client/render/scene/villagers";
 import { signatureFor } from "../src/client/render/avatar/avatar-signatures";
 
 async function sheet(columns: number, rows: number, width: number, height: number,
@@ -50,6 +53,18 @@ export async function bakeCards(fitted: boolean): Promise<Record<string, string>
         });
     }
     return {
+        villagers: await sheet(villagerOrder.length, 1, spriteWidth * 2, spriteHeight * 2, async (ctx, column) => {
+            const role = villagerOrder[column]!;
+            const { appearance, heading: direction, fit } = villagers[role];
+            const style = villagerStyle(role);
+            if (signatureFor(appearance, style) !== fit) throw new Error(`Wrong fitted costume for ${role}`);
+            await bakeAvatarSprite(ctx, { key: role, look: spriteLook(appearance, style), appearance, style, direction, pose: "rest" },
+                async name => {
+                    const image = await loadAvatarTexture(name);
+                    if (!image) throw new Error(`Missing detail for ${name}`);
+                    return readAvatarTexturePixels(image);
+                });
+        }),
         "fitted-portraits": await sheet(characters.length, 1, ...fittedPortraitCell, async (ctx, id) => {
             const key = signatureFor(id, signatureWardrobe(id));
             const study = key && castStudy(key);

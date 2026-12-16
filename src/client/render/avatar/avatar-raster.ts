@@ -1,5 +1,5 @@
 import type { RasterContext } from "../sprite-pixels";
-import { paintIllustratedAvatar, type AvatarProjection } from "./avatar-projection";
+import { paintIllustratedAvatar, type AvatarProjection, type RasterOptions } from "./avatar-projection";
 import { faceNormal, type Mesh, type UV, type Vec3 } from "../mesh";
 
 export type AvatarFace = { vertices: [Vec3, Vec3, Vec3]; normal: Vec3; normals: [Vec3, Vec3, Vec3]; color: Vec3; vertexColors?: [Vec3, Vec3, Vec3]; paintMasks?: [Vec3, Vec3, Vec3];
@@ -43,7 +43,7 @@ export function avatarRasterProjection(view: View, height: number) {
 
 export function paintFaces(
     ctx: RasterContext, faces: AvatarFace[], view: View, art?: AvatarProjection,
-    options?: { outline?: boolean; supersample?: number },
+    options?: RasterOptions,
 ) {
     const w = ctx.canvas.width, h = ctx.canvas.height;
     const { transform, unit } = avatarRasterProjection(view, h);

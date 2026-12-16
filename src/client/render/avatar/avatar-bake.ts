@@ -1,4 +1,5 @@
 import { lookFields, type Wardrobe } from "../../../domain/characters";
+import { castStudy } from "./avatar-cast";
 import { avatarModel } from "./avatar-models";
 import type { RasterContext } from "../sprite-pixels";
 import { avatarFaces, avatarRasterProjection, paintFaces, type View } from "./avatar-raster";
@@ -90,6 +91,6 @@ export async function bakeAvatarSprite(
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     const view = spriteView(signature, job.direction);
     const posed = poseAvatar(model.parts, job.pose, model.joints);
-    paintFaces(ctx, avatarFaces(posed), view, art, { outline: true, supersample: 2 });
+    paintFaces(ctx, avatarFaces(posed), view, art, { outline: true, supersample: 2, sharpen: !!castStudy(signature) });
     return spriteContacts(model, posed, job.pose, view, ctx.canvas.width, ctx.canvas.height);
 }

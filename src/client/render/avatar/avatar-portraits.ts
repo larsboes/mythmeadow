@@ -1,3 +1,4 @@
+import { sharpenPixels } from "../sprite-pixels";
 import { defaultWardrobe } from "../../../domain/characters";
 import { castStudy, signatureWardrobe, type StudyName } from "./avatar-cast";
 import { loadAvatarTexture, readAvatarTexturePixels } from "./avatar-projection";
@@ -18,25 +19,6 @@ const fitted: Sheet = {
 };
 
 const images = new Map<string, Promise<HTMLImageElement>>();
-
-function sharpenPortrait(ctx: CanvasRenderingContext2D, width: number, height: number) {
-    const image = ctx.getImageData(0, 0, width, height);
-    const { data } = image;
-    const copy = new Uint8ClampedArray(data);
-    for (let y = 1; y < height - 1; y++) {
-        for (let x = 1; x < width - 1; x++) {
-            const idx = (y * width + x) * 4;
-            if (copy[idx + 3]! < 16) continue;
-            for (let c = 0; c < 3; c++) {
-                const center = copy[idx + c]!;
-                const blur = (copy[idx - 4 + c]! + copy[idx + 4 + c]! +
-                    copy[idx - width * 4 + c]! + copy[idx + width * 4 + c]!) * .25;
-                data[idx + c] = Math.max(0, Math.min(255, center + (center - blur) * .35));
-            }
-        }
-    }
-    ctx.putImageData(image, 0, 0);
-}
 
 function sheetImage(url: string) {
     let image = images.get(url);
@@ -61,7 +43,11 @@ async function paintSheetCell(ctx: CanvasRenderingContext2D, sheet: Sheet, index
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(image, index * cellWidth, 0, cellWidth, cellHeight, 0, 0, width, height);
-    if (sheet.sharpen) sharpenPortrait(ctx, width, height);
+    if (sheet.sharpen) {
+        const image = ctx.getImageData(0, 0, width, height);
+        sharpenPixels(image.data, width, height);
+        ctx.putImageData(image, 0, 0);
+    }
 }
 
 /**

@@ -1,7 +1,11 @@
-import { readWardrobe } from "../../../domain/characters";
+import { characters } from "../../../domain/characters";
+import { castEnabled } from "../avatar/avatar-cast";
+import { spriteHeight, spriteWidth } from "../avatar/avatar-bake";
+import { paintAvatarStandIn } from "../avatar/avatar-stand-in";
+import { avatarSpriteBox, type AvatarSpriteSink } from "../avatar/avatar-stride-sprite";
+import { villagers, villagerOrder, type Villager } from "./villagers";
 import type { Tile } from "../../../domain/map";
 import { paintAvatarModelSprite } from "../avatar/avatar-sprites";
-import type { Heading } from "./heading";
 import { worldTile } from "../../../domain/valley-map";
 import { cameraAvatar, ellipse, groundHeight, tileCenter, type DistrictDraw, type SceneState } from "./projection";
 import { bakeSceneSprite } from "./scenery";
@@ -38,23 +42,40 @@ function getVillagerBadge(name: string) {
 }
 
 /** Locals use the same illustrated mesh and material pipeline as players, with named silhouettes. */
-const villagers = {
-    iona: { name: "Iona", appearance: 5, heading: 0, size: 70,
-        style: readWardrobe({ top: 7, coat: 7, outerwear: 2, outerDye: 3, hair: 8, hairStyle: 10,
-            headwear: 5, hatDye: 4, eyewear: 1, earrings: 2, face: 1, footwear: 1 }) },
-    ellis: { name: "Ellis Vale", appearance: 0, heading: 1, size: 70,
-        style: readWardrobe({ top: 8, coat: 5, hairStyle: 4, headwear: 4, hatDye: 4, face: 2,
-            marks: 3, brows: 3, footwear: 2, trousers: 1 }) },
-    vera: { name: "Vera Ash", appearance: 3, heading: 1, size: 68,
-        style: readWardrobe({ top: 7, coat: 6, hair: 6, hairStyle: 3, headwear: 1, face: 2,
-            bottom: 1, earrings: 1, eyewear: 1, neckwear: 2, footwear: 1 }) },
-    nessa: { name: "Nessa", appearance: 2, heading: 0, size: 69,
-        style: readWardrobe({ top: 14, coat: 2, hair: 8, hairStyle: 12, headwear: 3, hatDye: 2,
-            marks: 1, outerwear: 1, outerDye: 2, footwear: 5, bag: 2 }) },
-    alder: { name: "Alder", appearance: 4, heading: 1, size: 70,
-        style: readWardrobe({ top: 16, coat: 4, hair: 7, hairStyle: 9, headwear: 1, face: 2,
-            marks: 3, brows: 3, neckwear: 1, footwear: 6, bag: 2 }) },
-} as const satisfies Record<string, { name: string; appearance: number; heading: Heading; size: number; style: ReturnType<typeof readWardrobe> }>;
+const costumes = new Map<Villager, HTMLCanvasElement>();
+let sheet: HTMLImageElement | undefined;
+let failed = false;
+
+// Villagers never change heading. Bake their rest frames offline instead of fetching a mesh per resident.
+function loadCostumes(invalidate: () => void) {
+    if (sheet) return;
+    sheet = new Image();
+    const width = spriteWidth * 2, height = spriteHeight * 2;
+    sheet.onload = () => {
+        if (sheet!.width !== width * villagerOrder.length || sheet!.height !== height) failed = true;
+        else villagerOrder.forEach((role, column) => {
+            costumes.set(role, bakeSceneSprite(width, height, ctx =>
+                ctx.drawImage(sheet!, column * width, 0, width, height, 0, 0, width, height)));
+        });
+        invalidate();
+    };
+    sheet.onerror = () => { failed = true; invalidate(); };
+    sheet.src = new URL("../../../../art/characters/ui/villagers.webp", import.meta.url).href;
+}
+
+function paintVillager(state: SceneState, role: Villager, x: number, y: number, hiRes: boolean, emit?: AvatarSpriteSink) {
+    const { appearance, style, heading, size } = villagers[role];
+    if (failed || !castEnabled(characters[appearance]!.name)) {
+        paintAvatarModelSprite(state.context, appearance, style, x, y, size, heading, state.invalidate, undefined, emit, hiRes);
+        return;
+    }
+    loadCostumes(state.invalidate);
+    const image = costumes.get(role);
+    if (!image) return paintAvatarStandIn(state.context, appearance, style, x, y, size, heading);
+    const box = avatarSpriteBox(x, y, size, 1);
+    if (emit) emit(image, ...box, 1);
+    else state.context.drawImage(image, ...box);
+}
 
 /** A villager's name shows while the local player is within this many tiles in each direction. */
 const VILLAGER_NAME_RANGE = 3;
@@ -71,8 +92,8 @@ function nearLocalPlayer(state: SceneState, tile: Tile) {
 /** Stage Iona to the left of the cottage door, inside her interaction tile. */
 export const ionaStageOffsetX = -26;
 
-export function villagerActor(state: SceneState, tile: Tile, role: keyof typeof villagers, now: number, hiRes = false): DistrictDraw {
-    const { name, appearance, heading, size, style } = villagers[role];
+export function villagerActor(state: SceneState, tile: Tile, role: Villager, now: number, hiRes = false): DistrictDraw {
+    const { name, size } = villagers[role];
     const iona = role === "iona";
     // Villagers share the interaction tile but stand off its walking centerline.
     const stage: Tile = role === "ellis" ? [tile[0] + .24, tile[1] + .22]
@@ -90,8 +111,8 @@ export function villagerActor(state: SceneState, tile: Tile, role: keyof typeof 
         atlasPaint: (atlas) => {
             const shadow = getVillagerShadow();
             atlas.add(shadow, [wx - 20, wy + 2 - 8, 40, 0, 0, 16]);
-            paintAvatarModelSprite(state.context, appearance, style, wx, wy - breath, size, heading, state.invalidate,
-                undefined, (image, left, top, w, h, alpha, rows) => atlas.add(image, [left, top, w, 0, 0, h], alpha, true, rows), hiRes);
+            paintVillager(state, role, wx, wy - breath, hiRes,
+                (image, left, top, w, h, alpha, rows) => atlas.add(image, [left, top, w, 0, 0, h], alpha, true, rows));
             if (!showBadge) return;
             const badge = getVillagerBadge(name);
             atlas.add(badge.image, [wx - badge.width / 2, wy - .99 * size - 1, badge.width, 0, 0, badge.height]);
@@ -99,7 +120,7 @@ export function villagerActor(state: SceneState, tile: Tile, role: keyof typeof 
         paint: () => {
             const { context: ctx } = state;
             ellipse(ctx, x, y + 2, size * .23, 5.5, "#243b2e60");
-            paintAvatarModelSprite(ctx, appearance, style, x, y - breath, size, heading, state.invalidate);
+            paintVillager(state, role, x, y - breath, hiRes);
             if (!showBadge) return;
             const width = name.length * 5 + 12;
             ctx.fillStyle = "#34443bdd";
