@@ -7,7 +7,7 @@ import type { Look } from "./palette";
 
 export type Vec3 = [number, number, number];
 /** Typed-array geometry in Shallot's packed vertex layout, as `Meshes.add` takes it. */
-export type ShapeData = { readonly vertices: Float32Array; readonly indices: Uint32Array };
+export type ShapeData = { readonly vertices: Float32Array; readonly indices: Uint32Array; readonly color?: Float32Array };
 
 /** Shared materials, meshes and entity spawning for one Shallot world. Materials are cached by key. */
 export function createSceneKit(world: World) {

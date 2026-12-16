@@ -83,9 +83,9 @@ function placeTrees(region: Region, emit: Emit) {
         // Tree positions are continuous tile coordinates; `size` is the 2D sprite height in pixels.
         const height = size / PIXELS_PER_UNIT;
         const wx = ox + x, wz = oz + z;
-        const variant = Math.floor(hash01(size, Math.floor(x * 10), Math.floor(z * 10), 1) * 3);
-        emit(DetailKind.TreeTrunk, wx, wz, [0.14, height * 0.5, 0.14], 0, 0, height * 0.25);
-        emit(DetailKind.TreeCrown, wx, wz, [height * 0.5, height * 0.55, height * 0.5], 0, variant, height * 0.68);
+        const variant = Math.floor(hash01(size, Math.floor(x * 10), Math.floor(z * 10), 1) * 5);
+        emit(DetailKind.TreeTrunk, wx, wz, [0.16, height * 0.45, 0.16], 0, 0, height * 0.225);
+        emit(DetailKind.TreeCrown, wx, wz, [height * 0.68, height * 0.6, height * 0.68], 0, variant, height * 0.66);
     }
     for (const [x, z] of region.bushes) emit(DetailKind.Bush, ox + x + 0.5, oz + z + 0.5, [0.7, 0.5, 0.7], 0, 0, 0.18);
 }

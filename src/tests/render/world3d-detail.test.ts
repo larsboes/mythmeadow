@@ -5,6 +5,7 @@ import { detailBudget, DetailKind, districtDetail } from "../../client/world3d/d
 import { detailShapes } from "../../client/world3d/detail-shapes";
 import { districtSampler } from "../../client/world3d/district-meshes";
 import { meshDistrict, meshDistrictParts } from "../../client/world3d/district-parts";
+import { FLOATS_PER_VERTEX } from "../../client/world3d/terrain-mesh";
 
 describe("world3d detail", () => {
     test("generators are deterministic per district", () => {
@@ -23,6 +24,25 @@ describe("world3d detail", () => {
 
     test("every detail kind has a shape and at least one look", () => {
         for (const kind of Object.values(DetailKind)) expect(detailShapes[kind].looks.length).toBeGreaterThan(0);
+    });
+
+    test("every shape variant winds its faces outward, the side Shallot draws", () => {
+        for (const kind of Object.values(DetailKind)) {
+            const shape = detailShapes[kind];
+            for (let form = 0; form < (shape.variants ?? 1); form++) {
+                const { vertices, indices } = shape.build(form);
+                let outward = 0;
+                for (let t = 0; t < indices.length; t += 3) {
+                    const p = [0, 1, 2].map((k) => indices[t + k]! * FLOATS_PER_VERTEX);
+                    const at = (o: number, axis: number) => vertices[o + axis]!;
+                    const u = [0, 1, 2].map((a) => at(p[1]!, a) - at(p[0]!, a));
+                    const v = [0, 1, 2].map((a) => at(p[2]!, a) - at(p[0]!, a));
+                    const n = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
+                    if (n[0]! * at(p[0]!, 4) + n[1]! * at(p[0]!, 5) + n[2]! * at(p[0]!, 6) >= 0) outward++;
+                }
+                expect(outward, `${shape.mesh} ${form}`).toBe(indices.length / 3);
+            }
+        }
     });
 
     test("detail stands inside its own district", () => {

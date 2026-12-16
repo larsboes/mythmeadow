@@ -1,7 +1,7 @@
 import type { MeshHandle } from "@dylanebert/shallot";
 import { districts, surroundingDistricts } from "../../domain/valley-map";
 import { districtDetail } from "./detail";
-import { detailShapes } from "./detail-shapes";
+import { detailShapes, shapeVariant } from "./detail-shapes";
 import { createDistrictMesher, districtSampler } from "./district-meshes";
 import { surfaceLook } from "./palette";
 import type { SceneKit } from "./scene-kit";
@@ -45,7 +45,9 @@ export function createDistrictResidency(kit: SceneKit) {
             const shape = detailShapes[piece.kind];
             const variant = piece.variant % shape.looks.length;
             const material = kit.material(`detail-${piece.kind}-${variant}`, shape.looks[variant]!);
-            entities.push(kit.spawn(kit.shape(shape.mesh, shape.build), material, [piece.x, piece.y, piece.z], [...piece.scale], piece.yaw));
+            const form = shapeVariant(piece, shape.variants ?? 1);
+            const mesh = kit.shape(`${shape.mesh}-${form}`, () => shape.build(form));
+            entities.push(kit.spawn(mesh, material, [piece.x, piece.y, piece.z], [...piece.scale], piece.yaw));
         }
     }
 
