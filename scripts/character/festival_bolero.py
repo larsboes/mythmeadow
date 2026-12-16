@@ -42,7 +42,7 @@ def _front(x, y, lift=0.):
     return x, y, z + facing * (depth + _panel(x, y)) + lift
 
 
-def _shell(look, jacket, lining, trim):
+def _shell(look, jacket, lining, trim, *, waistband):
     rows, levels = [], []
     for y, w, d, z, light, gap in contour_rows(_CUT, high=2.63):
         start = asin(gap / w)
@@ -64,9 +64,9 @@ def _shell(look, jacket, lining, trim):
         levels.append((_CUT[-1][0] - y) / (_CUT[-1][0] - _CUT[0][0]))
     jacket.patch(rows, 'shirt', levels)
     trim.stroke([pt for pt, _ in rows[0]], .003, look.gold * .69, sides=5, steps=1)
-    # The short jacket exposes the top of the wrap. Keep the dark waistband behind both points.
+    # The short jacket exposes the top of the wrap. Keep the waistband behind both points.
     lining.loft([(2.014, .207, .155, 0., 0., .73), (2.056, .204, .151, 0., 0., 1.02),
-               (2.084, .201, .147, 0., 0., .61)], look.trousers * .61, 48, panel="strap")
+               (2.084, .201, .147, 0., 0., .61)], waistband, 48, panel="strap")
     for side in (-1, 1):
         edge = [row[0 if side > 0 else -1][0] for row in rows]
         jacket.stroke(edge, .004, look.coat * .52, sides=6, steps=1)
@@ -147,13 +147,26 @@ def _collar(look, jacket, trim):
         trim.stroke([(x, y, z + .003) for x, y, z in outer], .0021, look.gold * .92, sides=5, steps=1)
 
 
+def day_bodice(look):
+    """Reuse the river cut, with a matching waist facing and a single row of pearl studs."""
+    blouse = Part("Day bolero", binding="blouse")
+    trim = Part("Day braid and pearls", binding="clasp")
+    _shell(look, blouse, blouse, trim, waistband=look.coat * .83)
+    _linen(blouse)
+    _collar(look, blouse, trim)
+    for y in (2.31, 2.227, 2.144):
+        trim.oval(_front(.03, y, .006), (.012, .012, .006), look.gold * .74, 10, 5)
+        trim.oval(_front(.03, y, .011), (.008, .008, .005), look.coat, 10, 5)
+    return blouse, trim
+
+
 def bolero(look):
     """Keep the linen separate from the jacket dye and hardware on its Studio bindings."""
     jacket = Part('Festival bolero', 'coat', binding='bolero')
     linen = Part('Folded linen', binding='bolero')
     trim = Part('Bolero braid', binding='sprigs')
     clasp = Part('Bolero buttons', binding='clasp')
-    _shell(look, jacket, linen, trim)
+    _shell(look, jacket, linen, trim, waistband=look.trousers * .61)
     _linen(linen)
     _collar(look, jacket, trim)
     for side in (-1, 1):

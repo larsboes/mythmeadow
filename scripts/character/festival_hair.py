@@ -116,6 +116,43 @@ def _crown(look):
     return crown
 
 
+def low_twist(look):
+    """Gather the swept fringe into a pinned roll below the boater brim."""
+    crown = _crown(look)
+    # The loose festival flyaways would otherwise puncture the tilted straw crown.
+    def tuck(x, back, y):
+        t = min(1., max(0., (y - .079*x - .028*back - 3.033)/.045))
+        radius = (x*x + (back-.015)**2)**.5
+        scale = 1 - t*max(0., 1 - .211/max(radius, .001))
+        return x*scale, .015 + (back-.015)*scale, y
+
+    crown.points = [tuck(*p) for p in crown.points]
+    roll = Part("Low French twist", "hair", panel="lock")
+    roll.oval((.039, 2.698, -.275), (.196, .152, .136), look.hair*.84, 32, 14)
+    for i in range(10):
+        phase = tau*i/10
+        path, widths = [], []
+        for j in range(15):
+            t = j/14
+            a = phase + 1.77*t
+            r = 1.07 - .99*t**2
+            path.append((.039 + .193*r*cos(a), 2.70 + .149*r*sin(a),
+                         -.248 - .159*sin(t*1.72)))
+            widths.append(.009 + .052*sin(t*3.06)**.64)
+        tapered_lock(roll, path, widths, look.hair*(1.04 + .14*cos(3*phase)),
+                     depth=.73, steps=2, brush=hair_sheen(phase=phase))
+    comb = Part("Pearl comb", hair_trim=True)
+    for j in range(5):
+        x = -.137 + .040*j
+        y = 2.734 + .022*j
+        z = -.389 - .007*j
+        comb.oval((x, y, z), (.026, .024, .023), look.gold*.87, 10, 6)
+        comb.oval((x, y, z-.012), (.021, .020, .020), rgb("fff1d2"), 10, 6)
+    roll.fit_head(look.head_scale)
+    comb.fit_head(look.head_scale)
+    return crown, roll, comb
+
+
 def festival_hair(look):
     """Build Mira's swept crown, high crown-back ponytail with a long curly tail, and teal silk ribbon, as on the sheet."""
     crown = _crown(look)

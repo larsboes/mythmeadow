@@ -33,10 +33,11 @@ export function salonFit(study: Study, parts: FittedMesh[], style: Wardrobe): Fi
     const tone = dye ? rgb(dye) : study.recipe.pigments.hair.map(value => value / 255);
     const shine = adjustment(style.highlights);
     const crop = cut === 11;
+    const quiff = cut === 13;
     const long = hasLengths(cut);
     const scale = study.recipe.shape.head_scale / .62;
-    const radius = crop ? .173 : cut === 6 ? .177 : .184;
-    const height = crop ? 3.116 : 3.14;
+    const radius = crop || quiff ? .173 : cut === 6 ? .177 : .184;
+    const height = crop || quiff ? 3.116 : 3.14;
     function add(mesh: Mesh, brightness = 1, binding: FittedMesh["binding"] = "body") {
         const vertexColors = mesh.vertices.map(([x, y, z], i): Vec3 => {
             const [nx, ny, nz] = mesh.normals![i]!;
@@ -60,10 +61,17 @@ export function salonFit(study: Study, parts: FittedMesh[], style: Wardrobe): Fi
     cap.vertices = cap.vertices.map(([x, row, z]): Vec3 => {
         const t = row / (rows - 1);
         const hairline = cut === 6 ? .151 : .105;
-        const edge = 2.742 + .121 * smooth(-.82, .22, z) + hairline * smooth(.14, .78, z) + .014 * x;
+        const edge = quiff ? 2.758 + .125 * smooth(-.86, -.08, z) + .11 * smooth(.2, .66, z)
+            - .029 * Math.exp(-(((z - .27) / .12) ** 2)) - .014 * Math.max(0, z) + .006 * x
+            : 2.742 + .121 * smooth(-.82, .22, z) + hairline * smooth(.14, .78, z) + .014 * x;
         const y = edge + (height - edge) * Math.sin(t * Math.PI / 2);
         const r = Math.sqrt(Math.max(.001, 1 - ((y - 2.915) / (height - 2.915)) ** 2));
         const ridge = crop ? 1 : 1 + .019 * Math.cos(25 * Math.atan2(x, z) + 3 * t);
+        if (quiff) {
+            const taper = (.86 + .14 * smooth(2.79, 2.93, y)) * (1 + .007 * Math.cos(38 * Math.atan2(x, z) + t * 5));
+            const depth = z > 0 ? .148 + .02 * smooth(0, .35, t) : .176;
+            return [x * radius * r * taper, y, -.009 + z * depth * r * taper];
+        }
         return [x * radius * r * ridge, y, -.015 + z * (z > 0 ? .2 : .216) * r * ridge];
     });
     add(smoothNormals(cap));
@@ -72,7 +80,29 @@ export function salonFit(study: Study, parts: FittedMesh[], style: Wardrobe): Fi
         const profile = Array.from({ length: 19 }, (_, i) => path(1 - i / 18));
         add(rings("#ffffff", profile, 10), light, loose ? "waves" : "body");
     };
-    if (!crop && cut !== 9 && cut !== 6) {
+    if (quiff) {
+        // Bend the cross sections over the crown. Horizontal rings pinch when the sweep turns down.
+        for (let i = -7; i <= 7; i++) {
+            const side = i / 7;
+            const volume = Math.sqrt(1 - .74 * side * side);
+            const part = side < .43 ? 1 : .16;
+            const wave = Math.sin(i * 3.8);
+            const strand = rings("#ffffff", Array.from({ length: 25 }, (_, j): Ring => {
+                const t = j / 24;
+                const width = .002 + (.023 + .002 * wave) * Math.sin(Math.PI * t) ** .72;
+                return [t, width * 1.2, width * (1 + .21 * Math.cos(i * 3))];
+            }), 12);
+            strand.vertices = strand.vertices.map(([x, t, z]): Vec3 => {
+                const a = .29 + 2.38 * t + .035 * wave;
+                const crest = Math.sin(Math.PI * t);
+                const lift = (.023 + .005 * wave) * crest + .022 * Math.sin(2 * Math.PI * t);
+                const sweep = .063 * Math.sin(t * Math.PI * 1.14) * (1 - side * side) * part;
+                return [.133 * side + x - sweep, 2.937 + (.152 + lift + z) * volume * Math.sin(a),
+                    -.012 + (.132 + .087 * crest + z) * volume * Math.cos(a)];
+            });
+            add(smoothNormals(strand), .98 + .12 * Math.cos(i * 2.4));
+        }
+    } else if (!crop && cut !== 9 && cut !== 6) {
         // Sweep tapered sections out from a part, with a shorter temple on the far side.
         const sidePart = cut === 4 ? .068 : cut === 1 ? 0 : .034;
         for (const s of [-1, 1]) for (let layer = 0; layer < 4; layer++) {

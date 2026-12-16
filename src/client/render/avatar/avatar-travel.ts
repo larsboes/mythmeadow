@@ -1,4 +1,4 @@
-import { defaultWardrobe, shoeChoice, wardrobe, type Wardrobe } from "../../../domain/characters";
+import { shoeChoice, wardrobe, type Wardrobe } from "../../../domain/characters";
 
 /** The saved top owns each travel cut. Unsupported combinations use the nearest illustrated outfit. */
 export const travelLooks = [
@@ -13,6 +13,7 @@ export const travelLook = (style: Wardrobe) => travelLooks.find(row => wardrobe.
 export const excursions = {
     "mei-gallery": { label: "Gallery Day", overlay: 6, sneakers: false },
     "kit-harbour": { label: "Harbour Walk", overlay: 7, sneakers: true },
+    "rowan-ridge": { label: "North Ridge", overlay: 14, sneakers: false },
     "jun-coast": { label: "Coastal Express", overlay: 7, sneakers: true },
     "ren-sunday": { label: "Sunday Social", overlay: 9, sneakers: true },
     "rowan-linen": { label: "Cider Terrace", overlay: 15, sneakers: true },
@@ -44,6 +45,13 @@ export const borrowed = {
     "mei-faire": { label: "Seed Faire", overlay: 6, sneakers: false },
     "linnea-stockholm": { label: "Café Stockholm", overlay: 1, sneakers: true },
     "linnea-midsummer": { label: "Midsummer", overlay: 6, sneakers: true },
+    "linnea-coastal": { label: "Coastal Morning", overlay: 6, sneakers: true },
+    "jun-scout": { label: "Trail Scout", overlay: 14, sneakers: false },
+    "ren-orchard": { label: "Orchard Chore", overlay: 10, sneakers: false },
+    "rowan-keeper": { label: "Orchard Keeper", overlay: 16, sneakers: false },
+    "jun-rambler": { label: "Ridge Runner", overlay: 7, sneakers: false },
+    "ren-promenade": { label: "Orchard Social", overlay: 14, sneakers: true },
+    "rowan-aviator": { label: "Cider Market", overlay: 14, sneakers: false },
 } as const;
 
 const trips = { ...excursions, ...borrowed };
@@ -66,21 +74,4 @@ export function hasBootShaft(style: Wardrobe, key?: string) {
     const pair = shoeChoice(style.footwear);
     return pair ? pair.key === "lace" : !wearsSneakers(style, key) &&
         !key?.endsWith("mei-gallery") && !key?.endsWith("kit-survey") && key !== "kit-evening";
-}
-
-/** Match the cut against its own shoe slot, and retain an explicit pair across Studio changes. */
-export function miraCut(fits: (style: Wardrobe) => boolean, dress: (style: Wardrobe) => void) {
-    const original = { ...defaultWardrobe };
-    dress(original);
-    return {
-        fits(style: Wardrobe) {
-            return fits(shoeChoice(style.footwear)
-                ? { ...style, footwear: original.footwear } : style);
-        },
-        dress(style: Wardrobe) {
-            const { footwear } = style;
-            dress(style);
-            if (shoeChoice(footwear)) style.footwear = footwear;
-        },
-    };
 }

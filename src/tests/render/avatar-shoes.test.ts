@@ -2,7 +2,9 @@ import { expect, test } from "bun:test";
 import { expectSole } from "./sole";
 import { characters, decodeWardrobe, defaultWardrobe, encodeWardrobe, shoeChoices, wardrobe } from "../../domain/characters";
 import { limit, steps } from "../../domain/tailoring";
-import { cast, castEnabled, fittedLook } from "../../client/render/avatar/avatar-cast";
+import { cast, castEnabled, fittedLook, offeredCast } from "../../client/render/avatar/avatar-cast";
+import { fitShoes, loadShoes } from "../../client/render/avatar/avatar-shoes";
+import { decodeLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { loadSignatureMesh, signatureFor, signatureParts } from "../../client/render/avatar/avatar-signatures";
 import { tailorFigure } from "../../client/render/avatar/avatar-tailoring";
 import { avatarPoseTransform } from "../../client/render/avatar/avatar-rig";
@@ -33,6 +35,41 @@ test("changing Mira’s fitted cut preserves a saved shoe choice, not a paid rid
         }
     }
 });
+
+for (const { name } of characters) {
+    test(`${name} fits the shared shoes to every hem and keeps the selected hair`, async () => {
+        await loadShoes();
+        for (const study of offeredCast.filter(row => row.character === name)) {
+            const kit = decodeLook((await study.load()).default);
+            const preset = { ...defaultWardrobe };
+            study.dress(preset);
+            const worn = kit.filter(part => !part.wear || part.wear(preset));
+            for (const { key, label } of shoeChoices) {
+                const footwear = wardrobe.footwear.indexOf(label);
+                const style = { ...defaultWardrobe, independentHair: 1, hairStyle: 13, footwear };
+                study.dress(style);
+                expect(style, study.key).toEqual({ ...preset, independentHair: 1, hairStyle: 13, footwear });
+                expect(fittedLook(name, style)).toBe(study.key);
+                const fitted = fitShoes(study, worn, key);
+                const shoes = fitted.filter(part => part.binding === "boot");
+                expect(shoes, study.key).toHaveLength(1);
+                const boot = shoes[0]!;
+                for (const side of [-1, 1]) {
+                    const foot = boot.vertices.filter(([x]) => x * side > 0);
+                    const center = foot.reduce((sum, [x]) => sum + x, 0) / foot.length;
+                    expect(Math.abs(center), study.key).toBeCloseTo(study.recipe.shape.stance, 1);
+                    const spans = fitted.filter(p => p.binding === "leg").map(part => {
+                        const heights = part.vertices.filter(([x]) => x * side > 0).map(v => v[1]);
+                        return { low: Math.min(...heights), high: Math.max(...heights) };
+                    }).sort((a, b) => a.low - b.low);
+                    let reach = Math.max(...foot.map(v => v[1]));
+                    for (const span of spans) if (span.low < reach) reach = Math.max(reach, span.high);
+                    expect(reach, study.key + " " + label).toBeGreaterThan(study.recipe.joints.knee);
+                }
+            }
+        }
+    });
+}
 
 test.if(castEnabled("Mira"))("removing Festival boots removes the baked cuff shadow, not the calf dye", async () => {
     const key = "mira-festival";

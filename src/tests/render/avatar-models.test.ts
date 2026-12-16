@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { castEnabled, fittedLook } from "../../client/render/avatar/avatar-cast";
+import { castEnabled, castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { avatarFaces } from "../../client/render/avatar/avatar-render";
 import { signatureFor, signatureParts } from "../../client/render/avatar/avatar-signatures";
@@ -7,7 +7,9 @@ import { characters, collectionClothes, collectionHair, defaultWardrobe, styleCo
 import { makeGlb } from "../../../scripts/glb";
 import { loadSignatureMesh, signatures, type SignatureName } from "../../client/render/avatar/avatar-signatures";
 
-await Promise.all((Object.keys(signatures) as SignatureName[]).map(loadSignatureMesh));
+// This suite uses the illustrations and native presets, never the borrowed Studio kits.
+await Promise.all((Object.keys(signatures) as SignatureName[])
+    .filter(name => !("pattern" in (castStudy(name) ?? {}))).map(loadSignatureMesh));
 
 test("each wardrobe control changes actual avatar geometry or materials", () => {
     const alternate: Partial<Wardrobe> = { headwear: 2, trousers: 2, top: 2, accessory: 2 };

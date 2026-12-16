@@ -22,7 +22,7 @@ import poppy from "../../../../art/characters/kit-poppy.json";
 import inlet from "../../../../art/characters/mira-inlet.json";
 import cloud from "../../../../art/characters/mira-cloud.json";
 import orchid from "../../../../art/characters/mira-orchid.json";
-import { excursions, miraCut, travelLooks } from "./avatar-travel";
+import { excursions, travelLooks } from "./avatar-travel";
 import miraChic from "../../../../art/characters/mira-chic.json";
 import miraFestival from "../../../../art/characters/mira-festival.json";
 import gallery from "../../../../art/characters/mei-gallery.json";
@@ -47,8 +47,9 @@ import rowanChic from "../../../../art/characters/rowan-chic.json";
 import junRambler from "../../../../art/characters/jun-rambler.json";
 import renPromenade from "../../../../art/characters/ren-promenade.json";
 import rowanAviator from "../../../../art/characters/rowan-aviator.json";
+import ridge from "../../../../art/characters/rowan-ridge.json";
 import keeper from "../../../../art/characters/rowan-keeper.json";
-import { characters, chooseWardrobeItem, defaultWardrobe, styleCollections, type Wardrobe } from "../../../domain/characters";
+import { characters, chooseWardrobeItem, defaultWardrobe, shoeChoice, styleCollections, type Wardrobe } from "../../../domain/characters";
 import type { RigJoints } from "./avatar-rig";
 import {
     archivistPieces, collectionCut, dressFestival, dressMei, dressMira, dressSignature,
@@ -72,11 +73,6 @@ export type Recipe = {
     sprite: { center: number; zoom: number }; portrait: { center: number; zoom: number };
 };
 
-function miraExcursion(cut: typeof excursions[keyof typeof excursions]) {
-    const { fits, dress } = excursion(cut);
-    return miraCut(fits, dress);
-}
-
 const autumn = collectionCut("Mira", styleCollections[0]);
 const pinned = { tresses: fairePieces.tresses, pins: fairePieces.pins };
 const summer = { sleeves: fairePieces.sleeves, clasp: fairePieces.clasp };
@@ -94,17 +90,17 @@ const dress = { bodice: archivistPieces.bodice, stitches: summerPieces.stitches 
  * Unsupported combinations use the illustrated base. A zero scalp keeps illustrated clips. */
 const originals = [
     { key: "mira-study", character: "Mira", recipe: mira, outfit: "coat", pieces: {}, scalp: 0, sleeve: undefined,
-        ...miraCut(style => miraLook(style) === "study", style => dressMira(style, false)),
+        fits: style => miraLook(style) === "study", dress: style => dressMira(style, false),
         load: () => import("../../../../art/characters/meshes/mira-study") },
     { key: "mira-promenade", character: "Mira", recipe: mira, outfit: "skirt", pieces: summerPieces, scalp: 0, sleeve: undefined,
-        ...miraCut(style => miraLook(style) === "promenade", style => dressMira(style, true)),
+        fits: style => miraLook(style) === "promenade", dress: style => dressMira(style, true),
         load: () => import("../../../../art/characters/meshes/mira-promenade") },
     { key: "mira-chic", character: "Mira", recipe: miraChic, outfit: "coat",
         pieces: { ...dress, trench: trenchPieces.trench, clasp: trenchPieces.clasp, sleeves: trenchPieces.sleeves }, scalp: 2.98, sleeve: "coat",
-        ...miraCut(autumn.fits, autumn.dress),
+        ...autumn,
         load: () => import("../../../../art/characters/meshes/mira-chic") },
     { key: "mira-festival", character: "Mira", recipe: miraFestival, outfit: "coat", pieces: festivalPieces, scalp: 2.98, sleeve: "coat",
-        ...miraCut(fitsFestival, dressFestival),
+        fits: fitsFestival, dress: dressFestival,
         load: () => import("../../../../art/characters/meshes/mira-festival") },
     { key: travelLooks[0].key, character: "Mira", recipe: creekside, outfit: "coat", scalp: 0, sleeve: "coat",
         pieces: { ...crossbody, sleeves: fairePieces.sleeves }, ...travelCut(travelLooks[0]),
@@ -119,6 +115,8 @@ const originals = [
         ...excursion(excursions["jun-coast"]), load: () => import("../../../../art/characters/meshes/jun-coast") },
     { key: "ren-sunday", character: "Ren", recipe: sunday, outfit: "coat", pieces: weekend, scalp: 2.96, sleeve: "coat",
         ...excursion(excursions["ren-sunday"]), load: () => import("../../../../art/characters/meshes/ren-sunday") },
+    { key: "rowan-ridge", character: "Rowan", recipe: ridge, outfit: "coat", pieces: orchardPieces, scalp: 2.96, sleeve: "coat",
+        ...excursion(excursions["rowan-ridge"]), load: () => import("../../../../art/characters/meshes/rowan-ridge") },
     { key: "rowan-linen", character: "Rowan", recipe: linen, outfit: "coat", pieces: weekend, scalp: 2.88, sleeve: "coat",
         ...excursion(excursions["rowan-linen"]), load: () => import("../../../../art/characters/meshes/rowan-linen") },
     { key: "mei-gallery", character: "Mei", recipe: gallery, outfit: "skirt", pieces: fairePieces, scalp: 3.002, sleeve: "coat",
@@ -218,13 +216,13 @@ const originals = [
         pieces: { ...dayDress, tresses: fairePieces.tresses }, ...excursion(excursions["kit-poppy"]),
         load: () => import("../../../../art/characters/meshes/kit-poppy") },
     { key: "mira-inlet", character: "Mira", recipe: inlet, outfit: "skirt", scalp: 0, sleeve: "coat",
-        pieces: dayDress, ...miraExcursion(excursions["mira-inlet"]),
+        pieces: dayDress, ...excursion(excursions["mira-inlet"]),
         load: () => import("../../../../art/characters/meshes/mira-inlet") },
     { key: "mira-cloud", character: "Mira", recipe: cloud, outfit: "coat", scalp: 0, sleeve: "coat",
-        pieces: wool, ...miraExcursion(excursions["mira-cloud"]),
+        pieces: wool, ...excursion(excursions["mira-cloud"]),
         load: () => import("../../../../art/characters/meshes/mira-cloud") },
     { key: "mira-orchid", character: "Mira", recipe: orchid, outfit: "coat", scalp: 0, sleeve: "coat",
-        pieces: tweed, ...miraExcursion(excursions["mira-orchid"]),
+        pieces: tweed, ...excursion(excursions["mira-orchid"]),
         load: () => import("../../../../art/characters/meshes/mira-orchid") },
 ] as const satisfies readonly {
     key: string; character: string; recipe: Recipe; outfit: Pigment; pieces: PieceTable; scalp: number; sleeve?: Pigment;
@@ -232,24 +230,28 @@ const originals = [
 }[];
 
 export const sharedCast = sharedFits(originals);
-/** Preserve the original pairing for old saves and expose a separate cut only after a salon edit. */
-function withSalon<T extends typeof originals[number] | typeof sharedCast[number]>(row: T) {
+/** Match the authored slots, but keep explicit hair and shoes across garment changes. */
+function withFittings<T extends typeof originals[number] | typeof sharedCast[number]>(row: T) {
     const preset = { ...defaultWardrobe };
     row.dress(preset);
     return {
         ...row,
         outfitHair: preset.hairStyle,
         fits(style: Wardrobe) {
-            return row.fits(style.independentHair ? { ...style, hairStyle: preset.hairStyle } : style);
+            const shoes = shoeChoice(style.footwear);
+            if (!style.independentHair && !shoes) return row.fits(style);
+            return row.fits({ ...style, hairStyle: style.independentHair ? preset.hairStyle : style.hairStyle,
+                footwear: shoes ? preset.footwear : style.footwear });
         },
         dress(style: Wardrobe) {
-            const hair = style.hairStyle;
+            const { hairStyle, footwear } = style;
             row.dress(style);
-            if (style.independentHair) style.hairStyle = hair;
+            if (style.independentHair) style.hairStyle = hairStyle;
+            if (shoeChoice(footwear)) style.footwear = footwear;
         },
     };
 }
-export const cast = [...originals, ...sharedCast].map(withSalon);
+export const cast = [...originals, ...sharedCast].map(withFittings);
 const flag = import.meta.env.VITE_AVATAR_STUDY;
 /**
  * Every build draws the fitted cast. `VITE_AVATAR_STUDY=off` draws only the illustrated cast, and a lowercase

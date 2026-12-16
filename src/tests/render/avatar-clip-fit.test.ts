@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { castStudy } from "../../client/render/avatar/avatar-cast";
 import { fittedClip } from "../../client/render/avatar/avatar-clip-fit";
 import { avatarModel, fittings } from "../../client/render/avatar/avatar-models";
 import { avatarFaces } from "../../client/render/avatar/avatar-raster";
@@ -10,7 +11,7 @@ import { dyes, tailoring } from "../../domain/tailoring";
 
 await Promise.all(
     (Object.keys(signatures) as SignatureName[])
-        .filter((name) => name !== "mira-study" && name !== "mira-promenade" && name !== "mei-faire")
+        .filter(name => !castStudy(name))
         .map(loadSignatureMesh),
 );
 

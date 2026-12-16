@@ -1,13 +1,19 @@
 import { wardrobe } from "../../../domain/characters";
 import type { MeshModule, Recipe } from "./avatar-cast";
 import { excursion, fairePieces, summerPieces, type PieceTable } from "./avatar-study";
-import { borrowed, excursions, miraCut, travelLooks } from "./avatar-travel";
+import { borrowed, excursions, travelLooks } from "./avatar-travel";
 
-const wearers = { Mira: "mira-inlet", Kit: "kit-poppy", Mei: "mei-tea", Linnea: "linnea-coastal" } as const;
-// Each woman already has her own shoulder-knit dress. The two trouser trenches
-// and two linen sets also share a pattern. Never duplicate a cut for a recolor.
+const wearers = {
+    Mira: "mira-inlet", Kit: "kit-poppy", Mei: "mei-tea", Linnea: "linnea-coastal",
+    Jun: "jun-scout", Ren: "ren-orchard", Rowan: "rowan-aviator",
+} as const;
+// One donor per cut. A wearer’s own version takes precedence over a transfer.
 const patterns = {
     ...borrowed,
+    "jun-coast": excursions["jun-coast"],
+    "ren-sunday": excursions["ren-sunday"],
+    "rowan-linen": excursions["rowan-linen"],
+    "rowan-ridge": excursions["rowan-ridge"],
     "mira-wayfarer": travelLooks[2],
     "mira-creekside": travelLooks[0],
     "mira-ferry": travelLooks[1],
@@ -25,14 +31,19 @@ const patterns = {
 } as const;
 
 type Pattern = keyof typeof patterns;
-type Woman = keyof typeof wearers;
-type SharedKey = `${Lowercase<Woman>}-in-${Pattern}`;
+type Wearer = keyof typeof wearers;
+type SharedKey = `${Lowercase<Wearer>}-in-${Pattern}`;
 type Source = {
     key: string; character: string; recipe: Recipe; pieces: PieceTable; scalp: number;
     outfit: keyof Recipe["pigments"]; sleeve?: keyof Recipe["pigments"];
 };
 
-const equivalents: Partial<Record<Pattern, string>> = { "mei-chic": "Kit", "linnea-islands": "Mei" };
+// The same coat over straight trousers, the same linen set and the shoulder knit.
+const equivalents: Partial<Record<Pattern, readonly Wearer[]>> = {
+    "mei-chic": ["Kit", "Jun", "Ren", "Rowan"],
+    "linnea-islands": ["Mei"],
+    "linnea-coastal": ["Mira", "Mei", "Kit"],
+};
 const personal = new Set(["pins", "hat", "ringlets", "tresses", "waves", "braid", "shaft", "stocking"]);
 
 /** Blender receives exactly this recipe. The wearer supplies the body and face, never the donor's rig. */
@@ -48,11 +59,11 @@ function combine(body: Recipe, fabric: Recipe): Recipe {
 /** A top identifies the pattern. Appearance identifies which fitted export to load. */
 export function sharedFits(originals: readonly Source[]) {
     const source = (key: string) => originals.find(row => row.key === key)!;
-    return (Object.keys(wearers) as Woman[]).flatMap(character => {
+    return (Object.keys(wearers) as Wearer[]).flatMap(character => {
         const wearer = source(wearers[character]);
         const hair = Object.entries(wearer.pieces).filter(([name]) => personal.has(name));
         return (Object.keys(patterns) as Pattern[]).filter(pattern =>
-            source(pattern).character !== character && equivalents[pattern] !== character
+            source(pattern).character !== character && !equivalents[pattern]?.includes(character)
         ).map(pattern => {
             const donor = source(pattern);
             const key = `${character.toLowerCase()}-in-${pattern}` as SharedKey;
@@ -67,7 +78,7 @@ export function sharedFits(originals: readonly Source[]) {
             return {
                 key, character, pattern, label, top, recipe: combine(wearer.recipe, donor.recipe),
                 pieces, scalp: wearer.scalp, outfit: donor.outfit, sleeve: donor.sleeve,
-                ...character === "Mira" ? miraCut(fits, dress) : { fits, dress },
+                fits, dress,
                 load: (): Promise<MeshModule> => import(`../../../../art/characters/meshes/${key}.ts`),
             };
         });

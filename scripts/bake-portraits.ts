@@ -8,6 +8,7 @@
 import { chromium } from "@playwright/test";
 import { resolve } from "node:path";
 import { createServer } from "vite";
+import { characters } from "../src/domain/characters";
 
 const root = resolve(import.meta.dirname, "..");
 const check = process.argv.includes("--check");
@@ -41,11 +42,18 @@ async function bake(fitted: boolean): Promise<Record<string, string>> {
             }, undefined, { timeout: 8_000 });
             console.info("Verified outfit cards and hangers after a failed sheet request.");
         }
-        return await page.evaluate(async fitted => {
-            const path = "/scripts/outfit-cards.ts";
-            const { bakeCards } = await import(/* @vite-ignore */ path);
-            return bakeCards(fitted);
-        }, fitted);
+        // Release decoded meshes and texture pixels between wearers. A sheet needs only its own kits.
+        const result: Record<string, string> = {};
+        for (const wearer of ["", ...fitted ? characters.map(row => row.name) : []]) {
+            if (wearer) await page.reload();
+            const images = await page.evaluate(async ({ fitted, wearer }) => {
+                const path = "/scripts/outfit-cards.ts";
+                const { bakeCards } = await import(/* @vite-ignore */ path);
+                return bakeCards(fitted, wearer);
+            }, { fitted, wearer });
+            Object.assign(result, images);
+        }
+        return result;
     } finally {
         await page.close();
         await server.close();

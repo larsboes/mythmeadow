@@ -25,7 +25,7 @@ export function fitJoints(joints: RigJoints, style: Wardrobe): RigJoints {
 /** A borrowed cut keeps the sleeve adjustment of the original garment. */
 export function adjustableSleeves(study: Study, style: Wardrobe) {
     if (!("pattern" in study)) return !style.top || study.key === "mei-faire";
-    return ["mira-study", "kit-survey", "mei-archivist", "mei-faire"].includes(study.pattern);
+    return ["mira-study", "kit-survey", "mei-archivist", "mei-faire", "jun-scout", "ren-orchard", "rowan-keeper"].includes(study.pattern);
 }
 
 function shape(style: Wardrobe, mesh: FittedMesh, recipe: Recipe, boots: boolean, sleeves: boolean) {

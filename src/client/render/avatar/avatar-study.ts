@@ -1,4 +1,4 @@
-import { miraCut, travelLook, type travelLooks } from "./avatar-travel";
+import { travelLook, type travelLooks } from "./avatar-travel";
 import { blowout, nordicLook, type nordicLooks } from "./avatar-nordic";
 import { characters, collectionWardrobe, defaultWardrobe, styleCollections, wardrobe, wardrobeFields, type Wardrobe, type WardrobeField } from "../../../domain/characters";
 import { ellipsoid, thread, type Vec3 } from "../mesh";
@@ -107,7 +107,7 @@ export function travelCut(row: typeof travelLooks[number]) {
         }
         style.top = wardrobe.top.indexOf(row.label);
     }
-    return miraCut(fits, dress);
+    return { fits, dress };
 }
 
 /** A Nordic top and either texture replace only the two corresponding signature slots. */

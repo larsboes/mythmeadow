@@ -496,14 +496,14 @@ def _work_boot(pair, trim, x, s, look, dark):
             trim.oval(guide[0], (.0058, .0058, .0042), look.gold, 7, 4)
 
 
-def orchard(look):
+def orchard(look, *, head=None):
     """Build Ren's orchard apprentice outfit: hair, cable-knit sweater, chore jacket, trousers and boots."""
     denim, stitch, brass = _jacket(look)
     belt = _belt(look, brass)
     pants, _, _ = trousers(look, cargo_pockets=False)
     _extend_trousers(pants, look)
     return [
-        _hair(look),
+        *(head if head is not None else [_hair(look)]),
         _sweater(look),
         denim,
         stitch,

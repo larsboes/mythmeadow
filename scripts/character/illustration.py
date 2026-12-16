@@ -44,14 +44,9 @@ def hair_ink(u, v):
 
 
 def satin(u, v):
-    """A low-contrast reflected band sweeps across the bias, without tailored seams."""
-    x = np.sin(tau*(u-.5))
-    fold = v - .082*x*x + .04*x
-    roll = .081*_band(fold-.068, .013, .026) - .105*_band(fold-.094, .013, .025)
-    roll += .065*_band(fold-.135, .016, .029) - .048*_band(fold-.166, .014, .03)
-    shine = np.cos(7*tau*u + 3*v + .6*np.sin(10*v))
-    light = .978 + .027*shine + .036*np.maximum(0., shine)**6
-    return (light + roll*_band(u-.5, .127, .22))[..., None] * [1., 1., 1.]
+    """Keep the river jacket's seams visible in white without blowing out its highlights."""
+    cloth = fitted_front(u, v, waist=.78, chest=.31)
+    return .94 + .84*(cloth - 1.)
 
 
 def crepe(u, v):

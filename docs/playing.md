@@ -21,7 +21,7 @@ On a phone or tablet, tap a tile to walk there, tap an arrow to step once, or ho
 3. **Clothing** and **Accessories** let you mix pieces. Choose a shoe picture to see it up close. Under an accessory, open **Pictures** to compare options. A one-piece replaces your top and bottom. A signature accessory replaces only the item in the same slot. Check the price before you start or apply a look. Equipping unowned Boutique items costs Crowns.
 4. Switch characters to compare drafts. Each draft lasts until you leave the editor. **Save & load looks** shows your saved outfits on the selected character. Choose a picture to restore the clothes and measurements. **Undo** and **Redo** apply to edits on the current character, not purchases or saved looks.
 
-Mira, Kit, Mei and Linnea share fitted outfits. Try **Wayfarer**, **Field Survey**, **Camellia Tweed** or **Midsummer** on any of them. When two outfits differ only in color, each woman keeps her own version. Only Linnea can choose **Fjord Cashmere**, **Boulevard Coat** and **Rose Tweed** for a new look.
+All characters share fitted outfits. Try **North Ridge** with **Hair → Brushed quiff**, then switch to **Wayfarer**. Your character keeps the haircut. When two outfits differ only in color, each character keeps their own version. Only Linnea can choose **Fjord Cashmere**, **Boulevard Coat** and **Rose Tweed** for a new look.
 
 For Jun, Ren and Rowan, **Chic** pairs a belted camel coat with a red scarf. Choose **Légère** for Jun’s indigo **Ridge Runner**, Ren’s sage **Orchard Social** or Rowan’s chestnut **Cider Market** jacket.
 
@@ -29,14 +29,14 @@ Linnea, the coastal photographer, starts in **Coastal Morning**. Try **Café Sto
 
 Kit’s **Field Survey** pairs a checked waistcoat and ribbon with slim trousers and brogues. Use **Take off cap** or **Put on cap** below the gallery. Saved Archive Evening outfits keep their pinned haircut. Jewelry is unavailable for new outfits. Your saved items and purchases remain.
 
-Under **Looks**, choose a picture or use the arrows beside the outfit name. Fitted outfits preserve compatible accessories, dyes and Mira’s chosen shoes.
+Under **Looks**, choose a picture or use the arrows beside the outfit name. Fitted outfits preserve compatible accessories, dyes and your chosen shoes.
 
 - **Three views** shows the front, side and back of your current outfit, including Boutique items you’re trying on. It doesn’t buy anything or move the mirror.
 - **Pin look** puts a photo beside the mirror. Try another outfit, then select the photo to swap drafts. **Unpin** removes the photo. Pins are temporary. Use **Save & load looks** to keep an outfit.
 
-With no saved character, the chooser starts on Mira. Her **Signature** is **Wayfarer**, a flowing white blouse dress with gathered sleeves and flat white sneakers. **Looks** also includes **Creek Guide**, **Creekside** and **Ferry Day**. Saved Creek Guide outfits stay equipped. Try **Gallery Day** on Mei, **Harbour Walk** on Kit, **Coastal Express** on Jun, **Sunday Social** on Ren or **Cider Terrace** on Rowan. These are optional outfits, not new defaults.
+With no saved character, the chooser starts on Mira. Her **Signature** is **Wayfarer**, a fitted white bolero and wrap skirt with flat white sneakers. Mira wears her hair in a low twist. **Looks** also includes **Creek Guide**, **Creekside** and **Ferry Day**. Saved Creek Guide outfits stay equipped. Try **Gallery Day** on Mei, **Harbour Walk** on Kit, **Coastal Express** on Jun, **Sunday Social** on Ren or **Cider Terrace** on Rowan. These are optional outfits, not new defaults.
 
-In **Studio → Outfit → Shoes**, choose **White sneakers**, **Pumps** or **Lace-up boots**. Mira keeps that pair when you switch fitted outfits in Studio. Select **Outfit shoes** to use each outfit’s own pair again. Change the color in **Clothing → Shoe dye**.
+In **Studio → Outfit → Shoes**, choose **White sneakers**, **Pumps** or **Lace-up boots**. Your character keeps that pair when you switch fitted outfits in Studio. Select **Outfit shoes** to use each outfit’s own pair again. Change the color in **Clothing → Shoe dye**.
 
 At Home Farm, open **Menu → Wardrobe** for the full editor or **Bedroom mirror** for hair and face only. In Willowbank, stand by the shop door and open **Menu**. **The Copper Comb** changes hairstyles and hair color. **Vale & Hem** changes clothing and accessories without changing your haircut. Each shop shows only its own Boutique items.
 

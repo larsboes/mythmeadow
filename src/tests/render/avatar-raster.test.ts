@@ -2,11 +2,11 @@ import { describe, expect, it } from "bun:test";
 import { readWardrobe } from "../../domain/characters";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { avatarFaces, paintFaces } from "../../client/render/avatar/avatar-raster";
-import { loadSignatureMesh, signatures, type SignatureName } from "../../client/render/avatar/avatar-signatures";
+import { loadSignatureMesh, signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { createTestRasterContext } from "./raster-fixture";
 
 // Models build from loaded meshes. Load them here, so this file does not depend on test order.
-await Promise.all((Object.keys(signatures) as SignatureName[]).map(loadSignatureMesh));
+await Promise.all([loadSignatureMesh(signatureFor(0, readWardrobe({}))!), loadSignatureMesh("rowan-autumn")]);
 
 describe("avatar supersampled rasterization", () => {
     it("produces anti-aliased silhouette edges when supersample is 2", () => {

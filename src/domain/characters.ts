@@ -10,7 +10,7 @@ export const characters = [
     { name: "Linnea", group: "Female", role: "Coastal photographer", coat: "#233956", skin: "#f1c3a1", hair: "#daba8d", accent: "#deaa57", headwear: "none", outfit: 2, hairStyle: 8, build: .88, fieldBag: false },
 ] as const;
 
-/** Append-only after the original footwear slots. The keys identify Mira’s interchangeable meshes. */
+/** Append-only after the original footwear slots. The keys identify the interchangeable shoe meshes. */
 export const shoeChoices = [
     { key: "sneakers", label: "White sneakers" },
     { key: "pumps", label: "Pumps" },
@@ -50,7 +50,7 @@ export const wardrobe = {
     hairStyle: [
         "Signature", "Curtain bangs & waves", "Bouncy waves", "Chic French bob",
         "Textured side sweep", "High ponytail", "Slick back", "Long sleek", "Long half-up ribbon",
-        "Short curls", "Braided bun", "Close crop", "Twin braids",
+        "Short curls", "Braided bun", "Close crop", "Twin braids", "Brushed quiff",
     ],
     face: ["Oval", "Round", "Angular"],
     eyes: [
@@ -74,6 +74,8 @@ export const wardrobe = {
         "Inlet Morning", "Cloud Cashmere", "Orchid Tweed",
         "Creek Guide", "Summer Promenade", "Sand Coat", "River Festival", "Field Survey",
         "Seed Archivist", "City Trench", "Seed Faire", "Café Stockholm", "Midsummer",
+        "Coastal Morning", "Trail Scout", "Orchard Chore", "Orchard Keeper", "Ridge Runner",
+        "Orchard Social", "Cider Market", "North Ridge",
     ],
     trousers: ["Signature", "Espresso", "Charcoal", "Cream wool", "Oxblood velvet", "Forest", "Indigo"],
     footwear: ["Signature", "Ankle boots", "Leather brogues", "Thigh-high boots", "Suede loafers", "Creek wellies", "Trail clogs",

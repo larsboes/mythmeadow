@@ -514,13 +514,13 @@ def _trail_cuff(pair, trim, x, s, look, dark):
     )], look.trousers * .88, 28, cuff_rib, panel="gaiter", mirror=s < 0)
 
 
-def scout(look):
+def scout(look, *, head=None):
     """Build Jun's complete trail scout outfit."""
     tunic, undershirt, trim, clasp = _tunic(look)
     pouch = _gear(look, clasp)
     pants, _, studs = trousers(look)
     return [
-        *_headgear(look),
+        *(head if head is not None else _headgear(look)),
         tunic, undershirt, trim, clasp,
         *_sleeves(look),
         arms(look, rolled=True),

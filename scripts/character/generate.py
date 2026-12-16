@@ -35,7 +35,7 @@ from keeper import keeper
 from kit_nordic import boulevard, fjord, rose
 from linnea import expression as coastal_expression
 from mapmaker import irises as iris_shape
-from menswear import aviator, blouson, jun_chic, rambler, ren_chic, rowan_chic
+from menswear import ridge, aviator, blouson, jun_chic, rambler, ren_chic, rowan_chic
 from mira_shoes import shoe_parts
 from portrait import FacePlate, face_plate, portrait
 from promenade import blouse, skirt
@@ -186,6 +186,7 @@ def face_art(character):
 
 
 OUTFITS = {
+    "rowan-ridge": ridge,
     "jun-chic": jun_chic, "ren-chic": ren_chic, "rowan-chic": rowan_chic,
     "jun-rambler": rambler, "ren-promenade": blouson, "rowan-aviator": aviator,
     "jun-coast": coast, "ren-sunday": sunday, "rowan-linen": linen,
@@ -214,7 +215,7 @@ _PAINT = {
     field: {"leg": lambda u, v: 1 + .32*(work_trousers(u, v)-1)},
     mira_chic: {"shirt": partial(fitted_front, waist=.47, chest=.19)},
     orchard: {**_WORK, "shirt": partial(work_shirt, opened=True)},
-    **{cut: {**_WORK, "shirt": work_shirt} for cut in (scout, keeper, coast, linen, sunday)},
+    **{cut: {**_WORK, "shirt": work_shirt} for cut in (scout, keeper, coast, linen, sunday, ridge)},
     **{cut: {"shirt": partial(work_shirt, opened=cut is not rambler), "sleeve": _WORK["sleeve"],
              "leg": lambda u, v: 1 + .35*(work_trousers(u, v)-1)} for cut in (aviator, blouson, rambler)},
     **{cut: {"shirt": fine_tweed, "sleeve": fine_tweed} for cut in (jun_chic, rowan_chic, ren_chic)},
@@ -256,7 +257,7 @@ def generate(output, look, check=False, *, pattern=None, wearer=None):
     head, complexion = portrait(look, paint)
     if wearer and not trip:
         from shared import dress
-        fixed, choices = dress(look, wearer, source, field_set, promenade_set)
+        fixed, choices = dress(look, wearer, source, field_set, promenade_set, outfit)
     else:
         fixed, choices = outfit(look)
     if controls:

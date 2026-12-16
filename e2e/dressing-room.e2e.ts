@@ -118,11 +118,53 @@ test("personal cards switch with the character and saved previews restore the ac
     await expect(saved).toHaveAttribute("aria-pressed", "false");
 });
 
+test("a borrowed jacket keeps the salon cut and shoes across outfits and reload", async ({ dressing: page }, info) => {
+    test.skip(!castEnabled("Ren"), "Requires fitted outfits");
+    await chooseCharacter(page, "Ren");
+    const tab = (name: string) => page.locator("#wardrobe-tabs").getByRole("button", { name, exact: true });
+    const outfits = page.getByRole("group", { name: "Outfits", exact: true });
+    await tab("Hair").click();
+    await page.getByRole("button", { name: "Brushed quiff", exact: true }).click();
+    await tab("Studio").click();
+    const panel = page.locator(".fit-studio");
+    await panel.getByRole("button", { name: "Outfit", exact: true }).click();
+    const shoes = panel.getByRole("combobox", { name: "Shoes", exact: true });
+    await shoes.selectOption({ label: "White sneakers" });
+    await tab("Looks").click();
+    for (const label of ["Wayfarer", "North Ridge"] as const) {
+        const card = outfits.getByRole("button", { name: label, exact: true });
+        await card.click();
+        await expect(card).toHaveAttribute("aria-pressed", "true");
+        await expect(page.locator("#style-top")).toHaveValue(String(wardrobe.top.indexOf(label)));
+        await expect(page.locator("#style-hairStyle")).toHaveValue(String(wardrobe.hairStyle.indexOf("Brushed quiff")));
+        await expect(page.locator("#style-footwear")).toHaveValue(String(wardrobe.footwear.indexOf("White sneakers")));
+    }
+    await expect(page.locator("#turntable")).not.toHaveAttribute("aria-busy", "true");
+    await page.screenshot({ path: info.outputPath("ridge-wide.png") });
+    await enter(page);
+    // Drop the fixture’s explicit Mira link. A character link takes precedence over a saved draft.
+    await page.goto(new URL("?solo=1", page.url()).href);
+    await page.locator("#enter-valley").click();
+    await expect(page.locator("#model-name")).toHaveText("Ren");
+    await expect(outfits.getByRole("button", { name: "North Ridge" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#style-hairStyle")).toHaveValue(String(wardrobe.hairStyle.indexOf("Brushed quiff")));
+    await expect(page.locator("#style-footwear")).toHaveValue(String(wardrobe.footwear.indexOf("White sneakers")));
+    await page.setViewportSize({ width: 375, height: 812 });
+    await expect(page.locator("#turntable")).not.toHaveAttribute("aria-busy", "true");
+    await page.screenshot({ path: info.outputPath("ridge-phone.png") });
+    await tab("Studio").click();
+    await panel.getByRole("button", { name: "Outfit", exact: true }).click();
+    await expect(shoes).toHaveValue(String(wardrobe.footwear.indexOf("White sneakers")));
+    await shoes.selectOption({ label: "Outfit shoes" });
+    await expect(page.locator("#style-footwear")).toHaveValue("0");
+    await expect(panel.getByRole("button", { name: "North Ridge" })).toHaveAttribute("aria-pressed", "true");
+});
+
 test("Kit’s cap is an undoable option, not another outfit", async ({ dressing: page }) => {
     test.skip(!castEnabled("Kit"), "Requires Kit’s fitted waistcoat");
     await page.locator(".look").filter({ hasText: "Kit" }).click();
     const cap = page.getByRole("button", { name: /^(Take off|Put on) cap$/ });
-    await expect(page.locator(".lookbook .edits button")).toHaveCount(25);
+    await expect(page.locator(".lookbook .edits button")).toHaveCount(35);
     await expect(page.locator(".studio-cuts")).not.toContainText("Archive Evening");
     await expect(cap).toHaveText("Take off cap");
     await cap.click();
@@ -152,7 +194,7 @@ test("the full gallery and pinned photo swap the whole draft for this character 
     await expect.poll(() => pin.locator("canvas").evaluate((node: HTMLCanvasElement) =>
         node.getContext("2d")!.getImageData(0, 0, node.width, node.height).data.some(value => value > 0))).toBe(true);
     const gallery = page.getByRole("group", { name: "Outfits", exact: true });
-    await expect(gallery.locator("button:visible")).toHaveCount(28);
+    await expect(gallery.locator("button:visible")).toHaveCount(38);
     await expect(top).toHaveValue("0");
     await button("Try previous outfit").click();
     await expect(top).toHaveValue(String(wardrobe.top.indexOf("Orchid Tweed")));

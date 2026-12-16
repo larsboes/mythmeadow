@@ -76,7 +76,7 @@ const sleeveAnchors: Partial<Record<Study["key"], FittedMesh["panel"] | "body">>
     "mira-cloud": "tunic",
     "mira-orchid": "jacket",
     "jun-chic": "trench", "ren-chic": "trench", "rowan-chic": "trench",
-    "jun-rambler": "tunic", "ren-promenade": "jacket", "rowan-aviator": "jacket",
+    "rowan-ridge": "jacket", "jun-rambler": "tunic", "ren-promenade": "jacket", "rowan-aviator": "jacket",
     "jun-coast": "blouse", "ren-sunday": "blouse", "rowan-linen": "blouse",
     "mei-gallery": "blouse", "kit-harbour": "blouse",
     "mira-wayfarer": "blouse", "mira-creekside": "blouse", "mira-chic": "trench",
@@ -194,7 +194,8 @@ async function main() {
     if (values.changed && values.since) throw new Error(usage);
     if (values.since) studies = await rebuiltSince(studies, values.since);
     // Unchanged sources read the same files, so only stale looks need the slower traced run.
-    const stale = new Set(mode === "trial" || mode === "fit" ? [] : (await changedLooks(studies)).map(study => study.key));
+    const writesRecord = mode === "write" || mode === "check";
+    const stale = new Set(writesRecord || values.changed ? (await changedLooks(studies)).map(study => study.key) : []);
     if (values.changed) {
         studies = studies.filter(study => stale.has(study.key));
         if (!studies.length) return console.info("All selected looks match their recorded inputs. Nothing to build.");
@@ -212,7 +213,7 @@ async function main() {
     try {
         await buildBatch(studies, jobs, async study => {
             const dir = join(root, study.key);
-            const traces = await checkLook(dir, study, mode, failures, selected.size > 0, stale.has(study.key));
+            const traces = await checkLook(dir, study, mode, failures, selected.size > 0, writesRecord && stale.has(study.key));
             if (!traces || failures.includes(study.key)) return console.info(`Kept ${dir}`);
             if (traces.length) record[study.key] = await recordLook(study.key, traces, lookRequest(study, await savedControls(study.key)));
             // An untraced rewrite keeps its sources; only the runtime digest can move (a Blender upgrade, for example).

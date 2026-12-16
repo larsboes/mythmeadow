@@ -27,6 +27,15 @@ from travel_basics import (
 
 
 def wearer_hair(look, character, front, *, loose=False, curl_ease=0.):
+    if character == "jun":
+        from scout import _headgear
+        return [_headgear(look)[0]], []
+    if character == "ren":
+        from apprentice import _hair
+        return [_hair(look)], []
+    if character == "rowan":
+        from keeper import _hair
+        return [_hair(look, bare=True)], []
     if character == "linnea":
         return half_up(look, front, loose=loose)
     if character == "kit":

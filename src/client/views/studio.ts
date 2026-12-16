@@ -143,7 +143,7 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
     shoes.onchange = () => {
         const original = { ...defaultWardrobe };
         if (shoes.value === "0") {
-            const cut = offeredCast.find(study => study.character === "Mira" && study.fits(style));
+            const cut = offeredCast.find(study => study.character === characters[appearance]!.name && study.fits(style));
             if (!cut) return;
             cut.dress(original);
         }
@@ -171,7 +171,7 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
         const travel = !!active && !!travelLook(style);
         const trip = !!active && !!excursionLook(style);
         const pair = shoeChoice(style.footwear);
-        shoeRow.hidden = studioGroups[selected]?.name !== "Outfit" || active?.character !== "Mira";
+        shoeRow.hidden = studioGroups[selected]?.name !== "Outfit" || !active;
         shoes.value = pair ? String(style.footwear) : "0";
         shelf.hidden = shoeRow.hidden;
         shoeButtons.forEach((button, i) => setPressed(button, pair === shoeChoices[i]));

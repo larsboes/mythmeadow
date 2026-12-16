@@ -698,15 +698,14 @@ def _work_boot(pair, trim, x, s, look, dark):
             trim.oval(guide[0], (.006, .006, .004), look.gold, 8, 4)
 
 
-def keeper(look):
+def keeper(look, *, head=None):
     """Assemble Rowan's orchard keeper character parts."""
     shirt, overalls, sprigs, clasp = _shirt_and_overalls(look)
     sleeves_cloth, cuffs = _sleeves(look)
     holster = _tool_belt_and_holster(look, clasp, sprigs)
     pants = _trousers_with_patches(look)
     return [
-        _hair(look),
-        _straw_hat(look),
+        *(head if head is not None else [_hair(look), _straw_hat(look)]),
         shirt,
         overalls,
         sprigs,

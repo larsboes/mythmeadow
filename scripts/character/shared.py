@@ -13,7 +13,7 @@ from survey import _tailored
 from travel import creekside_set, ferry_set, sand_coat
 
 
-def dress(look, wearer, pattern, field_set, promenade_set):
+def dress(look, wearer, pattern, field_set, promenade_set, outfit):
     def front(x, y, lift=0.):
         return section_surface(TORSO, x, y, lift=lift)
 
@@ -38,4 +38,8 @@ def dress(look, wearer, pattern, field_set, promenade_set):
         "mei-gallery": gallery_set,
     }
     head, options = wearer_hair(look, wearer, front, curl_ease=.021 if pattern == "mira-wayfarer" else 0.)
-    return [*head, *cuts[pattern](look)], options
+    if pattern in cuts:
+        return [*head, *cuts[pattern](look)], options
+    # Field and travel jackets take the wearer’s head instead of making a donor hat or bandana.
+    fixed, extras = outfit(look, head=head)
+    return fixed, [*options, *extras]

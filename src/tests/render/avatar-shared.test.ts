@@ -5,18 +5,18 @@ import { excursionLook, travelLook } from "../../client/render/avatar/avatar-tra
 import { characters, decodeWardrobe, defaultWardrobe, encodeWardrobe, wardrobe } from "../../domain/characters";
 import { readCloudSave } from "../../domain/cloud-save";
 
-const women = ["Mira", "Kit", "Mei", "Linnea"];
 const equivalents = new Map([
+    ["jun-chic", "mei-chic"], ["ren-chic", "mei-chic"], ["rowan-chic", "mei-chic"],
     ["kit-chic", "mei-chic"], ["mei-terrace", "linnea-islands"], ["kit-sound", "linnea-coastal"],
     ["mira-inlet", "linnea-coastal"], ["mei-tea", "linnea-coastal"],
 ]);
 const exclusive = ["linnea-tweed", "linnea-fjord", "linnea-boulevard"];
 
-test("each woman gets every distinct pattern once, apart from Linnea’s exclusive trio", () => {
+test("each character gets every distinct pattern once, apart from Linnea’s exclusive trio", () => {
     const expected = new Set(offeredCast.flatMap(row =>
-        "pattern" in row || !women.includes(row.character) || exclusive.includes(row.key) || equivalents.has(row.key)
+        "pattern" in row || exclusive.includes(row.key) || equivalents.has(row.key)
             ? [] : [row.key]));
-    for (const name of women) {
+    for (const { name } of characters) {
         const rows = offeredCast.filter(row => row.character === name);
         const patterns = rows.map(row => "pattern" in row ? row.pattern : equivalents.get(row.key) ?? row.key);
         expect(new Set(patterns).size, name).toBe(patterns.length);
@@ -26,7 +26,9 @@ test("each woman gets every distinct pattern once, apart from Linnea’s exclusi
 
 test("shared tops keep the wearer, garment pigments, local and cloud saves and illustrated substitute", () => {
     expect(wardrobe.top.slice(41)).toEqual(["Creek Guide", "Summer Promenade", "Sand Coat", "River Festival",
-        "Field Survey", "Seed Archivist", "City Trench", "Seed Faire", "Café Stockholm", "Midsummer"]);
+        "Field Survey", "Seed Archivist", "City Trench", "Seed Faire", "Café Stockholm", "Midsummer",
+        "Coastal Morning", "Trail Scout", "Orchard Chore", "Orchard Keeper", "Ridge Runner", "Orchard Social",
+        "Cider Market", "North Ridge"]);
     for (const { character, pattern, key, recipe, label, top, dress } of sharedCast) {
         const id = characters.findIndex(row => row.name === character);
         const wearer = castStudy(fittedLook(character, defaultWardrobe)!)!.recipe;

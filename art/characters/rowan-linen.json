@@ -56,12 +56,12 @@
     "eye_opening": 0.96,
     "neck_width": 1.12,
     "high_collar": false,
-    "masculine_face": 1.5,
+    "masculine_face": 1.9,
     "chest": 1.5,
-    "build": 1.8,
+    "build": 2.2,
     "seat": 0.4,
     "polished_detail": true,
-    "stubble": 0.8
+    "stubble": 1.35
   },
   "joints": {
     "hip": 1.66,

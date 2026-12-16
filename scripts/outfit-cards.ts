@@ -30,7 +30,7 @@ async function sheet(columns: number, rows: number, width: number, height: numbe
 }
 
 /** Render the two build modes independently so overlays never replace a fitted choice or vice versa. */
-export async function bakeCards(fitted: boolean): Promise<Record<string, string>> {
+export async function bakeCards(fitted: boolean, wearer: string): Promise<Record<string, string>> {
     if (characters.some(c => castEnabled(c.name) !== fitted)) throw new Error("Wrong cast for outfit cards");
     if (!fitted) return {
         "collection-cards": await sheet(illustratedColumns, characters.length, 144, 240, (ctx, column, id) => {
@@ -39,9 +39,9 @@ export async function bakeCards(fitted: boolean): Promise<Record<string, string>
         }),
     };
     const mira = characters.findIndex(({ name }) => name === "Mira");
-    const studio: Record<string, string> = {};
-    for (const { file, cards, columns, rows } of studioSheets) {
-        studio[file] = await sheet(columns, rows, 144, 240, async (ctx, column, row) => {
+    if (wearer) {
+        const { file, cards, columns, rows } = studioSheets.find(s => s.name === wearer)!;
+        const image = await sheet(columns, rows, 144, 240, async (ctx, column, row) => {
             const study = cards[row * columns + column];
             if (!study) return;
             const style = { ...defaultWardrobe };
@@ -50,6 +50,7 @@ export async function bakeCards(fitted: boolean): Promise<Record<string, string>
             if (signatureFor(id, style) !== study.key) throw new Error(`Wrong fitted card for ${study.key}`);
             await renderCard(ctx, id, style);
         });
+        return { [file]: image };
     }
     return {
         villagers: await sheet(villagerOrder.length, 1, spriteWidth * 2, spriteHeight * 2, async (ctx, column) => {
@@ -70,7 +71,6 @@ export async function bakeCards(fitted: boolean): Promise<Record<string, string>
             if (!study) throw new Error(`Missing fitted portrait for ${characters[id]!.name}`);
             await renderFittedPortrait(ctx, study.key, row === 1);
         }),
-        ...studio,
         "hair-cards": await sheet(wardrobe.hairStyle.length, characters.length, 136, 136, (ctx, hairStyle, id) => {
             // Show the tie, bun or ribbon instead of hiding it behind the portrait.
             const rear = [5, 8, 10].includes(hairStyle);

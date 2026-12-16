@@ -96,7 +96,7 @@ def crossbody(look, leather="a04048", *, inset=0., shoulder=0., loose=False):
     if loose:
         strap[13:16] = [(.233, 1.974, -.145), (.301, 1.914, -.112), (.345, 1.844, .025)]
         strap = [(x, y, z+extra) for (x, y, z), extra in zip(strap, (
-            0., .015, .013, .018, .038, .008, .016, .018, 0., -.019, -.029, -.038, -.038, -.016, 0., 0., 0.,
+            0., .015, .008, .013, .023, .008, .016, .018, 0., -.019, -.016, -.022, -.012, -.012, 0., 0., 0.,
         ), strict=True)]
     bag.stroke(strap, .016, welt, depth=.36, sides=10)
     bag.stroke([(x,y,z+(.004 if i < 8 else -.004)) for i,(x,y,z) in enumerate(strap)],

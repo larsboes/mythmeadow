@@ -43,7 +43,7 @@
   },
   "shape": {
     "head_scale": 0.615,
-    "jaw": 0.93,
+    "jaw": 0.955,
     "chin": 0.92,
     "eye_spacing": 0.095,
     "eye_width": 0.049,
@@ -57,9 +57,9 @@
     "eye_opening": 0.98,
     "neck_width": 1.1,
     "high_collar": false,
-    "masculine_face": 1.5,
+    "masculine_face": 1.65,
     "chest": 1.22,
-    "build": 1.8,
+    "build": 1.96,
     "seat": 0.4,
     "polished_detail": true
   },

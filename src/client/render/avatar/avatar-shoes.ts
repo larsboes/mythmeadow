@@ -1,7 +1,12 @@
-import type { StudyName } from "./avatar-cast";
-import type { FittedMesh } from "./avatar-study";
-import { decodeMesh } from "./avatar-mesh-codec";
+import reference from "../../../../art/characters/mira-wayfarer.json";
+import field from "../../../../art/characters/mira-study.json";
+import chic from "../../../../art/characters/mira-chic.json";
+import camellia from "../../../../art/characters/mei-camellia.json";
 import type { shoeChoices } from "../../../domain/characters";
+import type { Study, StudyName } from "./avatar-cast";
+import type { FittedMesh } from "./avatar-study";
+import type { Vec3 } from "../mesh";
+import { decodeMesh } from "./avatar-mesh-codec";
 
 type Library = typeof import("../../../../art/characters/meshes/mira-shoes").default;
 type Piece = keyof Library;
@@ -9,46 +14,67 @@ type Pair = typeof shoeChoices[number]["key"];
 const decoded = new Map<Piece, FittedMesh>();
 let library: Library | undefined;
 
-/** Load once with fitted Mira. Decode only the pieces the player actually selects. */
-export async function loadMiraShoes() {
+/** One shared last. Decode only the pieces the player selects. */
+export async function loadShoes() {
     library ??= (await import("../../../../art/characters/meshes/mira-shoes")).default;
 }
 
-function piece(name: Piece, binding: "boot" | "leg"): FittedMesh {
-    const cached = decoded.get(name);
-    if (cached) return cached;
-    if (!library) throw new Error("Load Mira’s shoe kit before selecting a pair.");
-    const mesh = { ...decodeMesh(library[name]), binding };
-    decoded.set(name, mesh);
-    return mesh;
-}
-
-// Taller presets end inside the original shaft. Bridge missing cuffs or replace a shadowed calf.
-const cuffs: Partial<Record<StudyName, readonly Piece[]>> = {
-    "mira-study": ["twill", "ankle"],
-    "mira-in-kit-survey": ["ankle"],
-    "mira-in-mei-archivist": ["ankle"],
-    "mira-in-mei-chic": ["ankle"],
-    "mira-in-mei-pearl": ["ankle"],
-    "mira-promenade": ["ribbing"],
-};
-// Replace boot shadows and the original pump instep rather than stacking two feet.
+// Replace the original instep or shadowed leg rather than stacking two feet.
 const exposed: Partial<Record<StudyName, Piece>> = {
-    "mira-festival": "calves", "mira-in-mei-gallery": "bare", "mira-in-mei-faire": "bare",
-    "mira-in-mei-camellia": "tights",
+    "mira-festival": "calves", "mei-gallery": "bare", "mei-faire": "bare",
+    "mei-camellia": "tights", "linnea-tweed": "tights", "kit-rose": "tights",
 };
 const insteps: Partial<Record<StudyName, Piece>> = {
-    "mira-promenade": "sock", "mira-chic": "hose", "mira-in-mei-camellia": "plum", "mira-in-linnea-stockholm": "hose",
+    "mira-promenade": "sock", "mira-chic": "hose", "linnea-stockholm": "hose",
+    "mei-camellia": "plum", "linnea-tweed": "plum", "kit-rose": "plum",
 };
 
-/** Exposed skin and hosiery keep their own dye masks and follow the leg joint. */
-export function fitMiraShoes(key: StudyName, kit: FittedMesh[], pair: Pair): FittedMesh[] {
-    const extras = cuffs[key] ?? [];
-    const leg = exposed[key];
+/** Shift each shoe as a rigid unit. Rebase the exposed skin and cloth before applying wardrobe dyes. */
+function piece(study: Study, name: Piece, binding: "boot" | "leg", cuff = 0): FittedMesh {
+    let source = decoded.get(name);
+    if (!source) {
+        if (!library) throw new Error("Load the shoe kit before selecting a pair.");
+        source = { ...decodeMesh(library[name]), binding };
+        decoded.set(name, source);
+    }
+    const { pigments, shape } = study.recipe;
+    const offset = shape.stance - reference.shape.stance;
+    const vertices = source.vertices.map(([x, y, z]): Vec3 => {
+        // Stretch the trouser bridge from its ankle seam to just inside the original cuff.
+        const height = name === "twill" ? .29 + (y - .29) * (cuff + .05 - .29) / (.61 - .29) : y;
+        return [x + Math.sign(x) * offset, height, z];
+    });
+    if (binding === "boot" || name === "sock" || name === "ribbing") return { ...source, vertices };
+    const gain = pigments.skin.map((skin, i) => {
+        if (name === "twill") return pigments.trousers[i]! / field.pigments.trousers[i]!;
+        if (name === "hose" || name === "plum" || name === "tights") {
+            const base = name === "hose" ? chic : camellia;
+            return (.54 * pigments.trousers[i]! + .19 * skin) /
+                (.54 * base.pigments.trousers[i]! + .19 * reference.pigments.skin[i]!);
+        }
+        return skin / reference.pigments.skin[i]!;
+    });
+    const vertexColors = source.vertexColors!.map(([r, g, b]): Vec3 => [r * gain[0]!, g * gain[1]!, b * gain[2]!]);
+    return { ...source, vertices, vertexColors };
+}
+
+/** Every cut uses its own hem, even on a borrowed outfit. Keep the rest kit intact for Outfit shoes. */
+export function fitShoes(study: Study, kit: FittedMesh[], pair: Pair): FittedMesh[] {
+    const pattern = "pattern" in study ? study.pattern : study.key;
+    const leg = exposed[pattern];
     const parts = kit.filter(part => part.binding !== "boot" && !(part.binding === "leg" && leg));
-    if (leg) parts.push(piece(leg, "leg"));
-    parts.push(piece(pair, "boot"));
-    for (const cuff of extras) parts.push(piece(cuff, "leg"));
-    if (pair === "pumps") parts.push(piece(insteps[key] ?? "foot", "leg"));
+    if (leg) parts.push(piece(study, leg, "leg"));
+    parts.push(piece(study, pair, "boot"));
+    let cuff = Infinity;
+    for (const part of parts) {
+        if (part.binding !== "leg") continue;
+        for (const [, y] of part.vertices) cuff = Math.min(cuff, y);
+    }
+    if (pattern === "mira-promenade") parts.push(piece(study, "ribbing", "leg"));
+    else if (cuff > .18) {
+        if (cuff > .31) parts.push(piece(study, "twill", "leg", cuff));
+        parts.push(piece(study, "ankle", "leg"));
+    }
+    if (pair === "pumps") parts.push(piece(study, insteps[pattern] ?? "foot", "leg"));
     return parts;
 }

@@ -97,7 +97,8 @@ def _skirt(tone, cut, *, dye="coat", pattern=None):
 
 
 def wayfarer(look):
-    return [*hair(look), *blouse_dress(look)], [(boater(look),)]
+    from festival_hair import low_twist
+    return [*low_twist(look), *blouse_dress(look)], [(boater(look),)]
 
 
 def _dress(look, color, cut):

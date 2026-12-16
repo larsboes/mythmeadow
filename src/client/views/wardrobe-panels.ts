@@ -117,23 +117,23 @@ export function buildWardrobePanels(options: {
         /** Show the current `style` in every select and swatch. */
         sync(appearance: number) {
             const character = characters[appearance]!.name;
-            const mira = character === "Mira" && castEnabled(character);
+            const fitted = castEnabled(character);
             prices.forEach(update => update());
             controls.forEach((control, field) => {
                 control.value = String(style[field]);
                 if (field === "earrings") control.parentElement!.hidden = !style.earrings;
             });
             for (const option of controls.get("footwear")!.options) {
-                if (shoeChoice(Number(option.value))) option.hidden = !mira && !option.selected;
+                if (shoeChoice(Number(option.value))) option.hidden = !fitted && !option.selected;
             }
             for (const cut of [...personalTops, ...nordicLooks]) {
                 const index = "top" in cut ? cut.top : wardrobe.top.indexOf(cut.label);
                 const option = controls.get("top")!.options[index]!;
                 const native = !(cut.key in borrowed) && castStudy(cut.key)?.character === character;
                 const shared = sharedCast.some(row => row.character === character && row.top === index);
-                option.hidden = !option.selected && !(castEnabled(character) && (native || shared));
+                option.hidden = !option.selected && !(fitted && (native || shared));
             }
-            const paired = !style.independentHair && castEnabled(character) && fittedLook(character, style);
+            const paired = !style.independentHair && fitted && fittedLook(character, style);
             pictures.forEach((buttons, field) => buttons.forEach((button, index) => {
                 if (field === "hairStyle" && pictured !== appearance) {
                     button.firstElementChild!.replaceWith(itemArt(field, index, appearance));

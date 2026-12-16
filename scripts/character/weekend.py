@@ -46,7 +46,7 @@ def _band(part, color, y, width):
     part.rings(rows, "canvas", [0.]*len(rows), capped=False)
 
 
-def coast(look):
+def coast(look, *, head=None):
     """Jun: a sea-green half zip with a standing rib collar and a brass ring pull."""
     shirt, zip_pull, belt = _shirt(look)
     facing = Part("Zip facing")
@@ -60,10 +60,10 @@ def coast(look):
                      (tau*j/20 for j in range(21))], .004, look.gold, steps=1)
     zip_pull.oval((0., 2.47, .199), (.01, .014, .016), look.gold)
     _band(facing, look.skirt, 2.295, .013)
-    return _travel(look, (shirt, zip_pull, belt, facing), scout._headgear(look), scout._sleeves(look))
+    return _travel(look, (shirt, zip_pull, belt, facing), head if head is not None else scout._headgear(look), scout._sleeves(look))
 
 
-def sunday(look):
+def sunday(look, *, head=None):
     """Ren: terracotta cricket knit with an ivory double stripe and a soft polo collar."""
     shirt, buttons, belt = _shirt(look)
     trim = Part("Cricket knit trim")
@@ -73,10 +73,10 @@ def sunday(look):
     trim.stroke([keeper._front(0., h, .005) for h in (2.45, 2.54, 2.605, 2.65)], .014, look.coat*.6)
     for h in (2.49, 2.562, 2.615):
         buttons.oval(keeper._front(0., h, .019), (.009, .009, .004), look.skirt)
-    return _travel(look, (shirt, buttons, belt, trim), [apprentice._hair(look)], keeper._sleeves(look))
+    return _travel(look, (shirt, buttons, belt, trim), head if head is not None else [apprentice._hair(look)], keeper._sleeves(look))
 
 
-def linen(look):
+def linen(look, *, head=None):
     """Rowan: sand linen, dark horn buttons and an embroidered leaf at the pocket."""
     shirt, buttons, belt = _shirt(look)
     front = keeper._front
@@ -90,4 +90,4 @@ def linen(look):
     for side in (-1, 1):
         buttons.stroke([front(.112+side*x, 2.362+h, .009) for x, h in
                         ((0., 0.), (.009, .014), (.021, .023))], [.002, .008, .001], look.trousers)
-    return _travel(look, (shirt, buttons, belt), [keeper._hair(look), keeper._straw_hat(look)], keeper._sleeves(look))
+    return _travel(look, (shirt, buttons, belt), head if head is not None else [keeper._hair(look), keeper._straw_hat(look)], keeper._sleeves(look))

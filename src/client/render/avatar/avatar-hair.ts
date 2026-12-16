@@ -217,6 +217,14 @@ export function appendAvatarHairAndHats(
                 for (const [x, z, y] of [[-.065, .035, .095], [.008, -.009, .107], [.060, .016, .092]] as const) {
                     soft(tint(hair, 1.08), [x * puffTuck, crownY(scalp + y), z * puffTuck], [.055 * puffTuck, tucked ? .024 : .044, .054 * puffTuck]);
                 }
+            } else if (hairstyle === 13) {
+                for (let i = -3; i <= 3; i++) {
+                    const x = i * .031;
+                    hairLock([[scalp + .018, .026, .037, .081, x],
+                        [scalp + .091 - x*x*3, .035, .064, .088, x - .017],
+                        [scalp + .144 - x*x*4, .024, .061, .041, x - .029],
+                        [scalp + .134 - x*x*4, .006, .012, -.022, x - .036]], 12);
+                }
             } else if (hairstyle === 10) {
                 soft(hair, [0, scalp - .055, -.185], [.096, .085, .085]);
                 fitRing(accent, [[scalp - .094, .051, .062, -.173], [scalp - .080, .063, .070, -.173]]);

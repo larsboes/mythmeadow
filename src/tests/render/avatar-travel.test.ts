@@ -125,6 +125,19 @@ test("Camellia’s cropped tweed jacket covers the waistband and leaves the thro
     expect(Math.max(...nape.map(([, , z]) => z))).toBeGreaterThan(-.085);
 });
 
+test("Wayfarer keeps the river collar, fitted waist and pinned twist clear of the shoulders", async () => {
+    const kit = decodeLook((await castStudy("mira-wayfarer")!.load()).default);
+    const top = kit.find(part => part.panel === "blouse")!;
+    const widthAt = (height: number) => Math.max(...top.vertices
+        .filter(([, y]) => Math.abs(y - height) < .02).map(([x]) => Math.abs(x)));
+    expect(widthAt(2.15)).toBeLessThan(.85 * widthAt(2.45));
+    expect(top.vertices.some(([, y, z]) => y > 2.66 && z < 0)).toBeTrue();
+    const head = kit.find(part => part.binding === "body" && !part.panel)!;
+    const hair = head.vertices.filter((_, i) => head.paintMasks![i]![1]);
+    expect(hair.some(([, y, z]) => y < 2.9 && z < -.23)).toBeTrue();
+    expect(hair.every(([, y]) => y > 2.53)).toBeTrue();
+});
+
 test("Wayfarer has a white shirt and mini hem with independent dyes and shaded sleeves", async () => {
     const study = castStudy("mira-wayfarer")!;
     const style = { ...defaultWardrobe, blouseDye: 1 };

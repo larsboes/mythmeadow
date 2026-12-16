@@ -1,5 +1,5 @@
 import { characters, collectionClothes, collectionHair, shoeChoice, styleCollections, wardrobe, type Wardrobe } from "../../../domain/characters";
-import { fitMiraShoes, loadMiraShoes } from "./avatar-shoes";
+import { fitShoes, loadShoes } from "./avatar-shoes";
 import { excursionLook, travelLook } from "./avatar-travel";
 import { nordicLook } from "./avatar-nordic";
 import { adjustment } from "../../../domain/tailoring";
@@ -105,7 +105,7 @@ export function loadSignatureMesh(name: SignatureName): Promise<void> {
     if (meshes.has(name)) return Promise.resolve();
     const existing = pending.get(name);
     if (existing) return existing;
-    const request = Promise.all([sourceFor(name).load(), castStudy(name)?.character === "Mira" && loadMiraShoes()])
+    const request = Promise.all([sourceFor(name).load(), castStudy(name) && loadShoes()])
         .then(([module]) => {
             const parts = decodeLook(module.default);
             if ("hairTrim" in module && module.hairTrim) parts[0]!.hairTrim = module.hairTrim;
@@ -222,7 +222,7 @@ export function signatureParts(name: SignatureName, style: Wardrobe): FittedMesh
     const worn = kit.some(part => part.wear) ? kit.filter(part => !part.wear || part.wear(style)) : kit;
     const pair = shoeChoice(style.footwear);
     const study = castStudy(name);
-    const parts = pair && study?.character === "Mira" ? fitMiraShoes(study.key, worn, pair.key) : worn;
+    const parts = pair && study ? fitShoes(study, worn, pair.key) : worn;
     const tint = style.coat || style.hair || style.skin || (style.highlights && !study);
     const dyes = tint && signatureDyes(name, style);
     const painted = dyes ? parts.map(mesh => paintPart(mesh, dyes)) : parts;

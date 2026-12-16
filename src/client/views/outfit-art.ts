@@ -1,5 +1,5 @@
 import { boutiquePrices, characters, collectionWardrobe, styleCollections, wardrobe, type WardrobeField } from "../../domain/characters";
-import { offeredCast, sharedCast, castEnabled, fittedLook, type StudyName } from "../render/avatar/avatar-cast";
+import { offeredCast, castEnabled, fittedLook, type StudyName } from "../render/avatar/avatar-cast";
 import { el } from "../ui/dom";
 
 /** Each accessory field gets a contiguous run in the detail sheet. */
@@ -36,19 +36,17 @@ export function itemArt(field: WardrobeField, index: number, appearance = 0) {
     return image;
 }
 
-// Keep the initial download to the visible wardrobe. Smaller collections share one sheet.
-const large = new Set<string>(sharedCast.map(row => row.character));
-export const studioSheets = ["", ...large].map(name => {
-    const cards = offeredCast.filter(row => name ? row.character === name : !large.has(row.character));
+// One lazy sheet per wearer. The baker and the card crop share this order.
+export const studioSheets = characters.map(({ name }) => {
+    const cards = offeredCast.filter(row => row.character === name);
     const rows = Math.ceil(cards.length / 16);
-    return { name, file: "studio-cards" + (name ? "-" + name.toLowerCase() : ""), cards,
+    return { name, file: "studio-cards-" + name.toLowerCase(), cards,
         columns: Math.ceil(cards.length / rows), rows };
 });
 
 /** All cards and hanger clones inherit the same decoded sheet. Load only the active wardrobe. */
 export async function loadStudioSheet(root: HTMLElement, character: string) {
-    const owner = large.has(character) ? character : "";
-    const { file } = studioSheets.find(sheet => sheet.name === owner)!;
+    const { file } = studioSheets.find(sheet => sheet.name === character)!;
     const property = "--" + file;
     if (root.style.getPropertyValue(property)) return;
 

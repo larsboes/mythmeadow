@@ -107,7 +107,7 @@ Run `bun run build:avatar --trial --only kit-in-mira-wayfarer` with the new key.
 
 The [coastal generator](../scripts/character/coastal.py) fits garments to each character’s recipe. For warm-weather outfits, choose the neckline, trousers or skirt, embroidery and hair in `SummerCut`. An unknown design fails instead of producing a generic dress.
 
-- [shirt_front](../scripts/character/travel_basics.py) fits a collar, pressed placket and shell buttons to the supplied surface. Use it for Poppy Picnic. [Wayfarer](../scripts/character/satin.py) instead shares a waist ring between its two dye regions so the satin folds continue to the hem.
+- [shirt_front](../scripts/character/travel_basics.py) fits a collar, pressed placket and shell buttons to the supplied surface. Use it for Poppy Picnic. [Wayfarer](../scripts/character/satin.py) shares the [River Festival bolero](../scripts/character/festival_bolero.py) cut and the swept fringe. The folded sash follows the blouse dye. The skirt and gold edging move together. The pearl comb leaves with the low twist when a player chooses a salon cut.
 - [Camellia Tweed](../scripts/character/kit_nordic.py) uses the same skirt construction as Rose Tweed, with a higher waistband under the shorter jacket. Keep the original Nordic cut for old saves. Check waist overlap at both fit limits as well as leg clearance in motion.
 - Pass `skirt_ease` and `flare_start` to [Mei’s hair generator](../scripts/character/archivist.py) for a flared skirt. A smooth skirt needs clearance too. Check the neck opening from behind and above. Long hair can hide a gap in the lining.
 
@@ -117,13 +117,15 @@ The [normal build](project/owner-decisions.md#character-art-direction--2026-12-1
 
 The [cast table](../src/client/render/avatar/avatar-cast.ts) lists every fitted look once: its character, recipe, optional pieces, the wardrobe it accepts, and its mesh. To add a look, add a row there, give it a label in [Studio](../src/client/views/studio.ts), and register its generator in [the offline build](../scripts/character/generate.py). Studio reads the selected row’s panels to show the matching garment controls. Pass that same row to [tailoring](../src/client/render/avatar/avatar-tailoring.ts). Never infer a recipe from visible pieces: a clip can replace pins, and different figures can share one coat pattern. [Cast tests](../src/tests/render/avatar-cast.test.ts) compare each row with its exported panels and check sleeve fit and dye after a clip change.
 
+The [field jacket](../scripts/character/menswear.py) and [travel shirts](../scripts/character/weekend.py) accept the wearer's head parts separately. Supply those parts when sharing the cut. Otherwise the donor's hat or bandana can appear on the wearer.
+
 The [men’s collection cuts](../scripts/character/menswear.py) reuse the saved Autumn and personal presets. Match those presets with `collectionCut`, not a new top index. Keep each wearer’s face and joints consistent across outfits.
 
 The [dressing room](../src/client/views/wardrobe-view.ts) moves between the entry page and the in-game dialog. It edits a draft. The bedroom mirror uses the home wardrobe action but edits only Face and Hair. Town shops use [shopFields](../src/domain/characters.ts) for the controls, catalog, purchase total and permitted changes. Keep the room’s own validation in place.
 
 [Bake the pictures](../scripts/outfit-cards.ts) with `bun run bake:portraits` after changing meshes, recipes, presets or ordering. Review the sheets and run `bun run bake:portraits --check`. The client loads the [portraits](../art/characters/ui/fitted-portraits.webp) and [pictures](../src/client/views/outfit-art.ts) without loading the entire cast. [Saved looks](../src/client/views/named-looks.ts) use the same [renderer](../src/client/render/avatar/avatar-card.ts) on demand, with the selected character’s proportions and the saved measurements and dyes.
 
-- The [Studio sheet layout](../src/client/views/outfit-art.ts) groups the shared outfits by wearer. Smaller wardrobes use the [common sheet](../art/characters/ui/studio-cards.webp). Keep the baker and the card crop on the same layout. [More outfits](../art/characters/ui/collection-cards.webp) uses character rows and `styleCollections` columns unless a fitted card matches.
+- The [Studio sheet layout](../src/client/views/outfit-art.ts) gives each wearer a separate sheet. The baker reloads the page between wearers to release decoded meshes and textures. Keep the baker and the card crop on the same layout. [More outfits](../art/characters/ui/collection-cards.webp) uses character rows and `styleCollections` columns unless a fitted card matches.
 - [Hairstyles](../art/characters/ui/hair-cards.webp) use character rows. [Item pictures](../art/characters/ui/item-cards.webp) follow `detailCells` across each row. These are samples. Check the live preview for the exact outfit, dye and accessories.
 
 ```sh
@@ -173,13 +175,13 @@ For the close-ups, start with `portrait.png`. Compare it with the left and right
 
 [Gallery Day and Harbour Walk](../scripts/character/rail.py) and the [men’s travel outfits](../scripts/character/weekend.py) use the original characters’ proportions and joints. The [travel table](../src/client/render/avatar/avatar-travel.ts) maps each saved top to an illustrated substitute. Do not select a new default when adding a top.
 
-Rebuild the [shared shoe kit](../scripts/character/mira_shoes.py) with `bun run build:avatar --only mira-wayfarer`. It reads the field trousers, Chic and Camellia tights and Festival calves from their respective recipes. The exporter writes UVs without a second texture. [Shoe fitting](../src/client/render/avatar/avatar-shoes.ts) replaces the rigid pair and adds the exposed instep or cuff. Festival and Camellia need calves baked without the original boots’ shadow. Replace Gallery Day’s built-in instep when changing shoes. The original preset stays in its own mesh.
+Rebuild the [shared shoe kit](../scripts/character/mira_shoes.py) with `bun run build:avatar --only mira-wayfarer`. It reads the field trousers, Chic and Camellia tights and Festival calves from their respective recipes. The exporter writes UVs without a second texture. [Shoe fitting](../src/client/render/avatar/avatar-shoes.ts) moves each shoe to the wearer’s stance and matches the exposed skin and fabric to their recipe. The pattern determines which legs need replacement. The trouser hem determines how far the cuff must reach. Festival and Camellia need calves baked without the original boots’ shadow. Replace Gallery Day’s built-in instep when changing shoes. The original preset stays in its own mesh.
 
 Select Mira and open **Studio** in the character creator or farm wardrobe. The salon and tailor still change only their own items. Switching between **Creek Guide** and **Summer Promenade** keeps compatible accessories, dyes and measurements. The usual Boutique prices apply when you equip the look.
 
 - **Body** changes the proportions. The center of each slider is the original fit.
 - **Hair & clips** adjusts highlights and the clip’s type, side and color. Choose **Bouncy waves** under **Hair** with Summer Promenade to change the length and volume.
-- **Outfit** changes the fit, fabric and shoes. A choice under **Shoes** follows Mira across Studio cuts. **Outfit shoes** restores the preset. Creek Guide has adjustable rolled sleeves. Summer Promenade has separate blouse, skirt, embroidery and button controls. Under **Clothing**, use **Top dye** for the skirt and **Shoe dye** for the shoes. The original skirt is terracotta.
+- **Outfit** changes the fit, fabric and shoes. A choice under **Shoes** follows the wearer across Studio cuts. **Outfit shoes** restores the preset. Creek Guide has adjustable rolled sleeves. Summer Promenade has separate blouse, skirt, embroidery and button controls. Under **Clothing**, use **Top dye** for the skirt and **Shoe dye** for the shoes. The original skirt is terracotta.
 
 **Save look** records the entire fit. Loading a named look restores its measurements too. **Reset fit** clears the Studio adjustments without removing wardrobe items. **Reset all** resets both. The **Signature** card keeps an explicit salon cut. Otherwise it restores the outfit’s own hair.
 

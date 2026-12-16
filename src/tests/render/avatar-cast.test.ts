@@ -91,14 +91,16 @@ test("the cast plants both feet with flat trainers, open heels or separate walki
     for (const study of cast) {
         const { key } = study;
         const kit = decodeLook((await study.load()).default);
-        const walking = ["Jun", "Ren", "Rowan"].includes(study.character);
+        // The pattern, not the wearer, determines the boot sole and arch.
+        const pattern = "pattern" in study ? study.pattern : key;
+        const walking = ["jun", "ren", "rowan"].includes(pattern.split("-")[0]!);
         for (const value of [-limit, 0, limit]) {
             const bootHeight = steps.indexOf(value);
             const style = { ...defaultWardrobe, bootHeight };
             study.dress(style);
             const boot = tailorFigure(study, kit, style).find(part => part.binding === "boot")!;
             const sneakers = wearsSneakers(style, key);
-            if (walking) expect(sneakers, key).toBe(["jun-coast", "ren-sunday", "ren-promenade", "rowan-linen"].includes(key));
+            if (walking) expect(sneakers, key).toBe(["jun-coast", "ren-sunday", "ren-promenade", "rowan-linen"].includes(pattern));
             for (const side of [-1, 1]) {
                 const foot = boot.vertices.filter(([x]) => x * side > 0);
                 const label = `${key} side=${side} bootHeight=${bootHeight}`;
