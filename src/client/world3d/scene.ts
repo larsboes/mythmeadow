@@ -71,7 +71,6 @@ export async function mountWorld3d(
         }
         actors!.finish(new Set(state.avatars.keys()));
         live!.sync(state, residency!.zones(), now, still);
-        if (!still) residency!.sway(now, transforms.translation.x.get(focus), transforms.translation.z.get(focus));
         const place = (eid: number) => [transforms.translation.x.get(eid), transforms.translation.y.get(eid), transforms.translation.z.get(eid)] as const;
         const [px, py, pz] = place(focus);
         if (!still) residency!.sway(now, px, pz);
