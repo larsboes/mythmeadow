@@ -10,7 +10,7 @@ import { cast, castStudy, fittedLook, type MeshModule, type Study } from "../src
 import type { FittedMesh } from "../src/client/render/avatar/avatar-study";
 import { bindings, poseAvatar, type RigPose } from "../src/client/render/avatar/avatar-rig";
 import {
-    changedLooks, lookOutputs, lookRequest, readControls, rebuiltSince, recordLook, savedControls, writeInputs,
+    changedLooks, lookOutputs, lookRequest, outputDigest, readControls, readInputs, rebuiltSince, recordLook, savedControls, writeInputs,
     type Controls, type InputRecord,
 } from "./avatar-inputs";
 
@@ -23,9 +23,9 @@ async function blender(script: string, ...args: string[]) {
     if (await process.exited !== 0) throw new Error(`Blender failed in ${script}`);
 }
 
-/** Run a Blender script through the input tracer. The trace lists every repository file the output can depend on. */
-const traced = (trace: string, script: string, ...args: string[]) =>
-    blender("character/trace_inputs.py", trace, `scripts/${script}`, ...args);
+/** Run a Blender script, through the input tracer when a trace path is given. The trace lists every repository file the output can depend on. */
+const run = (trace: string | undefined, script: string, ...args: string[]) =>
+    trace ? blender("character/trace_inputs.py", trace, `scripts/${script}`, ...args) : blender(script, ...args);
 
 /** A validated Studio selection and its complete decoded panel set. */
 export type PoseFit = { study: Study; style: Wardrobe; kit: FittedMesh[] };
@@ -191,11 +191,14 @@ async function main() {
     let studies = cast.filter(row => !selected.size || selected.has(row.key));
     if (values.changed && values.since) throw new Error(usage);
     if (values.since) studies = await rebuiltSince(studies, values.since);
+    // Unchanged sources read the same files, so only stale looks need the slower traced run.
+    const stale = new Set(mode === "trial" || mode === "fit" ? [] : (await changedLooks(studies)).map(study => study.key));
     if (values.changed) {
-        studies = await changedLooks(studies);
+        studies = studies.filter(study => stale.has(study.key));
         if (!studies.length) return console.info("All selected looks match their recorded inputs. Nothing to build.");
     }
     if (!studies.length) return;
+    const previous = await readInputs();
     const jobs = Number(values.jobs);
     validateJobs(jobs);
     await mkdir("avatar-review", { recursive: true });
@@ -207,9 +210,11 @@ async function main() {
     try {
         await buildBatch(studies, jobs, async study => {
             const dir = join(root, study.key);
-            const traces = await checkLook(dir, study, mode, failures, selected.size > 0);
+            const traces = await checkLook(dir, study, mode, failures, selected.size > 0, stale.has(study.key));
             if (!traces || failures.includes(study.key)) return console.info(`Kept ${dir}`);
-            if (mode !== "fit") record[study.key] = await recordLook(study.key, traces, lookRequest(study, await savedControls(study.key)));
+            if (traces.length) record[study.key] = await recordLook(study.key, traces, lookRequest(study, await savedControls(study.key)));
+            // An untraced rewrite keeps its sources; only the runtime digest can move (a Blender upgrade, for example).
+            else if (mode === "write" && previous[study.key]) record[study.key] = { ...previous[study.key]!, outputs: await outputDigest(study.key) };
             if (values.keep) console.info(`Kept ${dir}`);
             else await rm(dir, { recursive: true, force: true });
         });
@@ -224,9 +229,9 @@ async function main() {
  * Build and check one look. Returns its Blender traces, or null when the run is a trial and the
  * sources must stay for inspection. Clearance failures are collected instead of stopping the batch.
  */
-async function checkLook(dir: string, study: Study, mode: Mode, failures: string[], chosen: boolean) {
-    console.info(`Starting ${study.key} (${mode})`);
-    const traces = mode === "fit" ? [] : await buildLook(dir, study, mode);
+async function checkLook(dir: string, study: Study, mode: Mode, failures: string[], chosen: boolean, trace: boolean) {
+    console.info(`Starting ${study.key} (${mode}${trace ? ", tracing inputs" : ""})`);
+    const traces = mode === "fit" ? [] : await buildLook(dir, study, mode, undefined, trace);
     if (mode === "write") return traces;
     // A trial uses this run's quantized output, never the old module in art/characters/meshes.
     const candidate: MeshModule = mode === "trial" ? await import(resolve(dir, study.key + ".ts")) : await study.load();
@@ -250,9 +255,9 @@ async function checkLook(dir: string, study: Study, mode: Mode, failures: string
 
 /**
  * Generate from source, never patch a runtime mesh. An explicit control override is trial-only.
- * Returns the Blender input traces for the look's record.
+ * Returns the Blender input traces for the look's record, or none when `trace` is off.
  */
-export async function buildLook(dir: string, study: Study, mode: "trial" | "check" | "write", override?: Controls) {
+export async function buildLook(dir: string, study: Study, mode: "trial" | "check" | "write", override?: Controls, trace = false) {
     const name = study.key;
     if (override && mode !== "trial") throw new Error("Candidate controls are trial-only");
     const values = override ? readControls(override) : await savedControls(name);
@@ -260,13 +265,13 @@ export async function buildLook(dir: string, study: Study, mode: "trial" | "chec
     for (const [file, body] of Object.entries(lookRequest(study, values))) {
         await Bun.write(join(dir, `${file}.json`), JSON.stringify(body));
     }
-    const traces = ["generate", "export"].map(step => join(dir, `inputs-${step}.json`));
-    await traced(traces[0]!, "character/generate.py", dir, ...(mode === "write" ? [] : ["--check"]));
-    await traced(traces[1]!, "export-avatar-mesh.py", join(dir, "look.blend"), join(dir, "look.json"), dir);
+    const steps = ["generate", "export", ...(name === "mira-wayfarer" ? ["shoes"] : [])];
+    const traces = trace ? steps.map(step => join(dir, `inputs-${step}.json`)) : [];
+    await run(traces[0], "character/generate.py", dir, ...(mode === "write" ? [] : ["--check"]));
+    await run(traces[1], "export-avatar-mesh.py", join(dir, "look.blend"), join(dir, "look.json"), dir);
     // Mira’s interchangeable shoes use the active outfit’s atlas.
     if (name === "mira-wayfarer") {
-        traces.push(join(dir, "inputs-shoes.json"));
-        await traced(traces[2]!, "export-avatar-mesh.py", join(dir, "look.blend"), join(dir, "shoes.json"), dir);
+        await run(traces[2], "export-avatar-mesh.py", join(dir, "look.blend"), join(dir, "shoes.json"), dir);
     }
     for (const target of lookOutputs(name)) {
         const file = basename(target);

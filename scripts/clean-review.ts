@@ -9,10 +9,16 @@ const roots = ["avatar-review", "test-results"];
 
 type Run = { path: string; kind: string; modified: number };
 
-/** Runs to delete: all but the newest `keep` of each kind (the name before the random suffix), never active ones. */
-export function prunable(runs: readonly Run[], keep: number, now: number) {
+const dayMs = 24 * 60 * 60 * 1000;
+
+/**
+ * Runs to delete: all but the newest `keep` of each kind (the name before the random suffix), and
+ * every run older than `days`, so one-off reviews expire too. Never a run touched in the last hour.
+ */
+export function prunable(runs: readonly Run[], keep: number, now: number, days = Infinity) {
     const kinds = Map.groupBy(runs, run => run.kind);
-    return [...kinds.values()].flatMap(group => group.toSorted((a, b) => b.modified - a.modified).slice(keep))
+    return [...kinds.values()].flatMap(group => group.toSorted((a, b) => b.modified - a.modified)
+        .filter((run, rank) => rank >= keep || now - run.modified > days * dayMs))
         .filter(run => now - run.modified > activeMs);
 }
 
@@ -35,18 +41,21 @@ async function size(path: string) {
 
 if (import.meta.main) {
     const { values } = parseArgs({ args: process.argv.slice(2), options: {
-        keep: { type: "string", default: "2" }, dry: { type: "boolean" }, help: { type: "boolean" },
+        keep: { type: "string", default: "2" }, days: { type: "string", default: "7" }, dry: { type: "boolean" }, help: { type: "boolean" },
     } });
     if (values.help) {
-        console.info(["Usage: bun run clean:review [--keep N] [--dry]",
-            `Delete all but the newest N runs of each kind under ${roots.join(" and ")} (default 2).`,
+        console.info(["Usage: bun run clean:review [--keep N] [--days D] [--dry]",
+            `Delete all but the newest N runs of each kind under ${roots.join(" and ")} (default 2),`,
+            "and every run older than D days (default 7).",
             "Runs changed in the last hour stay, because another session may still write them.",
             "--dry lists the runs without deleting them."].join("\n"));
         process.exit(0);
     }
     const keep = Number(values.keep);
+    const days = Number(values.days);
     if (!Number.isInteger(keep) || keep < 0) throw new Error("--keep must be a whole number");
-    const doomed = prunable(await runs(), keep, Date.now());
+    if (!(days >= 0)) throw new Error("--days must be zero or more");
+    const doomed = prunable(await runs(), keep, Date.now(), days);
     let freed = 0;
     for (const run of doomed) {
         freed += await size(run.path);

@@ -96,26 +96,35 @@ def main():
         else:
             opened.add(local)
 
-    def profile(frame, event, _arg):
-        if event != "call":
-            return
+    monitoring = sys.monitoring
+    tool = monitoring.PROFILER_ID
+
+    def started(code, _offset):
         if not importing:
-            executed.add(frame.f_code.co_filename)
-        elif (frame.f_code.co_name != "<module>" and frame.f_code.co_filename.endswith(".py")
-              and _local(frame.f_code.co_filename) and (owner := _importer(frame.f_back))):
-            at_import.setdefault(owner, set()).add(Path(frame.f_code.co_filename).resolve())
+            # One report per function is enough after import; stop paying for the rest.
+            executed.add(code.co_filename)
+            return monitoring.DISABLE
+        if code.co_name != "<module>" and code.co_filename.endswith(".py") and _local(code.co_filename):
+            owner = _importer(sys._getframe(1))
+            if owner:
+                at_import.setdefault(owner, set()).add(Path(code.co_filename).resolve())
+        return None
 
     sys.argv = [str(script), "--", *rest]
     sys.path.insert(0, str(script.parent))
     sys.addaudithook(audit)
-    sys.setprofile(profile)
+    monitoring.use_tool_id(tool, "trace_inputs")
+    monitoring.register_callback(tool, monitoring.events.PY_START, started)
+    monitoring.set_events(tool, monitoring.events.PY_START)
     try:
         # Import every module first, so the run below records only the work for this look.
         runpy.run_path(str(script), run_name="__traced_import__")
         importing = False
+        monitoring.restart_events()
         runpy.run_path(str(script), run_name="__main__")
     finally:
-        sys.setprofile(None)
+        monitoring.set_events(tool, 0)
+        monitoring.free_tool_id(tool)
     ran = {Path(name).resolve() for name in executed if _local(name) and name.endswith(".py")}
     # Start from the code that ran. Add each module whose values it reads, and the code and
     # files that computed those values at import. The entry script's function imports are skipped.

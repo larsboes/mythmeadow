@@ -31,8 +31,11 @@ export async function recordLook(key: string, traces: readonly string[], request
     const files = new Set<string>();
     for (const trace of traces) for (const file of (await Bun.file(trace).json() as { files: string[] }).files) files.add(file);
     const sorted = [...files].sort();
-    return { files: sorted, inputs: await digest(sorted, JSON.stringify(request)), outputs: await digest(lookOutputs(key)) };
+    return { files: sorted, inputs: await digest(sorted, JSON.stringify(request)), outputs: await outputDigest(key) };
 }
+
+/** Digest of the runtime files a look writes. */
+export const outputDigest = (key: string) => digest(lookOutputs(key));
 
 export async function readInputs(): Promise<InputRecord> {
     const file = Bun.file(inputsPath);
@@ -51,7 +54,7 @@ export async function staleReason(study: Study, record: InputRecord, request: ob
     const entry = record[study.key];
     if (!entry) return "no recorded inputs";
     if (await digest(entry.files, JSON.stringify(request)) !== entry.inputs) return "sources changed";
-    if (await digest(lookOutputs(study.key)) !== entry.outputs) return "runtime files changed without a build";
+    if (await outputDigest(study.key) !== entry.outputs) return "runtime files changed without a build";
     return null;
 }
 

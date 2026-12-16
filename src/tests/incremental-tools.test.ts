@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { changedGates, gates } from "../../scripts/doctor";
 import { castPlan, changedPlan } from "../../scripts/cast-review";
+import { gallery } from "../../scripts/cast-gallery";
 import { matchingChecks, runningChecks } from "../../scripts/status";
 import { activeMs, prunable } from "../../scripts/clean-review";
 import { functionalWorkers, phases } from "../../scripts/e2e";
@@ -48,6 +49,8 @@ test("review pruning keeps the newest runs of each kind and every run touched in
     const runs = [run("cast", 5), run("cast", 4), run("cast", 3), run("build", .5), run("build", .2), run("build", 9)];
     expect(prunable(runs, 1, now).map(r => r.path).sort()).toEqual(["build-9", "cast-4", "cast-5"]);
     expect(prunable(runs, 0, now).map(r => r.path)).not.toContain("build-0.5");
+    // One-off kinds expire by age even when they are the newest of their kind.
+    expect(prunable([run("women", 30), run("rail", 2)], 2, now, 1).map(r => r.path)).toEqual(["women-30"]);
 });
 
 test("status lists running bun and Playwright checks but not shells that mention them", () => {
@@ -63,4 +66,12 @@ test("the browser suite runs functional tests in parallel, then first-play budge
     ]);
     expect(phases(["--project", "functional", "--workers", "1"])).toEqual([["--project", "functional", "--workers", "1"]]);
     expect(phases(["--output=x"])[1]).toContain("x/first-play");
+});
+
+test("a stills gallery links only the captures a stills run writes and says it is not a final review", () => {
+    const { choice: _, ...entry } = castPlan(["mei"])[0]!;
+    const html = gallery([{ ...entry, source: "card", stills: true }], 1);
+    for (const missing of ["motion.webm", "portrait.png", "portrait-left-profile"]) expect(html).not.toContain(missing);
+    expect(html).toContain("not a final review");
+    expect(gallery([{ ...entry, source: "card" }], 1)).toContain("motion.webm");
 });

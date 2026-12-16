@@ -50,7 +50,7 @@ export function castPlan(names: string[]): Entry[] {
 }
 
 /** One attempted capture. Failed rows remain visible but have no links to incomplete evidence. */
-export type Result = Omit<Entry, "choice"> & { source: "card" | "studio"; error?: string };
+export type Result = Omit<Entry, "choice"> & { source: "card" | "studio"; error?: string; stills?: boolean };
 
 // A change here can alter every capture, so a changed-only review covers the whole cast.
 const sharedPaths = [/^src\/client\/(render|views|styles)\//, /^scripts\/avatar-(capture|trace)\.ts$/,
@@ -73,7 +73,7 @@ function changedFiles(ref: string) {
     return [...run.stdout.toString().split("\n"), ...untracked.split("\n")].filter(Boolean);
 }
 
-async function review(plan: Entry[], jobs: number) {
+async function review(plan: Entry[], jobs: number, stills: boolean) {
     await mkdir("avatar-review", { recursive: true });
     const root = await mkdtemp("avatar-review/cast-");
     const results: Result[] = [];
@@ -82,11 +82,11 @@ async function review(plan: Entry[], jobs: number) {
         // Each look has its own context and folder. A failed look stays in the gallery without links.
         await buildBatch(plan.map((entry, index) => ({ key: entry.id, entry, index })), jobs, async ({ entry: { choice, ...entry }, index }) => {
             const dir = join(root, entry.id);
-            const result: Result = { ...entry, source: choice.select.source };
+            const result: Result = { ...entry, source: choice.select.source, ...(stills && { stills }) };
             await mkdir(dir);
             try {
                 await copyFile(join("art/characters/archive/illustrated", entry.sheet), join(dir, "reference.png"));
-                await capture(dir, choice, true);
+                await capture(dir, choice, !stills);
             } catch (error) {
                 result.error = String(error);
                 console.error(entry.id, result.error);
@@ -102,21 +102,22 @@ async function review(plan: Entry[], jobs: number) {
     console.info(`${results.filter(row => row && !row.error).length}/${plan.length} captured. Open ${resolve(root, "index.html")}`);
 }
 
-const usage = `Usage: bun run review:cast [character ...] [--changed [--since ref]] [--jobs N]
+const usage = `Usage: bun run review:cast [character ...] [--changed [--since ref]] [--jobs N] [--stills]
   character    Review only these characters (default: entire cast).
   --changed    Review only looks whose runtime mesh differs from --since (default main), plus
                uncommitted edits. Shared renderer changes select every look.
-  --jobs N     Capture up to N looks at once (default 1). Each look still gets a fresh page.`;
+  --jobs N     Capture up to N looks at once (default 1). Each look still gets a fresh page.
+  --stills     Skip portraits, video and the walk passes (about 3x faster). Not a final review.`;
 
 if (import.meta.main) {
     const { values, positionals } = parseArgs({ args: process.argv.slice(2), allowPositionals: true, options: {
-        changed: { type: "boolean" }, since: { type: "string", default: "main" }, jobs: { type: "string", default: "1" }, help: { type: "boolean" },
+        changed: { type: "boolean" }, stills: { type: "boolean" }, since: { type: "string", default: "main" }, jobs: { type: "string", default: "1" }, help: { type: "boolean" },
     } });
     if (values.help) console.info(usage);
     else {
         let plan = castPlan(positionals);
         if (values.changed) plan = changedPlan(plan, changedFiles(values.since));
         if (!plan.length) console.info("No selected look changed. Nothing to review.");
-        else await review(plan, Number(values.jobs));
+        else await review(plan, Number(values.jobs), Boolean(values.stills));
     }
 }

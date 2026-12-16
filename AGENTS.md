@@ -36,7 +36,7 @@ Run `bun run doctor --plan` to see the [health checks](docs/development.md#proje
 | Scene and HUD screenshots | `bun run shot --out <dir> "<district>"` | [Visual review](docs/checks/visual-check.md) |
 | District terrain | `bun run terrain` | [Terrain authoring](docs/checks/terrain-authoring.md) |
 | One avatar look | `bun run review:avatar <character> [--set field=index]` | [Review a character look](docs/avatar-pipeline.md#review-a-character-look) |
-| Cast gallery | `bun run review:cast [character] [--changed] [--jobs N]` | [Cast gallery](docs/avatar-pipeline.md#cast-gallery) |
+| Cast gallery | `bun run review:cast [character] [--changed] [--jobs N] [--stills]` | [Cast gallery](docs/avatar-pipeline.md#cast-gallery) |
 | Generate or verify meshes | `bun run build:avatar [--trial \| --check] [--changed \| --only <look>]` | [Art trials and review](docs/checks/avatar-creature-art.md) |
 | Chooser portraits | `bun run bake:portraits [--check]` | [Art trials and review](docs/checks/avatar-creature-art.md) |
 | Load and walk performance | `bun run bench:first-play` | [Scene profiling](docs/checks/scene-perf-check.md) |
