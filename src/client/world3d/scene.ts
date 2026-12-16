@@ -22,6 +22,7 @@ import { pickTile } from "./picking";
 import { qualityTier } from "./quality";
 import { createDistrictResidency } from "./residency";
 import { createSceneKit } from "./scene-kit";
+import { createSmoke } from "./smoke";
 import { TiltShift, TiltShiftPlugin } from "./tilt-shift";
 
 /** A villager shows a name this many tiles from the player, and a badge floats this far above a head. As in the 2D view. */
@@ -51,6 +52,7 @@ export async function mountWorld3d(
     let looks: AvatarLooks | undefined;
     let live: ReturnType<typeof createLiveActors> | undefined;
     let lamps: ReturnType<typeof createLamps> | undefined;
+    let smoke: ReturnType<typeof createSmoke> | undefined;
     let camera = -1;
     let sun = -1;
     let litTime: ValleyTime | undefined;
@@ -70,8 +72,11 @@ export async function mountWorld3d(
         if (!still) residency!.sway(now, transforms.translation.x.get(focus), transforms.translation.z.get(focus));
         const place = (eid: number) => [transforms.translation.x.get(eid), transforms.translation.y.get(eid), transforms.translation.z.get(eid)] as const;
         const [px, py, pz] = place(focus);
+        if (!still) residency!.sway(now, px, pz);
         residency!.reveal([px, py + avatarHeight / 2, pz], place(camera));
-        lamps!.sync(live!.where(carriesLamp), transforms.translation.x.get(focus), transforms.translation.z.get(focus), state.timeMode);
+        const houses = live!.where(carriesLamp);
+        lamps!.sync(houses, px, pz, state.timeMode);
+        smoke!.sync(houses, px, pz, now, still);
         looks!.buildNext();
         syncLabels(now, feet);
     }
@@ -163,6 +168,7 @@ export async function mountWorld3d(
             actors = createAvatarActors(kit, looks);
             live = createLiveActors(kit, looks);
             lamps = createLamps(created);
+            smoke = createSmoke(kit);
             addSun(created);
             addCamera(created);
             residency.follow(state.zone);
