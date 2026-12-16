@@ -1,5 +1,5 @@
 import {
-    characters, chooseWardrobeItem, collectionName, collectionWardrobe,
+    characters, chooseWardrobeItem, collectionWardrobe,
     decodeWardrobe, encodeWardrobe, HOME_WARDROBE, isCharacter,
     lookFields, shopFields, styleCollections, wardrobe, wardrobeFields,
     type Wardrobe, type WardrobeField,
@@ -208,8 +208,6 @@ export function mountWardrobeView(options: {
         studio.sync(selectedLook);
         book.sync(selectedLook, openShop?.kind, mirror);
         syncPurse();
-        const personalOption = stylePanels.personalOption();
-        if (personalOption) setText(personalOption, collectionName(styleCollections[3], selectedLook));
     }
 
     buySelected.onclick = () => { boutique.buyMissingItems(style, availableFields()); };

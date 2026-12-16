@@ -166,6 +166,7 @@ test("Kit’s cap is an undoable option, not another outfit", async ({ dressing:
     const cap = page.getByRole("button", { name: /^(Take off|Put on) cap$/ });
     await expect(page.locator(".lookbook .edits button")).toHaveCount(35);
     await expect(page.locator(".studio-cuts")).not.toContainText("Archive Evening");
+    await expect(page.locator("#style-top option").filter({ hasText: "Archive Evening" })).toHaveJSProperty("hidden", true);
     await expect(cap).toHaveText("Take off cap");
     await cap.click();
     await expect(cap).toBeFocused();

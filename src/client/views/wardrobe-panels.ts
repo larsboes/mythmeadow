@@ -1,5 +1,5 @@
-import { characters, chooseWardrobeItem, deferredJewelry, shoeChoice, styleCollections, wardrobe, type Wardrobe, type WardrobeField } from "../../domain/characters";
-import { castEnabled, castStudy, chooseHairstyle, fittedLook, sharedCast } from "../render/avatar/avatar-cast";
+import { characters, chooseWardrobeItem, collectionName, deferredJewelry, styleCollections, wardrobe, type Wardrobe, type WardrobeField } from "../../domain/characters";
+import { castEnabled, castStudy, chooseHairstyle, fittedLook, offeredCollection, sharedCast } from "../render/avatar/avatar-cast";
 import { nordicLooks } from "../render/avatar/avatar-nordic";
 import { borrowed, personalTops } from "../render/avatar/avatar-travel";
 import type { TryOn } from "./wardrobe-preview";
@@ -68,10 +68,7 @@ export function buildWardrobePanels(options: {
                     const button = pictures.get(field)?.[index];
                     if (button) setText(button.lastElementChild as HTMLElement, caption);
                 });
-                return {
-                    label: baseLabel,
-                    id: field === "top" && index === styleCollections[3].clothes.top ? "personal-outfit" : undefined,
-                };
+                return { label: baseLabel };
             }));
             for (const option of control.options) option.hidden = deferredJewelry(field, Number(option.value));
             control.onchange = () => choose(field, Number(control.value));
@@ -79,11 +76,11 @@ export function buildWardrobePanels(options: {
             label.htmlFor = control.id;
             row.append(label, control);
             const separate = field === "bottom" || field === "outerwear" || field === "onePiece";
-            if (separate || field === "hairStyle" || hasDetailArt(field)) {
+            if (field === "hairStyle" || hasDetailArt(field)) {
                 const shelf = el("div", { className: "item-shelf" });
                 const buttons = list.map((_, index) => {
                     const caption = el("span", { text: control.options[index]!.label });
-                    const parts = separate ? [caption] : [field === "hairStyle" ? el("span") : itemArt(field, index), caption];
+                    const parts = [field === "hairStyle" ? el("span") : itemArt(field, index), caption];
                     return options.tryOn(btn(parts, () => choose(field, index)), copy => apply(copy, field, index));
                 });
                 shelf.append(...buttons);
@@ -132,9 +129,10 @@ export function buildWardrobePanels(options: {
                 control.value = String(style[field]);
                 if (field === "earrings") control.parentElement!.hidden = !style.earrings;
             });
-            for (const option of controls.get("footwear")!.options) {
-                if (shoeChoice(Number(option.value))) option.hidden = !fitted && !option.selected;
-            }
+            const personal = styleCollections[3];
+            const personalOption = controls.get("top")!.options[personal.clothes.top]!;
+            setText(personalOption, collectionName(personal, appearance));
+            personalOption.hidden = !personalOption.selected && !offeredCollection(character, personal);
             for (const cut of [...personalTops, ...nordicLooks]) {
                 const index = "top" in cut ? cut.top : wardrobe.top.indexOf(cut.label);
                 const option = controls.get("top")!.options[index]!;
@@ -159,7 +157,5 @@ export function buildWardrobePanels(options: {
                 buttons.forEach((button, index) => setPressed(button, style[field] === index));
             });
         },
-        /** The top's option for the personal outfit, whose label depends on the character. */
-        personalOption: () => controls.get("top")?.options.namedItem("personal-outfit") ?? null,
     };
 }

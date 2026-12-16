@@ -1,13 +1,34 @@
 import { expect, test } from "bun:test";
-import { signatureWardrobe } from "../../client/render/avatar/avatar-cast";
+import { offeredCollection, signatureWardrobe } from "../../client/render/avatar/avatar-cast";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { avatarFaces } from "../../client/render/avatar/avatar-render";
 import { loadSignatureMesh, signatureFor } from "../../client/render/avatar/avatar-signatures";
-import { characters, wardrobe } from "../../domain/characters";
+import { characters, chooseWardrobeItem, defaultWardrobe, styleCollections, wardrobe } from "../../domain/characters";
 
 for (const name of ["Mira", "Kit", "Mei", "Linnea"]) {
+    const wearer = characters.findIndex(row => row.name === name);
+
+    test(`${name} can distinguish each illustrated top, outer layer and one-piece`, async () => {
+        for (const field of ["top", "outerwear", "onePiece"] as const) {
+            // The first Nordic slot ends the illustrated collection. Fitted cuts have their own tests.
+            const limit = field === "top" ? wardrobe.top.indexOf("Fjord cashmere") : wardrobe[field].length;
+            const shapes = new Set<bigint>();
+            for (let index = 0; index < limit; index++) {
+                const personal = styleCollections[3];
+                if (field === "top" && index === personal.clothes.top && !offeredCollection(name, personal)) continue;
+                const mix = { ...defaultWardrobe, bottom: 2 };
+                chooseWardrobeItem(mix, field, index);
+                await loadSignatureMesh(signatureFor(wearer, mix)!);
+                const model = avatarModel(wearer, mix);
+                expect(avatarFaces(model).every(face => face.normal.every(Number.isFinite))).toBeTrue();
+                const shape = Bun.hash.wyhash(JSON.stringify(model.map(mesh => [mesh.color, mesh.vertices])));
+                expect(shapes.has(shape), `${field}:${index}`).toBeFalse();
+                shapes.add(shape);
+            }
+        }
+    });
+
     test(`${name} wears a single illustrated bottom and every shoe has a distinct shape`, async () => {
-        const wearer = characters.findIndex(row => row.name === name);
         const style = signatureWardrobe(wearer);
         for (const bottom of [1, 2]) {
             const pairs = new Set<string>();

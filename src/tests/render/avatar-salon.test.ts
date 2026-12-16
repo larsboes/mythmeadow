@@ -44,6 +44,31 @@ test("a salon choice survives local and cloud saves without changing legacy pair
     expect(decodeWardrobe({ version: 2, slots: { ...slots, independentHair: 2 } })).toBeUndefined();
 });
 
+test("the salon bob follows the nape under Kit’s cap and twin braids carry moving ties", async () => {
+    for (const [name, cut] of [["Kit", "Chic French bob"], ["Linnea", "Twin braids"]] as const) {
+        if (!castEnabled(name)) continue;
+        const id = characters.findIndex(row => row.name === name);
+        const style = signatureWardrobe(id);
+        const key = signatureFor(id, style)!;
+        await loadSignatureMesh(key);
+        chooseWardrobeItem(style, "hairStyle", wardrobe.hairStyle.indexOf(cut));
+        const kit = signatureParts(key, style);
+        if (name === "Kit") {
+            expect(kit.some(mesh => mesh.panel === "hat")).toBeTrue();
+            const ends = kit.filter(mesh => !mesh.detailUVs).flatMap(mesh =>
+                mesh.vertices.filter(([, y]) => y < 2.71));
+            expect(ends.length).toBeGreaterThan(0);
+            expect(ends.every(([, , z]) => z > -.23)).toBeTrue();
+            expect(signatureParts(key, { ...style, headwear: 1 }).some(mesh => mesh.panel === "hat")).toBeFalse();
+        } else {
+            const ties = kit.filter(mesh => mesh.binding === "waves" && !mesh.vertexColors && mesh.color === "#963848");
+            expect(ties).toHaveLength(2);
+            expect(ties[0]!.vertices.every(([x]) => x < 0)).toBeTrue();
+            expect(ties[1]!.vertices.every(([x]) => x > 0)).toBeTrue();
+        }
+    }
+});
+
 test("salon geometry replaces the cut and ties, not the face, clothing, cap or cached kit", async () => {
     for (const [id, character] of characters.entries()) {
         if (!castEnabled(character.name)) continue;

@@ -3,7 +3,7 @@ import { offeredCast, castEnabled, fittedLook, type StudyName } from "../render/
 import { el } from "../ui/dom";
 
 /** Each accessory field gets a contiguous run in the detail sheet. */
-const detailFields = ["footwear", "headwear", "eyewear", "earrings", "neckwear", "bag", "accessory"] as const;
+const detailFields = ["footwear", "headwear", "eyewear", "earrings", "neckwear", "bag", "accessory", "bottom", "outerwear", "onePiece"] as const;
 type DetailField = typeof detailFields[number];
 export function hasDetailArt(field: WardrobeField): field is DetailField {
     return detailFields.some(item => field === item);

@@ -4,7 +4,7 @@ import {
 } from "../../domain/characters";
 import { fabricChoices } from "../render/avatar/avatar-fabrics";
 import { blowout, nordicLook } from "../render/avatar/avatar-nordic";
-import { offeredCast, castEnabled, castStudy, fittedLook, signatureWardrobe } from "../render/avatar/avatar-cast";
+import { offeredCast, offeredCollection, castEnabled, castStudy, fittedLook, signatureWardrobe } from "../render/avatar/avatar-cast";
 import { playChime } from "../audio";
 import { collectionArt, loadStudioSheet, studioArt } from "./outfit-art";
 import { steps } from "../../domain/tailoring";
@@ -25,10 +25,6 @@ export const outfits = [
 /** Kit’s fitted waistcoat has a removable cap instead of a second card. */
 export function outfitsFor(character: string) {
     return outfits.filter(card => !card.collection || offeredCollection(character, card.collection));
-}
-
-function offeredCollection(character: string, collection: typeof styleCollections[number]) {
-    return character !== "Kit" || !castEnabled(character) || collection.id !== "personal";
 }
 
 /** Start from this character’s own clothes and haircut, with the card’s fit. */

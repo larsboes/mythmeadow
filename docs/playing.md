@@ -29,7 +29,7 @@ For Jun, Ren and Rowan, **Chic** pairs a belted camel coat with a red scarf. Cho
 
 Linnea, the coastal photographer, starts in **Coastal Morning**. Try **Café Stockholm** for a cropped jacket and skirt, **Midsummer** for a floral skirt or **Archipelago** for linen trousers. For other takes on the tied knit, try **Sound Crossing** on Kit, **Afternoon Tea** on Mei or **Inlet Morning** on Mira. With a Nordic outfit selected, switch between **Straight** and **Curly** without changing the dye. Older saves still show Kit in the outfit you picked.
 
-Kit’s **Field Survey** pairs a checked waistcoat and ribbon with slim trousers and brogues. Use **Take off cap** or **Put on cap** below the gallery. Saved Archive Evening outfits keep their pinned haircut. Jewelry is unavailable for new outfits. Your saved items and purchases remain.
+Kit’s **Field Survey** pairs a checked waistcoat and ribbon with slim trousers and brogues. Use **Take off cap** or **Put on cap** above the outfit cards. Saved Archive Evening outfits keep their pinned haircut. Jewelry is unavailable for new outfits. Your saved items and purchases remain.
 
 Under **Looks**, choose a picture or use the arrows beside the outfit name. Fitted outfits preserve compatible accessories, dyes and your chosen shoes.
 
