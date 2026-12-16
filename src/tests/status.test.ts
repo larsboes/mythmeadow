@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { currentWork, matchingSkills, wardrobeStatus } from "../../scripts/status";
+import { currentWork, matchingChecks, wardrobeStatus } from "../../scripts/status";
 import { cast, castEnabled, fittedLook } from "../client/render/avatar/avatar-cast";
 import { nordicLooks } from "../client/render/avatar/avatar-nordic";
 import { cardLook, outfitsFor } from "../client/views/lookbook";
@@ -13,8 +13,13 @@ test("the handoff lists issues labeled now first, then the rest by number", () =
     expect(currentWork("[]")).toEqual([]);
 });
 
-test("path hints include overlapping skills, not just the first owner", () => {
-    const names = (file: string) => matchingSkills([file]).map(skill => skill.name);
+test("path hints include all relevant verification guides", () => {
+    const names = (file: string) => matchingChecks([file]).map(check => check.name);
+    const paths = ["src/client/views/outfit-rack.ts", "src/client/views/lookbook.ts", "src/server/mesh-bundle.ts"];
+    const guides = matchingChecks(paths);
+    expect(guides.find(check => check.file === "docs/checks/avatar-creature-art.md")?.matches).toEqual(paths.slice(0, 2));
+    expect(names("e2e/dressing-room.e2e.ts")).toEqual(["avatar-creature-art", "save-and-coop-check", "visual-check"]);
+    expect(names("src/server/mesh-bundle.ts")).toContain("scene-perf-check");
     expect(names("./src/domain/regions/home-farm.ts")).toEqual(expect.arrayContaining([
         "terrain-authoring", "save-and-coop-check", "visual-check",
     ]));

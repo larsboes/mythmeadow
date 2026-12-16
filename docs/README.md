@@ -15,6 +15,7 @@ All Mythmeadow documentation lives in this folder. Start with the group that mat
 | Document | Read when you |
 | --- | --- |
 | [Development](development.md) | Set up, run the checks, render, benchmark or generate art |
+| [Verification guides](../AGENTS.md#verification) | Choose checks for art, UI, terrain, saves, co-op and performance, or [match them by path](development.md#project-status) |
 | [Room architecture](room-architecture.md) | Change intents, replication, solo and server hosts, or saves |
 | [World and terrain architecture](world-architecture.md) | Change authored terrain, rendering, caching or the valley map |
 | [Engineering guide](../AGENTS.md) and [contributing](../CONTRIBUTING.md) | Make a change and open a pull request |

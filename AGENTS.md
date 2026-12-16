@@ -3,23 +3,23 @@
 ## Start with the checkout
 
 1. Run `bun run status` before editing. Check the branch, recent commits, local changes and the open issues it lists (`now` first). Local refs are not proof that a push or merge happened. Do not assume a branch, a running server or the state in an old handoff.
-2. Identify the files you own. For planned work, run `bun run status --for src/domain/regions/home-farm.ts` with your own paths. Read **all** matching skills. The hints come from [skill metadata](docs/development.md#project-status), not from a fixed task list. Check the behavior too. A UI change that alters saved values also needs save checks.
+2. Identify the files you own. For planned work, run `bun run status --for src/domain/regions/home-farm.ts` with your own paths. Read every [matching guide](docs/development.md#project-status). Check the behavior too. A UI change that alters saved values also needs save checks.
 3. Reproduce the problem or define an observable acceptance check. Trace the existing owner through its callers before adding code. For parallel work, [divide ownership](docs/development.md#stage-parallel-work) including generated outputs. Do not reset, stash, overwrite or stage another session’s edits.
 4. Use the Bun version in [package.json](package.json) and the [test setup](docs/development.md#tests). Use `bun run` to discover scripts. Use `bun run status --json` for exact wardrobe routes and matched files. Neither command runs checks.
 
 ## Verification
 
-Run `bun run check` after every code slice. Keep strict types and all tests enabled. Never weaken a check, loosen a budget or substitute a screenshot for an assertion. Add the checks below for every behavior you touched.
+Run `bun run check` after every code slice. Keep strict types, tests and budgets intact. A screenshot cannot replace an assertion. Use disposable farms.
 
-| Change | Evidence to collect |
+| Behavior | Additional checks |
 | --- | --- |
-| Rendering, scenery, map or UI | [Visual check](.claude/skills/visual-check/SKILL.md). Run `bun run shot "<district>"` for scene changes. Inspect the PNGs and changed UI on wide and narrow screens. |
-| District data | [Terrain authoring](.claude/skills/terrain-authoring/SKILL.md). Run `bun run terrain`, the affected district reports and the visual check. |
-| Movement, saves, map dialog or co-op | [Save and room checks](.claude/skills/save-and-coop-check/SKILL.md) and `bun run test:e2e`. Use disposable farms, never a player’s save. |
-| Avatars, garments, portraits or creatures | [Art checks](.claude/skills/avatar-creature-art/SKILL.md). [Trial the generator](docs/development.md#trial-a-fitted-look) before replacing runtime assets. Treat [fit scores](docs/development.md#compare-candidate-fits) as suggestions, never acceptance. Compare the actual selected look against its original and inspect movement. Check the default scene separately from the Canvas trace. |
-| Rendering or loading performance | [Profile the changed path](.claude/skills/scene-perf-check/SKILL.md). Measure the baseline twice on the same route. Show that the code ran. Report the effect alongside the baseline variation. |
+| Rendering, scenery, map or UI | [Visual review](docs/checks/visual-check.md) on wide and narrow screens |
+| District data | [Terrain reports and crossings](docs/checks/terrain-authoring.md) and visual review |
+| Movement, saves, map dialog or co-op | [Save and room checks](docs/checks/save-and-coop-check.md) and `bun run test:e2e` |
+| Avatars, garments, portraits or creatures | [Art trials and review](docs/checks/avatar-creature-art.md) before replacing assets. Inspect motion and the default scene. Scores are not approval. |
+| Rendering or loading performance | [Profile the changed path](docs/checks/scene-perf-check.md). Measure the baseline twice. Report the effect alongside baseline variation. |
 
-Use `bun run doctor --plan` to see which checks the [health command](docs/development.md#project-health) covers. Run `bun run doctor` before a push: it adds the focused Chromium tests and the first-play budget, which [CI](.github/workflows/check.yml) does not run. It does not replace manual review or the other checks above. If a check fails, keep the failure visible. Identify the failing path and distinguish confirmed causes from guesses.
+Run `bun run doctor --plan` to see the [health checks](docs/development.md#project-health). Run `bun run doctor` before pushing. Its Chromium and first-play checks supplement [CI](.github/workflows/check.yml), not manual review. Report failures and distinguish confirmed causes from guesses.
 
 ## Where changes belong
 

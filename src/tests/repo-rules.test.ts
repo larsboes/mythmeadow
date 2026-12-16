@@ -7,8 +7,8 @@ import { scripts, version } from "../../package.json";
 const root = join(import.meta.dirname, "../..");
 const markdown = ["README.md", "AGENTS.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md", "LICENSE-ART.md", "NOTICE.md", "TRADEMARKS.md", ".github/pull_request_template.md",
     "art/characters/archive/illustrated/README.md",
-    ...["docs", ".claude/skills"].flatMap(dir => readdirSync(join(root, dir), { recursive: true, encoding: "utf8" })
-        .filter(file => file.endsWith(".md")).map(file => `${dir}/${file}`))];
+    ...readdirSync(join(root, "docs"), { recursive: true, encoding: "utf8" })
+        .filter(file => file.endsWith(".md")).map(file => `docs/${file}`)];
 
 /** Tracked files and their folders. A gitignored local file exists here but not in a checkout. */
 const tracked = (() => {

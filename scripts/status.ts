@@ -50,17 +50,18 @@ export function wardrobeStatus() {
     });
 }
 
-/** Skills own their path hints. Match all owners; never execute instructions from Markdown. */
-export function matchingSkills(paths: string[]) {
-    const dir = ".claude/skills";
-    return readdirSync(join(root, dir), { withFileTypes: true })
-        .filter(entry => entry.isDirectory()).map(entry => entry.name).sort().flatMap(name => {
-            const file = `${dir}/${name}/SKILL.md`;
+/** Each checklist owns its path hints. Report every match without executing Markdown. */
+export function matchingChecks(paths: string[]) {
+    const dir = "docs/checks";
+    return readdirSync(join(root, dir)).filter(entry => entry.endsWith(".md")).sort()
+        .flatMap(entry => {
+            const file = `${dir}/${entry}`;
+            const name = entry.slice(0, -3);
             const header = readFileSync(join(root, file), "utf8").split(/^---\r?$/m)[1];
-            const meta = Bun.YAML.parse(header ?? "") as { name?: string; metadata?: { paths?: string } } | null;
-            const patterns = meta?.metadata?.paths;
-            if (meta?.name !== name || typeof patterns !== "string" || !patterns.trim()) {
-                throw new Error(`${file}: expected name "${name}" and metadata.paths`);
+            const meta = Bun.YAML.parse(header ?? "") as { paths?: unknown } | null;
+            const patterns = meta?.paths;
+            if (typeof patterns !== "string" || !patterns.trim()) {
+                throw new Error(`${file}: expected path patterns in the paths header`);
             }
             const globs = patterns.trim().split(/\s+/).map(pattern => new Bun.Glob(pattern));
             const matches = paths.filter(path => globs.some(glob => glob.match(path.replace(/^\.\//, ""))));
@@ -75,7 +76,7 @@ function snapshot(paths: string[]) {
     const scope = paths.length ? paths : changes.map(line => line.slice(3));
     return {
         git: { branch: branch!.slice(3), changes, recent: git("log", "-3", "--oneline").trimEnd().split("\n") },
-        skills: matchingSkills(scope),
+        checks: matchingChecks(scope),
         world: { districts: regions.length, species: species.length, npcs: VALLEY_NPCS.length,
             seeds: SEEDS.length, forageSpots: FORAGE_SPOTS.length },
         mode: import.meta.env.VITE_AVATAR_STUDY || "default",
@@ -84,7 +85,7 @@ function snapshot(paths: string[]) {
     };
 }
 
-function report({ git, skills, world, mode, wardrobe, issues }: ReturnType<typeof snapshot>) {
+function report({ git, checks, world, mode, wardrobe, issues }: ReturnType<typeof snapshot>) {
     const cards = wardrobe.flatMap(row => row.cards);
     const fitted = cards.filter(card => card.fitted).length;
     const table = [["Character", ...outfits.map(card => card.name), "Other Studio looks"],
@@ -99,8 +100,8 @@ function report({ git, skills, world, mode, wardrobe, issues }: ReturnType<typeo
     return [
         `${git.branch} · ${git.changes.length ? "local changes" : "clean"} (local refs)`,
         ...git.changes, ...git.recent, "",
-        "Suggested skills · read before editing",
-        ...(skills.length ? skills.map(({ file, matches }) => `- ${file} (${matches.length} matched)`) : ["No path matches. Check AGENTS.md."]), "",
+        "Verification guides · read before editing",
+        ...(checks.length ? checks.map(({ file, matches }) => `- ${file} (${matches.length} matched)`) : ["No path matches. Check AGENTS.md."]), "",
         Object.entries(world).map(([label, count]) => `${label}: ${count}`).join(" · "),
         `Wardrobe (${mode}): ${fitted}/${cards.length} fresh cards use Blender`,
         ...table.map(row => row.map((cell, i) => cell.padEnd(widths[i]!)).join("  ").trimEnd()),
@@ -114,7 +115,7 @@ if (import.meta.main) {
         json: { type: "boolean" }, help: { type: "boolean" }, for: { type: "boolean" },
     } });
     const usage = "Usage: bun run status [--json] [--for repo/path ...]";
-    if (values.help) console.info(usage + "\nSuggest skills for the worktree or the specified paths. No tests run.");
+    if (values.help) console.info(usage + "\nList verification guides for the worktree or the specified paths. No tests run.");
     else {
         if (Boolean(values.for) !== Boolean(positionals.length)) throw new Error(usage);
         const state = snapshot(positionals);

@@ -21,7 +21,7 @@ bun run dev
 
 1. Branch from `main`. Never push to `main` directly.
 2. Keep each commit green: run `bun run check` before you commit.
-3. Follow the [verification table](AGENTS.md#verification) for each affected behavior. `bun run doctor --plan` lists the automated health checks.
+3. Run `bun run status --for` with your file paths. Follow the [verification table](AGENTS.md#verification) for each affected behavior. `bun run doctor --plan` lists the automated health checks.
 4. Stage only your own files. Other sessions can edit the same tree.
 5. Write commit subjects in the imperative, as one sentence about the change ("Keep keyboard focus through companion training"). No prefixes.
 6. Add a line under **Unreleased** in [CHANGELOG.md](CHANGELOG.md) for each change players notice.
@@ -40,4 +40,4 @@ Report vulnerabilities privately as [SECURITY.md](SECURITY.md) describes. The [c
 
 ## Saves and data
 
-Never commit local databases, `.env` files, save keys, or screenshots of real saves. Save formats must stay readable by the current release. See the [save and co-op check](.claude/skills/save-and-coop-check/SKILL.md) before you change `Zone`, `regionLandmarks`, `FORAGE_SPOTS`, or the homestead save.
+Never commit local databases, `.env` files, save keys, or screenshots of real saves. Save formats must stay readable by the current release. See the [save and co-op check](docs/checks/save-and-coop-check.md) before you change `Zone`, `regionLandmarks`, `FORAGE_SPOTS`, or the homestead save.

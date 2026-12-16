@@ -35,13 +35,15 @@ The table reports the mesh selected for each [outfit card](../src/client/views/l
 ```sh
 bun run status
 bun run status --for src/domain/map.ts src/client/render/scene/storybook.ts
-bun run status --json          # collection mesh IDs and paths matched by each skill
+bun run status --json          # collection mesh IDs and paths matched by each check
 VITE_AVATAR_STUDY=off bun run status  # compare the illustrated selection
 ```
 
 Keep priorities in the roadmap and configuration in the code. Do not copy the command’s counts into a separate progress table. [Repository checks](../src/tests/repo-rules.test.ts) catch stale command names and broken links. [Selection checks](../src/tests/status.test.ts) exercise each Studio preset against its registered mesh.
 
-By default the skill hints cover staged, unstaged and untracked files. A rename checks both paths. `--for` changes the hint scope only. Supply repository-relative filenames, not directories. The command reads each `.claude/skills/<name>/SKILL.md` header. Keep `name` equal to the folder name and set `metadata.paths` to a space-separated string of [Bun glob patterns](https://bun.sh/docs/api/glob). Use `**` for subtrees. The command reports every match and never runs skill instructions. [Skill routing tests](../src/tests/status.test.ts) exercise overlapping cases. [Verification rules](../AGENTS.md#verification) apply even when no path matches.
+[Status](../scripts/status.ts) matches staged, unstaged and untracked files against the [verification guides](checks). It checks both paths of a rename. Pass repository-relative filenames to `--for` to check a different set of paths. The `checks` array in `--json` lists each guide and its matching files. The command does not run the checks.
+
+Each Markdown file in `docs/checks/` owns its space-separated [Bun glob patterns](https://bun.sh/docs/api/glob) in a YAML `paths` header. Use `**` for subtrees. Link new guides from the [verification table](../AGENTS.md#verification) and test [overlapping matches](../src/tests/status.test.ts). Check the behavior even if no path matches.
 
 ## Project health
 
@@ -138,7 +140,7 @@ Try `?fireflies=webgpu` or `?fireflies=canvas` to compare the optional night-fir
 
 ## Screenshots and terrain reports
 
-`bun run shot "Frostpeak Pass"` starts a disposable room in headless Chromium, waits for each named district's server-confirmed arrival tile, and writes PNGs under `test-results/`. Use `bun run shot --breeding` to lay an egg at Home Farm and capture the companion panel and hybrid portraits. Add `--keys`, `--zoom`, `--map`, `--map-district`, `--dpr 2` (HiDPI, as for the README image), or `--perf`; the options are listed at the top of [scene-shot.ts](../scripts/scene-shot.ts). `bun run terrain` summarizes every district's levels, waterfalls, and border crossings; `bun run terrain <district>` prints its grid with pins and lists authoring problems. Agents use the same tools through the skills in `.claude/skills/`; `.agents/skills/` links to the same folder for Codex.
+`bun run shot "Frostpeak Pass"` starts a disposable room in headless Chromium, waits for each named district's server-confirmed arrival tile, and writes PNGs under `test-results/`. Use `bun run shot --breeding` to lay an egg at Home Farm and capture the companion panel and hybrid portraits. Add `--keys`, `--zoom`, `--map`, `--map-district`, `--dpr 2` (HiDPI, as for the README image), or `--perf`; the options are listed at the top of [scene-shot.ts](../scripts/scene-shot.ts). `bun run terrain` summarizes every district's levels, waterfalls, and border crossings; `bun run terrain <district>` prints its grid with pins and lists authoring problems. See the [visual checks](checks/visual-check.md) and [terrain checks](checks/terrain-authoring.md) for what to inspect.
 
 ### Trial a fitted look
 

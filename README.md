@@ -42,7 +42,7 @@ Open <http://127.0.0.1:3010>. The executables are not signed: macOS asks you to 
 
 ## Project status
 
-Start with `bun run status` to see what changed, which outfits use Blender and the open issues. It suggests project skills for the changed files. For planned work, pass your own paths.
+Start with `bun run status` to see what changed, which outfits use Blender and the open issues. It lists the [verification guides](AGENTS.md#verification) for the changed files. For planned work, pass your own paths.
 
 | Question | Command |
 | --- | --- |
