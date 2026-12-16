@@ -404,3 +404,27 @@ test("the lookbook keeps each character's draft and undoes fit and palette chang
         await farm.close();
     }
 });
+
+test("the illustrated-model note appears only while a mix has no fitted outfit", async ({ page }) => {
+    test.skip(!castEnabled("Mira"), "Requires fitted wardrobe");
+    const farm = await startFarmServer();
+    try {
+        await page.goto(`${farm.url}?character=mira&solo=1`);
+        await page.locator("#enter-valley").click();
+        const tab = (name: string) => page.locator("#wardrobe-tabs").getByRole("button", { name, exact: true }).click();
+        const note = page.locator(".style-panel:not([hidden]) .piece-note");
+        await tab("Clothing");
+        await expect(note).toBeHidden();
+        await page.getByRole("button", { name: "Floral dress", exact: true }).click();
+        await expect(note).toBeVisible();
+        await expect(note).toHaveText(/illustrated model/);
+        await page.locator("#undo-style").click();
+        await expect(note).toBeHidden();
+        await tab("Accessories");
+        await expect(note).toBeHidden();
+        await page.getByRole("group", { name: "Eyewear", exact: true }).getByRole("button", { name: "Round glasses" }).click();
+        await expect(note).toBeVisible();
+    } finally {
+        await farm.close();
+    }
+});

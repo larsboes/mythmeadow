@@ -63,7 +63,8 @@ export function buildWardrobePanels(options: {
         options.onChange();
     };
 
-    const fabricNote = el("small", { className: "piece-note" });
+    /** Clothing and Accessories say when a mix falls back to the illustrated model; empty while the outfit is fitted. */
+    const fitNotes: HTMLElement[] = [];
     const panels = WARDROBE_SECTIONS.map(({ name: section, fields }) => {
         const panel = el("div", { className: `style-panel ${section.toLowerCase()}-panel` });
         const clothing = section === "Clothing";
@@ -71,7 +72,13 @@ export function buildWardrobePanels(options: {
         if (clothing) {
             jumps.setAttribute("role", "group");
             jumps.setAttribute("aria-label", "Find clothing");
-            panel.append(jumps, fabricNote);
+            panel.append(jumps);
+        }
+        if (clothing || section === "Accessories") {
+            const note = el("p", { className: "piece-note" });
+            note.setAttribute("role", "status");
+            fitNotes.push(note);
+            panel.append(note);
         }
         const cards = new Map<WardrobeField, HTMLElement>();
         for (const [field, name] of fields) {
@@ -210,8 +217,11 @@ export function buildWardrobePanels(options: {
                 option.hidden = !option.selected && !(fitted && (native || shared));
             }
             const cut = fitted && fittedLook(character, style);
-            setText(fabricNote, cut ? "Fitted outfit · Some pieces use the illustrated model."
-                : "Illustrated mix · Some pieces use a similar cut.");
+            // Every fitted look covers its whole figure, so the note matters only when this mix has none.
+            const note = fitted && !cut
+                ? "No fitted outfit has this mix, so it uses the illustrated model. Undo, or choose an outfit in Looks, to wear a fitted one."
+                : "";
+            fitNotes.forEach(element => setText(element, note));
             const paired = !style.independentHair && cut;
             pictures.forEach((buttons, field) => buttons.forEach((button, index) => {
                 if (field === "hairStyle" && pictured !== appearance) {

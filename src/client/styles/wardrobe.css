@@ -134,7 +134,8 @@ main:has(#picker:not([hidden])) header button { background: #315446; color: #f0e
 .wardrobe, .wardrobe-content, .lookbook, .fit-studio { min-width: 0; display: grid; align-content: start; gap: .75rem; }
 .wardrobe { container-type: inline-size; }
 .wardrobe-content { grid-auto-rows: max-content; }
-.piece-note { grid-column: 1 / -1; color: #d3dec9; line-height: 1.4; }
+.piece-note { grid-column: 1 / -1; margin: 0; color: #d3dec9; font-size: .82rem; line-height: 1.4; }
+.piece-note:empty { display: none; }
 .piece-jumps {
     position: sticky; top: 0; z-index: 2; grid-column: 1 / -1;
     display: flex; padding: .2rem; background: #132f26; box-shadow: 0 -.22rem #132f26;
