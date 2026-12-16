@@ -4,7 +4,7 @@
 
 1. Run `bun run status` before editing. Check the branch, recent commits, local changes and the open issues it lists (`now` first). Local refs are not proof that a push or merge happened. Do not assume a branch, a running server or the state in an old handoff.
 2. Identify the files you own. For planned work, run `bun run status --for src/domain/regions/home-farm.ts` with your own paths. Read every [matching guide](docs/development.md#project-status). Check the behavior too. A UI change that alters saved values also needs save checks.
-3. Reproduce the problem or define an observable acceptance check. Trace the existing owner through its callers before adding code. For parallel work, [divide ownership](docs/development.md#stage-parallel-work) including generated outputs. Do not reset, stash, overwrite or stage another session’s edits.
+3. Reproduce the problem or define an observable acceptance check. Trace the existing owner through its callers before adding code. For parallel work, [divide ownership](docs/development.md#stage-parallel-work) including generated outputs. If another session has local changes, start your own worktree: `git worktree add ../mythmeadow-wt/<branch> -b <branch> main`, then `bun install --frozen-lockfile` in it. Do not reset, stash, overwrite or stage another session’s edits.
 4. Use the Bun version in [package.json](package.json) and the [test setup](docs/development.md#tests). Use `bun run` to discover scripts. Use `bun run status --json` for exact wardrobe routes and matched files. Neither command runs checks.
 
 ## Verification
@@ -20,6 +20,25 @@ Run `bun run check` after every code slice. Keep strict types, tests and budgets
 | Rendering or loading performance | [Profile the changed path](docs/checks/scene-perf-check.md). Measure the baseline twice. Report the effect alongside baseline variation. |
 
 Run `bun run doctor --plan` to see the [health checks](docs/development.md#project-health). Run `bun run doctor` before pushing. Its Chromium and first-play checks supplement [CI](.github/workflows/check.yml), not manual review. Report failures and distinguish confirmed causes from guesses.
+
+## Commands
+
+`status`, `doctor`, `build:avatar`, `review:avatar` and `review:cast` print their options with `--help`. The [shot options](scripts/scene-shot.ts) are at the top of the script.
+
+| Job | Command | Guide |
+| --- | --- | --- |
+| Orient, match guides to paths | `bun run status`, `bun run status --for <path>` | [Project status](docs/development.md#project-status) |
+| Play locally | `bun run dev` | [Run the game](docs/development.md#run-the-game) |
+| Types and unit tests | `bun run check` | [Tests](docs/development.md#tests) |
+| Browser flows | `bun run test:e2e [file filter]` | [Tests](docs/development.md#tests) |
+| Health before a push | `bun run doctor --plan`, `bun run doctor` | [Project health](docs/development.md#project-health) |
+| Scene and HUD screenshots | `bun run shot --out <dir> "<district>"` | [Visual review](docs/checks/visual-check.md) |
+| District terrain | `bun run terrain` | [Terrain authoring](docs/checks/terrain-authoring.md) |
+| One avatar look | `bun run review:avatar <character> [--set field=index]` | [Review a character look](docs/development.md#review-a-character-look) |
+| Whole cast gallery | `bun run review:cast [character]` | [Cast gallery](docs/development.md#cast-gallery) |
+| Generate or verify meshes | `bun run build:avatar [--trial \| --check] --only <look>` | [Art trials and review](docs/checks/avatar-creature-art.md) |
+| Chooser portraits | `bun run bake:portraits [--check]` | [Art trials and review](docs/checks/avatar-creature-art.md) |
+| Load and walk performance | `bun run bench:first-play` | [Scene profiling](docs/checks/scene-perf-check.md) |
 
 ## Where changes belong
 
