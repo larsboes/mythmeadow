@@ -9,6 +9,7 @@ import { styleShops } from "../../domain/map";
 import { castEnabled, freshLook, offeredCast, signatureWardrobe } from "../render/avatar/avatar-cast";
 import { loadLook, persistRestoredCloudState, readNamedLooks, type SavedProfile } from "../storage/profile";
 import { setText } from "../ui/dom";
+import { revealInRow } from "../ui/roving";
 import { buttonList } from "../ui/keyed-list";
 import { mountDialog } from "../ui/modal";
 import { createBoutiqueController } from "./boutique-view";
@@ -20,7 +21,8 @@ import { mountTryOn } from "./wardrobe-preview";
 import { mountTurntableView } from "./turntable-view";
 import { buildWardrobePanels, WARDROBE_SECTIONS as SECTIONS } from "./wardrobe-panels";
 
-const TABS = [{ name: "Looks", fields: [] }, { name: "Studio", fields: [] }, ...SECTIONS, { name: "Boutique", fields: [] }];
+// Whole outfits first, then pieces by how often players change them. Studio fine-tunes, so it comes last.
+const TABS = [{ name: "Looks", fields: [] }, ...SECTIONS, { name: "Studio", fields: [] }, { name: "Boutique", fields: [] }];
 const tab = (name: string) => TABS.findIndex(entry => entry.name === name);
 
 export function mountWardrobeView(options: {
@@ -54,6 +56,9 @@ export function mountWardrobeView(options: {
     const purse = root.querySelector<HTMLElement>(".boutique-bar")!;
     const more = root.querySelector<HTMLDetailsElement>(".preset-picker")!;
     const content = root.querySelector<HTMLElement>(".wardrobe-content")!;
+    const portrait = root.querySelector<HTMLElement>(".portrait")!;
+    // Phones pin the mirror; choices and shortcuts scroll to just below it.
+    new ResizeObserver(() => dressing.style.setProperty("--portrait-height", `${portrait.offsetHeight}px`)).observe(portrait);
 
     const remembered = loadLook();
     const requestedLook = characters.findIndex(({ name }) => name.toLowerCase() === options.pageParams.get("character"));
@@ -141,14 +146,18 @@ export function mountWardrobeView(options: {
             key: i, label: name, pressed: i === activeSection, hidden: !visible[i], onClick: () => {
                 selectSection(i);
                 if (dressing.offsetHeight <= window.innerHeight) dressing.scrollIntoView({ block: "nearest" });
+                else revealTabsBelowMirror();
             },
         })));
         content.scrollTop = 0;
+        const pressed = tabs.querySelector<HTMLElement>('[aria-pressed="true"]');
+        if (pressed) revealInRow(tabs, pressed);
         const current = TABS[activeSection]!.name;
         optionPanels.forEach((panel, i) => { panel.hidden = SECTIONS[i]!.name !== current; });
         studio.panel.hidden = current !== "Studio";
         book.panel.hidden = current !== "Looks";
         boutiqueCatalog.hidden = current !== "Boutique";
+        stylePanels.reveal();
         more.hidden = current !== "Looks" && !(openShop?.kind === "tailor" && current === "Clothing");
         saved.hidden = !!openShop || mirror;
         dressing.dataset.room = openShop?.kind ?? (mirror ? "mirror" : current === "Boutique" ? "boutique"
@@ -159,7 +168,7 @@ export function mountWardrobeView(options: {
         previous.hidden = activeSection === first && !!beforeShop;
         next.hidden = first === last;
         const back = visible.lastIndexOf(true, activeSection - 1);
-        const forward = activeSection === last || (!openShop && current === "Accessories")
+        const forward = activeSection === last || (!openShop && current === "Studio")
             ? first : visible.indexOf(true, activeSection + 1);
         setText(previous, activeSection === first ? "← Characters" : `← ${TABS[back]!.name}`);
         setText(next, forward === first ? `Back to ${TABS[first]!.name}` : `Next: ${TABS[forward]!.name} →`);
@@ -167,6 +176,13 @@ export function mountWardrobeView(options: {
         next.onclick = () => goTo(forward);
         turntableView.setCloseUp(openShop?.kind === "salon" || current === "Hair" || current === "Face" || (current === "Studio" && studio.hairSelected()));
         syncPurse();
+    }
+    /** In the stacked phone layout, bring the tabs back up to the pinned mirror after a long list. */
+    function revealTabsBelowMirror() {
+        const bar = tabs.getBoundingClientRect();
+        const mirrorBox = portrait.getBoundingClientRect();
+        const stacked = bar.left < mirrorBox.right && bar.right > mirrorBox.left;
+        if (stacked && bar.top < mirrorBox.bottom) tabs.scrollIntoView({ block: "start" });
     }
     function goTo(section: number) {
         selectSection(section);

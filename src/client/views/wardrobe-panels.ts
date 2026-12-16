@@ -5,16 +5,17 @@ import { borrowed, personalTops } from "../render/avatar/avatar-travel";
 import type { TryOn } from "./wardrobe-preview";
 import { hasDetailArt, itemArt } from "./outfit-art";
 import { btn, el, setPressed, setSelectOptions, setText } from "../ui/dom";
+import { rovingGroup } from "../ui/roving";
 
-/** Wardrobe tabs in order. The Boutique tab follows them. */
+/** Wardrobe tabs in order, most used first. Looks comes before them; Studio and Boutique follow. */
 export const WARDROBE_SECTIONS: readonly { name: string; fields: readonly [WardrobeField, string][] }[] = [
-    { name: "Face", fields: [["skin", "Skin tone"], ["face", "Face shape"], ["eyes", "Eye color"], ["brows", "Brows"], ["marks", "Face details"]] },
-    { name: "Hair", fields: [["hair", "Hair color"], ["hairStyle", "Hairstyle"]] },
     { name: "Clothing", fields: [
         ["top", "Top"], ["coat", "Top dye"], ["outerwear", "Outerwear"], ["outerDye", "Outerwear dye"],
         ["bottom", "Bottoms"], ["trousers", "Bottom dye"], ["onePiece", "One-piece"],
         ["footwear", "Shoes"], ["shoeDye", "Shoe dye"],
     ] },
+    { name: "Hair", fields: [["hairStyle", "Hairstyle"], ["hair", "Hair color"]] },
+    { name: "Face", fields: [["skin", "Skin tone"], ["eyes", "Eye color"], ["face", "Face shape"], ["brows", "Brows"], ["marks", "Face details"]] },
     { name: "Accessories", fields: [
         ["headwear", "Headwear"], ["hatDye", "Hat dye"], ["eyewear", "Eyewear"], ["earrings", "Earrings"],
         ["neckwear", "Neckwear"], ["bag", "Bag"], ["accessory", "Signature accessory"],
@@ -23,6 +24,12 @@ export const WARDROBE_SECTIONS: readonly { name: string; fields: readonly [Wardr
 
 /** Fields that also show color swatches next to their select. */
 const SWATCH_FIELDS: ReadonlySet<WardrobeField> = new Set(["skin", "hair", "eyes", "coat", "outerDye", "shoeDye", "hatDye"]);
+
+/** Each dye sits in the card of the piece it colors. */
+const DYE_PIECE: Partial<Record<WardrobeField, WardrobeField>> = {
+    coat: "top", outerDye: "outerwear", trousers: "bottom", shoeDye: "footwear", hatDye: "headwear",
+};
+const PIECE_DYE = Object.fromEntries(Object.entries(DYE_PIECE).map(([dye, piece]) => [piece, dye]));
 
 /** One select per field, plus swatches for colors. Changes write into `style` and call `onChange`. */
 export function buildWardrobePanels(options: {
@@ -39,6 +46,7 @@ export function buildWardrobePanels(options: {
     const swatchGroups = new Map<WardrobeField, HTMLButtonElement[]>();
     const prices: (() => void)[] = [];
     const pictures = new Map<WardrobeField, HTMLButtonElement[]>();
+    const strips: ReturnType<typeof rovingGroup>[] = [];
     let pictured: number | undefined;
     const apply = (draft: Wardrobe, field: WardrobeField, index: number) => {
         if (field === "hairStyle" && pictured !== undefined) chooseHairstyle(pictured, draft, index);
@@ -53,17 +61,23 @@ export function buildWardrobePanels(options: {
 
     const fabricNote = el("small", { className: "piece-note" });
     const panels = WARDROBE_SECTIONS.map(({ name: section, fields }) => {
-        const panel = el("div", { className: "style-panel" });
+        const panel = el("div", { className: `style-panel ${section.toLowerCase()}-panel` });
         const clothing = section === "Clothing";
         const jumps = el("div", { className: "piece-jumps" });
         if (clothing) {
             jumps.setAttribute("role", "group");
             jumps.setAttribute("aria-label", "Find clothing");
-            panel.classList.add("clothing-panel");
             panel.append(jumps, fabricNote);
         }
+        const cards = new Map<WardrobeField, HTMLElement>();
         for (const [field, name] of fields) {
-            const row = el("div", { className: "style-field" });
+            const piece = DYE_PIECE[field];
+            const card = piece && cards.get(piece);
+            const row = el("div", { className: card ? "style-field dye-row" : "style-field" });
+            if (!card && (clothing || field in PIECE_DYE)) {
+                row.classList.add("piece-card");
+                cards.set(field, row);
+            }
             const label = el("label", { text: name });
             const control = document.createElement("select");
             control.id = `style-${field}`;
@@ -92,7 +106,7 @@ export function buildWardrobePanels(options: {
                     const content = panel.closest<HTMLElement>(".wardrobe-content")!;
                     if (content.scrollHeight > content.clientHeight) {
                         content.scrollTop += row.getBoundingClientRect().top - content.getBoundingClientRect().top - jumps.offsetHeight;
-                    } else row.scrollIntoView({ block: "nearest" });
+                    } else row.scrollIntoView({ block: "start" });
                     if (field === "footwear") options.showShoes();
                     else options.leaveShoes();
                 });
@@ -140,28 +154,25 @@ export function buildWardrobePanels(options: {
                     return options.tryOn(swatch, copy => apply(copy, field, index));
                 });
                 swatchGroups.set(field, buttons);
+                // One row that scrolls sideways, so a long palette never pushes the next piece away.
                 const colors = el("div", { className: "swatches" }, ...buttons);
-                if (clothing || field === "hair") {
-                    row.classList.add("color-picker");
-                    const toggle = btn("Colors", () => {
-                        colors.hidden = !colors.hidden;
-                        toggle.setAttribute("aria-expanded", String(!colors.hidden));
-                    });
-                    toggle.setAttribute("aria-label", "Colors for " + name.toLowerCase());
-                    toggle.setAttribute("aria-expanded", "false");
-                    colors.id = control.id + "-colors";
-                    colors.hidden = true;
-                    toggle.setAttribute("aria-controls", colors.id);
-                    row.append(toggle, colors);
-                } else row.append(colors);
+                colors.id = control.id + "-colors";
+                colors.setAttribute("role", "group");
+                colors.setAttribute("aria-label", name);
+                strips.push(rovingGroup(colors));
+                row.classList.add("color-picker");
+                row.append(colors);
             }
-            panel.append(row);
+            (card ?? panel).append(row);
         }
         return panel;
     });
 
+    /** Bring each palette's current color into its row. Call after a hidden tab appears. */
+    const reveal = () => strips.forEach(strip => strip.sync());
     return {
         panels,
+        reveal,
         pick(field: WardrobeField) {
             const choices = Array.from(controls.get(field)!.options).filter(option => !option.hidden);
             return Number(choices[Math.floor(Math.random() * choices.length)]!.value);
@@ -202,6 +213,7 @@ export function buildWardrobePanels(options: {
             swatchGroups.forEach((buttons, field) => {
                 buttons.forEach((button, index) => setPressed(button, style[field] === index));
             });
+            reveal();
         },
     };
 }

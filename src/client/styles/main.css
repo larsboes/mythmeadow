@@ -148,7 +148,7 @@ header > .actions > [data-play-setting]:hover { box-shadow: inset 0 0 0 1px var(
 .list-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px; }
 .list-row-actions { display: flex; gap: 6px; }
 #style-shop { width: min(1240px, calc(100% - 24px)); max-height: calc(100% - 24px);
-    padding: 22px; border: 1px solid #8b7754; border-radius: 16px; background: #223d32; color: #f6e8ca; }
+    --shop-padding: 22px; padding: var(--shop-padding); border: 1px solid #8b7754; border-radius: 16px; background: #223d32; color: #f6e8ca; }
 #style-shop::backdrop { background: #10211caa; }
 #style-shop h2 { margin: 0; font-family: Georgia, serif; }
 #style-shop-greeting { color: #e4d4ae; margin: .45rem 0 0; }

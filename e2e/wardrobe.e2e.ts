@@ -22,11 +22,11 @@ test.describe("phone wardrobe", () => {
             await expect(page.getByRole("button", { name: "Pumps", exact: true })).toBeInViewport();
             await expect(page.locator(".portrait-name")).toBeInViewport();
             await find("top");
-            const colors = page.getByRole("button", { name: "Colors for top dye" });
-            await colors.tap();
-            await expect(page.locator("#style-coat-colors")).toBeVisible();
-            await colors.tap();
-            await expect(colors).toHaveAttribute("aria-expanded", "false");
+            // The dye palette sits in the top's card as one sideways row with a single tab stop.
+            const colors = page.getByRole("group", { name: "Top dye", exact: true });
+            await expect(colors).toBeInViewport();
+            await expect.poll(async () => (await colors.boundingBox())!.height).toBeLessThan(80);
+            await expect(colors.locator('button[tabindex="0"]')).toHaveCount(1);
             await find("one-piece");
             await page.getByRole("button", { name: "Floral dress" }).tap();
             await page.getByRole("button", { name: "Trousers", exact: true }).tap();
@@ -127,7 +127,7 @@ test("groups remember drafts and the guide returns to the same person", async ({
         await group("Hair").click();
         await page.locator("#style-hair").selectOption("6");
         await page.locator("#previous-style").click();
-        await expect(group("Face")).toBeFocused();
+        await expect(group("Clothing")).toBeFocused();
         await chooseCharacter(page, "Jun");
         await expect(page.locator(".look:visible")).toHaveCount(3);
         await group("Female").click();
@@ -274,8 +274,7 @@ test("the lookbook keeps each character's draft and undoes fit and palette chang
         await page.locator("#redo-style").click();
         await expect(page.locator("#style-hair")).toHaveValue("5");
         await expect(page.locator("#style-skin")).toHaveValue("2");
-        await page.locator("#next-style").click();
-        await expect(tab("Studio")).toBeFocused();
+        await tab("Studio").click();
         await expect(page.locator("#style-ease")).toHaveValue("2");
         await expect(page.locator("#style-sleeve")).toHaveValue("-2");
         const faire = page.locator(".fit-studio").getByRole("button", { name: "Seed Faire" });
@@ -348,16 +347,24 @@ test("the lookbook keeps each character's draft and undoes fit and palette chang
         await expect(stage).toBeInViewport();
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
         await page.screenshot({ path: info.outputPath("fit.png") });
-        await page.locator("#next-style").click();
-        await expect(page.locator("#face-zoom")).toHaveAttribute("aria-pressed", "true");
-        await page.locator("#next-style").click();
+        // Studio is the last step; Next returns to Looks and walks the pieces in order.
+        const next = page.locator("#next-style");
+        await next.click();
+        await expect(tab("Looks")).toBeFocused();
+        await next.click();
+        await expect(tab("Clothing")).toBeFocused();
+        await next.click();
         await expect(tab("Hair")).toBeFocused();
+        await expect(page.locator("#face-zoom")).toHaveAttribute("aria-pressed", "true");
         await page.locator("#style-hair").selectOption("6");
         await expect(page.locator("#style-skin")).toHaveValue("2");
-        await page.locator("#next-style").click();
+        await next.click();
+        await expect(tab("Face")).toBeFocused();
+        await next.click();
         await expect(page.locator("#face-zoom")).toHaveAttribute("aria-pressed", "false");
-        await page.locator("#next-style").click();
-        await page.locator("#next-style").click();
+        await next.click();
+        await expect(tab("Studio")).toBeFocused();
+        await next.click();
         await expect(tab("Looks")).toBeFocused();
         await page.locator(".saved-picker summary").click();
         await page.locator("#look-name").fill("Seed market");
