@@ -30,8 +30,10 @@ async function open(panel: ReturnType<typeof quest>) {
 async function walk(page: Page, target: ValleyPosition) {
     const [zone, x, z] = (await page.locator("#place-name").getAttribute("data-tile"))!.split(":").map(Number);
     const access = valleyAccess({ stage: Stage.Arrival, channel: Channel.Dry, form: Form.Rillkin, experience: 0, proposal: Channel.Dry });
-    const steps = routeTo({ zone: zone!, x: x!, z: z! }, target, access);
-    expect(steps, `Common walking route to ${JSON.stringify(target)}`).toBeDefined();
+    const route = routeTo({ zone: zone!, x: x!, z: z! }, target, access);
+    expect(route, `Common walking route to ${JSON.stringify(target)}`).toBeDefined();
+    // A diagonal crosses only open ground, so its two straight parts walk the same way with one key at a time.
+    const steps = route!.flatMap(([dx, dz]) => dx && dz ? [[dx, 0], [0, dz]] as const : [[dx, dz]] as const);
     let at = { zone: zone!, x: x!, z: z! };
     for (let i = 0; i < steps!.length;) {
         const [dx, dz] = steps![i]!;

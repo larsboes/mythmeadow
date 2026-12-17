@@ -1,5 +1,5 @@
 import {
-    eulerToQuat, Materials, Meshes, type MeshHandle, MeshInstance, MeshMaterial, StandardMaterial, Transform,
+    AlphaMode, eulerToQuat, Materials, Meshes, type MeshHandle, MeshInstance, MeshMaterial, StandardMaterial, Transform,
     type World,
 } from "@dylanebert/shallot";
 import type { MaterialHandle } from "@dylanebert/shallot/standard/rendering";
@@ -15,13 +15,23 @@ export function createSceneKit(world: World) {
     const shapes = new Map<string, MeshHandle>();
     const meshes = world.resource(Meshes);
 
-    function material(key: string, look: Look) {
+    /** A shared material, cached by key. An `opacity` below 1 blends it over what lies behind. */
+    function material(key: string, look: Look, opacity = 1) {
         let handle = materials.get(key);
         if (handle === undefined) {
-            handle = world.resource(Materials).add(StandardMaterial({ baseColor: look.color, perceptualRoughness: look.roughness }));
+            const [r, g, b, a] = look.color;
+            handle = world.resource(Materials).add(
+                StandardMaterial({ baseColor: [r, g, b, a * opacity], perceptualRoughness: look.roughness }),
+                opacity < 1 ? { alphaMode: AlphaMode.Blend } : {},
+            );
             materials.set(key, handle);
         }
         return handle;
+    }
+
+    /** Draw a spawned entity with another material. */
+    function restyle(eid: number, look: MaterialHandle) {
+        world.add(eid, MeshMaterial, look);
     }
 
     /** A mesh shared by every instance with this name, built once on first use. */
@@ -42,7 +52,7 @@ export function createSceneKit(world: World) {
         return eid;
     }
 
-    return { world, meshes, material, shape, spawn };
+    return { world, meshes, material, restyle, shape, spawn };
 }
 
 export type SceneKit = ReturnType<typeof createSceneKit>;

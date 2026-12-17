@@ -1,15 +1,27 @@
 import { Result } from "../../domain/progression";
 import { gateHint } from "../../domain/valley-gates";
-import { gateAhead, routeTo, sameTile, valleyAccess, type ValleyPosition } from "../../domain/valley-map";
+import {
+    gateAhead, routeTo, sameTile, stepLength, valleyAccess, valleyStep, type ValleyAccess, type ValleyPosition,
+} from "../../domain/valley-map";
 import type { FarmClient, FarmSnapshot, MoveRequest } from "../../game/schema";
 import { movementSent, sceneMeasure, traceScene } from "../scene-performance";
 import { confirmedStepAnimationMs, manualStepInterval, previewWindowMs, routeStepIntervalMs } from "../movement-timing";
 import { predictStep, previewContinuousStep, previewResolved, type MovePreview, type PendingMovePreview, type PreviewEnd } from "./movement-preview";
-import type { RetryTap } from "./movement-intent";
+import type { RetryTap, Step } from "./movement-intent";
 import type { mountMovementInput } from "./room";
 import { createWalkRoute } from "./walk-route";
 
 type Own = FarmSnapshot["players"][number] | undefined;
+
+/**
+ * Keep a blocked diagonal moving: take its newest straight part that the room would accept, else the
+ * newest one, so a gate ahead still explains itself. Other steps pass unchanged.
+ */
+export function slideAlongWall(from: ValleyPosition, step: Step, access: ValleyAccess): Step {
+    if (!step.slide || valleyStep(from, step.dx, step.dz, access)) return step;
+    const [dx, dz] = step.slide.find(([x, z]) => valleyStep(from, x, z, access)) ?? step.slide[0];
+    return { dx, dz, running: step.running, ...(step.pressedAt !== undefined && { pressedAt: step.pressedAt }) };
+}
 
 /**
  * Pace keyboard and click-route steps, predict them locally and keep the walk feedback text.
@@ -25,6 +37,8 @@ export function createStepSender(options: {
     let pendingPreview: PendingMovePreview | undefined;
     let pendingTap: { request: MoveRequest; retry: RetryTap; expiresAt: number } | undefined;
     let lastMove = -Infinity;
+    /** The length of the last step sent (`stepLength`); the next route step waits in proportion. */
+    let lastLength = 1;
     let nextManualMoveAt = -Infinity;
     let walkFeedback = "";
     const predictionEnabled = new URLSearchParams(location.search).get("prediction") !== "0";
@@ -62,6 +76,7 @@ export function createStepSender(options: {
         if (!step) return;
         const own = snapshot.players.find(({ slot }) => slot === snapshot.ownSlot);
         const access = valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.roster);
+        if (own) step = slideAlongWall(own, step, access);
         const gate = own && gateAhead(own, step.dx, step.dz, access);
         if (gate) {
             // The room would refuse the step anyway; say what opens the way instead.
@@ -75,7 +90,8 @@ export function createStepSender(options: {
         lastMove = performance.now();
         const retry = options.movementInput.consumeTap(step.running);
         pendingTap = retry && { request, retry, expiresAt: lastMove + previewWindowMs };
-        nextManualMoveAt = lastMove + manualStepInterval(step.running);
+        lastLength = stepLength(step.dx, step.dz);
+        nextManualMoveAt = lastMove + manualStepInterval(step.running, lastLength);
         walkFeedback = "";
         if (traceScene) sceneMeasure("manual-step-send", lastMove);
         movementSent(step.dx, step.dz, step.pressedAt);
@@ -95,7 +111,7 @@ export function createStepSender(options: {
             walkRoute.clear();
             return;
         }
-        if (now - lastMove < routeStepIntervalMs) return;
+        if (now - lastMove < routeStepIntervalMs * lastLength) return;
         const step = walkRoute.next(own, target, valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.roster), now);
         if (step === "unreachable") {
             walkFeedback = "No walking route to that spot.";
@@ -108,12 +124,13 @@ export function createStepSender(options: {
         const request = session.move(dx, dz);
         if (!request) return;
         lastMove = performance.now();
-        nextManualMoveAt = lastMove + manualStepInterval(false);
+        lastLength = stepLength(dx, dz);
+        nextManualMoveAt = lastMove + manualStepInterval(false, lastLength);
         walkRoute.sent(step, lastMove, request.cooldownRejected);
         movementSent(dx, dz);
         if (!predictionEnabled || pendingPreview) return;
         const preview = previewContinuousStep(own, step.to, dx, dz, false);
-        if (preview) startPreview({ ...preview, durationMs: confirmedStepAnimationMs(false) }, lastMove, request);
+        if (preview) startPreview({ ...preview, durationMs: confirmedStepAnimationMs(false, lastLength) }, lastMove, request);
     }
 
     return {

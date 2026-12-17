@@ -1,7 +1,7 @@
 import { emptyRoster, hasSpecies, type CreatureRoster } from "./creature-roster";
 import { Ferry, ferryCrossings } from "./ferry-quest";
 import { dewfinIndex } from "./offshore";
-import type { GateKey } from "./terrain/ground";
+import { type GateKey, Ground } from "./terrain/ground";
 import { canClimb } from "./terrain/grid";
 import { spanAt, spanStep } from "./terrain/spans";
 import { regionLandmarks, regions, styleShops, TRAIL_CROSSING, Zone, type Tile } from "./map";
@@ -176,8 +176,38 @@ export function gateAhead(from: ValleyPosition, dx: number, dz: number, access: 
     return gate && !access[gate] ? gate : undefined;
 }
 
-/** One grid step: a story route, or a neighbor that is walkable and within climbing reach. */
+/** A tile a diagonal step may touch: walkable ground on `level`, no stair and no bridge over or under it. */
+function flatGround(position: ValleyPosition | undefined, level: number, access: ValleyAccess): position is ValleyPosition {
+    if (!position || !walkable(position, access)) return false;
+    const tile = terrainAt(position);
+    return tile?.level === level && tile.kind !== Ground.Stairs && !spanAt(districts[position.zone]!.spans, position.x, position.z);
+}
+
+/**
+ * A diagonal step crosses flat ground only. The start, both tiles beside the move and the target share
+ * one level, so a diagonal never cuts the corner of a house, a cliff or water, never climbs and never
+ * takes a stair, a bridge deck or a story route.
+ */
+function diagonalStep(from: ValleyPosition, dx: number, dz: number, access: ValleyAccess): ValleyPosition | undefined {
+    const level = terrainAt(from)?.level;
+    if (from.deck || level === undefined || !flatGround(from, level, access)) return;
+    const target = neighborTile(from, dx, dz);
+    const sides = [neighborTile(from, dx, 0), neighborTile(from, 0, dz)];
+    return flatGround(target, level, access) && sides.every((side) => flatGround(side, level, access)) ? target : undefined;
+}
+
+/** True when a step moves along both axes. */
+export const isDiagonal = (dx: number, dz: number) => dx !== 0 && dz !== 0;
+
+/** The distance a step covers in tiles. Step cooldowns and animations scale with it, so a diagonal is not faster. */
+export const stepLength = (dx: number, dz: number) => isDiagonal(dx, dz) ? Math.SQRT2 : 1;
+
+/**
+ * One grid step: a story route, a neighbor that is walkable and within climbing reach, or a diagonal
+ * over flat ground (`diagonalStep`).
+ */
 export function valleyStep(from: ValleyPosition, dx: number, dz: number, access: ValleyAccess): ValleyPosition | undefined {
+    if (isDiagonal(dx, dz)) return diagonalStep(from, dx, dz, access);
     for (const [a, b, forward, reverse, gate] of warps) {
         if (!access[gate]) continue;
         if (sameTile(from, a) && dx === forward[0] && dz === forward[1]) return b;
@@ -192,7 +222,9 @@ export function valleyStep(from: ValleyPosition, dx: number, dz: number, access:
     return !here || canClimb(here, there) ? next : undefined;
 }
 
-const routeDirections = [[0, 1], [1, 0], [0, -1], [-1, 0]] as const;
+const routeDirections = [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
+/** Route costs per step in whole units: a diagonal costs 3 against 2 for a straight step, close to √2. */
+const STRAIGHT_COST = 2, DIAGONAL_COST = 3;
 const routeKey = ({ zone, x, z, deck }: ValleyPosition) => (zone * 4096 + (z << 6) + x) * 2 + (deck ? 1 : 0);
 
 type RouteNode = { position: ValleyPosition; length: number; via?: { parent: RouteNode; direction: Tile } };
@@ -209,7 +241,8 @@ export function routeTo(from: ValleyPosition, to: ValleyPosition, access: Valley
     const remaining = ({ zone, x, z }: ValleyPosition) => {
         if (!useDistance) return 0;
         const [ox, oz] = districts[zone]!.origin;
-        return Math.abs(x + ox - goalX) + Math.abs(z + oz - goalZ);
+        const across = Math.abs(x + ox - goalX), down = Math.abs(z + oz - goalZ);
+        return STRAIGHT_COST * Math.max(across, down) + (DIAGONAL_COST - STRAIGHT_COST) * Math.min(across, down);
     };
     const best = new Uint16Array(districts.length * 4096 * 2);
     const buckets: RouteNode[][] = [];
@@ -232,7 +265,7 @@ export function routeTo(from: ValleyPosition, to: ValleyPosition, access: Valley
                 const [dx, dz] = direction;
                 const next = valleyStep(position, dx, dz, access);
                 if (!next) continue;
-                const key = routeKey(next), cost = length + 1;
+                const key = routeKey(next), cost = length + (isDiagonal(dx, dz) ? DIAGONAL_COST : STRAIGHT_COST);
                 if (best[key] && best[key]! <= cost + 1) continue;
                 best[key] = cost + 1;
                 const priority = cost + remaining(next);

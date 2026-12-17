@@ -1,6 +1,9 @@
-/** Minimum interval after sending a keyboard step. The server still validates its own cooldown. */
-export function manualStepInterval(running: boolean) {
-    return running ? 100 : 145;
+/**
+ * Minimum interval after sending a keyboard step of `length` tiles (`stepLength`). The server still
+ * validates its own cooldown.
+ */
+export function manualStepInterval(running: boolean, length = 1) {
+    return (running ? 100 : 145) * length;
 }
 
 /** Minimum interval after sending a click-route step. */
@@ -11,18 +14,18 @@ export const routeStepIntervalMs = 155;
 const walkOverlapMs = 8;
 const sprintOverlapMs = 16;
 
-/** Budget one tile plus part of the unfinished motion on a continuous sprint. */
-export function keyboardStepAnimationMs(running: boolean, remainingMs = 0) {
-    if (!running) return manualStepInterval(false) + walkOverlapMs;
+/** Budget one step plus part of the unfinished motion on a continuous sprint. */
+export function keyboardStepAnimationMs(running: boolean, remainingMs = 0, length = 1) {
+    if (!running) return manualStepInterval(false, length) + walkOverlapMs;
     // Paying all the leftover time accumulates lag. Paying none accelerates
     // the camera each time the next send arrives a refresh earlier.
     const carry = Math.min(sprintOverlapMs, Math.max(0, remainingMs)) / 2;
-    return manualStepInterval(true) + sprintOverlapMs + carry;
+    return manualStepInterval(true, length) + sprintOverlapMs + carry;
 }
 
 /** Interpolate confirmed moves through the longest normal step interval, including click routes. */
-export function confirmedStepAnimationMs(running: boolean) {
-    return running ? keyboardStepAnimationMs(true) : routeStepIntervalMs + walkOverlapMs;
+export function confirmedStepAnimationMs(running: boolean, length = 1) {
+    return running ? keyboardStepAnimationMs(true, 0, length) : routeStepIntervalMs * length + walkOverlapMs;
 }
 
 /**
