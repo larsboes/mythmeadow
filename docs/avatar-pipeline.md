@@ -119,7 +119,7 @@ The [coastal generator](../scripts/character/coastal.py) fits garments to each c
 
 ### Review the Blender cast
 
-The [normal build](project/owner-decisions.md#character-art-direction--2026-12-13) uses fitted Blender models for every fresh outfit card. [Run the status command](development.md#project-status) for the current selection. Unsupported combinations still use illustrated meshes. `VITE_AVATAR_STUDY=off` forces the illustrated cast. A lowercase character name such as `mira` enables just that character’s fitted looks. These overrides change rendering, not saved wardrobe choices. Compare each look with its [archived turnaround](../art/characters/archive/illustrated/README.md).
+The [normal build](project/direction.md#reference-and-replacement) uses fitted Blender models for every fresh outfit card. [Run the status command](development.md#project-status) for the current selection. Unsupported combinations still use illustrated meshes. `VITE_AVATAR_STUDY=off` forces the illustrated cast. A lowercase character name such as `mira` enables just that character’s fitted looks. These overrides change rendering, not saved wardrobe choices. Compare each look with its [archived turnaround](../art/characters/archive/illustrated/README.md).
 
 The [cast table](../src/client/render/avatar/avatar-cast.ts) lists every fitted look once: its character, recipe, optional pieces, the wardrobe it accepts, and its mesh. To add a look, add a row there, give it a label in [Studio](../src/client/views/studio.ts), and register its generator in [the offline build](../scripts/character/generate.py). Studio reads the selected row’s panels to show the matching garment controls. Pass that same row to [tailoring](../src/client/render/avatar/avatar-tailoring.ts). Never infer a recipe from visible pieces: a clip can replace pins, and different figures can share one coat pattern. [Cast tests](../src/tests/render/avatar-cast.test.ts) compare each row with its exported panels and check sleeve fit and dye after a clip change.
 
@@ -158,7 +158,7 @@ Keep the cardigan and linen on opposite sides of `OPENING`. They share the same 
 
 ### Review generated Mira
 
-Use the [Mira study](project/owner-decisions.md#character-art-direction--2026-12-13) to compare silhouettes. Players do not need Blender.
+Use the [Mira study](project/direction.md#character-art) to compare silhouettes. Players do not need Blender.
 
 ```sh
 VITE_AVATAR_STUDY=off bun run review:avatar --motion mira   # illustrated reference

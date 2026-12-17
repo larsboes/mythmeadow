@@ -2,7 +2,7 @@
 
 The functional browser suite now uses 447 CPU seconds on two workers instead of 1,177 on one, doctor skips a gate that passed on the same file contents, and each CI job runs only when its inputs change. This note records the measurements of 2026-12-17, what changed and what is still open.
 
-**Status:** steps 1, 2, 3 and 5 are implemented. Step 1 is not tested on GitHub: no job has started since 2026-12-17, and the owner leaves the billing until January 2027 ([owner decisions](../owner-decisions.md#check-cost--2026-12-17)). Step 4 was reviewed and not changed. Two [owner choices](../owner-decisions.md) are open.
+**Status:** steps 1, 2, 3 and 5 are implemented. Step 1 is not tested on GitHub: no job has started since 2026-12-17. Until CI runs again, `bun run doctor` is the only gate. Step 4 was reviewed and not changed. Two [open questions](../direction.md#open-questions) remain: the functional tests in the 3D world and the first-play budgets on the GPU.
 
 ## Where the CPU went
 
@@ -92,7 +92,7 @@ A gate's key combines its command, that state, the Bun version and platform, the
 
 Doctor also orders gates by the last recorded duration of the same command. The fixed `stageMinutes` table remains as the estimate for a gate with no recorded pass.
 
-Kept apart on purpose: the `quick` and `scan:changed` checkpoints of commit `e1f48df`. They select work from the last local pass, and the owner decided that integration checks never rely on them. A receipt records a full gate that doctor itself ran. The portrait check keeps its own stamp, because it must also work when someone runs it directly.
+Kept apart on purpose: the `quick` and `scan:changed` checkpoints of commit `e1f48df`. They select work from the last local pass, so integration checks never rely on them. A receipt records a full gate that doctor itself ran. The portrait check keeps its own stamp, because it must also work when someone runs it directly.
 
 ### 3. The functional tests draw Storybook on the GPU on macOS
 
@@ -108,7 +108,7 @@ Kept apart on purpose: the `quick` and `scan:changed` checkpoints of commit `e1f
 
 ## Reviewed and not changed
 
-- **The five slowest browser tests (step 4).** They are slow because they assert behavior in real time: the Rainmantle test walks the authored routes of a whole chapter with a guest and a server restart, and `hidden-join` waits out the 10.5 s admission deadline. A seeded save would skip the routes they exist to check. The second worker is the lever instead. A faster game clock for tests would need a product change and an owner decision.
+- **The five slowest browser tests (step 4).** They are slow because they assert behavior in real time: the Rainmantle test walks the authored routes of a whole chapter with a guest and a server restart, and `hidden-join` waits out the 10.5 s admission deadline. A seeded save would skip the routes they exist to check. The second worker is the lever instead. A faster game clock for tests would need a product change and a design decision.
 - **A Blender thread limit.** One look check uses 1.3 cores.
 - **macOS background scheduling.** `taskpolicy -b` confines a job to the efficiency cores. The unit suite then took 122.7 s and 417 CPU seconds instead of 18 s and 80, and one Blender look 42.2 s instead of 7.4 s. `taskpolicy -c utility` changed nothing (21.0 s, 88 CPU seconds).
 - **Fewer unit workers.** Serial costs about 48 CPU seconds against 80 with four workers, but takes 30 s longer.

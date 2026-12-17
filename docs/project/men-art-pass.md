@@ -1,8 +1,8 @@
 # Art pass: Jun, Ren and Rowan
 
-Local candidates await owner review. Open issues: [#38 shoulders](https://github.com/larsboes/mythmeadow/issues/38), [#39 hair and stubble](https://github.com/larsboes/mythmeadow/issues/39) and [#40 clothing detail](https://github.com/larsboes/mythmeadow/issues/40).
+Local candidates await maintainer review. Open issues: [#38 shoulders](https://github.com/larsboes/mythmeadow/issues/38), [#39 hair and stubble](https://github.com/larsboes/mythmeadow/issues/39) and [#40 clothing detail](https://github.com/larsboes/mythmeadow/issues/40).
 
-## Owner feedback · 2026-12-14
+## Target look
 
 - More masculine faces: a defined jaw and chin, heavier brows, a straighter nose bridge and a confident expression. Humanlike and good-looking, not doll-like.
 - A fit, athletic build that reads in the silhouette: broader shoulders, a tapered waist, a chest that fills the garment.
@@ -28,6 +28,6 @@ For the [shared field jacket](../../scripts/character/menswear.py), choose **Nor
 
 ## Done when
 
-1. `bun run review:cast jun ren rowan` shows the feedback above from front, three-quarter, both profiles and back, and in walk and sprint.
-2. A side-by-side sheet per character (original | before | after) is reviewed by the owner.
+1. `bun run review:cast jun ren rowan` shows the target look from front, three-quarter, both profiles and back, and in walk and sprint.
+2. A side-by-side sheet per character (original | before | after) is reviewed by a maintainer.
 3. `bun run build:avatar --check`, `bun run bake:portraits --check`, `bun run check` and `bun run test:e2e` pass with no weakened thresholds.

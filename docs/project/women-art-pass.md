@@ -1,6 +1,6 @@
 # Art pass: Mira, Kit, Mei and Linnea
 
-The [owner's direction](owner-decisions.md#character-art-direction--2026-12-13) sets the style for the women’s hair and clothes. Review the [available cards](../../src/client/views/lookbook.ts) and each salon cut on Signature. Kit has a removable cap instead of a Légère card.
+[Project direction](direction.md#character-art) sets the style for the women’s hair and clothes. Review the [available cards](../../src/client/views/lookbook.ts) and each salon cut on Signature. Kit has a removable cap instead of a Légère card.
 
 ## Rules that hold
 
@@ -13,15 +13,15 @@ The [owner's direction](owner-decisions.md#character-art-direction--2026-12-13) 
 - The [Chic coat](../../scripts/character/autumn_coat.py) anchors its back seams to the sculpted wool. Check the centre line from belt to hem on Kit and Mei.
 - The tails of Mei’s [Seed Faire ribbon](../../scripts/character/archivist.py) curve over the hair. Check the longer tail from behind.
 
-## Design choices for the owner
+## Open design choices
 
-Keep Kit’s trouser length and Linnea’s shoe pairing unless the owner wants a different look. Compare Kit’s Signature and Chic profiles at the ankle. Linnea wears the same white sneakers with dark tights on Chic and bare legs on Signature and Légère.
+Keep Kit’s trouser length and Linnea’s shoe pairing unless a review asks for a different look. Compare Kit’s Signature and Chic profiles at the ankle. Linnea wears the same white sneakers with dark tights on Chic and bare legs on Signature and Légère.
 
 ## Crowns
 
 Linnea’s [half-up fringe](../../scripts/character/linnea.py) rolls from an off-centre part over both temples. Keep the lower locks above the brows and the outer locks under the side sweep.
 
-`dressCrown` gives each loose cut its own front since 2026-12-17. Curtain bangs frame the face from a centre part. Side-swept waves cross the forehead above the brow. Long sleek lies flat without a temple wisp. Below a brim, side hair covers the temple and turns back to the nape, so a ponytail or bun under Kit's cap no longer shows bare skin. The sweep is faint on Mira's darker hair.
+`dressCrown` gives each loose cut its own front. Curtain bangs frame the face from a centre part. Side-swept waves cross the forehead above the brow. Long sleek lies flat without a temple wisp. Below a brim, side hair covers the temple and turns back to the nape, so a ponytail or bun under Kit's cap no longer shows bare skin. The sweep is faint on Mira's darker hair.
 
 ## Coastal collar
 
@@ -37,7 +37,7 @@ Salon cuts scale their light by `lightScale` in `salonFit`. Authored hair bakes 
 
 ## Kit's back curls
 
-Kit's back lengths are two layers since 2026-12-17, also on Linnea's curly option for the Nordic outfits: a smooth under-layer and nine waves that turn together, so they nest and do not cross. The top layer sits clear of the under-layer. The earlier coils crossed each other and were pressed onto one plane behind the shoulders, which read as a tangle of flat ribbons. Her chin-length bob keeps the earlier curls. The hem still ends in separate points, and the owner has not reviewed the result in motion.
+Kit's back lengths are two layers, also on Linnea's curly option for the Nordic outfits: a smooth under-layer and nine waves that turn together, so they nest and do not cross. The top layer sits clear of the under-layer. The earlier coils crossed each other and were pressed onto one plane behind the shoulders, which read as a tangle of flat ribbons. Her chin-length bob keeps the earlier curls. The hem still ends in separate points, and no one has reviewed the result in motion yet.
 
 ## Review a change
 

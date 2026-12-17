@@ -9,7 +9,7 @@ gates:
 
 # Check the field guide
 
-The [SvelteKit site](../../site/src/routes/+page.svelte) is a static guide. It does not host the game. It uses the project path [`/mythmeadow/`](../../site/vite.config.ts). Leave publishing off until the [release checks](../releases.md#before-a-public-release) pass and the owner approves it.
+The [SvelteKit site](../../site/src/routes/+page.svelte) is a static guide. It does not host the game. It uses the project path [`/mythmeadow/`](../../site/vite.config.ts). Leave publishing off until the [release checks](../releases.md#before-a-public-release) pass and a maintainer approves it.
 
 ## Build and preview
 

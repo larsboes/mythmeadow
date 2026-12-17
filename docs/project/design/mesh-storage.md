@@ -174,7 +174,7 @@ A bare Blender start (`blender -b --factory-startup --offline-mode --disable-aut
 1. **Batch the color write in `shade_seams` first.** It is a small Python change, it reproduces both measured looks byte for byte, and it cuts `generate.py` by about two thirds. Changing `surface.py` makes the recorded inputs of every shaded look stale. Run a full `bun run build:avatar --check` once to re-record them, after a check on more looks.
 2. **Store meshes as meshopt binary files in the exporter's order (`mo-seq`).** Use the vertex codec and the index sequence codec. On disk this is 184 MiB against 504 MiB, about 87 against 215 MiB per regeneration in Git, and 85 against 114 MiB on the wire. JavaScript decoding takes about 1 ms instead of about 8 ms per look. No reordering, so `hairTrim`, draw order, the clearance pairs and the byte check stay valid.
 3. **Decode into typed arrays.** At about 400 bytes per decoded vertex, memory is the bigger phone cost. The storage format does not change that.
-4. **Decide where combinations live** after step 2. They are 75% of the remaining bytes. This is an owner decision on CI artifacts or LFS, not a format question.
+4. **Decide where combinations live** after step 2. They are 75% of the remaining bytes. This is a choice between Git, CI artifacts and LFS, not a format question. The status above records the result.
 
 Rejected: glTF with Draco or `EXT_meshopt_compression` through Shallot (see above), and vertex-cache reordering (larger after Brotli, and it breaks the triangle order).
 

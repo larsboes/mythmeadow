@@ -1,6 +1,6 @@
 # System expansions
 
-Breeding, legendaries, the creature profile, shiny boosts and dishes all ship as thin first versions. This note holds the ideas for making them deeper. None of it is accepted work. It waits until the first loop plays smoothly, as the [project scope](../README.md) says. Owner review on 2026-12-15 set the order: playtest the game, then fix lag and stability, then the in-game overlay and UI. These expansions come after that.
+Breeding, legendaries, the creature profile, shiny boosts and dishes all ship as thin first versions. This note holds the ideas for making them deeper. None of it is accepted work. It waits until the first loop plays smoothly, as the [project scope](../README.md) says. The order is: playtest the game, then fix lag and stability, then the in-game overlay and UI. These expansions come after that.
 
 What each system does today is in the [playing guide](../../playing.md#explore-the-valley).
 
