@@ -39,7 +39,7 @@ const fallback = ["wardrobe", "mira-studio", "dressing-room", "outfit-links", "a
 export function changedGates(paths: readonly string[], base: string): Gate[] {
     if (!paths.length) return [];
     // A guide can also consume prose or a screenshot as build input.
-    const listed: string[][] = paths.every(path => prose.test(path)) ? [["quick", "--since", base]] : [["check"]];
+    const listed: string[][] = paths.every(path => prose.test(path)) ? [["quick", "--since", base, "--fresh"]] : [["check"]];
     const guides = matchingChecks([...paths]);
     for (const { gates } of guides) listed.push(...gates.map(line => line.split(/\s+/)));
     const claimed = new Set(guides.flatMap(check => check.matches));
@@ -187,6 +187,13 @@ if (import.meta.main) {
     if (!checks.length) {
         console.info("No changed paths. No checks ran.");
         process.exit(0);
+    }
+    if (checks.some(([name]) => name === "check")) {
+        const input = changed.find(path => !prose.test(path));
+        console.info(`Integration: ${input} selects types, lint and all unit tests. Use bun run quick during edits.`);
+    }
+    if (checks.some(gate => gate[0] === "test:e2e" && gate.length === 1)) {
+        console.info("Integration: a shared browser input or guide selects both browser projects.");
     }
     if (values.plan) await plan(checks);
     else await run(checks);

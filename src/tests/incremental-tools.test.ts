@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { byCost, changedGates, formatDuration, loadWarning, stageMinutes, summary } from "../../scripts/doctor";
-import { quickPlan } from "../../scripts/checks";
+import { quickPlan } from "../../scripts/quick-plan";
 import { closeSync } from "node:fs";
 import { lockJob, niceIncrement } from "../../scripts/test-job";
 import { testResources, testEnv } from "../../scripts/test-resources";
@@ -19,12 +19,12 @@ const join = (list: readonly (readonly string[])[]) => list.map(gate => gate.joi
 
 test("doctor runs only repository checks for prose and nothing without changes", () => {
     expect(changedGates([], "main")).toEqual([]);
-    expect(join(changedGates(["docs/development.md", "README.md"], "main"))).toEqual(["quick --since main"]);
+    expect(join(changedGates(["docs/development.md", "README.md"], "main"))).toEqual(["quick --since main --fresh"]);
 });
 
 test("site checks follow build inputs without pulling browser game tests into prose edits", () => {
     expect(join(changedGates(["docs/playing.md", "docs/images/home-farm.webp", "CHANGELOG.md"], "main")))
-        .toEqual(["quick --since main", "site check"]);
+        .toEqual(["quick --since main --fresh", "site check"]);
     expect(join(changedGates(["site/src/routes/+page.svelte"], "main"))).toEqual(["check", "site check"]);
     const shared = join(changedGates(["src/domain/species.ts"], "main"));
     expect(shared).toContain("site check");
@@ -57,17 +57,18 @@ test("doctor runs short gates first and the Blender check last, keeping planned 
         .toEqual(["check", "test:e2e a", "test:e2e b", "unlisted"]);
 });
 
-test("quick follows imports but includes disk-based rules and widens on deletions and global inputs", () => {
-    const live = () => true;
-    expect(quickPlan([], "main")).toEqual([]);
-    expect(quickPlan(["docs/checks/visual-check.md"], "main"))
-        .toEqual([["src/tests/repo-rules.test.ts", "src/tests/incremental-tools.test.ts"]]);
-    expect(quickPlan(["src/server/sample.ts"], "dev", live)).toEqual([["--changed=dev"]]);
-    expect(quickPlan(["src/server/sample.ts", "README.md"], "dev", live))
-        .toEqual([["--changed=dev"], ["src/tests/repo-rules.test.ts"]]);
-    expect(quickPlan(["src/server/gone.ts"], "dev", () => false)).toEqual([[]]);
-    for (const path of ["art/characters/meshes/x.mesh", "bun.lock", "tsconfig.json"]) {
-        expect(quickPlan([path], "main", live)).toEqual([[]]);
+test("quick selects importers and disk-based rules, but integration owns broad checks", () => {
+    expect(quickPlan([])).toEqual({ tests: [], deferred: [] });
+    expect(quickPlan(["docs/checks/visual-check.md"]).tests)
+        .toEqual(["src/tests/incremental-tools.test.ts", "src/tests/repo-rules.test.ts"]);
+    const plan = quickPlan(["scripts/changes.ts", "README.md", "src/server/gone.ts", "bun.lock"]);
+    expect(plan.tests).toContain("src/tests/project-tools.test.ts");
+    expect(plan.tests).toContain("src/tests/repo-rules.test.ts");
+    expect(plan.tests).not.toContain("src/tests/render/avatar-gait.test.ts");
+    expect(plan.deferred).toEqual(["src/server/gone.ts (removed)", "bun.lock (outside TypeScript imports)"]);
+    for (const path of ["src/server/gone.ts", "art/characters/meshes/x.mesh", "bun.lock", "tsconfig.json"]) {
+        expect(quickPlan([path]).deferred).toHaveLength(1);
+        expect(changedGates([path], "main")).toContainEqual(["check"]);
     }
 });
 

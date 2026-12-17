@@ -13,7 +13,7 @@ Keep verification **incremental, dynamic and adaptive**. Start with the Git diff
 
 Run one heavy check or build at a time across worktrees. On macOS, the [test runner](docs/development.md#tests) enforces this for project commands. If a job owns the slot, check `bun run status` and wait. Do not bypass the lock or lower the priority of timing measurements.
 
-Use `bun run quick` during edits. Run `bun run doctor --plan` and then `bun run doctor` before handoff or push. Check the base and the selected gates. If the plan misses affected behavior, run the missing check and correct the guide. Do not repeat a gate that already passed on the same inputs. Use disposable farms. A screenshot cannot replace an assertion.
+Use `bun run quick` during edits and `bun run scan:changed` for local Gitleaks checks. Do not start a raw full scan or test suite when feedback defers a file. Review the reason and ask before widening local checks. Run `bun run doctor --plan` and then `bun run doctor` before handoff or push. Check the base and the selected gates. If the plan misses affected behavior, run the missing check and correct the guide. Do not repeat a gate that already passed on the same inputs. Use disposable farms. A screenshot cannot replace an assertion.
 
 | Behavior | Additional checks |
 | --- | --- |
@@ -33,7 +33,8 @@ The [health checks](docs/development.md#project-health) supplement [CI](.github/
 | --- | --- | --- |
 | Orient, match guides to paths | `bun run status`, `bun run status --for <path>` | [Project status](docs/development.md#project-status) |
 | Play locally | `bun run dev` | [Run the game](docs/development.md#run-the-game) |
-| Affected tests during edits | `bun run quick [--since ref] [--plan]` | [Tests](docs/development.md#tests) |
+| Affected tests during edits | `bun run quick [--since ref] [--plan] [--fresh]` | [Tests](docs/development.md#tests) |
+| Changed files only, one at a time | `bun run scan:changed [--since ref] [--plan] [--fresh]` | [Tests](docs/development.md#tests) |
 | Types and all unit tests | `bun run check` | [Tests](docs/development.md#tests) |
 | Browser flows | `bun run test:e2e [file filter]` | [Tests](docs/development.md#tests) |
 | Checks for what you changed | `bun run doctor [--since ref] [--plan]` | [Project health](docs/development.md#project-health) |

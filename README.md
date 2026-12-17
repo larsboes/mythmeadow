@@ -86,7 +86,7 @@ Read [AGENTS.md](AGENTS.md) before changing code.
 
 ## Verify
 
-Use `bun run quick` while editing. Before handing off a change, preview the checks and run them:
+Use `bun run quick` for affected tests and `bun run scan:changed` for local Gitleaks scans. Both [skip unchanged inputs](docs/development.md#tests) after a successful run. Before handing off a change, preview the integration checks and run them:
 
 ```sh
 bun run doctor --plan

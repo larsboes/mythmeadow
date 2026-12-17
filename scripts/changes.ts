@@ -1,13 +1,15 @@
+export function gitOutput(...args: string[]) {
+    const run = Bun.spawnSync(["git", "--no-optional-locks", ...args]);
+    if (!run.success) throw new Error(`git ${args.join(" ")}: ${run.stderr.toString().trim()}`);
+    return run.stdout.toString();
+}
+
 /** Keep filenames intact, and report a rename to both the old and new owners. */
 export function changedPaths(base: string) {
     if (!base || base.startsWith("-")) throw new Error("Expected a Git ref after --since.");
-    const git = (...args: string[]) => {
-        const run = Bun.spawnSync(["git", ...args]);
-        if (!run.success) throw new Error(`git ${args.join(" ")}: ${run.stderr.toString().trim()}`);
-        return run.stdout.toString().split("\0").filter(Boolean);
-    };
-    return [...new Set([...git("diff", "--no-renames", "--name-only", "-z", base, "--"),
-        ...git("ls-files", "-z", "--others", "--exclude-standard")])];
+    const diff = gitOutput("diff", "--no-renames", "--name-only", "-z", base, "--");
+    const added = gitOutput("ls-files", "-z", "--others", "--exclude-standard");
+    return [...new Set((diff + added).split("\0").filter(Boolean))];
 }
 
 /** On main itself include local commits not yet in the tracking ref. Never fetch during checks. */
