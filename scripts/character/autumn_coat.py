@@ -55,12 +55,12 @@ def _trench_coat(look):
 
     # Main tailored wool shell with a turned-under bottom hem edge, waist cinch and soft A-line drape.
     # Turn the wool back far enough to show lining, not sky, under a raised front edge.
-    shell_sections = (
+    lining = (
         (1.580, .352, .243, 0., -.004, .43),
         (1.500, .366, .253, 0., -.005, .51),
         (1.408, .374, .262, 0., -.006, .62),
-        *(contour_rows(_COAT_SECTIONS) if look.soft_contours else _COAT_SECTIONS),
     )
+    shell_sections = (*lining, *(contour_rows(_COAT_SECTIONS) if look.soft_contours else _COAT_SECTIONS))
 
     def wool_sculpt(p, color, a, i):
         front = max(0., cos(a))
@@ -80,7 +80,14 @@ def _trench_coat(look):
             shade *= bust_light(look, p.x, p.y, front)
         return p, color * shade
 
-    trench.loft(shell_sections, camel, 56, wool_sculpt, panel="shirt", open_hem=True)
+    sides = 56
+    trench.loft(shell_sections, camel, sides, wool_sculpt, panel="shirt", open_hem=True)
+
+    def back_seam(column, top, width):
+        # Trace the sculpted wool, including the cinch and folds. Skip the inner return.
+        points = [trench.points[row*sides + sides//2 + column] for row in range(len(lining), len(shell_sections))]
+        trench.stroke([(x, y, -back - .002) for x, back, y in points if y <= top],
+                      width, soft_seam, depth=.45, sides=5, steps=1)
 
     # Tailored fold-over wool collar sitting snugly around the scarf and opening into notched lapels.
     collar_rows = []
@@ -157,22 +164,14 @@ def _trench_coat(look):
             )],
             .0018, soft_seam, depth=.45, sides=5,
         )
-        trench.stroke(
-            [_coat_back(s * x_p, y_p, .002) for x_p, y_p in (
-                (.116, 2.50), (.094, 2.28), (.086, 2.06), (.118, 1.82), (.148, 1.58), (.168, 1.41),
-            )],
-            .0018, soft_seam, depth=.45, sides=5,
-        )
+        back_seam(-s * 4, 2.50, .0018)
 
     # Double-breasted front overlap edge, upper-back storm yoke seam, and center-back vent seam.
     trench.stroke(
         [_coat_front(.036, y, .0035) for y in (2.315, 2.18, 2.06, 1.90, 1.72, 1.54, 1.402)],
         .0022, seam, depth=.50, sides=6,
     )
-    trench.stroke(
-        [_coat_back(0., y, .002) for y in (2.56, 2.34, 2.06, 1.80, 1.56, 1.402)],
-        .0020, soft_seam, depth=.45, sides=5,
-    )
+    back_seam(0, 2.56, .0020)
     trench.stroke(
         [_coat_back(x_y, 2.445 - .025 * (x_y / .22) ** 2, .003) for x_y in (-.21, -.12, 0., .12, .21)],
         .0022, soft_seam, depth=.45, sides=5,

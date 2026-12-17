@@ -148,7 +148,17 @@ def _summer(look, character, cut):
     def front(x, y, lift=0.):
         return section_surface(TORSO, x, y, lift=lift)
 
-    head, options = wearer_hair(look, character, front, loose=cut.loose_hair)
+    # The loose ends follow the outside of the folded knit, not the shirt underneath it.
+    # Blend back to the shirt below the knot so longer curls still turn in at the waist.
+    wrap = [*(row for row in TORSO if row[0] < 2.3),
+            (2.38, .23, .206, 0., .042, 1.), (2.48, .27, .216, 0., .045, 1.),
+            (2.55, .28, .196, 0., .036, 1.), (2.60, .275, .174, 0., .031, 1.),
+            (2.69, .21, .113, 0., 0., 1.)]
+
+    def knit_front(x, y, lift=0.):
+        return section_surface(wrap, x, y, lift=lift)
+
+    head, options = wearer_hair(look, character, knit_front if layered else front, loose=cut.loose_hair)
     if layered:
         _collar(edge, buttons, front, look.skirt, look.coat)
     if blouse:

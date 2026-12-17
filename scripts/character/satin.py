@@ -40,7 +40,9 @@ def _wrap(look):
             row.append((point(y, w, d, a), look.skirt*light))
         return row
 
-    open_hem_skirt(skirt, _WRAP, ring, panel="canvas")
+    # Carry the lining above the petal opening. Leave the underside open for the stride.
+    lining = ((1.66, .334, .249, .52), (1.54, .350, .276, .55), (1.452, .360, .289, .57))
+    open_hem_skirt(skirt, (*lining, *_WRAP), ring, panel="canvas")
 
     def surface(y, a, lift):
         w, d, _ = section_at(_WRAP[2:], y)

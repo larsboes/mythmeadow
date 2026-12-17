@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { castEnabled, castStudy, fittedLook, offeredCast, signatureWardrobe } from "../../client/render/avatar/avatar-cast";
 import { loadSignatureMesh, signatureFor, signatureParts } from "../../client/render/avatar/avatar-signatures";
-import { haircutName } from "../../client/render/avatar/avatar-cuts";
+import { haircutName, longCut } from "../../client/render/avatar/avatar-cuts";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { spriteLook } from "../../client/render/avatar/avatar-bake";
 import { characters, chooseWardrobeItem, decodeWardrobe, defaultWardrobe, encodeWardrobe, wardrobe } from "../../domain/characters";
@@ -80,6 +80,50 @@ test("women's loose salon cuts reach the shoulders even at minimum length and bu
                 const ends = hair.filter(m => m.binding === "waves").flatMap(m => v3(m.vertices));
                 expect(ends.some(([, y]) => y <= 2.45), context).toBeTrue();
             }
+        }
+    }
+});
+
+test("women's loose back locks and ponytails keep width at the hem", async () => {
+    for (const [id, { name, group }] of characters.entries()) {
+        if (group !== "Female" || !castEnabled(name)) continue;
+        const style = signatureWardrobe(id);
+        const key = signatureFor(id, style)!;
+        await loadSignatureMesh(key);
+        for (let i = 1; i < wardrobe.hairStyle.length; i++) {
+            const { shape, name: label } = longCut(name, i)!;
+            if (["braided", "bun", "twins"].includes(shape)) continue;
+            chooseWardrobeItem(style, "hairStyle", i);
+            const parts = signatureParts(key, style);
+            const back = parts.filter(m => m.binding === "waves" && m.vertexColors && m.vertices[2]! < 0);
+            const context = `${name} ${label}`;
+            expect(back.length, context).toBeGreaterThan(0);
+            for (const mesh of back) {
+                const vertices = v3(mesh.vertices);
+                const bottom = Math.min(...vertices.map(([, y]) => y));
+                const rim = vertices.filter(([, y]) => y === bottom).map(([x]) => x);
+                expect(Math.max(...rim) - Math.min(...rim), context).toBeGreaterThan(.02);
+            }
+        }
+    }
+});
+
+test("the half-up bow meets the moving locks at the nape", async () => {
+    for (const [id, { name, group }] of characters.entries()) {
+        if (group !== "Female" || !castEnabled(name)) continue;
+        const style = signatureWardrobe(id);
+        const key = signatureFor(id, style)!;
+        await loadSignatureMesh(key);
+        chooseWardrobeItem(style, "hairStyle", wardrobe.hairStyle.findIndex((_, i) => longCut(name, i)?.shape === "ribbon"));
+        const parts = signatureParts(key, style);
+        const loops = parts.filter(m => m.color === "#af4759");
+        expect(loops, name).toHaveLength(2);
+        const locks = parts.filter(m => m.binding === "waves" && m.vertexColors).flatMap(m => v3(m.vertices));
+        for (const loop of loops) {
+            expect(loop.binding, name).toBe("waves");
+            const rim = v3(loop.vertices);
+            expect(locks.some(([x, y, z]) => rim.some(([u, v, w]) =>
+                Math.hypot(x - u, y - v, z - w) < .01)), name).toBeTrue();
         }
     }
 });

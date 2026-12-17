@@ -218,8 +218,11 @@ def _river_wrap_skirt(look):
         return (px, py, pz), indigo * shade
 
     sides = 64
+    # Continue the inner return past the slit so its opposite wall hides the reverse embroidery.
+    lining = [(y, w - .003, d - .003, x, z, .54)
+              for y, w, d, x, z, _ in reversed(outer_sections) if .725 <= y <= 1.24]
     open_hem_skirt(
-        skirt, skirt_sections,
+        skirt, (*lining, *skirt_sections),
         lambda section, t: [skirt_point(section[0], section[1], section[2], section[4],
                                         tau * j / sides, section[5], t) for j in range(sides)],
         clamp_level=True,
@@ -248,7 +251,8 @@ def _river_wrap_skirt(look):
         pts = []
         for k in range(57):
             a = -pi + tau * k / 56.
-            y = base_y + amp_y * sin(a + phase) + .026 * cos(3. * a - phase)
+            # The lowest current must turn with the cloth instead of dipping below the hem.
+            y = max(outer_sections[0][0] + .014, base_y + amp_y * sin(a + phase) + .026 * cos(3. * a - phase))
             t_h = max(0., min(1., (y_hi - y) / (y_hi - y_lo)))
             slit_lift = SLIT_LIFT * _slit(a) * (t_h ** 2.2)
             fold = (.008 * sin(10. * a + .4) + .0045 * cos(6. * a - .6)) * (t_h ** 1.15)
