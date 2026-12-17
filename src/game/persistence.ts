@@ -89,7 +89,7 @@ export function withHomesteadPersistence(game: Game, claim: (owner: string) => F
         async onAuth(credential, signal) {
             if (credential === null) return { playerId: `guest:${crypto.randomUUID()}` };
             if (resolveCohost && validCohostGrant(credential)) {
-                // A co-host session claims and writes the owner's record, as the owner decided on 2026-12-15.
+                // A co-host session claims and writes the owner's record (docs/project/direction.md#co-hosts).
                 const owner = signal.aborted ? undefined : resolveCohost(credential);
                 return owner ? { playerId: `owner:${owner}` } : { reason: revokedCohostReason };
             }

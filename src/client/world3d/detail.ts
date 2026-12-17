@@ -10,7 +10,7 @@ import { CANOPY, nearestDistrict, ownerOf, VERGE } from "./verge";
 
 /**
  * Small rule-based generators that dress a district with placed detail, in the spirit of the
- * [diorama research](../../../docs/project/archive/diorama-research-2026-12-16.md): coarse authored
+ * [3D world plan](../../../docs/project/design/world-3d.md): coarse authored
  * input (terrain rows, trees, features) in, many small placed pieces out. Every rule is deterministic
  * for one region, so co-op players and repeated visits see the same valley.
  */
