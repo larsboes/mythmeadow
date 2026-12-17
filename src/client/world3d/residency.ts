@@ -172,11 +172,13 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
         const length = sight[0] ** 2 + sight[1] ** 2 + sight[2] ** 2 || 1;
         for (const crowns of swaying.values()) {
             for (const crown of crowns) {
-                if (Math.abs(crown.x - head[0]) > WIND_REACH || Math.abs(crown.z - head[2]) > WIND_REACH) continue;
+                // A far crown cannot hide the player. One still faded from before a fast travel eases back.
+                const far = Math.abs(crown.x - head[0]) > WIND_REACH || Math.abs(crown.z - head[2]) > WIND_REACH;
+                if (far && crown.step === REVEAL_STEPS) continue;
                 const to = [crown.x - head[0], crown.y - head[1], crown.z - head[2]] as const;
                 const along = (to[0] * sight[0] + to[1] * sight[1] + to[2] * sight[2]) / length;
                 const off = Math.hypot(to[0] - sight[0] * along, to[1] - sight[1] * along, to[2] - sight[2] * along);
-                const hides = along > 0 && along < 1 && off < Math.max(crown.scale[0], crown.scale[2]) * 0.5 + REVEAL_MARGIN;
+                const hides = !far && along > 0 && along < 1 && off < Math.max(crown.scale[0], crown.scale[2]) * 0.5 + REVEAL_MARGIN;
                 const shown = crown.shown + ((hides ? REVEAL_OPACITY : 1) - crown.shown) * REVEAL_EASE;
                 if (Math.abs(shown - crown.shown) < 0.001) continue;
                 crown.shown = shown;

@@ -1,5 +1,5 @@
 import { Zone } from "../../domain/map";
-import { Ground } from "../../domain/terrain/ground";
+import { Ground, groundTraits } from "../../domain/terrain/ground";
 import type { Region } from "../../domain/terrain/region";
 import { courtOutline } from "../../domain/willowbank";
 import { LEVEL_HEIGHT } from "../render/scene/projection";
@@ -7,8 +7,8 @@ import { groundHeight } from "./ground-mesh";
 import { LEVEL_RISE, type TileSampler, WATER_DROP } from "./terrain-mesh";
 import { type Biome, biomeOf } from "./biomes";
 import { CANOPY, nearestDistrict, ownerOf, VERGE } from "./verge";
-import { DetailKind, type DetailInstance, detailLimit, type Emit, hash01 } from "./detail-kinds";
-import { dressTile, layDeck, QUARTER } from "./detail-tiles";
+import { DetailKind, type DetailInstance, detailLimit, type Emit, groundClutter, hash01 } from "./detail-kinds";
+import { type ClearAt, dressTile, layDeck, QUARTER } from "./detail-tiles";
 import { gardenBeds, laneStyle } from "./district-dress";
 import { FOREST_CROWN, FOREST_CROWNS, meadowCrown, nearWater, plantTree, SNOW_CANOPY } from "./detail-trees";
 import { arrivalFeet, clearArrivalForeground } from "./clear-view";
@@ -34,13 +34,21 @@ export const PIXELS_PER_UNIT = LEVEL_HEIGHT / LEVEL_RISE;
 export function districtDetail(region: Region, sample: TileSampler, keepClear: (x: number, z: number) => boolean = () => false): DetailInstance[] {
     const out: DetailInstance[] = [];
     const counts = new Map<DetailKind, number>();
+    const [ox, oz] = region.origin;
     const emit: Emit = (kind, x, z, scale, yaw = 0, variant = 0, lift = 0, tree) => {
+        if (groundClutter.has(kind) && walkedOn(Math.floor(x), Math.floor(z))) return;
         const count = counts.get(kind) ?? 0;
         if (count >= detailLimit(kind, region.size)) return;
         counts.set(kind, count + 1);
         out.push({ kind, x, y: groundHeight(sample, x, z) + lift, z, scale, yaw, variant, ...(tree !== undefined && { tree }) });
     };
-    const [ox, oz] = region.origin;
+    /** A route tile (path, stairs, bridge or deck) or the arrival tile, in world tiles. */
+    const walkedOn = (wx: number, wz: number) => {
+        const tile = sample(wx, wz);
+        return (tile !== undefined && groundTraits[tile.kind].route) || (wx === ox + region.arrival[0] && wz === oz + region.arrival[1]);
+    };
+    /** Open ground at world tile (wx, wz): walkable with no prop on it, or another district's ground, which this district does not furnish. */
+    const clear: ClearAt = (wx, wz) => !region.terrain.inside(wx - ox, wz - oz) || (region.isWalkable(wx - ox, wz - oz) && !keepClear(wx - ox, wz - oz));
     const seed = region.terrain.size * 7919 + ox * 31 + oz;
     const zone = ownerOf(ox, oz);
     const biome = biomeOf(zone);
@@ -50,14 +58,14 @@ export function districtDetail(region: Region, sample: TileSampler, keepClear: (
     placeFalls(region, sample, emit);
     const court = pavedCourts[zone ?? -1];
     if (court) layCourt(court, ox, oz, seed, emit);
-    if (zone !== undefined) edgeBeds(gardenBeds(zone), ox, oz, seed, emit);
+    if (zone !== undefined) edgeBeds(gardenBeds(zone), ox, oz, seed, emit, clear);
     for (let z = 0; z < region.size; z++) {
         for (let x = 0; x < region.size; x++) {
             const kind = region.terrain.kind(x, z);
             if (kind === undefined) continue;
             // No grass grows through a paved court.
             const open = kind !== Ground.Grass || (region.isWalkable(x, z) && !keepClear(x, z) && !(court && inside(court, x, z)));
-            dressTile(kind, biome, ox + x, oz + z, seed, sample, emit, open, zone === undefined ? undefined : laneStyle(zone, ox + x, oz + z));
+            dressTile(kind, biome, ox + x, oz + z, seed, sample, emit, open, clear, zone === undefined ? undefined : laneStyle(zone, ox + x, oz + z));
         }
     }
     plantVerge(region, biome, seed, sample, emit);
@@ -99,13 +107,14 @@ const EDGING_STONES = 5, EDGING_OUT = 0.07;
 
 /**
  * Stone edging around a district's garden beds: a row of small set stones along every bed side that
- * does not face another bed, with a low flower at some corners.
+ * faces open ground, with a low flower at some corners. A side that faces another bed, water, the
+ * crop or a prop stays bare, since the stones sit just past the bed's edge.
  */
-function edgeBeds(beds: readonly (readonly [number, number])[], ox: number, oz: number, seed: number, emit: Emit) {
+function edgeBeds(beds: readonly (readonly [number, number])[], ox: number, oz: number, seed: number, emit: Emit, clear: ClearAt) {
     const isBed = (x: number, z: number) => beds.some(([bx, bz]) => bx === x && bz === z);
     for (const [x, z] of beds) {
         for (const [dx, dz] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
-            if (isBed(x + dx, z + dz)) continue;
+            if (isBed(x + dx, z + dz) || !clear(ox + x + dx, oz + z + dz)) continue;
             const edge = 0.5 + (0.5 + EDGING_OUT) * (dx || dz);
             for (let i = 0; i < EDGING_STONES; i++) {
                 const roll = (salt: number) => hash01(seed, (x + ox) * 4 + dx + 2, (z + oz) * 4 + dz + 2, salt + i * 7);

@@ -185,7 +185,8 @@ async function capture(page: Page, name: string, zone: number, serve = false) {
     console.log(file(name));
 }
 
-startJob("timing");
+// Frame, CPU and perf samples need the host alone. A plain capture shares it and keeps the caller's priority.
+startJob(perf || cpu || holds ? "timing" : "background", { nice: false });
 const farm = await startFarmServer();
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 try {

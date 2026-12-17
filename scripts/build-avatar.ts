@@ -2,7 +2,9 @@ import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { availableParallelism } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { lookChecks } from "./look-checks";
 import { startJob } from "./test-job";
+import { jobBudget } from "./test-resources";
 import { gaitFrames, gaitPose } from "../src/client/render/avatar/avatar-gait";
 import { defaultWardrobe, type Wardrobe } from "../src/domain/characters";
 import { limit, steps } from "../src/domain/tailoring";
@@ -190,14 +192,15 @@ async function main() {
     const { values } = parseArgs({ args: process.argv.slice(2), options: {
         trial: { type: "boolean" }, jobs: { type: "string" }, only: { type: "string", multiple: true },
         check: { type: "boolean" }, fit: { type: "boolean" }, changed: { type: "boolean" }, since: { type: "string" }, keep: { type: "boolean" },
-        help: { type: "boolean" },
+        fresh: { type: "boolean" }, help: { type: "boolean" },
     } });
-    const usage = "Usage: bun run build:avatar [--check | --fit | --trial] [--changed | --since ref] [--keep] [--jobs N] [--only look]...";
+    const usage = "Usage: bun run build:avatar [--check [--fresh] | --fit | --trial] [--changed | --since ref] [--keep] [--jobs N] [--only look]...";
     if (values.help) {
         console.info([usage, "No mode flag: replace selected runtime meshes and textures.",
             "--trial: generate and check candidates under avatar-review only.",
             "--fit: check motion pairs in existing runtime exports without generating assets.",
             "--check: compare regenerated assets byte for byte and check motion pairs.",
+            "  It skips a look that passed on the same recorded inputs, runtime files and check code. --fresh checks every look.",
             "--changed: select only looks whose recorded inputs or runtime files changed (art/characters/meshes/inputs.json).",
             "--since ref: select only looks whose recorded inputs differ from those at a Git ref, such as main.",
             "--keep: keep the Blender sources of passing looks. Failed and trial looks are always kept.",
@@ -206,9 +209,10 @@ async function main() {
         return;
     }
     if ([values.fit, values.check, values.trial].filter(Boolean).length > 1) throw new Error(usage);
+    if (values.fresh && !values.check) throw new Error("Use --fresh with --check.");
     startJob("background");
     const mode: Mode = values.trial ? "trial" : values.check ? "check" : values.fit ? "fit" : "write";
-    const jobs = avatarJobs(mode, values.jobs);
+    const jobs = jobBudget(avatarJobs(mode, values.jobs));
     // Validate the entire selection before opening Blender or overwriting a runtime file.
     const selected = new Set(values.only);
     for (const name of selected) if (!castStudy(name)) throw new Error(`Unknown fitted look: ${name}. Use --help for the list.`);
@@ -222,6 +226,12 @@ async function main() {
         studies = studies.filter(study => stale.has(study.key));
         if (!studies.length) return console.info("All selected looks match their recorded inputs. Nothing to build.");
     }
+    const checks = mode === "check" ? await lookChecks({ fresh: values.fresh }) : undefined;
+    const reused = checks ? await checks.passed(studies) : new Set<string>();
+    if (reused.size) {
+        studies = studies.filter(study => !reused.has(study.key));
+        console.info(`Reused ${reused.size} ${reused.size === 1 ? "look" : "looks"} that passed --check on the same inputs. --fresh checks them again.`);
+    }
     if (!studies.length) return;
     const previous = await readInputs();
     await mkdir("avatar-review", { recursive: true });
@@ -229,15 +239,18 @@ async function main() {
     if (mode === "check") await blender("character/test_fit.py");
     const failures: string[] = [];
     const record: InputRecord = {};
+    const passed: { study: Study; ms: number }[] = [];
     const workers = Math.min(jobs, studies.length);
     let completed = 0;
     console.info(`Building ${studies.length} looks in ${root} with up to ${workers} ${workers === 1 ? "job" : "jobs"}.`);
     try {
         await buildBatch(studies, jobs, async study => {
             const dir = join(root, study.key);
+            const started = performance.now();
             const traces = await checkLook(dir, study, mode, failures, selected.size > 0, writesRecord && stale.has(study.key));
             if (mode === "check") console.info(`Checked ${++completed}/${studies.length}: ${study.key}${failures.includes(study.key) ? " (failed)" : ""}`);
             if (!traces || failures.includes(study.key)) return console.info(`Kept ${dir}`);
+            if (mode === "check") passed.push({ study, ms: performance.now() - started });
             if (traces.length) record[study.key] = await recordLook(study.key, traces, lookRequest(study, await savedControls(study.key)));
             // An untraced rewrite keeps its sources; only the runtime digest can move (a Blender upgrade, for example).
             else if (mode === "write" && previous[study.key]) record[study.key] = { ...previous[study.key]!, outputs: await outputDigest(study.key) };
@@ -246,6 +259,8 @@ async function main() {
         });
     } finally {
         if (Object.keys(record).length) await writeInputs(record);
+        // After the record: a look checked with a trace is keyed on its new entry.
+        if (checks) console.info(`Saved receipts for ${await checks.save(passed)} of ${passed.length} passed looks.`);
         if (!(await readdir(root)).length) await rm(root, { recursive: true });
     }
     if (failures.length) throw new Error(`Garment clearance failed: ${failures.join(", ")}`);
