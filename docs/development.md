@@ -70,7 +70,7 @@ cd ../mythmeadow-wt/<branch> && bun install --frozen-lockfile
 
 Keep the main checkout on `main` for integration. Each worktree has its own index, `avatar-review/` and `test-results/`, so builds and galleries do not collide. Coordinate only the shared generated files: [inputs.json](../art/characters/meshes/inputs.json), the chooser and card sheets in [art/characters/ui](../art/characters/ui) and `CHANGELOG.md`. Leave the sheets to the integration on `main`: after merging, run `bun run bake:portraits` and `bun run build:avatar --changed` once, then `bun run doctor`. Remove a merged worktree with `git worktree remove`.
 
-Keep one parent session responsible for the roadmap, review and integration. Use visible workers: give each implementation a worktree, a base commit, a scoped brief with a pass condition and no overlapping file ownership. Use read-only reviews for planning branches. Worktree isolation is not permission isolation: workers do not need live saves, production credentials or personal integrations. Pause for an owner decision instead of granting access or approving an unattended retry.
+Keep one parent session responsible for the roadmap, review and integration. Run workers in sessions a person can watch. Give each implementation a worktree, a base commit, a scoped brief with a pass condition and no overlapping file ownership. Use read-only reviews for planning branches. Worktree isolation is not permission isolation: workers do not need live saves, production credentials or personal integrations. Pause for a maintainer decision instead of granting access or approving an unattended retry.
 
 Measure performance in one pane at a time on product defaults. Repeat the baseline, show the path ran and report the effect against run-to-run variation. Review the diff and re-run a key check in the parent before integrating. Run the full checks on the integrated result and wait for CI before stacking another merge. Do not merge, push, publish or deploy on a worker’s behalf without approval.
 
@@ -150,7 +150,7 @@ The avatar preview, GPU terrain, and sprite atlas share [WebGL program creation]
 
 ## Rendering and assets
 
-The game uses [Shallot](https://github.com/dylanebert/shallot) for simulation, multiplayer and the [3D view](world-architecture.md#3d-view). The game tries hardware WebGPU first. If it cannot start, Storybook stays visible. See the [supported phones](project/owner-decisions.md#supported-phones--2026-12-14) and the [device check](project/playtest.md#walking-comparison). A desktop browser with phone quality settings does not test a phone.
+The game uses [Shallot](https://github.com/dylanebert/shallot) for simulation, multiplayer and the [3D view](world-architecture.md#3d-view). The game tries hardware WebGPU first. If it cannot start, Storybook stays visible. See the [supported devices](project/direction.md#supported-devices) and the [device check](project/playtest.md#walking-comparison). A desktop browser with phone quality settings does not test a phone.
 
 Use `?world=2d` to select Storybook. Its terrain and sprites use WebGL 2 and fall back to Canvas when WebGL 2 is unavailable or the context is lost. Use `?renderer=canvas` to force Canvas. Storybook caches terrain and sprites and rests when idle in clear weather. See [World and terrain architecture](world-architecture.md) for layout, depth and caching.
 

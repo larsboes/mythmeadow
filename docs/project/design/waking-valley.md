@@ -6,7 +6,7 @@ Four friends inherit a neglected farm at the edge of an overgrown valley. The ca
 
 The local first chapter implements Iona, the offering, the two water routes, both mornings, and both evolution forms. The group shares one companion in this chapter. The creature models are reusable GLB assets. The game uses authored dialogue that reacts to shared choices, and the journal records the outcomes for late joiners. Both branches passed the multiplayer story tests. A friend-group browser playtest is next.
 
-The whiteboard draws on the creature-collecting and farm-life genres. The prototype uses an original valley, creatures and art. Draft visual direction is hand-drawn 2D characters and creatures in a simple 3D environment, with a fixed tilted camera. Test whether the sprite reads against terrain, whether obstacles hide it correctly, and how much drawing one creature needs.
+The premise draws on the creature-collecting and farm-life genres. The prototype uses an original valley, creatures and art. Draft visual direction is hand-drawn 2D characters and creatures in a simple 3D environment, with a fixed tilted camera. Test whether the sprite reads against terrain, whether obstacles hide it correctly, and how much drawing one creature needs.
 
 ## Early design draft
 

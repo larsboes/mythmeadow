@@ -55,19 +55,19 @@ The [health checks](docs/development.md#project-health) supplement [CI](docs/dev
 - [Server](src/server): Bun HTTP/WebSocket host, SQLite, cloud saves and optional dialogue adapter. No DOM or browser globals.
 - [Client](src/client): browser composition, networking, controls, storage, rendering and audio. Import domain and room code, never the server or SQLite. Follow [world architecture](docs/world-architecture.md) for neighbor masks, roads, nonblocking chunk baking and world-space depth.
 - [Scripts](scripts): developer commands, offline asset generation and benchmarks. Keep asset generation out of the game. [Bun tests](src/tests) cover rules and integration; [Playwright](e2e) covers browser flows.
-- [Project notes](docs/project/README.md): current focus, design, owner decisions, and release audits. Follow its [record rules](docs/project/README.md#keep-the-record). Everything in `docs/` ships with the public repository, so keep personal data out.
+- [Project notes](docs/project/README.md): current focus, direction, design and release readiness. Follow the [documentation rules](CONTRIBUTING.md#write-documentation). Everything in `docs/` ships with the public repository.
 
 ## Invariants
 
 - Append to `Zone`, `regionLandmarks`, `FORAGE_SPOTS`, saved wardrobe choices and serialized fields. Never reuse an index. Read gated access from existing progress through `valleyAccess`, not a new save field.
 - Author terrain as rows in [regions](src/domain/regions), never coordinate predicates. Keep border levels equal. Put visible high ground north or west of low ground. Read trees, features and walkability only after the registry is complete.
 - The [cast table](src/client/render/avatar/avatar-cast.ts) owns fitted looks. Keep illustrated fallbacks for unsupported combinations and preserve [the original sheets](art/characters/archive/illustrated/README.md). Never infer the active recipe from visible pieces.
-- Follow the [3D world direction](docs/project/owner-decisions.md#3d-world--2026-12-16). Keep Storybook working as the fallback. [Retro 2D](README.md#views) stays playable with working movement and menus. Use plain fallbacks where needed. Do not add Retro-specific art or tests.
+- Follow the [3D world direction](docs/project/direction.md#3d-world). Keep Storybook working as the fallback. [Retro 2D](README.md#views) stays playable with working movement and menus. Use plain fallbacks where needed. Do not add Retro-specific art or tests.
 
 ## Code and handoff
 
 - Use strict TypeScript with verbatim module syntax. Prefer narrow types and readonly data tables. No `any` or suppressed errors without a documented reason. Prefer early returns. Keep functions small and modules focused. Aim below 300 lines. Split mixed responsibilities before the [source limit](src/tests/repo-rules.test.ts).
 - Use tables and shared loops for variants. Reuse typed storage and JSON helpers, mesh math, projection, sprite caches and [drawingCanvas](src/client/render/canvas.ts). Accept a root when mounting views. No top-level DOM queries or inline `style.cssText`. Use [shared UI](src/client/ui) and [CSS](src/client/styles).
 - Finish callers, tests, cleanup and docs together. Preserve unrelated comments. Document new public APIs and explain non-obvious invariants. Remove obsolete code, unused exports and debug logs.
-- Name the constant or command instead of copying a derived value. Date measurements and record the command. Keep active work in GitHub issues, not in this guide. Close an issue when its work ships.
+- Name the constant or command instead of copying a derived value. Write docs by the [documentation rules](CONTRIBUTING.md#write-documentation). Keep active work in GitHub issues, not in this guide. Close an issue when its work ships.
 - Before a handoff, check `git diff --check` and rerun `bun run status`. Report what changed, proof, unverified work, parallel edits and the next action. Use explicit paths for staging and commits. Follow [contribution rules](CONTRIBUTING.md#make-a-change). Never push, merge, publish or deploy without approval.

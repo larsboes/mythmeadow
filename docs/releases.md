@@ -41,7 +41,7 @@ The [repository rules test](../src/tests/repo-rules.test.ts) checks that the new
 
 ## Before a public release
 
-Mythmeadow's code is under the [MPL-2.0](../LICENSE), its art under [CC BY-NC-SA 4.0](../LICENSE-ART.md), and its name is reserved ([TRADEMARKS.md](../TRADEMARKS.md)). The owner is the only contributor so far, so no other permission is needed. [NOTICE.md](../NOTICE.md) records how the art was made.
+Mythmeadow's code is under the [MPL-2.0](../LICENSE), its art under [CC BY-NC-SA 4.0](../LICENSE-ART.md), and its name is reserved ([TRADEMARKS.md](../TRADEMARKS.md)). All contributions so far come from the copyright holder, so no other permission is needed. [NOTICE.md](../NOTICE.md) records how the art was made.
 
 Keep the repository and registry private until these gates are clear:
 
@@ -55,31 +55,21 @@ General farming, creature training, and venue mechanics are not the same as copy
 
 ### Publish the public repository
 
-The public repository starts from a fresh history. Earlier commits stay in this private repository.
+The repository goes public with its history. No private repository stays beside it. [Release readiness](project/release/readiness.md) lists what must be closed first. A force-push does not clean an existing GitHub repository: its pull request refs keep old commits reachable. So the cleaned history goes to a new repository.
 
-1. Check out the intended release tag in a clean worktree. Run this block in Bash. Stop if it fails. The version in `package.json` can still refer to the previous release on a development branch.
-
-   ```bash
-   set -o pipefail
-   tag="v$(jq -r '.version' package.json)" &&
-     test "$(git rev-parse "refs/tags/$tag^{commit}")" = "$(git rev-parse HEAD)" &&
-     test -z "$(git status --porcelain)" &&
-     out=$(mktemp -d) &&
-     git archive HEAD | tar -x -C "$out" &&
-     git -C "$out" init -q -b main &&
-     git -C "$out" add -A &&
-     git -C "$out" commit -q -m "Publish Mythmeadow $tag"
-   ```
-
-2. Check the export before you push it. Each search must return no matches (exit 1). Stop on a match or a command error. The bracketed letters keep the pattern from matching this page:
+1. Merge or close every open branch and worktree. Run `bun run status` and require no other worktree.
+2. Take a backup: `git clone --mirror` the GitHub repository into a dated folder outside the checkout. Check that `git -C <backup> fsck` passes and that its `git rev-list --all --count` matches the original.
+3. Rewrite a fresh mirror clone with [git filter-repo](https://github.com/newren/git-filter-repo). Remove the old vault folders, the deleted project archive, the whiteboard sources and the asset provenance note from every commit. Replace third-party game, character and region names in old blobs with `--replace-text`. Commit authors stay as they are.
+4. Check the rewritten history before you push. Each search must return no matches (exit 1). Stop on a match or a command error. The bracketed letters keep the pattern from matching this page:
 
    ```sh
-   git -C "$out" grep -n -i -E '<third-party names>' -- . ':!art/characters/meshes' ':!docs/project/archive' ':!docs/project/design/whiteboard' ':!docs/project/release/asset-provenance.md'
-   git -C "$out" ls-files | grep -E '\.(sqlite|env)$|(^|/)\.env'
+   git log --all -p | grep -n -i -E '<third-party names>'
+   git log --all --name-only --format= | sort -u | grep -E '\.(sqlite|env)$|(^|/)\.env'
    ```
 
-   Then run `gitleaks git --redact "$out"` and require exit 0. In `art/characters/meshes/`, matches inside the base64 mesh data and the binary `.mesh` files are not names. The [project archive](project/README.md#archive), the whiteboard sources and the asset provenance note are left out of the name check: they name the games that inspired Mythmeadow as history, not as game content.
-3. Create the public repository, push `$out`, and turn on private vulnerability reporting ([SECURITY.md](../SECURITY.md)).
+   Then run `gitleaks git --redact .` and require exit 0. Matches inside base64 mesh data or binary `.mesh` files are not names; review them by path. Compare the old and the new `main` trees with `git diff`. The diff must show only the removed paths.
+5. Create the new repository, push every branch and tag, and turn on private vulnerability reporting ([SECURITY.md](../SECURITY.md)). Transfer the open issues from the old repository. Closed pull requests do not move.
+6. Delete the old repository only after a maintainer confirms the new one. The deletion is irreversible.
 
 ### Browser and image contents
 

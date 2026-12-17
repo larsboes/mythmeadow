@@ -15,9 +15,9 @@ Shallot can run CPU-only engine compositions without a WebGPU device. Its fixed 
 
 ## Shared-harvest prototype
 
-The standalone game lives at `the checkout`. From the game repo, run `bun install --frozen-lockfile` and `bun run dev` to serve the prototype on `http://127.0.0.1:3010`. Bun installs dependencies, runs Shallot's room server and runs the tests. Vite builds the browser bundle. The game pins Shallot at `24f52e6f` through the engine fork because that revision exposes the room API. [Mythmeadow on GitHub](https://github.com/larsboes/mythmeadow)
+From the game repository, run `bun install --frozen-lockfile` and `bun run dev` to serve the prototype on `http://127.0.0.1:3010`. Bun installs dependencies, runs Shallot's room server and runs the tests. Vite builds the browser bundle. The game pins Shallot at `24f52e6f` through the engine fork because that revision exposes the room API. [Mythmeadow on GitHub](https://github.com/larsboes/mythmeadow)
 
-The integration test passed with real WebSockets. Two clients tried the same crop, exactly one received it, and a late joiner saw the harvested plot. Lars's two-tab Chrome check of the first prototype showed the same harvested plot in both tabs with separate inventories. The Canvas 2D demo now draws the crop in the isometric scene and sends the same harvest action. The client join fix was verified against a first frame timestamp earlier than registration.
+The integration test passed with real WebSockets. Two clients tried the same crop, exactly one received it, and a late joiner saw the harvested plot. A two-tab Chrome check of the first prototype showed the same harvested plot in both tabs with separate inventories. The Canvas 2D demo now draws the crop in the isometric scene and sends the same harvest action. The client join fix was verified against a first frame timestamp earlier than registration.
 
 ## Co-op field milestone
 
@@ -76,7 +76,7 @@ The earlier discussion also explored Three.js or PixiJS with a separate ECS, a c
 
 - Serve the game over HTTPS with secure WebSocket upgrades. Start with Shallot's Bun room server and add one durable save per room for the hosted playtest. Revisit Colyseus if we need a room server independent of Shallot. [Colyseus documentation](https://docs.colyseus.io/)
 - Keep rules for harvests, inventory, creature trust and day advancement on the server. Clients send actions and render updates. Persist once per completed morning, then send a fresh state snapshot on reconnect. Test a duplicate action, two simultaneous harvests and a server restart.
-- Make the crop, creature and morning events data-driven so authors can iterate quickly. Keep the simulation independent of the renderer where practical. the GameDev simulation notes (kept in the personal vault) describe the broader idea.
+- Make the crop, creature and morning events data-driven so authors can iterate quickly. Keep the simulation independent of the renderer where practical.
 - Keep Gemini calls on the server and outside the simulation loop. Track timing and cost before picking a budget or model. The first hosted playtest uses authored text.
 - Record the chosen engine version, browser results, launch steps and asset credits in the eventual game repository. If using coding agents, give them the room message contract and game-rule tests so teammates can review changes.
 

@@ -34,6 +34,18 @@ bun run dev
 - The Chromium suites run locally only. Run `bun run doctor --plan` before you push. Check the comparison base and run `bun run doctor` for the affected behavior.
 - Pull requests merge with a merge commit. Delete the branch and any worktree after the merge.
 
+## Write documentation
+
+Docs hold the current state. Everything in `docs/` ships with the public repository.
+
+- State the rule or the state directly. Do not record who set it or when. Git history is the record, so replace stale text instead of adding a dated log.
+- Keep each fact in one place and link to it. The [docs index](docs/README.md) routes to the guides. The [project notes](docs/project/README.md) hold direction, design and release readiness. Open work goes in an issue.
+- Date each measurement and name the command behind it. Write "unverified" when you did not check a cause.
+- Cite a source for each claim: a repository path with a line or heading, or an upstream URL.
+- Name local-only evidence (`avatar-review/`, `/tmp`) as plain text, not as a link. The [repository rules test](src/tests/repo-rules.test.ts) checks every link in `docs/`.
+- Keep personal data, local paths, real player saves and screenshots of them out of the repository.
+- Keep the names of other games and their characters out of every file. The [release name check](docs/releases.md#publish-the-public-repository) enforces it.
+
 ## Security and conduct
 
 Report vulnerabilities privately as [SECURITY.md](SECURITY.md) describes. The [code of conduct](CODE_OF_CONDUCT.md) applies in every project space.
