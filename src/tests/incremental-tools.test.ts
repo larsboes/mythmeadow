@@ -4,7 +4,7 @@ import { checkCommands } from "../../scripts/checks";
 import { quickPlan } from "../../scripts/quick-plan";
 import { closeSync } from "node:fs";
 import { lockJob, niceIncrement } from "../../scripts/test-job";
-import { testResources, testEnv } from "../../scripts/test-resources";
+import { jobBudget, testResources, testEnv } from "../../scripts/test-resources";
 import { castPlan, changedPlan } from "../../scripts/cast-review";
 import { gallery } from "../../scripts/cast-gallery";
 import { matchingChecks, runningChecks } from "../../scripts/status";
@@ -91,14 +91,23 @@ test("doctor scopes individual browser edits but shared fixtures cover both proj
 });
 
 test("resource profiles leave headroom and back off under load without disabling isolation", () => {
-    expect(testResources("auto", 12, 0, false)).toEqual({ profile: "auto", units: 6, browsers: 2 });
-    expect(testResources("auto", 12, 0, true)).toEqual({ profile: "auto", units: 4, browsers: 2 });
-    expect(testResources("auto", 12, 10, true)).toEqual({ profile: "auto", units: 3, browsers: 1 });
-    expect(testResources("auto", 12, 13)).toEqual({ profile: "auto", units: 3, browsers: 1 });
-    expect(testResources("quiet", 12, 0)).toEqual({ profile: "quiet", units: 2, browsers: 1 });
-    expect(testResources("unrestricted", 12, 14)).toEqual({ profile: "unrestricted", units: 12, browsers: 3 });
-    expect(testEnv(testResources("auto", 1, 0)).RAYON_NUM_THREADS).toBe("1");
+    expect(testResources("auto", 12, 0, false, false)).toEqual({ profile: "auto", units: 6, browsers: 2 });
+    expect(testResources("auto", 12, 0, true, false)).toEqual({ profile: "auto", units: 4, browsers: 2 });
+    expect(testResources("auto", 12, 10, true, false)).toEqual({ profile: "auto", units: 3, browsers: 1 });
+    expect(testResources("auto", 12, 13, false, false)).toEqual({ profile: "auto", units: 3, browsers: 1 });
+    expect(testResources("quiet", 12, 0, true, false)).toEqual({ profile: "quiet", units: 2, browsers: 1 });
+    expect(testResources("auto", 12, 0, true, true)).toEqual({ profile: "quiet", units: 2, browsers: 1 });
+    expect(testResources("unrestricted", 12, 14, true, true)).toEqual({ profile: "unrestricted", units: 12, browsers: 3 });
+    expect(testEnv(testResources("auto", 1, 0, true, false)).RAYON_NUM_THREADS).toBe("1");
     expect(() => testResources("typo")).toThrow("MYTHMEADOW_TEST_PROFILE");
+});
+
+test("an explicit --jobs request never exceeds the host's browser budget", () => {
+    const quiet = testResources("quiet", 12, 0, true, false);
+    expect([1, 3, 4].map(jobs => jobBudget(jobs, quiet))).toEqual([1, 1, 1]);
+    expect(jobBudget(4, testResources("auto", 12, 0, true, false))).toBe(2);
+    expect(jobBudget(4, testResources("unrestricted", 12, 0))).toBe(4);
+    expect(jobBudget(Number.NaN, quiet)).toBeNaN();
 });
 
 test.if(process.platform === "darwin")("one verification slot stays locked until its file descriptor closes", async () => {

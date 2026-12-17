@@ -3,6 +3,7 @@ import { availableParallelism } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { startJob } from "./test-job";
+import { jobBudget } from "./test-resources";
 import { gaitFrames, gaitPose } from "../src/client/render/avatar/avatar-gait";
 import { defaultWardrobe, type Wardrobe } from "../src/domain/characters";
 import { limit, steps } from "../src/domain/tailoring";
@@ -208,7 +209,7 @@ async function main() {
     if ([values.fit, values.check, values.trial].filter(Boolean).length > 1) throw new Error(usage);
     startJob("background");
     const mode: Mode = values.trial ? "trial" : values.check ? "check" : values.fit ? "fit" : "write";
-    const jobs = avatarJobs(mode, values.jobs);
+    const jobs = jobBudget(avatarJobs(mode, values.jobs));
     // Validate the entire selection before opening Blender or overwriting a runtime file.
     const selected = new Set(values.only);
     for (const name of selected) if (!castStudy(name)) throw new Error(`Unknown fitted look: ${name}. Use --help for the list.`);
