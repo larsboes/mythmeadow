@@ -10,6 +10,11 @@ import { meshDistrict, meshDistrictParts } from "../../client/world3d/district-p
 import { FLOATS_PER_VERTEX, LEVEL_RISE } from "../../client/world3d/terrain-mesh";
 import { Zone } from "../../domain/map";
 import { CANOPY, ownerOf, VERGE, vergeTile } from "../../client/world3d/verge";
+import { gardenBeds, laneStyle, trailWear } from "../../client/world3d/district-dress";
+import { willowParcels } from "../../domain/willowbank";
+
+/** The kinds that stand on a trunk as a tree's top. */
+const treeTops: ReadonlySet<DetailKind> = new Set([DetailKind.TreeCrown, DetailKind.Pine, DetailKind.SnowPine, DetailKind.Willow, DetailKind.Orchard]);
 
 describe("world3d detail", () => {
     test("each district has its own meadow tones, including the two ends of the first crossing", () => {
@@ -149,7 +154,7 @@ describe("world3d detail", () => {
             for (const index of region.trees.keys()) {
                 const [trunk, top, ...rest] = named.filter(({ tree }) => tree === index).map(({ kind }) => kind);
                 expect(trunk, region.name).toBe(DetailKind.TreeTrunk);
-                expect(top === DetailKind.TreeCrown || top === DetailKind.Pine || top === DetailKind.SnowPine, region.name).toBe(true);
+                expect(treeTops.has(top!), region.name).toBe(true);
                 expect(rest, region.name).toEqual([]);
             }
         }
@@ -161,6 +166,36 @@ describe("world3d detail", () => {
                 expect(Number.isInteger(variant) && variant >= 0 && variant < detailShapes[kind].looks.length, `${region.name} kind ${kind} variant ${variant}`).toBe(true);
             }
         }
+    });
+
+    test("districts grow their own tree species", () => {
+        const pieces = (zone: number) => districtDetail(districts[zone]!, districtSampler);
+        const count = (zone: number, kind: DetailKind, variant?: number) =>
+            pieces(zone).filter((piece) => piece.kind === kind && (variant === undefined || piece.variant === variant)).length;
+        expect(count(Zone.Willowbank, DetailKind.Willow)).toBeGreaterThan(0);
+        expect(count(Zone.OrchardUplands, DetailKind.Orchard)).toBeGreaterThan(0);
+        expect(count(Zone.Farm, DetailKind.Willow) + count(Zone.Farm, DetailKind.Orchard)).toBe(0);
+        // Birches stand on the pale trunk look.
+        expect(count(Zone.SuncrestRidge, DetailKind.TreeTrunk, 1)).toBeGreaterThan(0);
+        // An autumn district's own crowns come from its warm palette, never the farm's plain greens alone.
+        const warm = pieces(Zone.SuncrestRidge).filter((piece) => piece.kind === DetailKind.TreeCrown && piece.tree !== undefined).map((piece) => piece.variant);
+        expect(warm.some((look) => look === 8 || look === 9 || look === 3 || look === 4)).toBe(true);
+    });
+
+    test("Home Farm wears trails from the cottage door and edges its beds; Willowbank splits town and country lanes", () => {
+        const [ox, oz] = districts[Zone.Farm]!.origin;
+        const beds = gardenBeds(Zone.Farm);
+        const [bx, bz] = [beds.reduce((s, [x]) => s + x, 0) / beds.length, beds.reduce((s, [, z]) => s + z, 0) / beds.length];
+        expect(trailWear(ox + bx + 0.5, oz + bz + 0.5)).toBeCloseTo(1, 5);
+        expect(trailWear(ox + 20.5, oz + 20.5)).toBe(0);
+        const edging = districtDetail(districts[Zone.Farm]!, districtSampler).filter((piece) => piece.kind === DetailKind.Cobble &&
+            beds.some(([x, z]) => piece.x > ox + x - 0.2 && piece.x < ox + x + 1.2 && piece.z > oz + z - 0.2 && piece.z < oz + z + 1.2));
+        expect(edging.length).toBeGreaterThanOrEqual(beds.length * 2);
+        const town = willowParcels.tailor.door, country = willowParcels.cottage.door;
+        const [wx, wz] = districts[Zone.Willowbank]!.origin;
+        expect(laneStyle(Zone.Willowbank, wx + town[0], wz + town[1])).toBe("town");
+        expect(laneStyle(Zone.Willowbank, wx + country[0] + 1, wz + country[1])).toBe("country");
+        expect(laneStyle(Zone.Farm, ox + 3, oz + 10)).toBeUndefined();
     });
 
     test("foam throws spray above the water where a fall lands", () => {

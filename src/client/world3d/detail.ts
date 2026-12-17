@@ -9,7 +9,8 @@ import { type Biome, biomeOf } from "./biomes";
 import { CANOPY, nearestDistrict, ownerOf, VERGE } from "./verge";
 import { DetailKind, type DetailInstance, detailLimit, type Emit, hash01 } from "./detail-kinds";
 import { dressTile, layDeck, QUARTER } from "./detail-tiles";
-import { FOREST_CROWN, FOREST_CROWNS, plantTree, RUSSET_CROWN, RUSSET_SHARE, MEADOW_CROWNS, SNOW_CANOPY } from "./detail-trees";
+import { gardenBeds, laneStyle } from "./district-dress";
+import { FOREST_CROWN, FOREST_CROWNS, meadowCrown, nearWater, plantTree, SNOW_CANOPY } from "./detail-trees";
 
 export { BED_TOP, DECK_TOP } from "./detail-tiles";
 export { DetailKind, detailBudget, detailLimit, type DetailInstance, hash01 } from "./detail-kinds";
@@ -41,22 +42,23 @@ export function districtDetail(region: Region, sample: TileSampler, keepClear: (
     const seed = region.terrain.size * 7919 + ox * 31 + oz;
     const zone = ownerOf(ox, oz);
     const biome = biomeOf(zone);
-    placeTrees(region, biome, emit);
+    placeTrees(region, biome, sample, emit);
     placeFeatures(region, emit, seed);
     placeSpans(region, sample, emit);
     placeFalls(region, sample, emit);
     const court = pavedCourts[zone ?? -1];
     if (court) layCourt(court, ox, oz, seed, emit);
+    if (zone !== undefined) edgeBeds(gardenBeds(zone), ox, oz, seed, emit);
     for (let z = 0; z < region.size; z++) {
         for (let x = 0; x < region.size; x++) {
             const kind = region.terrain.kind(x, z);
             if (kind === undefined) continue;
             // No grass grows through a paved court.
             const open = kind !== Ground.Grass || (region.isWalkable(x, z) && !keepClear(x, z) && !(court && inside(court, x, z)));
-            dressTile(kind, biome, ox + x, oz + z, seed, sample, emit, open);
+            dressTile(kind, biome, ox + x, oz + z, seed, sample, emit, open, zone === undefined ? undefined : laneStyle(zone, ox + x, oz + z));
         }
     }
-    plantVerge(region, biome, seed, emit);
+    plantVerge(region, biome, seed, sample, emit);
     return out;
 }
 
@@ -90,6 +92,34 @@ function layCourt(outline: readonly (readonly [number, number])[], ox: number, o
     }
 }
 
+/** Edging stones per bed side, and how far outside the bed they sit, in tiles. */
+const EDGING_STONES = 5, EDGING_OUT = 0.07;
+
+/**
+ * Stone edging around a district's garden beds: a row of small set stones along every bed side that
+ * does not face another bed, with a low flower at some corners.
+ */
+function edgeBeds(beds: readonly (readonly [number, number])[], ox: number, oz: number, seed: number, emit: Emit) {
+    const isBed = (x: number, z: number) => beds.some(([bx, bz]) => bx === x && bz === z);
+    for (const [x, z] of beds) {
+        for (const [dx, dz] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
+            if (isBed(x + dx, z + dz)) continue;
+            const edge = 0.5 + (0.5 + EDGING_OUT) * (dx || dz);
+            for (let i = 0; i < EDGING_STONES; i++) {
+                const roll = (salt: number) => hash01(seed, (x + ox) * 4 + dx + 2, (z + oz) * 4 + dz + 2, salt + i * 7);
+                const t = (i + 0.5) / EDGING_STONES + (roll(1) - 0.5) * 0.04, size = 0.13 + roll(2) * 0.05;
+                const [px, pz] = dx === 0 ? [x + t, z + edge] : [x + edge, z + t];
+                emit(DetailKind.Cobble, ox + px, oz + pz, [size, size * 0.55, size * 0.8], (dx === 0 ? 0 : Math.PI / 2) + (roll(3) - 0.5) * 0.4, Math.floor(roll(4) * 3), 0.03);
+            }
+            const roll = (salt: number) => hash01(seed, x + ox, z + oz, salt + dx * 5 + dz * 11);
+            if (roll(40) < 0.5) {
+                const [px, pz] = dx === 0 ? [x + 0.05 + roll(41) * 0.9, z + edge + dz * 0.14] : [x + edge + dx * 0.14, z + 0.05 + roll(41) * 0.9];
+                emit(DetailKind.Flower, ox + px, oz + pz, [0.28, 0.24, 0.28], roll(42) * 6, Math.floor(roll(43) * 5), 0.12);
+            }
+        }
+    }
+}
+
 /** Tiles between far canopy mounds. A mound is wide enough to close the gap to the next one. */
 const CANOPY_STEP = 2;
 
@@ -98,7 +128,7 @@ const CANOPY_STEP = 2;
  * the lowland. A mound stands for several treetops and sinks with distance, so the far forest is cheap
  * and settles into the lowland.
  */
-function plantVerge(region: Region, biome: Biome, seed: number, emit: Emit) {
+function plantVerge(region: Region, biome: Biome, seed: number, sample: TileSampler, emit: Emit) {
     const [ox, oz] = region.origin;
     const zone = ownerOf(ox, oz), reach = VERGE + CANOPY;
     for (let z = oz - reach; z < oz + region.size + reach; z++) {
@@ -107,7 +137,8 @@ function plantVerge(region: Region, biome: Biome, seed: number, emit: Emit) {
             if (!near || near.zone !== zone) continue;
             const roll = (salt: number) => hash01(seed, x, z, salt);
             if (near.distance <= VERGE && roll(80) < 0.78) {
-                plantTree(emit, biome, x + 0.2 + roll(81) * 0.6, z + 0.2 + roll(82) * 0.6, 2.1 + roll(83) * 1.3, FOREST_CROWN + Math.floor(roll(84) * FOREST_CROWNS), roll(85));
+                plantTree(emit, biome, x + 0.2 + roll(81) * 0.6, z + 0.2 + roll(82) * 0.6, 2.1 + roll(83) * 1.3, FOREST_CROWN + Math.floor(roll(84) * FOREST_CROWNS), roll(85),
+                    undefined, { wet: nearWater(sample, x, z) });
             }
             // Mounds start on the last verge row, so they hide the verge's outer drop.
             if (near.distance >= VERGE && x % CANOPY_STEP === 0 && z % CANOPY_STEP === 0) {
@@ -119,13 +150,14 @@ function plantVerge(region: Region, biome: Biome, seed: number, emit: Emit) {
     }
 }
 
-function placeTrees(region: Region, biome: Biome, emit: Emit) {
+function placeTrees(region: Region, biome: Biome, sample: TileSampler, emit: Emit) {
     const [ox, oz] = region.origin;
     for (const [index, [x, z, size]] of region.trees.entries()) {
         // Tree positions are continuous tile coordinates; `size` is the 2D sprite height in pixels.
         const height = (size / PIXELS_PER_UNIT) * TREE_SCALE;
         const roll = hash01(size, Math.floor(x * 10), Math.floor(z * 10), 1);
-        plantTree(emit, biome, ox + x, oz + z, height, roll < RUSSET_SHARE ? RUSSET_CROWN : Math.floor(roll * (MEADOW_CROWNS - 1)), hash01(size, Math.floor(x * 10), Math.floor(z * 10), 2), index);
+        const wet = nearWater(sample, ox + x, oz + z);
+        plantTree(emit, biome, ox + x, oz + z, height, meadowCrown(biome, roll), hash01(size, Math.floor(x * 10), Math.floor(z * 10), 2), index, { wet, tended: true });
     }
     for (const [x, z] of region.bushes) emit(DetailKind.Bush, ox + x + 0.5, oz + z + 0.5, [0.8, 0.6, 0.8], x + z, Math.floor(x + z) % 3, 0.28);
 }

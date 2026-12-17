@@ -46,6 +46,68 @@ export function crown(variant: number): ShadedShape {
     return shape.build(0.5);
 }
 
+/** Strands that hang from a willow's dome, and how far below the dome's middle they reach. */
+const WILLOW_STRANDS = 18, WILLOW_FALL = 0.95;
+const WILLOW_SHADE = "#b9c9a6", WILLOW_TIP = "#eef3c8";
+
+/**
+ * A weeping willow's crown, about one unit across, centered on the origin: a low dome with strands
+ * of leaves that arch out over its rim and hang almost to the ground. The strands are two-sided
+ * ribbons, so the curtain reads from every side.
+ */
+export function willow(variant: number): ShadedShape {
+    const shape = new ShapeBuilder();
+    const roll = (i: number, salt: number) => hash01(variant, i, salt, 33);
+    shape.lobe([0, 0.08, 0], [0.4, 0.24, 0.4], variant * 17, 0.12, 1, WILLOW_SHADE);
+    for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2 + variant;
+        shape.lobe([Math.sin(a) * 0.16, 0.22, Math.cos(a) * 0.16], [0.22, 0.14, 0.22], variant * 17 + i, 0.12, 1, CROWN_SUN);
+    }
+    shape.roundNormals([0, -0.2, 0], 0.6);
+    for (let i = 0; i < WILLOW_STRANDS; i++) {
+        const a = (i / WILLOW_STRANDS) * Math.PI * 2 + roll(i, 1) * 0.3;
+        const [sx, sz] = [Math.sin(a), Math.cos(a)];
+        const reach = 0.36 + roll(i, 2) * 0.08, fall = WILLOW_FALL * (0.7 + roll(i, 3) * 0.3);
+        const ring = (out: number, y: number): Point => [sx * out, y, sz * out];
+        const spine = [ring(reach * 0.85, 0.12), ring(reach + 0.06, -0.02), ring(reach + 0.1, -fall * 0.5), ring(reach + 0.11, -fall)];
+        shape.ribbon(spine, [0.16, 0.15, 0.12, 0.04], [sz, 0, -sx], [WILLOW_SHADE, WILLOW_SHADE, WILLOW_TIP]);
+    }
+    return shape.build(0.5);
+}
+
+/** The colors of an orchard crown's leaves, and of its fruit or blossom per variant: red apples, yellow pears, pink blossom. */
+const ORCHARD_LEAF = ["#5f8f3f", "#98bd57"] as const;
+const ORCHARD_FRUIT = [
+    { hex: "#c63c32", count: 12, size: 0.075 },
+    { hex: "#e2bd45", count: 11, size: 0.08 },
+    { hex: "#f4c9d4", count: 22, size: 0.095 },
+] as const;
+export const ORCHARD_FORMS = ORCHARD_FRUIT.length;
+
+/**
+ * A pruned orchard crown, wider than tall, about one unit across: clusters of leaves with fruit or
+ * blossom on its outer side. It carries its own colors and draws with a white material.
+ */
+export function orchardCrown(variant: number): ShadedShape {
+    const shape = new ShapeBuilder();
+    const roll = (i: number, salt: number) => hash01(variant, i, salt, 37);
+    const fruit = ORCHARD_FRUIT[variant % ORCHARD_FORMS]!;
+    shape.lobe([0, 0, 0], [0.36, 0.24, 0.36], variant * 19, 0.08, 1, ORCHARD_LEAF[0]);
+    for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2 + roll(i, 1) * 0.6, out = 0.27 + roll(i, 2) * 0.06, y = -0.06 + roll(i, 3) * 0.14;
+        shape.lobe([Math.sin(a) * out, y, Math.cos(a) * out], [0.2, 0.15, 0.2], variant * 19 + i, 0.1, 1, ORCHARD_LEAF[y > 0 ? 1 : 0]);
+    }
+    shape.lobe([0, 0.17, 0], [0.26, 0.14, 0.26], variant * 19 + 9, 0.1, 1, ORCHARD_LEAF[1]);
+    shape.roundNormals([0, -0.2, 0], 0.7);
+    for (let i = 0; i < fruit.count; i++) {
+        // On the crown's outer surface, more on its sides and top than underneath.
+        const a = roll(i, 4) * Math.PI * 2, rise = roll(i, 5) * 1.4 - 0.5;
+        const out = 0.47 * Math.cos(rise * 0.9), y = 0.3 * Math.sin(rise * 0.9) - 0.02;
+        shape.lobe([Math.sin(a) * out, y, Math.cos(a) * out], [fruit.size, fruit.size, fruit.size], i, 0, 0, fruit.hex);
+    }
+    return shape.build(0.55);
+}
+
 /** Tiers of a conifer, from the widest at the foot to the tip, and the tips around each tier. */
 const PINE_TIERS = 5, PINE_TIPS = 8;
 const PINE_GREEN = "#4c7358", PINE_SNOW = "#f1f5f6";

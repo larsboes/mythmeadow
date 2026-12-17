@@ -3,7 +3,8 @@ import { groundHeight, valueNoise } from "./ground-mesh";
 import { isSink, LEVEL_RISE, type TileSampler, WATER_DROP } from "./terrain-mesh";
 import type { Biome } from "./biomes";
 import { DetailKind, type Emit, hash01 } from "./detail-kinds";
-import { FOREST_CROWN, FOREST_CROWNS, plantTree } from "./detail-trees";
+import { FOREST_CROWN, FOREST_CROWNS, nearWater, plantTree, plantWillow } from "./detail-trees";
+import type { LaneStyle } from "./district-dress";
 
 /** Rules that dress one tile from its ground kind and its neighbors. */
 
@@ -43,18 +44,21 @@ export function layDeck(emit: Emit, sample: TileSampler, wx: number, wz: number,
     }
 }
 
-type Tile = { readonly wx: number; readonly wz: number; readonly roll: (salt: number) => number; readonly emit: Emit; readonly sample: TileSampler };
+type Tile = { readonly wx: number; readonly wz: number; readonly roll: (salt: number) => number; readonly emit: Emit; readonly sample: TileSampler; readonly biome: Biome; readonly lane?: LaneStyle };
 
 /**
  * Meadow grass: clumps where a broad noise runs lush, tall grass in its lushest patches, flower
  * clusters in drifts of one color, and now and then a flowering shrub.
  */
-function dressMeadow({ wx, wz, roll, emit }: Tile) {
+function dressMeadow({ wx, wz, roll, emit, biome }: Tile) {
     const lush = valueNoise(wx * 0.31 + 7, wz * 0.31 - 3);
-    const clumps = lush > 0.64 ? 3 : lush > 0.42 ? 2 : roll(3) < 0.3 ? 1 : 0;
-    for (let i = 0; i < clumps; i++) {
-        const size = 0.2 + roll(6 + i * 4) * 0.16;
-        emit(DetailKind.Tuft, wx + roll(4 + i * 4), wz + roll(5 + i * 4), [size * 1.3, size, size * 1.3], roll(7 + i * 4) * 6, Math.floor(roll(60 + i) * 3), size / 2);
+    if (biome.cover !== undefined) coverPatch(wx, wz, roll, emit, biome.cover);
+    else {
+        const clumps = lush > 0.64 ? 3 : lush > 0.42 ? 2 : roll(3) < 0.3 ? 1 : 0;
+        for (let i = 0; i < clumps; i++) {
+            const size = 0.2 + roll(6 + i * 4) * 0.16;
+            emit(DetailKind.Tuft, wx + roll(4 + i * 4), wz + roll(5 + i * 4), [size * 1.3, size, size * 1.3], roll(7 + i * 4) * 6, Math.floor(roll(60 + i) * 3), size / 2);
+        }
     }
     if (lush > 0.72 && roll(9) < 0.7) {
         const size = 0.55 + roll(10) * 0.25;
@@ -75,6 +79,23 @@ function dressMeadow({ wx, wz, roll, emit }: Tile) {
     }
 }
 
+/** Low, wide clumps that a ground cover patch packs in, at most. */
+const COVER_CLUMPS = 4;
+
+/**
+ * Ground cover in patches: where a broad noise passes the biome's `cover` threshold, low clumps grow
+ * close together and thicken toward the patch's middle; between patches the grass stays open.
+ */
+function coverPatch(wx: number, wz: number, roll: (salt: number) => number, emit: Emit, threshold: number) {
+    const patch = valueNoise(wx * 0.42 - 11, wz * 0.42 + 23);
+    if (patch < threshold) return;
+    const clumps = Math.min(COVER_CLUMPS, 1 + Math.floor(((patch - threshold) / (1 - threshold)) * COVER_CLUMPS * 1.6));
+    for (let i = 0; i < clumps; i++) {
+        const size = 0.24 + roll(6 + i * 4) * 0.14;
+        emit(DetailKind.Tuft, wx + roll(4 + i * 4), wz + roll(5 + i * 4), [size * 1.7, size * 0.6, size * 1.7], roll(7 + i * 4) * 6, 1 + Math.floor(roll(60 + i) * 2), size * 0.3);
+    }
+}
+
 /** Boulders on rock ground: one stone per tile in varied sizes, often with a smaller one beside it. */
 function dressRock({ wx, wz, roll, emit }: Tile) {
     const size = 0.7 + roll(16) * 0.55, tall = 0.55 + roll(17) * 0.35;
@@ -85,11 +106,28 @@ function dressRock({ wx, wz, roll, emit }: Tile) {
     }
 }
 
-/** Worn stones and leaning grass where a path or stairs meets grass, so a road reads as worn in, not painted on. */
-function dressPathEdge({ wx, wz, roll, emit, sample }: Tile) {
+/**
+ * Worn stones and leaning grass where a path or stairs meets grass, so a road reads as worn in, not
+ * painted on. A town lane is bordered with clipped shrubs and flowers instead; a country lane keeps a
+ * strip of grass down its middle.
+ */
+function dressPathEdge({ wx, wz, roll, emit, sample, lane }: Tile) {
+    if (lane === "country") {
+        // The strip runs along the lane: across the tile from the side where the lane continues.
+        const alongX = [-1, 1].some((dx) => sample(wx + dx, wz)?.kind === Ground.Path);
+        for (let i = 0; i < 3; i++) {
+            const t = (i + 0.2 + roll(150 + i) * 0.6) / 3, size = 0.16 + roll(153 + i) * 0.08;
+            const [x, z] = alongX ? [wx + t, wz + 0.5 + (roll(156 + i) - 0.5) * 0.1] : [wx + 0.5 + (roll(156 + i) - 0.5) * 0.1, wz + t];
+            emit(DetailKind.Tuft, x, z, [size * 1.4, size * 0.7, size * 1.4], roll(159 + i) * 6, Math.floor(roll(162 + i) * 3), size * 0.3);
+        }
+    }
     for (const [dx, dz] of neighbors) {
         if (sample(wx + dx, wz + dz)?.kind !== Ground.Grass) continue;
         const salt = 18 + (dx + 1) * 3 + (dz + 1) * 7;
+        if (lane === "town") {
+            lineBorder(wx, wz, dx, dz, salt, roll, emit);
+            continue;
+        }
         if (roll(salt + 80) < 0.55) {
             const t = roll(salt + 81), out = 1.04 + roll(salt + 82) * 0.14, size = 0.16 + roll(salt + 83) * 0.1;
             const [x, z] = dx === 0 ? [wx + t, wz + (dz > 0 ? out : 1 - out)] : [wx + (dx > 0 ? out : 1 - out), wz + t];
@@ -105,14 +143,41 @@ function dressPathEdge({ wx, wz, roll, emit, sample }: Tile) {
     }
 }
 
-/** Reeds, rushes and half-sunk stones gather at a bank; lily pads float on open water. */
-function dressWater({ wx, wz, roll, emit, sample }: Tile) {
+/** Flower colors a town lane's border alternates, as flower shape variants. */
+const BORDER_FLOWERS = [0, 3] as const;
+
+/** A clipped shrub, then a flower cluster, along the grass side of a town lane's edge toward (dx, dz). */
+function lineBorder(wx: number, wz: number, dx: number, dz: number, salt: number, roll: (salt: number) => number, emit: Emit) {
+    for (let i = 0; i < 2; i++) {
+        const t = 0.25 + i * 0.5 + (roll(salt + 90 + i) - 0.5) * 0.1, out = 1.12;
+        const [x, z] = dx === 0 ? [wx + t, wz + (dz > 0 ? out : 1 - out)] : [wx + (dx > 0 ? out : 1 - out), wz + t];
+        if ((wx + wz + i) % 2 === 0) emit(DetailKind.Bush, x, z, [0.42, 0.34, 0.42], roll(salt + 92 + i) * 6, 0, 0.16);
+        else {
+            const size = 0.32 + roll(salt + 94 + i) * 0.08;
+            emit(DetailKind.Flower, x, z, [size, size * 0.85, size], roll(salt + 96 + i) * 6, BORDER_FLOWERS[(wx * 3 + wz) % 2]!, size * 0.42);
+        }
+    }
+}
+
+/** The chance that a bank of a water tile grows a willow, before the biome's `willow` share. */
+const BANK_WILLOW = 0.2;
+
+/**
+ * Reeds, rushes and half-sunk stones gather at a bank; lily pads float on open water. Where the biome
+ * grows willows, some stand rooted at a grassy bank's edge and hang over the water.
+ */
+function dressWater({ wx, wz, roll, emit, sample, biome }: Tile) {
     const banks = neighbors.filter(([dx, dz]) => {
         const kind = sample(wx + dx, wz + dz)?.kind;
         return kind === Ground.Grass || kind === Ground.Sand || kind === Ground.Path;
     });
     const surface = sample(wx, wz)!.level * LEVEL_RISE - WATER_DROP;
     for (const [dx, dz] of banks) {
+        if (sample(wx + dx, wz + dz)?.kind === Ground.Grass && roll(140 + dx + dz * 2) < BANK_WILLOW * (biome.willow ?? 0)) {
+            const tx = wx + 0.5 + dx * 0.4 + dz * (roll(141) - 0.5) * 0.5, tz = wz + 0.5 + dz * 0.4 + dx * (roll(141) - 0.5) * 0.5;
+            // The trunk stands at the waterline, not down on the carved bed.
+            plantWillow(emit, tx, tz, 1.9 + roll(142) * 0.6, roll(143), undefined, surface - groundHeight(sample, tx, tz));
+        }
         const x = wx + 0.5 + dx * 0.36 + (roll(24) - 0.5) * 0.3, z = wz + 0.5 + dz * 0.36 + (roll(25) - 0.5) * 0.3;
         const ground = groundHeight(sample, x, z);
         if (roll(26 + dx + dz * 2) < 0.42) emit(DetailKind.Reed, x, z, [0.5, 0.75 + roll(31) * 0.35, 0.5], roll(27) * 6, 0, surface + 0.3 - ground);
@@ -152,14 +217,15 @@ function dressCliffFoot({ wx, wz, roll, emit, sample }: Tile, kind: GroundKind, 
     }
 }
 
-/** Dress one tile from its ground kind and its neighbors. `open` is false where props or blocked ground keep grass away. */
-export function dressTile(kind: GroundKind, biome: Biome, wx: number, wz: number, seed: number, sample: TileSampler, emit: Emit, open: boolean) {
+/** Dress one tile from its ground kind and its neighbors. `open` is false where props or blocked ground keep grass away. `lane` styles a path tile. */
+export function dressTile(kind: GroundKind, biome: Biome, wx: number, wz: number, seed: number, sample: TileSampler, emit: Emit, open: boolean, lane?: LaneStyle) {
     const roll = (salt: number) => hash01(seed, wx, wz, salt);
-    const tile: Tile = { wx, wz, roll, emit, sample };
+    const tile: Tile = { wx, wz, roll, emit, sample, biome, ...(lane && { lane }) };
     if (kind === Ground.Grass && open) dressMeadow(tile);
     else if (kind === Ground.Thicket) {
         // Thicket is forest: a tall dark tree on most tiles, with undergrowth between the trunks.
-        if (roll(12) < 0.72) plantTree(emit, biome, wx + 0.2 + roll(13) * 0.6, wz + 0.2 + roll(14) * 0.6, 2 + roll(15) * 1.1, FOREST_CROWN + Math.floor(roll(16) * FOREST_CROWNS), roll(17));
+        if (roll(12) < 0.72) plantTree(emit, biome, wx + 0.2 + roll(13) * 0.6, wz + 0.2 + roll(14) * 0.6, 2 + roll(15) * 1.1, FOREST_CROWN + Math.floor(roll(16) * FOREST_CROWNS), roll(17),
+            undefined, { wet: nearWater(sample, wx, wz) });
         emit(DetailKind.Bush, wx + 0.2 + roll(64) * 0.6, wz + 0.2 + roll(65) * 0.6, [0.8, 0.6, 0.8], roll(66) * 6, 2, 0.28);
         if (roll(67) < 0.45) emit(DetailKind.Fern, wx + roll(68), wz + roll(69), [0.65, 0.42, 0.65], roll(70) * 6, 0, 0.2);
     } else if (kind === Ground.Briar) {

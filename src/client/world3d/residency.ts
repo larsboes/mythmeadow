@@ -13,7 +13,7 @@ import type { SceneKit } from "./scene-kit";
 import type { DistrictPart } from "./district-parts";
 
 /** Foliage that leans in the wind. */
-const sways: ReadonlySet<DetailKind> = new Set([DetailKind.TreeCrown, DetailKind.Pine, DetailKind.SnowPine]);
+const sways: ReadonlySet<DetailKind> = new Set([DetailKind.TreeCrown, DetailKind.Pine, DetailKind.SnowPine, DetailKind.Willow, DetailKind.Orchard]);
 /** Crowns within this many tiles of the player sway, by up to `WIND_TILT` radians, in a gust `WIND_PERIOD_MS` long. */
 const WIND_REACH = 16, WIND_TILT = 0.045, WIND_PERIOD_MS = 1300;
 

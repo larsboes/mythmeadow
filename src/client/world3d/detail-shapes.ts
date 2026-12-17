@@ -3,7 +3,7 @@ import type { Look } from "./palette";
 
 import type { ShapeData } from "./scene-kit";
 import { beam, lilyPad, reed } from "./soft-shapes";
-import { CROWN_FORMS, crown, log, pine, snowPine, stump, trunk, TRUNK_FORMS } from "./tree-shapes";
+import { CROWN_FORMS, crown, log, ORCHARD_FORMS, orchardCrown, pine, snowPine, stump, trunk, TRUNK_FORMS, willow } from "./tree-shapes";
 import { boulder, BOULDER_FORMS, pebble, scree } from "./rock-shapes";
 import { bush, fern, flower, shrub, tallGrass, tuft } from "./plant-shapes";
 import { fallSheet, foam } from "./water-shapes";
@@ -43,8 +43,9 @@ export const detailShapes: Readonly<Record<DetailKind, DetailShape>> = {
     [DetailKind.TreeTrunk]: { mesh: "trunk", build: trunk, variants: TRUNK_FORMS, looks: [look("#6f5038"), look("#d9d2c0"), look("#5a4332")] },
     [DetailKind.TreeCrown]: {
         mesh: "crown", build: crown, variants: CROWN_FORMS,
-        // Meadow trees take the first five; the last three are the deep greens of a forest.
-        looks: [look("#79a84c"), look("#aac854"), look("#469061"), look("#c6ae45"), look("#cc7640"), look("#397857"), look("#65994b"), look("#36695f")],
+        // Meadow trees take the first five, then three deep forest greens, then amber and rust for autumn districts (`crowns` in `biomes.ts`).
+        looks: [look("#79a84c"), look("#aac854"), look("#469061"), look("#c6ae45"), look("#cc7640"), look("#397857"), look("#65994b"), look("#36695f"),
+            look("#d6a03e"), look("#b4573a")],
     },
     [DetailKind.Bush]: { mesh: "bush", build: bush, variants: 3, looks: [look("#6d8f4a"), look("#86964c"), look("#557a48")] },
     [DetailKind.Boulder]: { mesh: "boulder", build: boulder, variants: BOULDER_FORMS, looks: [look("#a7a59a", 0.8), look("#8f8e85", 0.8), look("#b5ae9c", 0.8)] },
@@ -67,4 +68,6 @@ export const detailShapes: Readonly<Record<DetailKind, DetailShape>> = {
     [DetailKind.Shrub]: { mesh: "shrub", build: shrub, variants: 4, looks: Array(4).fill(painted), formByVariant: true },
     [DetailKind.Fall]: { mesh: "fall", build: fallSheet, variants: 2, looks: [wet] },
     [DetailKind.Foam]: { mesh: "foam", build: foam, variants: 2, looks: [foaming] },
+    [DetailKind.Willow]: { mesh: "willow", build: willow, variants: 3, looks: [look("#7aa24e"), look("#93b25a")] },
+    [DetailKind.Orchard]: { mesh: "orchard", build: orchardCrown, variants: ORCHARD_FORMS, looks: Array(ORCHARD_FORMS).fill(painted), formByVariant: true },
 };

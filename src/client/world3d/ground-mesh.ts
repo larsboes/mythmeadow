@@ -1,5 +1,6 @@
 import { Ground } from "../../domain/terrain/ground";
 import { groundTones, waterTones } from "./ground-tones";
+import { trailNear, trailWear } from "./district-dress";
 import { FLOATS_PER_VERTEX, isSink, LEVEL_RISE, type Owns, stairClimb, type SurfaceMesh, tileCorners, type TileSampler, WATER_BED, WATER_DROP } from "./terrain-mesh";
 
 /** Grid cells per tile edge on the ground. Each tile costs `(GROUND_STEPS + 1)²` vertices. */
@@ -16,6 +17,8 @@ const BLEND_RADIUS = 1;
 const EDGE_SHARPNESS = 8;
 /** How much darker the ground is along the edge of a path, 0–1. */
 const PATH_RIM = 0.31;
+/** How far a worn trail turns the ground to path earth at its middle, 0–1. */
+const TRAIL_EARTH = 0.8;
 /** How much noise bends a shoreline, as a share of the water weight: a fine wobble and a slow meander that bays and spits follow. */
 const SHORE_WOBBLE = 0.49, SHORE_MEANDER = 0.5;
 
@@ -78,9 +81,12 @@ function blendAt(sample: TileSampler, tx: number, tz: number, x: number, z: numb
     const shade = (0.83 + 0.34 * valueNoise(x * 1.7 - 40, z * 1.7 + 9)) * rim;
     const sand = groundTones(Ground.Sand)[0];
     const shore = smoothstep(0.08, 0.42, share + wobble);
+    // A worn trail shows bare path earth, patchy where grass grows back at its sides.
+    const wear = TRAIL_EARTH * smoothstep(0.2, 0.75, trailWear(x, z) * (0.75 + 0.5 * valueNoise(x * 2.3 + 3, z * 2.3 - 7)));
+    const earth = groundTones(Ground.Path, sample(tx, tz)!.zone)[1];
     return {
         water: share + wobble,
-        color: [0, 1, 2].map((i) => (color[i]! / (weights || 1) * (1 - shore) + sand[i]! * shore) * shade) as [number, number, number],
+        color: [0, 1, 2].map((i) => ((color[i]! / (weights || 1) * (1 - shore) + sand[i]! * shore) * (1 - wear) + earth[i]! * wear * 0.88) * shade) as [number, number, number],
     };
 }
 
@@ -108,7 +114,7 @@ export function groundHeight(sample: TileSampler, x: number, z: number) {
  */
 function uniformTile(sample: TileSampler, tx: number, tz: number) {
     const tile = sample(tx, tz)!;
-    if (tile.kind === Ground.Stairs || isSink(tile.kind)) return false;
+    if (tile.kind === Ground.Stairs || isSink(tile.kind) || trailNear(tx, tz)) return false;
     for (let dz = -1; dz <= 1; dz++) {
         for (let dx = -1; dx <= 1; dx++) {
             const other = sample(tx + dx, tz + dz);
