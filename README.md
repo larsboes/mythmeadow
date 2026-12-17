@@ -105,7 +105,7 @@ If the plan lists `site check`, install the [site dependencies](docs/checks/site
 - [Issues](https://github.com/larsboes/mythmeadow/issues) and the [Next milestone](https://github.com/larsboes/mythmeadow/milestone/1): What's next.
 - [CHANGELOG.md](CHANGELOG.md): What changed in each release.
 - [CONTRIBUTING.md](CONTRIBUTING.md): Branches, checks, and pull requests.
-- [Project notes](docs/project/README.md): Current focus, design direction, the dated log, playtest plan, and release clearance.
+- [Project notes](docs/project/README.md): Current focus, design direction, playtest plan, and release clearance.
 - [SECURITY.md](SECURITY.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): Reporting vulnerabilities and conduct problems.
 
 ## License

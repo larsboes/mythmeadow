@@ -2,25 +2,25 @@
 
 Mythmeadow gives friends a browser farm whose crops, creatures, and story choices change the same valley. The next milestone is a complete friends playtest, not a larger feature count. Players should enter without waiting for the film, walk without lag, grow and offer a crop, and know what to do after the chapter ends.
 
-These notes hold direction, plans, decisions and the dated record. What the game does today is in the [playing guide](../playing.md). The work queue is the [GitHub issues](https://github.com/larsboes/mythmeadow/issues); do not keep a second backlog here.
+These notes hold direction, plans and decisions. What the game does today is in the [playing guide](../playing.md). The work queue is the [GitHub issues](https://github.com/larsboes/mythmeadow/issues); do not keep a second backlog here.
 
 ## Current focus
 
-The [first playtest feedback](log.md#first-impression-and-website-direction-2026-12-17) calls for a more visible player and richer scenery. Review the [closer camera and scenery](log.md#first-view-and-local-site-preview-2026-12-17) at Home Farm and Willowbank.
+The first playtest feedback calls for a more visible player and richer scenery. Review the closer camera and scenery at Home Farm and Willowbank.
 
-- **3D world.** Since 2026-12-16 the game [starts in 3D with Storybook as the fallback](log.md#3d-and-wardrobe-merged-2026-12-16). Continue the [3D world plan](design/world-3d.md); the phone tier and the owner's look review are open.
-- **Walking.** [#29](https://github.com/larsboes/mythmeadow/issues/29) needs a [comparison in the affected browser](playtest.md#walking-comparison). [Desktop Chromium did not reproduce the hitch](log.md#3d-buffer-owners-and-local-test-scheduling-2026-12-16).
-- **Characters.** Use the [wardrobe review](playtest.md#wardrobe-review) to check the [wearer-specific previews](log.md#accessory-and-boutique-previews-2026-12-16). The [men’s art pass](men-art-pass.md) still needs visual review.
+- **3D world.** Since 2026-12-16 the game starts in 3D with Storybook as the fallback. Continue the [3D world plan](design/world-3d.md); the phone tier and the owner's look review are open.
+- **Walking.** [#29](https://github.com/larsboes/mythmeadow/issues/29) needs a [comparison in the affected browser](playtest.md#walking-comparison). Desktop Chromium did not reproduce the hitch.
+- **Characters.** Use the [wardrobe review](playtest.md#wardrobe-review) to check the wearer-specific previews. The [men’s art pass](men-art-pass.md) still needs visual review. The [women’s art pass](women-art-pass.md) lists open hair defects. On 2026-12-17 the owner set the order: the women’s hair and clothes first, then a larger or closer player in play ([#65](https://github.com/larsboes/mythmeadow/issues/65)), then consolidation of the avatar code.
 - **Systems wait.** Breeding, legendaries, profiles, shiny boosts and dishes ship thin. Their [expansions](design/system-expansions.md) wait until the first loop is stable ([systems review](archive/systems-review-2026-12-15.md)).
 
 ## Notes
 
 | Note | Read when you |
 | --- | --- |
-| [Log](log.md) | Need the dated record: decisions, measurements and open questions, newest first |
 | [Owner decisions](owner-decisions.md) | Need an open choice with options and a recommendation, or the direction the owner set |
 | [First friends playtest](playtest.md) | Prepare or run a remote session |
 | [Men's art pass](men-art-pass.md) | Work on Jun, Ren or Rowan |
+| [Women's art pass](women-art-pass.md) | Work on Mira, Kit, Mei or Linnea, or on a salon cut |
 | [The Waking Valley](design/waking-valley.md) | Write story, places or creatures |
 | [Feature ideas](design/feature-ideas.md) | Propose a feature; each idea names its player problem |
 | [System expansions](design/system-expansions.md) | Plan deeper breeding, legendaries, profiles, shiny boosts or dishes |
@@ -54,7 +54,8 @@ Finish the first playable loop before you expand village building, farming depth
 
 ## Keep the record
 
-- Add a dated entry to the [log](log.md) when a decision, a measurement or an open question changes. Name the command behind each measurement. Say "unverified" when you did not check a cause.
+- Notes hold current state. Put a decision in the [owner decisions](owner-decisions.md), a design fact in its design note and open work in an issue. Replace stale text instead of adding to it. There is no dated log; Git history is the record.
+- Date each measurement and name the command behind it. Say "unverified" when you did not check a cause.
 - Cite a source for each claim: a repository path with a line, an upstream URL, or a decision and its date.
 - Name local-only evidence (`avatar-review/`, `/tmp`) as plain text, not as a link. The [repo rules test](../../src/tests/repo-rules.test.ts) checks every link in `docs/`.
 - Everything in `docs/` ships with the public repository. The Docker image copies only the entry files, `src/` and `art/`. Keep personal data, real player saves and screenshots of them out of `docs/`.

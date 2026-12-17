@@ -4,9 +4,9 @@ A measurement study of how the fitted looks in `art/characters/meshes/` are stor
 
 **Status:**
 
-- Recommendation 1, the batched seam color write, is in `surface.py` since issue #57. All 252 looks reproduce their bytes with it on Blender 5.3.1; see the [log](../log.md#batched-seam-shading-and-python-type-check-2026-12-16).
-- Recommendation 2 is done in issue #58: fitted looks are [mesh files](../../avatar-pipeline.md#fitted-mesh-files) in the `mo-seq` format described here. Recommendation 4 is decided: the wearer-in-outfit combinations stay committed in Git in that format, without LFS or CI artifacts. See the [log](../log.md#fitted-looks-as-meshopt-files-2026-12-16).
-- Recommendation 3 is done: a decoded look keeps packed typed arrays, about 119 instead of 400 bytes per vertex in Bun on 2026-12-16 (`bun scripts/avatar-heap.ts`). See [Fitted mesh files](../../avatar-pipeline.md#fitted-mesh-files) and the [log](../log.md#decoded-looks-as-typed-arrays-2026-12-16).
+- Recommendation 1, the batched seam color write, is in `surface.py` since issue #57. All 252 looks reproduce their bytes with it on Blender 5.3.1.
+- Recommendation 2 is done in issue #58: fitted looks are [mesh files](../../avatar-pipeline.md#fitted-mesh-files) in the `mo-seq` format described here. Recommendation 4 is decided: the wearer-in-outfit combinations stay committed in Git in that format, without LFS or CI artifacts.
+- Recommendation 3 is done: a decoded look keeps packed typed arrays, about 119 instead of 400 bytes per vertex in Bun on 2026-12-16 (`bun scripts/avatar-heap.ts`). See [Fitted mesh files](../../avatar-pipeline.md#fitted-mesh-files).
 
 The measurement script read the base64 modules and was removed with them. To repeat a number, check out commit `278e1ab` in a separate worktree and run `bun scripts/mesh-storage-study.ts mira-wayfarer kit-fjord rowan-in-mira-promenade`, `--all`, or `--emit <dir> <module.ts>...` there. It reads the committed modules and writes nothing.
 
@@ -120,7 +120,7 @@ Measured in the main checkout on 2026-12-16:
 - All reachable blobs: 1,310 MiB raw, 344.6 MiB on disk (`git rev-list --objects --all | git cat-file --batch-check='%(objecttype) %(objectsize) %(objectsize:disk)'`).
 - Blobs under `art/characters/meshes`: 811 blobs, 1,150 MiB raw, 272.5 MiB on disk. That is 79% of the history's blob storage.
 
-Why one session grew the pack. Commit `f6a1f8d` ("Share the fitted wardrobe and salon cuts across the cast") added 132 new combination modules and changed 16 others. By unique content it wrote 149 `.ts` blobs (257 MiB raw, 59 MiB in the pack) and 68 `.webp` blobs (23.6 MiB, stored as is). Commit `a379885` added 70 combinations (154 MiB of `.ts`, 30 MiB packed, and 13 MiB of WebP). The "about 280 MB" in the [log](../log.md#check-tooling-review-2026-12-16) is the raw size of that commit's files. The pack grew by about 83 MiB for `f6a1f8d`. Per-commit numbers come from `git diff-tree -r --no-commit-id --diff-filter=AM <commit> -- art/characters/meshes` piped into `git cat-file --batch-check`.
+Why one session grew the pack. Commit `f6a1f8d` ("Share the fitted wardrobe and salon cuts across the cast") added 132 new combination modules and changed 16 others. By unique content it wrote 149 `.ts` blobs (257 MiB raw, 59 MiB in the pack) and 68 `.webp` blobs (23.6 MiB, stored as is). Commit `a379885` added 70 combinations (154 MiB of `.ts`, 30 MiB packed, and 13 MiB of WebP). An earlier estimate of "about 280 MB" was the raw size of that commit's files. The pack grew by about 83 MiB for `f6a1f8d`. Per-commit numbers come from `git diff-tree -r --no-commit-id --diff-filter=AM <commit> -- art/characters/meshes` piped into `git cat-file --batch-check`.
 
 Base64 hurts Git deltas as well as size. An inserted vertex moves every later stream by a byte count that is rarely a multiple of three, so all later base64 text changes. A Git experiment replayed the six committed versions of mira-wayfarer and the three of kit-fjord. Each format went into its own repository, followed by `git gc --aggressive` (`--emit` writes the files):
 

@@ -86,13 +86,15 @@ export function salonFit(study: Study, parts: FittedMesh[], style: Wardrobe): Fi
     const gathered = [5, 6, 10, 12].includes(cut);
     const radius = crop ? .166 : quiff || gathered ? .168 : .17;
     const height = crop ? 3.107 : quiff ? 3.116 : gathered ? 3.112 : 3.119;
+    // Authored hair bakes a shadow wash. Without this the salon cuts render a quarter brighter than the same dye.
+    const lightScale = .8;
     function add(mesh: Mesh, brightness = 1, binding: FittedMesh["binding"] = "body") {
         const vertexColors = mapVec3s(mesh.vertices, (x, y, z, i): Vec3 => {
             const [nx, ny, nz] = vec3At(mesh.normals!, i);
             const wave = 32 * Math.atan2(x, z) + y * 9;
             const edge = Math.abs(nx * x + nz * z) * 1.8;
             const sheen = Math.max(0, .66 * ny - .45 * nx + .48 * nz);
-            const light = brightness * (.76 + .31 * sheen + edge + .094 * Math.sin(wave) + .074 * Math.cos(2.7 * wave));
+            const light = lightScale * brightness * (.76 + .31 * sheen + edge + .094 * Math.sin(wave) + .074 * Math.cos(2.7 * wave));
             const band = (1 + shine * .17) * Math.pow(sheen, 4) * .075;
             const channel = (c: number) => Math.min(1, tone[c]! * light * (mesh.vertexColors?.[3*i+c] ?? 1) + band);
             return [channel(0), channel(1), channel(2)];
@@ -266,9 +268,9 @@ export function salonFit(study: Study, parts: FittedMesh[], style: Wardrobe): Fi
                 // Turn the bob in under the ear. Long cuts follow the nape before clearing the collar.
                 const drop = bob ? (shape ? .043*smooth(3, 2.64, y) : .061 * Math.sin(t * Math.PI)) : (.144 + .055 * side ** 2) * smooth(2.99, 2.37, y);
                 const z = -.125 + .107 * side ** 2 - drop + wave * Math.cos(phase) * t;
-                const w = .002 + (bob ? .04 : .049) * smooth(0, .23, t) * smooth(1, bob ? .86 : cut === 8 ? .78 : .59, t);
+                const w = .002 + (bob ? .04 : .049) * smooth(0, .23, t) * smooth(1, bob ? .86 : shape ? .8 : cut === 8 ? .78 : .59, t);
                 return [y, w, w * 1.13, z, x];
-            }, .96 + .13 * Math.sin(i * 4), long);
+            }, shape ? .99 + .05 * Math.sin(i * 4) : .96 + .13 * Math.sin(i * 4), long);
         }
         if (cut === 8) {
             for (const s of [-1, 1]) {

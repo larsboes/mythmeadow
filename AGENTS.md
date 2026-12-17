@@ -55,7 +55,7 @@ The [health checks](docs/development.md#project-health) supplement [CI](docs/dev
 - [Server](src/server): Bun HTTP/WebSocket host, SQLite, cloud saves and optional dialogue adapter. No DOM or browser globals.
 - [Client](src/client): browser composition, networking, controls, storage, rendering and audio. Import domain and room code, never the server or SQLite. Follow [world architecture](docs/world-architecture.md) for neighbor masks, roads, nonblocking chunk baking and world-space depth.
 - [Scripts](scripts): developer commands, offline asset generation and benchmarks. Keep asset generation out of the game. [Bun tests](src/tests) cover rules and integration; [Playwright](e2e) covers browser flows.
-- [Project notes](docs/project/README.md): current focus, design, owner decisions, release audits and the dated [log](docs/project/log.md). Follow its [record rules](docs/project/README.md#keep-the-record). Everything in `docs/` ships with the public repository, so keep personal data out.
+- [Project notes](docs/project/README.md): current focus, design, owner decisions, and release audits. Follow its [record rules](docs/project/README.md#keep-the-record). Everything in `docs/` ships with the public repository, so keep personal data out.
 
 ## Invariants
 

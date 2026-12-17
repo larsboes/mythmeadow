@@ -108,6 +108,11 @@ export function dressCrown(shape: SalonShape, brim: boolean, add: Paint) {
         if (brim) {
             stroke([[sign*66, 12, 72, 4], [sign*124, -38, 101, 19], [sign*155, -80, 85, 16],
                 [sign*149, -140, 88, 6], [sign*156, -172, 87, 1]], 1.03, sign);
+            // Below a brim the side hair still covers the temple and turns back to the nape.
+            for (let i = 0; i < 3; i++) {
+                stroke([[sign*118, -22 - 26*i, 70, 5], [sign*156, -48 - 30*i, 34, 24], [sign*163, -84 - 30*i, -28, 27],
+                    [sign*143, -118 - 26*i, -92, 24], [sign*92, -140 - 22*i, -140, 5]], .96 + .07*i, sign*(i+1), .5);
+            }
             continue;
         }
         // The large masses turn over the crown. Leave a narrow part between them.
@@ -136,12 +141,20 @@ export function dressCrown(shape: SalonShape, brim: boolean, add: Paint) {
         if (wide) stroke([[part, 72, 81, 1], [sign*44, 115, 93, 9], [sign*112, 92, 83, 13],
             [sign*153, 55, 53, 8], [sign*182, 55, 33, 3], [sign*188, 69, 17, 1]], 1.23, .6);
         // A loose wisp breaks the hard edge between the temple and the ear.
-        if (wide || middle) stroke([[sign*114, 18, 83, 6], [sign*149, -51, 97, 17], [sign*149, -119, 90, 13],
+        if (shape === "straight") { /* Long sleek lies flat at the temple. */ }
+        else if (wide || middle) stroke([[sign*114, 18, 83, 6], [sign*149, -51, 97, 17], [sign*149, -119, 90, 13],
             [sign*176, -178, 73, 10], [sign*160, -226, 96, 6], [sign*132, -221, 100, 1]], 1.21, 3+sign);
         else stroke([[109, 20, 91, 4], [151,-64,108,14], [143,-108,113,12], [163,-179,99,9],
             [148,-242,119,6], [164,-288,125,4], [158,-313,124,1]], 1.21, 1.4);
         if (wide) stroke([[-106,30,85,5], [-162,-55,111,12], [-178,-96,124,8],
             [-188,-145,97,5], [-169,-166,89,1]], 1.32, 2);
+        // Curtain bangs open from the part, pass outside each eye and end at the cheekbone.
+        if (shape === "curtain") {
+            stroke([[sign*5, 44, 131, 3], [sign*50, 24, 167, 21], [sign*114, -36, 153, 25],
+                [sign*152, -108, 119, 17], [sign*158, -168, 101, 2]], 1.1, sign*1.7, .5);
+            stroke([[sign*8, 40, 136, 3], [sign*66, 6, 170, 26], [sign*128, -66, 150, 30],
+                [sign*160, -150, 116, 22], [sign*166, -232, 104, 12], [sign*150, -286, 112, 1]], 1.18, sign*2.3, .5);
+        }
         if (loose) continue;
         for (let i = 0; i < 5; i++) {
             const y = -14 - i*31;
@@ -158,7 +171,14 @@ export function dressCrown(shape: SalonShape, brim: boolean, add: Paint) {
                 [x*.79,-13,-166+i*i*3,33], [x*.49,62,-117,4]], .98+.12*Math.sin(3.7*i), i);
         }
     }
-    if (!brim && !middle) stroke([[part, 50, 124, 3], [21, 28, 164, 12], [-8, -14, 160, 10],
+    if (!brim && shape === "sweep") {
+        // The side sweep crosses the forehead above the brow and falls past the far cheek.
+        for (let i = 0; i < 3; i++) {
+            stroke([[part, 50 - 4*i, 124, 3], [26, 34 - 9*i, 166, 22], [-44, 6 - 12*i, 171, 30],
+                [-118, -34 - 10*i, 147, 27], [-160, -112 - 14*i, 112, 16], [-168, -190 - 20*i, 98, 1]],
+                1.14 - .07*i, .9 + i, .5);
+        }
+    } else if (!brim && !middle) stroke([[part, 50, 124, 3], [21, 28, 164, 12], [-8, -14, 160, 10],
         [-23, -42, 149, 5], [-46, -56, 140, 1]], 1.08, .9);
     if (shape === "braided" || shape === "bun") chignon(add, shape === "bun", brim);
 }

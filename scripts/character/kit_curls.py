@@ -171,21 +171,24 @@ def _temples(hair, tone, side, bob):
 def _cascade(hair, tone, short, lapel, skirt_ease=0.):
     bob = lapel is None
     # World-space guides keep the lengths tied to the collar and belt, not the head scale.
-    def wave(start, end, radius, width, turns, phase, light, flare=0., fine=False):
+    def wave(start, end, radius, width, turns, phase, light, flare=0., fine=False, sheet=False, lift=0.):
         x, y, z = start
         dx, dy, dz = (b - a for a, b in zip(start, end))
         front = end[2] > 0
         n = round(12 * turns)
         path, widths = [], []
+        def turn(t):
+            return phase + tau * turns * (.68 * t + .32 * t*t) + .36 * sin(tau * t + phase)
+
         for j in range(n + 1):
             t = j / n
-            angle = phase + tau * turns * (.68 * t + .32 * t*t) + .36 * sin(tau * t + phase)
+            angle = turn(t)
             swell = min(1., 4 * t) * (1 + .21 * sin(9 * t + phase))
             # Slow down at the outside bend, then curl the cut end back up.
             rise = (.010 if front else .018) * swell * sin(angle + .4) + .038 * t**12
             height = y + (dy - .031)*t + rise
             across = x + dx*t + flare*sin(pi*t) + radius * swell * sin(angle)
-            depth = z + dz*t + .027 * swell * cos(angle)
+            depth = z + dz*t + (.012 if sheet else .027) * swell * cos(angle)
             if not bob:
                 # Sweep past the shoulder before the elbow swings across the lower curls.
                 # Bend the guide, not individual vertices, to keep the ringlet round.
@@ -200,12 +203,27 @@ def _cascade(hair, tone, short, lapel, skirt_ease=0.):
                     depth += ease * (max(.155, seat) - depth + .009 * cos(angle))
                     depth -= .047 * max(0., 1 - abs(height - 2.752) / .119)
                 else:
-                    depth -= ease * max(0., .145 + .082 * drop + depth) - .014*ease*cos(angle)
+                    # Clear the back sheets with the guide, so the waves keep their depth. The side
+                    # ringlets clamp the coil itself, which keeps them off the upper arm.
+                    reach = z + dz*t if sheet else depth
+                    depth -= ease * (max(0., .145 + .082 * drop + reach) + lift) - .014*ease*cos(angle)
                     depth -= skirt_ease * min(1., max(0., (2.18 - height)/.20))
             path.append((across, height, depth))
-            taper = min(1., .42 + 3.2*t, (1 - t) * 3.7)
+            taper = min(1., (.1 if sheet else .42) + 3.2*t, (1 - t) * 3.7)
             widths.append(max(.0012, width * taper * (1 + .13 * cos(angle))))
-        _lock(hair, tone * light, path, widths, phase, .76, 1 if fine else 2)
+        if not sheet:
+            _lock(hair, tone * light, path, widths, phase, .76, 1 if fine else 2)
+            return
+
+        def brush(t, a, pigment):
+            # Undo the tube shading, which draws a pleat along every lock. Light the crest of each wave
+            # instead, so the highlights line up across the back.
+            flat = pigment / (.84 + .18 * cos(a + .35))
+            crest = -cos(turn(t))
+            lit = mix(flat * (.93 + .12 * crest), CHESTNUT, .08 + .16 * max(0., -crest))
+            return mix(lit, HONEY, .2 * max(0., crest) ** 3)
+
+        hair.stroke(path, widths, tone * light, depth=.42, sides=10, steps=2, brush=brush)
 
     bottom, turns = (2.63, 1.38) if bob else ((2.225, 2.35) if short else (1.917, 2.85))
     for i in range(-4, 5):
@@ -213,14 +231,23 @@ def _cascade(hair, tone, short, lapel, skirt_ease=0.):
         x = (.166 if bob else .207) * u
         y = bottom + (.012 if bob else .125) * u*u + .032 * sin(2.16 * i + .4)
         z = (-.179 if bob else (-.222 if short else -.248)) + .065 * u*u
-        wave((.114*u, 2.926, -.079), (.88*x, y + .022, z + .028),
-             .016, .044, turns * .82, i * .72, .82)
-        phase = 1.02 * i + .81 * cos(2 * i)
-        wave((.122*u, 2.933, -.116), (x, y, z), .034, .034 + .006*cos(2.5*i), turns + .21*sin(i),
-             phase, 1.08 + .12*cos(i * 2.2), .016*u)
-        if i % 2:
-            wave((.126*u, 2.916, -.132), (x, y - .013, z - .017), .036, .011,
-                 turns + .12, phase + .6, 1.26, .022*u, fine=True)
+        if bob:
+            wave((.114*u, 2.926, -.079), (.88*x, y + .022, z + .028),
+                 .016, .044, turns * .82, i * .72, .82)
+            phase = 1.02 * i + .81 * cos(2 * i)
+            wave((.122*u, 2.933, -.116), (x, y, z), .034, .034 + .006*cos(2.5*i), turns + .21*sin(i),
+                 phase, 1.08 + .12*cos(i * 2.2), .016*u)
+            if i % 2:
+                wave((.126*u, 2.916, -.132), (x, y - .013, z - .017), .036, .011,
+                     turns + .12, phase + .6, 1.26, .022*u, fine=True)
+            continue
+        # A calm under-layer fills the back. The top waves turn together, so they nest and do not cross.
+        if not i % 2:
+            # Narrow the outer sheets. At full width they reached the swinging arms.
+            wave((.114*u, 2.926, -.079), (.7*x, y + .022, z + .028),
+                 0., .095 - .045*u*u, 2*turns, .9, .86, sheet=True)
+        wave((.122*u, 2.933, -.116), (x, y, z), .034 - .012*u*u, .046 - .012*u*u + .005*cos(2.5*i), 2*turns,
+             .9 + .5*sin(1.7*i), 1.04 + .05*cos(i * 2.2), .016*u, sheet=True, lift=.045)
     for s in (-1, 1):
         _temples(hair, tone, s, bob)
         if bob:

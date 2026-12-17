@@ -22,7 +22,7 @@ Pickup is confirmed by the awarded item or crop and its disappearance for both p
 1. On the affected browser, start at Home Farm. Record the build, browser version, input method and [view](../../README.md#views). For a physical phone, use a trusted HTTPS test site. A plain HTTP LAN session can exercise touch controls but does not establish that WebGPU works.
 2. Take one step. Hold south along the path into Willowbank, then walk back. Repeat the route after the first crossing. Note the direction, the nearest landmark and whether the hitch repeats. Record any reload or lost input.
 3. Repeat with the same view in a clean browser profile. Then try Storybook with `?world=2d` in the original browser. Change one variable at a time. If you have Web Inspector, look for `.farm-render[data-world="3d"]` before reporting a 3D result. If you cannot identify the view, record it as unknown.
-4. For 3D, record frame intervals across the crossing. If available, record the browser process’s memory before the walk and after the return. Mark missing readings as unmeasured. Do not substitute [desktop measurements](log.md#3d-buffer-owners-and-local-test-scheduling-2026-12-16). Report reproducible steps in [#29](https://github.com/larsboes/mythmeadow/issues/29) without invite URLs or save data.
+4. For 3D, record frame intervals across the crossing. If available, record the browser process’s memory before the walk and after the return. Mark missing readings as unmeasured. Do not substitute desktop measurements. Report reproducible steps in [#29](https://github.com/larsboes/mythmeadow/issues/29) without invite URLs or save data.
 
 ## Wardrobe review
 

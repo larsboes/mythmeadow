@@ -48,8 +48,8 @@ test("repo links in the docs point at files and headings that exist", () => {
 test("documented Bun commands exist in package.json", () => {
     const unknown = markdown.flatMap(doc => {
         const text = readFileSync(join(root, doc), "utf8");
-        // Prototype records, the dated log and the archive preserve historical commands and pins.
-        if (text.includes("> [!NOTE] Prototype record") || doc === "docs/project/log.md" || doc.startsWith("docs/project/archive/")) return [];
+        // Prototype records and the archive preserve historical commands and pins.
+        if (text.includes("> [!NOTE] Prototype record") || doc.startsWith("docs/project/archive/")) return [];
         return [...text.matchAll(/\bbun run ([\w:-]+)/g)]
             .filter(([, name]) => !Object.hasOwn(scripts, name!))
             .map(([, name]) => `${doc} → bun run ${name}`);

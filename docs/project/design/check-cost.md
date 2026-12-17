@@ -19,7 +19,7 @@ Measured on a 12-core Apple Silicon Mac (8 performance cores, 4 efficiency cores
 | One Blender look check | 7.3–7.6 s | 9.8–9.9 | 1.3 | `bun run build:avatar --check --only kit-survey --jobs 1`, two runs |
 | `bun run status` | 1.0 s | 0.8 | n/a | |
 
-The browser figure repeats the [one-worker run in the log](../log.md#local-mac-play-and-verification-scheduling-2026-12-17) (446 s, 1,177.62 CPU seconds). The [two-worker run](../log.md#verification-of-the-combined-diff-2026-12-17) took 258 s and 1,104.61 CPU seconds, an average of 4.3 cores.
+The browser figure repeats an earlier one-worker run (446 s, 1,177.62 CPU seconds). The two-worker run took 258 s and 1,104.61 CPU seconds, an average of 4.3 cores.
 
 **The browser gate was the cost.** One doctor run with the browser gate spent about 1,180 CPU seconds there and about 85 in `bun run check`. A Blender check of all looks takes longer (about 55 minutes in [doctor's cost table](../../../scripts/doctor.ts)), but it holds 1.3 cores, not all of them.
 
@@ -42,7 +42,7 @@ So the other 79 tests passed in the 3D world. No one has reviewed what they asse
 | Launch | Workers | Wall | CPU seconds | Average cores | Passed |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Software (before) | 1 | 429 s | 1,177 | 2.7 | 82 |
-| Software (before, from the log) | 2 | 258 s | 1,105 | 4.3 | all |
+| Software (before) | 2 | 258 s | 1,105 | 4.3 | all |
 | Storybook on Metal | 1 | 384, 387 s | 452, 455 | 1.2 | 82, 82 |
 | Storybook on Metal | 2 | 219, 218 s | 448, 445 | 2.0 | 82, 82 |
 
@@ -92,7 +92,7 @@ A gate's key combines its command, that state, the Bun version and platform, the
 
 Doctor also orders gates by the last recorded duration of the same command. The fixed `stageMinutes` table remains as the estimate for a gate with no recorded pass.
 
-Kept apart on purpose: the `quick` and `scan:changed` checkpoints of commit `e1f48df`. They select work from the last local pass, and the owner decided that [integration checks never rely on them](../log.md#local-verification-budget-2026-12-17). A receipt records a full gate that doctor itself ran. The portrait check keeps its own stamp, because it must also work when someone runs it directly.
+Kept apart on purpose: the `quick` and `scan:changed` checkpoints of commit `e1f48df`. They select work from the last local pass, and the owner decided that integration checks never rely on them. A receipt records a full gate that doctor itself ran. The portrait check keeps its own stamp, because it must also work when someone runs it directly.
 
 ### 3. The functional tests draw Storybook on the GPU on macOS
 
