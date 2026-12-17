@@ -29,6 +29,19 @@ def expression(x, y):
     return np.maximum(0, wash)*[188, 123, 86]
 
 
+def _fringe(crown, look, side):
+    # The crown is already fitted. Roll overlapping locks over the brow into the temple sweep.
+    for layer in range(3):
+        rise = .017*layer
+        path = [(-.012, 3.049, .094), (.012*side - .012, 3.031 + rise, .129),
+                (.049*side - .009, 2.995 + rise - .011*side, .153),
+                (.095*side, 2.973 + rise - .006*side, .129),
+                (.123*side, 2.942 + rise, .093), (.136*side, 2.895 + rise, .061),
+                (.128*side, 2.842 + rise, .055)]
+        _ribbon(crown, path, [.006, .018, .022, .022, .018, .011, .001],
+                look.hair*(1.07 - .04*layer), side + layer, .48, head=(0., 2.97, -.016))
+
+
 def half_up(look, front, *, loose=False):
     crown = _part(look, swept=True)
     crown.binding = "body"
@@ -36,6 +49,7 @@ def half_up(look, front, *, loose=False):
     pin = Part("Sea glass barrette", binding="pins")
     pearl = rgb("ffedd4")
     for s in (-1, 1):
+        _fringe(crown, look, s)
         # Sweep from the temple into the clasp, not straight down past the ear.
         for k in range(4):
             dy = k*.012
