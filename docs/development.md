@@ -57,6 +57,8 @@ Doctor skips a gate that already passed on the same inputs and reports it as reu
 
 Doctor runs cheaper gates first, by the last recorded duration of the same command, reports failures and continues. It exits nonzero if any gate fails. The report shows elapsed time, CPU time and peak RSS where the host provides them. Peak RSS is not the sum across workers. Doctor uses the default build, not a local avatar override or prebuilt executable. Inspect the [cast gallery](avatar-pipeline.md#cast-gallery), scene and physical devices separately.
 
+`bun run build:avatar --check` skips a look that passed on the same inputs. A [look receipt](../scripts/look-checks.ts) keys the look to its recorded Blender inputs and runtime files in `inputs.json`, the TypeScript modules that `build-avatar.ts` imports, the clearance scripts, `bun.lock`, and the Bun and Blender versions. A stale look is always checked. `doctor --plan` shows how many looks it would reuse. Pass `--fresh` to `build:avatar --check` or to doctor to check every look again.
+
 `bun run bake:portraits --check` reuses a successful byte comparison only when the source, art, output sheets, build inputs and browser fingerprint match. It still tests recovery from a failed sheet request in Chromium. Pass `--check --fresh` to force a new comparison. Wait for asset writers to finish. A check never rewrites a sheet.
 
 ## Stage parallel work

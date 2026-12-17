@@ -1,9 +1,12 @@
 import { expect, test } from "bun:test";
 import { existsSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { targets, variations } from "../../scripts/optimize-avatar";
 import { avatarJobs, buildBatch, buildLook, candidateFit, hasClearancePair, type PoseFit } from "../../scripts/build-avatar";
-import { controlLimits, readControls } from "../../scripts/avatar-inputs";
+import { controlLimits, readControls, readInputs } from "../../scripts/avatar-inputs";
+import { lookChecks, lookKey, moduleClosure } from "../../scripts/look-checks";
 import type { PieceTable } from "../client/render/avatar/avatar-study";
 import { bindings } from "../client/render/avatar/avatar-rig";
 import { readLook } from "../client/render/avatar/avatar-mesh-codec";
@@ -153,4 +156,33 @@ test("doctor verifies generated assets without rewriting them and keeps the budg
     expect(steps.filter(([name]) => name === "test:e2e")).toEqual([["test:e2e"]]);
     expect(changedGates(["src/server/build-browser.ts"], "main").find(([name]) => name === "test:e2e"))
         .toContain("first-play-budget");
+});
+
+test("a mesh check reuses a look only on the same recorded inputs, runtime files and check code", async () => {
+    const closure = moduleClosure("scripts/build-avatar.ts");
+    expect(closure).toContain("scripts/build-avatar.ts");
+    expect(closure).toContain("src/client/render/avatar/avatar-cast.ts");
+    expect(closure.some(path => path.startsWith("art/characters/meshes/"))).toBeFalse();
+    const study = cast.find(row => row.key === "kit-survey")!;
+    const record = await readInputs();
+    const key = await lookKey(study, record, "tools-a");
+    expect(key).toBeString();
+    expect(await lookKey(study, record, "tools-b")).not.toBe(key);
+    const entry = record[study.key]!;
+    expect(await lookKey(study, { ...record, [study.key]: { ...entry, inputs: "0".repeat(16) } }, "tools-a")).toBeUndefined();
+    expect(await lookKey(study, { ...record, [study.key]: { ...entry, outputs: "0".repeat(16) } }, "tools-a")).toBeUndefined();
+    expect(await lookKey(study, {}, "tools-a")).toBeUndefined();
+
+    const dir = await mkdtemp(join(tmpdir(), "mythmeadow-looks-"));
+    try {
+        const file = join(dir, "looks.json");
+        const checks = await lookChecks({ file, blender: "Blender test" });
+        expect(await checks.passed([study])).toEqual(new Set());
+        expect(await checks.save([{ study, ms: 7000 }])).toBe(1);
+        expect(await (await lookChecks({ file, blender: "Blender test" })).passed([study])).toEqual(new Set([study.key]));
+        expect(await (await lookChecks({ file, blender: "Blender test", fresh: true })).passed([study])).toEqual(new Set());
+        expect(await (await lookChecks({ file, blender: "Blender upgrade" })).passed([study])).toEqual(new Set());
+    } finally {
+        await rm(dir, { recursive: true, force: true });
+    }
 });
