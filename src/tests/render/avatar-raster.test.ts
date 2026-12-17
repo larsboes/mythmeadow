@@ -1,5 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { readWardrobe } from "../../domain/characters";
+import { castStudy } from "../../client/render/avatar/avatar-cast";
+import { loadLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { avatarFaces, paintFaces } from "../../client/render/avatar/avatar-raster";
 import { loadSignatureMesh, signatureFor } from "../../client/render/avatar/avatar-signatures";
@@ -8,6 +10,26 @@ import { v3 } from "./mesh-tuples";
 
 // Models build from loaded meshes. Load them here, so this file does not depend on test order.
 await Promise.all([loadSignatureMesh(signatureFor(0, readWardrobe({}))!), loadSignatureMesh("rowan-autumn")]);
+
+it("Mira’s wrap linings hide the room above the raised hem", async () => {
+    // Look straight into each opening without legs or accessories to mask a hole.
+    for (const [key, center, yaw] of [["mira-wayfarer", 1.45, -.61], ["mira-festival", .85, .52]] as const) {
+        const parts = await loadLook(await castStudy(key)!.load());
+        const skirt = parts.find(part => part.binding === "skirt")!;
+        const { ctx, readOutput } = createTestRasterContext(320, 320);
+        paintFaces(ctx, avatarFaces([skirt]), { yaw, center, tilt: 0, zoom: 2 });
+        const { width, height, data } = readOutput()!;
+        for (let x = 120; x < 200; x++) {
+            let last = -1;
+            for (let y = 0; y < height; y++) {
+                if (!data[4 * (y * width + x) + 3]) continue;
+                if (last !== -1 && last !== y - 1) throw new Error(`${key}: gap at column ${x} after row ${last}`);
+                last = y;
+            }
+            expect(last, key).toBeGreaterThan(height / 2);
+        }
+    }
+});
 
 describe("avatar supersampled rasterization", () => {
     it("produces anti-aliased silhouette edges when supersample is 2", () => {

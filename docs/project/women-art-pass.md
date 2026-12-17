@@ -7,13 +7,15 @@ The [owner's direction](owner-decisions.md#character-art-direction--2026-12-13) 
 - Every woman's loose cut reaches below the shoulder, even at minimum length. No woman gets a crop, short curls, a quiff or a French bob. The [salon test](../../src/tests/render/avatar-salon.test.ts) enforces both.
 - A cut keeps its saved index. The [cut table](../../src/client/render/avatar/avatar-cuts.ts) gives each wearer a shape for that index.
 
-## Open defects
+## Outfit fit
 
-| Defect | Owner | Next step |
-| --- | --- | --- |
-| Mira’s wrap openings show the room and the reverse trim above the turned edge. | [Wayfarer](../../scripts/character/satin.py) and [River Festival](../../scripts/character/river_festival.py) | Extend the lining without closing the hem. |
-| The centre seam breaks across the back of Kit’s Chic coat. | `_trench_coat` in [autumn_coat.py](../../scripts/character/autumn_coat.py) | Follow the sculpted wool. |
-| Hair cuts into one tail of Mei’s Seed Faire bow. | `locks` in [archivist.py](../../scripts/character/archivist.py) | Lift the ribbon over the hair. |
+- Mira’s [Wayfarer](../../scripts/character/satin.py) and [River Festival](../../scripts/character/river_festival.py) wraps have an open underside. The lining rises above the slit so neither the room nor the far embroidery shows through. The [raster test](../../src/tests/render/avatar-raster.test.ts) looks into each opening without the legs.
+- The [Chic coat](../../scripts/character/autumn_coat.py) anchors its back seams to the sculpted wool. Check the centre line from belt to hem on Kit and Mei.
+- The tails of Mei’s [Seed Faire ribbon](../../scripts/character/archivist.py) curve over the hair. Check the longer tail from behind.
+
+## Design choices for the owner
+
+Keep Kit’s trouser length and Linnea’s shoe pairing unless the owner wants a different look. Compare Kit’s Signature and Chic profiles at the ankle. Linnea wears the same white sneakers with dark tights on Chic and bare legs on Signature and Légère.
 
 ## Crowns
 
