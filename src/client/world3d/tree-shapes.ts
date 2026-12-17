@@ -167,7 +167,7 @@ export function trunk(variant: number): ShadedShape {
 }
 
 /** Shape variants of the trunk: how many limbs it forks into and where. */
-export const TRUNK_FORMS = 4;
+export const TRUNK_FORMS = 2;
 
 /** A log one unit long along x, about one unit thick, centered on the origin. */
 export function log(): ShadedShape {
