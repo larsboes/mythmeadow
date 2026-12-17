@@ -25,6 +25,16 @@ export type DetailInstance = {
     readonly tree?: number;
 };
 
+/**
+ * Low pieces a walker would wade through. None stands with its middle on a route tile (path, stairs,
+ * bridge or deck) or on a district's arrival tile, whichever rule places it. Trees are not listed: a
+ * tree's trunk and top come as a pair, so the tree rules keep off routes themselves.
+ */
+export const groundClutter: ReadonlySet<DetailKind> = new Set([
+    DetailKind.Bush, DetailKind.Boulder, DetailKind.Log, DetailKind.Stump, DetailKind.Fern, DetailKind.Ledge,
+    DetailKind.Reed, DetailKind.TallGrass, DetailKind.Shrub,
+]);
+
 /** Place one piece. `lift` raises it above the ground under (x, z); `tree` names the tree it belongs to. */
 export type Emit = (kind: DetailKind, x: number, z: number, scale: readonly [number, number, number], yaw?: number, variant?: number, lift?: number, tree?: number) => void;
 
