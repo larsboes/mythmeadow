@@ -4,7 +4,7 @@ import { advanceFerry, Ferry, ferryOptions } from "../domain/ferry-quest";
 import { landmarkNear, regionLandmarks, RIVER_DYE_TERRACES, styleShops, Zone } from "../domain/map";
 import { distance, OFFERING_STONE, Stage } from "../domain/story";
 import { Market, valleyAtmosphere } from "../domain/valley-events";
-import { canTravel, districts, valleyAccess, valleyShopNear, valleyStep } from "../domain/valley-map";
+import { canTravel, districts, stepLength, valleyAccess, valleyShopNear, valleyStep } from "../domain/valley-map";
 import { applyStoryAction, farmHandlers } from "./farm-handlers";
 import { gatherHandlers } from "./gather-handlers";
 import { Action, Avatar, MOVE_INTERVAL, MoveClock, RUN_INTERVAL, Story, Trail, Waypoint } from "./schema";
@@ -27,7 +27,7 @@ const move: ValleyHandler = ({ world, seat, plot, tick, requestId, action, x, z,
     if (next.zone !== zone) positions.zone.set(seat, next.zone);
     const running = action === Action.Run;
     positions.running.set(seat, Number(running));
-    clock.nextTick.set(seat, tick + (running ? RUN_INTERVAL : MOVE_INTERVAL));
+    clock.nextTick.set(seat, tick + Math.round((running ? RUN_INTERVAL : MOVE_INTERVAL) * stepLength(dx, dz)));
     if (story.stage !== Stage.Waiting) return;
     const tooClose = Array.from(world.query([Avatar])).some((peer) => {
         const player = world.get(peer, Avatar)!;

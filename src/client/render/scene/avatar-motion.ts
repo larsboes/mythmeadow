@@ -90,7 +90,7 @@ export function avatarLift(track: AvatarTrack, now: number, reducedMotion: boole
 const strideTransitionMs = 48;
 
 const gaitFor = (track: AvatarTrack): Gait => track.running ? "run" : "walk";
-const distanceFrom = (x: number, z: number, fromX: number, fromZ: number) => Math.abs(x - fromX) + Math.abs(z - fromZ);
+const distanceFrom = (x: number, z: number, fromX: number, fromZ: number) => Math.hypot(x - fromX, z - fromZ);
 const stepEnd = (track: AvatarTrack) => track.startedAt + stepDuration(track);
 const turnAt = (track: AvatarTrack, corner: AvatarCorner) => track.startedAt + stepDuration(track) * corner.progress;
 

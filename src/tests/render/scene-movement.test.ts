@@ -337,5 +337,7 @@ test("a confirmation further along the preview's own line overtakes it, anything
     expect(previewOvertaken(track, preview, 3, 20)).toBe(true);
     expect(previewOvertaken(track, preview, 3, 23)).toBe(false);
     expect(previewOvertaken(track, preview, 4, 21)).toBe(false);
-    expect(previewOvertaken(track, { x: 4, z: 22 }, 5, 21)).toBe(false);
+    // A diagonal preview is overtaken only along its own diagonal.
+    expect(previewOvertaken(track, { x: 4, z: 22 }, 5, 21)).toBe(true);
+    expect(previewOvertaken(track, { x: 4, z: 22 }, 5, 22)).toBe(false);
 });

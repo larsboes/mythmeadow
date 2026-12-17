@@ -80,6 +80,7 @@ export const Action = {
     OpenPickup: 53, CraftCharm: 55, ChopTree: 56, Breed: 57, DeclineMoveIn: 59,
 } as const;
 
+/** Room ticks between straight walking and running steps. A diagonal waits `stepLength` times as long. */
 export const MOVE_INTERVAL = 7;
 export const RUN_INTERVAL = 5;
 

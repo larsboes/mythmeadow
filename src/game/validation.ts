@@ -70,5 +70,5 @@ export function validateFarmIntent(record: { kind: string; text?: string; values
     }
     if (action === Action.PlaceDecor) return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < DECOR_ITEMS.length;
     return (action === Action.Move || action === Action.Run) && record.values.length === 3 &&
-        Number.isInteger(dx) && Number.isInteger(dz) && Math.abs(dx!) + Math.abs(dz!) === 1;
+        Number.isInteger(dx) && Number.isInteger(dz) && Math.max(Math.abs(dx!), Math.abs(dz!)) === 1;
 }

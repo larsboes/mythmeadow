@@ -17,7 +17,14 @@ type Hold = { key: Direction; source: string };
 type Tap = Hold & { running: boolean; pressedAt: number; retriedAt?: number };
 /** Restore a submitted press if it is still the latest input and has not been retried. */
 export type RetryTap = (now: number) => boolean;
-type Step = { dx: number; dz: number; running: boolean; pressedAt?: number };
+/**
+ * The step the player asks for. A diagonal also names its two straight parts in `slide`, the newest key
+ * first, so the sender can slide along a wall when the diagonal is blocked.
+ */
+export type Step = { dx: number; dz: number; running: boolean; pressedAt?: number; slide?: readonly [Tile, Tile] };
+
+/** True when two directions run along different axes, so they combine into a diagonal. */
+const crosses = (a: Tile, b: Tile) => (a[0] === 0) !== (b[0] === 0);
 
 export function isMovementKey(key: string): key is Direction {
     return Object.hasOwn(directions, key);
@@ -49,11 +56,16 @@ export function createMovementIntent() {
             if (tap && tap !== active && now - (tap.retriedAt ?? tap.pressedAt) >= tapBufferMs) tap = undefined;
             const hold = tap ?? active;
             if (!hold) return;
-            const [dx, dz] = directions[hold.key];
-            if (!tap) return { dx, dz, running };
+            const main = directions[hold.key];
+            // The newest held key on the other axis turns the step into a diagonal.
+            const other = held.findLast((candidate) => crosses(main, directions[candidate.key]));
+            const side = other && directions[other.key];
+            const [dx, dz] = side ? [main[0] + side[0], main[1] + side[1]] : main;
+            const slide = side && { slide: [main, side] as const };
+            if (!tap) return { dx, dz, running, ...slide };
             return {
                 dx, dz, running: tap === active ? running : tap.running,
-                pressedAt: tap.retriedAt === undefined ? tap.pressedAt : undefined,
+                pressedAt: tap.retriedAt === undefined ? tap.pressedAt : undefined, ...slide,
             };
         },
         // A confirmed refusal can restore this press once, never a superseded or canceled press.

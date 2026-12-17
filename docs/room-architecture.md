@@ -8,7 +8,7 @@ A client sends operations as number arrays. The first number is an `Action` or `
 
 1. `validateFarmIntent` ([validation.ts](../src/game/validation.ts)) checks the shape and ranges of each record. It does not read the world.
 2. `applyFarmIntent` ([handlers.ts](../src/game/handlers.ts)) sends each operation to its handler module. Handlers check game rules against room state, for example distance to a crop or the story stage.
-3. A seat takes one step per `MOVE_INTERVAL` ticks, or `RUN_INTERVAL` ticks when running, through `MoveClock` ([world-handlers.ts](../src/game/world-handlers.ts)).
+3. A seat takes one step per `MOVE_INTERVAL` ticks, or `RUN_INTERVAL` ticks when running, through `MoveClock` ([world-handlers.ts](../src/game/world-handlers.ts)). A diagonal step waits `stepLength` times as long. `valleyStep` allows it only on flat, open ground: both tiles beside the move are walkable and on the same level, with no stair, bridge deck or story route ([valley-map.ts](../src/domain/valley-map.ts)).
 
 ## Replication
 

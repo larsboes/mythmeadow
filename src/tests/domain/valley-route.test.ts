@@ -8,7 +8,7 @@ const story = { stage: Stage.Arrival, channel: Channel.Dry, form: Form.Rillkin, 
 const position = (zone: number, [x, z]: Tile): ValleyPosition => ({ zone, x, z });
 const farm = position(Zone.Farm, [3, 4]);
 
-for (const [zone, length] of [[Zone.Mistwood, 78], [Zone.Coast, 30], [Zone.FrostpeakPass, 38]] as const) {
+for (const [zone, length] of [[Zone.Mistwood, 78], [Zone.Coast, 28], [Zone.FrostpeakPass, 35]] as const) {
     test(`the guided search keeps the shortest known route to ${districts[zone]!.name}`, () => {
         const access = valleyAccess(story);
         const target = position(zone, districts[zone]!.arrival);

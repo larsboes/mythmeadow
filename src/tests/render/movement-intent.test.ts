@@ -18,12 +18,23 @@ test("a quick reversal survives keyup during cooldown and is sent only once", ()
 test("the newest direction takes priority and releases back to the previous held key", () => {
     const intent = createMovementIntent();
     intent.press("w", false, 0);
-    intent.press("d", false, 60);
-    expect(intent.step(80, true)).toEqual({ dx: 1, dz: 0, running: true, pressedAt: 60 });
+    intent.press("s", false, 60);
+    expect(intent.step(80, true)).toEqual({ dx: 0, dz: 1, running: true, pressedAt: 60 });
     intent.discardTap();
-    expect(intent.step(90, false)).toEqual({ dx: 1, dz: 0, running: false });
-    intent.release("d");
+    expect(intent.step(90, false)).toEqual({ dx: 0, dz: 1, running: false });
+    intent.release("s");
     expect(intent.step(100, false)).toEqual({ dx: 0, dz: -1, running: false });
+});
+
+test("keys on both axes walk diagonally and name their straight parts, newest first", () => {
+    const intent = createMovementIntent();
+    intent.press("w", false, 0);
+    intent.press("arrowright", false, 60);
+    expect(intent.step(80, false)).toEqual({ dx: 1, dz: -1, running: false, pressedAt: 60, slide: [[1, 0], [0, -1]] });
+    intent.discardTap();
+    expect(intent.step(90, false)).toEqual({ dx: 1, dz: -1, running: false, slide: [[1, 0], [0, -1]] });
+    intent.release("w");
+    expect(intent.step(100, false)).toEqual({ dx: 1, dz: 0, running: false });
 });
 
 test("a released tap remembers Shift and overwrites rather than queues earlier taps", () => {

@@ -17,6 +17,21 @@ import type { SceneKit } from "./scene-kit";
 import { LEVEL_RISE } from "./terrain-mesh";
 
 const headingYaw = [0, Math.PI / 2, Math.PI, -Math.PI / 2] as const;
+/** A walker turns toward a new facing with this time constant in milliseconds, instead of snapping. */
+const TURN_MS = 60;
+
+/** The yaw a walker should face: along its current leg, or its heading when the step does not move it. */
+function facingYaw(track: AvatarTrack, now: number) {
+    if (track.corner) return headingYaw[avatarHeading(track, now)];
+    const dx = track.x - track.fromX, dz = track.z - track.fromZ;
+    return dx || dz ? Math.atan2(dx, dz) : headingYaw[track.direction];
+}
+
+/** Turn `from` toward `to` by `share` of the shorter way round. */
+function turnToward(from: number, to: number, share: number) {
+    const delta = Math.atan2(Math.sin(to - from), Math.cos(to - from));
+    return from + delta * share;
+}
 /** People, creatures and props carry their colors per vertex, so they share one white material. */
 export const paintedLook = { color: [1, 1, 1, 1] as const, roughness: 0.7 };
 
@@ -58,6 +73,8 @@ export function createAvatarActors(kit: SceneKit, looks: AvatarLooks) {
     const actors = new Map<number, number>();
     const outfits = new Map<number, Pick<AvatarTrack, "appearance" | "style"> & { look: LookMeshes }>();
     const companions = new Map<number, Companion>();
+    /** Per seat: the yaw drawn last and when. */
+    const facings = new Map<number, { yaw: number; at: number }>();
     const transforms = kit.world.storage(Transform);
     const instances = kit.world.storage(MeshInstance);
 
@@ -73,7 +90,7 @@ export function createAvatarActors(kit: SceneKit, looks: AvatarLooks) {
     function place(slot: number, track: AvatarTrack, now: number, still: boolean): [number, number, number] {
         const [x, z] = avatarPosition(track, now, still);
         const feet: [number, number, number] = [x + 0.5, standingHeight(track, now, still), z + 0.5];
-        const yaw = headingYaw[avatarHeading(track, now)];
+        const yaw = face(slot, track, now, still);
         follow(slot, track, feet, yaw, now, still);
         // Avatar tracking replaces the style object on a wardrobe change.
         const { appearance, style } = track;
@@ -94,6 +111,16 @@ export function createAvatarActors(kit: SceneKit, looks: AvatarLooks) {
         transforms.translation.set(eid, ...feet);
         transforms.rotation.set(eid, ...eulerToQuat(0, yaw, 0));
         return feet;
+    }
+
+    /** Ease the seat's facing toward its walking direction, so turns and diagonals read smoothly. */
+    function face(slot: number, track: AvatarTrack, now: number, still: boolean) {
+        const target = facingYaw(track, now);
+        const last = facings.get(slot);
+        const share = still || !last ? 1 : 1 - Math.exp(-Math.max(0, now - last.at) / TURN_MS);
+        const yaw = last ? turnToward(last.yaw, target, share) : target;
+        facings.set(slot, { yaw, at: now });
+        return yaw;
     }
 
     function dismiss(slot: number) {
@@ -128,6 +155,7 @@ export function createAvatarActors(kit: SceneKit, looks: AvatarLooks) {
     /** Remove seats that left, with their companions. */
     function finish(present: Pick<ReadonlySet<number>, "has">) {
         for (const slot of outfits.keys()) if (!present.has(slot)) outfits.delete(slot);
+        for (const slot of facings.keys()) if (!present.has(slot)) facings.delete(slot);
         for (const [slot, eid] of actors) {
             if (present.has(slot)) continue;
             kit.world.destroy(eid);
