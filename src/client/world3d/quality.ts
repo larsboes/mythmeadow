@@ -29,6 +29,12 @@ export const qualityTiers: Readonly<Record<QualityTier["name"], QualityTier>> = 
     desktop: { name: "desktop", pixelRatio: 1.5, shadows: true, ambientOcclusion: true, fov: 30, districtReach: 26, walkingReach: 18, lens: true, avatarDetail: true, warmVillagers: true, groundShade: false },
 };
 
+/** Both tiers frame the player at the same fraction of the canvas height. */
+export const playerOrbit = {
+    distance: 9, minDistance: 4, maxDistance: 60,
+    pitch: 0.63, minPitch: 0.35, maxPitch: 1.35,
+} as const;
+
 /** `?quality=phone|desktop` overrides the guess; a coarse pointer guesses phone. */
 export function qualityTier(search = globalThis.location?.search ?? "", coarse = globalThis.matchMedia?.("(pointer: coarse)").matches ?? false) {
     const requested = new URLSearchParams(search).get("quality");
