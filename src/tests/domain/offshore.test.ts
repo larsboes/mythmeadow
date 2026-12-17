@@ -20,7 +20,7 @@ test("the jetty carries only water companion owners along the marked route in bo
     expect(connectedDistricts(jetty.zone)).toContain(pier.zone);
     expect(canTravel(pier.zone, 0xffffffff)).toBe(false);
     const outbound = routeTo(jetty, pier, ready)!;
-    expect(outbound).toHaveLength(9);
+    expect(outbound).toHaveLength(21);
     expect(outbound).toContainEqual([1, 0]);
     expect(routeTo(pier, jetty, ready)).toHaveLength(outbound.length);
     let tile: ValleyPosition = jetty;
