@@ -7,10 +7,10 @@ import { scripts } from "../package.json";
 import { cast } from "../src/client/render/avatar/avatar-cast";
 import { rebuiltSince } from "./avatar-inputs";
 import { avatarJobs } from "./build-avatar";
+import { blenderVersion, lookChecks } from "./look-checks";
 import { matchingChecks } from "./status";
 import { changedPaths, defaultBase, gitOutput, prose } from "./changes";
 import { gateKey, readReceipts, recordedMs, saveReceipt, treeState, type Receipt } from "./receipts";
-import { startJob } from "./test-job";
 import { cpuSeconds, runStage, testEnv, testResources, usageLabel } from "./test-resources";
 
 type Script = keyof typeof scripts;
@@ -80,12 +80,15 @@ const planDetails: Partial<Record<Script, (args: string[]) => Promise<string>>> 
     "build:avatar": async args => {
         const { values } = parseArgs({ args, strict: false, options: {
             only: { type: "string", multiple: true }, since: { type: "string" }, jobs: { type: "string" }, check: { type: "boolean" },
+            fresh: { type: "boolean" },
         } });
         const only = new Set(values.only as string[] | undefined);
         let looks = cast.filter(row => !only.size || only.has(row.key));
         if (typeof values.since === "string") looks = await rebuiltSince(looks, values.since);
         const jobs = avatarJobs(values.check ? "check" : "write", values.jobs as string | undefined);
-        return `${looks.length} ${looks.length === 1 ? "look" : "looks"}, ${jobs} Blender ${jobs === 1 ? "job" : "jobs"}`;
+        const reused = values.check ? (await (await lookChecks({ fresh: values.fresh === true })).passed(looks)).size : 0;
+        return `${looks.length - reused} ${looks.length - reused === 1 ? "look" : "looks"}${reused ? ` (${reused} reused)` : ""}, ` +
+            `${jobs} Blender ${jobs === 1 ? "job" : "jobs"}`;
     },
 };
 
@@ -135,17 +138,14 @@ function gateContext(gate: Gate) {
     const context = [Bun.version, process.platform, process.arch, process.env.E2E_CPU_THROTTLE ?? ""];
     const since = gate.indexOf("--since");
     if (since >= 0) context.push(gitOutput("rev-parse", "--verify", "--end-of-options", `${gate[since + 1]}^{commit}`).trim());
-    if (gate[0] === "build:avatar") {
-        const blender = Bun.spawnSync(["blender", "--version"]);
-        context.push(blender.success ? blender.stdout.toString().split("\n", 1)[0]! : "no blender");
-    }
+    if (gate[0] === "build:avatar") context.push(blenderVersion());
     return context;
 }
 
-/** The job count follows the machine's load and does not change what a gate verifies. */
+/** The job count follows the machine's load, and a mesh check's `--fresh` only skips reuse. Neither changes what a gate verifies. */
 function receiptKey(gate: Gate) {
     const jobs = gate.indexOf("--jobs");
-    const stable = jobs < 0 ? gate : gate.filter((_, i) => i !== jobs && i !== jobs + 1);
+    const stable = gate.filter((arg, i) => (gate[0] !== "build:avatar" || arg !== "--fresh") && (jobs < 0 || (i !== jobs && i !== jobs + 1)));
     return gateKey(stable, treeState(), noteGates.has(gate[0]), gateContext(gate));
 }
 
@@ -162,7 +162,7 @@ async function plan(checks: readonly Gate[], fresh: boolean) {
 }
 
 async function run(checks: readonly Gate[], fresh: boolean) {
-    startJob("coordinator");
+    // Doctor holds no slot. Each gate takes its own, so other worktrees can run between gates.
     const store = fresh ? {} : readReceipts();
     const warning = loadWarning();
     if (warning) console.warn(warning);
@@ -227,9 +227,14 @@ if (import.meta.main) {
     const resources = testResources();
     console.info(`${changed.length} paths changed since ${base}. Profile: ${resources.profile}.`);
     const checks = changedGates(changed, base, recordedMs(readReceipts())).map((gate): Gate => {
-        if (gate[0] !== "build:avatar" || gate.includes("--jobs") || resources.profile === "unrestricted") return gate;
-        const jobs = Math.min(avatarJobs("check"), resources.browsers);
-        return [...gate, "--jobs", String(jobs)];
+        if (gate[0] !== "build:avatar") return gate;
+        const extra: string[] = [];
+        if (!gate.includes("--jobs") && resources.profile !== "unrestricted") {
+            extra.push("--jobs", String(Math.min(avatarJobs("check"), resources.browsers)));
+        }
+        // A mesh check skips looks that passed on the same inputs. Doctor's --fresh checks every look again.
+        if (values.fresh && gate.includes("--check")) extra.push("--fresh");
+        return [...gate, ...extra];
     });
     if (!checks.length) {
         console.info("No changed paths. No checks ran.");

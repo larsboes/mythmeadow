@@ -55,8 +55,8 @@ type Store = Record<string, Receipt>;
 const kept = 300;
 
 /** Worktrees of one repository share the store: identical content is identical in each of them. */
-export const receiptFile = (cwd = process.cwd()) =>
-    join(git(cwd, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).trim(), "mythmeadow-receipts-v1.json");
+export const receiptFile = (cwd = process.cwd(), name = "mythmeadow-receipts-v1.json") =>
+    join(git(cwd, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).trim(), name);
 
 export function readReceipts(file = receiptFile()): Store {
     try {
@@ -69,9 +69,9 @@ export function readReceipts(file = receiptFile()): Store {
 }
 
 /** Only a gate that passed may call this. Keep the newest receipts and replace the file in one rename. */
-export function saveReceipt(key: string, receipt: Receipt, file = receiptFile()) {
+export function saveReceipt(key: string, receipt: Receipt, file = receiptFile(), limit = kept) {
     const all = Object.entries({ ...readReceipts(file), [key]: receipt })
-        .sort(([, a], [, b]) => b.passedAt.localeCompare(a.passedAt)).slice(0, kept);
+        .sort(([, a], [, b]) => b.passedAt.localeCompare(a.passedAt)).slice(0, limit);
     const temp = `${file}.${process.pid}.tmp`;
     writeFileSync(temp, JSON.stringify(Object.fromEntries(all)), { mode: 0o600 });
     renameSync(temp, file);

@@ -6,7 +6,7 @@
 import { join } from "node:path";
 import type { JSONReport, JSONReportSuite } from "@playwright/test/reporter";
 import { buildShared, sharedBuildVariable } from "../e2e/global-setup";
-import { niceIncrement, startJob } from "./test-job";
+import { niceIncrement, startJob, type JobKind } from "./test-job";
 import { testEnv, testResources } from "./test-resources";
 
 const resources = testResources();
@@ -56,6 +56,15 @@ export function phases(args: readonly string[], discover = selectedProjects): st
     return runs;
 }
 
+/**
+ * The slot a Playwright invocation needs. The functional project shares the host with one other background job.
+ * An invocation that may include the first-play budgets takes every slot.
+ */
+export function phaseKind(args: readonly string[]): JobKind {
+    const projects = args.flatMap((arg, i) => arg === "--project" ? [args[i + 1]] : arg.startsWith("--project=") ? [arg.slice(10)] : []);
+    return projects.length && projects.every(project => project === "functional") ? "background" : "timing";
+}
+
 if (import.meta.main) {
     let failed = false;
     let runs: string[][];
@@ -67,19 +76,21 @@ if (import.meta.main) {
     }
     // Both phases reuse one browser build; a single invocation builds in its own Playwright setup.
     const inspect = process.argv.some(arg => ["--list", "--help", "--version", "-h", "-v"].includes(arg));
-    if (!inspect && runs.length) startJob("coordinator");
     const env = testEnv(resources);
     const shared = runs.length > 1 && !env[sharedBuildVariable] ? await buildShared(env) : undefined;
     if (shared) env[sharedBuildVariable] = shared.dir;
     try {
         for (const args of runs) {
-            // Never change scheduling for a first-play sample or a mixed/interactive invocation.
-            const project = args.indexOf("--project");
-            const increment = project >= 0 && args[project + 1] === "functional" ? niceIncrement(resources.profile) : 0;
+            // Each phase takes its own slot, so a first-play sample never shares the host.
+            // Never nice this process: a first-play child would inherit the lower priority.
+            const kind = phaseKind(args);
+            const job = inspect ? undefined : startJob(kind, { nice: false });
+            const increment = kind === "background" ? niceIncrement(resources.profile) : 0;
             const prefix = increment ? ["/usr/bin/nice", "-n", String(increment)] : [];
             const run = Bun.spawn([...prefix, ...playwright, ...args],
-                { env, stdout: "inherit", stderr: "inherit" });
+                { env: { ...env, MYTHMEADOW_JOB_LOCK: process.env.MYTHMEADOW_JOB_LOCK }, stdout: "inherit", stderr: "inherit" });
             if (await run.exited !== 0) failed = true;
+            job?.release();
         }
     } finally {
         await shared?.remove();
