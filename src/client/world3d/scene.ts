@@ -20,7 +20,7 @@ import { carriesLamp, createLamps } from "./lamps";
 import { applyValleyLight, dioramaGrade, softGlow } from "./lighting";
 import { createLiveActors } from "./live-actors";
 import { pickTile } from "./picking";
-import { qualityTier } from "./quality";
+import { playerOrbit, qualityTier } from "./quality";
 import { createDistrictResidency } from "./residency";
 import { playerRing } from "./soft-shapes";
 import { createSceneKit, type SceneKit } from "./scene-kit";
@@ -185,9 +185,7 @@ export async function mountWorld3d(
         created.add(camera, Transform);
         attachCanvas(created, camera, canvas);
         created.add(camera, Orbit, {
-            target: focus, pan: [0, avatarHeight * 0.43, 0], yaw: Math.PI / 4, pitch: 0.63,
-            distance: tier.name === "phone" ? 12 : 11, minDistance: 6, maxDistance: 60,
-            minPitch: 0.35, maxPitch: 1.35, smoothness: 0.2,
+            ...playerOrbit, target: focus, pan: [0, avatarHeight * 0.43, 0], yaw: Math.PI / 4, smoothness: 0.2,
             // Right drag orbits. Left click walks; arrow keys and WASD move the player, not the camera.
             orbitButton: 2, panButton: 255, flyButton: 255, zoomButton: 255, keyRate: 0,
         });

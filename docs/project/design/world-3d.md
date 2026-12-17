@@ -4,7 +4,9 @@ Storybook becomes a real-time 3D world in Shallot. Rule-based generators add the
 
 ## Status
 
-The [first-view review](../log.md#first-view-and-local-site-preview-2026-12-17) covers the closer camera, depth of field and new scenery. The camera target carries the local player's gold ring. [Standing height](../../../src/client/world3d/avatar-actors.ts) blends the height of raised beds and decks into the step. The [biomes](../../../src/client/world3d/biomes.ts) supply district colors. Gardens, roof courses and shop awnings share meshes across buildings of the same style.
+Both tiers use the same [first view](../../../src/client/world3d/quality.ts). `playerOrbit` brings the player and gold ring closer without cropping the golden flower. Iona, the nearest beds and the path stay in view. The close limit keeps the whole player in frame. Zoom out for a wider view of the route and shop signs.
+
+The camera follows the ring at the player's feet. [Standing height](../../../src/client/world3d/avatar-actors.ts) blends the height of raised beds and decks into the step. The [biomes](../../../src/client/world3d/biomes.ts) supply district colors. Gardens, roof courses and shop awnings share meshes across buildings of the same style.
 
 The [main branch](../log.md#3d-and-wardrobe-merged-2026-12-16) starts in 3D on hardware WebGPU. If it cannot start, Storybook keeps drawing. Use `?world=2d` to choose Storybook. The [3D world checks](../../checks/world-3d.md) list the commands.
 

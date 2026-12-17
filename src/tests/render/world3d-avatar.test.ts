@@ -14,6 +14,7 @@ import { times } from "../../domain/valley-events";
 import { avatarGaitFrames, avatarHeight, createAvatarLooks } from "../../client/world3d/avatar-looks";
 import type { SceneKit } from "../../client/world3d/scene-kit";
 import { avatarShape, modelHeight, posedAvatarShape } from "../../client/world3d/avatar-meshes";
+import { playerOrbit, qualityTiers } from "../../client/world3d/quality";
 import { valleyLight } from "../../client/world3d/lighting";
 import { FLOATS_PER_VERTEX } from "../../client/world3d/terrain-mesh";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
@@ -154,6 +155,19 @@ describe("world3d walkers on planks", () => {
         state.avatars.set(2, track(0, 0, 1, 0, false, 6000));
         expect(policy.shouldStep(6016, 6000)).toBe(true);
         expect(policy.shouldStep(8016, 8000)).toBe(false);
+    });
+
+    test("both tiers frame a visible walker and allow a closer full-body view", () => {
+        const { distance, minDistance, maxDistance, pitch } = playerOrbit;
+        for (const { fov } of Object.values(qualityTiers)) {
+            // Approximate the silhouette at the orbit target's depth, without the marker or shadow.
+            const projectedHeight = avatarHeight * Math.cos(pitch) / (2 * Math.tan(fov * Math.PI / 360));
+            expect(projectedHeight / distance).toBeGreaterThan(0.15);
+            expect(projectedHeight / minDistance).toBeGreaterThan(0.3);
+            expect(projectedHeight / minDistance).toBeLessThan(0.5);
+        }
+        expect(minDistance).toBeLessThan(distance);
+        expect(maxDistance).toBe(60);
     });
 
     test("walking keeps the inner ring until a wide view, high ground or a low orbit", () => {
