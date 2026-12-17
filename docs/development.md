@@ -180,7 +180,7 @@ Use `bun run bench:first-play` for startup and the first held walk and `bun run 
 
 For a manual Chrome recording, add `?perf=1` and look for the `mythmeadow:` timing marks. Add `prediction=0` to compare confirmed movement with the default local prediction. First draw is not physical presentation; narrow viewports and CPU slowdown approximate device constraints, not real-device behavior. Keep raw captures outside Git and record the result and limits with the change being measured.
 
-`terrain-unit` times each resumable ground or cliff-cut step with its district, tier and phase. A slice can't stop partway through a unit, so the longest unit sets the worst hitch. If units take tens of milliseconds in your everyday browser but stay within the slice budget in a fresh profile, a browser extension is slowing Canvas 2D. Extensions that wrap `CanvasRenderingContext2D` in every page, such as Interceptor's canvas capture, make each call many times slower. Compare with a fresh profile, or turn off the extension's site access for the game, before you change the renderer.
+`terrain-unit` times each resumable ground or cliff-cut step with its district, tier and phase. A slice can't stop partway through a unit, so the longest unit sets the worst hitch. If units take tens of milliseconds in your everyday browser but stay within the slice budget in a fresh profile, a browser extension is slowing Canvas 2D. Extensions that wrap `CanvasRenderingContext2D` in every page, such as a canvas-capture extension, make each call many times slower. Compare with a fresh profile, or turn off the extension's site access for the game, before you change the renderer.
 
 ### Measure first play separately from the terrain tour
 
