@@ -4,7 +4,7 @@ Storybook becomes a real-time 3D world in Shallot. Rule-based generators add the
 
 ## Status
 
-Both tiers use the same [first view](../../../src/client/world3d/quality.ts). `playerOrbit` brings the player and gold ring closer without cropping the golden flower. Iona, the nearest beds and the path stay in view. The close limit keeps the whole player in frame. Zoom out for a wider view of the route and shop signs.
+Both tiers use the same [first view](../../../src/client/world3d/quality.ts). `playerOrbit` frames the player and the ground ring without cropping the golden flower. Iona, the nearest beds and the path stay in view. A closer or steeper start crops the flower at Home Farm, so the camera keeps its distance and the ring carries the player instead: an amber band on a dark rim (`RING_BANDS` in `soft-shapes.ts`) that reads on grass, on sand paths and on a phone. The close limit keeps the whole player in frame. Zoom out for a wider view of the route and shop signs. No wild tree grows where its top would show between the first view's camera and an arrival or spawn tile (`clear-view.ts`). Authored trees stay, because players fell them.
 
 The camera follows the ring at the player's feet. [Standing height](../../../src/client/world3d/avatar-actors.ts) blends the height of raised beds and decks into the step. The [biomes](../../../src/client/world3d/biomes.ts) supply district colors. Gardens, roof courses and shop awnings share meshes across buildings of the same style.
 
