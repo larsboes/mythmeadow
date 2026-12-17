@@ -3,7 +3,8 @@ import { Ground, type GroundKind } from "../../domain/terrain/ground";
 import { sampleWorldTile } from "../../domain/terrain/world-chunks";
 import { districts } from "../../domain/valley-map";
 import { meshDistrict } from "../../client/world3d/district-parts";
-import { GROUND_STEPS } from "../../client/world3d/ground-mesh";
+import { GROUND_STEPS, groundHeight, SHORE_STEPS, touchesWater } from "../../client/world3d/ground-mesh";
+import { districtSampler } from "../../client/world3d/district-meshes";
 import {
     FLOATS_PER_VERTEX, LEVEL_RISE, SKIRT_BASE, Surface, tileCorners, type TileSampler, WATER_DROP,
 } from "../../client/world3d/terrain-mesh";
@@ -146,5 +147,39 @@ describe("world3d terrain mesh", () => {
             }
             expect(wrong, name).toBe(0);
         }
+    });
+});
+
+describe("world3d shore grid", () => {
+    test("a water tile meshes on the finer shore grid", () => {
+        const sample = grid([[grass(), water, grass()]]);
+        const ground = part(meshDistrict(sample, [1, 0], 1), Surface.Ground)!;
+        expect(ground.vertices.length / FLOATS_PER_VERTEX).toBe((SHORE_STEPS + 1) ** 2);
+    });
+
+    test("ground runs straight along every edge where the shore grid meets the coarser grid, so no crack opens", () => {
+        let edges = 0;
+        for (const { origin: [ox, oz], size } of districts) {
+            for (let tz = oz; tz < oz + size; tz++) {
+                for (let tx = ox; tx < ox + size; tx++) {
+                    const tile = districtSampler(tx, tz);
+                    if (!tile || !touchesWater(districtSampler, tx, tz)) continue;
+                    for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1]] as const) {
+                        const next = districtSampler(tx + dx, tz + dz);
+                        if (!next || next.level !== tile.level || touchesWater(districtSampler, tx + dx, tz + dz)) continue;
+                        // Points along the shared edge, just inside the coarse tile.
+                        const ex = dx > 0 ? tx + 1 : dx < 0 ? tx : undefined, ez = dz > 0 ? tz + 1 : dz < 0 ? tz : undefined;
+                        const heights = Array.from({ length: SHORE_STEPS + 1 }, (_, i) => {
+                            const t = Math.min(i / SHORE_STEPS, 1 - 1e-4);
+                            return groundHeight(districtSampler, (ex ?? tx + t) + dx * 1e-4, (ez ?? tz + t) + dz * 1e-4);
+                        });
+                        // The coarse tile draws its edge as straight segments; the shore tile must agree, so the heights fall on a line.
+                        for (let i = 1; i < SHORE_STEPS; i++) expect(heights[i - 1]! - 2 * heights[i]! + heights[i + 1]!).toBeCloseTo(0, 3);
+                        edges++;
+                    }
+                }
+            }
+        }
+        expect(edges).toBeGreaterThan(0);
     });
 });

@@ -3,6 +3,7 @@ import {
     type World,
 } from "@dylanebert/shallot";
 import type { MaterialHandle } from "@dylanebert/shallot/standard/rendering";
+import { FlowMaterial } from "./flow-material";
 import type { Look } from "./palette";
 
 export type Vec3 = [number, number, number];
@@ -15,13 +16,25 @@ export function createSceneKit(world: World) {
     const shapes = new Map<string, MeshHandle>();
     const meshes = world.resource(Meshes);
 
+    const flowing: MaterialHandle[] = [];
+    let flowSpeed = 1;
+
     function material(key: string, look: Look) {
         let handle = materials.get(key);
         if (handle === undefined) {
-            handle = world.resource(Materials).add(StandardMaterial({ baseColor: look.color, perceptualRoughness: look.roughness }));
+            const standard = StandardMaterial({ baseColor: look.color, perceptualRoughness: look.roughness });
+            handle = look.flows ? world.resource(FlowMaterial).add({ ...standard, flowSpeed, flowShine: 0.45 }) : world.resource(Materials).add(standard);
+            if (look.flows) flowing.push(handle);
             materials.set(key, handle);
         }
         return handle;
+    }
+
+    /** Run or hold the bands of every flowing material. Call it when reduced motion changes. */
+    function flow(running: boolean) {
+        if ((flowSpeed === 1) === running) return;
+        flowSpeed = running ? 1 : 0;
+        for (const handle of flowing) world.resource(FlowMaterial).update(handle, { flowSpeed });
     }
 
     /** A mesh shared by every instance with this name, built once on first use. */
@@ -42,7 +55,7 @@ export function createSceneKit(world: World) {
         return eid;
     }
 
-    return { world, meshes, material, shape, spawn };
+    return { world, meshes, material, flow, shape, spawn };
 }
 
 export type SceneKit = ReturnType<typeof createSceneKit>;

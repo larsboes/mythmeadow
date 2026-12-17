@@ -25,11 +25,11 @@ export function shapeVariant(piece: DetailInstance, variants: number, byVariant 
     return Math.floor(hash01(17, Math.floor(piece.x * 8), Math.floor(piece.z * 8), 4) * variants);
 }
 
-const look = (hex: string, roughness = 0.9): Look => ({ color: linearColor(hex), roughness });
+const look = (hex: string, roughness = 0.9, flows = false): Look => ({ color: linearColor(hex), roughness, ...(flows && { flows }) });
 /** For a mesh whose parts carry their own colors. */
 const painted = look("#ffffff", 0.8);
-/** Falling water: its own colors, and a wet sheen. */
-const wet = look("#ffffff", 0.25);
+/** Falling water and its foam: their own colors with pale bands that run down them, and a wet sheen. */
+const wet = look("#ffffff", 0.25, true), foaming = look("#ffffff", 0.6, true);
 
 /** The most triangles one detail shape variant may have. Pieces repeat by the thousand, so each one stays small. */
 export const SHAPE_TRIANGLES = 1600;
@@ -66,5 +66,5 @@ export const detailShapes: Readonly<Record<DetailKind, DetailShape>> = {
     [DetailKind.TallGrass]: { mesh: "tall-grass", build: tallGrass, variants: 3, looks: [painted] },
     [DetailKind.Shrub]: { mesh: "shrub", build: shrub, variants: 4, looks: Array(4).fill(painted), formByVariant: true },
     [DetailKind.Fall]: { mesh: "fall", build: fallSheet, variants: 2, looks: [wet] },
-    [DetailKind.Foam]: { mesh: "foam", build: foam, variants: 2, looks: [painted] },
+    [DetailKind.Foam]: { mesh: "foam", build: foam, variants: 2, looks: [foaming] },
 };

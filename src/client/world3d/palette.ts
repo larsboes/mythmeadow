@@ -3,7 +3,8 @@ import { groundPalette } from "../render/ground-palette";
 import { linearColor, type Rgba } from "./color";
 import { Surface } from "./terrain-mesh";
 
-export type Look = { readonly color: Rgba; readonly roughness: number };
+/** A material's base color and roughness. `flows` draws it with `FlowMaterial`, whose pale bands run downward. */
+export type Look = { readonly color: Rgba; readonly roughness: number; readonly flows?: boolean };
 
 /** The ground kind whose palette tone a surface uses, or its own color where no kind matches. */
 const surfaceSource: Readonly<Record<Surface, { readonly kind?: GroundKind; readonly hex?: string; readonly roughness: number }>> = {

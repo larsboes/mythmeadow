@@ -35,7 +35,13 @@ export function fallSheet(variant: number): ShadedShape {
     return shape.build(0.8);
 }
 
-/** Foam where falling water lands: a ring of low, white puffs about one unit across, on y = 0. */
+/** Puffs of spray that hang over the foam, and how high the tallest one rises. */
+const SPRAY_PUFFS = 5, SPRAY_RISE = 0.42;
+
+/**
+ * Foam where falling water lands: a ring of low, white puffs about one unit across, on y = 0, and
+ * smaller puffs of spray that rise and thin out over it, closest to the falling sheet (-z).
+ */
 export function foam(variant: number): ShadedShape {
     const shape = new ShapeBuilder();
     shape.lobe([0, 0, 0], [0.5, 0.04, 0.32], variant, 0, 1, FALL_STREAK);
@@ -44,6 +50,12 @@ export function foam(variant: number): ShadedShape {
         const z = (hash01(variant, i, 2, 77) - 0.5) * 0.3;
         const r = 0.1 + hash01(variant, i, 3, 77) * 0.08;
         shape.lobe([x, r * 0.3, z], [r, r * 0.55, r], variant * 7 + i, 0.25, 1, FALL_FOAM);
+    }
+    for (let i = 0; i < SPRAY_PUFFS; i++) {
+        const rise = (0.25 + 0.75 * hash01(variant, i, 4, 77)) * SPRAY_RISE;
+        const r = 0.13 - rise * 0.15;
+        const x = (i / (SPRAY_PUFFS - 1) - 0.5) * 0.8 + (hash01(variant, i, 5, 77) - 0.5) * 0.12;
+        shape.lobe([x, rise, -0.12 - hash01(variant, i, 6, 77) * 0.12], [r, r * 0.8, r], variant * 11 + i, 0.3, 1, FALL_FOAM);
     }
     return shape.build(0.8);
 }

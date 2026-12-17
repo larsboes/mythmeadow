@@ -162,4 +162,12 @@ describe("world3d detail", () => {
             }
         }
     });
+
+    test("foam throws spray above the water where a fall lands", () => {
+        const vertices = detailShapes[DetailKind.Foam].build(0).vertices;
+        let top = 0;
+        for (let i = 1; i < vertices.length; i += FLOATS_PER_VERTEX) top = Math.max(top, vertices[i]!);
+        expect(top).toBeGreaterThan(0.3);
+        expect(detailShapes[DetailKind.Fall].looks.every((look) => look.flows)).toBe(true);
+    });
 });

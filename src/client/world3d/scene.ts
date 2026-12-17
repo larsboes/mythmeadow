@@ -26,6 +26,7 @@ import { playerRing } from "./soft-shapes";
 import { createSceneKit, type SceneKit } from "./scene-kit";
 import { createSmoke } from "./smoke";
 import { TiltShift, TiltShiftPlugin } from "./tilt-shift";
+import { FlowPlugin } from "./flow-material";
 
 /** A villager shows a name this many tiles from the player, and a badge floats this far above a head. As in the 2D view. */
 const VILLAGER_NAME_RANGE = 3, LABEL_GAP = 0.12;
@@ -51,6 +52,7 @@ export async function mountWorld3d(
     const labels = createWorldLabels(canvas);
     let radius = tier.walkingReach;
     let world: World | undefined;
+    let kit: SceneKit | undefined;
     let actors: ReturnType<typeof createAvatarActors> | undefined;
     let residency: ReturnType<typeof createDistrictResidency> | undefined;
     let looks: AvatarLooks | undefined;
@@ -72,6 +74,7 @@ export async function mountWorld3d(
     function syncAvatars(now: number) {
         const transforms = world!.storage(Transform);
         const still = state.motion.matches;
+        kit!.flow(!still);
         const feet = new Map<number, readonly [number, number, number]>();
         for (const [slot, confirmed] of state.avatars) {
             const at = actors!.place(slot, displayAvatar(state, slot, confirmed), now, still);
@@ -193,10 +196,10 @@ export async function mountWorld3d(
 
     const scenePlugin: Plugin = {
         name: "MythmeadowWorld3d",
-        dependencies: tier.lens ? [OrbitPlugin, TiltShiftPlugin, BloomPlugin] : [OrbitPlugin],
+        dependencies: tier.lens ? [OrbitPlugin, FlowPlugin, TiltShiftPlugin, BloomPlugin] : [OrbitPlugin, FlowPlugin],
         initialize(created) {
             world = created;
-            const kit = createSceneKit(created);
+            kit = createSceneKit(created);
             residency = createDistrictResidency(kit, tier.groundShade);
             looks = createAvatarLooks(kit, tier.avatarDetail);
             actors = createAvatarActors(kit, looks);
