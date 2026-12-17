@@ -5,8 +5,10 @@ import { districts } from "../../domain/valley-map";
 import { meshDistrict } from "../../client/world3d/district-parts";
 import { GROUND_STEPS } from "../../client/world3d/ground-mesh";
 import {
-    FLOATS_PER_VERTEX, LEVEL_RISE, ROCK_ROW, ROCK_STOPS, SKIRT_BASE, Surface, tileCorners, type TileSampler, WATER_DROP,
+    FLOATS_PER_VERTEX, LEVEL_RISE, SKIRT_BASE, Surface, tileCorners, type TileSampler, WATER_DROP,
 } from "../../client/world3d/terrain-mesh";
+import { ROCK_ROW, ROCK_STOPS } from "../../client/world3d/wall-mesh";
+import { STAIR_STEPS } from "../../client/world3d/stair-mesh";
 
 type Cell = { kind: GroundKind; level: number };
 
@@ -40,9 +42,12 @@ describe("world3d terrain mesh", () => {
         expect(ground.vertices.length / FLOATS_PER_VERTEX).toBe((GROUND_STEPS + 1) ** 2);
         expect(ground.indices.length).toBe(GROUND_STEPS ** 2 * 6);
         expect(ground.color!.length).toBe((GROUND_STEPS + 1) ** 2 * 4);
-        // Each skirt wall is a rock face: rows of facets between the stops along the tile edge.
-        const facets = Math.round(-SKIRT_BASE / ROCK_ROW) * (ROCK_STOPS.length - 1);
-        expect(part(parts, Surface.Cliff)!.indices.length).toBe(4 * facets * 6);
+        // Each skirt wall is a rock face: strata of facets between the stops along the tile edge, with
+        // ledges and a grass lip on top. Every wall vertex carries a color.
+        const strata = Math.floor(-SKIRT_BASE / ROCK_ROW) * (ROCK_STOPS.length - 1);
+        const cliff = part(parts, Surface.Cliff)!;
+        expect(cliff.indices.length).toBeGreaterThanOrEqual(4 * strata * 6);
+        expect(cliff.color!.length).toBe((cliff.vertices.length / FLOATS_PER_VERTEX) * 4);
     });
 
     test("a tile inside uniform ground is one quad", () => {
@@ -90,6 +95,23 @@ describe("world3d terrain mesh", () => {
         for (const ys of heights(part(meshDistrict(sample, [0, 0], 3), Surface.Ground)!.vertices).values()) {
             for (const y of ys) expect(y).toBeCloseTo(ys[0]!, 6);
         }
+    });
+
+    test("stairs with a landing draw as steps that climb a full level, in place of a ramp", () => {
+        const stairs = { kind: Ground.Stairs, level: 0 };
+        const parts = meshDistrict(grid([[grass(), stairs, grass(1)]]), [0, 0], 3);
+        const ground = part(parts, Surface.Ground)!;
+        for (let i = 0; i < ground.vertices.length; i += FLOATS_PER_VERTEX) {
+            const x = ground.vertices[i]!;
+            expect(x <= 1 || x >= 2, `ground vertex at ${x}`).toBe(true);
+        }
+        const treads = new Set<string>();
+        const walls = part(parts, Surface.Cliff)!.vertices;
+        for (let i = 0; i < walls.length; i += FLOATS_PER_VERTEX) {
+            const [x, y, ny] = [walls[i]!, walls[i + 1]!, walls[i + 5]!];
+            if (x > 1 && x < 2 && ny > 0.99 && y > 0 && y < LEVEL_RISE) treads.add(y.toFixed(4));
+        }
+        expect(treads.size).toBe(STAIR_STEPS);
     });
 
     test("stairs slope up toward the higher walkable neighbor", () => {

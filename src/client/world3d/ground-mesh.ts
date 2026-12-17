@@ -1,6 +1,6 @@
 import { Ground } from "../../domain/terrain/ground";
 import { groundTones, waterTones } from "./ground-tones";
-import { FLOATS_PER_VERTEX, isSink, LEVEL_RISE, type Owns, type SurfaceMesh, tileCorners, type TileSampler, WATER_BED, WATER_DROP } from "./terrain-mesh";
+import { FLOATS_PER_VERTEX, isSink, LEVEL_RISE, type Owns, stairClimb, type SurfaceMesh, tileCorners, type TileSampler, WATER_BED, WATER_DROP } from "./terrain-mesh";
 
 /** Grid cells per tile edge on the ground. Each tile costs `(GROUND_STEPS + 1)²` vertices. */
 export const GROUND_STEPS = 3;
@@ -125,7 +125,8 @@ export function meshGround(sample: TileSampler, x0: number, z0: number, x1: numb
     for (let tz = z0; tz < z1; tz++) {
         for (let tx = x0; tx < x1; tx++) {
             const tile = owns && !owns(tx, tz) ? undefined : sample(tx, tz);
-            if (!tile) continue;
+            // Stairs with a landing draw as steps in the wall mesh instead of a ramp.
+            if (!tile || stairClimb(sample, tx, tz)) continue;
             const steps = uniformTile(sample, tx, tz) ? 1 : GROUND_STEPS;
             const step = 1 / steps, span = steps + 3;
             const points: ReturnType<typeof pointAt>[] = [];
