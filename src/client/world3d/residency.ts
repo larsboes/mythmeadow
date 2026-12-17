@@ -99,7 +99,7 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
         const shape = detailShapes[piece.kind];
         const variant = piece.variant % shape.looks.length;
         const material = kit.material(`detail-${piece.kind}-${variant}`, shape.looks[variant]!);
-        const form = shapeVariant(piece, shape.variants ?? 1);
+        const form = shapeVariant(piece, shape.variants ?? 1, shape.formByVariant);
         const mesh = kit.shape(`${shape.mesh}-${form}`, () => shape.build(form));
         const eid = kit.spawn(mesh, material, [piece.x, piece.y, piece.z], [...piece.scale], piece.yaw);
         entities.push(eid);

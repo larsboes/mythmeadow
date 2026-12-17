@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { WORLD_CHUNK_SIZE } from "../../domain/terrain/world-chunks";
 import { districts } from "../../domain/valley-map";
-import { detailBudget, DetailKind, districtDetail } from "../../client/world3d/detail";
+import { DetailKind, detailLimit, districtDetail } from "../../client/world3d/detail";
 import { Ground } from "../../domain/terrain/ground";
 import { groundTones } from "../../client/world3d/ground-tones";
-import { detailShapes } from "../../client/world3d/detail-shapes";
+import { detailShapes, SHAPE_TRIANGLES } from "../../client/world3d/detail-shapes";
 import { districtSampler } from "../../client/world3d/district-meshes";
 import { meshDistrict, meshDistrictParts } from "../../client/world3d/district-parts";
 import { FLOATS_PER_VERTEX, LEVEL_RISE } from "../../client/world3d/terrain-mesh";
@@ -27,7 +27,38 @@ describe("world3d detail", () => {
         for (const region of districts) {
             const counts = new Map<number, number>();
             for (const { kind } of districtDetail(region, districtSampler)) counts.set(kind, (counts.get(kind) ?? 0) + 1);
-            for (const [kind, count] of counts) expect(count, `${region.name} kind ${kind}`).toBeLessThanOrEqual(detailBudget[kind as DetailKind]);
+            for (const [kind, count] of counts) expect(count, `${region.name} kind ${kind}`).toBeLessThanOrEqual(detailLimit(kind as DetailKind, region.size));
+        }
+    });
+
+    test("limits grow with the district, so a larger district keeps its density", () => {
+        for (const kind of Object.values(DetailKind)) expect(detailLimit(kind, 36)).toBeGreaterThan(detailLimit(kind, 24));
+    });
+
+    test("no district reaches a limit, so the limits leave room for larger districts", () => {
+        for (const region of districts) {
+            const counts = new Map<number, number>();
+            for (const { kind } of districtDetail(region, districtSampler)) counts.set(kind, (counts.get(kind) ?? 0) + 1);
+            for (const [kind, count] of counts) expect(count, `${region.name} kind ${kind}`).toBeLessThan(detailLimit(kind as DetailKind, region.size));
+        }
+    });
+
+    test("every shape variant stays within the triangle limit", () => {
+        for (const kind of Object.values(DetailKind)) {
+            const shape = detailShapes[kind];
+            for (let form = 0; form < (shape.variants ?? 1); form++) {
+                expect(shape.build(form).indices.length / 3, `${shape.mesh} ${form}`).toBeLessThanOrEqual(SHAPE_TRIANGLES);
+            }
+        }
+    });
+
+    test("every waterfall gets a falling sheet and foam where it lands", () => {
+        for (const region of districts) {
+            const pieces = districtDetail(region, districtSampler);
+            const sheets = pieces.filter(({ kind }) => kind === DetailKind.Fall), foam = pieces.filter(({ kind }) => kind === DetailKind.Foam);
+            expect(sheets.length, region.name).toBe(region.falls.length);
+            expect(foam.length, region.name).toBe(region.falls.length);
+            for (const [i, { drop }] of region.falls.entries()) expect(sheets[i]!.scale[1], region.name).toBeGreaterThanOrEqual(drop * LEVEL_RISE);
         }
     });
 
