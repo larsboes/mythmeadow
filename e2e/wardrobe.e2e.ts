@@ -1,4 +1,4 @@
-import { characters, defaultWardrobe, encodeWardrobe, wardrobe } from "../src/domain/characters";
+import { boutiquePrices, characters, defaultWardrobe, encodeWardrobe, wardrobe } from "../src/domain/characters";
 import { castEnabled, chooseCharacter } from "./cast";
 import { expect, test } from "./browser-test";
 import { startFarmServer } from "./farm-server";
@@ -6,7 +6,7 @@ import { startFarmServer } from "./farm-server";
 test.describe("phone wardrobe", () => {
     test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 812 } });
 
-    test("a new player mixes pieces and enters with the draft shown in the mirror", async ({ page }) => {
+    test("a new player mixes pieces and enters with the draft shown in the mirror", async ({ page }, info) => {
         test.skip(!castEnabled("Kit"), "Requires fitted Harbour Walk");
         const farm = await startFarmServer();
         try {
@@ -48,6 +48,9 @@ test.describe("phone wardrobe", () => {
             await page.locator("#style-top").selectOption({ label: "Harbour Walk" });
             await page.getByRole("button", { name: "Pleated skirt", exact: true }).tap();
             await page.getByRole("button", { name: "Pumps", exact: true }).tap();
+            await expect(page.locator(".clothing-panel .piece-note")).toBeHidden();
+            await expect(page.locator("#turntable")).not.toHaveAttribute("aria-busy", "true");
+            await page.screenshot({ path: info.outputPath("kit-separates.png") });
             await page.getByRole("button", { name: "Turn right" }).tap();
             await expect(page.locator(".try-label")).toBeHidden();
             await tab("Hair");
@@ -227,7 +230,7 @@ test("a fresh wardrobe starts with Mira but keeps saved Rowan and Creek Guide ou
     }
 });
 
-test("Linnea owns the Nordic wardrobe and can swap hair textures without losing dye", async ({ page }) => {
+test("Kit and Linnea share the Nordic wardrobe and can swap hair textures without losing dye", async ({ page }) => {
     test.skip(!castEnabled("Linnea"), "Requires Linnea’s fitted collection");
     const farm = await startFarmServer();
     try {
@@ -235,8 +238,9 @@ test("Linnea owns the Nordic wardrobe and can swap hair textures without losing 
         await page.locator("#enter-valley").click();
         const nordic = page.getByRole("group", { name: "Nordic hairstyle" });
         await expect(nordic).toBeHidden();
-        await expect(page.locator(".studio-cuts").getByRole("button", { name: "Fjord Cashmere" })).toHaveCount(0);
-        await expect(page.locator("#style-top option").nth(17)).toHaveJSProperty("hidden", true);
+        await page.locator(".lookbook .edits").getByRole("button", { name: "Fjord Cashmere" }).click();
+        await expect(page.locator("#style-top option").nth(17)).toHaveJSProperty("hidden", false);
+        await expect(nordic).toBeVisible();
         await page.locator(".look").filter({ hasText: "Linnea" }).click();
         const choose = (name: RegExp) => page.locator(".lookbook").getByRole("button", { name }).click();
         const natural = page.getByRole("button", { name: "Natural", exact: true }).locator("span").first();
@@ -256,7 +260,8 @@ test("Linnea owns the Nordic wardrobe and can swap hair textures without losing 
         await page.locator("#undo-style").click();
         await expect(nordic.getByRole("button", { name: "Curly" })).toHaveAttribute("aria-pressed", "true");
         await page.locator(".look").filter({ hasText: "Kit" }).click();
-        await expect(nordic).toBeHidden();
+        await expect(nordic.getByRole("button", { name: "Straight" })).toHaveAttribute("aria-pressed", "true");
+        await expect(page.locator("#style-top")).toHaveValue("17");
         await page.locator(".look").filter({ hasText: "Linnea" }).click();
         const gallery = page.getByRole("group", { name: "Outfits", exact: true });
         await expect(gallery.getByRole("button", { name: "Rose Tweed" })).toHaveAttribute("aria-pressed", "true");
@@ -400,6 +405,96 @@ test("the lookbook keeps each character's draft and undoes fit and palette chang
         await expect(page.locator("#style-waist")).toHaveValue("-3");
         await expect(page.locator("#style-hair")).toHaveValue("6");
         await expect(page.locator("#model-name")).toHaveText("Kit");
+    } finally {
+        await farm.close();
+    }
+});
+
+test("a face, salon cut, paid boots and earrings survive creation and reload", async ({ page }, info) => {
+    test.skip(!castEnabled("Mira") || !castEnabled("Mei"), "Requires fitted faces");
+    const farm = await startFarmServer();
+    try {
+        await page.goto(farm.url + "?solo=1");
+        await page.locator("#enter-valley").click();
+        const tab = (name: string) => page.locator("#wardrobe-tabs").getByRole("button", { name, exact: true }).click();
+        const face = page.getByRole("group", { name: "Face preset" });
+        const mei = face.getByRole("button", { name: "Mei", exact: true });
+        await tab("Hair");
+        await page.getByRole("button", { name: "Braided bun", exact: true }).click();
+        await tab("Face");
+        await expect(face.getByRole("button")).toHaveCount(characters.length + 1);
+        await mei.click();
+        await expect(mei).toHaveAttribute("aria-pressed", "true");
+        await page.locator("#undo-style").click();
+        await expect(mei).toHaveAttribute("aria-pressed", "false");
+        await mei.click();
+        await page.locator("#style-face").selectOption("1");
+        await page.locator("#style-brows").selectOption("1");
+        await page.locator("#style-eyes").selectOption("2");
+        await expect(page.locator("#turntable")).not.toHaveAttribute("aria-busy", "true");
+        await page.screenshot({ path: info.outputPath("face-picker.png") });
+        await tab("Accessories");
+        await page.getByRole("group", { name: "Earrings", exact: true }).getByRole("button", { name: /Gold drops/ }).click();
+        await tab("Clothing");
+        await page.getByRole("button", { name: /Thigh-high boots/ }).click();
+        await expect(page.locator(".clothing-panel .piece-note")).toBeHidden();
+        const price = boutiquePrices.footwear![3]!.price + boutiquePrices.accessory![8]!.price;
+        await expect(page.locator("#buy-selected")).toContainText(String(price));
+        await tab("Looks");
+        const more = page.locator(".preset-picker summary");
+        await more.click();
+        const estate = page.locator("#style-collections").getByRole("button", { name: "Estate tailoring" });
+        await estate.click();
+        await expect(estate).toHaveAttribute("aria-pressed", "true");
+        await expect(page.locator("#style-footwear")).toHaveValue("3");
+        await page.locator("#undo-style").click();
+        await more.click();
+        await page.locator(".lookbook .edits").getByRole("button", { name: /Fjord/i }).click();
+        await expect(page.locator("#style-footwear")).toHaveValue("3");
+        await page.locator("#create").click();
+        await expect(page.locator("#place-name")).toHaveAttribute("data-tile", "0:3:4");
+        await page.reload();
+        await page.locator("#enter-valley").click();
+        await tab("Face");
+        await expect(mei).toHaveAttribute("aria-pressed", "true");
+        await expect(page.locator(".face-panel .piece-note")).toBeHidden();
+        for (const [field, index] of Object.entries({ hairStyle: 10, earrings: 1, top: 17, footwear: 3, eyes: 2, face: 1, brows: 1 })) {
+            await expect(page.locator("#style-" + field)).toHaveValue(String(index));
+        }
+    } finally {
+        await farm.close();
+    }
+});
+
+test("the shoulder-length bob keeps its price, both sliders and the fitted outfit", async ({ page }, info) => {
+    test.skip(!castEnabled("Mira"), "Requires fitted wardrobe");
+    const farm = await startFarmServer();
+    try {
+        await page.goto(`${farm.url}?character=mira&solo=1`);
+        await page.locator("#enter-valley").click();
+        const tab = (name: string) => page.locator("#wardrobe-tabs").getByRole("button", { name, exact: true }).click();
+        await tab("Hair");
+        const cut = "Shoulder-length bob";
+        const price = boutiquePrices.hairStyle![wardrobe.hairStyle.indexOf("Chic French bob")]!.price;
+        const shelf = page.getByRole("group", { name: "Hairstyle", exact: true });
+        await expect(shelf.getByRole("button")).toHaveCount(wardrobe.hairStyle.length);
+        await expect(shelf.getByRole("button", { name: /crop|short curls|quiff|French bob/i })).toHaveCount(0);
+        await tab("Boutique");
+        await expect(page.locator("#boutique-catalog")).toContainText(cut);
+        await tab("Hair");
+        await page.getByRole("button", { name: `${cut} (${price}c)`, exact: true }).click();
+        await tab("Studio");
+        await page.locator(".fit-studio").getByRole("button", { name: "Hair & clips" }).click();
+        await page.locator("#style-hairLength").fill("3");
+        await page.locator("#style-volume").fill("-2");
+        await tab("Clothing");
+        await page.getByRole("button", { name: "Trousers", exact: true }).click();
+        await expect(page.locator(".clothing-panel .piece-note")).toBeHidden();
+        await expect(page.locator("#turntable")).not.toHaveAttribute("aria-busy", "true");
+        await page.screenshot({ path: info.outputPath("mira-separates.png") });
+        await tab("Studio");
+        await expect(page.locator("#style-hairLength")).toHaveValue("3");
+        await expect(page.locator("#style-volume")).toHaveValue("-2");
     } finally {
         await farm.close();
     }

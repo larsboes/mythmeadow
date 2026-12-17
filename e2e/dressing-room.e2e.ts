@@ -164,7 +164,7 @@ test("Kit’s cap is an undoable option, not another outfit", async ({ dressing:
     test.skip(!castEnabled("Kit"), "Requires Kit’s fitted waistcoat");
     await page.locator(".look").filter({ hasText: "Kit" }).click();
     const cap = page.getByRole("button", { name: /^(Take off|Put on) cap$/ });
-    await expect(page.locator(".lookbook .edits button")).toHaveCount(35);
+    await expect(page.locator(".lookbook .edits button")).toHaveCount(38);
     await expect(page.locator(".studio-cuts")).not.toContainText("Archive Evening");
     await expect(page.locator("#style-top option").filter({ hasText: "Archive Evening" })).toHaveJSProperty("hidden", true);
     await expect(cap).toHaveText("Take off cap");
@@ -178,10 +178,13 @@ test("Kit’s cap is an undoable option, not another outfit", async ({ dressing:
     await page.getByRole("button", { name: "Try next outfit" }).click();
     await expect(cap).toBeHidden();
     await page.locator("#wardrobe-tabs").getByText("Accessories").click();
-    await expect(page.locator("#style-earrings")).toBeHidden();
-    await expect(page.locator("#style-accessory option").nth(8)).toHaveJSProperty("hidden", true);
+    await page.getByRole("group", { name: "Earrings", exact: true }).getByRole("button", { name: "Pearl studs" }).click();
+    await expect(page.locator("#style-earrings")).toHaveValue("2");
+    await expect(page.locator("#style-accessory option").nth(8)).toHaveJSProperty("hidden", false);
     await page.locator("#wardrobe-tabs").getByText("Boutique").click();
-    await expect(page.locator("#boutique-catalog")).not.toContainText(/earrings|choker|chain & rings/i);
+    for (const label of ["Gold drop earrings", "Pearl & gold choker", "Gold chain & rings"]) {
+        await expect(page.locator("#boutique-catalog")).toContainText(label);
+    }
 });
 
 test("the full gallery and pinned photo swap the whole draft for this character only", async ({ dressing: page }) => {

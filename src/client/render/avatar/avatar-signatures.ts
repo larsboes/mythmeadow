@@ -1,13 +1,15 @@
 import { characters, collectionClothes, collectionHair, shoeChoice, styleCollections, wardrobe, type Wardrobe } from "../../../domain/characters";
+import { fitFace } from "./avatar-face";
+import { fitBottom } from "./avatar-bottom";
 import { fitShoes, loadShoes } from "./avatar-shoes";
 import { excursionLook, travelLook } from "./avatar-travel";
 import { nordicLook } from "./avatar-nordic";
 import { adjustment } from "../../../domain/tailoring";
 import { mapVec3s, rgb, type Vec3 } from "../mesh";
-import { cast, castEnabled, castStudy, fittedLook, type MeshModule, type StudyName } from "./avatar-cast";
+import { cast, castEnabled, castStudy, fittedLook, signatureWardrobe, type MeshModule, type StudyName } from "./avatar-cast";
 import type { FittedMesh } from "./avatar-study";
 import { fitJoints } from "./avatar-tailoring";
-import { salonFit } from "./avatar-salon";
+import { fitOutfitHair, salonFit } from "./avatar-salon";
 import { loadLook } from "./avatar-mesh-codec";
 import { standardJoints, type RigJoints } from "./avatar-rig";
 
@@ -91,8 +93,17 @@ const meshes = new Map<SignatureName, FittedMesh[]>();
 
 const pending = new Map<SignatureName, Promise<void>>();
 
-export function hasSignatureMesh(name: SignatureName) {
-    return meshes.has(name);
+/** A zero preset uses the outfit's own face. Only fitted bodies have a removable portrait. */
+export function faceSource(name: SignatureName, style?: Wardrobe) {
+    if (!style?.facePreset || !castStudy(name)) return;
+    const id = style.facePreset - 1;
+    const donor = fittedLook(characters[id]!.name, signatureWardrobe(id));
+    return donor && donor !== name && donor in signatures ? donor : undefined;
+}
+
+export function hasSignatureMesh(name: SignatureName, style?: Wardrobe) {
+    const donor = faceSource(name, style);
+    return meshes.has(name) && (!donor || meshes.has(donor));
 }
 
 function sourceFor(name: SignatureName) {
@@ -101,7 +112,9 @@ function sourceFor(name: SignatureName) {
     return source;
 }
 
-export function loadSignatureMesh(name: SignatureName): Promise<void> {
+export function loadSignatureMesh(name: SignatureName, style?: Wardrobe): Promise<void> {
+    const donor = faceSource(name, style);
+    if (donor) return Promise.all([loadSignatureMesh(name), loadSignatureMesh(donor)]).then(() => {});
     if (meshes.has(name)) return Promise.resolve();
     const existing = pending.get(name);
     if (existing) return existing;
@@ -238,15 +251,24 @@ export function signatureParts(name: SignatureName, style: Wardrobe): FittedMesh
     const worn = kit.some(part => part.wear) ? kit.filter(part => !part.wear || part.wear(style)) : kit;
     const pair = shoeChoice(style.footwear);
     const study = castStudy(name);
-    const parts = pair && study ? fitShoes(study, worn, pair.key) : worn;
+    const parts = study?.separates && style.bottom ? fitBottom(study, worn, style) :
+        study && (pair || style.independentShoes && style.footwear) ? fitShoes(study, worn, pair?.key ?? style) : worn;
     const tint = style.coat || style.hair || style.skin || (style.highlights && !study);
     const dyes = tint && signatureDyes(name, style);
     const painted = dyes ? parts.map(mesh => paintPart(mesh, dyes)) : parts;
-    return study && style.independentHair ? salonFit(study, painted, style) : painted;
+    if (!study) return painted;
+    const styled = style.independentHair ? salonFit(study, painted, style) : fitOutfitHair(study, painted, style);
+    const donor = faceSource(name, style);
+    if (!donor && !(style.face || style.eyes || style.brows || style.marks)) return styled;
+    const source = donor ? meshes.get(donor) : kit;
+    if (!source) throw new Error("Load the selected face before building a model.");
+    return fitFace(study, kit[0]!, styled, style, donor ? castStudy(donor)! : study, source[0]!);
 }
 
 function paintPart(mesh: FittedMesh, dyes: AvatarDyes): FittedMesh {
-    const masks = mesh.paintMasks!;
+    // Procedural cloth and shoes already carry the chosen dye.
+    if (!mesh.paintMasks || !mesh.vertexColors) return mesh;
+    const masks = mesh.paintMasks;
     const vertexColors = mapVec3s(mesh.vertexColors!, (r, g, b, index) =>
         dyePixel(r, g, b, masks[3 * index]!, masks[3 * index + 1]!, masks[3 * index + 2]!, dyes));
     return { ...mesh, vertexColors };

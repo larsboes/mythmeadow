@@ -28,29 +28,38 @@ export function addBottom(parts: Mesh[], style: Wardrobe, coat: string, lower: V
             parts.push(thread(tint(fabric, 1.28), [[sign*.19,1.81,.184],[sign*.253,1.72,.143],[sign*.31,1.61,.101]], .004));
         }
     } else {
-        const tone = rgb(fabric);
-        const hem = style.bottom ? .96 : 1.44;
-        const skirt = rings(fabric, Array.from({ length: 25 }, (_, i): Ring => {
-            const t = i / 24;
-            const fall = 1 - t;
-            return [hem + (1.97 - hem) * t, .266 + fall * (style.bottom ? .15 : .119), .212 + fall * .085, .01];
-        }), 96);
-        const colors: Vec3[] = [];
-        skirt.vertices = mapVec3s(skirt.vertices, (x, y, z): Vec3 => {
-            const fall = smooth(1.95, hem, y);
-            const a = Math.atan2(x, (z - .01) * 1.32);
-            const fold = Math.cos(16 * a + .16 * fall);
-            const depth = .057 * fold * fall;
-            const light = .92 + .12 * fold * fall + (y < hem + .045 ? .14 : 0);
-            const shade = (c: number) => Math.min(1, c * light);
-            colors.push([shade(tone[0]), shade(tone[1]), shade(tone[2])]);
-            return [x * (1 + depth), y + .006 * fold * fall, z * (1 + depth)];
-        });
-        skirt.vertexColors = packVec3s(colors);
-        parts.push(smoothNormals(skirt));
+        parts.push(pleatedSkirt(fabric, !!style.bottom));
     }
     band([[1.91,.282,.235,.01], [1.97,.275,.228,.01], [1.99,.27,.224,.01]], tint(fabric, .76));
     for (const sign of [-1, 1]) parts.push(ellipsoid(["#dcb574", [.054*sign,1.95,.239], [.012,.012,.008]]));
+}
+
+/** Share the fold profile, not the illustrated figure’s solid hem. */
+export function pleatedSkirt(fabric: string, separate: boolean, ends: "closed" | "open" = "closed") {
+    const hem = separate ? .96 : 1.44;
+    const tone = rgb(fabric);
+    const skirt = rings(fabric, Array.from({ length: 25 }, (_, i): Ring => {
+        const t = i / 24;
+        const fall = 1 - t;
+        return [hem + (1.97 - hem) * t, .266 + fall * (separate ? .15 : .119), .212 + fall * .085, .01];
+    }), 96, ends);
+    const colors: Vec3[] = [];
+    skirt.vertices = mapVec3s(skirt.vertices, (x, y, z): Vec3 => {
+        const fall = smooth(1.95, hem, y);
+        const a = Math.atan2(x, (z - .01) * 1.32);
+        const fold = Math.cos(16 * a + .16 * fall);
+        const depth = .057 * fold * fall;
+        const light = .92 + .12 * fold * fall + (y < hem + .045 ? .14 : 0);
+        const shade = (c: number) => Math.min(1, c * light);
+        colors.push([shade(tone[0]), shade(tone[1]), shade(tone[2])]);
+        return [x * (1 + depth), y + .006 * fold * fall, z * (1 + depth)];
+    });
+    skirt.vertexColors = packVec3s(colors);
+    return smoothNormals(skirt);
+}
+
+export function bottomColor(index: number) {
+    return ["#35353b", "#3d2e28", "#2b2c33", "#e5dac5", "#6d262c", "#4a5844", "#43486a"][index] ?? "#35353b";
 }
 
 const pairs = {
@@ -92,13 +101,13 @@ export function shoeFit(base: Mesh) {
     };
 }
 
-export function addShoes(parts: Mesh[], pair: ReturnType<typeof illustratedPair>) {
+export function addShoes(parts: Mesh[], pair: ReturnType<typeof illustratedPair>, stance = .16) {
     const { name, color, height } = pair;
     const pumps = name === "Pumps";
     const white = name === "White sneakers";
     const sole = white ? "#fffaf0" : "#302129";
     for (const sign of [-1, 1]) {
-        const x = sign * .16;
+        const x = sign * stance;
         if (pumps) {
             parts.push(rings(sole, [[.01,.016,.018,-.062,x], [.068,.021,.024,-.062,x], [.094,.038,.036,-.06,x]]));
             parts.push(rings(sole, [[.01,.061,.092,.114,x], [.027,.071,.105,.106,x]], 24));
@@ -111,13 +120,42 @@ export function addShoes(parts: Mesh[], pair: ReturnType<typeof illustratedPair>
             parts.push(smoothNormals(upper));
             continue;
         }
-        parts.push(rings(sole, [[.012,.082,.154,.05,x], [.054,.086,.16,.05,x]], 24));
-        parts.push(rings(color, [[.043,.08,.157,.052,x], [.076,.086,.16,.05,x],
-            [.11,.079,.139,.032,x], [height > .18 ? .165 : height,.07,.092,-.008,x]], 24));
+        const rubber = name === "Creek wellies";
+        const riding = name === "Thigh-high boots";
+        const welt = tint(color, 1.34);
+        const heel = rubber || name === "Trail clogs" || white ? .014 : .036;
+        parts.push(rings(sole, [[.009,.061,.063,-.045,x],[heel+.014,.068,.07,-.044,x]], 24));
+        const soleMesh = rings(sole, [[.009,.079,.157,.054,x], [.032,.082,.163,.054,x],
+            [.038,.081,.162,.054,x]], 32);
+        soleMesh.vertices = mapVec3s(soleMesh.vertices, (u,y,z) => {
+            const arch = smooth(.11,-.04,z);
+            return [x+(u-x)*(1-.19*arch),y+(heel-.009)*arch+.009*smooth(.16,.21,z),z];
+        });
+        parts.push(smoothNormals(soleMesh));
+        const upper = rings(color, [[.03,.079,.159,.054,x],[.058,.082,.162,.054,x],
+            [.078,.08,.144,.045,x],[.106,.073,.103,.015,x],[height > .18 ? .166 : height,.063,.078,-.007,x]], 32);
+        upper.vertices = mapVec3s(upper.vertices, (u,y,z) => {
+            const rear = smooth(.1,-.04,z);
+            return [x+(u-x)*(1-.2*rear*smooth(.14,.07,y)),y+(heel-.009)*rear*smooth(.135,.04,y),z];
+        });
+        parts.push(smoothNormals(upper));
         if (height > .18) {
-            parts.push(rings(color, [[.145,.077,.105,0,x],[height-.021,.088,.097,0,x],
-                [height,.09,.1,0,x]], 24));
-            parts.push(rings(tint(color, 1.35), [[height-.028,.09,.1,0,x], [height,.091,.101,0,x]], 24));
+            const shaft: Ring[] = [[.128,.069,.094,.001,x], [.168,.065,.079,-.006,x],
+                [.195,.068,.082,-.007,x], [.214,.064,.076,-.008,x]];
+            if (height > .45) shaft.push([.33,.075,.09,-.011,x],[.49,.092,.102,-.012,x]);
+            if (riding) shaft.push([.64,.096,.105,-.014,x],[.76,.083,.093,-.002,x],[.85,.087,.092,.007,x]);
+            const radius = riding ? .096 : rubber ? .1 : .081;
+            const depth = radius + .011;
+            shaft.push([height-.028,radius,depth,0,x], [height,radius+.002,depth,0,x]);
+            parts.push(rings(color, shaft, 32));
+            parts.push(rings(rubber ? "#c9ab71" : welt, [[height-.028,radius+.001,depth+.001,0,x],
+                [height-.022,radius+.004,depth+.004,0,x],[height,radius+.003,depth+.002,0,x]], 32));
+            if (!rubber) {
+                parts.push(rings(tint(color, .75), [[.183,.069,.084,-.006,x],[.209,.068,.081,-.006,x]], 24));
+                const buckle = x + sign*.062;
+                parts.push(ellipsoid(["#c9a46e",[buckle,.196,.03],[.008,.014,.021]], { rings: 6, sides: 12 }));
+                parts.push(ellipsoid([color,[buckle+sign*.003,.196,.03],[.007,.008,.014]], { rings: 6, sides: 12 }));
+            }
         }
         if (name === "Leather brogues") {
             parts.push(thread(tint(color, 1.48), [[x-.074,.073,.118],[x,.104,.18],[x+.074,.073,.118]], .005));

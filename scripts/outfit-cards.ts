@@ -1,5 +1,5 @@
 /** Browser side of bake:portraits. Keep previews out of the first-play mesh download. */
-import { characters, collectionWardrobe, defaultWardrobe, shoeChoice, styleCollections, wardrobe } from "../src/domain/characters";
+import { characters, collectionWardrobe, defaultWardrobe, chooseWardrobeItem, styleCollections, wardrobe } from "../src/domain/characters";
 import { detailCells, detailColumns, detailRows, studioSheets, illustratedColumns, wearerCells } from "../src/client/views/outfit-art";
 import { fittedPortraitCell, renderFittedPortrait } from "../src/client/render/avatar/avatar-portraits";
 import { castEnabled, castStudy, signatureWardrobe } from "../src/client/render/avatar/avatar-cast";
@@ -93,16 +93,17 @@ export async function bakeCards(fitted: boolean, wearer: string): Promise<Record
         }),
         "hair-cards": await sheet(wardrobe.hairStyle.length, characters.length, 136, 136, (ctx, hairStyle, id) => {
             // Show the tie, bun or ribbon instead of hiding it behind the portrait.
-            const rear = [5, 8, 10, 12].includes(hairStyle);
-            const yaw = rear ? 2.2 : hairStyle === 7 || hairStyle === 3 ? 1.45 : hairStyle ? .92 : .45;
+            const long = characters[id]!.group === "Female";
+            const rear = [5, 8, 10, 12].includes(hairStyle) || long && [6, 11, 13].includes(hairStyle);
+            const yaw = rear ? 2.45 : hairStyle === 7 || hairStyle === 3 ? 1.16 : hairStyle === 4 ? -.47 : .55;
             return renderCard(ctx, id, hairStyle ? { ...signatureWardrobe(id), hairStyle, independentHair: 1 } : signatureWardrobe(id),
-                { yaw, tilt: .02, center: 2.81, zoom: 1.88 });
+                { yaw, tilt: .02, center: long && hairStyle === 11 ? 2.86 : 2.81, zoom: long && hairStyle ? 1.57 : 1.88 });
         }),
         // Each character wears the garment on their own body; rows follow `characters`.
         "clothing-cards": await sheet(wearerCells.length, characters.length, 136, 136, (ctx, column, id) => {
             const { field, index } = wearerCells[column]!;
-            const style = field === "footwear" && shoeChoice(index) ? signatureWardrobe(id) : { ...defaultWardrobe };
-            style[field] = index;
+            const style = signatureWardrobe(id);
+            chooseWardrobeItem(style, field, index);
             if (field === "footwear") return renderCard(ctx, id, style, { yaw: .81, tilt: .03, center: .30, zoom: 2.85 });
             const center = field === "bottom" ? 1.36 : field === "outerwear" ? 2.1 : 1.83;
             return renderCard(ctx, id, style, { yaw: .36, tilt: .02, center, zoom: field === "bottom" ? 1.23 : .95 });

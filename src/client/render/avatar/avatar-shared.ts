@@ -1,3 +1,4 @@
+import { nordicLooks } from "./avatar-nordic";
 import { wardrobe } from "../../../domain/characters";
 import type { MeshModule, Recipe } from "./avatar-cast";
 import { excursion, fairePieces, summerPieces, type PieceTable } from "./avatar-study";
@@ -10,6 +11,9 @@ const wearers = {
 // One donor per cut. A wearer’s own version takes precedence over a transfer.
 const patterns = {
     ...borrowed,
+    "linnea-fjord": nordicLooks[0],
+    "linnea-boulevard": nordicLooks[1],
+    "linnea-tweed": nordicLooks[2],
     "jun-coast": excursions["jun-coast"],
     "ren-sunday": excursions["ren-sunday"],
     "rowan-linen": excursions["rowan-linen"],
@@ -40,11 +44,12 @@ type Source = {
 
 // The same coat over straight trousers, the same linen set and the shoulder knit.
 const equivalents: Partial<Record<Pattern, readonly Wearer[]>> = {
+    "linnea-fjord": ["Kit"], "linnea-boulevard": ["Kit"], "linnea-tweed": ["Kit"],
     "mei-chic": ["Kit", "Jun", "Ren", "Rowan"],
     "linnea-islands": ["Mei"],
     "linnea-coastal": ["Mira", "Mei", "Kit"],
 };
-const personal = new Set(["pins", "hat", "ringlets", "tresses", "waves", "braid", "shaft", "stocking"]);
+const personal = new Set(["smooth", "clip", "pins", "hat", "ringlets", "tresses", "waves", "braid", "shaft", "stocking"]);
 
 /** Blender receives exactly this recipe. The wearer supplies the body and face, never the donor's rig. */
 function combine(body: Recipe, fabric: Recipe): Recipe {
@@ -67,14 +72,15 @@ export function sharedFits(originals: readonly Source[]) {
         ).map(pattern => {
             const donor = source(pattern);
             const key = `${character.toLowerCase()}-in-${pattern}` as SharedKey;
-            const label = patterns[pattern].label;
-            const top = wardrobe.top.indexOf(label);
+            const cut = patterns[pattern];
+            const top = "top" in cut ? cut.top : wardrobe.top.indexOf(cut.label);
+            const label = wardrobe.top[top]!;
             // The Promenade bag is an optional accessory. A sewn-in travel bag stays with its dress.
             const garments = Object.entries(donor.pieces).filter(([name, part]) =>
                 !personal.has(name) && part !== summerPieces.bag);
             const pieces = Object.fromEntries([...garments, ...hair]);
             if (pattern === "mira-study") Object.assign(pieces, { blouse: fairePieces.blouse, sleeves: fairePieces.sleeves });
-            const { fits, dress } = excursion(patterns[pattern]);
+            const { fits, dress } = excursion({ label });
             return {
                 key, character, pattern, label, top, recipe: combine(wearer.recipe, donor.recipe),
                 pieces, scalp: wearer.scalp, outfit: donor.outfit, sleeve: donor.sleeve,

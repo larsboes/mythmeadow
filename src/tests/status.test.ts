@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
 import { currentWork, matchingChecks, wardrobeStatus } from "../../scripts/status";
 import { cast, castEnabled, fittedLook } from "../client/render/avatar/avatar-cast";
-import { nordicLooks } from "../client/render/avatar/avatar-nordic";
 import { cardLook, outfitsFor } from "../client/views/lookbook";
 import { signatureFor } from "../client/render/avatar/avatar-signatures";
 import { characters, defaultWardrobe, styleCollections } from "../domain/characters";
@@ -53,8 +52,8 @@ test("each fresh outfit has a fitted default and each Studio button selects its 
         const style = { ...defaultWardrobe };
         dress(style);
         expect(fittedLook(character, style), key).toBe(key);
-        const retired = key === "kit-evening" || nordicLooks.some(row => row.legacy === key);
-        expect(rows[index]!.studio.includes(key), key).toBe(castEnabled(character) && !retired);
+        const retired = key === "kit-evening";
+        expect(rows[index]!.studio.some(name => name === key), key).toBe(castEnabled(character) && !retired);
         if (castEnabled(character)) expect(signatureFor(index, style)).toBe(key);
     }
 });

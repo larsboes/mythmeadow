@@ -154,8 +154,8 @@ export function faceNormal(a: Vec3, b: Vec3, c: Vec3): Vec3 {
 
 export type Ring = readonly [height: number, width: number, depth: number, offsetZ?: number, offsetX?: number];
 
-/** Build a lofted cylindrical mesh from stacked elliptical rings with flat end caps. */
-export function rings(color: string, profile: Ring[], segments = 14): Mesh {
+/** Build a lofted cylindrical mesh from stacked elliptical rings with optional flat end caps. */
+export function rings(color: string, profile: Ring[], segments = 14, ends: "closed" | "open" = "closed"): Mesh {
     const vertices: Vec3[] = [];
     const faces: Triangle[] = [];
     for (const [y, width, depth, offsetZ = 0, offsetX = 0] of profile) {
@@ -184,6 +184,7 @@ export function rings(color: string, profile: Ring[], segments = 14): Mesh {
         const [cx, cy, cz] = vertices[along]!;
         return faceNormal([0, 0, 0], [ax - x, ay - y, az - z], [cx - bx, cy - by, cz - bz]);
     });
+    if (ends === "open") return packMesh({ vertices, faces, normals, color });
     // Duplicate rim vertices so side normals do not round over a flat cap.
     for (const row of [0, profile.length - 1]) {
         const cap = vertices.length;

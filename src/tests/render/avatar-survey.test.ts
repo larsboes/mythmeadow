@@ -29,9 +29,11 @@ test("Field Survey preserves compatible adjustments and falls back for other gar
     expect(signatureFor(id, style)).toBe(enabled ? "kit-survey" : "kit");
     for (const edit of [{ eyes: 2 }, { hairStyle: 2 }, { headwear: 3 }, { neckwear: 2 }, { bag: 1 }]) {
         const mixed = { ...style, ...edit };
-        expect(signatureFor(id, mixed)).toBe(edit.hairStyle || edit.headwear ? "kit-autumn" : "kit");
+        const compatible = edit.eyes || edit.neckwear;
+        const fallback = edit.hairStyle || edit.headwear ? "kit-autumn" : "kit";
+        expect(signatureFor(id, mixed)).toBe(enabled && compatible ? "kit-survey" : fallback);
         study.dress(mixed);
-        expect(mixed).toEqual(style);
+        expect(mixed).toEqual(compatible ? { ...style, ...edit } : style);
     }
     expect(signatureFor(id, collectionWardrobe(styleCollections[0], id))).toBe(enabled ? "kit-chic" : "kit-autumn");
 });

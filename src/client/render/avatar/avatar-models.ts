@@ -1,10 +1,11 @@
 import { characters, defaultWardrobe, wardrobe, type Wardrobe } from "../../../domain/characters";
 import type { RigMesh } from "./avatar-rig";
+import { longCut } from "./avatar-cuts";
 import { castStudy } from "./avatar-cast";
 import { appendAvatarAccessories } from "./avatar-accessories";
 import { tailorIllustration } from "./avatar-illustration-fit";
 import { tailorFigure } from "./avatar-tailoring";
-import { illustratedPair, shoeFit } from "./avatar-separates";
+import { bottomColor, illustratedPair, shoeFit } from "./avatar-separates";
 import { appendAvatarClothing } from "./avatar-clothing";
 import { appendAvatarHairAndHats, type AvatarFitting } from "./avatar-hair";
 import { fitUnderlyingHair } from "./avatar-hair-fit";
@@ -59,12 +60,13 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
     const accent = base.accent;
     const hat = style.headwear;
     const hatColor = wardrobe.hatDye[style.hatDye]?.color || coat;
-    const hairstyle = style.hairStyle;
+    const cut = longCut(base.name, style.hairStyle);
+    const hairstyle = cut?.illustration ?? style.hairStyle;
     const customHair = Boolean(style.hairStyle);
     const coatTone = rgb(coat);
     const hairTone = rgb(hair);
     const lower = style.onePiece === 3 ? rgb(wardrobe.coat[style.coat]?.color || "#4e6779") :
-        rgb(["#35353b", "#3d2e28", "#2b2c33", "#e5dac5", "#6d262c", "#4a5844", "#43486a"][style.trousers] || "#35353b");
+        rgb(bottomColor(style.trousers));
     const eye = rgb(wardrobe.eyes[style.eyes]?.color || "#71523a");
     const shoes = illustratedPair(style, fit.boot);
     const shoe = rgb(shoes.color);
@@ -250,7 +252,7 @@ export function avatarModel(appearance: number, selection: Wardrobe = defaultWar
     const headDepth = (x: number, y: number) => surfaceDepth(x, y, parts[0]!);
 
     const { hairLock, hairEnd } = appendAvatarHairAndHats(parts, style, fit, {
-        hair, hairTone, accent, hatColor, customHair, hairstyle, hat,
+        hair, hairTone, accent, hatColor, customHair, hairstyle, hat, shoulderLength: !!cut,
     });
 
     const armBand = (y: number, sign: -1 | 1) => {

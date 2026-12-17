@@ -1,26 +1,27 @@
 import { expect, test } from "bun:test";
 import { castEnabled, castStudy, fittedLook, offeredCast, sharedCast } from "../../client/render/avatar/avatar-cast";
 import { overlaysFor, signatureFor } from "../../client/render/avatar/avatar-signatures";
+import { nordicLook, nordicLooks } from "../../client/render/avatar/avatar-nordic";
 import { excursionLook, travelLook } from "../../client/render/avatar/avatar-travel";
 import { characters, decodeWardrobe, defaultWardrobe, encodeWardrobe, wardrobe } from "../../domain/characters";
 import { readCloudSave } from "../../domain/cloud-save";
 
-const equivalents = new Map([
+const equivalents = new Map<string, string>([
+    ...nordicLooks.map(row => [row.legacy, row.key] as const),
     ["jun-chic", "mei-chic"], ["ren-chic", "mei-chic"], ["rowan-chic", "mei-chic"],
     ["kit-chic", "mei-chic"], ["mei-terrace", "linnea-islands"], ["kit-sound", "linnea-coastal"],
     ["mira-inlet", "linnea-coastal"], ["mei-tea", "linnea-coastal"],
 ]);
-const exclusive = ["linnea-tweed", "linnea-fjord", "linnea-boulevard"];
 
-test("each character gets every distinct pattern once, apart from Linnea’s exclusive trio", () => {
+test("each character gets every distinct pattern once, including the Nordic cuts", () => {
     const expected = new Set(offeredCast.flatMap(row =>
-        "pattern" in row || exclusive.includes(row.key) || equivalents.has(row.key)
+        "pattern" in row || equivalents.has(row.key)
             ? [] : [row.key]));
     for (const { name } of characters) {
         const rows = offeredCast.filter(row => row.character === name);
         const patterns = rows.map(row => "pattern" in row ? row.pattern : equivalents.get(row.key) ?? row.key);
         expect(new Set(patterns).size, name).toBe(patterns.length);
-        expect(new Set(patterns), name).toEqual(name === "Linnea" ? new Set([...expected, ...exclusive]) : expected);
+        expect(new Set(patterns), name).toEqual(expected);
     }
 });
 
@@ -54,6 +55,6 @@ test("shared tops keep the wearer, garment pigments, local and cloud saves and i
         const fallback = signatureFor(id, mixed)!;
         expect(fallback).toBe(`${signatureFor(id)!}-autumn` as const);
         expect(signatureFor(id, style)).toBe(castEnabled(character) ? key : fallback);
-        expect(overlaysFor(id, mixed, fallback).top).toBe((travelLook(style) ?? excursionLook(style))!.overlay);
+        expect(overlaysFor(id, mixed, fallback).top).toBe((travelLook(style) ?? excursionLook(style) ?? nordicLook(style))!.overlay);
     }
 });

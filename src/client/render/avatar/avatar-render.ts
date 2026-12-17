@@ -3,7 +3,7 @@ import { poseAvatar, type RigMesh, type RigPose } from "./avatar-rig";
 import { hasSignatureMesh, loadSignatureMesh } from "./avatar-signatures";
 import { fitHeight } from "./avatar-tailoring";
 import { avatarModel } from "./avatar-models";
-import { loadAvatarTexture, readAvatarTexturePixels } from "./avatar-projection";
+import { loadLookTexture, readAvatarTexturePixels, type LookTexture } from "./avatar-projection";
 import { rigJoints, signatureDyes, signatureFor, signatures, type AvatarDyes, type SignatureName } from "./avatar-signatures";
 import type { Wardrobe } from "../../../domain/characters";
 import { avatarFaces, paintFaces, type AvatarFace, type View } from "./avatar-raster";
@@ -41,7 +41,8 @@ export function mountAvatarPreview(
     };
     let joints: ReturnType<typeof rigJoints> | undefined;
     let faceCenter = 2.64;
-    let projection: HTMLImageElement | undefined;
+    let projection: LookTexture | undefined;
+    let facePreset = 0;
     let dyes: AvatarDyes | undefined;
     let generation = 0;
     let yawVelocity = 0;
@@ -280,7 +281,8 @@ export function mountAvatarPreview(
         setLook(appearance: number, style: Wardrobe) {
             const id = ++generation;
             const next = signatureFor(appearance, style);
-            if (next !== signature) projection = undefined;
+            if (next !== signature || facePreset !== style.facePreset) projection = undefined;
+            facePreset = style.facePreset;
             signature = next;
             joints = next && rigJoints(next, style);
             faceCenter = next ? signatures[next]!.center : 2.64;
@@ -293,10 +295,10 @@ export function mountAvatarPreview(
                 uploadPose();
                 draw();
             };
-            if (next && !hasSignatureMesh(next)) {
+            if (next && !hasSignatureMesh(next, style)) {
                 // Keep the previous frame visible until the latest request can replace it.
                 stage.setAttribute("aria-busy", "true");
-                void loadSignatureMesh(next).then(upload).catch(console.error).finally(() => {
+                void loadSignatureMesh(next, style).then(upload).catch(console.error).finally(() => {
                     if (generation === id) stage.removeAttribute("aria-busy");
                 });
             } else {
@@ -304,7 +306,7 @@ export function mountAvatarPreview(
                 upload();
             }
             if (next && !projection) {
-                void loadAvatarTexture(next).then((image) => {
+                void loadLookTexture(next, style).then((image) => {
                     if (id !== generation || !image) return;
                     projection = image;
                     graphics?.setProjection(image);

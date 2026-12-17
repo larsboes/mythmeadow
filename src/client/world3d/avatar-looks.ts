@@ -3,7 +3,7 @@ import type { Wardrobe } from "../../domain/characters";
 import { gaitPose } from "../render/avatar/avatar-gait";
 import { avatarModel } from "../render/avatar/avatar-models";
 import { poseAvatar, type RigMesh, type RigPose } from "../render/avatar/avatar-rig";
-import { loadAvatarTexture, readAvatarTexturePixels } from "../render/avatar/avatar-projection";
+import { loadLookTexture, readAvatarTexturePixels } from "../render/avatar/avatar-projection";
 import { hasSignatureMesh, loadSignatureMesh, rigJoints, signatureDyes, signatureFor } from "../render/avatar/avatar-signatures";
 import { avatarShape, modelHeight } from "./avatar-meshes";
 import type { SceneKit } from "./scene-kit";
@@ -77,8 +77,8 @@ export function createAvatarLooks(kit: SceneKit, detail: boolean) {
             return look;
         }
         // A fitted look waits for its mesh and, where the tier draws it, for its detail image.
-        const mesh = hasSignatureMesh(signature) ? undefined : loadSignatureMesh(signature);
-        const image = detail ? loadAvatarTexture(signature) : undefined;
+        const mesh = hasSignatureMesh(signature, style) ? undefined : loadSignatureMesh(signature, style);
+        const image = detail ? loadLookTexture(signature, style) : undefined;
         Promise.all([mesh, image]).then(([, loaded]) => steps.push(() => {
             const wash = loaded && readAvatarTexturePixels(loaded);
             steps.push(() => prepare(ready, appearance, style, wash));

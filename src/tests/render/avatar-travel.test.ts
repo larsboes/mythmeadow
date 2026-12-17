@@ -85,7 +85,7 @@ test("Mira’s travel cuts append to the catalog without replacing Creek Guide o
         castStudy(key)!.dress(style);
         expect(style).toMatchObject({ ...keep, top: wardrobe.top.indexOf(label), onePiece: 0, headwear: 0 });
         expect(signatureFor(mira, style)).toBe(castEnabled("Mira") ? key : "mira-autumn");
-        expect(fittedLook("Kit", style)).toBeUndefined();
+        expect(fittedLook("Kit", style)).toBe(`kit-in-${key}`);
         const saved = encodeWardrobe(style);
         const cloud = readCloudSave({ appearance: mira, style: saved, looks: [{ name: label, style: saved }],
             boutique: { crowns: 25, owned: {} } });
