@@ -5,6 +5,7 @@ import { parseArgs } from "node:util";
 import { cast, offeredCast, castStudy } from "../src/client/render/avatar/avatar-cast";
 import { changedLooks } from "./avatar-inputs";
 import { gitIn } from "./changes";
+import { backgroundSlots, repositorySlots, slotReport } from "./test-job";
 import { signatureFor, signatures } from "../src/client/render/avatar/avatar-signatures";
 import { cardLook, outfits, outfitsFor } from "../src/client/views/lookbook";
 import { characters, collectionWardrobe, styleCollections, type Wardrobe } from "../src/domain/characters";
@@ -99,6 +100,7 @@ async function snapshot(paths: string[]) {
     return {
         git: { branch: branch!.slice(3), changes, recent: git("log", "-3", "--oneline").trimEnd().split("\n") },
         worktrees: worktrees(), running: runningChecks(),
+        slots: process.platform === "darwin" ? slotReport(repositorySlots(), backgroundSlots()) : [],
         staleMeshes: (await changedLooks(cast, { quiet: true })).map(study => study.key),
         checks: matchingChecks(scope),
         world: { districts: regions.length, species: species.length, npcs: VALLEY_NPCS.length,
@@ -109,7 +111,7 @@ async function snapshot(paths: string[]) {
     };
 }
 
-function report({ git, worktrees, running, staleMeshes, checks, world, mode, wardrobe, issues }: Awaited<ReturnType<typeof snapshot>>) {
+function report({ git, worktrees, running, slots, staleMeshes, checks, world, mode, wardrobe, issues }: Awaited<ReturnType<typeof snapshot>>) {
     const cards = wardrobe.flatMap(row => row.cards);
     const fitted = cards.filter(card => card.fitted).length;
     const table = [["Character", ...outfits.map(card => card.name), "Other Studio looks"],
@@ -127,6 +129,7 @@ function report({ git, worktrees, running, staleMeshes, checks, world, mode, war
         "Worktrees · one session each; do not edit another session's checkout",
         ...worktrees.map(({ path, branch, changes }) => `- ${branch} · ${changes ?? "?"} local changes · ${path}`),
         ...(running.length ? ["Running checks (may belong to another session):", ...running.map(line => `  ${line}`)] : []),
+        ...slots,
         staleMeshes.length ? `Stale meshes: ${staleMeshes.length} (${staleMeshes.slice(0, 4).join(", ")}${staleMeshes.length > 4 ? ", …" : ""}). Run bun run build:avatar --changed.`
             : "Meshes match their recorded inputs.", "",
         "Verification guides · read before editing",

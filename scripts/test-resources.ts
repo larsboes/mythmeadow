@@ -1,10 +1,19 @@
 import { availableParallelism, loadavg } from "node:os";
 
+/** True when a Mac draws from its battery. Other hosts and a failed query count as mains power. */
+export function onBattery(mac = process.platform === "darwin") {
+    if (!mac) return false;
+    const result = Bun.spawnSync(["/usr/bin/pmset", "-g", "batt"]);
+    return result.success && result.stdout.toString().includes("'Battery Power'");
+}
+
 /** One budget for local checks. Never create more workers than the host has cores. */
-export function testResources(profile = process.env.MYTHMEADOW_TEST_PROFILE ?? "auto",
-    cores = availableParallelism(), load = loadavg()[0]!, mac = process.platform === "darwin") {
-    if (profile === "unrestricted") return { profile, units: cores, browsers: Math.min(3, cores) };
-    if (profile !== "auto" && profile !== "quiet") throw new Error("MYTHMEADOW_TEST_PROFILE must be auto, quiet or unrestricted.");
+export function testResources(requested = process.env.MYTHMEADOW_TEST_PROFILE ?? "auto",
+    cores = availableParallelism(), load = loadavg()[0]!, mac = process.platform === "darwin", battery = onBattery(mac)) {
+    if (requested === "unrestricted") return { profile: requested, units: cores, browsers: Math.min(3, cores) };
+    if (requested !== "auto" && requested !== "quiet") throw new Error("MYTHMEADOW_TEST_PROFILE must be auto, quiet or unrestricted.");
+    // On battery, `auto` runs as `quiet`: parallel browsers and Blender heat a laptop and drain it.
+    const profile = battery ? "quiet" : requested;
     // Load averages lag behind completed jobs. Back off under pressure without serializing an idle host.
     const share = load >= cores * .75 ? 4 : 2;
     const limit = profile === "quiet" ? 2 : mac ? 4 : 6;
@@ -12,6 +21,14 @@ export function testResources(profile = process.env.MYTHMEADOW_TEST_PROFILE ?? "
     // Two browser workers once four units are free. The Mac draws the functional tests on the GPU, so a second
     // worker costs about one core (docs/project/design/check-cost.md). `quiet` and a loaded host keep one.
     return { profile, units, browsers: units >= 4 ? 2 : 1 };
+}
+
+/** Cap an explicit `--jobs` for browsers or Blender to the host budget. Leave invalid values to the caller's check. */
+export function jobBudget(requested: number, resources = testResources()) {
+    if (resources.profile === "unrestricted" || !Number.isInteger(requested) || requested <= resources.browsers) return requested;
+    console.info(`Capped --jobs ${requested} to ${resources.browsers} for the ${resources.profile} profile. ` +
+        "MYTHMEADOW_TEST_PROFILE=unrestricted keeps the request.");
+    return resources.browsers;
 }
 
 /** Limit native build and lint pools as well as the test runner. Honor smaller explicit limits. */

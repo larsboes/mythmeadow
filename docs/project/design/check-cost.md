@@ -2,7 +2,7 @@
 
 The functional browser suite now uses 447 CPU seconds on two workers instead of 1,177 on one, doctor skips a gate that passed on the same file contents, and each CI job runs only when its inputs change. This note records the measurements of 2026-12-17, what changed and what is still open.
 
-**Status:** steps 1, 2, 3 and 5 are implemented. Step 1 is not tested on GitHub: no job has started since 2026-12-17. Until CI runs again, `bun run doctor` is the only gate. Step 4 was reviewed and not changed. Two [open questions](../direction.md#open-questions) remain: the functional tests in the 3D world and the first-play budgets on the GPU.
+**Status:** steps 1, 2, 3, 5, 6 and 7 are implemented. Steps 6 and 7 have unit tests; their effect on wall time is not measured yet (see [Not measured](#not-measured)). Step 1 is not tested on GitHub: no job has started since 2026-12-17. Until CI runs again, `bun run doctor` is the only gate. Step 4 was reviewed and not changed. Two [open questions](../direction.md#open-questions) remain: the functional tests in the 3D world and the first-play budgets on the GPU.
 
 ## Where the CPU went
 
@@ -22,6 +22,24 @@ Measured on a 12-core Apple Silicon Mac (8 performance cores, 4 efficiency cores
 The browser figure repeats an earlier one-worker run (446 s, 1,177.62 CPU seconds). The two-worker run took 258 s and 1,104.61 CPU seconds, an average of 4.3 cores.
 
 **The browser gate was the cost.** One doctor run with the browser gate spent about 1,180 CPU seconds there and about 85 in `bun run check`. A Blender check of all looks takes longer (about 55 minutes in [doctor's cost table](../../../scripts/doctor.ts)), but it holds 1.3 cores, not all of them.
+
+### Local gates over one day
+
+Doctor keeps a receipt with wall time and CPU seconds for each gate that passes ([receipts.ts](../../../scripts/receipts.ts)). The receipts of 2026-12-17, from all worktrees, summed by gate script with `jq` over `mythmeadow-receipts-v1.json` in the Git common directory. Failed runs leave no receipt, so these are lower bounds.
+
+| Gate | Passes | Wall | CPU seconds | Average cores | Longest |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `build:avatar --check --since <base>` | 9 | 3,180 s | 4,642 | 1.5 | 774 s |
+| `test:e2e` (full or filtered) | 13 | 1,854 s | 4,483 | 2.4 | 374 s |
+| `bake:portraits --check` | 11 | 512 s | 1,062 | 2.1 | 48 s |
+| `check` | 15 | 376 s | 1,498 | 4.0 | 50 s |
+| `shot` | 14 | 117 s | 156 | 1.3 | 11 s |
+| `site check` | 11 | 82 s | 88 | 1.1 | 8 s |
+
+- **Blender mesh checks held the slot longest:** 52 % of gate wall time at 1.5 cores. Each pass re-checked every look rebuilt since the base, although most of those looks had passed in the previous run and had not changed since. A doctor receipt covers the whole tree, so any edit elsewhere re-ran all of them.
+- **Browser runs used about as much CPU** in 58 % of that wall time.
+- **The unit suite is not the cost.** Bun's file timings (`test-results/bun-timings.json`, three worktrees) sum to 80–84 s over 119 files. The slowest file, `src/tests/game/farm.test.ts`, takes 7.6 s, 9 % of the total.
+- **Any two gates fit the host.** The largest average, `check` at 4.0 cores, plus the browser suite at 2.4 uses about half of 12 cores.
 
 ### Chromium drew in software
 
@@ -106,6 +124,22 @@ Kept apart on purpose: the `quick` and `scan:changed` checkpoints of commit `e1f
 - `gitIn` in [changes.ts](../../../scripts/changes.ts) replaces the Git wrappers of `status.ts` and `receipts.ts`.
 - Doctor's `--changed` flag is removed. It was accepted and ignored.
 
+### 6. Worktrees share two verification slots and queue for them
+
+Before, one lock file allowed one job across all worktrees, and a second command failed at once. A 30-second scene shot then waited for an 18-minute mesh check, and agents wrote their own wait loops that chained heavy commands.
+
+[test-job.ts](../../../scripts/test-job.ts) now keeps `maxSlots` lock files per repository. A background job holds one, a timing job holds all. The table above shows that any two gates fit the host, while the three largest average 8.5 of 12 cores together, so the `auto` profile on an unloaded host allows two background jobs and `quiet` or a loaded host allows one (`backgroundSlots`). Slot 0 keeps the old file name, so a checkout on an older commit still excludes one slot. A busy command waits in arrival order up to `defaultWaitMinutes` and names the holders. Only the oldest waiter tries to lock, so background jobs cannot starve a timing job. Doctor no longer holds a slot for its whole run, and the browser runner releases its functional slot before the first-play phase takes every slot.
+
+Considered and not chosen: one slot per resource class (Blender, browser, CPU). A class does not bound the total: a unit run, a browser run and a mesh check together average about 8 cores and more with software rendering. A count of slots bounds the total directly, and the queue serves every class.
+
+### 7. Mesh checks skip looks that passed on the same inputs
+
+[look-checks.ts](../../../scripts/look-checks.ts) stores a receipt per look after it passes `build:avatar --check`. The key holds the look's `inputs.json` entry, recomputed from the traced Blender inputs and the runtime files, and a digest of the check's own code: the TypeScript modules that `build-avatar.ts` imports, the clearance scripts, `bun.lock`, and the Bun and Blender versions. A look whose sources or outputs no longer match its record is always checked. The tracer's contract is that an unlisted unit cannot change the output, so a look with the same key would rebuild to the same bytes and pass the same clearance check. `--fresh` checks every look again.
+
+How often it applies (estimate, not measured): of the 12 non-merge commits in the 7 days to 2026-12-17 that changed `inputs.json`, 4 left the check's own code unchanged, so only their edited looks would run again. The other 8 changed the cast table or shared avatar code, which re-checks every selected look as before.
+
+Considered and not cut: the browser bundle per gate. The shared build takes about 1 s.
+
 ## Reviewed and not changed
 
 - **The five slowest browser tests (step 4).** They are slow because they assert behavior in real time: the Rainmantle test walks the authored routes of a whole chapter with a guest and a server restart, and `hidden-join` waits out the 10.5 s admission deadline. A seeded save would skip the routes they exist to check. The second worker is the lever instead. A faster game clock for tests would need a product change and a design decision.
@@ -122,3 +156,4 @@ Kept apart on purpose: the `quick` and `scan:changed` checkpoints of commit `e1f
 - First-play budgets on Metal.
 - Three or more functional workers.
 - Linux. All local numbers are from one Mac.
+- Steps 6 and 7 on wall time. The host never had a free slot and a load average below 3 while they were written. Proof to collect, twice each and back to back: a scene shot started during a mesh check (wait before and after), and `bun run doctor` on a branch with rebuilt looks after an edit outside the check's code.
