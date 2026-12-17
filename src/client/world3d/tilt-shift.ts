@@ -11,7 +11,7 @@ export const TiltShift = component(
     { radius: f32, band: f32, falloff: f32, focus: f32 },
     // radius: blur radius at full blur, as a fraction of the view height. band: the sharp range and
     // falloff: the ramp after it, both as a share of the focus distance.
-    { defaults: () => ({ radius: 0.01, band: 0.06, falloff: 0.22, focus: 16 }) },
+    { defaults: () => ({ radius: 0.004, band: 0.14, falloff: 0.32, focus: 16 }) },
 );
 
 /** Sample count of the blur disc. The taps follow a golden-angle spiral, so the disc has no visible rings. */

@@ -65,15 +65,15 @@ export async function loadAvatarTexture(name: SignatureName) {
 }
 
 const texturePixels = new WeakMap<HTMLImageElement, ImageData>();
-/** Share the decoded texture between chooser portraits and software previews. */
-export function readAvatarTexturePixels(image: HTMLImageElement): ImageData | undefined {
+/** Software previews share pixels. A 3D mesh may borrow them but needs new pixels only while painting. */
+export function readAvatarTexturePixels(image: HTMLImageElement, usage: "preview" | "mesh" = "preview"): ImageData | undefined {
     const cached = texturePixels.get(image);
     if (cached) return cached;
     if (image.width !== 1536 || image.height !== 1024) return undefined;
     const { context: ctx } = drawingCanvas(image.width, image.height);
     ctx.drawImage(image, 0, 0);
     const pixels = ctx.getImageData(0, 0, image.width, image.height);
-    texturePixels.set(image, pixels);
+    if (usage === "preview") texturePixels.set(image, pixels);
     return pixels;
 }
 

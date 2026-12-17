@@ -74,6 +74,8 @@ export function mountFarmScene(
     const world = createWorldView(canvas, state, onTileClick, harvest, (active) => {
         reportWorld3d(active);
         if (active) {
+            // The fallback can stop preparing off-screen terrain once the 3D canvas is ready.
+            storybook.clearCamera();
             gpuCanvas.hidden = true;
             fireflyStudy?.hide();
             context.clearRect(0, 0, WIDTH, HEIGHT);

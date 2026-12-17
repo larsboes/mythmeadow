@@ -14,8 +14,13 @@ export type Biome = {
 const broadleaf: Biome = { pine: 0 };
 
 const byZone: Readonly<Record<number, Biome>> = {
+    [Zone.Farm]: { pine: 0, ground: { [Ground.Grass]: ["#548457", "#a3bd60"], [Ground.Path]: ["#bf956c", "#e7cda0"] } },
+    [Zone.Willowbank]: { pine: 0.18, ground: { [Ground.Grass]: ["#397966", "#89ad67"], [Ground.Path]: ["#ac866f", "#e0c3a2"] } },
+    [Zone.LanternReach]: { pine: 0.08, ground: { [Ground.Grass]: ["#56805f", "#9dba7a"], [Ground.Path]: ["#b77d63", "#e0ae83"] } },
+    [Zone.CloverHollow]: { pine: 0, ground: { [Ground.Grass]: ["#428849", "#91c369"] } },
+    [Zone.BriarwoodVale]: { pine: 0.27, ground: { [Ground.Grass]: ["#616e45", "#939c57"], [Ground.Thicket]: ["#3c5847", "#636e40"] } },
     [Zone.HighlandPines]: { pine: 0.85, ground: { [Ground.Grass]: ["#5f8853", "#7f9f5c"], [Ground.Thicket]: ["#46684a", "#5a7850"] } },
-    [Zone.SuncrestRidge]: { pine: 0.45 },
+    [Zone.SuncrestRidge]: { pine: 0.45, ground: { [Ground.Grass]: ["#948b4c", "#cbb565"], [Ground.Path]: ["#b58e6d", "#ecd1a3"] } },
     [Zone.FrostpeakPass]: {
         pine: 1, frosted: true,
         ground: {
@@ -24,7 +29,7 @@ const byZone: Readonly<Record<number, Biome>> = {
         },
     },
     [Zone.Mistwood]: { pine: 0.5, ground: { [Ground.Grass]: ["#5f846a", "#7b9c79"], [Ground.Thicket]: ["#456559", "#57776a"] } },
-    [Zone.OrchardUplands]: { pine: 0.12 },
+    [Zone.OrchardUplands]: { pine: 0.12, ground: { [Ground.Grass]: ["#71843e", "#c0b850"], [Ground.Path]: ["#a6784d", "#d9ab76"] } },
     // Wet, dark ground under still water.
     [Zone.WhisperingFen]: { pine: 0.1, ground: { [Ground.Grass]: ["#5c7f4c", "#7a9455"], [Ground.Thicket]: ["#46653f", "#587548"], [Ground.Water]: ["#3c7272", "#4c8580"], [Ground.Path]: ["#b39f7c", "#c6b490"] } },
     // Dune grass that pales toward the sand.

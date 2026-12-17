@@ -172,7 +172,8 @@ function plantTree(emit: Emit, biome: Biome, wx: number, wz: number, height: num
     }
     const trunk = roll < 0.12 ? 1 : look >= FOREST_CROWN ? 2 : 0;
     emit(DetailKind.TreeTrunk, wx, wz, [girth, height * 0.5, girth], roll * 6, trunk, height * 0.25, tree);
-    emit(DetailKind.TreeCrown, wx, wz, [height * 0.74, height * 0.64, height * 0.74], roll * 6, look, height * 0.68, tree);
+    const spread = height * (0.56 + roll * 0.28);
+    emit(DetailKind.TreeCrown, wx, wz, [spread, height * (0.76 - roll * 0.18), height * 0.69], roll * 6, look, height * 0.72, tree);
 }
 
 function placeTrees(region: Region, biome: Biome, emit: Emit) {
@@ -213,6 +214,9 @@ const PLANK_LIFT = 0.05, PLANK_THICKNESS = 0.06;
 /** The plank tops above a deck's level: where a walker on a bridge or a deck stands. */
 export const DECK_TOP = PLANK_LIFT + PLANK_THICKNESS / 2;
 
+/** Height of the furrows where a player can stand on a garden plot. */
+export const BED_TOP = 0.11;
+
 /**
  * Three planks across one deck tile and a handrail on each side in `rails`. `yaw` 0 walks along x. The
  * deck lies flat at height `y`, whatever the ground does below it.
@@ -252,14 +256,20 @@ function dressTile(kind: GroundKind, biome: Biome, wx: number, wz: number, seed:
     if (kind === Ground.Grass && open) {
         // Grass grows in drifts: a broad noise decides where clumps and flowers gather.
         const lush = valueNoise(wx * 0.31 + 7, wz * 0.31 - 3);
-        const clumps = lush > 0.64 ? 2 : lush > 0.42 ? 1 : roll(3) < 0.25 ? 1 : 0;
+        const clumps = lush > 0.64 ? 4 : lush > 0.42 ? 2 : roll(3) < 0.25 ? 1 : 0;
         for (let i = 0; i < clumps; i++) {
             const size = 0.17 + roll(6 + i * 4) * 0.14;
             emit(DetailKind.Tuft, wx + roll(4 + i * 4), wz + roll(5 + i * 4), [size * 1.3, size, size * 1.3], roll(7 + i * 4) * 6, Math.floor(roll(60 + i) * 3), size / 2);
         }
         const bloom = valueNoise(wx * 0.27 - 19, wz * 0.27 + 11);
-        const flowers = bloom > 0.7 ? 2 : roll(8) < 0.05 ? 1 : 0;
-        for (let i = 0; i < flowers; i++) emit(DetailKind.Flower, wx + roll(9 + i * 2), wz + roll(10 + i * 2), [0.18, 0.2, 0.18], roll(11 + i) * 6, 0, 0.1);
+        // Group the flowers around one patch center. Keep the whole drift on the open tile.
+        const flowers = bloom > 0.7 ? 5 : bloom > 0.58 || roll(82) < 0.13 ? 3 : 0;
+        const cx = wx + 0.32 + roll(84) * 0.36, cz = wz + 0.32 + roll(85) * 0.36;
+        for (let i = 0; i < flowers; i++) {
+            const angle = 2.4 * i + roll(86) * 6, r = 0.13 * Math.sqrt(i);
+            const size = 0.13 + roll(90 + i) * 0.14;
+            emit(DetailKind.Flower, cx + Math.cos(angle) * r, cz + Math.sin(angle) * r, [size, size, size], angle, 0, size / 2);
+        }
     } else if (kind === Ground.Thicket) {
         // Thicket is forest: a tall dark tree on most tiles, with undergrowth between the trunks.
         if (roll(12) < 0.72) plantTree(emit, biome, wx + 0.2 + roll(13) * 0.6, wz + 0.2 + roll(14) * 0.6, 2 + roll(15) * 1.1, FOREST_CROWN + Math.floor(roll(16) * FOREST_CROWNS), roll(17));
@@ -279,12 +289,12 @@ function dressTile(kind: GroundKind, biome: Biome, wx: number, wz: number, seed:
                 const [x, z] = dx === 0 ? [wx + t, wz + (dz > 0 ? out : 1 - out)] : [wx + (dx > 0 ? out : 1 - out), wz + t];
                 emit(DetailKind.Tuft, x, z, [size * 1.3, size, size * 1.3], roll(salt + 84) * 6, Math.floor(roll(salt + 85) * 3), size / 2);
             }
-            const stones = roll(salt) < 0.3 ? 0 : roll(salt) < 0.8 ? 1 : 2;
+            const stones = 1 + Math.floor(roll(salt) * 3);
             for (let i = 0; i < stones; i++) {
-                const t = 0.1 + roll(salt + 30 + i) * 0.8, off = 0.9 + roll(salt + 40 + i) * 0.12;
+                const t = 0.1 + roll(salt + 30 + i) * 0.8, off = 0.77 + roll(salt + 40 + i) * 0.25;
                 const [x, z] = dx === 0 ? [wx + t, wz + (dz > 0 ? off : 1 - off)] : [wx + (dx > 0 ? off : 1 - off), wz + t];
-                const size = 0.13 + roll(salt + 50 + i) * 0.14;
-                emit(DetailKind.Cobble, x, z, [size, size * 0.45, size * 0.8], roll(salt + 60 + i) * 6, Math.floor(roll(salt + 70 + i) * 3), 0.02);
+                const size = 0.07 + roll(salt + 50 + i) * 0.18;
+                emit(DetailKind.Cobble, x, z, [size, size * 0.2, size * 0.7], roll(salt + 60 + i) * 6, Math.floor(roll(salt + 70 + i) * 3), 0.02);
             }
         }
     } else if (kind === Ground.Bridge || kind === Ground.Deck) {
@@ -294,15 +304,22 @@ function dressTile(kind: GroundKind, biome: Biome, wx: number, wz: number, seed:
         const rails = wet.map(([dx, dz]) => alongX ? dz : dx).filter((side) => side !== 0);
         layDeck(emit, sample, wx, wz, alongX ? 0 : QUARTER, sample(wx, wz)!.level * LEVEL_RISE, rails);
     } else if (kind === Ground.Water) {
-        const banks = near((n) => n === Ground.Grass || n === Ground.Sand);
+        const banks = near((n) => n === Ground.Grass || n === Ground.Sand || n === Ground.Path);
         const surface = sample(wx, wz)!.level * LEVEL_RISE - WATER_DROP;
         // Reeds and worn stones gather at a bank; lily pads float on open water.
         for (const [dx, dz] of banks) {
             const x = wx + 0.5 + dx * 0.36 + (roll(24) - 0.5) * 0.3, z = wz + 0.5 + dz * 0.36 + (roll(25) - 0.5) * 0.3;
-            if (roll(26 + dx + dz * 2) < 0.3) emit(DetailKind.Reed, x, z, [0.5, 0.75 + roll(31) * 0.35, 0.5], roll(27) * 6, 0, surface + 0.3 - groundHeight(sample, x, z));
-            else if (roll(28 + dx + dz * 2) < 0.28) emit(DetailKind.Boulder, x, z, [0.34 + roll(29) * 0.2, 0.24, 0.3], roll(30) * 6, Math.floor(roll(73) * 3), surface - groundHeight(sample, x, z));
+            if (roll(26 + dx + dz * 2) < 0.42) emit(DetailKind.Reed, x, z, [0.5, 0.75 + roll(31) * 0.35, 0.5], roll(27) * 6, 0, surface + 0.3 - groundHeight(sample, x, z));
+            const salt = 120 + 4 * (dx + 2 * dz);
+            const stones = roll(salt) < 0.44 ? 0 : 1 + Math.floor(roll(salt + 1) * 3);
+            for (let i = 0; i < stones; i++) {
+                const px = x + dz * (i - 1) * 0.17, pz = z + dx * (i - 1) * 0.17;
+                const size = (0.25 + roll(salt + 2) * 0.24) * (1 - 0.25 * i);
+                emit(DetailKind.Boulder, px, pz, [size, size * 0.66, size * 0.75], roll(30 + i) * 6,
+                    Math.floor(roll(73 + i) * 3), surface - groundHeight(sample, px, pz));
+            }
         }
-        if (banks.length === 0 && roll(74) < 0.14) {
+        if (roll(74) < (banks.length ? 0.18 : 0.25)) {
             const x = wx + 0.3 + roll(75) * 0.4, z = wz + 0.3 + roll(76) * 0.4, size = 0.3 + roll(77) * 0.2;
             emit(DetailKind.LilyPad, x, z, [size, size, size], roll(78) * 6, 0, surface + 0.012 - groundHeight(sample, x, z));
         }

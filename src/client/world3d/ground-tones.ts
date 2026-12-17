@@ -40,4 +40,4 @@ export function groundTones(kind: GroundKind, zone?: number): Tones {
 }
 
 /** Water over a deep bed and water at a bank. The water plane blends them per corner. */
-export const waterTones = { deep: linearColor("#35788a"), shallow: linearColor("#6fb0ac") } as const;
+export const waterTones = { deep: linearColor("#216b83"), shallow: linearColor("#74c5bd") } as const;

@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { districts } from "../../domain/valley-map";
 import { standingHeight } from "../../client/world3d/avatar-actors";
+import { GARDEN_PLOTS, Zone } from "../../domain/map";
+import { playerRing } from "../../client/world3d/soft-shapes";
+import { propShapes } from "../../client/world3d/prop-shapes";
 import { DECK_TOP, DetailKind, districtDetail } from "../../client/world3d/detail";
 import { districtSampler } from "../../client/world3d/district-meshes";
 import { LEVEL_RISE } from "../../client/world3d/terrain-mesh";
@@ -10,12 +13,14 @@ import { defaultWardrobe } from "../../domain/characters";
 import { times } from "../../domain/valley-events";
 import { avatarGaitFrames, avatarHeight, createAvatarLooks } from "../../client/world3d/avatar-looks";
 import type { SceneKit } from "../../client/world3d/scene-kit";
-import { avatarShape, modelHeight } from "../../client/world3d/avatar-meshes";
+import { avatarShape, modelHeight, posedAvatarShape } from "../../client/world3d/avatar-meshes";
 import { valleyLight } from "../../client/world3d/lighting";
 import { FLOATS_PER_VERTEX } from "../../client/world3d/terrain-mesh";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
+import { framePolicy, fullShadows, needsWideView, shadowRange } from "../../client/world3d/frame-policy";
+import { gaitPose } from "../../client/render/avatar/avatar-gait";
 import { poseAvatar } from "../../client/render/avatar/avatar-rig";
-import { loadSignatureMesh, rigJoints, signatureFor } from "../../client/render/avatar/avatar-signatures";
+import { loadSignatureMesh, rigJoints, signatureDyes, signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { ellipsoid, packFaces, type Mesh } from "../../client/render/mesh";
 import { tris, v3 } from "./mesh-tuples";
 
@@ -54,6 +59,21 @@ describe("world3d avatars", () => {
         expect(shape.color.every((channel) => channel >= 0 && channel <= 1)).toBe(true);
     });
 
+    test("walk meshes reuse the rest paint without changing a dyed, textured vertex", async () => {
+        const signature = signatureFor(0, defaultWardrobe)!;
+        await loadSignatureMesh(signature);
+        const parts = avatarModel(0, defaultWardrobe);
+        const dyes = signatureDyes(signature, defaultWardrobe);
+        const wash = { width: 1, height: 1, data: new Uint8ClampedArray([80, 90, 110, 255]) } as ImageData;
+        const rest = avatarShape(parts, 1, dyes, wash);
+        const walk = poseAvatar(parts, gaitPose("walk", 2), rigJoints(signature, defaultWardrobe));
+        const packed = posedAvatarShape(walk, 1, rest.color);
+        expect(packed.color).toBe(rest.color);
+        const reference = avatarShape(walk, 1, dyes, wash);
+        expect(packed.color.every((channel, i) => channel === reference.color[i])).toBe(true);
+        expect(() => posedAvatarShape([], 1, rest.color)).toThrow();
+    });
+
     test("loaded looks prepare one step per frame, rest poses before walk frames", async () => {
         let added = 0;
         const kit = { meshes: { add: () => added++ } } as unknown as SceneKit;
@@ -77,6 +97,26 @@ describe("world3d avatars", () => {
         for (const look of shown) expect(look.poses.size).toBe(1 + avatarGaitFrames.length);
     });
 
+    test("a villager look promoted to a player keeps its rest mesh and queues one gait", async () => {
+        let added = 0;
+        const kit = { meshes: { add: () => added++ } } as unknown as SceneKit;
+        await loadSignatureMesh(signatureFor(0, defaultWardrobe)!);
+        for (const promoteEarly of [false, true]) {
+            const looks = createAvatarLooks(kit, false);
+            const first = added;
+            const rest = looks.lookFor(0, defaultWardrobe);
+            const drain = async () => {
+                await new Promise(resolve => setTimeout(resolve, 0));
+                while (!looks.idle()) looks.buildNext();
+            };
+            if (!promoteEarly) await drain();
+            for (let i = 0; i < 2; i++) expect(looks.lookFor(0, defaultWardrobe, true)).toBe(rest);
+            await drain();
+            expect(Number(rest.poses.get("rest"))).toBe(first);
+            expect(added - first).toBe(1 + avatarGaitFrames.length);
+        }
+    });
+
     test("every valley time has a light", () => {
         for (const time of times) expect(valleyLight[time].lux).toBeGreaterThan(0);
     });
@@ -98,6 +138,66 @@ describe("world3d walkers on planks", () => {
     const plankTops = (x: number, z: number) => districtDetail(districts[zone]!, districtSampler)
         .filter((piece) => piece.kind === DetailKind.Plank && piece.x >= x && piece.x < x + 1 && piece.z >= z && piece.z < z + 1)
         .map((piece) => piece.y + piece.scale[1] / 2);
+
+    test("idle ticks skip alternate frames but loading, input and another walker wake immediately", () => {
+        const state = { avatars: new Map<number, AvatarTrack>() };
+        let loading = false;
+        const policy = framePolicy(state, () => loading);
+        expect(policy.shouldStep(16, 0)).toBe(true);
+        expect(policy.shouldStep(2000, 1983)).toBe(false);
+        expect(policy.shouldStep(2016, 1983)).toBe(true);
+        policy.wake(2020);
+        expect(policy.shouldStep(2033, 2016)).toBe(true);
+        loading = true;
+        expect(policy.shouldStep(4000, 3983)).toBe(true);
+        loading = false;
+        state.avatars.set(2, track(0, 0, 1, 0, false, 6000));
+        expect(policy.shouldStep(6016, 6000)).toBe(true);
+        expect(policy.shouldStep(8016, 8000)).toBe(false);
+    });
+
+    test("walking keeps the inner ring until a wide view, high ground or a low orbit", () => {
+        expect(needsWideView(0, 0, 0, 0)).toBe(false);
+        expect(needsWideView(7, Math.sin(0.63), 1280, 800)).toBe(false);
+        expect(needsWideView(7, Math.sin(0.63), 2400, 800)).toBe(true);
+        expect(needsWideView(12, Math.sin(0.63), 1280, 800)).toBe(true);
+        expect(needsWideView(5, Math.sin(0.35), 1280, 800)).toBe(true);
+    });
+
+    test("near shadows preserve split distances and return to full reach on zoom or low pitch", () => {
+        const tangent = Math.tan(Math.PI / 12);
+        const near = shadowRange(7, Math.sin(0.63), tangent, true);
+        expect(near.numCascades).toBeLessThan(fullShadows.numCascades);
+        const ratio = (range: typeof fullShadows) =>
+            (range.maximumDistance / range.firstCascadeFarBound) ** (1 / (range.numCascades - 1));
+        expect(ratio(near)).toBeCloseTo(ratio(fullShadows), 10);
+        expect(shadowRange(23, Math.sin(0.63), tangent, false)).toBe(fullShadows);
+        expect(shadowRange(7, Math.sin(0.35), tangent, false)).toBe(fullShadows);
+    });
+
+    test("the ring clears the furrows on each raised bed and leaves the player's feet visible", () => {
+        const plot = propShapes.plot!().vertices;
+        let soil = 0;
+        for (let i = 0; i < plot.length; i += FLOATS_PER_VERTEX) {
+            if (Math.hypot(plot[i]!, plot[i + 2]!) < 0.36) soil = Math.max(soil, plot[i + 1]!);
+        }
+        const ring = playerRing().vertices;
+        expect(ring.length).toBeGreaterThan(0);
+        let bottom = Infinity, inner = Infinity, outer = 0;
+        for (let i = 0; i < ring.length; i += FLOATS_PER_VERTEX) {
+            const radius = Math.hypot(ring[i]!, ring[i + 2]!);
+            inner = Math.min(inner, radius);
+            outer = Math.max(outer, radius);
+            bottom = Math.min(bottom, ring[i + 1]!);
+        }
+        expect(inner).toBeGreaterThan(0.2);
+        expect(outer).toBeLessThan(0.3);
+        for (const [x, z] of GARDEN_PLOTS) {
+            const feet = standingHeight({ ...track(x, z, x, z, false), zone: Zone.Farm, fromLift: 0, toLift: 0 }, 1000, false);
+            expect(feet).toBeCloseTo(soil, 2);
+            expect(bottom + feet).toBeGreaterThan(soil);
+        }
+    });
 
     test("a walker on a rope-bridge deck stands on the plank tops", () => {
         const tops = plankTops(deckX, deckZ);

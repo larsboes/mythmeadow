@@ -12,9 +12,11 @@ export type QualityTier = {
     readonly fov: number;
     /** Districts within this many tiles of the active one stay in the scene. */
     readonly districtReach: number;
+    /** Initial scenery radius before zoom, high ground or a wide viewport exposes more of the valley. */
+    readonly walkingReach: number;
     /** The miniature-lens blur and the soft glow, each a full-screen pass. */
     readonly lens: boolean;
-    /** Shade fitted characters by their detail image, which draws faces. One decoded image per look stays in memory. */
+    /** Shade fitted characters by their detail image, which draws faces. The rest mesh bakes the image into its vertex colors. */
     readonly avatarDetail: boolean;
     /** Load every villager's look ahead of need, so a district crossing never loads one. Each look stays in memory. */
     readonly warmVillagers: boolean;
@@ -23,8 +25,8 @@ export type QualityTier = {
 };
 
 export const qualityTiers: Readonly<Record<QualityTier["name"], QualityTier>> = {
-    phone: { name: "phone", pixelRatio: 1, shadows: true, ambientOcclusion: false, fov: 30, districtReach: 2, lens: false, avatarDetail: false, warmVillagers: false, groundShade: true },
-    desktop: { name: "desktop", pixelRatio: 1.5, shadows: true, ambientOcclusion: true, fov: 30, districtReach: 26, lens: true, avatarDetail: true, warmVillagers: true, groundShade: false },
+    phone: { name: "phone", pixelRatio: 1, shadows: true, ambientOcclusion: false, fov: 30, districtReach: 2, walkingReach: 2, lens: false, avatarDetail: false, warmVillagers: false, groundShade: true },
+    desktop: { name: "desktop", pixelRatio: 1.5, shadows: true, ambientOcclusion: true, fov: 30, districtReach: 26, walkingReach: 18, lens: true, avatarDetail: true, warmVillagers: true, groundShade: false },
 };
 
 /** `?quality=phone|desktop` overrides the guess; a coarse pointer guesses phone. */

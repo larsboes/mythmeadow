@@ -18,6 +18,9 @@
  *   --roster          Seed two Mosskip and capture the Companions panel.
  *   --breeding        Breed at the cottage path; capture the egg and a hybrid portrait sheet.
  *   --dish-boost      Cook and serve a tart at the first requested district (or Home Farm if none).
+ *   --cpu             Sample isolated Chromium process CPU during 3D idle and --walk.
+ *   --profile3d       Add Shallot timing, allocation and session counters to --cpu.
+ *   --solo            Run the room inside this tab. Incompatible with a server save (--at).
  *   --perf            Print terrain and frame timings from the ?perf=1 marks.
  *   --buffers         Profile CPU ArrayBuffer owners after each arrival. Heap snapshots distort frame timings.
  *   --memory          Print live pixel memory and the JS heap after each arrival, then the largest owners.
@@ -45,6 +48,7 @@ import { districts } from "../src/domain/valley-map";
 import { terrainPaintedMark, terrainWorkerReadyMark } from "../src/client/scene-performance";
 import { collectShotPerf, printShotPerf } from "./scene-shot-perf";
 import { times, timeLabels, type ValleyTime } from "../src/domain/valley-events";
+import { measurePhase, webgpuArgs } from "./scene-shot-profile";
 import { parseSpot, seedSpot } from "./shot-spot";
 import { parseHolds, traceWalk } from "./shot-walk";
 import { capturePanels } from "./shot-panels";
@@ -88,10 +92,13 @@ const renderer = option("renderer");
 const world = option("world");
 if (world !== undefined && world !== "3d") throw new Error("--world takes only 3d.");
 const world3d = world === "3d";
+const profile = flag("profile3d");
+const solo = flag("solo");
+if (solo && spot) throw new Error("--at seeds a server save. Use --solo with a new farm.");
+const cpu = flag("cpu") || profile;
+if (cpu && (!world3d || buffers || memory)) throw new Error("Run --cpu or --profile3d with --world 3d and without memory probes.");
 const quality = option("quality");
 if (quality !== undefined && (!world3d || (quality !== "phone" && quality !== "desktop"))) throw new Error("--quality takes phone or desktop, with --world 3d.");
-/** Chromium flags that expose WebGPU to a Playwright browser, as Shallot's own browser tests use them. */
-const webgpuArgs = ["--enable-unsafe-webgpu", "--enable-features=WebGPUDeveloperFeatures", "--enable-gpu"];
 if (renderer !== undefined && renderer !== "canvas") throw new Error("--renderer takes only canvas; WebGL is the default.");
 const dpr = Number(option("dpr") ?? 1);
 const timeText = option("time");
@@ -128,6 +135,10 @@ async function capture(page: Page, name: string, zone: number, serve = false) {
         await page.waitForFunction(({ district, mark }) => performance.getEntriesByName(mark, "mark")
             .some((entry) => (entry as PerformanceMark).detail === district), { district: zone, mark: terrainWorkerReadyMark })
             .catch((error: unknown) => { throw new Error(`No worker terrain ready for ${name}`, { cause: error }); });
+    }
+    if (world3d && (keys.length || zoom)) {
+        // Do not deliver the first input to Storybook while the orbit camera is still loading.
+        await page.locator('.farm-render[data-world="3d"] #farm-world').waitFor();
     }
     for (const step of keys) {
         const [key, count = "1"] = step.split("*");
@@ -209,6 +220,8 @@ try {
     else url.searchParams.set("terrainDetail", reducedTerrain ? "reduced" : "inspect");
     if (renderer) url.searchParams.set("renderer", renderer);
     if (!world3d) url.searchParams.set("world", "2d");
+    if (profile) url.searchParams.set("profile3d", "1");
+    if (solo) url.searchParams.set("solo", "1");
     if (quality) url.searchParams.set("quality", quality);
     if (workerTerrain) url.searchParams.set("terrainWorker", requireWorkerTerrain ? "wait" : "1");
     if (spot) await seedSpot(farm.databasePath, page, spot);
@@ -230,8 +243,11 @@ try {
         await capture(page, "farm", Zone.Farm, dishBoost && !stops.length);
     }
     await recordMemory(spot ? districts[spot.zone]!.name : "farm");
+    const phaseRun = (label: string, run: () => Promise<void>) =>
+        cpu ? measurePhase(browser!, page, profile, label, run) : run();
+    if (cpu) await phaseRun("Idle", () => page.waitForTimeout(4000));
     if (holds) {
-        await traceWalk(page, holds);
+        await phaseRun("Walk", () => traceWalk(page, holds));
         await page.screenshot({ path: file("walk") });
         console.log(file("walk"));
     }

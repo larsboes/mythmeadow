@@ -15,7 +15,7 @@ type Light = {
 /** Light for each valley time. The clear color is the lower sky of the 2D backdrop at the same time. */
 export const valleyLight: Readonly<Record<ValleyTime, Light>> = {
     // A low, warm afternoon sun with long soft shadows and a cool sky fill, as in a diorama.
-    day: { sun: 0xffd9a8, lux: 7000, toward: [-1.1, -0.85, -0.7], ambient: 0xbfd0f0, ambientBrightness: 420 },
+    day: { sun: 0xffebcc, lux: 6600, toward: [-1.1, -1.05, -0.7], ambient: 0xb9d8fa, ambientBrightness: 570 },
     golden: { sun: 0xffc98a, lux: 4800, toward: [-1.2, -0.7, -0.5], ambient: 0xffe2c2, ambientBrightness: 360 },
     dusk: { sun: 0xd8a6b8, lux: 1800, toward: [-1.3, -0.5, 0.2], ambient: 0x93a0c4, ambientBrightness: 300 },
     starlight: { sun: 0xa9bdf0, lux: 1100, toward: [0.5, -1.2, -0.7], ambient: 0x7f93c8, ambientBrightness: 520 },

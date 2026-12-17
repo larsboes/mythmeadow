@@ -38,6 +38,7 @@ The [health checks](docs/development.md#project-health) supplement [CI](.github/
 | Browser flows | `bun run test:e2e [file filter]` | [Tests](docs/development.md#tests) |
 | Checks for what you changed | `bun run doctor [--since ref] [--plan]` | [Project health](docs/development.md#project-health) |
 | Scene and HUD screenshots | `bun run shot --out <dir> "<district>"` | [Visual review](docs/checks/visual-check.md) |
+| Static field guide | `bun run site check` | [Site checks](docs/checks/site.md) |
 | District terrain | `bun run terrain` | [Terrain authoring](docs/checks/terrain-authoring.md) |
 | One avatar look | `bun run review:avatar <character> [--set field=index]` | [Review a character look](docs/avatar-pipeline.md#review-a-character-look) |
 | Cast gallery | `bun run review:cast [character] [--changed] [--jobs N] [--stills]` | [Cast gallery](docs/avatar-pipeline.md#cast-gallery) |

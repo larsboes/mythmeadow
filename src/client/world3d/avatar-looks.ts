@@ -5,7 +5,7 @@ import { avatarModel } from "../render/avatar/avatar-models";
 import { poseAvatar, type RigMesh, type RigPose } from "../render/avatar/avatar-rig";
 import { loadAvatarTexture, readAvatarTexturePixels } from "../render/avatar/avatar-projection";
 import { hasSignatureMesh, loadSignatureMesh, rigJoints, signatureDyes, signatureFor } from "../render/avatar/avatar-signatures";
-import { avatarShape, modelHeight } from "./avatar-meshes";
+import { avatarShape, modelHeight, posedAvatarShape, type ColoredShape } from "./avatar-meshes";
 import type { SceneKit } from "./scene-kit";
 
 /** Standing height of a person in world units (one unit is one tile). */
@@ -19,7 +19,6 @@ export const avatarGaitFrames = [0, 2, 4, 6] as const;
 
 export type LookMeshes = {
     readonly poses: Map<RigPose, MeshHandle>;
-    build?: (pose: RigPose) => MeshHandle;
     walks?: true;
 };
 
@@ -28,17 +27,13 @@ export type LookMeshes = {
  * builds the rest pose. A look that walks queues its walk frames. `buildNext` does one step per call:
  * reading a loaded detail image, building a rest pose, or building one walk frame, so a crossing that
  * brings several villagers into the scene never stacks their work in one frame. Looks stay cached.
- * With `detail`, a look also loads its detail image, which costs memory: the phone tier goes without.
+ * With `detail`, the look samples its detail image once for all poses. The phone tier skips it.
  */
 export function createAvatarLooks(kit: SceneKit, detail: boolean) {
     const looks = new Map<string, LookMeshes>();
     /** Loaded looks waiting for their image read or their rest pose. They go before walk frames. */
     const steps: (() => void)[] = [];
-    const pending: [LookMeshes, RigPose][] = [];
-
-    function queueWalk(look: LookMeshes) {
-        for (const frame of avatarGaitFrames) pending.push([look, gaitPose("walk", frame)]);
-    }
+    const pending: (() => void)[] = [];
 
     function prepare(look: LookMeshes, appearance: number, style: Wardrobe, wash?: ImageData) {
         const signature = signatureFor(appearance, style);
@@ -47,14 +42,19 @@ export function createAvatarLooks(kit: SceneKit, detail: boolean) {
         const dyes = signature ? signatureDyes(signature, style) : undefined;
         const rest = poseAvatar(parts, "rest", joints);
         const scale = avatarHeight / (modelHeight(rest) || 1);
-        const add = (pose: RigPose, posed: RigMesh[]) => {
-            const handle = kit.meshes.add({ name: `avatar ${appearance} ${pose}`, ...avatarShape(posed, scale, dyes, wash) });
+        const add = (pose: RigPose, shape: ColoredShape) => {
+            const handle = kit.meshes.add({ name: `avatar ${appearance} ${pose}`, ...shape });
             look.poses.set(pose, handle);
-            return handle;
         };
-        look.build = (pose) => add(pose, poseAvatar(parts, pose, joints));
-        add("rest", rest);
-        if (look.walks) queueWalk(look);
+        const shape = avatarShape(rest, scale, dyes, wash);
+        if (!look.poses.has("rest")) add("rest", shape);
+        if (!look.walks) return;
+        // The queue alone owns the paint and rig. The last walk step releases both.
+        const { color } = shape;
+        for (const frame of avatarGaitFrames) {
+            const pose = gaitPose("walk", frame);
+            pending.push(() => add(pose, posedAvatarShape(poseAvatar(parts, pose, joints), scale, color)));
+        }
     }
 
     /** The meshes of one look. They fill in over the next frames. Pass `walks` for a seat that moves. */
@@ -62,14 +62,14 @@ export function createAvatarLooks(kit: SceneKit, detail: boolean) {
         const key = `${appearance} ${JSON.stringify(style)}`;
         let look = looks.get(key);
         if (look) {
-            if (walks && !look.walks) {
-                look.walks = true;
-                if (look.build) queueWalk(look);
-            }
-            return look;
+            if (!walks || look.walks) return look;
+            look.walks = true;
+            // An in-flight rest build will see the promotion. Otherwise repaint once for the walk.
+            if (!look.poses.has("rest")) return look;
+        } else {
+            look = { poses: new Map(), ...(walks && { walks }) };
+            looks.set(key, look);
         }
-        look = { poses: new Map(), ...(walks && { walks }) };
-        looks.set(key, look);
         const signature = signatureFor(appearance, style);
         const ready = look;
         if (!signature) {
@@ -80,7 +80,7 @@ export function createAvatarLooks(kit: SceneKit, detail: boolean) {
         const mesh = hasSignatureMesh(signature) ? undefined : loadSignatureMesh(signature);
         const image = detail ? loadAvatarTexture(signature) : undefined;
         Promise.all([mesh, image]).then(([, loaded]) => steps.push(() => {
-            const wash = loaded && readAvatarTexturePixels(loaded);
+            const wash = loaded && readAvatarTexturePixels(loaded, "mesh");
             steps.push(() => prepare(ready, appearance, style, wash));
         })).catch((error: unknown) => {
             console.warn("3D avatar look unavailable:", error);
@@ -90,13 +90,9 @@ export function createAvatarLooks(kit: SceneKit, detail: boolean) {
 
     /** Do one queued step: an image read, a rest pose, or a walk frame. */
     function buildNext() {
-        const step = steps.shift();
-        if (step) {
-            try { step(); } catch (error) { console.warn("3D avatar look unavailable:", error); }
-            return;
-        }
-        const next = pending.shift();
-        if (next && !next[0].poses.has(next[1])) next[0].build?.(next[1]);
+        const step = steps.shift() ?? pending.shift();
+        if (!step) return;
+        try { step(); } catch (error) { console.warn("3D avatar look unavailable:", error); }
     }
 
     return {

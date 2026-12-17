@@ -21,7 +21,7 @@ type Gate = readonly [Script, ...string[]];
  * `build:avatar --check` about 55 for 253 looks on one Blender job. The other values are estimates.
  */
 export const stageMinutes: Readonly<Partial<Record<Script, number>>> = {
-    check: 1, "bake:portraits": 2, "test:avatar-tools": 2, shot: 3, "test:e2e": 9, "build:avatar": 55,
+    check: 1, quick: 1, site: 1, "bake:portraits": 2, "test:avatar-tools": 2, shot: 3, "test:e2e": 9, "build:avatar": 55,
 };
 /** A gate script without an entry in `stageMinutes` runs after the known short gates and before the long ones. */
 const unknownMinutes = 10;
@@ -38,8 +38,8 @@ const fallback = ["wardrobe", "mira-studio", "dressing-room", "outfit-links", "a
 /** Match guides once. An unfiltered browser gate subsumes all focused runs. */
 export function changedGates(paths: readonly string[], base: string): Gate[] {
     if (!paths.length) return [];
-    if (paths.every(path => prose.test(path))) return [["quick", "--since", base]];
-    const listed: string[][] = [["check"]];
+    // A guide can also consume prose or a screenshot as build input.
+    const listed: string[][] = paths.every(path => prose.test(path)) ? [["quick", "--since", base]] : [["check"]];
     const guides = matchingChecks([...paths]);
     for (const { gates } of guides) listed.push(...gates.map(line => line.split(/\s+/)));
     const claimed = new Set(guides.flatMap(check => check.matches));

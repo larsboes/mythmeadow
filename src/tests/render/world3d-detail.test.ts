@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { WORLD_CHUNK_SIZE } from "../../domain/terrain/world-chunks";
 import { districts } from "../../domain/valley-map";
 import { detailBudget, DetailKind, districtDetail } from "../../client/world3d/detail";
+import { Ground } from "../../domain/terrain/ground";
+import { groundTones } from "../../client/world3d/ground-tones";
 import { detailShapes } from "../../client/world3d/detail-shapes";
 import { districtSampler } from "../../client/world3d/district-meshes";
 import { meshDistrict, meshDistrictParts } from "../../client/world3d/district-parts";
@@ -10,6 +12,11 @@ import { Zone } from "../../domain/map";
 import { CANOPY, ownerOf, VERGE, vergeTile } from "../../client/world3d/verge";
 
 describe("world3d detail", () => {
+    test("each district has its own meadow tones, including the two ends of the first crossing", () => {
+        const palettes = districts.map((_, zone) => groundTones(Ground.Grass, zone));
+        expect(new Set(palettes.map(pair => pair.flat().join(","))).size).toBe(districts.length);
+    });
+
     test("generators are deterministic per district", () => {
         for (const region of districts) {
             expect(districtDetail(region, districtSampler)).toEqual(districtDetail(region, districtSampler));

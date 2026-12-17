@@ -7,7 +7,8 @@ import { avatarHeading, avatarLift, avatarPosition, avatarStrideActive, avatarSt
 import { LEVEL_HEIGHT } from "../render/scene/projection";
 import { avatarGaitFrames, type AvatarLooks, type LookMeshes } from "./avatar-looks";
 import { creatureMesh } from "./creature-meshes";
-import { DECK_TOP } from "./detail";
+import { GARDEN_PLOTS, Zone } from "../../domain/map";
+import { BED_TOP, DECK_TOP } from "./detail";
 import { districtSampler } from "./district-meshes";
 import { districtTile, districts } from "../../domain/valley-map";
 import { spanAt } from "../../domain/terrain/spans";
@@ -29,33 +30,33 @@ const COMPANION_EASE = 0.14;
 type Companion = { readonly eid: number; readonly model: string; x: number; z: number };
 
 /**
- * The height of a walker's feet in world units. The room's lift puts a walker at its tile's level. On planks,
- * a rope-bridge deck or a bridge or deck tile, the feet stand on the plank tops, `DECK_TOP` higher. The rise
- * blends across a step onto or off the planks, so the walker does not jump.
+ * Add the height of raised planks or garden soil to the room's lift. Blend across a step
+ * so the walker's feet and local marker stay together on the way up and down.
  */
 export function standingHeight(track: AvatarTrack, now: number, still: boolean): number {
     const level = (avatarLift(track, now, still) / LEVEL_HEIGHT) * LEVEL_RISE;
-    const from = onPlanks(track.fromX, track.fromZ, track.fromLift);
-    const to = onPlanks(track.x, track.z, track.toLift);
-    if (from === to) return level + (to ? DECK_TOP : 0);
+    const from = surfaceRise(track.fromX, track.fromZ, track.fromLift);
+    const to = surfaceRise(track.x, track.z, track.toLift);
+    if (from === to) return level + to;
     const [x, z] = avatarPosition(track, now, still);
     const total = Math.abs(track.x - track.fromX) + Math.abs(track.z - track.fromZ);
     const progress = total ? Math.min(1, (Math.abs(x - track.fromX) + Math.abs(z - track.fromZ)) / total) : 1;
-    return level + DECK_TOP * (to ? progress : 1 - progress);
+    return level + from + (to - from) * progress;
 }
 
-/** True when a walker at this world tile and 2D lift stands on planks: a span's deck at its level, or a bridge or deck tile. */
-function onPlanks(wx: number, wz: number, lift: number) {
+function surfaceRise(wx: number, wz: number, lift: number) {
     const tile = districtTile(wx, wz);
+    if (tile?.zone === Zone.Farm && GARDEN_PLOTS.some(([x, z]) => tile.x === x && tile.z === z)) return BED_TOP;
     const span = tile && spanAt(districts[tile.zone]!.spans, tile.x, tile.z);
-    if (span && span.level * LEVEL_HEIGHT === lift) return true;
+    if (span && span.level * LEVEL_HEIGHT === lift) return DECK_TOP;
     const kind = districtSampler(wx, wz)?.kind;
-    return kind === Ground.Bridge || kind === Ground.Deck;
+    return kind === Ground.Bridge || kind === Ground.Deck ? DECK_TOP : 0;
 }
 
 /** Draw every seat with its fitted look and its active companion. A seat faces its heading and steps through the walk frames. */
 export function createAvatarActors(kit: SceneKit, looks: AvatarLooks) {
     const actors = new Map<number, number>();
+    const outfits = new Map<number, Pick<AvatarTrack, "appearance" | "style"> & { look: LookMeshes }>();
     const companions = new Map<number, Companion>();
     const transforms = kit.world.storage(Transform);
     const instances = kit.world.storage(MeshInstance);
@@ -74,7 +75,14 @@ export function createAvatarActors(kit: SceneKit, looks: AvatarLooks) {
         const feet: [number, number, number] = [x + 0.5, standingHeight(track, now, still), z + 0.5];
         const yaw = headingYaw[avatarHeading(track, now)];
         follow(slot, track, feet, yaw, now, still);
-        const look = looks.lookFor(track.appearance, track.style, true);
+        // Avatar tracking replaces the style object on a wardrobe change.
+        const { appearance, style } = track;
+        let outfit = outfits.get(slot);
+        if (!outfit || outfit.appearance !== appearance || outfit.style !== style) {
+            outfit = { appearance, style, look: looks.lookFor(appearance, style, true) };
+            outfits.set(slot, outfit);
+        }
+        const { look } = outfit;
         const mesh = look.poses.get(poseFor(look, track, x, z, now, still));
         let eid = actors.get(slot);
         if (mesh === undefined) return feet;
@@ -118,7 +126,8 @@ export function createAvatarActors(kit: SceneKit, looks: AvatarLooks) {
     }
 
     /** Remove seats that left, with their companions. */
-    function finish(present: ReadonlySet<number>) {
+    function finish(present: Pick<ReadonlySet<number>, "has">) {
+        for (const slot of outfits.keys()) if (!present.has(slot)) outfits.delete(slot);
         for (const [slot, eid] of actors) {
             if (present.has(slot)) continue;
             kit.world.destroy(eid);

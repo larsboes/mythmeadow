@@ -4,6 +4,8 @@ Storybook becomes a real-time 3D world in Shallot. Rule-based generators add the
 
 ## Status
 
+The [first-view review](../log.md#first-view-and-local-site-preview-2026-12-17) covers the closer camera, depth of field and new scenery. The camera target carries the local player's gold ring. [Standing height](../../../src/client/world3d/avatar-actors.ts) blends the height of raised beds and decks into the step. The [biomes](../../../src/client/world3d/biomes.ts) supply district colors. Gardens, roof courses and shop awnings share meshes across buildings of the same style.
+
 The [main branch](../log.md#3d-and-wardrobe-merged-2026-12-16) starts in 3D on hardware WebGPU. If it cannot start, Storybook keeps drawing. Use `?world=2d` to choose Storybook. The [3D world checks](../../checks/world-3d.md) list the commands.
 
 | Phase | Built | Missing |
@@ -27,6 +29,8 @@ Set by the owner on 2026-12-16.
 | Engine work in the fork only | Engine changes go to [larsboes/shallot](https://github.com/larsboes/shallot). Upstream merges stay manual. Nothing is offered upstream. |
 
 ## Stay light and fast
+
+The [frame policy](../../../src/client/world3d/frame-policy.ts) paces idle animation, not room updates. The initial walking view uses `walkingReach` from the [quality tier](../../../src/client/world3d/quality.ts). A wide, high or shallow view expands to `districtReach` until the scene closes. The sun skips the last shadow range only when the camera cannot see that far. [Profile actual engine frames](../../checks/world-3d-profile.md) alongside browser animation callbacks.
 
 The owner set this on 2026-12-16: the 3D world must stay lightweight and fast. Performance is a gate in every phase, not a cleanup at the end.
 

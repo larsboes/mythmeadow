@@ -11,6 +11,7 @@ gates:
 
 Use [the profiling procedure](../development.md#measure-first-play-separately-from-the-terrain-tour). Run one measurement at a time. Stop concurrent builds or wait for them to finish. Run the unchanged baseline twice with the same browser, viewport, route, flags and input. Record the difference alongside the effect.
 
+- **3D:** [Profile the active Shallot renderer](world-3d-profile.md) separately from Storybook startup.
 - **First play:** `bun run bench:first-play --mode skip`. Compare animation-frame intervals, input latency, confirmed tiles and held and crossing samples. Use `bun run test:e2e first-play-budget` for the enforced budget. Never relax a threshold to pass.
 - **Walking and baking:** `bun run shot --perf --out test-results/perf "Willowbank" "Clover Hollow"`. Check `terrain-slice` for the district and raster tier. A scheduling budget does not preempt a running work unit. Compare `terrain-residency` and `scene-frame` across tiers. For the worker path, add `--worker-terrain` and check the worker-backed district count.
 - **Memory:** add `--memory` to a shot route. It prints live pixel memory and the JS heap after each arrival, then the largest owners by allocation site. It counts main-thread canvases, bitmaps, images and WebGL textures, not worker or browser copies. Profile an unminified build to read the owner names.

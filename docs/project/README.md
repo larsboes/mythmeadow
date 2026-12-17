@@ -6,7 +6,7 @@ These notes hold direction, plans, decisions and the dated record. What the game
 
 ## Current focus
 
-Set by the owner on 2026-12-15. The issues own the details.
+The [first playtest feedback](log.md#first-impression-and-website-direction-2026-12-17) calls for a more visible player and richer scenery. Review the [closer camera and scenery](log.md#first-view-and-local-site-preview-2026-12-17) at Home Farm and Willowbank.
 
 - **3D world.** Since 2026-12-16 the game [starts in 3D with Storybook as the fallback](log.md#3d-and-wardrobe-merged-2026-12-16). Continue the [3D world plan](design/world-3d.md); the phone tier and the owner's look review are open.
 - **Walking.** [#29](https://github.com/larsboes/mythmeadow/issues/29) needs a [comparison in the affected browser](playtest.md#walking-comparison). [Desktop Chromium did not reproduce the hitch](log.md#3d-buffer-owners-and-local-test-scheduling-2026-12-16).
@@ -28,7 +28,7 @@ Set by the owner on 2026-12-15. The issues own the details.
 | [Mesh storage study](design/mesh-storage.md) | Change how fitted looks are stored, sent or decoded, or speed up `build:avatar --check` |
 | [Browser and engine plan](design/engine-plan.md) | Question the engine choice (historical commands and pins) |
 | [Whiteboard sources](design/whiteboard/README.md) | Need the original team sketches |
-| [Release decisions](release/decisions.md) | Prepare a release: licences, title, hosting and the public tree |
+| [Release decisions](release/decisions.md) | Prepare a release: licences, title, hosting, the public tree and the [local field guide](release/decisions.md#a-field-guide-on-github-pages--2026-12-17) |
 | [Asset provenance](release/asset-provenance.md) | Check where an art asset came from |
 | [Dependency notices](release/dependency-notices.md) | Check a package licence or a container notice |
 | [NOTICE](../../NOTICE.md) | Need the public summary of the art and third-party notices |

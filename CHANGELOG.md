@@ -6,6 +6,7 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ### Added
 
+- A local [field guide](docs/checks/site.md) with a valley atlas, creature illustrations, cast portraits and release notes.
 - Mac players can double-click **Mythmeadow.command** after a local build to play without the development server.
 - Pause, skip or replay the opening film. Choose a scene or enter the valley at any time. Settings remembers sound and reduced motion on this device.
 - Switch between Female and Male without losing your character drafts. Use the back buttons to revisit earlier choices. Open Camera for angles, zoom and poses.
@@ -21,6 +22,9 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ### Changed
 
+- When everyone stands still, 3D ambient animation runs at up to 30 FPS. Movement wakes the scene. The game also skips distant scenery work and releases character texture pixels after painting the meshes.
+- The 3D camera starts closer. A gold ring follows your feet, including on garden beds and bridges.
+- Look for new roof tiles, striped awnings, raised garden beds, wildflower patches and clusters of stones along the water.
 - Accessory and Boutique cards now show the selected character instead of always showing Mira.
 - The Boulevard Coat closes below the hip. Only the trousers are dark; the coat front no longer shows a dark panel like a skirt.
 - Mira, Kit, Mei and Linnea can wear each other’s fitted outfits. Fjord Cashmere, Boulevard Coat and Rose Tweed remain exclusive to Linnea for new looks.

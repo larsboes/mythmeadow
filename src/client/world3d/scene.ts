@@ -1,5 +1,5 @@
 import {
-    Camera, DirectionalLight, runApp, ScreenSpaceAmbientOcclusion,
+    Camera, DirectionalLight, DirectionalLightShadowMap, runApp, ScreenSpaceAmbientOcclusion,
     StandardRenderer, Transform, type Plugin, type World,
 } from "@dylanebert/shallot";
 import { Bloom, BloomPlugin, Orbit, OrbitPlugin } from "@dylanebert/shallot/extras";
@@ -10,9 +10,10 @@ import { characters } from "../../domain/characters";
 import { type Villager, villagers } from "../render/scene/villagers";
 import { willowBuildings } from "../render/scene/willow-buildings";
 import { displayAvatar, type SceneState } from "../render/scene/projection";
-import { createAvatarActors } from "./avatar-actors";
+import { createAvatarActors, paintedLook } from "./avatar-actors";
 import { avatarHeight, type AvatarLooks, createAvatarLooks } from "./avatar-looks";
 import { districtSampler } from "./district-meshes";
+import { framePolicy, fullShadows, needsWideView, shadowRange } from "./frame-policy";
 import { groundHeight } from "./ground-mesh";
 import { createWorldLabels } from "./labels";
 import { carriesLamp, createLamps } from "./lamps";
@@ -21,7 +22,8 @@ import { createLiveActors } from "./live-actors";
 import { pickTile } from "./picking";
 import { qualityTier } from "./quality";
 import { createDistrictResidency } from "./residency";
-import { createSceneKit } from "./scene-kit";
+import { playerRing } from "./soft-shapes";
+import { createSceneKit, type SceneKit } from "./scene-kit";
 import { createSmoke } from "./smoke";
 import { TiltShift, TiltShiftPlugin } from "./tilt-shift";
 
@@ -47,6 +49,7 @@ export async function mountWorld3d(
 ): Promise<World3d> {
     const tier = qualityTier();
     const labels = createWorldLabels(canvas);
+    let radius = tier.walkingReach;
     let world: World | undefined;
     let actors: ReturnType<typeof createAvatarActors> | undefined;
     let residency: ReturnType<typeof createDistrictResidency> | undefined;
@@ -60,6 +63,12 @@ export async function mountWorld3d(
     let focus = -1;
     let cropBase: readonly [number, number] | null = null;
 
+    const held = new Set<string>();
+    const pacing = framePolicy(state, () => held.size > 0 || !looks?.idle() || !!residency?.dressing());
+    let lastEye: readonly number[] | undefined;
+    let shadows = fullShadows;
+    const halfFovTangent = Math.tan(tier.fov * Math.PI / 360);
+
     function syncAvatars(now: number) {
         const transforms = world!.storage(Transform);
         const still = state.motion.matches;
@@ -69,12 +78,28 @@ export async function mountWorld3d(
             feet.set(slot, at);
             if (slot === state.ownSlot) transforms.translation.set(focus, ...at);
         }
-        actors!.finish(new Set(state.avatars.keys()));
+        actors!.finish(state.avatars);
         live!.sync(state, residency!.zones(), now, still, tier.warmVillagers);
         const place = (eid: number) => [transforms.translation.x.get(eid), transforms.translation.y.get(eid), transforms.translation.z.get(eid)] as const;
         const [px, py, pz] = place(focus);
         if (!still) residency!.sway(now, px, pz);
         const eye = place(camera);
+        if (!lastEye || eye.some((value, i) => value !== lastEye![i])) pacing.wake(now);
+        lastEye = eye;
+        // The orbit camera has no roll. Rotate its forward axis by the actual smoothed orientation.
+        const q = transforms.rotation;
+        const down = 2 * (q.y.get(camera) * q.z.get(camera) - q.x.get(camera) * q.w.get(camera));
+        const range = shadowRange(eye[1], down, halfFovTangent, shadows === fullShadows);
+        // Expand once on a wide view. Never churn distant entities during repeated zooms.
+        if (radius < tier.districtReach && needsWideView(eye[1], down, canvas.width, canvas.height)) {
+            radius = tier.districtReach;
+        }
+        if (range !== shadows) {
+            const light = world!.storage(DirectionalLight);
+            light.numCascades.set(sun, range.numCascades);
+            light.maximumDistance.set(sun, range.maximumDistance);
+            shadows = range;
+        }
         residency!.reveal([px, py + avatarHeight / 2, pz], eye);
         // The lens focuses on the player.
         if (tier.lens) world!.storage(TiltShift).focus.set(camera, Math.hypot(eye[0] - px, eye[1] - py, eye[2] - pz));
@@ -128,9 +153,11 @@ export async function mountWorld3d(
     }
 
     function addSun(created: World) {
+        // Only the orbit camera samples the sun atlas. Keep the raster grid, narrow the caster search.
+        created.resource(DirectionalLightShadowMap).cullToMainView = true;
         sun = created.create();
         created.add(sun, Transform);
-        created.add(sun, DirectionalLight, { shadowMapsEnabled: tier.shadows ? 1 : 0, maximumDistance: 60 });
+        created.add(sun, DirectionalLight, { shadowMapsEnabled: tier.shadows ? 1 : 0, ...fullShadows });
     }
 
     /** Follow the valley clock. Cheap when the time has not changed. */
@@ -140,10 +167,11 @@ export async function mountWorld3d(
         created.storage(Camera).clearColor.set(camera, applyValleyLight(created, sun, litTime));
     }
 
-    function addCamera(created: World) {
+    function addCamera(kit: SceneKit) {
+        const created = kit.world;
         const [ax, az] = worldTile(state.zone, ...districts[state.zone]!.arrival);
-        focus = created.create();
-        created.add(focus, Transform, { translation: [ax + 0.5, 0, az + 0.5] });
+        // The orbit target already follows the local seat's feet, including on raised decks.
+        focus = kit.spawn(kit.shape("player-ring", playerRing), kit.material("painted", paintedLook), [ax + 0.5, 0, az + 0.5]);
         camera = created.create();
         created.add(camera, Camera, { fov: tier.fov, near: 0.3, far: 400 });
         created.add(camera, StandardRenderer);
@@ -157,7 +185,8 @@ export async function mountWorld3d(
         created.add(camera, Transform);
         attachCanvas(created, camera, canvas);
         created.add(camera, Orbit, {
-            target: focus, yaw: Math.PI / 4, pitch: 0.72, distance: 16, minDistance: 6, maxDistance: 60,
+            target: focus, pan: [0, avatarHeight * 0.43, 0], yaw: Math.PI / 4, pitch: 0.63,
+            distance: tier.name === "phone" ? 12 : 11, minDistance: 6, maxDistance: 60,
             minPitch: 0.35, maxPitch: 1.35, smoothness: 0.2,
             // Right drag orbits. Left click walks; arrow keys and WASD move the player, not the camera.
             orbitButton: 2, panButton: 255, flyButton: 255, zoomButton: 255, keyRate: 0,
@@ -170,20 +199,20 @@ export async function mountWorld3d(
         initialize(created) {
             world = created;
             const kit = createSceneKit(created);
-            residency = createDistrictResidency(kit, tier.districtReach, tier.groundShade);
+            residency = createDistrictResidency(kit, tier.groundShade);
             looks = createAvatarLooks(kit, tier.avatarDetail);
             actors = createAvatarActors(kit, looks);
             live = createLiveActors(kit, looks);
             lamps = createLamps(created);
             smoke = createSmoke(kit);
             addSun(created);
-            addCamera(created);
-            residency.follow(state.zone);
+            addCamera(kit);
+            residency.follow(state.zone, radius);
         },
         systems: [{
             name: "MythmeadowWorld3d/Sync",
             update() {
-                residency!.follow(state.zone);
+                residency!.follow(state.zone, radius);
                 residency!.fell(state.felled);
                 syncLight(world!);
                 syncAvatars(performance.now());
@@ -212,13 +241,29 @@ export async function mountWorld3d(
 
     // The game shows its own entry screens, so Shallot's loading overlay stays hidden.
     const loading = { show() {}, update() {} };
-    const app = await runApp({ plugins: [scenePlugin], loading, pixelRatio: tier.pixelRatio }).catch((error: unknown) => {
+    const plugins = [scenePlugin];
+    if (new URLSearchParams(location.search).has("profile3d")) {
+        const { profileCanvas } = await import("./profile");
+        plugins.push(profileCanvas(canvas));
+    }
+    const app = await runApp({ plugins, loading, shouldStep: pacing.shouldStep, pixelRatio: tier.pixelRatio }).catch((error: unknown) => {
         residency?.dispose();
         labels.dispose();
         throw error;
     });
+    const input = new AbortController();
+    const wake = () => pacing.wake(performance.now());
+    for (const event of ["pointerdown", "wheel", "resize"]) {
+        window.addEventListener(event, wake, { capture: true, passive: true, signal: input.signal });
+    }
+    const capture = { capture: true, signal: input.signal };
+    window.addEventListener("keydown", event => { held.add(event.code); wake(); }, capture);
+    window.addEventListener("keyup", event => held.delete(event.code), capture);
+    window.addEventListener("blur", () => held.clear(), capture);
+    window.addEventListener("pointermove", event => { if (event.buttons) wake(); }, { signal: input.signal });
     return {
         dispose() {
+            input.abort();
             residency?.dispose();
             labels.dispose();
             app.dispose();

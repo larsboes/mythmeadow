@@ -3,6 +3,7 @@ paths: >-
   src/client/world3d/** src/tests/render/world3d*.ts patches/shallot-room-host.patch
 gates:
   - shot --world 3d --out test-results/world3d-gate
+  - test:e2e farm first-play-smoke first-play-budget
 ---
 
 # 3D world checks
@@ -14,5 +15,5 @@ The game tries 3D first. Use `?world=2d` for Storybook. The shot tool uses Story
 3. Run `bun run shot --world 3d --out <prefix> "<district>"`. The script launches full Chromium with WebGPU and fails when the page falls back to Storybook (`data-world="unavailable"`). No hardware adapter is a normal fallback. For a startup error, check the console warning.
 4. Compare the capture with a Storybook `bun run shot` of the same district. For the world edge and far districts, add `--zoom 6` or more. Add `--quality phone` to see the phone tier, which has no lens blur, glow, face detail or ambient occlusion; its ground darkens around houses and trunks instead. The desktop tier must not change when you change that shade. Check terrace heights, water banks, stairs, crossings, tree placement, and that every villager, creature and interactive prop of the 2D capture is present.
 5. On a disposable farm, walk next to the golden crop. Click its flower or the Harvest badge. Check that the crop counter increases once. Repeat on a narrow touch viewport. Press **V** twice and check that one 3D canvas and one label layer return.
-6. For a performance change, follow the [budgets](../project/design/world-3d.md#budgets) and the [scene profiling check](scene-perf-check.md). Measure one run at a time.
+6. For a performance change, follow the [budgets](../project/design/world-3d.md#budgets) and the [3D profiling procedure](world-3d-profile.md). Measure one run at a time.
 7. An engine change goes to the Shallot fork first. Then regenerate the patch with `bun patch @dylanebert/shallot@<version>`, edit, and `bun patch --commit`. Keep the file name `patches/shallot-room-host.patch`, because `package.json` and the log link to it. Install from scratch to prove the patch applies.

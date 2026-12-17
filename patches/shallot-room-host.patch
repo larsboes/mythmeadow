@@ -22,6 +22,138 @@ index 0000000000000000000000000000000000000000..5bbdea5a3a6ae224fb583f299ce766b2
 +    const uv = std.mul(d.vec2f(d.f32(input.index >>> 1), d.f32(input.index & 1)), 2);
 +    return { position: d.vec4f(std.add(std.mul(uv, d.vec2f(2, -2)), d.vec2f(-1, 1)), 0, 1), uv };
 +});
+diff --git a/src/core/rendering/global-transform.ts b/src/core/rendering/global-transform.ts
+index c21471d9d837835e951e093b922c1a83bd7a7ceb..37986c1725bddf44414d7994ccc6b2bd97cc95a0 100644
+--- a/src/core/rendering/global-transform.ts
++++ b/src/core/rendering/global-transform.ts
+@@ -5,7 +5,7 @@ import type { Plugin } from "../../engine";
+ import {
+     type Component,
+     component,
+-    type GpuTable,
++    GpuTable,
+     type Resource,
+     type System,
+     type World,
+@@ -87,10 +87,12 @@ export interface GlobalTransformRuntime {
+     scratch: Float32Array;
+     source: Float32Array;
+     ranges: Uint32Array;
++    spans: Uint32Array[];
+     pipeline?: GPUComputePipeline;
+     group?: GPUBindGroup;
+     generation: number;
+     params?: GPUBuffer;
++    frameOnly: boolean;
+     historyNeedsPromotion: boolean;
+     historyPromotionOnSubmit: boolean;
+     historyDiscontinuitiesOnSubmit: Uint32Array;
+@@ -113,7 +115,9 @@ export const GlobalTransformHistory: Resource<GlobalTransformRuntime> = {
+             scratch: new Float32Array(12),
+             source: new Float32Array(0),
+             ranges: new Uint32Array(4),
++            spans: [GpuTable.stageRanges(), GpuTable.stageRanges()],
+             generation: -1,
++            frameOnly: false,
+             historyNeedsPromotion: false,
+             historyPromotionOnSubmit: false,
+             historyDiscontinuitiesOnSubmit: new Uint32Array(1),
+@@ -246,6 +250,7 @@ export const GlobalTransformHistoryEndSystem: System = {
+         const runtime = world.resource(GlobalTransformHistory);
+         captureCpuHistory(world, runtime, false);
+         if (runtime.enabled) {
++            runtime.frameOnly = false;
+             runtime.tickCount = 1;
+             captureCurrent(world, 1);
+         }
+@@ -261,6 +266,8 @@ export const PrepareGlobalTransformHistorySystem: System = {
+         const runtime = world.resource(GlobalTransformHistory);
+         if (!runtime.enabled) return;
+         discardJumpedHistory(world, runtime);
++        // Phase 1 already contains any writes from the last fixed tick or an unsubmitted draw.
++        runtime.frameOnly = !runtime.ranges[3] && !runtime.historyDiscarded;
+         markFrameWrites(world, runtime);
+         captureCurrent(world, 1);
+         runtime.render!.upload();
+@@ -471,7 +478,7 @@ function captureCurrent(world: World, phase: number): void {
+     const runtime = world.resource(GlobalTransformHistory);
+     const current = runtime.current!;
+     runtime.cpuPrepared = false;
+-    current.prepareUpload();
++    current.prepareUpload(true);
+     if (runtime.source.buffer !== current.bytes.buffer) {
+         runtime.source = new Float32Array(
+             current.bytes.buffer,
+@@ -498,7 +505,7 @@ function captureCurrent(world: World, phase: number): void {
+         runtime.stages[phase] = buffer;
+     }
+     if (size && buffer) {
+-        current.upload(buffer, true);
++        current.stageUpload(buffer, runtime.spans[phase]!);
+         runtime.ranges[phase * 2] = current.lastUploadOffset;
+         runtime.ranges[phase * 2 + 1] = size;
+     }
+@@ -508,6 +515,7 @@ function copyPhase(
+     encoder: GPUCommandEncoder | undefined,
+     phase: number,
+     discontinuities?: Uint32Array,
++    mirror = false,
+ ): boolean {
+     const runtime = world.resource(GlobalTransformHistory);
+     const offset = runtime.ranges[phase * 2],
+@@ -516,15 +524,32 @@ function copyPhase(
+         throw new Error(
+             `GlobalTransform history phase ${phase} has ${size} bytes but no staging buffer`,
+         );
+-    if (size)
+-        (encoder ?? world.frameEncoder()!).copyBufferToBuffer(
+-            runtime.stages[phase]!,
+-            0,
+-            runtime.current!.buffer,
+-            offset,
+-            size,
+-        );
++    if (size) {
++        const spans = runtime.spans[phase]!;
++        const commands = encoder ?? world.frameEncoder()!;
++        const stage = runtime.stages[phase]!;
++        for (let i = 0; i < spans.length && spans[i] < offset + size; i += 2) {
++            const start = spans[i],
++                bytes = spans[i + 1];
++            commands.copyBufferToBuffer(
++                stage,
++                start - offset,
++                runtime.current!.buffer,
++                start,
++                bytes,
++            );
++            if (mirror)
++                commands.copyBufferToBuffer(
++                    stage,
++                    start - offset,
++                    runtime.previous!.buffer,
++                    start,
++                    bytes,
++                );
++        }
++    }
+     if (phase !== 1) return size > 0;
++    if (mirror) return false;
+     if (runtime.historyDiscarded) {
+         (encoder ?? world.frameEncoder()!).copyBufferToBuffer(
+             runtime.current!.buffer,
+@@ -639,7 +664,10 @@ export function prepareGlobalTransformFrame(world: World, encoder?: GPUCommandEn
+             historyNeedsPromotion = false;
+         }
+     }
+-    if (copyPhase(world, encoder, 1, discontinuities)) historyNeedsPromotion = true;
++    // With equal fixed samples, all draw writes snap. Mirror the same spans instead of
++    // issuing a copy per discontinuity and promoting the whole table at the next tick.
++    const mirror = runtime.frameOnly && !historyNeedsPromotion && !runtime.historyDiscarded;
++    if (copyPhase(world, encoder, 1, discontinuities, mirror)) historyNeedsPromotion = true;
+     runtime.historyPromotionOnSubmit = historyNeedsPromotion;
+     if (encoder === undefined) {
+         world.onFrameSubmit(runtime.commitOnSubmit);
 diff --git a/src/core/rendering/image.ts b/src/core/rendering/image.ts
 index f9ba447c6eb69692fccb47003be6e128ab4abacb..7335586212acb7a3f3feb9a3a54e40132f373a16 100644
 --- a/src/core/rendering/image.ts
@@ -107,6 +239,191 @@ index bb54f46aa9f19ff257e88f0bb8bdd79bf7262649..e7413f8a4e7c4bf4cc5255289472b070
          return env?.DEV === true;
      } catch {
          return false;
+diff --git a/src/engine/app/index.ts b/src/engine/app/index.ts
+index e04d3faf87de3379c76ca9e7517d624e5986883e..3d13d4a9808b79955d81f966e2ac4772cf1ac28b 100644
+--- a/src/engine/app/index.ts
++++ b/src/engine/app/index.ts
+@@ -96,6 +96,12 @@ export interface Loading {
+  * the {@link createApp} / {@link runApp} configuration: plugins and startup behavior.
+  */
+ export interface AppConfig {
++    /**
++     * Optional runApp pacing policy, called after the first step on eligible frames.
++     * Return false to skip this step and draw. The next step includes skipped time.
++     * Times are frame timestamps in milliseconds. createApp does not drive frames.
++     */
++    shouldStep?: (timestamp: number, lastStep: number) => boolean;
+     /** plugins to load, unioned with the built-in defaults unless `defaults` is `false` */
+     plugins: Plugin[];
+     /** startup screen; defaults to the one set by `setDefaultLoading` */
+@@ -542,6 +548,7 @@ export async function runApp(config: AppConfig): Promise<App> {
+                 // The headless setTimeout path supplies no timestamp.
+                 const t = timestamp ?? now();
+                 if ((pending?.() ?? 0) >= MAX_FRAMES_IN_FLIGHT) return;
++                if (lastTime >= 0 && config.shouldStep && !config.shouldStep(t, lastTime)) return;
+                 const dt = frameDelta(t, lastTime);
+                 lastTime = t;
+                 world.fenceWaitSink?.(pendingFenceWaitMs);
+diff --git a/src/engine/ecs/table.ts b/src/engine/ecs/table.ts
+index 82586779c867a716c06eeb95c354a5ab2f1fa7a6..2b43c6d0d87f3491654a6812b773950ef26ce236 100644
+--- a/src/engine/ecs/table.ts
++++ b/src/engine/ecs/table.ts
+@@ -81,6 +81,10 @@ type PresenceBinding = {
+     readonly mask: number;
+ };
+ 
++// Bound the number of queue writes even when changed rows alternate with static rows.
++const STAGE_BANDS = 32;
++const MIN_STAGE_GAP = 16 * 1024;
++
+ /** World-owned dense slots with stable free-list allocation and one typed record layout.
+  * Eids resolve to slots; iteration uses the compact active-row list. CPU-backed tables
+  * upload the range spanning changed records, or nothing when unchanged. Buffer growth
+@@ -103,6 +107,8 @@ export class GpuTable<T extends d.AnyWgslData = d.AnyWgslData> {
+     private _view: DataView | undefined;
+     private _dirtyFirst = Number.POSITIVE_INFINITY;
+     private _dirtyLast = -1;
++    private _bandRows = 0;
++    private _bands?: Uint32Array;
+     private _buffer!: GPUBuffer;
+     private _typed!: TgpuBuffer<d.AnyWgslData>;
+     private _disposed = false;
+@@ -308,6 +314,7 @@ export class GpuTable<T extends d.AnyWgslData = d.AnyWgslData> {
+         if (count === 0) return;
+         this.reserveSlots(firstRow + count);
+         const last = firstRow + count - 1;
++        this._bandRows = 0;
+         this._dirtyFirst = Math.min(this._dirtyFirst, firstRow);
+         this._dirtyLast = Math.max(this._dirtyLast, last);
+         if (this._rowObservers.length)
+@@ -590,8 +597,14 @@ export class GpuTable<T extends d.AnyWgslData = d.AnyWgslData> {
+     }
+ 
+     /** Gather changed component records without choosing their upload target. @internal */
+-    prepareUpload(): void {
++    prepareUpload(trackBands = false): void {
+         if (this._disposed) return;
++        // A second gather or explicit markRange must carry earlier writes, including gaps.
++        this._bandRows = 0;
++        if (trackBands && !this.pendingUploadSize) {
++            this._bandRows = Math.ceil(this.highWater / STAGE_BANDS);
++            (this._bands ??= new Uint32Array(STAGE_BANDS * 2)).fill(0);
++        }
+         this._uploadPreparation?.(this._world);
+         this.fillBoundFields();
+         this._boundFieldsPrepared = true;
+@@ -611,6 +624,22 @@ export class GpuTable<T extends d.AnyWgslData = d.AnyWgslData> {
+ 
+     /** Gather marked records and upload their range; an engine producer may stage it for the frame. */
+     upload(destination: GPUBuffer = this._buffer, packedRange = false): void {
++        this.flush(destination, packedRange);
++    }
++
++    /** @internal Allocate offset/size pairs once per reusable staging buffer. */
++    static stageRanges(): Uint32Array {
++        return new Uint32Array(STAGE_BANDS * 2);
++    }
++
++    /** @internal Stage records and return byte offset/size pairs for the matching copies.
++     * Each range is relative to the table. The stage starts at lastUploadOffset. */
++    stageUpload(destination: GPUBuffer, ranges: Uint32Array): void {
++        if (ranges.length < STAGE_BANDS * 2) throw new RangeError("Staging range array too small");
++        this.flush(destination, true, ranges);
++    }
++
++    private flush(destination: GPUBuffer, packedRange: boolean, ranges?: Uint32Array): void {
+         if (this._disposed) return;
+         this._lastUploadOffset = 0;
+         this._lastUploadSize = 0;
+@@ -623,7 +652,9 @@ export class GpuTable<T extends d.AnyWgslData = d.AnyWgslData> {
+             if (!this._bytes) throw new Error(`GpuTable "${this.name}" is GPU-only`);
+             this._lastUploadOffset = this._dirtyFirst * this.rowBytes;
+             this._lastUploadSize = (this._dirtyLast - this._dirtyFirst + 1) * this.rowBytes;
+-            if (packedRange) {
++            if (ranges) {
++                this.writeRanges(destination, ranges);
++            } else if (packedRange) {
+                 this._world.gpu.device.queue.writeBuffer(
+                     destination,
+                     0,
+@@ -656,6 +687,55 @@ export class GpuTable<T extends d.AnyWgslData = d.AnyWgslData> {
+         rows.uploadActiveRows();
+     }
+ 
++    private writeRanges(destination: GPUBuffer, ranges: Uint32Array): void {
++        const first = this._lastUploadOffset;
++        const end = first + this._lastUploadSize;
++        let count = 0;
++        if (this._bandRows && this._lastUploadSize > MIN_STAGE_GAP) {
++            const bands = this._bands!;
++            for (let i = 0; i < bands.length; i += 2) {
++                if (!bands[i + 1]) continue;
++                const start = bands[i] * this.rowBytes;
++                if (!count || start - ranges[count - 1] >= MIN_STAGE_GAP) {
++                    ranges[count] = start;
++                    count += 2;
++                }
++                ranges[count - 1] = bands[i + 1] * this.rowBytes;
++            }
++        }
++        if (!count) {
++            ranges[0] = first;
++            ranges[1] = end;
++            count = 2;
++        }
++        for (let i = 0; i < count; i += 2) {
++            const offset = ranges[i];
++            const size = ranges[i + 1] - offset;
++            this._world.gpu.device.queue.writeBuffer(
++                destination,
++                offset - first,
++                this._bytes!.buffer,
++                offset,
++                size,
++            );
++            ranges[i + 1] = size;
++        }
++        // The end offset terminates a short list without clearing last frame's unused pairs.
++        if (count < ranges.length) ranges[count] = end;
++    }
++
++    private markChanged(row: number): void {
++        this._dirtyFirst = Math.min(this._dirtyFirst, row);
++        this._dirtyLast = Math.max(this._dirtyLast, row);
++        if (this._bandRows) {
++            const i = Math.min(STAGE_BANDS - 1, Math.floor(row / this._bandRows)) * 2;
++            const bands = this._bands!;
++            bands[i] = bands[i + 1] ? Math.min(bands[i], row) : row;
++            bands[i + 1] = Math.max(bands[i + 1], row + 1);
++        }
++        this.notifyRow(row, true);
++    }
++
+     /** Release this table's resources. */
+     dispose(): void {
+         if (this._disposed) return;
+@@ -752,9 +832,7 @@ export class GpuTable<T extends d.AnyWgslData = d.AnyWgslData> {
+                         );
+                 }
+             }
+-            this._dirtyFirst = Math.min(this._dirtyFirst, row);
+-            this._dirtyLast = Math.max(this._dirtyLast, row);
+-            this.notifyRow(row, true);
++            this.markChanged(row);
+         }
+     }
+ 
+@@ -801,9 +879,7 @@ export class GpuTable<T extends d.AnyWgslData = d.AnyWgslData> {
+                                 changed = true;
+                         }
+                         if (changed) {
+-                            this._dirtyFirst = Math.min(this._dirtyFirst, row);
+-                            this._dirtyLast = Math.max(this._dirtyLast, row);
+-                            this.notifyRow(row, true);
++                            this.markChanged(row);
+                         }
+                     }
+                 }
 diff --git a/src/extras/multiplayer/bun.ts b/src/extras/multiplayer/bun.ts
 index 7e7a9ef3e68ef60e1d817a82c021fedbe43db15b..bcab808e69401e14c2d4ddf485ecdeb7eaf757e8 100644
 --- a/src/extras/multiplayer/bun.ts
@@ -283,6 +600,250 @@ index 7d2fd0fb12ab9ba94abceeac7ac04324c33366c0..b5eaa39806a9ffee2fb64d2864a5ac57
  export * from "./core";
  export * from "./engine";
  export * from "./extras";
+diff --git a/src/standard/rendering/forward.ts b/src/standard/rendering/forward.ts
+index 5f0f6f17f6739060fabf85d6b2e37b87dc5ef40e..c915ecab291ced07cf56efeffed21407d98e503f 100644
+--- a/src/standard/rendering/forward.ts
++++ b/src/standard/rendering/forward.ts
+@@ -161,6 +161,7 @@ interface StandardRendererState {
+     normalReadLayers: number;
+     frameDrawPairs: (FrameDraw | null)[];
+     framePairCount: number;
++    sharedMaterial?: MaterialGroupEntry;
+     resolveCapacity: number;
+     resolveMeshCount: number;
+     resolveDrawCallback: ((draw: Draw) => void) | undefined;
+@@ -328,10 +329,13 @@ type FrameDraw = { draw: Draw; r: Recorded };
+  * Missing/stale compiled pipelines are compiled synchronously, not silently skipped.
+  */
+ function record(world: World, draw: Draw, capacity: number): FrameDraw | null {
++    const state = world.resource(standardRendererStateKey);
++    const previous = state.sharedMaterial;
++    state.sharedMaterial = undefined;
+     const typeId = draw.material.type;
+     const type = world.resource(MaterialTypes).types[typeId!];
+     if (!type) return warnSkip(world, draw.name, `material type ${typeId} is not registered`);
+-    return recordMaterial(world, draw, type, capacity);
++    return recordMaterial(world, draw, type, capacity, previous);
+ }
+ 
+ // Resolve a live resource, or return undefined when it is missing.
+@@ -428,6 +432,7 @@ function sameResources(
+     cascadeList: GPUBuffer | null,
+     row: number,
+     typeId: number,
++    previous?: MaterialGroupEntry,
+ ): boolean {
+     const res = g.resources;
+     if (
+@@ -440,6 +445,18 @@ function sameResources(
+     const override = mesh.bindings as Record<string, BindResource> | undefined;
+     const bindings = g.owner.bindings?.(world);
+     const producer = g.producer;
++    // The preceding draw validated the same layout and row in this resolution pass.
++    // Attributes still belong to each mesh. Producers and custom bindings always resolve live.
++    const shared =
++        previous?.owner === g.owner &&
++        previous.layout === g.layout &&
++        previous.item.draw.material.type === typeId &&
++        previous.item.draw.material.material === row &&
++        !producer &&
++        !override &&
++        !g.owner.bindings
++            ? previous.resources
++            : undefined;
+     let k = 4;
+     for (let i = 0; i < g.names.length; i++, k++) {
+         const name = g.names[i];
+@@ -450,10 +467,12 @@ function sameResources(
+                   ? producer.meshInstances
+                   : name in g.owner.layout.attributes
+                     ? mesh.attributes?.[name]
+-                    : name === "materialParameters"
+-                      ? materialSource(world, g.owner).table.typed
+-                      : (override?.[name] ??
+-                        materialResource(world, name, g.owner, bindings, row, typeId));
++                    : shared
++                      ? shared[k]
++                      : name === "materialParameters"
++                        ? materialSource(world, g.owner).table.typed
++                        : (override?.[name] ??
++                          materialResource(world, name, g.owner, bindings, row, typeId));
+         if (live !== res[k]) return false;
+     }
+     if (pointList && res[k++] !== pointList) return false;
+@@ -505,6 +524,7 @@ function recordMaterial(
+     draw: Draw,
+     surface: MaterialType<any, any, any>,
+     capacity: number,
++    previous?: MaterialGroupEntry,
+ ): FrameDraw | null {
+     const mesh = world.resource(Meshes).get(draw.mesh);
+     if (!mesh)
+@@ -557,8 +577,11 @@ function recordMaterial(
+             cascadeList,
+             draw.material.material,
+             draw.material.type,
++            previous,
+         )
+     ) {
++        if (!prev.producer && !mesh.bindings && !surface.bindings)
++            world.resource(standardRendererStateKey).sharedMaterial = prev;
+         prev.item.draw = draw;
+         prev.item.r.t = t;
+         return prev.item;
+@@ -669,7 +692,9 @@ function resolveDraws(world: World, capacity: number): void {
+     while (state.frameDrawPairs.length < pairCount) state.frameDrawPairs.push(null);
+     state.resolveCapacity = capacity;
+     state.resolveMeshCount = meshCount;
++    state.sharedMaterial = undefined;
+     world.resource(Draws).forEach(state.resolveDrawCallback!);
++    state.sharedMaterial = undefined;
+     const types = world.resource(MaterialTypes).types;
+     let declared = false;
+     for (let i = 0; i < types.length; i++)
+diff --git a/src/standard/rendering/shadows.ts b/src/standard/rendering/shadows.ts
+index f8729a703a76fbcee6d6442e014e9ab431406584..54928aac5f799ac33aad7e192093f6027d8a71cf 100644
+--- a/src/standard/rendering/shadows.ts
++++ b/src/standard/rendering/shadows.ts
+@@ -47,6 +47,9 @@ export const MAX_CASCADES = 4;
+  */
+ export interface DirectionalLightShadowMap {
+     size: number;
++    /** Cull casters outside the main perspective camera's projected slices. Enable only
++     * when no other view or effect samples the atlas outside that camera's frustum. */
++    cullToMainView?: boolean;
+ }
+ 
+ export const DirectionalLightShadowMap: Resource<DirectionalLightShadowMap> = {
+@@ -78,6 +81,9 @@ type LightFit = {
+     up: Float64Array;
+     /** `[cover, depth]`: the ortho half-extent and the near-extended box depth */
+     extent: Float64Array;
++    /** Projected slice dimensions before texel snapping and filtering. */
++    receiverWidth?: number;
++    receiverHeight?: number;
+ };
+ 
+ // The light box's axes: right, up (both perpendicular to the sun, the texel-snap plane) and the unit sun
+@@ -280,6 +286,8 @@ export function cascadeFit(
+         minD = Math.min(minD, d);
+         maxD = Math.max(maxD, d);
+     }
++    out.receiverWidth = maxR - minR;
++    out.receiverHeight = maxU - minU;
+     const cr = (minR + maxR) / 2;
+     const cu = (minU + maxU) / 2;
+     const cd = (minD + maxD) / 2;
+@@ -388,7 +396,7 @@ export function cascadeAtlasSize(resolution: number, n: number): number {
+ 
+ // shadow cameras and their retained atlas inputs belong to the World that authors the lights. Frame-local
+ // matrix scratch below is reused synchronously; no cached eid, signature, output buffer or warning latch crosses Worlds.
+-const CASC_KEY_FLOATS = 29;
++const CASC_KEY_FLOATS = 30;
+ interface ShadowRuntime {
+     cascadeEids: number[];
+     cascadeCount: number;
+@@ -399,6 +407,7 @@ interface ShadowRuntime {
+     cascadeFar: Float32Array;
+     cascadeCover: Float32Array;
+     cascadeDepth: Float32Array;
++    cullRadius: Float32Array;
+     sunBias: Float64Array;
+     sunTowardLight: Float64Array;
+     sunCascades: number;
+@@ -433,6 +442,7 @@ const createShadowRuntime = (): ShadowRuntime => {
+         cascadeFar: new Float32Array(MAX_CASCADES),
+         cascadeCover: new Float32Array(MAX_CASCADES),
+         cascadeDepth: new Float32Array(MAX_CASCADES),
++        cullRadius: new Float32Array(MAX_CASCADES),
+         sunBias: new Float64Array(2),
+         sunTowardLight: new Float64Array(3),
+         sunCascades: 0,
+@@ -602,8 +612,8 @@ function syncCascadePool(world: World, shadow: ShadowRuntime, n: number): void {
+     if (syncCameraPool(world, shadow.cascadeEids, n, 0)) shadow.cascKey.fill(Number.NaN);
+ }
+ 
+-// Culling must use the same light-space projection as atlas rasterization.
+-function poseCascade(world: World, eid: number, fit: LightFit): void {
++// Keep the atlas orientation and depth. Only the cull footprint may be smaller.
++function poseCascade(world: World, eid: number, fit: LightFit, radius: number): void {
+     const { eye, focus, up } = fit;
+     const q = lookAtRotation(
+         eye[0],
+@@ -620,9 +630,7 @@ function poseCascade(world: World, eid: number, fit: LightFit): void {
+     world.storage(GlobalTransform).rotation.set(eid, ...q);
+     world.storage(Camera).mode.set(eid, CameraMode.Orthographic);
+     world.storage(Camera).near.set(eid, 0);
+-    // size = the cover, far = the near-extended box depth (2·cover + margin), so the cull frustum matches the
+-    // render box and the toward-light occluder margin is culled in, not clipped out
+-    world.storage(Camera).size.set(eid, fit.extent[0]);
++    world.storage(Camera).size.set(eid, radius);
+     world.storage(Camera).far.set(eid, fit.extent[1]);
+ }
+ 
+@@ -702,6 +710,13 @@ export function updateCascades(world: World, main: number): void {
+     _cascNext[26] = _sunDir[0];
+     _cascNext[27] = _sunDir[1];
+     _cascNext[28] = _sunDir[2];
++    // Allow half a texel for snapping, the Gaussian footprint and a rounding guard.
++    // The depth bias moves parallel to the light, not across the receiver plane.
++    const inset =
++        !ortho && world.resource(DirectionalLightShadowMap).cullToMainView
++            ? 5 + Math.abs(shadow.sunBias[1]) * Math.SQRT2
++            : 0;
++    _cascNext[29] = inset;
+     let changed = false;
+     for (let i = 0; i < CASC_KEY_FLOATS; i++) {
+         if (shadow.cascKey[i] !== _cascNext[i]) {
+@@ -716,7 +731,7 @@ export function updateCascades(world: World, main: number): void {
+             const cam = shadow.cascadeEids[i];
+             if (cam === undefined) continue;
+             if (
+-                world.storage(Camera).size.get(cam) !== shadow.cascadeCover[i] ||
++                world.storage(Camera).size.get(cam) !== shadow.cullRadius[i] ||
+                 world.storage(Camera).far.get(cam) !== shadow.cascadeDepth[i]
+             ) {
+                 changed = true;
+@@ -768,8 +783,7 @@ export function updateCascades(world: World, main: number): void {
+             farBound = farSplit;
+         }
+         cascadeTileRect(i, n, shadow.cascadeRects, i * 4);
+-        // unfolded receiver viewProj (ortho × lookAt) — matches `computeClipFromWorld` of this cascade's camera
+-        // (aspect 1), so the cull frustum and the render projection agree; the folded VP adds the tile placement
++        // Receiver and atlas keep the full rotation-stable projection and texel grid.
+         orthographic(_fit.extent[0], 1, 0, _fit.extent[1], _cascProj);
+         lookAt(
+             _fit.eye[0],
+@@ -796,7 +810,28 @@ export function updateCascades(world: World, main: number): void {
+         shadow.cascadeCover[i] = _fit.extent[0];
+         shadow.cascadeDepth[i] = _fit.extent[1];
+         const cam = shadow.cascadeEids[i];
+-        if (cam !== undefined) poseCascade(world, cam, _fit);
++        if (cam !== undefined) {
++            const cover = _fit.extent[0];
++            const view = cameraView(world, cam)!;
++            // The depth-only view supplies the cull aspect, not the atlas viewport.
++            // Round outward to whole shadow texels on both axes.
++            if (inset && cover > 0) {
++                const texel = (2 * cover) / resolution;
++                view.width = Math.min(
++                    resolution,
++                    Math.ceil(_fit.receiverWidth! / texel + 2 * inset),
++                );
++                view.height = Math.min(
++                    resolution,
++                    Math.ceil(_fit.receiverHeight! / texel + 2 * inset),
++                );
++                shadow.cullRadius[i] = (view.height * texel) / 2;
++            } else {
++                view.width = view.height = 1;
++                shadow.cullRadius[i] = cover;
++            }
++            poseCascade(world, cam, _fit, shadow.cullRadius[i]);
++        }
+     }
+     shadow.cascadeCount = n;
+ }
 diff --git a/src/types/env.d.ts b/src/types/env.d.ts
 deleted file mode 100644
 index d03652583fca90d8e9f9fd92b17f2f303ac85a7d..0000000000000000000000000000000000000000

@@ -1,6 +1,5 @@
-import { mapVec3s, vertexCount, type Mesh, type Positions, type Vec3 } from "../render/mesh";
+import { mapVec3s, rgb, vertexCount, type Mesh, type Positions, type Vec3 } from "../render/mesh";
 import { dyePixel, type AvatarDyes } from "../render/avatar/avatar-signatures";
-import { rgb } from "../render/mesh";
 import { srgbToLinear } from "./color";
 import { FLOATS_PER_VERTEX } from "./terrain-mesh";
 
@@ -21,10 +20,23 @@ export function modelHeight(parts: readonly Mesh[]) {
  * the detail is only as fine as the mesh. The multi-view projection of illustrated looks is not reproduced.
  */
 export function avatarShape(parts: readonly Mesh[], scale: number, dyes?: AvatarDyes, wash?: ImageData): ColoredShape {
+    return packAvatar(parts, scale, { dyes, wash });
+}
+
+/** Posing changes positions and normals but preserves vertex order, dyes and UVs. */
+export function posedAvatarShape(parts: readonly Mesh[], scale: number, color: Float32Array): ColoredShape {
+    return packAvatar(parts, scale, { color });
+}
+
+function packAvatar(parts: readonly Mesh[], scale: number, paint: {
+    dyes?: AvatarDyes; wash?: ImageData; color?: Float32Array;
+}): ColoredShape {
+    const { wash, dyes } = paint;
     const count = parts.reduce((sum, part) => sum + vertexCount(part), 0);
     const indexCount = parts.reduce((sum, part) => sum + part.faces.length, 0);
     const vertices = new Float32Array(count * FLOATS_PER_VERTEX);
-    const color = new Float32Array(count * 4);
+    const color = paint.color ?? new Float32Array(count * 4);
+    if (color.length !== count * 4) throw new Error("Pose and rest mesh have different vertex counts.");
     const indices = new Uint32Array(indexCount);
     let base = 0;
     let at = 0;
@@ -40,6 +52,7 @@ export function avatarShape(parts: readonly Mesh[], scale: number, dyes?: Avatar
             vertices[o + 4] = normals[p]!;
             vertices[o + 5] = normals[p + 1]!;
             vertices[o + 6] = normals[p + 2]!;
+            if (paint.color) continue;
             const r = vertexColors ? vertexColors[p]! : fallback[0];
             const g = vertexColors ? vertexColors[p + 1]! : fallback[1];
             const b = vertexColors ? vertexColors[p + 2]! : fallback[2];

@@ -3,7 +3,13 @@ export const terrainWorkerReadyMark = "mythmeadow:terrain-worker-ready";
 /** The last tier actually painted for the active district in an opt-in scene shot. */
 export const terrainPaintedMark = "mythmeadow:terrain-painted";
 
-export const traceScene = new URLSearchParams(globalThis.location?.search).get("perf") === "1";
+const flags = new URLSearchParams(globalThis.location?.search);
+export const traceScene = flags.get("perf") === "1";
+
+/** Cumulative main-thread work outside the renderer. The shot tool subtracts phase boundaries. */
+export const sessionProfile = flags.has("profile3d") ? {
+    updates: 0, updateMs: 0, pumps: 0, pumpMs: 0,
+} : undefined;
 
 type MovementSample = { keyAt?: number; sentAt: number; dx: number; dz: number; painted?: boolean };
 let input: MovementSample | undefined;

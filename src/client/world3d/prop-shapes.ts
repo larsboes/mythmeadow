@@ -3,6 +3,7 @@ import { willowBuildings } from "../render/scene/willow-buildings";
 import type { ShapeData } from "./scene-kit";
 import { house, type HouseLook, WILLOW_HOUSE } from "./house-shapes";
 import { landmarkShape } from "./landmark-shapes";
+import { BED_TOP } from "./detail";
 import { ShapeBuilder } from "./shape-builder";
 import { storyMarkBuilds } from "./story-shapes";
 
@@ -19,7 +20,12 @@ const prop = (build: Build) => (): ShapeData => {
 /** A tilled bed: three furrows inside a low timber frame. */
 const soil: Build = (s) => {
     s.box([0, 0.03, 0], [0.84, 0.06, 0.84], "#7a5a3c");
-    for (const z of [-0.24, 0, 0.24]) s.lobe([0, 0.06, z], [0.38, 0.05, 0.1], z * 10, 0.08, 1, "#654b35");
+    for (const side of [-1, 1]) {
+        s.box([0, 0.06, side * 0.42], [0.9, 0.11, 0.055], "#ae8052");
+        s.box([side * 0.42, 0.06, 0], [0.055, 0.11, 0.8], "#996639");
+        for (const z of [-0.41, 0.41]) s.box([side * 0.41, 0.08, z], [0.085, 0.16, 0.085], "#795136");
+    }
+    for (const z of [-0.24, 0, 0.24]) s.lobe([0, 0.06, z], [0.38, BED_TOP - 0.06, 0.1], z * 10, 0.08, 1, "#654b35");
 };
 
 function stalk(s: ShapeBuilder, height: number, hex = "#4d7745", x = 0, z = 0) {

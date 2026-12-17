@@ -7,6 +7,7 @@ All Mythmeadow documentation lives in this folder. Start with the group that mat
 | Document | Read when you |
 | --- | --- |
 | [Playing guide](playing.md) | Learn the controls, chapters, co-op and saves |
+| [Website](checks/site.md) | Build and preview the static field guide locally |
 | [Hosting](hosting.md) | Run a server: Docker Compose, the Linux installer, HTTPS and backups |
 | [Releases](releases.md) | Cut a version, test a tag, build an image or publish the game |
 

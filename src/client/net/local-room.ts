@@ -2,6 +2,7 @@ import type { Plugin } from "@dylanebert/shallot/app";
 import type { World } from "@dylanebert/shallot/ecs";
 import { invalidCheckpointReason, readStoredCheckpoint, type Checkpoint } from "../../game/checkpoint";
 import type { FarmStore } from "../../game/persistence";
+import { sessionProfile } from "../scene-performance";
 import { readStorage, writeStorage } from "../storage/local";
 import { RoomError } from "./admission";
 
@@ -75,7 +76,14 @@ export async function openLocalRoom(credential: string | undefined): Promise<Loc
         // The room advances only while the tab draws frames, so a hidden tab pauses the world.
         let last = performance.now();
         const pump = (now: number) => {
-            if (!paused) host.pump(Math.max(0, now - last) / 1000);
+            if (!paused) {
+                const started = sessionProfile ? performance.now() : 0;
+                host.pump(Math.max(0, now - last) / 1000);
+                if (sessionProfile) {
+                    sessionProfile.pumps++;
+                    sessionProfile.pumpMs += performance.now() - started;
+                }
+            }
             last = now;
             frame = requestAnimationFrame(pump);
         };

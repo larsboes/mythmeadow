@@ -12,7 +12,7 @@ import { createProgressSaver, type FarmEntry } from "./progress";
 import { roomDeadline, RoomError, roomRefusal, roomUnavailable, waitForRoom } from "./admission";
 import type { LocalRoom } from "./local-room";
 import { loadRoomRuntime, mountMovementInput } from "./room";
-import { sceneMeasure, traceScene } from "../scene-performance";
+import { sceneMeasure, sessionProfile, traceScene } from "../scene-performance";
 import type { MovePreview, PreviewEnd } from "./movement-preview";
 import { createStepSender } from "./step-sender";
 
@@ -115,6 +115,7 @@ export async function connectFarmSession(options: {
     const update = (now: number) => {
         if (disposed) return;
         frame = requestAnimationFrame(update);
+        const started = sessionProfile ? performance.now() : 0;
         joined.world.step(previousFrame === undefined ? 0 : (now - previousFrame) / 1000);
         previousFrame = now;
         const session = getClient();
@@ -179,6 +180,10 @@ export async function connectFarmSession(options: {
             // The visual origin must reflect the latest confirmation before either input path predicts another step.
             steps.sendRouteStep(snapshot, own, session!, moveNow);
             steps.sendManualStep(snapshot, session!, moveNow);
+            if (sessionProfile) {
+                sessionProfile.updates++;
+                sessionProfile.updateMs += performance.now() - started;
+            }
         }
     };
 

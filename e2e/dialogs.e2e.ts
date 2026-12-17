@@ -101,6 +101,42 @@ test("Escape closes a HUD panel even when focus has left the HUD", async ({ page
     await expect(summary).toBeFocused();
 });
 
+test("idle movement does not poll the DOM and an open dialog cancels a held direction", async ({ page, farmUrl }) => {
+    await enterFarm(page, farmUrl);
+    const polls = await page.evaluate(async () => {
+        let count = 0;
+        const query = document.querySelector;
+        document.querySelector = new Proxy(query, {
+            apply(target, receiver, args) {
+                if (args[0] === "dialog[open]") count++;
+                return Reflect.apply(target, receiver, args);
+            },
+        });
+        try {
+            for (let i = 0; i < 6; i++) await new Promise(resolve => requestAnimationFrame(resolve));
+            return count;
+        } finally {
+            document.querySelector = query;
+        }
+    });
+    expect(polls).toBe(0);
+    await page.keyboard.down("ArrowDown");
+    try {
+        await waitForTile(page, { zone: Zone.Farm, x: 3, z: 5 });
+        const dialog = await openProbeDialog(page);
+        await expect(dialog).toBeVisible();
+        await page.waitForTimeout(300);
+        const tile = await place(page).getAttribute("data-tile");
+        await page.keyboard.press("Escape");
+        await expect(dialog).toBeHidden();
+        // Keep holding through more than one cooldown after dismissal.
+        await page.waitForTimeout(450);
+        expect(await place(page).getAttribute("data-tile")).toBe(tile);
+    } finally {
+        await page.keyboard.up("ArrowDown");
+    }
+});
+
 const movementDialogs = [
     { name: "the style shop", open: async (page: Page) => {
         await menu(page).click();

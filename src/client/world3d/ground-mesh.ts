@@ -9,9 +9,9 @@ const BLEND_RADIUS = 1;
 /** Weight exponent. Higher gives crisper, still rounded, edges between ground kinds. */
 const EDGE_SHARPNESS = 8;
 /** How much darker the ground is along the edge of a path, 0–1. */
-const PATH_RIM = 0.2;
+const PATH_RIM = 0.31;
 /** How much noise bends a shoreline, as a share of the water weight. */
-const SHORE_WOBBLE = 0.3;
+const SHORE_WOBBLE = 0.49;
 
 /** The soft ground of an area, with one linear color per vertex, and the flat water planes above it. */
 export type GroundMeshes = { readonly ground: SurfaceMesh & { readonly color: Float32Array }; readonly water: SurfaceMesh & { readonly color: Float32Array } };
@@ -68,7 +68,7 @@ function blendAt(sample: TileSampler, tx: number, tz: number, x: number, z: numb
     // Damp, darker earth where a path meets other ground, so a road has an edge and not only a gradient.
     const worn = total > 0 ? trodden / total : 0;
     const rim = 1 - PATH_RIM * smoothstep(0.1, 0.35, worn) * (1 - smoothstep(0.45, 0.8, worn));
-    const shade = (0.94 + 0.12 * valueNoise(x * 1.7 - 40, z * 1.7 + 9)) * rim;
+    const shade = (0.83 + 0.34 * valueNoise(x * 1.7 - 40, z * 1.7 + 9)) * rim;
     const sand = groundTones(Ground.Sand)[0];
     const shore = smoothstep(0.08, 0.42, share + wobble);
     return {
@@ -176,7 +176,8 @@ function waterColor(sample: TileSampler, cx: number, cz: number, level: number) 
         const tile = sample(cx + dx, cz + dz);
         if (tile && tile.level === level && isSink(tile.kind)) wet++;
     }
-    const depth = smoothstep(0.2, 0.8, wet / 4) * (0.8 + 0.2 * valueNoise(cx * 0.7, cz * 0.7));
+    // A narrow stream has only two wet neighbors on either bank. Vary its color too.
+    const depth = smoothstep(0.12, 0.83, wet / 4) * (0.54 + 0.46 * valueNoise(cx * 0.7, cz * 0.7));
     return [0, 1, 2].map((i) => waterTones.shallow[i]! + (waterTones.deep[i]! - waterTones.shallow[i]!) * depth);
 }
 

@@ -31,7 +31,7 @@ export const detailShapes: Readonly<Record<DetailKind, DetailShape>> = {
     [DetailKind.TreeCrown]: {
         mesh: "crown", build: crown, variants: 6,
         // Meadow trees take the first five; the last three are the deep greens of a forest.
-        looks: [look("#7a9a4e"), look("#8fa856"), look("#66894a"), look("#a3ae58"), look("#b58049"), look("#52784a"), look("#5f8550"), look("#4f7256")],
+        looks: [look("#79a84c"), look("#aac854"), look("#469061"), look("#c6ae45"), look("#cc7640"), look("#397857"), look("#65994b"), look("#36695f")],
     },
     [DetailKind.Bush]: { mesh: "bush", build: bush, variants: 3, looks: [look("#6d8f4a"), look("#86964c"), look("#557a48")] },
     [DetailKind.Boulder]: { mesh: "boulder", build: stone, variants: 3, looks: [look("#a7a59a", 0.8), look("#8f8e85", 0.8), look("#b5ae9c", 0.8)] },

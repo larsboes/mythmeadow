@@ -10,6 +10,7 @@ import { Channel, Form, Stage } from "../src/domain/story";
 import { districts } from "../src/domain/valley-map";
 import { Zone } from "../src/domain/zone";
 import { startFarmServer } from "./farm-server";
+import { captureInvite, copyInvite } from "./invite";
 import { holdUntil, reachDistrict, selectDistrict, waitForTile } from "./map-route";
 
 const test = base.extend<{ farm: Awaited<ReturnType<typeof startFarmServer>> }>({
@@ -410,16 +411,10 @@ test("Shellbank requires a water companion and can be steered to and returned fr
 });
 
 test("an invited guest sees the owner harvest the shared crop without receiving it", async ({ page, farm, browser }) => {
-    // Capture the invite from the real button without using the machine's clipboard.
-    await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", {
-        value: { writeText: async (value: string) => sessionStorage.setItem("test:invite", value) },
-    }));
+    await captureInvite(page);
     await page.goto(farm.url);
     await enterFarm(page, "Create farm");
-    await page.locator("#game-menu > summary").click();
-    await page.getByRole("button", { name: "Copy invite", exact: true }).click();
-    const invite = await (await page.waitForFunction(() => sessionStorage.getItem("test:invite"))).jsonValue();
-    if (!invite) throw new Error("Copy invite did not supply a URL.");
+    const invite = await copyInvite(page);
 
     const guestContext = await browser.newContext({ reducedMotion: "reduce" });
     try {

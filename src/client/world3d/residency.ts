@@ -37,12 +37,12 @@ const FELLED_DEPTH = -500;
 type CachedPart = { readonly mesh: MeshHandle; readonly surface: DistrictPart["surface"] };
 
 /**
- * Keep the districts within `reach` tiles of the player's district in the scene. Terrain arrives from
+ * Keep the districts within the requested radius of the player's district in the scene. Terrain arrives from
  * the mesh worker; detail is placed over the next frames. A district that leaves the reach destroys its entities. Its terrain meshes stay
  * cached: the whole valley's terrain is small (`bun scripts/world3d-report.ts` prints it), and Shallot's
  * `Meshes.remove` does not free buffer slices, so re-adding on every return would only grow them.
  */
-export function createDistrictResidency(kit: SceneKit, reach: number, shaded = false) {
+export function createDistrictResidency(kit: SceneKit, shaded = false) {
     const residents = new Map<number, number[]>();
     /** Per district and tree index: the trunk and crown entities with their standing heights. */
     const trees = new Map<number, Map<number, [eid: number, y: number][]>>();
@@ -52,6 +52,7 @@ export function createDistrictResidency(kit: SceneKit, reach: number, shaded = f
     const mesher = createDistrictMesher(addParts, shaded);
     let wanted = new Set<number>();
     let active = -1;
+    let reachInUse = -1;
     const swaying = new Map<number, Crown[]>();
     const pending: { readonly zone: number; readonly pieces: readonly DetailInstance[]; next: number }[] = [];
     // Far lowland under the whole valley, so the view past the last verge is dim forest, not sky.
@@ -177,10 +178,13 @@ export function createDistrictResidency(kit: SceneKit, reach: number, shaded = f
     }
 
     /** Load the districts around `zone` and release the rest. Call it every frame: it also dresses waiting districts. */
-    function follow(zone: number) {
+    function follow(zone: number, radius: number) {
+        const changed = active !== zone || reachInUse !== radius;
+        reachInUse = radius;
         active = zone;
         dress();
-        const next = new Set([zone, ...surroundingDistricts(zone, reach)]);
+        if (!changed) return;
+        const next = new Set([zone, ...surroundingDistricts(zone, radius)]);
         if (next.size === wanted.size && [...next].every((z) => wanted.has(z))) return;
         wanted = next;
         // oxlint-disable-next-line unicorn/no-useless-spread -- release() deletes from the map, so iterate a copy
@@ -201,6 +205,7 @@ export function createDistrictResidency(kit: SceneKit, reach: number, shaded = f
         /** The districts that are in the scene or on their way into it. */
         zones: (): ReadonlySet<number> => wanted,
         residentCount: () => residents.size,
+        dressing: () => pending.length > 0,
         dispose: () => mesher.dispose(),
     };
 }

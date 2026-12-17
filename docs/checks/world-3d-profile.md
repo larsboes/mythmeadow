@@ -1,0 +1,41 @@
+---
+paths: >-
+  src/client/world3d/{frame-policy,profile,scene,residency,quality}.ts
+  src/client/net/{local-room,session}.ts src/client/scene-performance.ts
+  scripts/scene-shot-{profile,soak}.ts src/tests/scene-shot-profile.test.ts patches/shallot-room-host.patch
+gates:
+  - shot --world 3d --profile3d --walk ArrowDown:1000 --out test-results/profile-gate
+---
+
+# Profile the 3D world
+
+[Doctor](../development.md#project-health) checks that the [profiler](../../scripts/scene-shot-profile.ts) reads frames from a live 3D canvas. This short run cannot establish a performance gain. Keep the [first-play checks](scene-perf-check.md) and [3D budgets](../project/design/world-3d.md#budgets).
+
+## Compare two builds
+
+1. Stop other heavy jobs. Run `bun run status`. Use the same browser, viewport, quality and starting tile for both builds.
+2. Run the command below twice per build. Check the tile sequence: the walk must enter Willowbank and return to the start.
+3. Replace `--profile3d` with `--cpu` and repeat. Use these runs for browser CPU cost without the GPU recorder. Compare the change with the spread between runs.
+4. Repeat with `--quality phone` for the emulated tier. Follow the [walking comparison](../project/playtest.md#walking-comparison) on the affected browser and physical phones.
+5. For [buffer ownership](scene-perf-check.md), run `bun run shot --world 3d --quality desktop --settle 4750 --buffers Willowbank "Home Farm" Willowbank` separately. For a co-op comparison, sample the host after each guest leaves. Repeat with the same guests and looks before testing new ones.
+
+```sh
+bun run shot --world 3d --quality desktop --settle 4750 --profile3d \
+  --at "Home Farm 3,21" --walk "ArrowDown:4000,ArrowLeft:3000,ArrowRight:3000,ArrowUp:4000"
+```
+
+## Co-op memory
+
+Run `bun run soak` for 30 minutes or `bun run soak 1` for a short [co-op check](../../scripts/scene-shot-soak.ts). The command starts a disposable farm. It waits for Rowan to join, walks both players south and back, and samples each page after garbage collection every minute. Check the host before the visit, with Rowan present and after departure. Compare repeated samples with the same players and clothes. A retained outfit after departure is different from growth on each repeat.
+
+Run this separately from frame timing. Garbage collection and heap snapshots pause play. The test covers repeated movement, not an unlimited sequence of new looks.
+
+## Read the results
+
+- Browser CPU adds process CPU seconds per wall second across this isolated Chromium instance. The GPU process consumes CPU too. This excludes the room server. Repeat if a process starts or exits during sampling.
+- Session reports wall time inside active client updates in milliseconds per second. Add `--solo` without `--at` to measure the local room too. A server room has no local pump. Do not add these times to process CPU.
+- The “Walk frames” line counts browser animation callbacks. Shallot counts actual engine steps. Expect fewer steps during idle animation. Check that input, camera movement, loading and either player's steps restore full cadence.
+- GPU reports mean sampled time per frame and the most expensive spans. The [opt-in plugin](../../src/client/world3d/profile.ts) requests timestamp queries. Missing queries mean unknown cost. GPU readback trails the CPU by a few frames. Missed samples count from startup. Indirect commands are not visible object counts.
+- For CPU frame cost, compare `Rendering/prepare-global-transform-history` in the `elapsed_cpu` output. This times one engine step’s transform preparation. Check `--cpu` separately before claiming a reduction across Chromium.
+- Memory reports engine buffer and texture allocations. Never add those figures to Chromium backing storage. Neither is total process memory.
+- Storybook draws until 3D starts. Its `--perf` marks, including `scene-frame`, do not time the active 3D renderer.

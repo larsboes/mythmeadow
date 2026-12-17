@@ -2,7 +2,25 @@
 
 A browser co-op game about tending a shared farm, befriending creatures, and shaping what happens in the valley. Play solo or open your farm to friends.
 
-![Home Farm in Mythmeadow: the farmhouse, crop beds and stream, with the player, a villager and a creature](docs/images/home-farm.webp)
+![Home Farm in 3D: the player in a gold ring beside Iona, the cottage, raised beds and the stream](docs/images/home-farm.webp)
+
+## Everyday commands
+
+Run these from the project folder after [setup](#quick-start). Stop the current server with **Control-C** before starting another one.
+
+| I want to… | Run |
+| --- | --- |
+| Play the existing Mac build | Double-click [Mythmeadow.command](Mythmeadow.command) in Finder or run `./Mythmeadow.command` |
+| Build or refresh the [standalone game](docs/development.md#run-a-standalone-bundle) | `bun run bundle` |
+| Invite friends on [trusted Wi-Fi](docs/development.md#play-on-your-local-network) | `./dist/mythmeadow --lan` after a local build, or `bun run lan` from source |
+| Edit with live reload | `bun run dev` |
+| Play from source without a watcher | `bun run start` |
+| Check my changes | `bun run quick` while editing, then [`bun run doctor`](#verify) |
+| Build and test the [Svelte field guide](docs/checks/site.md) | After the [one-time setup](docs/checks/site.md#build-and-preview), run `bun run site check` |
+| Preview the website without the game | `bun run site:preview` then open <http://127.0.0.1:4173/mythmeadow/> |
+| Find every script | `bun run` or browse [package.json](package.json) |
+
+For a shared farm, keep the same [server address and save location](docs/development.md#run-a-standalone-bundle) when you switch builds.
 
 ## Views
 
@@ -25,7 +43,7 @@ bun run dev
 
 Open <http://127.0.0.1:3010>. If the opening film appears, select **Enter the Valley**. Pick a character and select **Create farm**. Next time, **Continue** resumes your own farm. No API keys are needed for local play.
 
-Walk with **WASD** or the **arrow keys**, or click a tile. Use **E** to interact, **M** for the valley map, and **?** for all shortcuts.
+In 3D, the gold ring marks your feet. Walk with **WASD** or the **arrow keys**, or click a tile. Use **E** to interact, **M** for the valley map, and **?** for all shortcuts.
 
 To play with friends on the same network, stop `bun run dev` and run `bun run lan` instead. Open your farm at the local URL as usual, then use **Menu → Copy invite**. See [Play on your local network](docs/development.md#play-on-your-local-network) for setup and troubleshooting.
 
@@ -53,13 +71,18 @@ Start with `bun run status` to see what changed, which outfits use Blender and t
 | Question | Command |
 | --- | --- |
 | What should I read before editing? | [`bun run status --for src/domain/map.ts`](docs/development.md#project-status) |
+| How do I capture Home Farm and Willowbank? | [`bun run shot --world 3d --out test-results/framing Willowbank`](docs/checks/world-3d.md) with full Chromium and WebGPU. Omit `--world 3d` for Storybook. |
+| How do I test the wardrobe in Chromium? | [`bun run test:e2e outfit-links`](docs/development.md#tests) |
+| Does memory grow during co-op? | [Repeat a two-player walk](docs/checks/world-3d-profile.md#co-op-memory) with `bun run soak` |
+| How much CPU and GPU time does 3D use? | [Compare idle and walking](docs/checks/world-3d-profile.md) with `bun run shot --world 3d --profile3d --walk ArrowDown:1000` |
+| How do I measure startup and the first walk? | [`bun run bench:first-play`](docs/development.md#measure-first-play-separately-from-the-terrain-tour) |
 | Which mesh does a collection select? | `bun run status --json` |
 | How do I test a new model without replacing assets? | [`bun run build:avatar --trial --only mei-faire`](docs/avatar-pipeline.md#trial-a-fitted-look) |
 | Which changes fit the original sheet? | [`bun run optimize:avatar mei-faire`](docs/avatar-pipeline.md#compare-candidate-fits) |
 | How do I compare outfits and movement? | [`bun run review:cast kit mei`](docs/avatar-pipeline.md#cast-gallery) or omit the names for everyone |
 | Which symbols can I use in a map? | `bun run terrain --legend` |
 
-Read [AGENTS.md](AGENTS.md) before changing code. Use `bun run` for the complete script list.
+Read [AGENTS.md](AGENTS.md) before changing code.
 
 ## Verify
 
@@ -72,7 +95,7 @@ bun run doctor
 
 [Doctor](docs/development.md#project-health) selects checks from the Git diff, including uncommitted changes. A clean checkout with no differences from the base runs nothing. Use `bun run check` to run types, lint and all unit tests independently of the diff. To leave more CPU for other work, use `MYTHMEADOW_TEST_PROFILE=quiet bun run doctor`.
 
-If the plan needs a browser, install Chromium once with `bun x --bun --no-install playwright install --only-shell chromium`. Browser tests use disposable farms and run locally, outside [CI](.github/workflows/check.yml). See [Tests](docs/development.md#tests) for individual browser flows.
+If the plan lists `site check`, install the [site dependencies](docs/checks/site.md#build-and-preview) first. If the plan needs a browser, install Chromium once with `bun x --bun --no-install playwright install --only-shell chromium`. Browser tests use disposable farms and run locally, outside [CI](.github/workflows/check.yml). See [Tests](docs/development.md#tests) for individual browser flows.
 
 ## Guides
 

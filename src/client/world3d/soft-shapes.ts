@@ -2,17 +2,30 @@ import { hash01 } from "./detail";
 import { ShapeBuilder, type ShadedShape } from "./shape-builder";
 import { FLOATS_PER_VERTEX } from "./terrain-mesh";
 
-/**
- * A rounded crown of overlapping lobes, about one unit across and centered on the origin. Each
- * variant places its lobes differently, so neighboring trees do not repeat. Odd variants stand taller.
- */
+/** A narrow gold band around the local player's feet. Leave the center open for the soles. */
+export function playerRing(): ShadedShape {
+    const s = new ShapeBuilder();
+    const segments = 32;
+    const edge = (i: number, radius: number, height: number): [number, number, number] => {
+        const a = i * Math.PI * 2 / segments;
+        return [Math.cos(a) * radius, height, Math.sin(a) * radius];
+    };
+    for (let i = 0; i < segments; i++) {
+        const arc = (inner: number, outer: number, y: number, color: string) =>
+            s.slab([edge(i, inner, y), edge(i, outer, y), edge(i + 1, outer, y), edge(i + 1, inner, y)], 0.01, color);
+        arc(0.209, 0.267, 0.016, "#71542b");
+        arc(0.22, 0.256, 0.026, "#ffe193");
+    }
+    return s.build(1);
+}
+
 /** The crown's lobes are a shade darker than its leaf clumps, which keep the full color of the look. */
 const CROWN_BODY = "#d3dcc6", CROWN_LEAVES = 34;
 
 export function crown(variant: number): ShadedShape {
     const shape = new ShapeBuilder();
     const lobes = 6 + (variant % 3);
-    const tall = variant % 2 ? 1.25 : 1;
+    const tall = [1.32, 0.84, 1, 1.15, 0.95, 1.42][variant % 6]!;
     shape.lobe([0, 0, 0], [0.36, 0.36 * tall, 0.36], variant * 31, 0.1, 2, CROWN_BODY);
     for (let i = 0; i < lobes; i++) {
         const angle = (i / lobes) * Math.PI * 2 + hash01(variant, i, 1, 9) * 0.8;
@@ -33,7 +46,7 @@ export function crown(variant: number): ShadedShape {
         const angle = hash01(variant, i, 5, 9) * Math.PI * 2, up = hash01(variant, i, 6, 9);
         const ring = Math.sqrt(1 - (up * 0.9) ** 2) * (0.4 + hash01(variant, i, 7, 9) * 0.07);
         const size = 0.055 + hash01(variant, i, 8, 9) * 0.04;
-        shape.lobe([Math.sin(angle) * ring, (-0.18 + up * 0.62) * tall, Math.cos(angle) * ring], [size, size * 0.62, size], i, 0.22, 1);
+        shape.lobe([Math.sin(angle) * ring, (-0.18 + up * 0.62) * tall, Math.cos(angle) * ring], [size * 1.4, size * 0.8, size], i, 0.28, 1, up < 0.45 ? "#b3cfa9" : "#fff3c8");
     }
     return shape.build(0.5);
 }

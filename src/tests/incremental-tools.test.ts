@@ -22,6 +22,15 @@ test("doctor runs only repository checks for prose and nothing without changes",
     expect(join(changedGates(["docs/development.md", "README.md"], "main"))).toEqual(["quick --since main"]);
 });
 
+test("site checks follow build inputs without pulling browser game tests into prose edits", () => {
+    expect(join(changedGates(["docs/playing.md", "docs/images/home-farm.webp", "CHANGELOG.md"], "main")))
+        .toEqual(["quick --since main", "site check"]);
+    expect(join(changedGates(["site/src/routes/+page.svelte"], "main"))).toEqual(["check", "site check"]);
+    const shared = join(changedGates(["src/domain/species.ts"], "main"));
+    expect(shared).toContain("site check");
+    expect(shared).toContain("test:e2e");
+});
+
 test("doctor --changed follows guide gates, rewrites the base and merges browser runs", () => {
     const plan = join(changedGates(["scripts/character/kit_nordic.py"], "dev"));
     expect(plan).toContain("build:avatar --check --since dev");
@@ -120,7 +129,7 @@ test("every guide declares gates that name package scripts", () => {
     const samples = ["art/characters/x.json", "src/game/x.ts", "e2e/first-play-budget.e2e.ts", "src/domain/regions/x.ts", "index.html"];
     const checks = matchingChecks(samples);
     expect(checks.map(check => check.name).sort()).toEqual(
-        ["avatar-creature-art", "save-and-coop-check", "scene-perf-check", "terrain-authoring", "visual-check"]);
+        ["avatar-creature-art", "save-and-coop-check", "scene-perf-check", "site", "terrain-authoring", "visual-check"]);
     for (const check of checks) expect(check.gates.length).toBeGreaterThan(0);
     expect(() => changedGates(samples, "main")).not.toThrow();
 });
@@ -145,8 +154,8 @@ test("review pruning keeps the newest runs of each kind and every run touched in
 
 test("status lists running bun and Playwright checks but not shells that mention them", () => {
     const ps = ["101 bun scripts/cast-review.ts", "102 node /x/node_modules/.bin/playwright test --output=a",
-        "103 /bin/zsh -c bun scripts/cast-review.ts", "104 vim scripts/doctor.ts"].join("\n");
-    expect(runningChecks(ps).map(line => line.split(" ")[0])).toEqual(["101", "102"]);
+        "103 /bin/zsh -c bun scripts/cast-review.ts", "104 vim scripts/doctor.ts", "105 bun scripts/scene-shot-soak.ts 30"].join("\n");
+    expect(runningChecks(ps).map(line => line.split(" ")[0])).toEqual(["101", "102", "105"]);
 });
 
 test("the browser suite runs functional tests in parallel, then first-play budgets alone, each with its own output", () => {

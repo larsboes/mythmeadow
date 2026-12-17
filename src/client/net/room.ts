@@ -64,8 +64,11 @@ export function mountMovementInput(
         pressTouch: (key: CardinalKey, source: string, timestamp: number) => press(key, timestamp, source),
         releaseTouch: intent.release,
         setTouchRun: (enabled: boolean) => { touchRun = enabled; },
-        currentStep(now: number) {
-            if (canMove()) return intent.step(now, shift || touchRun);
+        currentStep(now: number, pendingRetry = false) {
+            const step = intent.step(now, shift || touchRun);
+            // A modal must cancel a held modifier or a retry even between directional taps.
+            if (!step && !shift && !pendingRetry) return;
+            if (canMove()) return step;
             clear();
         },
         consumeTap: intent.consumeTap,

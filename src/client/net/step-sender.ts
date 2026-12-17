@@ -41,7 +41,7 @@ export function createStepSender(options: {
     }
 
     function sendManualStep(snapshot: FarmSnapshot, session: FarmClient, now: number) {
-        let step = options.movementInput.currentStep(now);
+        let step = options.movementInput.currentStep(now, pendingTap !== undefined);
         if (snapshot.training.result === Result.Active) {
             options.movementInput.discardTap();
             pendingTap = undefined;

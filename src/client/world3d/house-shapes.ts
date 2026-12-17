@@ -24,6 +24,26 @@ const ROOF_STEEPEN = 1.3;
 const COURSE = "#a59c8b", IVY = "#5f8a4a", LAMP = "#f6d98a";
 const defaultBlooms = ["#e38ba2", "#f1c76b", "#b8a2e3"] as const;
 
+/** Stagger the joins along the roof. Each course laps over the next one down the slope. */
+function shingles(s: ShapeBuilder, look: HouseLook, wide: number, run: number, peak: number, slope: number) {
+    const rows = 6, columns = Math.ceil(wide * 6);
+    const step = wide * 2 / columns;
+    for (const side of [-1, 1]) {
+        for (let row = 0; row < rows; row++) {
+            const end = (row + 1) * run / rows, start = row * run / rows;
+            const y = peak - start * slope, lip = peak - end * slope + 0.03;
+            const offset = (row % 2) * 0.5;
+            for (let i = 0; i < columns + offset; i++) {
+                const left = Math.max(-wide, (i - offset) * step - wide);
+                const right = Math.min(wide, (i + 1 - offset) * step - wide);
+                const color = (row * 3 + i * 7) % 5 === 0 ? look.dark ?? look.roof : look.roof;
+                const z = side * (end + 0.007 * ((i + row) % 3));
+                s.slab([[left, y, side * start], [right, y, side * start], [right, lip, z], [left, lip, z]], 0.055, color);
+            }
+        }
+    }
+}
+
 /** A window on a wall that faces `axis`: frame, panes, shutters and a flower box. */
 function windowOn(s: ShapeBuilder, look: HouseLook, axis: "x" | "z", wall: number, along: number, y: number) {
     const timber = look.timber ?? "#6b5440";
@@ -66,12 +86,8 @@ export function house(s: ShapeBuilder, look: HouseLook, [width, depth]: readonly
     for (const z of [-1, 1]) s.box([0, top - 0.04, z * (hz + 0.005)], [width, 0.07, 0.03], timber);
     for (const x of [-1, 1]) s.box([x * (hx + 0.005), top - 0.04, 0], [0.03, 0.07, depth], timber);
 
-    // Two courses per slope: the upper one sits proud of the lower, like rows of shingles.
-    const slope = ridge / hz, wide = hx + OVERHANG, eaveZ = hz + OVERHANG, eaveY = top - OVERHANG * slope + 0.04, midY = top + ridge / 2 + 0.04, ridgeY = top + ridge + 0.04;
-    for (const side of [-1, 1]) {
-        s.slab([[-wide, eaveY, side * eaveZ], [wide, eaveY, side * eaveZ], [wide, midY + 0.01, side * hz / 2], [-wide, midY + 0.01, side * hz / 2]], 0.07, look.dark ?? look.roof);
-        s.slab([[-wide, midY + 0.03, side * (hz / 2 + 0.03)], [wide, midY + 0.03, side * (hz / 2 + 0.03)], [wide, ridgeY + 0.03, 0], [-wide, ridgeY + 0.03, 0]], 0.07, look.roof);
-    }
+    const wide = hx + OVERHANG, ridgeY = top + ridge + 0.04;
+    shingles(s, look, wide, hz + OVERHANG, ridgeY, ridge / hz);
     s.box([0, ridgeY + 0.03, 0], [wide * 2 + 0.04, 0.07, 0.12], look.dark ?? look.roof);
     s.box([width * 0.24, top + ridge * 0.55 + 0.25, -depth * 0.22], [0.22, 0.7, 0.22], "#9a8f80");
     s.box([width * 0.24, top + ridge * 0.55 + 0.62, -depth * 0.22], [0.28, 0.06, 0.28], STONE);
@@ -100,7 +116,21 @@ export function house(s: ShapeBuilder, look: HouseLook, [width, depth]: readonly
     s.box([doorX, FLOOR + 0.34, hz + 0.022], [0.3, 0.66, 0.03], look.door);
     s.lobe([doorX + 0.1, FLOOR + 0.34, hz + 0.045], [0.02, 0.02, 0.02], 1, 0, 1, "#e9c46a");
     s.box([doorX, FLOOR / 2 - 0.03, hz + 0.16], [0.46, FLOOR - 0.06, 0.24], STONE);
-    if (look.cloth) s.slab([[doorX - 0.3, FLOOR + 0.92, hz], [doorX + 0.3, FLOOR + 0.92, hz], [doorX + 0.3, FLOOR + 0.8, hz + 0.34], [doorX - 0.3, FLOOR + 0.8, hz + 0.34]], 0.03, look.cloth);
+    if (look.cloth) {
+        for (let i = -3; i <= 3; i++) {
+            const x = doorX + i * 0.12, cloth = i % 2 ? look.cloth : "#ffedc5";
+            s.slab([[x - 0.06, FLOOR + 0.92, hz], [x + 0.06, FLOOR + 0.92, hz],
+                [x + 0.06, FLOOR + 0.8, hz + 0.42], [x - 0.06, FLOOR + 0.8, hz + 0.42]], 0.03, cloth);
+            s.lobe([x, FLOOR + 0.77, hz + 0.42], [0.066, 0.07, 0.018], i, 0, 1, cloth);
+        }
+    }
+    // A low planter along the gable, inside the eaves. Keep the doorway clear.
+    s.box([hx + 0.08, 0.08, 0], [0.16, 0.16, depth * 0.84], timber);
+    for (let i = 0; i < 9; i++) {
+        const z = depth * (i - 4) * 0.09;
+        s.lobe([hx + 0.11, 0.2, z], [0.1, 0.1, 0.12], i, 0.14, 1, i % 2 ? IVY : "#87ac53");
+        s.lobe([hx + 0.13, 0.29 + (i % 3) * 0.024, z], [0.054, 0.055, 0.054], i, 0.12, 1, defaultBlooms[i % defaultBlooms.length]!);
+    }
     windowOn(s, look, "z", hz, width * 0.24, FLOOR + height * 0.56);
     windowOn(s, look, "x", hx, 0, FLOOR + height * 0.56);
 }
