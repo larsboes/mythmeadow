@@ -192,10 +192,12 @@ describe("world3d walkers on planks", () => {
     });
 
     test("the ring clears the furrows on each raised bed and leaves the player's feet visible", () => {
+        // The soil height is sampled out to this radius, so the whole ring must lie within it.
+        const soilReach = 0.36;
         const plot = propShapes.plot!().vertices;
         let soil = 0;
         for (let i = 0; i < plot.length; i += FLOATS_PER_VERTEX) {
-            if (Math.hypot(plot[i]!, plot[i + 2]!) < 0.36) soil = Math.max(soil, plot[i + 1]!);
+            if (Math.hypot(plot[i]!, plot[i + 2]!) < soilReach) soil = Math.max(soil, plot[i + 1]!);
         }
         const ring = playerRing().vertices;
         expect(ring.length).toBeGreaterThan(0);
@@ -207,7 +209,7 @@ describe("world3d walkers on planks", () => {
             bottom = Math.min(bottom, ring[i + 1]!);
         }
         expect(inner).toBeGreaterThan(0.2);
-        expect(outer).toBeLessThan(0.3);
+        expect(outer).toBeLessThan(soilReach);
         for (const [x, z] of GARDEN_PLOTS) {
             const feet = standingHeight({ ...track(x, z, x, z, false), zone: Zone.Farm, fromLift: 0, toLift: 0 }, 1000, false);
             expect(feet).toBeCloseTo(soil, 2);
