@@ -188,7 +188,7 @@ export async function mountWorld3d(
         created.add(camera, Transform);
         attachCanvas(created, camera, canvas);
         created.add(camera, Orbit, {
-            ...playerOrbit, target: focus, pan: [0, avatarHeight * 0.43, 0], yaw: Math.PI / 4, smoothness: 0.2,
+            ...playerOrbit, target: focus, pan: [0, avatarHeight * 0.43, 0], smoothness: 0.2,
             // Right drag orbits. Left click walks; arrow keys and WASD move the player, not the camera.
             orbitButton: 2, panButton: 255, flyButton: 255, zoomButton: 255, keyRate: 0,
         });

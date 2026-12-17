@@ -11,6 +11,7 @@ import { DetailKind, type DetailInstance, detailLimit, type Emit, hash01 } from 
 import { dressTile, layDeck, QUARTER } from "./detail-tiles";
 import { gardenBeds, laneStyle } from "./district-dress";
 import { FOREST_CROWN, FOREST_CROWNS, meadowCrown, nearWater, plantTree, SNOW_CANOPY } from "./detail-trees";
+import { arrivalFeet, clearArrivalForeground } from "./clear-view";
 
 export { BED_TOP, DECK_TOP } from "./detail-tiles";
 export { DetailKind, detailBudget, detailLimit, type DetailInstance, hash01 } from "./detail-kinds";
@@ -28,6 +29,7 @@ export const PIXELS_PER_UNIT = LEVEL_HEIGHT / LEVEL_RISE;
 /**
  * Place every detail instance for one district. `keepClear` names district tiles where a prop stands,
  * so no grass or flowers grow through it. Ground the region blocks, such as a house, stays clear too.
+ * No wild tree stands in the first view's foreground where a player appears (`clear-view.ts`).
  */
 export function districtDetail(region: Region, sample: TileSampler, keepClear: (x: number, z: number) => boolean = () => false): DetailInstance[] {
     const out: DetailInstance[] = [];
@@ -59,7 +61,7 @@ export function districtDetail(region: Region, sample: TileSampler, keepClear: (
         }
     }
     plantVerge(region, biome, seed, sample, emit);
-    return out;
+    return clearArrivalForeground(out, arrivalFeet((x, z) => groundHeight(sample, x, z)));
 }
 
 /** Districts with a paved court, by the court's outline in district tiles. */

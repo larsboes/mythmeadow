@@ -29,9 +29,12 @@ export const qualityTiers: Readonly<Record<QualityTier["name"], QualityTier>> = 
     desktop: { name: "desktop", pixelRatio: 1.5, shadows: true, ambientOcclusion: true, fov: 30, districtReach: 26, walkingReach: 18, lens: true, avatarDetail: true, warmVillagers: true, groundShade: false },
 };
 
-/** Both tiers frame the player at the same fraction of the canvas height. */
+/**
+ * Both tiers frame the player at the same fraction of the canvas height. The camera starts at `yaw`
+ * around the player, southeast of it, as the 2D view looks; `clear-view.ts` keeps that foreground open.
+ */
 export const playerOrbit = {
-    distance: 9, minDistance: 4, maxDistance: 60,
+    yaw: Math.PI / 4, distance: 9, minDistance: 4, maxDistance: 60,
     pitch: 0.63, minPitch: 0.35, maxPitch: 1.35,
 } as const;
 
