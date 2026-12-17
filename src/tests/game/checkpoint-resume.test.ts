@@ -67,6 +67,23 @@ test("an owned room restores the exact safe tile and saves the owner's confirmed
     } finally { room.close(); }
 });
 
+// Districts grew south and east, so zone-local tiles saved before the growth keep their ground.
+// These were border tiles of the 24-tile districts and of Willowbank's old south exit.
+test.each([
+    { zone: Zone.Willowbank, x: 6, z: 31 },
+    { zone: Zone.Farm, x: 3, z: 23 },
+    { zone: Zone.HighlandPines, x: 10, z: 23 },
+    { zone: Zone.OrchardUplands, x: 23, z: 12 },
+    { zone: Zone.CloverHollow, x: 23, z: 12 },
+    { zone: Zone.LanternReach, x: 8, z: 25 },
+])("a checkpoint saved before the districts grew resumes on its tile in zone $zone", async (resume) => {
+    const room = await openRoom({ ...worldSave, resume }, true);
+    try {
+        room.tick();
+        expect(room.position()).toMatchObject(resume);
+    } finally { room.close(); }
+});
+
 test("Continue checks the saved tile against the owner's restored creature roster", async () => {
     expect(Zone.BriarwoodVale).toBe(graftCircle.zone);
     const room = await openRoom({ ...worldSave, resume: graftCircle, writtenAt: 1 }, true);

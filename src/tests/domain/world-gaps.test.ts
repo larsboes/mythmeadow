@@ -10,5 +10,5 @@ test("enclosed gaps are unowned tiles inside the valley", () => {
     // The one gap today lies between Home Farm, Clover Hollow, Briarwood Vale and Willowbank.
     // A new gap needs a visual check: its bordering districts fill it with forest (gap-forest.ts).
     const xs = gaps.map(([x]) => x), zs = gaps.map(([, z]) => z);
-    expect([gaps.length, Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]).toEqual([24, -3, -1, 16, 23]);
+    expect([gaps.length, Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]).toEqual([24, -3, -1, 28, 35]);
 });

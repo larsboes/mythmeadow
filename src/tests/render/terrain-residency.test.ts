@@ -10,11 +10,13 @@ import { districts, nearbyCrossingDistricts, valleyAccess, type DistrictCrossing
 
 test("the first walk excludes empty ground corners without losing the active district", () => {
     const halfWidth = WIDTH / (2 * DEFAULT_ZOOM), halfHeight = HEIGHT / (2 * DEFAULT_ZOOM);
-    for (let z = 4.5; z <= 27.5; z += .25) {
+    // The walk runs down the farm track and three tiles into Willowbank, which shows once it is this close.
+    const seam = districts[Zone.Willowbank]!.origin[1], approach = 19.5;
+    for (let z = 4.5; z <= seam + 3.5; z += .25) {
         const [x, y] = projectWorld(3.5, z);
         const visible = (district: number) => groundInView(district, x, y, halfWidth, halfHeight);
         expect(visible(Zone.Farm)).toBe(true);
-        expect(visible(Zone.Willowbank)).toBe(true);
+        if (z >= seam - approach) expect(visible(Zone.Willowbank)).toBe(true);
         for (const id of [Zone.OrchardUplands, Zone.Coast, Zone.LanternReach]) expect(visible(id)).toBe(false);
     }
 });
