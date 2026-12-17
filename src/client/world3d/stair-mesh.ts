@@ -16,6 +16,9 @@ const TREAD = rgb("#c2b293"), RISER = rgb("#8f826c"), CHEEK_TOP = rgb("#ad9e83")
 
 const sides = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
 
+/** The top of tread `step` on stairs whose foot is at height `low`. The risers split one level evenly. */
+const treadTop = (low: number, step: number) => low + (LEVEL_RISE * (step + 1)) / (STAIR_STEPS + 1);
+
 /**
  * Mesh a stair tile as stone steps with cheek walls on its open sides. The steps climb toward the
  * stair's landing and stand on the lowest floor beside them, so no side shows a gap. Returns false
@@ -42,7 +45,7 @@ export function meshStairs(walls: SurfaceBuilder, sample: TileSampler, wx: numbe
     });
     const [v0, v1] = [open[0] ? CHEEK : 0, open[1] ? 1 - CHEEK : 1];
     for (let i = 0; i < STAIR_STEPS; i++) {
-        const u0 = i / STAIR_STEPS, u1 = (i + 1) / STAIR_STEPS, y = low + (LEVEL_RISE * (i + 1)) / (STAIR_STEPS + 1);
+        const u0 = i / STAIR_STEPS, u1 = (i + 1) / STAIR_STEPS, y = treadTop(low, i);
         const shade = 0.9 + hash01(wx, wz, i, 81) * 0.12;
         const nose = i === 0 ? 0 : NOSE;
         walls.quad([at(u0 - nose, v0, y), at(u1, v0, y), at(u1, v1, y), at(u0 - nose, v1, y)], up, shadeColor(TREAD, shade));
@@ -67,4 +70,18 @@ function cheek(walls: SurfaceBuilder, at: (u: number, v: number, y: number) => V
     walls.quad([at(0, outer, floor), at(1, outer, floor), at(1, outer, head), at(0, outer, foot)], outside, CHEEK_SIDE);
     walls.quad([at(0, inner, floor), at(1, inner, floor), at(1, inner, head), at(0, inner, foot)], inside, shadeColor(CHEEK_SIDE, 0.85));
     walls.quad([at(0, outer, floor), at(0, inner, floor), at(0, inner, foot), at(0, outer, foot)], [a[0] - b[0], 0, a[2] - b[2]], CHEEK_SIDE);
+}
+
+/**
+ * The top of the tread under world point (x, z) on a stair with a landing, or undefined anywhere else.
+ * It matches the treads that `meshStairs` draws, without the noses.
+ */
+export function treadHeight(sample: TileSampler, x: number, z: number) {
+    const tx = Math.floor(x), tz = Math.floor(z);
+    const climb = stairClimb(sample, tx, tz);
+    if (!climb) return undefined;
+    // How far up the stairs the point is, from 0 at the low edge to 1 at the landing.
+    const up = 0.5 + (x - tx - 0.5) * climb.dx + (z - tz - 0.5) * climb.dz;
+    const step = Math.min(STAIR_STEPS - 1, Math.max(0, Math.floor(up * STAIR_STEPS)));
+    return treadTop(sample(tx, tz)!.level * LEVEL_RISE, step);
 }
