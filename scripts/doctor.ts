@@ -10,7 +10,6 @@ import { avatarJobs } from "./build-avatar";
 import { matchingChecks } from "./status";
 import { changedPaths, defaultBase, gitOutput, prose } from "./changes";
 import { gateKey, readReceipts, recordedMs, saveReceipt, treeState, type Receipt } from "./receipts";
-import { startJob } from "./test-job";
 import { cpuSeconds, runStage, testEnv, testResources, usageLabel } from "./test-resources";
 
 type Script = keyof typeof scripts;
@@ -162,7 +161,7 @@ async function plan(checks: readonly Gate[], fresh: boolean) {
 }
 
 async function run(checks: readonly Gate[], fresh: boolean) {
-    startJob("coordinator");
+    // Doctor holds no slot. Each gate takes its own, so other worktrees can run between gates.
     const store = fresh ? {} : readReceipts();
     const warning = loadWarning();
     if (warning) console.warn(warning);
