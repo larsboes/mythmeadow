@@ -2,7 +2,7 @@
 
 The functional browser suite now uses 447 CPU seconds on two workers instead of 1,177 on one, doctor skips a gate that passed on the same file contents, and each CI job runs only when its inputs change. This note records the measurements of 2026-12-17, what changed and what is still open.
 
-**Status:** steps 1, 2, 3 and 5 are implemented on the `check-cost` branch. Step 1 is not tested on GitHub: no job has started since 2026-12-17 ([log](../log.md#pushed-to-main-2026-12-17)). Step 4 was reviewed and not changed. Two [owner choices](../owner-decisions.md) are open.
+**Status:** steps 1, 2, 3 and 5 are implemented. Step 1 is not tested on GitHub: no job has started since 2026-12-17, and the owner leaves the billing until January 2027 ([owner decisions](../owner-decisions.md#check-cost--2026-12-17)). Step 4 was reviewed and not changed. Two [owner choices](../owner-decisions.md) are open.
 
 ## Where the CPU went
 
