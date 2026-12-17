@@ -1,0 +1,189 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { readWardrobe } from "../../domain/characters";
+import { Zone } from "../../domain/map";
+import { districts, worldTile } from "../../domain/valley-map";
+import type { AvatarTrack } from "../../client/render/scene/avatar-motion";
+import { syncAvatarTracks } from "../../client/render/scene/avatar-tracking";
+import { createAvatarActors, standingHeight } from "../../client/world3d/avatar-actors";
+import { avatarHeight, type AvatarLooks } from "../../client/world3d/avatar-looks";
+import { DetailKind } from "../../client/world3d/detail";
+import { districtSampler } from "../../client/world3d/district-meshes";
+import { playerOrbit } from "../../client/world3d/quality";
+import { createDistrictResidency } from "../../client/world3d/residency";
+import type { SceneKit, ShapeData, Vec3 } from "../../client/world3d/scene-kit";
+import { FLOATS_PER_VERTEX, LEVEL_RISE } from "../../client/world3d/terrain-mesh";
+
+/** The orbit's starting yaw in `scene.ts`, and its target's lift above the feet. */
+const ORBIT_YAW = Math.PI / 4, ORBIT_LIFT = avatarHeight * 0.43;
+/** Kinds drawn as a tree top or a far canopy mound. */
+const tops: ReadonlySet<number> = new Set([DetailKind.TreeCrown, DetailKind.Pine, DetailKind.SnowPine, DetailKind.Willow, DetailKind.Orchard, DetailKind.Canopy]);
+
+type Spawned = { readonly kind?: number; readonly at: Vec3; readonly scale: Vec3; readonly shape: ShapeData; opacity: number };
+
+/**
+ * A scene kit that records what it is asked to draw instead of drawing it: each entity's place,
+ * size and shape, its material's opacity, and every change of a transform's scale.
+ */
+function recordingKit() {
+    let next = 1;
+    const shapes = new Map<number, ShapeData>(), looks = new Map<number, { key: string; opacity: number }>();
+    const spawned = new Map<number, Spawned>(), resized: number[] = [], turned = new Map<number, number[]>();
+    const ignore = { set() {}, get: () => 0 };
+    const transforms = {
+        translation: { ...ignore, x: ignore, y: ignore, z: ignore },
+        rotation: { set: (eid: number, ...q: number[]) => turned.set(eid, q) },
+        scale: { set: (eid: number) => resized.push(eid) },
+        mesh: ignore,
+    };
+    const empty: ShapeData = { vertices: new Float32Array(), indices: new Uint32Array() };
+    const kit = {
+        world: { storage: () => transforms, destroy() {} },
+        meshes: { add: () => next++ },
+        material(key: string, _look: unknown, opacity = 1) {
+            const found = [...looks].find(([, look]) => look.key === key);
+            if (found) return found[0];
+            looks.set(next, { key, opacity });
+            return next++;
+        },
+        restyle(eid: number, material: number) { spawned.get(eid)!.opacity = looks.get(material)!.opacity; },
+        shape(_name: string, build: () => ShapeData) { shapes.set(next, build()); return next++; },
+        spawn(mesh: number, material: number, at: Vec3, scale: Vec3 = [1, 1, 1]) {
+            const kind = /^detail-(\d+)-/.exec(looks.get(material)?.key ?? "")?.[1];
+            spawned.set(next, { ...(kind !== undefined && { kind: Number(kind) }), at, scale, shape: shapes.get(mesh) ?? empty, opacity: looks.get(material)?.opacity ?? 1 });
+            return next++;
+        },
+        flow() {},
+    } as unknown as SceneKit;
+    return { kit, spawned, resized, turned };
+}
+
+/** A mesh worker stand-in that answers every district at once with no terrain, so only detail is placed. */
+class InstantMesher extends EventTarget {
+    postMessage({ id, zone }: { id: number; zone: number }) {
+        queueMicrotask(() => this.dispatchEvent(Object.assign(new Event("message"), { data: { id, zone, parts: [] } })));
+    }
+    terminate() {}
+}
+
+/** Load one district's detail into a recording kit, as the scene does around the player. */
+async function dressed(zone: number) {
+    const recording = recordingKit();
+    const residency = createDistrictResidency(recording.kit);
+    // A reach below zero keeps neighbors out: only the district itself loads.
+    residency.follow(zone, -1);
+    await Promise.resolve();
+    while (residency.dressing()) residency.follow(zone, -1);
+    return { ...recording, residency };
+}
+
+/** The default camera's eye for a player whose feet stand at `feet`, as the orbit in `scene.ts` places it. */
+function defaultEye([x, y, z]: Vec3): Vec3 {
+    const { distance, pitch } = playerOrbit;
+    return [x + distance * Math.cos(pitch) * Math.sin(ORBIT_YAW), y + ORBIT_LIFT + distance * Math.sin(pitch), z + distance * Math.cos(pitch) * Math.cos(ORBIT_YAW)];
+}
+
+/** True when the segment from `a` to `b` passes through the ellipsoid that bounds a placed shape. */
+function crosses(a: Vec3, b: Vec3, { at, scale, shape: { vertices } }: Spawned) {
+    let radius = 0, low = Infinity, high = -Infinity;
+    for (let i = 0; i < vertices.length; i += FLOATS_PER_VERTEX) {
+        radius = Math.max(radius, Math.hypot(vertices[i]!, vertices[i + 2]!));
+        low = Math.min(low, vertices[i + 1]!);
+        high = Math.max(high, vertices[i + 1]!);
+    }
+    const center = [at[0], at[1] + scale[1] * (low + high) / 2, at[2]];
+    const axes = [radius * Math.max(scale[0], scale[2]), scale[1] * (high - low) / 2, radius * Math.max(scale[0], scale[2])];
+    // Solve |(a + t(b - a) - center) / axes| = 1 for t in [0, 1].
+    const p = a.map((v, i) => (v - center[i]!) / axes[i]!), d = b.map((v, i) => (v - a[i]!) / axes[i]!);
+    const qa = d[0]! ** 2 + d[1]! ** 2 + d[2]! ** 2, qb = 2 * (p[0]! * d[0]! + p[1]! * d[1]! + p[2]! * d[2]!), qc = p[0]! ** 2 + p[1]! ** 2 + p[2]! ** 2 - 1;
+    const root = qb * qb - 4 * qa * qc;
+    if (root < 0) return false;
+    const [t0, t1] = [(-qb - Math.sqrt(root)) / (2 * qa), (-qb + Math.sqrt(root)) / (2 * qa)];
+    return t1 >= 0 && t0 <= 1;
+}
+
+/** True when the ground rises above the segment from `a` to `b` anywhere along it, tile by tile. */
+function groundBlocks(a: Vec3, b: Vec3) {
+    for (let t = 0.02; t < 1; t += 0.01) {
+        const [x, y, z] = a.map((v, i) => v + (b[i]! - v) * t) as Vec3;
+        const tile = districtSampler(Math.floor(x), Math.floor(z));
+        if (tile && tile.level * LEVEL_RISE > y + 0.05) return true;
+    }
+    return false;
+}
+
+const realWorker = globalThis.Worker;
+beforeAll(() => { globalThis.Worker = InstantMesher as unknown as typeof Worker; });
+afterAll(() => { globalThis.Worker = realWorker; });
+
+describe("a crown that hides the player", () => {
+    test("fades and keeps its full size, then returns when the player leaves", async () => {
+        const { residency, spawned, resized } = await dressed(Zone.Farm);
+        // The district's crowns, not the faded one that warms the blended pipeline at startup.
+        const crowns = [...spawned].filter(([, piece]) => piece.kind === DetailKind.TreeCrown && piece.opacity === 1);
+        const [eid, crown] = crowns[0]!;
+        const full: Vec3 = [...crown.scale];
+        // The player stands just behind the crown, so the line to the camera runs through its middle.
+        const head: Vec3 = [crown.at[0] - 1, crown.at[1] - 1, crown.at[2] - 1], eye: Vec3 = [crown.at[0] + 4, crown.at[1] + 4, crown.at[2] + 4];
+        for (let frame = 0; frame < 40; frame++) residency.reveal(head, eye);
+        expect(crown.opacity).toBeGreaterThan(0);
+        expect(crown.opacity).toBeLessThan(0.5);
+        expect(crown.scale).toEqual(full);
+        expect(resized).not.toContain(eid);
+        // A crown off the line of sight stays opaque.
+        const aside = crowns.filter(([, piece]) => Math.hypot(piece.at[0] - crown.at[0], piece.at[2] - crown.at[2]) > 6);
+        expect(aside.length).toBeGreaterThan(0);
+        for (const [, piece] of aside) expect(piece.opacity).toBe(1);
+        const watch = (from: Vec3) => {
+            for (let frame = 0; frame < 40; frame++) residency.reveal(from, [from[0] + 5, from[1] + 5, from[2] + 5]);
+        };
+        // A step aside clears the line of sight.
+        watch([head[0] + 3, head[1], head[2] - 3]);
+        expect(crown.opacity).toBe(1);
+        // A fast travel far across the district leaves no crown faded behind.
+        watch(head);
+        expect(crown.opacity).toBeLessThan(0.5);
+        watch([head[0] + 30, head[1], head[2] + 30]);
+        expect(crown.opacity).toBe(1);
+        expect(resized).toEqual([]);
+    });
+
+    for (const [zone, region] of districts.entries()) {
+        test(`the default camera sees the player at ${region.name}'s arrival`, async () => {
+            const { residency, spawned } = await dressed(zone);
+            const [x, z] = worldTile(zone, ...region.arrival);
+            const rest = { zone, fromX: x, fromZ: z, x, z, fromLift: 0, toLift: 0, startedAt: 0, durationMs: 100 } as AvatarTrack;
+            const feet: Vec3 = [x + 0.5, standingHeight(rest, 1000, true), z + 0.5];
+            const eye = defaultEye(feet);
+            for (let frame = 0; frame < 40; frame++) residency.reveal([feet[0], feet[1] + avatarHeight / 2, feet[2]], eye);
+            const opaque = [...spawned.values()].filter((piece) => piece.opacity === 1 && piece.kind !== undefined && (tops.has(piece.kind) || piece.kind === DetailKind.TreeTrunk));
+            // Feet, middle and head: the player is in view when any of them has a clear line to the eye.
+            const body = [0.1, 0.5, 0.95].map((share): Vec3 => [feet[0], feet[1] + avatarHeight * share, feet[2]]);
+            const seen = body.filter((point) => !groundBlocks(point, eye) && !opaque.some((piece) => crosses(point, eye, piece)));
+            expect(seen.length, region.name).toBeGreaterThan(0);
+        });
+    }
+});
+
+describe("a walker on a diagonal", () => {
+    const yawOf = ([, y, , w]: number[]) => 2 * Math.atan2(y!, w!);
+
+    test("faces along its diagonal leg, not one of the four headings", () => {
+        const { kit, turned } = recordingKit();
+        const looks = { lookFor: () => ({ poses: new Map([["rest", 1]]) }) } as unknown as AvatarLooks;
+        const actors = createAvatarActors(kit, looks);
+        for (const [dx, dz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
+            const from = { zone: Zone.Farm, x: 12, z: 12 };
+            const player = { ...from, ...readWardrobe({}), slot: 2, appearance: 0, activeCompanion: 0, companionShiny: 0, running: 0, toolUse: 0 };
+            const state: Parameters<typeof syncAvatarTracks>[0] = { avatars: new Map(), motion: { matches: false }, invalidate() {} };
+            syncAvatarTracks(state, [player], 0);
+            syncAvatarTracks(state, [{ ...player, x: from.x + dx, z: from.z + dz }], 100);
+            const track = state.avatars.get(player.slot)!;
+            expect(track.corner).toBeUndefined();
+            // A fresh seat takes its facing at once: the first frame shows where it faces.
+            actors.finish(new Set());
+            actors.place(player.slot, track, 150, false);
+            const yaw = yawOf([...turned.values()].at(-1)!);
+            expect(Math.cos(yaw - Math.atan2(dx, dz)), `${dx},${dz}`).toBeCloseTo(1, 6);
+        }
+    });
+});
