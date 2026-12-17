@@ -235,22 +235,23 @@ describe("world3d walkers on planks", () => {
 });
 
 describe("world3d walkers on stone steps", () => {
-    // The first stair with a landing in the valley, with the tile below it and its landing, in world tiles.
-    const found = districts.flatMap((region, zone) => {
+    /** Every stair with a landing in the valley, with its climb direction, in world tiles. */
+    const stairs = districts.flatMap((region, zone) => {
         const [ox, oz] = region.origin;
-        return Array.from({ length: region.size * region.size }, (_, i) => [zone, ox + (i % region.size), oz + Math.floor(i / region.size)] as const);
-    }).find(([, x, z]) => stairClimb(districtSampler, x, z) && districtSampler(x - stairClimb(districtSampler, x, z)!.dx, z - stairClimb(districtSampler, x, z)!.dz));
-    const [zone, sx, sz] = found!;
-    const { dx, dz } = stairClimb(districtSampler, sx, sz)!;
-    const low = districtSampler(sx, sz)!.level;
+        return Array.from({ length: region.size * region.size }, (_, i) => {
+            const [sx, sz] = [ox + (i % region.size), oz + Math.floor(i / region.size)];
+            const climb = stairClimb(districtSampler, sx, sz);
+            return climb ? [{ zone, sx, sz, ...climb, name: `${region.name} ${sx - ox},${sz - oz}` }] : [];
+        }).flat();
+    });
     const lift = (level: number) => level * LEVEL_HEIGHT;
-    const step = (fromX: number, fromZ: number, x: number, z: number, fromLevel: number, toLevel: number): AvatarTrack => ({
+    const step = (zone: number, fromX: number, fromZ: number, x: number, z: number, fromLevel: number, toLevel: number): AvatarTrack => ({
         zone, fromX, fromZ, fromLift: lift(fromLevel), x, z, toLift: lift(toLevel), startedAt: 0, durationMs: 100,
         appearance: 0, style: defaultWardrobe, activeCompanion: 0, companionShiny: 0, running: 0, stridePhase: 0,
         strideWeight: 0, strideLift: lift(fromLevel), toolUse: 0, toolStartedAt: 0, direction: 0,
     });
     /** The heights of the stair mesh's level tops inside the stair tile: treads, as drawn. */
-    const treadTops = () => {
+    const treadTops = (sx: number, sz: number) => {
         const cliff = meshDistrict(districtSampler, [sx - 1, sz - 1], 3).find((part) => part.surface === Surface.Cliff)!.vertices;
         const tops = new Set<number>();
         for (let i = 0; i < cliff.length; i += FLOATS_PER_VERTEX) {
@@ -259,30 +260,47 @@ describe("world3d walkers on stone steps", () => {
         }
         return [...tops];
     };
-
-    test("a walker at rest on the stairs stands on a tread the mesh draws", () => {
-        const feet = standingHeight(step(sx, sz, sx, sz, low, low), 1000, false);
-        expect(feet).toBeCloseTo(treadHeight(districtSampler, sx + 0.5, sz + 0.5)!, 6);
-        expect(treadTops().some((top) => Math.abs(top - feet) < 0.002)).toBe(true);
+    test("the valley has stone steps in several districts", () => {
+        expect(new Set(stairs.map(({ zone }) => zone)).size).toBeGreaterThan(3);
     });
 
-    test("climbing from the foot to the landing follows each tread and never jumps", () => {
-        const up = [step(sx - dx, sz - dz, sx, sz, low, low), step(sx, sz, sx + dx, sz + dz, low, low + 1)];
-        let previous = low * LEVEL_RISE;
-        let worst = 0;
-        for (const track of up) {
-            for (let t = 0; t <= 100; t++) {
-                const feet = standingHeight(track, t, false);
-                expect(Math.abs(feet - previous)).toBeLessThan(0.03);
-                previous = feet;
-                const [x, z] = [track.fromX + (track.x - track.fromX) * t / 100 + 0.5, track.fromZ + (track.z - track.fromZ) * t / 100 + 0.5];
-                const tread = treadHeight(districtSampler, x, z);
-                // Away from a riser, the feet rest on the tread under them, not on the room's even ramp.
-                const nearRiser = Math.abs(((x - sx) * dx + (z - sz) * dz) * STAIR_STEPS - Math.round(((x - sx) * dx + (z - sz) * dz) * STAIR_STEPS)) < 0.13 * STAIR_STEPS;
-                if (tread !== undefined && !nearRiser) worst = Math.max(worst, Math.abs(feet - tread));
-            }
+    test("a walker at rest on any stairs stands on a tread the mesh draws", () => {
+        for (const { zone, sx, sz, name } of stairs) {
+            const low = districtSampler(sx, sz)!.level;
+            const feet = standingHeight(step(zone, sx, sz, sx, sz, low, low), 1000, false);
+            expect(feet, name).toBeCloseTo(treadHeight(districtSampler, sx + 0.5, sz + 0.5)!, 6);
+            expect(treadTops(sx, sz).some((top) => Math.abs(top - feet) < 0.002), name).toBe(true);
         }
-        expect(worst).toBeLessThan(0.01);
-        expect(previous).toBeCloseTo((low + 1) * LEVEL_RISE, 6);
+    });
+
+    test("climbing any stairs from the foot to the landing follows each tread and never jumps", () => {
+        for (const { zone, sx, sz, dx, dz, name } of stairs) {
+            const foot = districtSampler(sx - dx, sz - dz);
+            expect(foot, name).toBeDefined();
+            if (!foot) continue;
+            const low = districtSampler(sx, sz)!.level;
+            const up = [step(zone, sx - dx, sz - dz, sx, sz, foot.level, low), step(zone, sx, sz, sx + dx, sz + dz, low, low + 1)];
+            let previous = standingHeight(up[0]!, 0, false);
+            let worst = 0, jump = 0;
+            for (const track of up) {
+                for (let t = 0; t <= 100; t++) {
+                    const feet = standingHeight(track, t, false);
+                    jump = Math.max(jump, Math.abs(feet - previous));
+                    previous = feet;
+                    const [x, z] = [track.fromX + (track.x - track.fromX) * t / 100 + 0.5, track.fromZ + (track.z - track.fromZ) * t / 100 + 0.5];
+                    const tread = treadHeight(districtSampler, x, z);
+                    // Away from a riser, the feet rest on the tread under them, not on the room's even ramp.
+                    const nearRiser = Math.abs(((x - sx) * dx + (z - sz) * dz) * STAIR_STEPS - Math.round(((x - sx) * dx + (z - sz) * dz) * STAIR_STEPS)) < 0.13 * STAIR_STEPS;
+                    if (tread !== undefined && !nearRiser && Math.floor(x) === sx && Math.floor(z) === sz) worst = Math.max(worst, Math.abs(feet - tread));
+                }
+            }
+            expect(jump, name).toBeLessThan(0.03);
+            expect(worst, name).toBeLessThan(0.01);
+            // A landing that is itself a stair has a riser at its middle: the feet end between its two treads.
+            const [lx, lz] = [sx + dx + 0.5, sz + dz + 0.5];
+            const [below, above] = [-0.01, 0.01].map((d) => treadHeight(districtSampler, lx + dx * d, lz + dz * d) ?? (low + 1) * LEVEL_RISE);
+            expect(previous, name).toBeGreaterThanOrEqual(below! - 1e-6);
+            expect(previous, name).toBeLessThanOrEqual(above! + 1e-6);
+        }
     });
 });

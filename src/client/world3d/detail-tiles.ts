@@ -44,7 +44,13 @@ export function layDeck(emit: Emit, sample: TileSampler, wx: number, wz: number,
     }
 }
 
-type Tile = { readonly wx: number; readonly wz: number; readonly roll: (salt: number) => number; readonly emit: Emit; readonly sample: TileSampler; readonly biome: Biome; readonly lane?: LaneStyle };
+/** True when nothing stands on world tile (wx, wz): open ground that a path's edge or a bed's edging may reach onto. */
+export type ClearAt = (wx: number, wz: number) => boolean;
+
+type Tile = {
+    readonly wx: number; readonly wz: number; readonly roll: (salt: number) => number; readonly emit: Emit; readonly sample: TileSampler; readonly biome: Biome;
+    readonly clear: ClearAt; readonly lane?: LaneStyle;
+};
 
 /**
  * Meadow grass: clumps where a broad noise runs lush, tall grass in its lushest patches, flower
@@ -111,7 +117,7 @@ function dressRock({ wx, wz, roll, emit }: Tile) {
  * painted on. A town lane is bordered with clipped shrubs and flowers instead; a country lane keeps a
  * strip of grass down its middle.
  */
-function dressPathEdge({ wx, wz, roll, emit, sample, lane }: Tile) {
+function dressPathEdge({ wx, wz, roll, emit, sample, clear, lane }: Tile) {
     if (lane === "country") {
         // The strip runs along the lane: across the tile from the side where the lane continues.
         const alongX = [-1, 1].some((dx) => sample(wx + dx, wz)?.kind === Ground.Path);
@@ -122,7 +128,8 @@ function dressPathEdge({ wx, wz, roll, emit, sample, lane }: Tile) {
         }
     }
     for (const [dx, dz] of neighbors) {
-        if (sample(wx + dx, wz + dz)?.kind !== Ground.Grass) continue;
+        // The edge reaches onto the grass beside the path, so it stays off a house, a stall, a prop or a tree there.
+        if (sample(wx + dx, wz + dz)?.kind !== Ground.Grass || !clear(wx + dx, wz + dz)) continue;
         const salt = 18 + (dx + 1) * 3 + (dz + 1) * 7;
         if (lane === "town") {
             lineBorder(wx, wz, dx, dz, salt, roll, emit);
@@ -217,10 +224,13 @@ function dressCliffFoot({ wx, wz, roll, emit, sample }: Tile, kind: GroundKind, 
     }
 }
 
-/** Dress one tile from its ground kind and its neighbors. `open` is false where props or blocked ground keep grass away. `lane` styles a path tile. */
-export function dressTile(kind: GroundKind, biome: Biome, wx: number, wz: number, seed: number, sample: TileSampler, emit: Emit, open: boolean, lane?: LaneStyle) {
+/**
+ * Dress one tile from its ground kind and its neighbors. `open` is false where props or blocked ground keep grass away.
+ * `clear` tells which neighbors are open ground. `lane` styles a path tile.
+ */
+export function dressTile(kind: GroundKind, biome: Biome, wx: number, wz: number, seed: number, sample: TileSampler, emit: Emit, open: boolean, clear: ClearAt, lane?: LaneStyle) {
     const roll = (salt: number) => hash01(seed, wx, wz, salt);
-    const tile: Tile = { wx, wz, roll, emit, sample, biome, ...(lane && { lane }) };
+    const tile: Tile = { wx, wz, roll, emit, sample, biome, clear, ...(lane && { lane }) };
     if (kind === Ground.Grass && open) dressMeadow(tile);
     else if (kind === Ground.Thicket) {
         // Thicket is forest: a tall dark tree on most tiles, with undergrowth between the trunks.

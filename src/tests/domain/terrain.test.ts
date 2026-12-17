@@ -9,6 +9,8 @@ import { clumps, findFalls } from "../../domain/terrain/analysis";
 
 const open = { reed: true, ridge: true, ferryCreek: true, ferryRidge: true, briar: true, ember: true, light: true, wake: true };
 const steps = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+const diagonals = [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
+const none = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false, ember: false, light: false, wake: false };
 
 describe("terrain grid", () => {
     test("parses kinds and levels and rejects malformed maps", () => {
@@ -48,24 +50,44 @@ describe("valley seams", () => {
         });
     });
 
-    test("every seam step can be walked back", () => {
+    test("every seam step, straight or diagonal, can be walked back", () => {
+        let diagonal = 0;
         regions.forEach((region, zone) => {
             for (let z = 0; z < region.size; z++) for (let x = 0; x < region.size; x++) {
                 if (x > 0 && z > 0 && x < region.size - 1 && z < region.size - 1) continue;
                 if (!region.isWalkable(x, z)) continue;
-                for (const [dx, dz] of steps) {
+                for (const [dx, dz] of [...steps, ...diagonals]) {
                     const to = neighborTile({ zone, x, z }, dx, dz);
                     if (!to || to.zone === zone) continue;
                     expect(worldTile(to.zone, to.x, to.z)).toEqual(worldTile(zone, x + dx, z + dz));
                     if (!valleyStep({ zone, x, z }, dx, dz, open)) continue;
-                    expect(valleyStep(to, -dx, -dz, open)).toEqual({ zone, x, z });
+                    expect(valleyStep(to, -dx, -dz, open), `${region.name} ${x},${z} by ${dx},${dz}`).toEqual({ zone, x, z });
+                    if (dx && dz) diagonal++;
                 }
             }
         });
+        // Diagonals cross open seams too, not only straight steps.
+        expect(diagonal).toBeGreaterThan(100);
+    });
+
+    test("every fast-travel arrival and farm spawn connects to the farm both ways", () => {
+        const home = { zone: Zone.Farm, x: SPAWN_TILES[0][0], z: SPAWN_TILES[0][1] };
+        const arrivals = [
+            ...regions.map(({ arrival: [x, z] }, zone) => ({ zone, x, z })),
+            ...SPAWN_TILES.map(([x, z]) => ({ zone: Zone.Farm, x, z })),
+        ];
+        for (const arrival of arrivals) {
+            const name = `${regions[arrival.zone]!.name} ${arrival.x},${arrival.z}`;
+            expect(routeTo(home, arrival, open), name).toBeDefined();
+            expect(routeTo(arrival, home, open), name).toBeDefined();
+            // Without abilities, an arrival that stays out of reach opens with one ability alone.
+            if (routeTo(home, arrival, none)) continue;
+            const opens = Object.keys(none).filter((gate) => routeTo(home, arrival, { ...none, [gate]: true }));
+            expect(opens.length, name).toBeGreaterThan(0);
+        }
     });
 
     test("every landmark, forage spot, and wild spawn can be reached from the farm", () => {
-        const none = { reed: false, ridge: false, ferryCreek: false, ferryRidge: false, briar: false, ember: false, light: false, wake: false };
         const start = { zone: Zone.Farm, x: SPAWN_TILES[0][0], z: SPAWN_TILES[0][1] };
         const reach = (zone: number, x: number, z: number, access: typeof none) =>
             [[0, 0], ...steps].some(([dx, dz]) => routeTo(start, { zone, x: x + dx, z: z + dz }, access));
@@ -111,8 +133,6 @@ describe("valley seams", () => {
     });
 
     test("every mapped gate names its ability and opens with that ability alone", () => {
-        const none = { ...open, reed: false, ridge: false, ferryCreek: false, ferryRidge: false,
-            briar: false, ember: false, light: false, wake: false };
         expect(new Set<string>(districtGateTiles.flat().map(({ key }) => key))).toEqual(new Set(Object.keys(gateInfo)));
         districtGateTiles.forEach((gates, zone) => {
             for (const { key, tile: [x, z] } of gates) {
