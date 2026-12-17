@@ -1,5 +1,6 @@
 import { type GroundShade, meshGround } from "./ground-mesh";
-import { meshWalls, type Owns, Surface, type SurfaceMesh, type TileSampler } from "./terrain-mesh";
+import { type Owns, Surface, type SurfaceMesh, type TileSampler } from "./terrain-mesh";
+import { meshWalls } from "./wall-mesh";
 
 /** One drawable part of a district: the tiles of one world chunk with one surface. */
 export type DistrictPart = { readonly chunk: string; readonly surface: Surface; readonly color?: Float32Array } & SurfaceMesh;

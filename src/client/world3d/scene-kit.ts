@@ -3,6 +3,7 @@ import {
     type World,
 } from "@dylanebert/shallot";
 import type { MaterialHandle } from "@dylanebert/shallot/standard/rendering";
+import { FlowMaterial } from "./flow-material";
 import type { Look } from "./palette";
 
 export type Vec3 = [number, number, number];
@@ -15,15 +16,21 @@ export function createSceneKit(world: World) {
     const shapes = new Map<string, MeshHandle>();
     const meshes = world.resource(Meshes);
 
-    /** A shared material, cached by key. An `opacity` below 1 blends it over what lies behind. */
+    const flowing: MaterialHandle[] = [];
+    let flowSpeed = 1;
+
+    /** A shared material, cached by key. An `opacity` below 1 blends a standard look over what lies behind. */
     function material(key: string, look: Look, opacity = 1) {
         let handle = materials.get(key);
         if (handle === undefined) {
             const [r, g, b, a] = look.color;
-            handle = world.resource(Materials).add(
-                StandardMaterial({ baseColor: [r, g, b, a * opacity], perceptualRoughness: look.roughness }),
-                opacity < 1 ? { alphaMode: AlphaMode.Blend } : {},
-            );
+            const standard = StandardMaterial({ baseColor: [r, g, b, a * opacity], perceptualRoughness: look.roughness });
+            if (look.flows) {
+                handle = world.resource(FlowMaterial).add({ ...standard, flowSpeed, flowShine: 0.45 });
+                flowing.push(handle);
+            } else {
+                handle = world.resource(Materials).add(standard, opacity < 1 ? { alphaMode: AlphaMode.Blend } : {});
+            }
             materials.set(key, handle);
         }
         return handle;
@@ -32,6 +39,13 @@ export function createSceneKit(world: World) {
     /** Draw a spawned entity with another material. */
     function restyle(eid: number, look: MaterialHandle) {
         world.add(eid, MeshMaterial, look);
+    }
+
+    /** Run or hold the bands of every flowing material. Call it when reduced motion changes. */
+    function flow(running: boolean) {
+        if ((flowSpeed === 1) === running) return;
+        flowSpeed = running ? 1 : 0;
+        for (const handle of flowing) world.resource(FlowMaterial).update(handle, { flowSpeed });
     }
 
     /** A mesh shared by every instance with this name, built once on first use. */
@@ -52,7 +66,7 @@ export function createSceneKit(world: World) {
         return eid;
     }
 
-    return { world, meshes, material, restyle, shape, spawn };
+    return { world, meshes, material, restyle, flow, shape, spawn };
 }
 
 export type SceneKit = ReturnType<typeof createSceneKit>;

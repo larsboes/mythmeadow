@@ -15,6 +15,7 @@ import { spanAt } from "../../domain/terrain/spans";
 import { Ground } from "../../domain/terrain/ground";
 import type { SceneKit } from "./scene-kit";
 import { LEVEL_RISE } from "./terrain-mesh";
+import { treadHeight } from "./stair-mesh";
 
 const headingYaw = [0, Math.PI / 2, Math.PI, -Math.PI / 2] as const;
 /** A walker turns toward a new facing with this time constant in milliseconds, instead of snapping. */
@@ -46,9 +47,11 @@ type Companion = { readonly eid: number; readonly model: string; x: number; z: n
 
 /**
  * Add the height of raised planks or garden soil to the room's lift. Blend across a step
- * so the walker's feet and local marker stay together on the way up and down.
+ * so the walker's feet and local marker stay together on the way up and down. On stone steps the
+ * feet follow the treads instead of the room's even ramp.
  */
 export function standingHeight(track: AvatarTrack, now: number, still: boolean): number {
+    if (!track.deck && onStairs(track)) return stairStand(track, ...avatarPosition(track, now, still));
     const level = (avatarLift(track, now, still) / LEVEL_HEIGHT) * LEVEL_RISE;
     const from = surfaceRise(track.fromX, track.fromZ, track.fromLift);
     const to = surfaceRise(track.x, track.z, track.toLift);
@@ -57,6 +60,33 @@ export function standingHeight(track: AvatarTrack, now: number, still: boolean):
     const total = Math.abs(track.x - track.fromX) + Math.abs(track.z - track.fromZ);
     const progress = total ? Math.min(1, (Math.abs(x - track.fromX) + Math.abs(z - track.fromZ)) / total) : 1;
     return level + from + (to - from) * progress;
+}
+
+/** Half the stretch, in tiles along the step, over which a walker's feet ease up or down a riser. */
+const RISER_EASE = 0.12;
+/** Samples across that stretch. More samples make the easing smoother. */
+const RISER_SAMPLES = 17;
+
+/** True when the step starts or ends on stairs drawn as stone steps. Such a step follows the treads, not the room's ramp, unless it crosses on a rope-bridge deck. */
+function onStairs(track: AvatarTrack) {
+    return treadHeight(districtSampler, track.fromX + 0.5, track.fromZ + 0.5) !== undefined ||
+        treadHeight(districtSampler, track.x + 0.5, track.z + 0.5) !== undefined;
+}
+
+/**
+ * The height of the stone or ground under tile position (x, z), averaged over `RISER_EASE` on both
+ * sides along the step. The feet stand on each tread and ease over a riser instead of snapping up.
+ */
+function stairStand(track: AvatarTrack, x: number, z: number) {
+    const dx = Math.sign(track.x - track.fromX), dz = Math.sign(track.z - track.fromZ);
+    const under = (px: number, pz: number) => treadHeight(districtSampler, px, pz) ?? (districtSampler(Math.floor(px), Math.floor(pz))?.level ?? 0) * LEVEL_RISE;
+    if (!dx && !dz) return under(x + 0.5, z + 0.5);
+    let sum = 0;
+    for (let i = 0; i < RISER_SAMPLES; i++) {
+        const along = RISER_EASE * ((2 * i) / (RISER_SAMPLES - 1) - 1);
+        sum += under(x + 0.5 + dx * along, z + 0.5 + dz * along);
+    }
+    return sum / RISER_SAMPLES;
 }
 
 function surfaceRise(wx: number, wz: number, lift: number) {

@@ -3,10 +3,13 @@ import { Ground, type GroundKind } from "../../domain/terrain/ground";
 import { sampleWorldTile } from "../../domain/terrain/world-chunks";
 import { districts } from "../../domain/valley-map";
 import { meshDistrict } from "../../client/world3d/district-parts";
-import { GROUND_STEPS } from "../../client/world3d/ground-mesh";
+import { GROUND_STEPS, groundHeight, SHORE_STEPS, touchesWater } from "../../client/world3d/ground-mesh";
+import { districtSampler } from "../../client/world3d/district-meshes";
 import {
-    FLOATS_PER_VERTEX, LEVEL_RISE, ROCK_ROW, ROCK_STOPS, SKIRT_BASE, Surface, tileCorners, type TileSampler, WATER_DROP,
+    FLOATS_PER_VERTEX, LEVEL_RISE, SKIRT_BASE, Surface, tileCorners, type TileSampler, WATER_DROP,
 } from "../../client/world3d/terrain-mesh";
+import { ROCK_ROW, ROCK_STOPS } from "../../client/world3d/wall-mesh";
+import { STAIR_STEPS } from "../../client/world3d/stair-mesh";
 
 type Cell = { kind: GroundKind; level: number };
 
@@ -40,9 +43,12 @@ describe("world3d terrain mesh", () => {
         expect(ground.vertices.length / FLOATS_PER_VERTEX).toBe((GROUND_STEPS + 1) ** 2);
         expect(ground.indices.length).toBe(GROUND_STEPS ** 2 * 6);
         expect(ground.color!.length).toBe((GROUND_STEPS + 1) ** 2 * 4);
-        // Each skirt wall is a rock face: rows of facets between the stops along the tile edge.
-        const facets = Math.round(-SKIRT_BASE / ROCK_ROW) * (ROCK_STOPS.length - 1);
-        expect(part(parts, Surface.Cliff)!.indices.length).toBe(4 * facets * 6);
+        // Each skirt wall is a rock face: strata of facets between the stops along the tile edge, with
+        // ledges and a grass lip on top. Every wall vertex carries a color.
+        const strata = Math.floor(-SKIRT_BASE / ROCK_ROW) * (ROCK_STOPS.length - 1);
+        const cliff = part(parts, Surface.Cliff)!;
+        expect(cliff.indices.length).toBeGreaterThanOrEqual(4 * strata * 6);
+        expect(cliff.color!.length).toBe((cliff.vertices.length / FLOATS_PER_VERTEX) * 4);
     });
 
     test("a tile inside uniform ground is one quad", () => {
@@ -92,6 +98,23 @@ describe("world3d terrain mesh", () => {
         }
     });
 
+    test("stairs with a landing draw as steps that climb a full level, in place of a ramp", () => {
+        const stairs = { kind: Ground.Stairs, level: 0 };
+        const parts = meshDistrict(grid([[grass(), stairs, grass(1)]]), [0, 0], 3);
+        const ground = part(parts, Surface.Ground)!;
+        for (let i = 0; i < ground.vertices.length; i += FLOATS_PER_VERTEX) {
+            const x = ground.vertices[i]!;
+            expect(x <= 1 || x >= 2, `ground vertex at ${x}`).toBe(true);
+        }
+        const treads = new Set<string>();
+        const walls = part(parts, Surface.Cliff)!.vertices;
+        for (let i = 0; i < walls.length; i += FLOATS_PER_VERTEX) {
+            const [x, y, ny] = [walls[i]!, walls[i + 1]!, walls[i + 5]!];
+            if (x > 1 && x < 2 && ny > 0.99 && y > 0 && y < LEVEL_RISE) treads.add(y.toFixed(4));
+        }
+        expect(treads.size).toBe(STAIR_STEPS);
+    });
+
     test("stairs slope up toward the higher walkable neighbor", () => {
         const sample = grid([[{ kind: Ground.Stairs, level: 0 }, grass(1)]]);
         const [nw, ne, se, sw] = tileCorners(sample, 0, 0)!;
@@ -124,5 +147,39 @@ describe("world3d terrain mesh", () => {
             }
             expect(wrong, name).toBe(0);
         }
+    });
+});
+
+describe("world3d shore grid", () => {
+    test("a water tile meshes on the finer shore grid", () => {
+        const sample = grid([[grass(), water, grass()]]);
+        const ground = part(meshDistrict(sample, [1, 0], 1), Surface.Ground)!;
+        expect(ground.vertices.length / FLOATS_PER_VERTEX).toBe((SHORE_STEPS + 1) ** 2);
+    });
+
+    test("ground runs straight along every edge where the shore grid meets the coarser grid, so no crack opens", () => {
+        let edges = 0;
+        for (const { origin: [ox, oz], size } of districts) {
+            for (let tz = oz; tz < oz + size; tz++) {
+                for (let tx = ox; tx < ox + size; tx++) {
+                    const tile = districtSampler(tx, tz);
+                    if (!tile || !touchesWater(districtSampler, tx, tz)) continue;
+                    for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1]] as const) {
+                        const next = districtSampler(tx + dx, tz + dz);
+                        if (!next || next.level !== tile.level || touchesWater(districtSampler, tx + dx, tz + dz)) continue;
+                        // Points along the shared edge, just inside the coarse tile.
+                        const ex = dx > 0 ? tx + 1 : dx < 0 ? tx : undefined, ez = dz > 0 ? tz + 1 : dz < 0 ? tz : undefined;
+                        const heights = Array.from({ length: SHORE_STEPS + 1 }, (_, i) => {
+                            const t = Math.min(i / SHORE_STEPS, 1 - 1e-4);
+                            return groundHeight(districtSampler, (ex ?? tx + t) + dx * 1e-4, (ez ?? tz + t) + dz * 1e-4);
+                        });
+                        // The coarse tile draws its edge as straight segments; the shore tile must agree, so the heights fall on a line.
+                        for (let i = 1; i < SHORE_STEPS; i++) expect(heights[i - 1]! - 2 * heights[i]! + heights[i + 1]!).toBeCloseTo(0, 3);
+                        edges++;
+                    }
+                }
+            }
+        }
+        expect(edges).toBeGreaterThan(0);
     });
 });

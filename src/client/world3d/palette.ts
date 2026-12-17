@@ -3,7 +3,8 @@ import { groundPalette } from "../render/ground-palette";
 import { linearColor, type Rgba } from "./color";
 import { Surface } from "./terrain-mesh";
 
-export type Look = { readonly color: Rgba; readonly roughness: number };
+/** A material's base color and roughness. `flows` draws it with `FlowMaterial`, whose pale bands run downward. */
+export type Look = { readonly color: Rgba; readonly roughness: number; readonly flows?: boolean };
 
 /** The ground kind whose palette tone a surface uses, or its own color where no kind matches. */
 const surfaceSource: Readonly<Record<Surface, { readonly kind?: GroundKind; readonly hex?: string; readonly roughness: number }>> = {
@@ -13,7 +14,8 @@ const surfaceSource: Readonly<Record<Surface, { readonly kind?: GroundKind; read
     [Surface.Water]: { hex: "#ffffff", roughness: 0.12 },
     [Surface.Sand]: { kind: Ground.Sand, roughness: 0.95 },
     [Surface.Rock]: { kind: Ground.Rock, roughness: 0.85 },
-    [Surface.Cliff]: { hex: "#a39684", roughness: 0.95 },
+    // Cliffs and steps carry their strata and stone colors per vertex (`wall-mesh.ts`).
+    [Surface.Cliff]: { hex: "#ffffff", roughness: 0.95 },
     [Surface.Deck]: { kind: Ground.Deck, roughness: 0.8 },
     [Surface.Thicket]: { kind: Ground.Thicket, roughness: 0.95 },
     [Surface.Frost]: { kind: Ground.Frost, roughness: 0.5 },

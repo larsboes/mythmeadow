@@ -13,7 +13,7 @@ import type { SceneKit } from "./scene-kit";
 import type { DistrictPart } from "./district-parts";
 
 /** Foliage that leans in the wind. */
-const sways: ReadonlySet<DetailKind> = new Set([DetailKind.TreeCrown, DetailKind.Pine, DetailKind.SnowPine]);
+const sways: ReadonlySet<DetailKind> = new Set([DetailKind.TreeCrown, DetailKind.Pine, DetailKind.SnowPine, DetailKind.Willow, DetailKind.Orchard]);
 /** Crowns within this many tiles of the player sway, by up to `WIND_TILT` radians, in a gust `WIND_PERIOD_MS` long. */
 const WIND_REACH = 16, WIND_TILT = 0.045, WIND_PERIOD_MS = 1300;
 
@@ -117,7 +117,7 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
         const variant = piece.variant % shape.looks.length;
         const lookName = `detail-${piece.kind}-${variant}`, look = shape.looks[variant]!;
         const material = kit.material(lookName, look);
-        const form = shapeVariant(piece, shape.variants ?? 1);
+        const form = shapeVariant(piece, shape.variants ?? 1, shape.formByVariant);
         const mesh = kit.shape(`${shape.mesh}-${form}`, () => shape.build(form));
         const eid = kit.spawn(mesh, material, [piece.x, piece.y, piece.z], [...piece.scale], piece.yaw);
         entities.push(eid);
