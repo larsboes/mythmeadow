@@ -11,7 +11,6 @@ Open defects in the women's hair, found on 2026-12-17 in a stills capture of all
 
 | Defect | Owner | Next step |
 | --- | --- | --- |
-| Linnea’s tips and Kit’s curls disappear into the Coastal shoulder knit and reappear below it. | `_summer` in [coastal.py](../../scripts/character/coastal.py) | Fit the hair to the outside of the knit. |
 | Long back locks still end in thin points. | `salonFit` | Shape a blunt or layered hem. |
 | The half-up ribbon floats behind the hair in profile. | `salonFit` | Attach it to the moving locks. |
 
@@ -20,6 +19,10 @@ Open defects in the women's hair, found on 2026-12-17 in a stills capture of all
 Linnea’s [half-up fringe](../../scripts/character/linnea.py) rolls from an off-centre part over both temples. Keep the lower locks above the brows and the outer locks under the side sweep.
 
 `dressCrown` gives each loose cut its own front since 2026-12-17. Curtain bangs frame the face from a centre part. Side-swept waves cross the forehead above the brow. Long sleek lies flat without a temple wisp. Below a brim, side hair covers the temple and turns back to the nape, so a ponytail or bun under Kit's cap no longer shows bare skin. The sweep is faint on Mira's darker hair.
+
+## Coastal collar
+
+The [Coastal knit](../../scripts/character/coastal.py) adds a folded layer above the shirt. `knit_front` guides Linnea’s tips and Kit’s curls over that layer. The [Coastal tests](../../src/tests/render/avatar-coastal.test.ts) check both shoulders.
 
 ## Salon light
 

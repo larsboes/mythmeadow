@@ -18,3 +18,29 @@ test("Linnea's half-up fringe crosses both sides of the forehead above the brows
         }
     }
 });
+
+test("Coastal's forward locks lie outside the folded knit on both shoulders", async () => {
+    for (const key of ["linnea-coastal", "kit-sound"] as const) {
+        const study = castStudy(key)!;
+        if (!castEnabled(study.character)) continue;
+        const style = { ...defaultWardrobe };
+        study.dress(style);
+        await loadSignatureMesh(key);
+        const parts = signatureParts(key, style);
+        const wrap = v3(parts.find(m => m.panel === "scarf")!.vertices);
+        const hair = parts.filter(m => m.binding === "waves").flatMap(m => v3(m.vertices));
+        const sides = new Set<number>();
+        let clearance = Infinity;
+        // Sample the front projection. Neither tip may emerge from behind the wrap.
+        for (const [x, y, z] of hair) {
+            if (z <= .08 || y > 2.66) continue;
+            for (const [u, v, depth] of wrap) {
+                if (depth <= 0 || (x - u) ** 2 + (y - v) ** 2 >= .013 ** 2) continue;
+                sides.add(Math.sign(x));
+                clearance = Math.min(clearance, z - depth);
+            }
+        }
+        expect(sides, key).toEqual(new Set([-1, 1]));
+        expect(clearance, key).toBeGreaterThan(0);
+    }
+});
