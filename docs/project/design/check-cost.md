@@ -25,7 +25,7 @@ The browser figure repeats an earlier one-worker run (446 s, 1,177.62 CPU second
 
 ### Chromium drew in software
 
-I sampled `ps` every 500 ms during three slow specs (`willowbank-guidance`, `return-walk`, `hidden-join`) and summed CPU time by process role. With the default launch, Chromium's GPU process used 290.7 of about 340 CPU seconds. The headless shell has no GPU by default, so that process rasterizes WebGL on the CPU. With `--use-angle=metal --enable-gpu` it used 25.0 s. The sampler is local evidence in test-results/tooling-probe/sample.ts.
+I sampled `ps` every 500 ms during three slow specs (`willowbank-guidance`, `return-walk`, `hidden-join`) and summed CPU time by process role. With the default launch, Chromium's GPU process used 290.7 of about 340 CPU seconds. The headless shell has no GPU by default, so that process rasterizes WebGL on the CPU. With `--use-angle=metal --enable-gpu` it used 25.0 s.
 
 ### The Metal flags alone change which world the tests run
 
