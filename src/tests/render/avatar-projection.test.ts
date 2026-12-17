@@ -1,9 +1,17 @@
 import { expect, test } from "bun:test";
 import { defaultWardrobe } from "../../domain/characters";
 import { loadSignatureMesh, signatureDyes, signatureParts } from "../../client/render/avatar/avatar-signatures";
+import { readAvatarTexturePixels } from "../../client/render/avatar/avatar-projection";
 import { avatarFaces, paintFaces } from "../../client/render/avatar/avatar-raster";
 import { poseAvatar } from "../../client/render/avatar/avatar-rig";
 import { createTestRasterContext } from "./raster-fixture";
+
+test("a composed face texture passes through both preview and mesh reads without another canvas", () => {
+    const { ctx } = createTestRasterContext(2, 2);
+    const pixels = ctx.createImageData(2, 2);
+    expect(readAvatarTexturePixels(pixels)).toBe(pixels);
+    expect(readAvatarTexturePixels(pixels, "mesh")).toBe(pixels);
+});
 
 test("the hand in Mira's profile drawing cannot stamp the hip in the turntable or sprint", async () => {
     await loadSignatureMesh("mira");

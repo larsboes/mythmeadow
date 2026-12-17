@@ -236,7 +236,13 @@ for (const spec of castSpecs) {
         const style = readWardrobe({ ...defaultWardrobe, hair: 5, skin: 2, coat: 2, sleeve: 6, bootHeight: 4, ornament: 2 });
         expect(fittedLook(spec.character, style)).toBe(spec.key);
         expect(signatureFor(id, style)).toBe(enabled ? spec.key : spec.base);
-        for (const edit of [{ eyes: 2 }, { hairStyle: 2 }, { headwear: 3 }, { neckwear: 2 }, { bag: 1 }]) {
+        for (const edit of [{ eyes: 2 }, { neckwear: 2 }]) {
+            const mixed = { ...style, ...edit };
+            expect(signatureFor(id, mixed)).toBe(enabled ? spec.key : spec.base);
+            study.dress(mixed);
+            expect(mixed).toEqual({ ...style, ...edit });
+        }
+        for (const edit of [{ hairStyle: 2 }, { headwear: 3 }, { bag: 1 }]) {
             const mixed = { ...style, ...edit };
             expect(signatureFor(id, mixed)).toBe(edit.hairStyle || edit.headwear ? `${spec.base}-autumn` : spec.base);
             study.dress(mixed);
@@ -252,9 +258,9 @@ for (const spec of castSpecs) {
             expect(cut.recipe.joints).toEqual(spec.joints);
             expect(cut.recipe.shape).toEqual({ ...study.recipe.shape, high_collar: collection.id === "autumn" || spec.character === "Jun" });
             const custom = { ...preset, eyes: 2, hair: 3, coat: 3, sleeve: 2 };
-            expect(fittedLook(spec.character, custom)).toBeUndefined();
+            expect(fittedLook(spec.character, custom)).toBe(key);
             cut.dress(custom);
-            expect(custom).toEqual({ ...preset, hair: 3, coat: 3, sleeve: 2 });
+            expect(custom).toEqual({ ...preset, eyes: 2, hair: 3, coat: 3, sleeve: 2 });
             expect(fittedLook(spec.character, custom)).toBe(key);
         }
     });

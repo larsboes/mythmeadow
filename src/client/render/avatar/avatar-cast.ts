@@ -75,7 +75,7 @@ export type MeshModule = IllustratedModule | FittedModule;
 type Pigment = keyof typeof mira.pigments;
 /** A Blender recipe from `art/characters/<study>.json`: pigments, joints, sprite and portrait framing. */
 export type Recipe = {
-    pigments: Record<Pigment, number[]>; joints: RigJoints; shape: { pleat_count: number; head_scale: number; stance: number; open_collar?: boolean; high_collar?: boolean };
+    pigments: Record<Pigment, number[]>; joints: RigJoints; shape: { eye_spacing: number; eye_width: number; pleat_count: number; head_scale: number; stance: number; open_collar?: boolean; high_collar?: boolean };
     sprite: { center: number; zoom: number }; portrait: { center: number; zoom: number };
 };
 
@@ -236,25 +236,45 @@ const originals = [
 }[];
 
 export const sharedCast = sharedFits(originals);
+const fixedBottoms = new Set<string>(["mira-festival", "mira-chic", "mei-chic", "kit-chic",
+    "linnea-boulevard", "kit-boulevard", "mira-promenade"]);
+/** Face choices are independent of the outfit. Keep automatic jewelry off until selected. */
+function personalDetails({ face, eyes, marks, brows, earrings, neckwear, accessory }: Wardrobe) {
+    return { face, eyes, marks, brows, earrings, ...(neckwear >= 2 && { neckwear }),
+        ...([2, 8, 9].includes(accessory) && { accessory }) };
+}
+
 /** Match the authored slots, but keep explicit hair and shoes across garment changes. */
 function withFittings<T extends typeof originals[number] | typeof sharedCast[number]>(row: T) {
     const preset = { ...defaultWardrobe };
     row.dress(preset);
+    // Keep sewn-in sashes, the lined trench and Promenade’s stocking/shaft pair intact.
+    const separates = !fixedBottoms.has("pattern" in row ? row.pattern : row.key);
     return {
         ...row,
         outfitHair: preset.hairStyle,
+        separates, outfitShoes: preset.footwear,
         fits(style: Wardrobe) {
-            const shoes = shoeChoice(style.footwear);
-            if (!style.independentHair && !shoes) return row.fits(style);
-            return row.fits({ ...style, hairStyle: style.independentHair ? preset.hairStyle : style.hairStyle,
-                footwear: shoes ? preset.footwear : style.footwear });
+            if (style.top !== preset.top) return false;
+            const shoes = style.independentShoes || shoeChoice(style.footwear);
+            const bottom = separates && style.bottom;
+            const layer = separates && (style.outerwear || style.outerDye);
+            return row.fits({ ...style, face: preset.face, eyes: preset.eyes, marks: preset.marks, brows: preset.brows,
+                earrings: preset.earrings, neckwear: style.neckwear >= 2 ? preset.neckwear : style.neckwear,
+                accessory: [2, 8, 9].includes(style.accessory) ? preset.accessory : style.accessory,
+                hairStyle: style.independentHair ? preset.hairStyle : style.hairStyle,
+                footwear: shoes || bottom ? preset.footwear : style.footwear,
+                bottom: bottom ? preset.bottom : style.bottom, trousers: bottom ? preset.trousers : style.trousers,
+                outerwear: layer ? preset.outerwear : style.outerwear, outerDye: layer ? preset.outerDye : style.outerDye });
         },
         dress(style: Wardrobe) {
             const { hairStyle, footwear } = style;
+            const details = personalDetails(style);
             style.fabricVariant = 0;
             row.dress(style);
+            Object.assign(style, details);
             if (style.independentHair) style.hairStyle = hairStyle;
-            if (shoeChoice(footwear)) style.footwear = footwear;
+            if (style.independentShoes || shoeChoice(footwear)) style.footwear = footwear;
         },
     };
 }
@@ -271,8 +291,8 @@ export function castEnabled(character: string) {
 export type Study = typeof cast[number];
 export type StudyName = Study["key"];
 
-/** The loader also knows retired cuts so old rooms and saved looks keep their art. */
-export const offeredCast = cast.filter(row => row.key !== "kit-evening" && !nordicLooks.some(n => n.legacy === row.key));
+/** The loader also keeps the retired waistcoat for saved rooms. */
+export const offeredCast = cast.filter(row => row.key !== "kit-evening");
 
 /** Keep the former Archive Evening slot readable without offering Kit a second waistcoat. */
 export function offeredCollection(character: string, collection: typeof styleCollections[number]) {

@@ -2,10 +2,12 @@ import reference from "../../../../art/characters/mira-wayfarer.json";
 import field from "../../../../art/characters/mira-study.json";
 import chic from "../../../../art/characters/mira-chic.json";
 import camellia from "../../../../art/characters/mei-camellia.json";
-import type { shoeChoices } from "../../../domain/characters";
+import { shoeChoice, wardrobe, type Wardrobe, type shoeChoices } from "../../../domain/characters";
 import type { Study, StudyName } from "./avatar-cast";
 import type { FittedMesh } from "./avatar-study";
-import { mapVec3s, type Vec3 } from "../mesh";
+import { bootLift } from "./avatar-travel";
+import { mapVec3s, smooth, type Vec3 } from "../mesh";
+import { addShoes, illustratedPair } from "./avatar-separates";
 import { decodeMesh, readLook } from "./avatar-mesh-codec";
 
 type Piece = typeof import("../../../../art/characters/meshes/mira-shoes").pieces[number];
@@ -59,13 +61,42 @@ function piece(study: Study, name: Piece, binding: "boot" | "leg", cuff = 0): Fi
     return { ...source, vertices, vertexColors };
 }
 
+/** A separate bottom needs uncovered legs, not the original trousers or their baked shadows. */
+export function separateLegs(study: Study, kit: FittedMesh[], style: Wardrobe) {
+    const legs = piece(study, wardrobe.bottom[style.bottom] === "Trousers" ? "ankle" : "bare", "leg");
+    const pair = shoeChoice(style.footwear);
+    const feet: FittedMesh[] = [];
+    if (!style.footwear || !style.independentShoes && study.outfitShoes === style.footwear) {
+        feet.push(...kit.filter(part => part.binding === "boot"));
+    } else if (pair) {
+        feet.push(piece(study, pair.key, "boot"));
+        if (pair.key === "pumps") feet.push(piece(study, "foot", "leg"));
+    } else {
+        feet.push(...fittedPair(study, style));
+    }
+    let shaft = 0;
+    for (const mesh of feet) {
+        if (mesh.binding !== "boot") continue;
+        for (let i = 1; i < mesh.vertices.length; i += 3) shaft = Math.max(shaft, mesh.vertices[i]!);
+    }
+    return { legs, feet, shaft };
+}
+
+function fittedPair(study: Study, style: Wardrobe) {
+    const meshes: FittedMesh[] = [];
+    addShoes(meshes, illustratedPair(style, 0), study.recipe.shape.stance);
+    for (const mesh of meshes) mesh.binding = "boot";
+    return meshes;
+}
+
 /** Every cut uses its own hem, even on a borrowed outfit. Keep the rest kit intact for Outfit shoes. */
-export function fitShoes(study: Study, kit: FittedMesh[], pair: Pair): FittedMesh[] {
+export function fitShoes(study: Study, kit: FittedMesh[], pair: Pair | Wardrobe): FittedMesh[] {
     const pattern = "pattern" in study ? study.pattern : study.key;
     const leg = exposed[pattern];
     const parts = kit.filter(part => part.binding !== "boot" && !(part.binding === "leg" && leg));
     if (leg) parts.push(piece(study, leg, "leg"));
-    parts.push(piece(study, pair, "boot"));
+    if (typeof pair === "string") parts.push(piece(study, pair, "boot"));
+    else parts.push(...fittedPair(study, pair));
     let cuff = Infinity;
     for (const part of parts) {
         if (part.binding !== "leg") continue;
@@ -77,5 +108,19 @@ export function fitShoes(study: Study, kit: FittedMesh[], pair: Pair): FittedMes
         parts.push(piece(study, "ankle", "leg"));
     }
     if (pair === "pumps") parts.push(piece(study, insteps[pattern] ?? "foot", "leg"));
+    if (typeof pair !== "string") {
+        const { height } = illustratedPair(pair, 0);
+        const shaft = height + (height > .18 ? bootLift(pair) : 0);
+        // Keep the entire calf inside high shafts, including on the leading leg.
+        for (const [index, part] of parts.entries()) {
+            if (part.binding !== "leg" || shaft < .3) continue;
+            const vertices = mapVec3s(part.vertices, (x, y, z) => {
+                const center = Math.sign(x) * study.recipe.shape.stance;
+                const tuck = smooth(shaft + .036, shaft - .06, y);
+                return [x + (center - x) * tuck * .54, y, z * (1 - tuck * .54)];
+            });
+            parts[index] = { ...part, vertices };
+        }
+    }
     return parts;
 }

@@ -26,6 +26,7 @@ export function appendAvatarHairAndHats(
         hatColor: string;
         customHair: boolean;
         hairstyle: number;
+        shoulderLength: boolean;
         hat: number;
     },
 ) {
@@ -68,7 +69,7 @@ export function appendAvatarHairAndHats(
             // Let the painting supply the crown. Taper separate locks from behind the ears
             // instead of laying a second, flat fringe over the portrait.
             const bob = hairstyle === 3;
-            const fall = bob ? .24 : hairstyle === 2 ? .35 : .47;
+            const fall = options.shoulderLength ? .74 : bob ? .24 : hairstyle === 2 ? .35 : .47;
             for (const sign of [-1, 1]) for (const layer of [0, 1, 2]) {
                 const path: Ring[] = [];
                 for (let i = 0; i <= 16; i++) {
@@ -85,7 +86,7 @@ export function appendAvatarHairAndHats(
         } else if (hairstyle === 1 || hairstyle === 2 || hairstyle === 7 || hairstyle === 8) {
             const long = hairstyle !== 2;
             const wave = hairstyle === 2 ? .028 : hairstyle === 1 ? .016 : .005;
-            const drop = long ? .48 : .34;
+            const drop = options.shoulderLength ? .69 : long ? .48 : .34;
             for (const sign of [-1, 1]) {
                 hairLock([
                     [scalp - .12, .024, .028, .122, sign * .115],
@@ -94,7 +95,7 @@ export function appendAvatarHairAndHats(
                     [scalp + .07, .032, .036, .045, sign * .025],
                 ], 14);
                 const inset = fit.curlInset ?? 0;
-                const sideDrop = inset ? .30 : drop;
+                const sideDrop = inset && !options.shoulderLength ? .30 : drop;
                 hairLock([
                     inset ? [scalp - sideDrop, .003, .005, -.105, sign * (.121 - inset)] :
                         [scalp - sideDrop, .018, .022, .020, sign * (.145 + wave)],

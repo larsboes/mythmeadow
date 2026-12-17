@@ -3,7 +3,9 @@ import type { AvatarFace } from "./avatar-raster";
 import type { Vec3 } from "../mesh";
 import { drawingCanvas } from "../canvas";
 
-import { dyePixel, hairProjection, signatures, type AvatarDyes, type SignatureName } from "./avatar-signatures";
+import type { Wardrobe } from "../../../domain/characters";
+import { faceTexture } from "./avatar-face";
+import { dyePixel, faceSource, hairProjection, signatures, type AvatarDyes, type SignatureName } from "./avatar-signatures";
 
 // Illustrated looks share a multi-view projection. Fitted Blender looks have their own UV detail image instead.
 const urls: Partial<Record<SignatureName, string>> = {
@@ -64,9 +66,23 @@ export async function loadAvatarTexture(name: SignatureName) {
     return pending;
 }
 
+export type LookTexture = HTMLImageElement | ImageData;
+type TextureUse = "preview" | "mesh";
+
+/** Reuse the outfit texture unless a different face needs its own detail panel. */
+export async function loadLookTexture(name: SignatureName, style: Wardrobe, usage: TextureUse = "preview"): Promise<LookTexture | undefined> {
+    const donor = faceSource(name, style);
+    if (!donor) return loadAvatarTexture(name);
+    const [image, portrait] = await Promise.all([loadAvatarTexture(name), loadAvatarTexture(donor)]);
+    const base = image && readAvatarTexturePixels(image, usage);
+    const skin = portrait && readAvatarTexturePixels(portrait, usage);
+    return base && skin ? faceTexture(base, skin) : image;
+}
+
 const texturePixels = new WeakMap<HTMLImageElement, ImageData>();
 /** Software previews share pixels. A 3D mesh may borrow them but needs new pixels only while painting. */
-export function readAvatarTexturePixels(image: HTMLImageElement, usage: "preview" | "mesh" = "preview"): ImageData | undefined {
+export function readAvatarTexturePixels(image: LookTexture, usage: TextureUse = "preview"): ImageData | undefined {
+    if ("data" in image) return image;
     const cached = texturePixels.get(image);
     if (cached) return cached;
     if (image.width !== 1536 || image.height !== 1024) return undefined;

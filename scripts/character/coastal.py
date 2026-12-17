@@ -46,10 +46,13 @@ def wearer_hair(look, character, front, *, loose=False, curl_ease=0.):
     return list(hair(look)), []
 
 
-def _nordic(look, design):
+def _nordic(look, character, design):
     def finish(look, front, parts, clip, *, short=False, lapel=0.):
-        options = hair_choices(look, front, short=short, clip=clip)
-        return [*parts, arms(look, rolled=False), trench_sleeves(look)], options
+        if character == "linnea":
+            head, options = [], hair_choices(look, front, short=short, clip=clip)
+        else:
+            head, options = wearer_hair(look, character, front)
+        return [*head, *parts, arms(look, rolled=False), trench_sleeves(look)], options
 
     return {"fjord": fjord, "boulevard": boulevard, "rose": rose}[design](look, finish)
 
@@ -182,7 +185,7 @@ def _summer(look, character, cut):
 
 def capsule(look, character, design):
     if design in ("fjord", "boulevard", "rose"):
-        return _nordic(look, design)
+        return _nordic(look, character, design)
     if design in _SETS or design in ("knit", "tweed"):
         return _winter(look, character, design)
     return _summer(look, character, _SUMMER[design])

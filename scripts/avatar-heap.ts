@@ -63,7 +63,7 @@ const valley: [number, Wardrobe][] = [
     ...Object.entries(villagers).map(([role, row]): [number, Wardrobe] => [row.appearance, villagerStyle(role as Villager)]),
 ];
 const signatures = [...new Set(valley.map(([appearance, style]) => signatureFor(appearance, style)!))];
-const [, castBytes] = await retained(() => Promise.all(signatures.map(loadSignatureMesh)));
+const [, castBytes] = await retained(() => Promise.all(signatures.map(name => loadSignatureMesh(name))));
 rows.push(`valley cast: ${signatures.length} signature meshes, decoded heap ${(castBytes / MiB).toFixed(1)} MiB`);
 
 /** What a 3D look keeps for later walk frames: the tailored model. And what it takes to be ready: model, rest pose, shape. */

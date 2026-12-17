@@ -32,7 +32,8 @@ test("Seed Faire preserves compatible adjustments and falls back for other garme
     expect(signatureFor(id, style)).toBe(enabled ? "mei-faire" : "mei-personal");
     for (const edit of [{ eyes: 2 }, { hairStyle: 2 }, { headwear: 3 }, { neckwear: 2 }, { bag: 1 }]) {
         const mixed = { ...style, ...edit };
-        expect(signatureFor(id, mixed)).toBe("mei-personal");
+        const compatible = edit.eyes || edit.neckwear;
+        expect(signatureFor(id, mixed)).toBe(enabled && compatible ? "mei-faire" : "mei-personal");
         dressMei(mixed);
         expect(mixed).toEqual(style);
     }

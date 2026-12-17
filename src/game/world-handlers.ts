@@ -69,7 +69,7 @@ const worldHandlers: Partial<Record<number, ValleyHandler>> = {
         const avatar = world.storage(Avatar);
         const selection = values.slice(2);
         const fields = home ? lookFields : shop!.kind === "salon"
-            ? [...shopFields.salon, "independentHair" as const] : shopFields.tailor;
+            ? [...shopFields.salon, "independentHair" as const] : [...shopFields.tailor, "independentShoes" as const];
         for (const field of fields) avatar[field].set(seat, selection[lookFields.indexOf(field)]!);
     },
     [Action.Explore]: ({ world, seat, plot, x, z, zone }) => {

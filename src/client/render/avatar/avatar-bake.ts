@@ -5,7 +5,8 @@ import type { RasterContext } from "../sprite-pixels";
 import { avatarFaces, avatarRasterProjection, paintFaces, type View } from "./avatar-raster";
 import { avatarPoseTransform, poseAvatar, type RigPose, type RigMesh, type RigJoints } from "./avatar-rig";
 import { gaitFrames, gaitPose } from "./avatar-gait";
-import { loadSignatureMesh, rigJoints, signatureDyes, signatureFor, spriteFrame, type SignatureName } from "./avatar-signatures";
+import { faceTexture } from "./avatar-face";
+import { faceSource, loadSignatureMesh, rigJoints, signatureDyes, signatureFor, spriteFrame, type SignatureName } from "./avatar-signatures";
 import { vec3At, type Mesh, type Vec3 } from "../mesh";
 import { headingYaw, type Heading } from "../scene/heading";
 
@@ -22,7 +23,7 @@ export type SpriteContacts = {
 export type SpriteReply = { key: string; bitmap?: ImageBitmap; contacts?: SpriteContacts };
 
 type Heel = readonly [part: number, vertex: number];
-type SpriteModel = { parts: RigMesh[]; joints: RigJoints; heels?: readonly [Heel, Heel] };
+type SpriteModel = { parts: RigMesh[]; joints: RigJoints; heels?: readonly [Heel, Heel]; faceAtlas?: ImageData };
 const models = new Map<string, SpriteModel>();
 
 export function spriteLook(appearance: number, style: Wardrobe) {
@@ -76,13 +77,16 @@ export async function bakeAvatarSprite(
     ctx: RasterContext, job: SpriteJob, loadTexture: (signature: SignatureName) => Promise<ImageData | undefined>,
 ) {
     const signature = signatureFor(job.appearance, job.style) ?? "rowan";
-    const [, texture] = await Promise.all([loadSignatureMesh(signature), loadTexture(signature)]);
+    const donor = faceSource(signature, job.style);
+    const [, outfit, portrait] = await Promise.all([loadSignatureMesh(signature, job.style),
+        loadTexture(signature), donor && loadTexture(donor)]);
     let model = models.get(job.look);
     if (!model) {
         model = { parts: avatarModel(job.appearance, job.style), joints: rigJoints(signature, job.style) };
         if (models.size >= 6) models.delete(models.keys().next().value!);
         models.set(job.look, model);
     }
+    const texture = outfit && portrait ? model.faceAtlas ??= faceTexture(outfit, portrait) : outfit;
     const art = texture && {
         texture, signature, dyes: signatureDyes(signature, job.style),
     };

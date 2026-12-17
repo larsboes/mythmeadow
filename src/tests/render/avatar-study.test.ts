@@ -62,7 +62,7 @@ test("only the study build selects generated Mira, and only with fitted wardrobe
     expect(signatureFor(mira, readWardrobe({ accessory: 7 }))).toBe("mira");
     expect(signatureFor(mira, readWardrobe({ footwear: 1 }))).toBe("mira");
     expect(signatureFor(mira, readWardrobe({ headwear: 1 }))).toBe("mira-autumn");
-    expect(signatureFor(mira, readWardrobe({ eyes: 2 }))).toBe("mira");
+    expect(signatureFor(mira, readWardrobe({ eyes: 2 }))).toBe(expected);
 });
 
 test("the fitted earrings and necklaces can be worn separately or together", () => {

@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import { castEnabled, castStudy, fittedLook, offeredCast, signatureWardrobe } from "../../client/render/avatar/avatar-cast";
 import { loadSignatureMesh, signatureFor, signatureParts } from "../../client/render/avatar/avatar-signatures";
+import { haircutName } from "../../client/render/avatar/avatar-cuts";
+import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { spriteLook } from "../../client/render/avatar/avatar-bake";
 import { characters, chooseWardrobeItem, decodeWardrobe, defaultWardrobe, encodeWardrobe, wardrobe } from "../../domain/characters";
 import { readCloudSave } from "../../domain/cloud-save";
@@ -24,6 +26,60 @@ test("each salon cut keeps every offered fitted outfit, in either selection orde
             expect(fittedLook(character, styled), key).toBe(key);
             if (castEnabled(character)) expect(signatureFor(id, styled)).toBe(key);
             expect(spriteLook(id, styled)).not.toBe(spriteLook(id, outfit));
+        }
+    }
+});
+
+for (const [id, { name }] of characters.entries()) {
+    test(`${name} can adjust both length and volume on outfit hair and every salon cut`, async () => {
+        if (!castEnabled(name)) return;
+        const style = signatureWardrobe(id);
+        const key = signatureFor(id, style)!;
+        await loadSignatureMesh(key);
+        for (let cut = 0; cut < wardrobe.hairStyle.length; cut++) {
+            chooseWardrobeItem(style, "hairStyle", cut);
+            const original = avatarModel(id, style);
+            for (const field of ["hairLength", "volume"] as const) {
+                const adjusted = avatarModel(id, { ...style, [field]: 4 });
+                const moved = adjusted.some((part, i) =>
+                    part.vertices.some((v, j) => Math.abs(v - original[i]!.vertices[j]!) > .001));
+                expect(moved, `${key} ${cut} ${field}`).toBeTrue();
+                const head = original[0]!;
+                // The fitted face and its skin must stay put, even when hair shares the buffer.
+                expect(head.vertices.every((v, j) => !head.paintMasks![j - j % 3 + 2] ||
+                    v === adjusted[0]!.vertices[j])).toBeTrue();
+                expect(adjusted.find(m => m.binding === "arm")!.vertices)
+                    .toEqual(original.find(m => m.binding === "arm")!.vertices);
+            }
+        }
+    });
+}
+
+test("women's loose salon cuts reach the shoulders even at minimum length and buns gather behind the head", async () => {
+    for (const [id, { name, group }] of characters.entries()) {
+        const labels = wardrobe.hairStyle.map((_, i) => haircutName(id, i));
+        if (group === "Male") {
+            expect(labels).toEqual([...wardrobe.hairStyle]);
+            continue;
+        }
+        expect(new Set(labels).size).toBe(wardrobe.hairStyle.length);
+        expect(labels.join(" ")).not.toMatch(/crop|short curls|quiff|French bob/i);
+        if (!castEnabled(name)) continue;
+        const style = { ...signatureWardrobe(id), hairLength: 8 };
+        const key = signatureFor(id, style)!;
+        await loadSignatureMesh(key);
+        for (let i = 1; i < labels.length; i++) {
+            chooseWardrobeItem(style, "hairStyle", i);
+            const hair = avatarModel(id, style).filter(mesh => !mesh.detailUVs && mesh.vertexColors);
+            const context = name + " " + labels[i];
+            if (labels[i]!.endsWith("bun")) {
+                const knot = hair.flatMap(m => v3(m.vertices)).filter(([, y, z]) => y > 2.73 && z < -.2);
+                expect(knot.length, context).toBeGreaterThan(100);
+                expect(hair.some(m => m.binding === "waves"), context).toBeFalse();
+            } else {
+                const ends = hair.filter(m => m.binding === "waves").flatMap(m => v3(m.vertices));
+                expect(ends.some(([, y]) => y <= 2.45), context).toBeTrue();
+            }
         }
     }
 });

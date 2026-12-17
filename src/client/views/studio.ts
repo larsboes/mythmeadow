@@ -4,7 +4,6 @@ import { excursionLook, hasBootShaft, excursions, travelLook, travelLooks } from
 import { nordicLooks } from "../render/avatar/avatar-nordic";
 import { offeredCast, sharedCast, type StudyName } from "../render/avatar/avatar-cast";
 import type { PieceTable } from "../render/avatar/avatar-study";
-import { hasLengths } from "../render/avatar/avatar-salon";
 import { adjustableSleeves } from "../render/avatar/avatar-tailoring";
 import { signatures } from "../render/avatar/avatar-signatures";
 import type { TryOn } from "./wardrobe-preview";
@@ -143,6 +142,10 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
     const shoes = el("select");
     const shoeRow = el("label", {}, el("span", { text: "Shoes" }), shoes);
     setSelectOptions(shoes, ["Outfit shoes", ...shoeChoices.map(({ label }) => ({ label, value: String(wardrobe.footwear.indexOf(label)) }))]);
+    // Show a pair picked in Clothing without offering a second way to select a paid item.
+    const clothingPair = el("option");
+    clothingPair.disabled = true;
+    shoes.append(clothingPair);
     shoes.onchange = () => {
         const original = { ...defaultWardrobe };
         if (shoes.value === "0") {
@@ -150,6 +153,7 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
             if (!cut) return;
             cut.dress(original);
         }
+        style.independentShoes = Number(shoes.value !== "0");
         style.footwear = Number(shoes.value) || original.footwear;
         onChange();
     };
@@ -161,7 +165,7 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
             shoes.value = String(index);
             shoes.dispatchEvent(new Event("change"));
             showShoes();
-        }), copy => { copy.footwear = index; });
+        }), copy => { copy.footwear = index; copy.independentShoes = 1; });
     });
     const shelf = el("div", { className: "item-shelf studio-shoes" }, ...shoeButtons);
     controls.prepend(shoeRow, shelf);
@@ -182,14 +186,19 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
         const trip = !!active && !!excursionLook(style);
         const pair = shoeChoice(style.footwear);
         shoeRow.hidden = studioGroups[selected]?.name !== "Outfit" || !active;
-        shoes.value = pair ? String(style.footwear) : "0";
+        const custom = !!active && !!style.footwear && (!!style.independentShoes || style.footwear !== active.outfitShoes) && !pair;
+        clothingPair.hidden = !custom;
+        if (custom) {
+            clothingPair.value = String(style.footwear);
+            setText(clothingPair, wardrobe.footwear[style.footwear]!);
+        }
+        shoes.value = pair || custom ? String(style.footwear) : "0";
         shelf.hidden = shoeRow.hidden;
         shoeButtons.forEach((button, i) => setPressed(button, pair === shoeChoices[i]));
         const skirtDye = active?.outfit === "skirt" && (travel || trip || signature === "mira-promenade" || active.character === "Linnea");
         const panels: PieceTable = active?.pieces ?? {};
         const parts = Object.values(panels);
-        const skirt = parts.some(part => part.binding === "skirt");
-        const looseHair = style.independentHair ? hasLengths(style.hairStyle) : parts.some(part => part.binding === "waves" && (!part.wear || part.wear(style)));
+        const skirt = style.bottom ? wardrobe.bottom[style.bottom] === "Pleated skirt" : parts.some(part => part.binding === "skirt");
         const idle = looks.length === 1 ? lookCopy[looks[0]!.key].copy?.idleHelp : undefined;
         presets.hidden = !looks.length;
         for (const { study, button } of lookButtons) {
@@ -200,13 +209,14 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
         setText(prompt, [
             `Adjust ${character.name}’s proportions. Zero is the original fit.`,
             "Pick a clip to choose its side and color. Change the cut and color in Hair.",
-            copy ? copy.prompt :
+            style.bottom && signature ? "Adjust the fit. Choose a bottom and its dye in Clothing." : copy ? copy.prompt :
             signature ? "Adjust this outfit or choose another cut below." : "Try a fabric and adjust the cut. Choose pieces and colors in Clothing.",
         ][selected]!);
         help.hidden = !looks.length || selected === 0;
         setText(help, !signature ? idle ?? `Choose an outfit below to restore ${character.name}’s fitted look.` :
+            selected === 1 ? "Adjust hair length and volume here." :
+            style.bottom ? "Use Bottom dye in Clothing to color the separate." :
             copy ? copy.activeHelp :
-            selected === 1 ? (looseHair ? "Adjust hair length and volume here." : "Choose a clip or adjust the highlights.") :
             skirtDye ? "Top dye colors the skirt. Change shoe dye in Clothing." : "Change top and shoe dyes in Clothing.");
         sections.forEach(({ button, entries }, i) => {
             setPressed(button, selected === i);
@@ -214,10 +224,9 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
                 row.hidden = i !== selected || (skirtOnly.has(field) && !skirt) ||
                     (field === "blouseDye" && !("blouse" in panels || "sleeves" in panels)) ||
                     (field === "buttons" && !("clasp" in panels || "studs" in panels)) ||
-                    (field === "trim" && !("stitches" in panels || "sprigs" in panels)) ||
+                    (field === "trim" && !("sprigs" in panels || !style.bottom && "stitches" in panels)) ||
                     (field === "sleeve" && active && !adjustableSleeves(active, style)) ||
                     (field === "bootHeight" && !hasBootShaft(style, signature)) ||
-                    ((field === "hairLength" || field === "volume") && active && !looseHair) ||
                     ((field === "ornamentSide" || field === "ornamentDye") && !style.ornament);
                 if (input instanceof HTMLInputElement) {
                     const step = steps[style[field]]!;

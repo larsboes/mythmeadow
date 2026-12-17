@@ -2,7 +2,7 @@ import { wardrobe, type Wardrobe } from "../../../domain/characters";
 import { ellipsoid, packMesh, rgb, rings, smooth, smoothNormals, thread, tint, type Mesh, type MeshDraft, type Ring, type Vec3 } from "../mesh";
 
 /** Distinct drapes with real folded hems; a rain cape is not the same shell as a shoulder wrap. */
-export function appendAvatarMantle(parts: Mesh[], { outerwear, outerDye }: Wardrobe, accent: string) {
+export function appendAvatarMantle(parts: Mesh[], { outerwear, outerDye }: Wardrobe, accent: string, fitted = false) {
     if (!outerwear) return;
     const rain = outerwear === 1, shawl = outerwear === 2;
     const fabric = wardrobe.outerDye[outerDye]?.color || ["", "#576c59", "#ad757a", "#465d76"][outerwear]!;
@@ -19,7 +19,11 @@ export function appendAvatarMantle(parts: Mesh[], { outerwear, outerDye }: Wardr
         const hem = shawl ? 2.11 + .15 * forward + .095 * Math.sin(angle + .7)
             : (rain ? 1.64 : 1.90) + (rain ? .37 : .24) * forward - .14 * rear;
         const y = hem + (2.69 - hem) * t + fold * .54;
-        return [Math.sin(angle) * (rx + fold + ease), y, Math.cos(angle) * (rz + fold + ease) - .017];
+        // The fitted shoulder sits above the illustrated one. Keep the edging on the same curve.
+        const room = Math.sqrt(smooth(2.74, 2.34, y));
+        const width = fitted ? Math.max(rx, .173 + .302 * room) : rx;
+        const depth = fitted ? Math.max(rz, .142 + .235 * room) : rz;
+        return [Math.sin(angle) * (width + fold + ease), y, Math.cos(angle) * (depth + fold + ease) - .017];
     };
     const mesh: MeshDraft = { color: fabric, vertices: [], faces: [], vertexColors: [] };
     const rows = 16, columns = 40;
@@ -35,6 +39,12 @@ export function appendAvatarMantle(parts: Mesh[], { outerwear, outerDye }: Wardr
         if (!row || !column) continue;
         const d = mesh.vertices.length - 1, c = d - 1, b = d - columns - 1, a = b - 1;
         mesh.faces.push([a, b, c], [b, d, c]);
+    }
+    // The hem is open. Give it an inside surface so the facing stays attached in low views.
+    if (fitted) {
+        const lining = packMesh({ ...mesh, faces: mesh.faces.map(([a, b, c]) => [a, c, b]),
+            vertices: mesh.vertices.map(([x, y, z]) => [x * .985, y, z * .985]) });
+        parts.push(smoothNormals(lining));
     }
     parts.push(smoothNormals(packMesh(mesh)));
     const seam = tint(fabric, rain ? .62 : .79);

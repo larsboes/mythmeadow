@@ -186,9 +186,9 @@ export function mountAvatarGl(canvas: HTMLCanvasElement) {
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.uniform1f(gl.getUniformLocation(program, "aspect"), canvas.width / canvas.height);
     let count = 0;
-    let textured: HTMLImageElement | undefined;
+    let textured: HTMLImageElement | ImageData | undefined;
     return {
-        setProjection(image: HTMLImageElement) {
+        setProjection(image: HTMLImageElement | ImageData) {
             if (textured === image) return;
             gl.bindTexture(gl.TEXTURE_2D, texture);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
@@ -201,7 +201,7 @@ export function mountAvatarGl(canvas: HTMLCanvasElement) {
             gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
             gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
         },
-        draw(view: View, projection: HTMLImageElement | undefined, dyes: AvatarDyes | undefined, signature?: SignatureName) {
+        draw(view: View, projection: HTMLImageElement | ImageData | undefined, dyes: AvatarDyes | undefined, signature?: SignatureName) {
             const painted = Boolean(projection && textured === projection && dyes);
             gl.uniform1i(useProjection, Number(painted));
             const hairView = hairProjection(signature);

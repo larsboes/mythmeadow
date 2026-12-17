@@ -111,6 +111,7 @@ const signatureAccessorySlot: Readonly<Partial<Record<number, WardrobeField>>> =
 export function chooseWardrobeItem(style: Wardrobe, field: keyof Wardrobe, index: number) {
     style[field] = index;
     if (field === "hairStyle") style.independentHair = Number(index !== 0);
+    if (field === "footwear") style.independentShoes = Number(index !== 0);
     if (field === "top" || field === "onePiece" && index) style.fabricVariant = 0;
     if (field === "top" || field === "bottom") style.onePiece = 0;
     if (!index) return;
@@ -131,8 +132,10 @@ export const fabricVariants = [
     "", "linnea-coastal", "mira-inlet", "kit-sound", "mei-tea", "linnea-islands", "mei-terrace",
     "mei-chic", "kit-chic", "jun-chic", "ren-chic", "rowan-chic",
 ] as const;
-export const lookFields = [...wardrobeFields, ...fitFields, "independentHair" as const, "fabricVariant" as const];
-export const lookOptions = { ...wardrobe, ...tailoring, independentHair: ["Outfit", "Salon"], fabricVariant: fabricVariants };
+export const lookFields = [...wardrobeFields, ...fitFields, "independentHair" as const, "fabricVariant" as const,
+    "facePreset" as const, "independentShoes" as const];
+export const lookOptions = { ...wardrobe, ...tailoring, independentHair: ["Outfit", "Salon"], fabricVariant: fabricVariants,
+    facePreset: ["Original", ...characters.map(row => row.name)], independentShoes: ["Outfit", "Selected"] };
 export const defaultWardrobe = Object.fromEntries(
     lookFields.map((field) => [field, 0]),
 ) as Wardrobe;
@@ -194,8 +197,8 @@ export const styleCollections = [
         hair: { hairStyle: 12 } },
 ] as const;
 
-/** Keep the old jewelry slots and prices for saved outfits, but pause new selections. */
-export function deferredJewelry(field: WardrobeField, index: number) {
+/** Keep optional jewelry out of automatic collection changes. */
+function optionalJewelry(field: WardrobeField, index: number) {
     return (field === "earrings" && index > 0) || (field === "neckwear" && index > 1) ||
         (field === "accessory" && [2, 7, 8, 9].includes(index));
 }
@@ -303,11 +306,11 @@ export function collectionHair(collection: StyleCollection, appearance: number) 
     return collection.hair;
 }
 
-/** Preserve the original preset for old profiles. New previews omit paused jewelry. */
+/** Preserve the original preset for old profiles. Players add jewelry separately. */
 export function offeredClothes(collection: StyleCollection, appearance: number) {
     const clothes: Partial<Wardrobe> = { ...collectionClothes(collection, appearance) };
     for (const field of ["earrings", "neckwear", "accessory"] as const) {
-        if (deferredJewelry(field, clothes[field] ?? 0)) clothes[field] = field === "accessory" ? 1 : 0;
+        if (optionalJewelry(field, clothes[field] ?? 0)) clothes[field] = field === "accessory" ? 1 : 0;
     }
     return clothes;
 }

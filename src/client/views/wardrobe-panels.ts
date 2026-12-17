@@ -1,5 +1,8 @@
-import { characters, chooseWardrobeItem, collectionName, deferredJewelry, shoeChoice, styleCollections, wardrobe, type Wardrobe, type WardrobeField } from "../../domain/characters";
+import { characters, chooseWardrobeItem, collectionName, lookOptions, shoeChoice, styleCollections, wardrobe, type Wardrobe, type WardrobeField } from "../../domain/characters";
 import { castEnabled, castStudy, chooseHairstyle, fittedLook, offeredCollection, sharedCast } from "../render/avatar/avatar-cast";
+import { haircutName } from "../render/avatar/avatar-cuts";
+import { paintAvatarPortrait } from "../render/avatar/avatar-portraits";
+import { drawingCanvas } from "../render/canvas";
 import { nordicLooks } from "../render/avatar/avatar-nordic";
 import { borrowed, personalTops } from "../render/avatar/avatar-travel";
 import type { TryOn } from "./wardrobe-preview";
@@ -48,13 +51,29 @@ export function buildWardrobePanels(options: {
     const { style } = options;
     const controls = new Map<WardrobeField, HTMLSelectElement>();
     const swatchGroups = new Map<WardrobeField, HTMLButtonElement[]>();
-    const prices: (() => void)[] = [];
+    const prices: ((appearance: number) => void)[] = [];
     const pictures = new Map<WardrobeField, HTMLButtonElement[]>();
     const strips: ReturnType<typeof rovingGroup>[] = [];
     let pictured: number | undefined;
+    const faces = lookOptions.facePreset.map((name, index) => {
+        const art = index ? drawingCanvas(128, 115) : undefined;
+        if (art) paintAvatarPortrait(art.context, index - 1);
+        const icon = art?.canvas ?? el("span", { text: "↺" });
+        icon.classList.add("outfit-default");
+        icon.setAttribute("aria-hidden", "true");
+        const apply = (draft: Wardrobe) => { draft.facePreset = index; };
+        return options.tryOn(btn([icon, el("span", { text: name })], () => {
+            apply(style);
+            options.onChange();
+        }), apply);
+    });
     const apply = (draft: Wardrobe, field: WardrobeField, index: number) => {
         if (field === "hairStyle" && pictured !== undefined) chooseHairstyle(pictured, draft, index);
-        else chooseWardrobeItem(draft, field, index);
+        else if (field === "footwear" && !index && pictured !== undefined) {
+            const key = fittedLook(characters[pictured]!.name, draft);
+            draft.footwear = key ? castStudy(key)!.outfitShoes : 0;
+            draft.independentShoes = 0;
+        } else chooseWardrobeItem(draft, field, index);
     };
     const choose = (field: WardrobeField, index: number) => {
         apply(style, field, index);
@@ -63,7 +82,7 @@ export function buildWardrobePanels(options: {
         options.onChange();
     };
 
-    /** Clothing and Accessories say when a mix falls back to the illustrated model; empty while the outfit is fitted. */
+    /** Explain which model is in the mirror without changing the saved draft. */
     const fitNotes: HTMLElement[] = [];
     const panels = WARDROBE_SECTIONS.map(({ name: section, fields }) => {
         const panel = el("div", { className: `style-panel ${section.toLowerCase()}-panel` });
@@ -74,7 +93,15 @@ export function buildWardrobePanels(options: {
             jumps.setAttribute("aria-label", "Find clothing");
             panel.append(jumps);
         }
-        if (clothing || section === "Accessories") {
+        if (section === "Face") {
+            const shelf = el("div", { className: "item-shelf compact" }, ...faces);
+            shelf.setAttribute("role", "group");
+            shelf.setAttribute("aria-label", "Face preset");
+            strips.push(rovingGroup(shelf));
+            panel.append(el("div", { className: "style-field visual-picker" },
+                el("span", { className: "field-name", text: "Face preset" }), shelf));
+        }
+        if (clothing || section === "Accessories" || section === "Face" || section === "Hair") {
             const note = el("p", { className: "piece-note" });
             note.setAttribute("role", "status");
             fitNotes.push(note);
@@ -96,17 +123,18 @@ export function buildWardrobePanels(options: {
             label.id = control.id + "-name";
             const list = wardrobe[field];
             setSelectOptions(control, list.map((entry, index) => {
-                const baseLabel = field === "hairStyle" && !index ? "Outfit hair" : typeof entry === "string" ? entry : entry.name;
+                const baseLabel = field === "hairStyle" && !index ? "Outfit hair" :
+                    field === "footwear" && !index ? "Outfit shoes" : typeof entry === "string" ? entry : entry.name;
                 const info = options.price(field, index);
-                if (info) prices.push(() => {
-                    const caption = options.owned(field, index) ? baseLabel : `${baseLabel} (${info.price}c)`;
+                if (info || field === "hairStyle" && index) prices.push(appearance => {
+                    const label = field === "hairStyle" ? haircutName(appearance, index) : baseLabel;
+                    const caption = !info || options.owned(field, index) ? label : `${label} (${info.price}c)`;
                     setText(control.options[index]!, caption);
                     const button = pictures.get(field)?.[index];
                     if (button) setText(button.lastElementChild as HTMLElement, caption);
                 });
                 return { label: baseLabel };
             }));
-            for (const option of control.options) option.hidden = deferredJewelry(field, Number(option.value));
             control.onchange = () => choose(field, Number(control.value));
             controls.set(field, control);
             if (label instanceof HTMLLabelElement) label.htmlFor = control.id;
@@ -201,11 +229,11 @@ export function buildWardrobePanels(options: {
         sync(appearance: number) {
             const character = characters[appearance]!.name;
             const fitted = castEnabled(character);
-            prices.forEach(update => update());
+            prices.forEach(update => update(appearance));
             controls.forEach((control, field) => {
                 control.value = String(style[field]);
-                if (field === "earrings") control.parentElement!.hidden = !style.earrings;
             });
+            faces.forEach((button, index) => setPressed(button, style.facePreset === index));
             const personal = styleCollections[3];
             const personalOption = controls.get("top")!.options[personal.clothes.top]!;
             setText(personalOption, collectionName(personal, appearance));
@@ -213,17 +241,19 @@ export function buildWardrobePanels(options: {
             for (const cut of [...personalTops, ...nordicLooks]) {
                 const index = "top" in cut ? cut.top : wardrobe.top.indexOf(cut.label);
                 const option = controls.get("top")!.options[index]!;
-                const native = !(cut.key in borrowed) && castStudy(cut.key)?.character === character;
+                const native = !(cut.key in borrowed) && (castStudy(cut.key)?.character === character ||
+                    "legacy" in cut && castStudy(cut.legacy)?.character === character);
                 const shared = sharedCast.some(row => row.character === character && row.top === index);
                 option.hidden = !option.selected && !(fitted && (native || shared));
             }
             const cut = fitted && fittedLook(character, style);
             // Every fitted look covers its whole figure, so the note matters only when this mix has none.
             const note = fitted && !cut
-                ? "No fitted outfit has this mix, so it uses the illustrated model. Undo, or choose an outfit in Looks, to wear a fitted one."
+                ? "This mix uses the illustrated model. Choose a fitted outfit in Looks to see the selected face and exact haircut."
                 : "";
             fitNotes.forEach(element => setText(element, note));
             const paired = !style.independentHair && cut;
+            const outfitShoes = cut && !style.independentShoes && castStudy(cut)?.outfitShoes === style.footwear;
             pictures.forEach((buttons, field) => buttons.forEach((button, index) => {
                 const art = button.firstElementChild!;
                 if (pictured !== appearance && !art.classList.contains("outfit-default")) {
@@ -232,7 +262,7 @@ export function buildWardrobePanels(options: {
                     art.replaceWith(fresh);
                 }
                 button.hidden = controls.get(field)!.options[index]!.hidden;
-                const selected = field === "hairStyle" && paired ? 0 : style[field];
+                const selected = field === "hairStyle" && paired || field === "footwear" && outfitShoes ? 0 : style[field];
                 setPressed(button, !(style.onePiece && field === "bottom") && selected === index);
             }));
             pictured = appearance;
