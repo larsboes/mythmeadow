@@ -36,7 +36,7 @@ type Companion = { readonly eid: number; readonly model: string; x: number; z: n
  * feet follow the treads instead of the room's even ramp.
  */
 export function standingHeight(track: AvatarTrack, now: number, still: boolean): number {
-    if (onStairs(track)) return stairStand(track, ...avatarPosition(track, now, still));
+    if (!track.deck && onStairs(track)) return stairStand(track, ...avatarPosition(track, now, still));
     const level = (avatarLift(track, now, still) / LEVEL_HEIGHT) * LEVEL_RISE;
     const from = surfaceRise(track.fromX, track.fromZ, track.fromLift);
     const to = surfaceRise(track.x, track.z, track.toLift);
@@ -52,7 +52,7 @@ const RISER_EASE = 0.12;
 /** Samples across that stretch. More samples make the easing smoother. */
 const RISER_SAMPLES = 17;
 
-/** True when the step starts or ends on stairs drawn as stone steps. Such a step follows the treads, not the room's ramp. */
+/** True when the step starts or ends on stairs drawn as stone steps. Such a step follows the treads, not the room's ramp, unless it crosses on a rope-bridge deck. */
 function onStairs(track: AvatarTrack) {
     return treadHeight(districtSampler, track.fromX + 0.5, track.fromZ + 0.5) !== undefined ||
         treadHeight(districtSampler, track.x + 0.5, track.z + 0.5) !== undefined;
