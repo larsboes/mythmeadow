@@ -1,7 +1,8 @@
 import {
-    boutiquePrices, chooseWardrobeItem, deferredJewelry, wardrobe, type Wardrobe, type WardrobeField,
+    boutiquePrices, chooseWardrobeItem, wardrobe, type Wardrobe, type WardrobeField,
 } from "../../domain/characters";
 import type { TryOn } from "./wardrobe-preview";
+import { haircutName } from "../render/avatar/avatar-cuts";
 import { itemArt } from "./outfit-art";
 import { playChime } from "../audio";
 import { loadBoutique, saveBoutiqueState, type BoutiqueState } from "../storage/profile";
@@ -63,9 +64,20 @@ export function createBoutiqueController(options: {
         return true;
     }
 
-    const itemPrice = (field: WardrobeField, index: number) => boutiquePrices[field]?.[index];
-    const isOwned = (field: WardrobeField, index: number) =>
-        !itemPrice(field, index) || (boutique.owned[field]?.includes(index) ?? false);
+    // The old accessory picker and the separate jewelry slots sell the same pieces.
+    function purchase(field: WardrobeField, index: number): { field: WardrobeField; index: number } {
+        if (field === "earrings" && index === 1) return { field: "accessory", index: 8 };
+        if (field === "neckwear" && index === 3) return { field: "accessory", index: 9 };
+        return { field, index };
+    }
+    function itemPrice(slot: WardrobeField, value: number) {
+        const { field, index } = purchase(slot, value);
+        return boutiquePrices[field]?.[index];
+    }
+    function isOwned(slot: WardrobeField, value: number) {
+        const { field, index } = purchase(slot, value);
+        return !itemPrice(field, index) || (boutique.owned[field]?.includes(index) ?? false);
+    }
 
     function unownedInStyle(style: Wardrobe, fields: readonly WardrobeField[]) {
         const missing: { field: WardrobeField; index: number }[] = [];
@@ -74,7 +86,9 @@ export function createBoutiqueController(options: {
             const index = style[field];
             const info = itemPrice(field, index);
             if (!info || isOwned(field, index)) continue;
-            missing.push({ field, index });
+            const item = purchase(field, index);
+            if (missing.some(row => row.field === item.field && row.index === item.index)) continue;
+            missing.push(item);
             total += info.price;
         }
         return { missing, total };
@@ -96,19 +110,21 @@ export function createBoutiqueController(options: {
     }
 
     let lastTried: HTMLButtonElement | undefined;
-    const updateCatalog = keyedList<CatalogItem>(options.catalogEl, ({ tag, label, field, index }) => {
+    const updateCatalog = keyedList<CatalogItem>(options.catalogEl, ({ tag, field, index }) => {
+        const name = el("strong");
         const price = el("small");
         const picture = el("span", { className: "boutique-picture" });
         let pictured: number | undefined;
         const node = btn([
             picture, el("span", { className: "boutique-tag", text: tag }),
-            el("strong", { text: label }),
+            name,
             price,
         ], () => {}, { className: "boutique-item" });
         options.tryOn(node, copy => chooseWardrobeItem(copy, field, index));
         return { node, update(item) {
             if (pictured !== item.appearance) {
                 pictured = item.appearance;
+                setText(name, item.label);
                 picture.replaceChildren(itemArt(item.field, item.index, pictured));
             }
             syncButton(node, { pressed: item.pressed, onClick: () => {
@@ -126,9 +142,8 @@ export function createBoutiqueController(options: {
             if (!prices) continue;
             for (const [rawIndex, info] of Object.entries(prices)) {
                 const index = Number(rawIndex);
-                if (deferredJewelry(field, index)) continue;
                 const entry = wardrobe[field][index];
-                const label = typeof entry === "string" ? entry : entry?.name ?? "";
+                const label = field === "hairStyle" ? haircutName(appearance, index) : typeof entry === "string" ? entry : entry?.name ?? "";
                 items.push({
                     key: `${field}:${index}`, label, tag: info.tag, field, index, appearance,
                     priceLabel: isOwned(field, index) ? "Owned · Try on" : `${info.price} Crowns · Try on`,

@@ -75,7 +75,10 @@ function mountCollections(root: HTMLElement, style: Wardrobe, onChange: () => vo
                     shoeDye: 0, hatDye: 0, eyewear: 0, earrings: 0, neckwear: 0, bag: 0, marks: 0,
                     ...offeredClothes(collection, selectedLook),
                 };
-                for (const field of fields) style[field] = outfit[field] ?? style[field];
+                for (const field of fields) {
+                    if (field === "footwear" && style.independentShoes) continue;
+                    style[field] = outfit[field] ?? style[field];
+                }
             }
             if (shop !== "tailor" && !style.independentHair) Object.assign(style, collectionHair(collection, selectedLook));
         };
@@ -104,7 +107,7 @@ function mountCollections(root: HTMLElement, style: Wardrobe, onChange: () => vo
                 ...(shop !== "tailor" && !style.independentHair ? collectionHair(collection, selectedLook) : {}),
             };
             const selected = Object.entries(outfit).every(([field, value]) =>
-                !fields.includes(field as WardrobeField) || style[field as WardrobeField] === value);
+                !fields.includes(field as WardrobeField) || (field === "footwear" && style.independentShoes) || style[field as WardrobeField] === value);
             setPressed(button, selected);
         });
         pictured = selectedLook;
@@ -147,14 +150,15 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
                     if (!study.fits(style)) study.dress(style);
                 }
                 else for (const field of items) {
-                    if (field !== "hairStyle" || !style.independentHair) style[field] = look[field];
+                    if (field === "hairStyle" && style.independentHair || field === "footwear" && style.independentShoes) continue;
+                    style[field] = look[field];
                 }
                 style.ease = look.ease;
                 style.sleeve = look.sleeve;
             };
             const wear = () => { apply(style); onChange(); };
             const selected = () => study ? study.fits(style) : items.every(field =>
-                (field === "hairStyle" && style.independentHair) || style[field] === look[field]);
+                (field === "hairStyle" && style.independentHair) || (field === "footwear" && style.independentShoes) || style[field] === look[field]);
             const card = btn([image, el("small", { text: preset.name }), el("strong", { text: caption })], wear);
             edits.append(tryOn(card, apply));
             const column = preset.collection ? styleCollections.indexOf(preset.collection) : styleCollections.length;
@@ -248,7 +252,7 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
             syncFabrics(key || undefined);
             cap.hidden = key !== "kit-survey";
             setText(cap, style.headwear ? "Put on cap" : "Take off cap");
-            textures.hidden = !key || !nordicLook(style);
+            textures.hidden = !key || !nordicLook(style) || !("smooth" in castStudy(key)!.pieces);
             details.hidden = cap.hidden && textures.hidden;
             for (const update of [...cards, ...haircuts, ...chips]) update();
         },

@@ -31,7 +31,7 @@ export function wardrobeEdit(value: string): WardrobeEdit {
     const [key, index, extra] = value.split("=");
     const field = lookFields.find(field => field === key);
     const choice = Number(index);
-    if (!field || field === "independentHair" || extra !== undefined || !/^\d+$/.test(index ?? "") || choice >= lookOptions[field].length) {
+    if (!field || field === "independentHair" || field === "independentShoes" || extra !== undefined || !/^\d+$/.test(index ?? "") || choice >= lookOptions[field].length) {
         throw new Error(`Unknown wardrobe field or index: ${value}`);
     }
     return [field, choice];
@@ -39,6 +39,11 @@ export function wardrobeEdit(value: string): WardrobeEdit {
 
 async function applyEdits(page: Page, edits: readonly WardrobeEdit[]) {
     for (const [field, index] of edits) {
+        if (field === "facePreset") {
+            await page.locator("#wardrobe-tabs").getByRole("button", { name: "Face", exact: true }).click();
+            await page.getByRole("group", { name: "Face preset" }).getByRole("button", { name: lookOptions.facePreset[index], exact: true }).click();
+            continue;
+        }
         if (field === "fabricVariant") {
             await page.locator("#wardrobe-tabs").getByRole("button", { name: "Looks", exact: true }).click();
             await page.getByRole("group", { name: "Fabric variants" }).locator(`button[value="${index}"]`).click();

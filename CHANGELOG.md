@@ -11,8 +11,11 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 - Pause, skip or replay the opening film. Choose a scene or enter the valley at any time. Settings remembers sound and reduced motion on this device.
 - Switch between Female and Male without losing your character drafts. Use the back buttons to revisit earlier choices. Open Camera for angles, zoom and poses.
 - Pick a hairstyle once and keep it across fitted outfits. Choose **Outfit hair** to restore the original pairing.
-
-- Linnea joins the cast as a coastal photographer. Try new coastal, summer and city outfits on Linnea, Kit, Mei and Mira. Nordic outfits move to Linnea. Older Kit saves keep their original outfits.
+- Adjust hair length and volume on every character. Mira, Kit, Mei and Linnea have shoulder-length or longer salon cuts, plus tied styles such as the braided bun. Existing purchases unlock the new versions.
+- Pick a face independently of the body on fitted outfits. Change the shape, eyes, brows and face details without switching models.
+- Choose any pair of shoes on fitted outfits. Mix bottoms and layers on most cuts across the cast.
+- All characters can wear Fjord Cashmere, Boulevard Coat and Rose Tweed. Earrings and necklaces are optional again.
+- Linnea joins the cast as a coastal photographer. Try new coastal, summer and city outfits on Linnea, Kit, Mei and Mira. Older Kit saves keep their original outfits.
 - Try outfits from the gallery or rack. Pin a look to compare drafts, or use **Three views** for the front, side and back. The selected character smiles in the chooser.
 - Jun, Ren and Rowan now have fitted **Chic** and **Légère** outfits. Existing saves use the same wardrobe choices.
 - Villagers wear fitted outfits. Storybook restores fine detail in player sprites without changing movement. Creatures now have smooth shading, and Graftcairn’s feet fit inside its portrait.
@@ -27,9 +30,8 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 - Look for new roof tiles, striped awnings, raised garden beds, wildflower patches and clusters of stones along the water.
 - Accessory and Boutique cards now show the selected character instead of always showing Mira.
 - The Boulevard Coat closes below the hip. Only the trousers are dark; the coat front no longer shows a dark panel like a skirt.
-- Mira, Kit, Mei and Linnea can wear each other’s fitted outfits. Fjord Cashmere, Boulevard Coat and Rose Tweed remain exclusive to Linnea for new looks.
 - Poppy Picnic pairs Kit’s embroidered skirt with an ivory blouse. Mei’s Camellia Tweed has a cropped, collarless jacket and finer checks.
-- Kit’s Field Survey now has slim trousers, brogues and a removable cap. Older Archive Evening saves keep their original hair. Linnea no longer wears earrings or a camera pin. Jewelry is paused for new outfits.
+- Kit’s Field Survey now has slim trousers, brogues and a removable cap. Older Archive Evening saves keep their original hair. Linnea starts without earrings or a camera pin.
 - Jun, Ren and Rowan have an athletic taper and a flat chest instead of the women's figure shape, a firmer jaw and chin, a brow ridge, a straighter nose and less blush.
 - Sound starts off. Turning it on is remembered in the browser.
 - The game overlays share one look. Quest, Tools, Companions and Menu have icons. Crops and crowns show as badges. The Willowbank market goals are a checklist that marks finished tasks. Companion rows show level, affinity and other tags, with a bar toward the next level. Town & Bonds shows rank stats as tiles, bonds as bars and descriptions on their own line.

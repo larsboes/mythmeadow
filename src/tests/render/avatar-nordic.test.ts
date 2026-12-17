@@ -8,9 +8,12 @@ import { loadSignatureMesh, overlaysFor, signatureFor, signatureParts } from "..
 import { v3 } from "./mesh-tuples";
 import { vec3At } from "../../client/render/mesh";
 
-test("Only Linnea offers Nordic cuts. Kit’s saved outfits still resolve to their own models", () => {
+test("All seven offer Nordic cuts. Kit’s saved outfits still resolve to their own models", () => {
     for (const { key, legacy, top } of nordicLooks) {
-        expect(offeredCast.some(study => study.key === legacy)).toBeFalse();
+        for (const { name } of characters) {
+            const look = fittedLook(name, { ...defaultWardrobe, top });
+            expect(offeredCast.filter(row => row.character === name && row.key === look), name).toHaveLength(1);
+        }
         expect(offeredCast.find(study => study.key === key)?.character).toBe("Linnea");
         for (const hairStyle of [0, blowout]) {
             const saved = { ...defaultWardrobe, top, hairStyle };

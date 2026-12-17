@@ -18,10 +18,11 @@ for (const [id, character] of characters.entries()) {
         for (const cut of [defaultWardrobe, collectionWardrobe(styleCollections[0], id), collectionWardrobe(styleCollections[3], id)]) {
             const style = { ...cut, build: 4, stature: 4, waist: 6, legs: 4, ease: 2, sleeve: 6, bootHeight: 4,
                 hairLength: 3, volume: 4, ornament: 2, highlights: 1 };
-            // Freckles select the illustration even when the optional bound rig is enabled.
+            // Force the illustrated path even when freckles work on the fitted rig.
             const selected = signatureFor(id, style);
             if (selected && castStudy(selected)) {
                 style.marks = 1;
+                style.eyewear = 1;
             }
             const name = signatureFor(id, style)!;
             await loadSignatureMesh(name);

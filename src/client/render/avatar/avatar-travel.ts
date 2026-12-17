@@ -1,5 +1,7 @@
 import { shoeChoice, wardrobe, type Wardrobe } from "../../../domain/characters";
 
+import { adjustment } from "../../../domain/tailoring";
+
 /** The saved top owns each travel cut. Unsupported combinations use the nearest illustrated outfit. */
 export const travelLooks = [
     { key: "mira-creekside", label: "Creekside", overlay: 7 },
@@ -69,9 +71,16 @@ export function wearsSneakers(style: Wardrobe, key?: string) {
         !!(travelLook(style) || excursionLook(style)?.sneakers);
 }
 
+/** The top of the shaft and the trouser cuff move together. */
+export const bootLift = (style: Wardrobe) => adjustment(style.bootHeight) * .085;
+
 /** Low shoes have no shaft to extend, even when a saved boot adjustment is nonzero. */
 export function hasBootShaft(style: Wardrobe, key?: string) {
     const pair = shoeChoice(style.footwear);
+    if ((style.independentShoes || style.bottom) && style.footwear && !pair) {
+        const name = wardrobe.footwear[style.footwear];
+        return name === "Ankle boots" || name === "Thigh-high boots" || name === "Creek wellies";
+    }
     return pair ? pair.key === "lace" : !wearsSneakers(style, key) &&
         !key?.endsWith("mei-gallery") && !key?.endsWith("kit-survey") && key !== "kit-evening";
 }

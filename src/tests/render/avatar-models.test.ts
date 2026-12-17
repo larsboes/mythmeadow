@@ -114,7 +114,7 @@ test("personal outfits have their own fitted mesh and keep it through face and h
         expect(avatarFaces([mesh!]).every(({ normal }) => normal.every(Number.isFinite))).toBe(true);
         const dyed = avatarModel(index, { ...look, coat: 4 })[0]!;
         expect(dyed.vertices).toBe(mesh!.vertices);
-        const edited = avatarModel(index, { ...look, hairStyle: 2, eyes: 3, marks: 1 });
+        const edited = avatarModel(index, { ...look, hairStyle: 2, eyes: 3, marks: 1, eyewear: 1 });
         expect(edited[0]!.textureVertices).toBe(mesh!.vertices);
         expect(faceCount(edited[0]!)).toBeGreaterThan(faceCount(mesh!) * .8);
         expect(edited.length).toBeGreaterThan(1);

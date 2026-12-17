@@ -14,7 +14,7 @@ import { tris as triangles, v3 } from "./mesh-tuples";
 await Promise.all(
     (Object.keys(signatures) as SignatureName[])
         .filter(name => !castStudy(name))
-        .map(loadSignatureMesh),
+        .map(name => loadSignatureMesh(name)),
 );
 
 function scalpFor(index: number) {

@@ -129,7 +129,8 @@ export function mountWardrobeView(options: {
     const editableFields = () => {
         if (!openShop && !mirror) return lookFields;
         const fields = availableFields();
-        return fields.includes("hairStyle") ? [...fields, "independentHair" as const] : fields;
+        if (mirror) return [...fields, "independentHair" as const, "facePreset" as const];
+        return fields.includes("hairStyle") ? [...fields, "independentHair" as const] : [...fields, "independentShoes" as const];
     };
 
     function selectSection(index: number) {

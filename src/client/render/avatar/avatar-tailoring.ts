@@ -1,13 +1,14 @@
 import mira from "../../../../art/characters/mira-study.json";
 import type { Recipe, Study } from "./avatar-cast";
-import type { Wardrobe } from "../../../domain/characters";
+import { characters, type Wardrobe } from "../../../domain/characters";
 import { adjustment, dyes } from "../../../domain/tailoring";
 import { mapVec3s, rgb, smooth, vec3At, type Vec3 } from "../mesh";
+import { appendAvatarMantle } from "./avatar-fieldwear";
 import { fabricKit } from "./avatar-fabrics";
 import { fittedClip } from "./avatar-clip-fit";
 import { hairOrnament } from "./avatar-ornaments";
 import type { RigJoints, RigMesh } from "./avatar-rig";
-import { hasBootShaft, wearsSneakers } from "./avatar-travel";
+import { bootLift, hasBootShaft, wearsSneakers } from "./avatar-travel";
 import { studyJewelry, type FittedMesh } from "./avatar-study";
 
 /** Stretch the legs and torso separately. Soles stay on the ground and the head moves intact. */
@@ -46,7 +47,7 @@ function shape(style: Wardrobe, mesh: FittedMesh, recipe: Recipe, boots: boolean
     const volume = adjustment(style.volume) * .074;
     const locks = adjustment(style.hairLength) * .078;
     const sleeve = adjustment(style.sleeve) * .07;
-    const shaft = boots ? adjustment(style.bootHeight) * .085 : 0;
+    const shaft = boots ? bootLift(style) : 0;
     // Preserve the artist's smooth normals across split UV seams. Use the
     // inverse horizontal scales for the fitted surface instead of re-welding it.
     const source = mesh.normals;
@@ -87,6 +88,12 @@ function shape(style: Wardrobe, mesh: FittedMesh, recipe: Recipe, boots: boolean
             sx *= 1 + volume * fall * .4;
             dz = Math.sign(z) * smooth(2.63, 2.28, y) * smooth(.025, .14, Math.abs(z)) *
                 (clearance * .39 + volume * .33);
+            if (style.outerwear && z < 0) {
+                const drape = smooth(2.72, 2.4, y) * smooth(-.05, -.17, z);
+                // Translate the full cross-section. Clamping z would flatten overlapping strands.
+                const room = .205 * smooth(-.39, -.22, z);
+                dz -= room * drape * smooth(style.outerwear === 1 ? 1.36 : 1.68, 2.14, y);
+            }
             v -= locks * fall;
         }
         if (boot) v += shaft * smooth(.16, summer ? .336 : .54, y);
@@ -114,7 +121,17 @@ export function fabricChannel(base: number, finish: number, sheen: number) {
 
 function paint(style: Wardrobe, mesh: FittedMesh, shirtLight: number, shoeLight: number) {
     const { panel, binding, paintMasks, vertexColors } = mesh;
-    if (!vertexColors || !paintMasks) return vertexColors;
+    if (!paintMasks) {
+        const finish = binding === "skirt" ? style.skirtFinish : binding === "boot" ? style.bootFinish : 0;
+        if (!finish || !mesh.normals) return vertexColors;
+        const color = rgb(mesh.color);
+        return mapVec3s(mesh.normals, (_nx, ny, nz, i) => {
+            const sheen = Math.max(0, ny * .61 + nz * .79) ** 8;
+            const [r, g, b] = vertexColors ? vec3At(vertexColors, i) : color;
+            return [fabricChannel(r, finish, sheen), fabricChannel(g, finish, sheen), fabricChannel(b, finish, sheen)];
+        });
+    }
+    if (!vertexColors) return vertexColors;
     const boots = binding === "boot" || panel === "shaft";
     const blouse = panel === "blouse" || panel === "collar" || panel === "sleeves";
     const skirt = binding === "skirt";
@@ -159,11 +176,17 @@ export function tailorFigure(study: Study, kit: FittedMesh[], style: Wardrobe): 
     const clips = scalp || style.independentHair ? fittedClip(kit, style, scalp || 2.98) :
         hairOrnament(style.ornament, dye(style.ornamentDye, "#e89357"), style.ornamentSide ? 1 : -1);
     const pieces = [...fabricKit(study, kit, style), ...studyJewelry(style, recipe.shape.head_scale), ...clips];
+    if (style.outerwear && study.separates) {
+        const layer: RigMesh[] = [];
+        appendAvatarMantle(layer, style, characters.find(c => c.name === study.character)!.accent, true);
+        for (const mesh of layer) pieces.push({ ...mesh, binding: "coat" });
+    }
     const reshape = style.stature || style.legs || style.build || style.shoulders || style.waist || style.hips ||
-        style.ease || style.sleeve || style.hem || style.pleats || style.flare || style.hairLength || style.volume || style.bootHeight;
+        style.ease || style.sleeve || style.hem || style.pleats || style.flare || style.bootHeight;
+    const drapeHair = style.outerwear || style.hairLength || style.volume;
     const recolor = style.highlights || style.shoeDye || style.bootFinish || style.topFinish || style.blouseDye ||
         style.trim || style.buttons || style.skirtFinish;
-    if (!reshape && !recolor) return pieces;
+    if (!reshape && !drapeHair && !recolor) return pieces;
     // Normalize to the actual base pigment of each outfit's sleeved layer.
     const sleevePigment = study.sleeve ? recipe.pigments[study.sleeve] : undefined;
     const shirtLight = sleevePigment ? sleevePigment.reduce((sum, c) => sum + c, 0) / 765 : .27;
@@ -172,7 +195,8 @@ export function tailorFigure(study: Study, kit: FittedMesh[], style: Wardrobe): 
     const sneakers = wearsSneakers(style, study.key);
     const shoeLight = sneakers ? .93 : .38;
     return pieces.map(piece => {
-        const mesh = reshape ? shape(style, piece, recipe, boots, sleeves) : piece;
+        const adjust = reshape || drapeHair && piece.binding === "waves";
+        const mesh = adjust ? shape(style, piece, recipe, boots, sleeves) : piece;
         return recolor ? { ...mesh, vertexColors: paint(style, mesh, shirtLight, shoeLight) } : mesh;
     });
 }
