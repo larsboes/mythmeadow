@@ -30,7 +30,7 @@ bun run dev
 ## Open a pull request
 
 - Describe what changed for players and how you verified it. Name the command, and give measurements with their date and setup.
-- The **Checks** workflow must pass: types, Bun tests, the dependency and history scans, and the deployment smoke test.
+- The workflows that start for your change must pass: **Checks** (types, Bun tests, dependency audit), **Secret scan**, and the **Deployment smoke test** when you change an image input. A change to notes alone starts only the secret scan.
 - The Chromium suites run locally only. Run `bun run doctor --plan` before you push. Check the comparison base and run `bun run doctor` for the affected behavior.
 - Pull requests merge with a merge commit. Delete the branch and any worktree after the merge.
 

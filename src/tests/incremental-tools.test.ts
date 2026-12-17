@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { byCost, changedGates, formatDuration, loadWarning, stageMinutes, summary } from "../../scripts/doctor";
+import { checkCommands } from "../../scripts/checks";
 import { quickPlan } from "../../scripts/quick-plan";
 import { closeSync } from "node:fs";
 import { lockJob, niceIncrement } from "../../scripts/test-job";
@@ -55,6 +56,17 @@ test("doctor runs short gates first and the Blender check last, keeping planned 
     expect(changedGates(["scripts/character/kit_nordic.py"], "main").at(-1)).toEqual(["build:avatar", "--check", "--since", "main"]);
     expect(join(byCost([["test:e2e", "a"], ["unlisted"], ["check"], ["test:e2e", "b"]])))
         .toEqual(["check", "test:e2e a", "test:e2e b", "unlisted"]);
+    // A recorded pass of the same command replaces the estimate. A focused browser run can be shorter than the unit suite.
+    const recorded = new Map([["bun run test:e2e a", 20_000], ["bun run check", 90_000]]);
+    expect(join(byCost([["check"], ["test:e2e", "a"], ["test:e2e", "b"]], recorded))).toEqual(["test:e2e a", "check", "test:e2e b"]);
+});
+
+test("the full check has one stage list, and CI skips local tools and unit workers", () => {
+    expect(join(checkCommands(4, false)).slice(0, 3)).toEqual(["bun run typecheck", "bun run lint", "bun run lint:py"]);
+    expect(checkCommands(4, false).at(-1)).toContain("--parallel=4");
+    const ci = join(checkCommands(4, true));
+    expect(ci.slice(0, -1)).toEqual(["bun run typecheck", "bun run lint"]);
+    expect(ci.at(-1)).toStartWith("bun test --timeout 30000");
 });
 
 test("quick selects importers and disk-based rules, but integration owns broad checks", () => {
@@ -80,7 +92,8 @@ test("doctor scopes individual browser edits but shared fixtures cover both proj
 
 test("resource profiles leave headroom and back off under load without disabling isolation", () => {
     expect(testResources("auto", 12, 0, false)).toEqual({ profile: "auto", units: 6, browsers: 2 });
-    expect(testResources("auto", 12, 0, true)).toEqual({ profile: "auto", units: 4, browsers: 1 });
+    expect(testResources("auto", 12, 0, true)).toEqual({ profile: "auto", units: 4, browsers: 2 });
+    expect(testResources("auto", 12, 10, true)).toEqual({ profile: "auto", units: 3, browsers: 1 });
     expect(testResources("auto", 12, 13)).toEqual({ profile: "auto", units: 3, browsers: 1 });
     expect(testResources("quiet", 12, 0)).toEqual({ profile: "quiet", units: 2, browsers: 1 });
     expect(testResources("unrestricted", 12, 14)).toEqual({ profile: "unrestricted", units: 12, browsers: 3 });
@@ -117,6 +130,10 @@ test("doctor times each gate and names failed and unfinished gates after the sum
     expect(text).toMatch(/bun run test:e2e\s+FAIL\s+9m 00s/);
     expect(text).toMatch(/Total\s+9m 48s/);
     expect(text).toContain("Automated: 1/3 gates passed.");
+    const repeat = summary([{ label: "bun run check", result: "pass", ms: 48_000 }, { label: "bun run test:e2e", result: "reused" }]);
+    expect(repeat).toMatch(/bun run test:e2e\s+reused\s+-/);
+    expect(repeat).toContain("Automated: 2/2 gates passed (1 reused from an earlier pass on the same inputs).");
+    expect(repeat).not.toContain("Not finished");
     expect(text).toContain("Failed: bun run test:e2e");
     expect(text).toContain("Not finished: bun run build:avatar --check");
 });

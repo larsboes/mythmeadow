@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { cast, offeredCast, castStudy } from "../src/client/render/avatar/avatar-cast";
 import { changedLooks } from "./avatar-inputs";
+import { gitIn } from "./changes";
 import { signatureFor, signatures } from "../src/client/render/avatar/avatar-signatures";
 import { cardLook, outfits, outfitsFor } from "../src/client/views/lookbook";
 import { characters, collectionWardrobe, styleCollections, type Wardrobe } from "../src/domain/characters";
@@ -13,11 +14,7 @@ import { species } from "../src/domain/species";
 
 const root = join(import.meta.dirname, "..");
 
-function git(...args: string[]) {
-    const result = Bun.spawnSync(["git", "--no-optional-locks", ...args], { cwd: root });
-    if (!result.success) throw new Error(result.stderr.toString().trim());
-    return result.stdout.toString();
-}
+const git = (...args: string[]) => gitIn(root, args);
 
 /** Every checkout of this repository with its branch and number of local changes. */
 export function worktrees(porcelain = git("worktree", "list", "--porcelain")) {

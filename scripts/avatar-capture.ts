@@ -1,4 +1,5 @@
 import { chromium, expect, type Browser, type Page } from "@playwright/test";
+import { browserLaunch } from "../e2e/browser-launch";
 import { rename } from "node:fs/promises";
 import { join } from "node:path";
 import { startFarmServer } from "../e2e/farm-server";
@@ -172,7 +173,7 @@ type Capture = (dir: string, choice: ReviewLook, motion: boolean) => Promise<voi
 
 /** Share a disposable production server and browser. Each look still gets a fresh context. */
 export async function withReview(run: (capture: Capture) => Promise<void>) {
-    const browser = await chromium.launch();
+    const browser = await chromium.launch(browserLaunch.software);
     try {
         const farm = await startFarmServer();
         try {

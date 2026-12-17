@@ -1,0 +1,52 @@
+name: Deployment smoke test
+
+# Builds and starts the Compose image. Runs when an image input changes, weekly, and on request:
+# `gh workflow run deploy-smoke.yml --ref <tag>` before a release.
+on:
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - compose.yaml
+      - 'deploy/**'
+      - package.json
+      - bun.lock
+      - 'patches/**'
+      - 'src/server/**'
+      - .github/workflows/deploy-smoke.yml
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - compose.yaml
+      - 'deploy/**'
+      - package.json
+      - bun.lock
+      - 'patches/**'
+      - 'src/server/**'
+      - .github/workflows/deploy-smoke.yml
+  schedule:
+    - cron: '37 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Deployment smoke test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: shellcheck deploy/*.sh
+      - run: sh deploy/smoke-compose.sh
+        env:
+          MYTHMEADOW_IMAGE_INVENTORY: '1'

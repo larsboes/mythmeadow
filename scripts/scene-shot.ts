@@ -48,7 +48,8 @@ import { districts } from "../src/domain/valley-map";
 import { terrainPaintedMark, terrainWorkerReadyMark } from "../src/client/scene-performance";
 import { collectShotPerf, printShotPerf } from "./scene-shot-perf";
 import { times, timeLabels, type ValleyTime } from "../src/domain/valley-events";
-import { measurePhase, webgpuArgs } from "./scene-shot-profile";
+import { browserLaunch } from "../e2e/browser-launch";
+import { measurePhase } from "./scene-shot-profile";
 import { parseSpot, seedSpot } from "./shot-spot";
 import { parseHolds, traceWalk } from "./shot-walk";
 import { capturePanels } from "./shot-panels";
@@ -186,7 +187,7 @@ startJob("timing");
 const farm = await startFarmServer();
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 try {
-    browser = await chromium.launch(world3d ? { channel: "chromium", args: webgpuArgs } : {});
+    browser = await chromium.launch(world3d ? browserLaunch.world3d : browserLaunch.software);
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: dpr });
     const page = await context.newPage();
     if (perf) await collectShotPerf(page);

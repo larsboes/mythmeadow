@@ -13,7 +13,7 @@ Keep verification **incremental, dynamic and adaptive**. Start with the Git diff
 
 Run one heavy check or build at a time across worktrees. On macOS, the [test runner](docs/development.md#tests) enforces this for project commands. If a job owns the slot, check `bun run status` and wait. Do not bypass the lock or lower the priority of timing measurements.
 
-Use `bun run quick` during edits and `bun run scan:changed` for local Gitleaks checks. Do not start a raw full scan or test suite when feedback defers a file. Review the reason and ask before widening local checks. Run `bun run doctor --plan` and then `bun run doctor` before handoff or push. Check the base and the selected gates. If the plan misses affected behavior, run the missing check and correct the guide. Do not repeat a gate that already passed on the same inputs. Use disposable farms. A screenshot cannot replace an assertion.
+Use `bun run quick` during edits and `bun run scan:changed` for local Gitleaks checks. Do not start a raw full scan or test suite when feedback defers a file. Review the reason and ask before widening local checks. Run `bun run doctor --plan` and then `bun run doctor` before handoff or push. Check the base and the selected gates. If the plan misses affected behavior, run the missing check and correct the guide. Doctor reuses a gate that already passed on the same inputs. Do not repeat one by hand. Use disposable farms. A screenshot cannot replace an assertion.
 
 | Behavior | Additional checks |
 | --- | --- |
@@ -23,7 +23,7 @@ Use `bun run quick` during edits and `bun run scan:changed` for local Gitleaks c
 | Avatars, garments, portraits or creatures | [Art trials and review](docs/checks/avatar-creature-art.md) before replacing assets. Inspect motion and the default scene. Scores are not approval. |
 | Rendering or loading performance | [Profile the changed path](docs/checks/scene-perf-check.md). Measure the baseline twice. Report the effect alongside baseline variation. |
 
-The [health checks](docs/development.md#project-health) supplement [CI](.github/workflows/check.yml) and manual review. Report the scope, failures and unverified work. Compare CPU time, wall time and peak memory when changing test performance.
+The [health checks](docs/development.md#project-health) supplement [CI](docs/development.md#tests) and manual review. Report the scope, failures and unverified work. Compare CPU time, wall time and peak memory when changing test performance.
 
 ## Commands
 
@@ -37,7 +37,7 @@ The [health checks](docs/development.md#project-health) supplement [CI](.github/
 | Changed files only, one at a time | `bun run scan:changed [--since ref] [--plan] [--fresh]` | [Tests](docs/development.md#tests) |
 | Types and all unit tests | `bun run check` | [Tests](docs/development.md#tests) |
 | Browser flows | `bun run test:e2e [file filter]` | [Tests](docs/development.md#tests) |
-| Checks for what you changed | `bun run doctor [--since ref] [--plan]` | [Project health](docs/development.md#project-health) |
+| Checks for what you changed | `bun run doctor [--since ref] [--plan] [--fresh]` | [Project health](docs/development.md#project-health) |
 | Scene and HUD screenshots | `bun run shot --out <dir> "<district>"` | [Visual review](docs/checks/visual-check.md) |
 | Static field guide | `bun run site check` | [Site checks](docs/checks/site.md) |
 | District terrain | `bun run terrain` | [Terrain authoring](docs/checks/terrain-authoring.md) |

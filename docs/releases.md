@@ -8,7 +8,7 @@ A release is a tested Git tag deployed to a stable HTTPS game URL. **Send player
    bun install --frozen-lockfile && bun run check && bun run test:e2e
    ```
 
-   Wait for the [Checks workflow](../.github/workflows/check.yml) on that commit too; it also builds and starts the Compose image.
+   Wait for the [Checks workflow](../.github/workflows/check.yml) on that commit too. Then run the [deployment smoke test](../.github/workflows/deploy-smoke.yml), which builds and starts the Compose image: `gh workflow run deploy-smoke.yml --ref main`. It starts by itself only when an image input changes.
 2. Pick the next version by [the rules below](#versions-and-tags). On a release branch, rename **Unreleased** in [CHANGELOG.md](../CHANGELOG.md) to that version with today's date, add a new empty **Unreleased** section, update the compare links and set `version` in [package.json](../package.json). Merge that pull request.
 3. Tag the merge commit on `main` after its Checks workflow passes. If other changes merged after step 1, run step 1 again on this commit. Then draft a pre-release in the private GitHub repo with the changelog section as its notes. For example, with the GitHub CLI:
 

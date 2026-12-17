@@ -4,6 +4,7 @@
  * banner), but static differences fail parity. Ghosted scenery produced whole flowers and shadows.
  */
 import { chromium } from "@playwright/test";
+import { browserLaunch } from "../e2e/browser-launch";
 
 const args = process.argv.slice(2);
 const allowThick = args.includes("--allow-thick");
@@ -12,7 +13,7 @@ if (paths.length !== 2 || paths.some((path) => path.startsWith("--"))) {
     throw new Error("Usage: bun scripts/pixel-diff.ts [--allow-thick] <first.png> <second.png>");
 }
 const images = await Promise.all(paths.map(async (path) => Buffer.from(await Bun.file(path).arrayBuffer()).toString("base64")));
-const browser = await chromium.launch();
+const browser = await chromium.launch(browserLaunch.software);
 try {
     const page = await browser.newPage();
     const { different, total, thick } = await page.evaluate(async (images) => {

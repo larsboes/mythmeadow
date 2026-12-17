@@ -3,7 +3,7 @@ import { chromium, expect, type CDPSession, type Page } from "@playwright/test";
 import { chooseCharacter } from "../e2e/cast";
 import { startFarmServer } from "../e2e/farm-server";
 import { captureInvite, copyInvite } from "../e2e/invite";
-import { webgpuArgs } from "./scene-shot-profile";
+import { browserLaunch } from "../e2e/browser-launch";
 import { printBufferOwners } from "./shot-buffers";
 import { startJob } from "./test-job";
 
@@ -80,7 +80,7 @@ async function visit(host: Page, guest: Page, url: string) {
 startJob("background");
 const farm = await startFarmServer();
 try {
-    const browser = await chromium.launch({ channel: "chromium", args: webgpuArgs });
+    const browser = await chromium.launch(browserLaunch.world3d);
     try {
         const host = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
         const guest = await browser.newPage({ viewport: { width: 980, height: 850 } });

@@ -1,6 +1,7 @@
 /** Build only player-facing material. Nothing under docs/project or in the game bundle goes to Pages. */
 import { mkdir } from "node:fs/promises";
 import { chromium } from "@playwright/test";
+import { browserLaunch } from "../e2e/browser-launch";
 import { characters } from "../src/domain/characters";
 import { legendaryVenues } from "../src/domain/legendary";
 import { species } from "../src/domain/species";
@@ -8,7 +9,7 @@ import { districts } from "../src/domain/valley-map";
 import { paintCreature } from "../src/client/render/creature-view";
 import { createTestRasterContext } from "../src/tests/render/raster-fixture";
 import { startJob } from "./test-job";
-import { testEnv } from "./test-resources";
+import { runStage, testEnv } from "./test-resources";
 
 const output = "site/src/lib/generated";
 
@@ -48,7 +49,7 @@ async function generate() {
     };
     await Bun.write(`${output}/guide.json`, JSON.stringify(data));
     await Bun.write(`${output}/cast.webp`, Bun.file("art/characters/ui/fitted-portraits.webp"));
-    const browser = await chromium.launch();
+    const browser = await chromium.launch(browserLaunch.software);
     try {
         const page = await browser.newPage();
         const raster = createTestRasterContext(176, 192);
@@ -90,7 +91,6 @@ if (import.meta.main) {
     await generate();
     const env = testEnv();
     for (const script of task === "check" ? ["check", "build", "smoke"] : ["build"]) {
-        const child = Bun.spawn([process.execPath, "run", script], { cwd: "site", env, stdout: "inherit", stderr: "inherit" });
-        if (await child.exited !== 0) process.exit(1);
+        if ((await runStage([process.execPath, "run", script], env, "site")).status !== 0) process.exit(1);
     }
 }

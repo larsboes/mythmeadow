@@ -25,6 +25,7 @@ The [first playtest feedback](log.md#first-impression-and-website-direction-2026
 | [Feature ideas](design/feature-ideas.md) | Propose a feature; each idea names its player problem |
 | [System expansions](design/system-expansions.md) | Plan deeper breeding, legendaries, profiles, shiny boosts or dishes |
 | [3D world plan](design/world-3d.md) | Work on the Shallot 3D world, its generators or the cutover |
+| [Check cost](design/check-cost.md) | Change the local checks, doctor, the browser test launch or a CI workflow, or need the CPU cost of a gate |
 | [Mesh storage study](design/mesh-storage.md) | Change how fitted looks are stored, sent or decoded, or speed up `build:avatar --check` |
 | [Browser and engine plan](design/engine-plan.md) | Question the engine choice (historical commands and pins) |
 | [Whiteboard sources](design/whiteboard/README.md) | Need the original team sketches |

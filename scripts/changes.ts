@@ -1,8 +1,11 @@
-export function gitOutput(...args: string[]) {
-    const run = Bun.spawnSync(["git", "--no-optional-locks", ...args]);
+/** Run Git in a checkout without taking optional locks, so a status read never blocks another session. */
+export function gitIn(cwd: string, args: readonly string[], stdin?: string) {
+    const run = Bun.spawnSync(["git", "--no-optional-locks", ...args], { cwd, stdin: stdin === undefined ? "ignore" : Buffer.from(stdin) });
     if (!run.success) throw new Error(`git ${args.join(" ")}: ${run.stderr.toString().trim()}`);
     return run.stdout.toString();
 }
+
+export const gitOutput = (...args: string[]) => gitIn(process.cwd(), args);
 
 /** Keep filenames intact, and report a rename to both the old and new owners. */
 export function changedPaths(base: string) {

@@ -1,9 +1,6 @@
 import type { DiagnosticsStore } from "@dylanebert/shallot";
 import type { Browser, Page } from "@playwright/test";
 
-/** Chromium flags that expose WebGPU to a Playwright browser, as Shallot's own browser tests use them. */
-export const webgpuArgs = ["--enable-unsafe-webgpu", "--enable-features=WebGPUDeveloperFeatures", "--enable-gpu"];
-
 type ProcessTime = { id: number; type: string; cpuTime: number };
 
 /** Process CPU seconds per wall second. Never count an entire new process as a phase delta. */

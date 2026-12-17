@@ -6,6 +6,7 @@
  *   bun run bake:portraits [--check [--fresh]]
  */
 import { chromium } from "@playwright/test";
+import { browserLaunch } from "../e2e/browser-launch";
 import { parseArgs } from "node:util";
 import { startJob } from "./test-job";
 import { portraitKey } from "./portrait-cache";
@@ -21,7 +22,7 @@ if (fresh && !check) throw new Error("Use --fresh with --check.");
 const stamp = Bun.file(resolve(root, "test-results/verified-portraits.txt"));
 
 startJob("background");
-const browser = await chromium.launch();
+const browser = await chromium.launch(browserLaunch.software);
 async function bake(fitted: boolean, cached = false): Promise<Record<string, string>> {
     // Bake illustrated overlays separately so a fitted match never replaces its fallback.
     const server = await createServer({

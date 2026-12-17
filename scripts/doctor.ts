@@ -8,15 +8,17 @@ import { cast } from "../src/client/render/avatar/avatar-cast";
 import { rebuiltSince } from "./avatar-inputs";
 import { avatarJobs } from "./build-avatar";
 import { matchingChecks } from "./status";
-import { changedPaths, defaultBase, prose } from "./changes";
+import { changedPaths, defaultBase, gitOutput, prose } from "./changes";
+import { gateKey, readReceipts, recordedMs, saveReceipt, treeState, type Receipt } from "./receipts";
 import { startJob } from "./test-job";
-import { testEnv, testResources, usageLabel } from "./test-resources";
+import { cpuSeconds, runStage, testEnv, testResources, usageLabel } from "./test-resources";
 
 type Script = keyof typeof scripts;
 type Gate = readonly [Script, ...string[]];
 
 /**
- * Rough minutes per gate script. Doctor runs cheap gates first, so that a failure shows before the long ones.
+ * Rough minutes per gate script, used until a gate has a recorded pass on this machine.
+ * Doctor runs cheap gates first, so that a failure shows before the long ones.
  * From the `bun run doctor --changed` log of 2026-12-16 (367 paths): `check` under 1, `test:e2e` about 9,
  * `build:avatar --check` about 55 for 253 looks on one Blender job. The other values are estimates.
  */
@@ -26,9 +28,12 @@ export const stageMinutes: Readonly<Partial<Record<Script, number>>> = {
 /** A gate script without an entry in `stageMinutes` runs after the known short gates and before the long ones. */
 const unknownMinutes = 10;
 
-/** Stable sort by `stageMinutes`. Gates with the same cost keep their planned order. */
-export function byCost<T extends readonly [string, ...string[]]>(list: readonly T[]): T[] {
-    const minutes = ([name]: T) => stageMinutes[name as Script] ?? unknownMinutes;
+/** Stable sort by the last recorded duration of the same command, else by `stageMinutes`. Ties keep their planned order. */
+export function byCost<T extends readonly [string, ...string[]]>(list: readonly T[], recorded: ReadonlyMap<string, number> = new Map()): T[] {
+    const minutes = (gate: T) => {
+        const ms = recorded.get(label(gate));
+        return ms === undefined ? stageMinutes[gate[0] as Script] ?? unknownMinutes : ms / 60_000;
+    };
     return [...list].sort((a, b) => minutes(a) - minutes(b));
 }
 
@@ -36,7 +41,7 @@ export function byCost<T extends readonly [string, ...string[]]>(list: readonly 
 const fallback = ["wardrobe", "mira-studio", "dressing-room", "outfit-links", "accessibility", "first-play-budget"];
 
 /** Match guides once. An unfiltered browser gate subsumes all focused runs. */
-export function changedGates(paths: readonly string[], base: string): Gate[] {
+export function changedGates(paths: readonly string[], base: string, recorded?: ReadonlyMap<string, number>): Gate[] {
     if (!paths.length) return [];
     // A guide can also consume prose or a screenshot as build input.
     const listed: string[][] = paths.every(path => prose.test(path)) ? [["quick", "--since", base, "--fresh"]] : [["check"]];
@@ -67,7 +72,7 @@ export function changedGates(paths: readonly string[], base: string): Gate[] {
     const browser = listed.filter(([name]) => name === "test:e2e");
     const specs = browser.some(gate => gate.length === 1) ? [] : [...new Set(browser.flatMap(gate => gate.slice(1)))];
     const rest = [...new Map(listed.filter(known).filter(([name]) => name !== "test:e2e").map(gate => [gate.join(" "), gate])).values()];
-    return byCost(browser.length ? [...rest, ["test:e2e", ...specs]] : rest);
+    return byCost(browser.length ? [...rest, ["test:e2e", ...specs]] : rest, recorded);
 }
 
 /** Gate details that `--plan` prints after the command, so a long gate shows its size before the run. */
@@ -93,20 +98,21 @@ export function formatDuration(ms: number) {
     return `${Math.floor(seconds / 3600)}h ${pad(Math.floor(seconds / 60) % 60)}m`;
 }
 
-export type StageResult = { label: string; result: "pass" | "FAIL" | "stopped" | "not run"; ms?: number };
+export type StageResult = { label: string; result: "pass" | "reused" | "FAIL" | "stopped" | "not run"; ms?: number };
+const passed = (stage: StageResult) => stage.result === "pass" || stage.result === "reused";
 
-/** One row per planned gate, then the total. Failed gates are named after the table. */
+/** One row per planned gate, then the total. A reused gate passed earlier on the same inputs. Failed gates are named after the table. */
 export function summary(results: readonly StageResult[]) {
     const width = Math.max("Stage".length, ...results.map(row => row.label.length));
     const row = (stage: string, result: string, time: string) => `${stage.padEnd(width)}  ${result.padEnd(7)}  ${time}`;
     const total = results.reduce((sum, stage) => sum + (stage.ms ?? 0), 0);
-    const passed = results.filter(stage => stage.result === "pass").length;
+    const reused = results.filter(stage => stage.result === "reused").length;
     return [
         row("Stage", "Result", "Time"),
         ...results.map(stage => row(stage.label, stage.result, stage.ms === undefined ? "-" : formatDuration(stage.ms))),
         row("Total", "", formatDuration(total)), "",
-        `Automated: ${passed}/${results.length} gates passed.`,
-        ...results.filter(stage => stage.result !== "pass").map(stage => `${stage.result === "FAIL" ? "Failed" : "Not finished"}: ${stage.label}`),
+        `Automated: ${results.filter(passed).length}/${results.length} gates passed${reused ? ` (${reused} reused from an earlier pass on the same inputs)` : ""}.`,
+        ...results.filter(stage => !passed(stage)).map(stage => `${stage.result === "FAIL" ? "Failed" : "Not finished"}: ${stage.label}`),
     ].join("\n");
 }
 
@@ -117,18 +123,47 @@ export function loadWarning(load = loadavg()[0]!, cores = availableParallelism()
         + "Timing budgets and browser server starts can fail from load alone. Stop other heavy jobs or rerun a failed gate alone.";
 }
 
-const label = (gate: Gate) => `bun run ${gate.join(" ")}`;
+function label(gate: readonly string[]) {
+    return `bun run ${gate.join(" ")}`;
+}
 
-async function plan(checks: readonly Gate[]) {
+/** Gates that read the docs: the repository rules inside the unit suite, and the field guide. */
+const noteGates: ReadonlySet<string> = new Set<Script>(["check", "quick", "site"]);
+
+/** What a gate depends on besides the files: the runtime, the commit behind `--since`, and Blender for mesh checks. */
+function gateContext(gate: Gate) {
+    const context = [Bun.version, process.platform, process.arch, process.env.E2E_CPU_THROTTLE ?? ""];
+    const since = gate.indexOf("--since");
+    if (since >= 0) context.push(gitOutput("rev-parse", "--verify", "--end-of-options", `${gate[since + 1]}^{commit}`).trim());
+    if (gate[0] === "build:avatar") {
+        const blender = Bun.spawnSync(["blender", "--version"]);
+        context.push(blender.success ? blender.stdout.toString().split("\n", 1)[0]! : "no blender");
+    }
+    return context;
+}
+
+/** The job count follows the machine's load and does not change what a gate verifies. */
+function receiptKey(gate: Gate) {
+    const jobs = gate.indexOf("--jobs");
+    const stable = jobs < 0 ? gate : gate.filter((_, i) => i !== jobs && i !== jobs + 1);
+    return gateKey(stable, treeState(), noteGates.has(gate[0]), gateContext(gate));
+}
+
+const when = (receipt: Receipt) => `${receipt.passedAt.slice(0, 16).replace("T", " ")} UTC`;
+
+async function plan(checks: readonly Gate[], fresh: boolean) {
+    const store = fresh ? {} : readReceipts();
     for (const gate of checks) {
-        const detail = await planDetails[gate[0]]?.(gate.slice(1));
+        const prior = store[receiptKey(gate)];
+        const detail = prior ? `reused: passed on the same inputs at ${when(prior)}` : await planDetails[gate[0]]?.(gate.slice(1));
         console.info(detail ? `${label(gate)}  (${detail})` : label(gate));
     }
     console.info("Plan only. No checks ran.");
 }
 
-async function run(checks: readonly Gate[]) {
+async function run(checks: readonly Gate[], fresh: boolean) {
     startJob("coordinator");
+    const store = fresh ? {} : readReceipts();
     const warning = loadWarning();
     if (warning) console.warn(warning);
     // A health report is for the default build, not a local study or a previously bundled executable.
@@ -145,6 +180,13 @@ async function run(checks: readonly Gate[]) {
         process.exit(130);
     });
     for (const [index, gate] of checks.entries()) {
+        const key = receiptKey(gate);
+        const prior = store[key];
+        if (prior) {
+            results[index]!.result = "reused";
+            console.info(`\n[${index + 1}/${checks.length}] Reused ${results[index]!.label}: passed on the same inputs at ${when(prior)}`);
+            continue;
+        }
         const args = [...gate];
         if (gate[0] === "test:e2e") {
             await mkdir("test-results", { recursive: true });
@@ -153,24 +195,29 @@ async function run(checks: readonly Gate[]) {
         const stage = results[index]!;
         console.info(`\n[${index + 1}/${checks.length}] Running ${stage.label}`);
         started = performance.now();
-        const child = Bun.spawn([process.execPath, "run", ...args], { env, stdout: "inherit", stderr: "inherit" });
-        const passed = await child.exited === 0;
-        Object.assign(stage, { result: passed ? "pass" : "FAIL", ms: performance.now() - started });
-        const line = `[${index + 1}/${checks.length}] ${passed ? "Passed" : "FAILED"} ${stage.label} in ${formatDuration(stage.ms!)}${usageLabel(child.resourceUsage())}`;
-        if (passed) console.info(line);
-        else console.error(line);
+        const { status, ms, usage } = await runStage([process.execPath, "run", ...args], env);
+        Object.assign(stage, { result: status === 0 ? "pass" : "FAIL", ms });
+        const line = `[${index + 1}/${checks.length}] ${status === 0 ? "Passed" : "FAILED"} ${stage.label} in ${formatDuration(ms)}${usageLabel(usage)}`;
+        if (status !== 0) console.error(line);
+        else {
+            console.info(line);
+            // A pass certifies the files it ran on. An edit during the gate leaves no receipt.
+            if (receiptKey(gate) === key) saveReceipt(key, { gate: stage.label, passedAt: new Date().toISOString(), ms, cpuSeconds: cpuSeconds(usage) });
+            else console.warn("Files changed during this gate. No receipt saved.");
+        }
     }
     console.info(`\n${summary(results)}`);
-    if (results.some(stage => stage.result !== "pass")) process.exitCode = 1;
+    if (!results.every(passed)) process.exitCode = 1;
 }
 
 if (import.meta.main) {
     const { values } = parseArgs({ args: process.argv.slice(2), options: {
-        plan: { type: "boolean" }, changed: { type: "boolean" }, since: { type: "string" }, help: { type: "boolean" },
+        plan: { type: "boolean" }, fresh: { type: "boolean" }, since: { type: "string" }, help: { type: "boolean" },
     } });
     if (values.help) {
-        console.info(["Usage: bun run doctor [--since ref] [--plan]",
-            "Select gates from changed paths. --changed is accepted for compatibility.",
+        console.info(["Usage: bun run doctor [--since ref] [--plan] [--fresh]",
+            "Select gates from changed paths. Skip a gate that already passed on the same file contents and tools.",
+            "--fresh runs every selected gate again.",
             "--since replaces the default base (main, or origin/main on main when available).",
             "--plan lists commands without running them. A failed gate does not stop later gates."].join("\n"));
         process.exit(0);
@@ -179,7 +226,7 @@ if (import.meta.main) {
     const changed = changedPaths(base);
     const resources = testResources();
     console.info(`${changed.length} paths changed since ${base}. Profile: ${resources.profile}.`);
-    const checks = changedGates(changed, base).map((gate): Gate => {
+    const checks = changedGates(changed, base, recordedMs(readReceipts())).map((gate): Gate => {
         if (gate[0] !== "build:avatar" || gate.includes("--jobs") || resources.profile === "unrestricted") return gate;
         const jobs = Math.min(avatarJobs("check"), resources.browsers);
         return [...gate, "--jobs", String(jobs)];
@@ -195,8 +242,8 @@ if (import.meta.main) {
     if (checks.some(gate => gate[0] === "test:e2e" && gate.length === 1)) {
         console.info("Integration: a shared browser input or guide selects both browser projects.");
     }
-    if (values.plan) await plan(checks);
-    else await run(checks);
+    if (values.plan) await plan(checks, Boolean(values.fresh));
+    else await run(checks, Boolean(values.fresh));
     if (checks.some(([script]) => script === "test:e2e" || script === "shot")) {
         console.info("Manual: follow the matching review guides. See docs/project/playtest.md.");
     }

@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { browserLaunch, functionalLaunch } from "./e2e/browser-launch";
 import { firstPlayDisplay } from "./e2e/first-play-display";
 
 const firstPlayTests = /[/\\]first-play-(?:budget|smoke)\.e2e\.ts$/;
@@ -10,8 +11,10 @@ export default defineConfig({
     projects: [
         // Each functional test owns a disposable server, port and save directory, so `--workers N` may split files.
         // Timing budgets stay in their own project; run them without other workers.
-        { name: "functional", testIgnore: firstPlayTests, fullyParallel: true },
-        { name: "first-play", testMatch: firstPlayTests, use: { ...firstPlayDisplay, reducedMotion: "no-preference" } },
+        { name: "functional", testIgnore: firstPlayTests, fullyParallel: true, use: { launchOptions: functionalLaunch() } },
+        // The budgets were set on the software rasterizer. Keep it until both paths are compared on one build.
+        { name: "first-play", testMatch: firstPlayTests,
+            use: { ...firstPlayDisplay, reducedMotion: "no-preference", launchOptions: browserLaunch.software } },
     ],
     forbidOnly: Boolean(process.env.CI),
     timeout: 45_000,

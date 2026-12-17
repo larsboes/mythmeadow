@@ -3,7 +3,22 @@ import { defaultBase } from "./changes";
 import { checkpoint } from "./checkpoint";
 import { quickPlan } from "./quick-plan";
 import { startJob } from "./test-job";
-import { testEnv, testResources, usageLabel } from "./test-resources";
+import { runStage, testEnv, testResources, usageLabel } from "./test-resources";
+
+/** The stages of `bun run check`, for developers and CI alike. `local` stages need tools that the CI runner does not install. */
+const stages: readonly { script: string; local?: true }[] = [
+    { script: "typecheck" }, { script: "lint" }, { script: "lint:py", local: true },
+];
+
+/**
+ * Every command of a full check. CI skips the local stages and runs the unit suite in one process:
+ * parallel workers were slower on its runner (see docs/development.md#tests).
+ */
+export function checkCommands(workers: number, ci: boolean): string[][] {
+    const unit = ["bun", "test", ...(ci ? [] : [`--parallel=${workers}`]), "--timeout", "30000",
+        "--timings=test-results/bun-timings.json", "--update-timings"];
+    return [...stages.filter(stage => !(ci && stage.local)).map(stage => ["bun", "run", stage.script]), unit];
+}
 
 export function scanCommand(file: string) {
     // Gitleaks dir takes one target. Multiple positional paths can scan the entire working directory.
@@ -21,8 +36,9 @@ if (import.meta.main) {
     const resources = testResources();
     if (!values.plan) startJob("background");
     const env = testEnv(resources);
-    const workers = mode ? 1 : resources.units;
-    const unit = ["bun", "test", `--parallel=${workers}`, "--timeout", "30000", "--timings=test-results/bun-timings.json", "--update-timings"];
+    const ci = Boolean(process.env.CI);
+    const full = checkCommands(mode ? 1 : resources.units, !mode && ci);
+    const unit = full.at(-1)!;
     const commands: string[][] = [];
     const base = values.since ?? (mode ? defaultBase() : undefined);
     const stamp = mode && base !== undefined ? await checkpoint(base, mode, Boolean(values.fresh)) : undefined;
@@ -40,18 +56,15 @@ if (import.meta.main) {
         }
         if (!commands.length) console.info("No local checks selected. No tests or scans ran.");
     } else {
-        for (const name of ["typecheck", "lint", "lint:py"]) commands.push(["bun", "run", name]);
-        commands.push(unit);
+        commands.push(...full);
     }
     for (const command of commands) {
         console.info(`[${resources.profile}] ${command.join(" ")}`);
         if (values.plan) continue;
-        const start = performance.now();
         const [program, ...args] = command;
-        const child = Bun.spawn([program === "bun" ? process.execPath : program!, ...args], { env, stdout: "inherit", stderr: "inherit" });
-        const status = await child.exited;
+        const { status, ms, usage } = await runStage([program === "bun" ? process.execPath : program!, ...args], env);
         const label = program === "bun" ? (args[0] === "run" ? args[1] : "test") : program;
-        console.info(`${label} · ${((performance.now() - start) / 1000).toFixed(2)} s${usageLabel(child.resourceUsage())}`);
+        console.info(`${label} · ${(ms / 1000).toFixed(2)} s${usageLabel(usage)}`);
         if (status !== 0) process.exit(status || 1);
     }
     if (values.plan) console.info("Plan only. No checks ran.");

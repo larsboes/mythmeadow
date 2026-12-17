@@ -9,7 +9,9 @@ export function testResources(profile = process.env.MYTHMEADOW_TEST_PROFILE ?? "
     const share = load >= cores * .75 ? 4 : 2;
     const limit = profile === "quiet" ? 2 : mac ? 4 : 6;
     const units = Math.max(1, Math.min(limit, Math.floor(cores / share)));
-    return { profile, units, browsers: !mac && units >= 4 ? 2 : 1 };
+    // Two browser workers once four units are free. The Mac draws the functional tests on the GPU, so a second
+    // worker costs about one core (docs/project/design/check-cost.md). `quiet` and a loaded host keep one.
+    return { profile, units, browsers: units >= 4 ? 2 : 1 };
 }
 
 /** Limit native build and lint pools as well as the test runner. Honor smaller explicit limits. */
@@ -24,8 +26,19 @@ export function testEnv({ units, profile } = testResources()) {
     return env;
 }
 
-/** Bun reports CPU time in microseconds. Peak RSS is not the sum of simultaneous workers. */
+/** Bun reports CPU time in microseconds, for the stage and the children it waited for. */
+export const cpuSeconds = (usage: Bun.ResourceUsage | undefined) => usage && Number(usage.cpuTime.total) / 1e6;
+
+/** Peak RSS is not the sum of simultaneous workers. */
 export function usageLabel(usage: Bun.ResourceUsage | undefined) {
     if (!usage) return "";
-    return ` · ${(Number(usage.cpuTime.total) / 1e6).toFixed(2)} CPU s · ${Math.round(usage.maxRSS / 1024 ** 2)} MiB peak RSS`;
+    return ` · ${cpuSeconds(usage)!.toFixed(2)} CPU s · ${Math.round(usage.maxRSS / 1024 ** 2)} MiB peak RSS`;
+}
+
+/** Run one stage with inherited output. Report its exit status, elapsed time and resource use. */
+export async function runStage(command: readonly string[], env: Record<string, string | undefined>, cwd?: string) {
+    const start = performance.now();
+    const child = Bun.spawn([...command], { env, cwd, stdout: "inherit", stderr: "inherit" });
+    const status = await child.exited;
+    return { status, ms: performance.now() - start, usage: child.resourceUsage() };
 }

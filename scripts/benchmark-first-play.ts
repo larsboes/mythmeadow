@@ -1,5 +1,6 @@
 import { parseArgs } from "node:util";
 import { chromium, firefox, webkit, type Page } from "@playwright/test";
+import { browserLaunch } from "../e2e/browser-launch";
 import { startFarmServer } from "../e2e/farm-server";
 import { startJob } from "./test-job";
 import { traceReturns, type ReturnWalk } from "./benchmark-returns";
@@ -240,16 +241,16 @@ export async function measureFirstPlay(page: Page, url: string, mode: EntryMode)
     };
 }
 
-// Headless Chromium draws through SwiftShader unless told to use the GPU. Only macOS has a GPU path here.
-const gpuArgs = { hardware: ["--use-angle=metal", "--enable-gpu"], software: [] } as const;
-type GpuMode = keyof typeof gpuArgs;
+// The benchmark measures Storybook. Headless Chromium draws it through SwiftShader unless told to use the GPU.
+const gpuLaunch = { hardware: browserLaunch.storybook, software: browserLaunch.software } as const;
+type GpuMode = keyof typeof gpuLaunch;
 
 type BrowserName = "chromium" | "webkit" | "firefox";
 
 async function run(url: string, mode: EntryMode, repeat: number, server: "fresh" | "exercised",
     browserName: BrowserName, gpu: GpuMode, dpr: number, walk: ReturnWalk) {
     const browser = browserName === "firefox" ? await firefox.launch() : browserName === "webkit" ? await webkit.launch() :
-        await chromium.launch({ chromiumSandbox: true, args: [...gpuArgs[gpu]] });
+        await chromium.launch({ chromiumSandbox: true, ...gpuLaunch[gpu] });
     try {
         const context = await browser.newContext({ ...firstPlayDisplay, deviceScaleFactor: dpr, reducedMotion: "no-preference" });
         const page = await context.newPage();
