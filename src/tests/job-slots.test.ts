@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { phaseKind } from "../../scripts/e2e";
 import {
-    acquireSlots, backgroundSlots, inheritedSlots, lockJob, maxSlots, slotPaths, slotReport, slotState, tryLock, waitMinutes,
+    acquireSlots, backgroundSlots, defaultWaitMinutes, inheritedSlots, lockJob, maxSlots, slotPaths, slotReport, slotState, tryLock, waitMinutes,
     type JobKind, type SlotOptions,
 } from "../../scripts/test-job";
 
@@ -132,7 +132,7 @@ test("children share only their own repository's inherited slots, and the wait l
     const { locks } = slotPaths(base);
     expect(inheritedSlots(base, { MYTHMEADOW_JOB_LOCK: [locks[1], "/other/repo.lock"].join("\n") })).toEqual([locks[1]!]);
     expect(inheritedSlots(base, {})).toEqual([]);
-    expect([waitMinutes(undefined), waitMinutes("0"), waitMinutes("2.5")]).toEqual([30, 0, 2.5]);
+    expect([waitMinutes(""), waitMinutes("0"), waitMinutes("2.5")]).toEqual([defaultWaitMinutes, 0, 2.5]);
     expect(() => waitMinutes("soon")).toThrow("MYTHMEADOW_SLOT_WAIT");
 });
 
