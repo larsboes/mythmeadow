@@ -6,7 +6,7 @@ import { detailShapes, shapeVariant } from "./detail-shapes";
 import { createDistrictMesher, districtSampler } from "./district-meshes";
 import { propTiles } from "./live";
 import { linearColor } from "./color";
-import { surfaceLook } from "./palette";
+import { type Look, surfaceLook } from "./palette";
 import { beam } from "./soft-shapes";
 import { SKIRT_BASE } from "./terrain-mesh";
 import type { SceneKit } from "./scene-kit";
@@ -17,12 +17,23 @@ const sways: ReadonlySet<DetailKind> = new Set([DetailKind.TreeCrown, DetailKind
 /** Crowns within this many tiles of the player sway, by up to `WIND_TILT` radians, in a gust `WIND_PERIOD_MS` long. */
 const WIND_REACH = 16, WIND_TILT = 0.045, WIND_PERIOD_MS = 1300;
 
-/** A crown that hides the player shrinks to this share of its size, by this share of the way per frame. */
-const REVEAL_SCALE = 0.3, REVEAL_EASE = 0.18, REVEAL_MARGIN = 0.25;
+/**
+ * A crown that hides the player fades to `REVEAL_OPACITY`, by `REVEAL_EASE` of the way per frame. It keeps
+ * its size, so the tree stays whole. Materials are shared, so the fade steps through `REVEAL_STEPS` blended looks.
+ */
+const REVEAL_OPACITY = 0.28, REVEAL_EASE = 0.18, REVEAL_MARGIN = 0.25, REVEAL_STEPS = 4;
+
+/** The blended look, in steps of `1 / REVEAL_STEPS` opacity, that draws a crown shown at `opacity`. */
+const revealStep = (opacity: number) => Math.max(1, Math.round(opacity * REVEAL_STEPS));
+/** The material name of a crown look at a blended step. */
+const fadeName = (lookName: string, step: number) => `${lookName}-fade-${step}`;
 
 type Point = readonly [number, number, number];
-/** A crown in the scene: where it stands, its full size, and the share of that size it shows now. */
-type Crown = { readonly eid: number; readonly x: number; readonly y: number; readonly z: number; readonly yaw: number; readonly scale: Point; shown: number };
+/** A crown in the scene: where it stands, its size, its look, and its opacity now and as last drawn. */
+type Crown = {
+    readonly eid: number; readonly x: number; readonly y: number; readonly z: number; readonly yaw: number; readonly scale: Point;
+    readonly lookName: string; readonly look: Look; shown: number; step: number;
+};
 
 /** The most detail pieces spawned in one frame. A district takes a few frames to dress. */
 export const SPAWNS_PER_FRAME = 400;
@@ -57,6 +68,12 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
     const pending: { readonly zone: number; readonly pieces: readonly DetailInstance[]; next: number }[] = [];
     // Far lowland under the whole valley, so the view past the last verge is dim forest, not sky.
     kit.spawn(kit.shape("beam-0", beam), kit.material("lowland", lowlandLook), [0, SKIRT_BASE - LOWLAND_SIZE / 2, 0], [LOWLAND_SIZE, LOWLAND_SIZE, LOWLAND_SIZE]);
+    // A faded crown inside the lowland block compiles the blended pipeline at startup, not on the first walk under a tree.
+    const crownShape = detailShapes[DetailKind.TreeCrown];
+    kit.spawn(
+        kit.shape(`${crownShape.mesh}-0`, () => crownShape.build(0)),
+        kit.material(fadeName(`detail-${DetailKind.TreeCrown}-0`, 1), crownShape.looks[0]!, 1 / REVEAL_STEPS), [8, SKIRT_BASE - 4, 8],
+    );
 
     function addParts(zone: number, parts: readonly DistrictPart[]) {
         const name = districts[zone]!.name;
@@ -98,7 +115,8 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
     function place(zone: number, entities: number[], piece: DetailInstance) {
         const shape = detailShapes[piece.kind];
         const variant = piece.variant % shape.looks.length;
-        const material = kit.material(`detail-${piece.kind}-${variant}`, shape.looks[variant]!);
+        const lookName = `detail-${piece.kind}-${variant}`, look = shape.looks[variant]!;
+        const material = kit.material(lookName, look);
         const form = shapeVariant(piece, shape.variants ?? 1);
         const mesh = kit.shape(`${shape.mesh}-${form}`, () => shape.build(form));
         const eid = kit.spawn(mesh, material, [piece.x, piece.y, piece.z], [...piece.scale], piece.yaw);
@@ -106,7 +124,7 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
         if (sways.has(piece.kind)) {
             const crowns = swaying.get(zone) ?? [];
             swaying.set(zone, crowns);
-            crowns.push({ eid, x: piece.x, y: piece.y, z: piece.z, yaw: piece.yaw, scale: piece.scale, shown: 1 });
+            crowns.push({ eid, x: piece.x, y: piece.y, z: piece.z, yaw: piece.yaw, scale: piece.scale, lookName, look, shown: 1, step: REVEAL_STEPS });
         }
         if (piece.tree === undefined) return;
         const standing = trees.get(zone) ?? new Map<number, [number, number][]>();
@@ -145,7 +163,7 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
     }
 
     /**
-     * Shrink the crowns that stand between the camera at `eye` and the player at `head`, so the player
+     * Fade the crowns that stand between the camera at `eye` and the player at `head`, so the player
      * stays in view under a tree, as the 2D view turns such trees see-through. A crown eases back
      * when it no longer hides the player.
      */
@@ -159,10 +177,14 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
                 const along = (to[0] * sight[0] + to[1] * sight[1] + to[2] * sight[2]) / length;
                 const off = Math.hypot(to[0] - sight[0] * along, to[1] - sight[1] * along, to[2] - sight[2] * along);
                 const hides = along > 0 && along < 1 && off < Math.max(crown.scale[0], crown.scale[2]) * 0.5 + REVEAL_MARGIN;
-                const shown = crown.shown + ((hides ? REVEAL_SCALE : 1) - crown.shown) * REVEAL_EASE;
+                const shown = crown.shown + ((hides ? REVEAL_OPACITY : 1) - crown.shown) * REVEAL_EASE;
                 if (Math.abs(shown - crown.shown) < 0.001) continue;
                 crown.shown = shown;
-                transforms.scale.set(crown.eid, crown.scale[0] * shown, crown.scale[1] * shown, crown.scale[2] * shown);
+                const step = revealStep(shown);
+                if (step === crown.step) continue;
+                crown.step = step;
+                const name = step === REVEAL_STEPS ? crown.lookName : fadeName(crown.lookName, step);
+                kit.restyle(crown.eid, kit.material(name, crown.look, step / REVEAL_STEPS));
             }
         }
     }
