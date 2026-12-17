@@ -140,6 +140,8 @@ export function salonFit(study: Study, parts: FittedMesh[], style: Wardrobe): Fi
     const lock = (path: (t: number) => Ring, light: number, loose = false) => {
         const rows = shape === "curls" || shape === "twins" ? 48 : 18;
         const profile = Array.from({ length: rows + 1 }, (_, i) => path(1 - i / rows));
+        // Sample the rolled edge even on straight cuts with widely spaced rings.
+        if (shape && loose && shape !== "twins") profile.splice(1, 0, path(.984));
         add(rings("#ffffff", profile, 10), light, loose ? "waves" : "body");
     };
     if (shape) {
@@ -260,24 +262,31 @@ export function salonFit(study: Study, parts: FittedMesh[], style: Wardrobe): Fi
             const wave = shape === "curls" ? .037 : cut === 2 ? .045 : cut === 7 ? .004 : .021;
             lock(t => {
                 const phase = i * (cut === 2 ? .39 : .73) + t * (shape === "curls" ? 29 : cut === 2 ? 16 : 8);
-                const tip = bob ? .012 * Math.cos(i * 2) : -.09 * side ** 2 + .029 * Math.cos(i * 3);
+                // A shallow arc with overlapping ends, not a row of alternating spikes.
+                const tip = shape ? (bob ? -.012 : -.047) * side ** 2 + .004 * Math.cos(i * 1.8)
+                    : bob ? .012 * Math.cos(i * 2) : -.09 * side ** 2 + .029 * Math.cos(i * 3);
                 const y = 3.01 - (length + tip) * t;
                 const gather = shape === "twist" ? .078*smooth(0, .24, t)*smooth(.52, .24, t) : cut === 8 ? .04 * Math.sin(t * Math.PI) : 0;
                 const curl = bob ? .062 * smooth(.48, 1, t) : 0;
                 const x = side * (.156 + (bob ? .007 : .046) * Math.sin(2.7 * t) - gather - curl) + wave * Math.sin(phase) * t;
                 // Turn the bob in under the ear. Long cuts follow the nape before clearing the collar.
-                const drop = bob ? (shape ? .043*smooth(3, 2.64, y) : .061 * Math.sin(t * Math.PI)) : (.144 + .055 * side ** 2) * smooth(2.99, 2.37, y);
+                const drop = bob ? (shape ? (.043 + .09 * side ** 2) * smooth(3, 2.53, y) : .061 * Math.sin(t * Math.PI))
+                    : (.144 + .055 * side ** 2) * smooth(2.99, 2.37, y);
                 const z = -.125 + .107 * side ** 2 - drop + wave * Math.cos(phase) * t;
-                const w = .002 + (bob ? .04 : .049) * smooth(0, .23, t) * smooth(1, bob ? .86 : shape ? .8 : cut === 8 ? .78 : .59, t);
+                const taper = shape ? .28 + .36 * smooth(1, .98, t) + .36 * smooth(1, .88, t) : smooth(1, bob ? .86 : cut === 8 ? .78 : .59, t);
+                const w = .002 + (bob ? .04 : .049) * smooth(0, .23, t) * taper;
                 return [y, w, w * 1.13, z, x];
             }, shape ? .99 + .05 * Math.sin(i * 4) : .96 + .13 * Math.sin(i * 4), long);
         }
         if (cut === 8) {
+            // Sit the loops against the gathered roots. The tails follow the slope of the locks.
+            const seat = shape ? .04 : 0;
+            const binding = shape ? "waves" : "body";
             for (const s of [-1, 1]) {
-                const bow = ellipsoid(["#af4759", [.046 * s, 2.842, -.224], [.054, .029, .02]], { rings: 7, sides: 12 });
-                const tie = rings("#963848", [[2.66, .017, .006, -.282, s * .06], [2.77, .021, .008, -.244, s * .041],
-                    [2.85, .013, .008, -.228, s * .011]]);
-                kept.push({ ...bow, binding: "body" }, { ...tie, binding: "body" });
+                const bow = ellipsoid(["#af4759", [.046 * s, 2.842, -.224 + seat], [.054, .029, .02]], { rings: 7, sides: 12 });
+                const tie = rings("#963848", [[2.66, .017, .006, -.282 + .45 * seat, s * .06],
+                    [2.77, .021, .008, -.244 + .62 * seat, s * .041], [2.85, .013, .008, -.228 + seat, s * .011]]);
+                kept.push({ ...bow, binding }, { ...tie, binding });
             }
         }
     } else if (cut === 5 || cut === 12 || shape === "low") {
@@ -285,11 +294,13 @@ export function salonFit(study: Study, parts: FittedMesh[], style: Wardrobe): Fi
         for (const s of twin ? [-1, 1] : [0]) for (let i = 0; i < (twin ? 3 : 7); i++) {
             lock(t => {
                 const angle = 2 * Math.PI * i / (twin ? 3 : 7) + t * (twin ? 31 : 3);
-                const y = (shape === "low" ? 2.822 : twin ? 2.906 : brim ? 2.95 : 3.029) - t * .82 + (twin ? 0 : .075 * Math.sin(5*t));
+                const length = shape && !twin ? .82 + .011 * Math.cos(i * 2) : .82;
+                const y = (shape === "low" ? 2.822 : twin ? 2.906 : brim ? 2.95 : 3.029) - t * length + (twin ? 0 : .075 * Math.sin(5*t));
                 const spread = twin ? .033 - .018 * t : (shape === "low" ? .043 : .058) * Math.sin(2.8 * t);
                 const x = s * (.139 + .058 * Math.sin(3 * t)) + spread * Math.sin(angle) + (twin ? .01 : .036) * t * t;
                 const z = (twin ? -.086 : -.135) - .222 * smooth(0, .51, t) + spread * Math.cos(angle);
-                const w = .002 + (twin ? .029 - .013 * t : .043) * smooth(1, twin ? .93 : .52, t);
+                const w = shape && !twin ? .012 + .008 * smooth(1, .98, t) + .025 * smooth(1, .63, t)
+                    : .002 + (twin ? .029 - .013 * t : .043) * smooth(1, twin ? .93 : .52, t);
                 return [y, w, w, z, x];
             }, .94 + .067 * i, true);
         }

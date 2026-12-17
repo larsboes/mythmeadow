@@ -1,6 +1,6 @@
 # Art pass: Mira, Kit, Mei and Linnea
 
-Open defects in the women's hair, found on 2026-12-17 in a stills capture of all 14 cuts on each woman's Signature outfit. The [owner's direction](owner-decisions.md#character-art-direction--2026-12-13) sets the style. Clothes have not been reviewed yet.
+The [owner's direction](owner-decisions.md#character-art-direction--2026-12-13) sets the style for the women’s hair and clothes. Review the [available cards](../../src/client/views/lookbook.ts) and each salon cut on Signature. Kit has a removable cap instead of a Légère card.
 
 ## Rules that hold
 
@@ -11,8 +11,9 @@ Open defects in the women's hair, found on 2026-12-17 in a stills capture of all
 
 | Defect | Owner | Next step |
 | --- | --- | --- |
-| Long back locks still end in thin points. | `salonFit` | Shape a blunt or layered hem. |
-| The half-up ribbon floats behind the hair in profile. | `salonFit` | Attach it to the moving locks. |
+| Mira’s wrap openings show the room and the reverse trim above the turned edge. | [Wayfarer](../../scripts/character/satin.py) and [River Festival](../../scripts/character/river_festival.py) | Extend the lining without closing the hem. |
+| The centre seam breaks across the back of Kit’s Chic coat. | `_trench_coat` in [autumn_coat.py](../../scripts/character/autumn_coat.py) | Follow the sculpted wool. |
+| Hair cuts into one tail of Mei’s Seed Faire bow. | `locks` in [archivist.py](../../scripts/character/archivist.py) | Lift the ribbon over the hair. |
 
 ## Crowns
 
@@ -23,6 +24,10 @@ Linnea’s [half-up fringe](../../scripts/character/linnea.py) rolls from an off
 ## Coastal collar
 
 The [Coastal knit](../../scripts/character/coastal.py) adds a folded layer above the shirt. `knit_front` guides Linnea’s tips and Kit’s curls over that layer. The [Coastal tests](../../src/tests/render/avatar-coastal.test.ts) check both shoulders.
+
+## Salon hems
+
+[The salon](../../src/client/render/avatar/avatar-salon.ts) keeps width at the ends of loose back locks and ponytails. A second ring rounds each edge. The half-up ribbon moves with the locks. The bob turns back at the shoulders to clear the bag strap.
 
 ## Salon light
 
