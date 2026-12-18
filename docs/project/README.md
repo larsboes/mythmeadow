@@ -6,11 +6,11 @@ These notes hold direction, plans and release readiness. What the game does toda
 
 ## Current focus
 
-The first playtest feedback calls for a more visible player and richer scenery. Review the closer camera and scenery at Home Farm and Willowbank.
+The first playtest feedback calls for a more visible player and richer scenery. The [framing review](https://github.com/larsboes/mythmeadow/issues/65) kept the camera distance and added a stronger ground ring.
 
 - **3D world.** The game starts in 3D with Storybook as the fallback. Continue the [3D world plan](design/world-3d.md); the phone tier and the look review are open.
-- **Walking.** [#29](https://github.com/larsboes/mythmeadow/issues/29) needs a [comparison in the affected browser](playtest.md#walking-comparison). Desktop Chromium did not reproduce the hitch.
-- **Characters.** Use the [wardrobe review](playtest.md#wardrobe-review) to check the wearer-specific previews. The [men’s art pass](men-art-pass.md) still needs visual review. The [women’s art pass](women-art-pass.md) lists open hair defects. Work in this order: the women’s hair and clothes first, then a larger or closer player in play ([#65](https://github.com/larsboes/mythmeadow/issues/65)), then consolidation of the avatar code.
+- **Walking.** [#29](https://github.com/larsboes/mythmeadow/issues/29) needs a [comparison in the affected browser](playtest.md#walking-comparison). Clean Chromium showed occasional late frames at district boundaries. Whether they explain the reported lag remains unverified.
+- **Characters.** Use the [wardrobe review](playtest.md#wardrobe-review) to check the wearer-specific previews. The [men’s art pass](men-art-pass.md) records the current designs. [#75](https://github.com/larsboes/mythmeadow/issues/75) tracks the next comparison. The [women’s art pass](women-art-pass.md) lists open hair defects.
 - **Systems wait.** Breeding, legendaries, profiles, shiny boosts and dishes ship thin. Their [expansions](design/system-expansions.md) wait until the first loop is stable.
 
 ## Notes

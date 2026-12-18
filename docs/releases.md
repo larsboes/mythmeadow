@@ -57,7 +57,7 @@ General farming, creature training, and venue mechanics are not the same as copy
 
 The repository goes public with its history. No private repository stays beside it. [Release readiness](project/release/readiness.md) lists what must be closed first. A force-push does not clean an existing GitHub repository: its pull request refs keep old commits reachable. So the cleaned history goes to a new repository.
 
-1. Merge or close every open branch and worktree. Run `bun run status` and require no other worktree.
+1. Merge or close every open branch and worktree. Run `bun run status` and require no other worktree. Before publication, stop and deregister private runners and remove `CI_RUNS_ON`. Verify that **Settings → Actions → Runners** lists no self-hosted runner. Workflow conditions alone cannot protect a connected runner from a modified workflow.
 2. Take a backup: `git clone --mirror` the GitHub repository into a dated folder outside the checkout. Check that `git -C <backup> fsck` passes and that its `git rev-list --all --count` matches the original.
 3. Rewrite a fresh mirror clone with [git filter-repo](https://github.com/newren/git-filter-repo). Remove the old vault folders, the deleted project archive, the whiteboard sources, the asset provenance note and the superseded binaries of both Mira chains ([release readiness](project/release/readiness.md)) from every commit. Replace third-party game, character and region names in old blobs with `--replace-text`. Commit authors stay as they are.
 4. Check the rewritten history before you push. Each search must return no matches (exit 1). Stop on a match or a command error. The bracketed letters keep the pattern from matching this page:

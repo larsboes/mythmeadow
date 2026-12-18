@@ -14,14 +14,15 @@ gates:
 ## Compare two builds
 
 1. Stop other heavy jobs. Run `bun run status`. Use the same browser, viewport, quality and starting tile for both builds.
-2. Run the command below twice per build. Check the tile sequence: the walk must enter Willowbank and return to the start.
+2. Run the command below twice per build. Check the confirmed tiles. Walk through Willowbank into Briarwood Vale, then return through Willowbank to the start. The named stops after the walk measure separate arrivals.
 3. Replace `--profile3d` with `--cpu` and repeat. Use these runs for browser CPU cost without the GPU recorder. Compare the change with the spread between runs.
 4. Repeat with `--quality phone` for the emulated tier. Follow the [walking comparison](../project/playtest.md#walking-comparison) on the affected browser and physical phones.
 5. For [buffer ownership](scene-perf-check.md), run `bun run shot --world 3d --quality desktop --settle 4750 --buffers Willowbank "Home Farm" Willowbank` separately. For a co-op comparison, sample the host after each guest leaves. Repeat with the same guests and looks before testing new ones.
 
 ```sh
 bun run shot --world 3d --quality desktop --settle 4750 --profile3d \
-  --at "Home Farm 3,21" --walk "ArrowDown:4000,ArrowLeft:3000,ArrowRight:3000,ArrowUp:4000"
+  --at "Home Farm 3,21" --walk "ArrowDown:4000,ArrowLeft:3000,ArrowRight:3000,ArrowUp:4000" \
+  Willowbank "Home Farm"
 ```
 
 ## Co-op memory

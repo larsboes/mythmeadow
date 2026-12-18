@@ -20,4 +20,4 @@ Follow the [art checks](../checks/avatar-creature-art.md) for [hair and stubble]
 
 Keep visual approval separate from [motion clearance](../avatar-pipeline.md#diagnose-a-fit-failure). Both sleeve caps must stay attached throughout each stride. Present one sheet per character for maintainer review: illustrated original, previous fit and proposed fit. Require `bun run build:avatar --check`, `bun run bake:portraits --check`, `bun run check` and `bun run test:e2e` to pass without relaxing thresholds.
 
-Open before maintainer approval: back close-ups nearer than the portrait framing show a few pixels of skin between the nape locks on Ren and between the swept layers behind Rowan's bare crown. Neither shows at the dressing-room or farm distance.
+The [next comparison](https://github.com/larsboes/mythmeadow/issues/75) covers two gaps from the approved pass. Back views closer than portrait framing show a few pixels of skin between the nape locks on Ren and between the swept layers behind Rowan's bare crown. Neither shows at the dressing-room or farm distance.
