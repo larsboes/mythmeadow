@@ -44,28 +44,29 @@ const smoothstep = (a: number, b: number, x: number) => {
     return t * t * (3 - 2 * t);
 };
 
-type Blend = { readonly water: number; readonly color: readonly [number, number, number] };
+type Rgb = [number, number, number];
 
 /**
- * Blend the tiles around a point that share the level of tile (tx, tz). Only tiles within
- * `BLEND_RADIUS` count, so both tiles on a shared edge compute the same values and the seam closes.
+ * Return the water weight and optionally fill the vertex color. Only neighbors on the same
+ * level within `BLEND_RADIUS` count, so both sides of a shared edge agree.
  */
-function blendAt(sample: TileSampler, tx: number, tz: number, x: number, z: number): Blend {
-    const level = sample(tx, tz)!.level;
+function blendAt(sample: TileSampler, tx: number, tz: number, x: number, z: number, color?: Rgb) {
+    const center = sample(tx, tz)!;
     let total = 0, water = 0, weights = 0, trodden = 0;
-    const color = [0, 0, 0];
+    color?.fill(0);
     // Broad patches with a finer mottle on top, so a meadow never reads as one flat color.
-    const tone = smoothstep(0.2, 0.8, 0.65 * valueNoise(x * 0.23, z * 0.23) + 0.35 * valueNoise(x * 0.9 + 31, z * 0.9 - 12));
+    const tone = color ? smoothstep(0.2, 0.8, 0.65 * valueNoise(x * 0.23, z * 0.23) + 0.35 * valueNoise(x * 0.9 + 31, z * 0.9 - 12)) : 0;
     for (let dz = -1; dz <= 1; dz++) {
         for (let dx = -1; dx <= 1; dx++) {
-            const tile = sample(tx + dx, tz + dz);
-            if (!tile || tile.level !== level) continue;
             const d = Math.hypot(x - (tx + dx + 0.5), z - (tz + dz + 0.5));
             if (d >= BLEND_RADIUS) continue;
+            const tile = dx === 0 && dz === 0 ? center : sample(tx + dx, tz + dz);
+            if (!tile || tile.level !== center.level) continue;
             const k = (1 - d / BLEND_RADIUS) ** 2;
-            const weight = k ** EDGE_SHARPNESS;
             total += k;
             if (isSink(tile.kind)) water += k;
+            if (!color) continue;
+            const weight = k ** EDGE_SHARPNESS;
             if (tile.kind === Ground.Path || tile.kind === Ground.Stairs) trodden += k;
             const [a, b] = groundTones(tile.kind, tile.zone);
             for (let i = 0; i < 3; i++) color[i]! += weight * (a[i]! + (b[i]! - a[i]!) * tone);
@@ -75,6 +76,7 @@ function blendAt(sample: TileSampler, tx: number, tz: number, x: number, z: numb
     const share = total > 0 ? water / total : 0;
     const wobble = share > 0 && share < 1
         ? (valueNoise(x * 0.9 + 17, z * 0.9 - 5) - 0.5) * SHORE_WOBBLE + (valueNoise(x * 0.33 - 41, z * 0.33 + 6) - 0.5) * SHORE_MEANDER : 0;
+    if (!color) return share + wobble;
     // Damp, darker earth where a path meets other ground, so a road has an edge and not only a gradient.
     const worn = total > 0 ? trodden / total : 0;
     const rim = 1 - PATH_RIM * smoothstep(0.1, 0.35, worn) * (1 - smoothstep(0.45, 0.8, worn));
@@ -83,29 +85,30 @@ function blendAt(sample: TileSampler, tx: number, tz: number, x: number, z: numb
     const shore = smoothstep(0.08, 0.42, share + wobble);
     // A worn trail shows bare path earth, patchy where grass grows back at its sides.
     const wear = TRAIL_EARTH * smoothstep(0.2, 0.75, trailWear(x, z) * (0.75 + 0.5 * valueNoise(x * 2.3 + 3, z * 2.3 - 7)));
-    const earth = groundTones(Ground.Path, sample(tx, tz)!.zone)[1];
-    return {
-        water: share + wobble,
-        color: [0, 1, 2].map((i) => ((color[i]! / (weights || 1) * (1 - shore) + sand[i]! * shore) * (1 - wear) + earth[i]! * wear * 0.88) * shade) as [number, number, number],
-    };
+    const earth = groundTones(Ground.Path, center.zone)[1];
+    for (let i = 0; i < 3; i++) {
+        const bank = color[i]! / (weights || 1) * (1 - shore) + sand[i]! * shore;
+        color[i] = (bank * (1 - wear) + earth[i]! * wear * 0.88) * shade;
+    }
+    return share + wobble;
 }
 
-/** The visible ground at a point of tile (tx, tz): its height, with the water bed carved in, and its color. */
-function pointAt(sample: TileSampler, tx: number, tz: number, x: number, z: number) {
+/** Height on tile (tx, tz), with the water bed carved in. Only drawn vertices need color. */
+function heightAt(sample: TileSampler, tx: number, tz: number, x: number, z: number, color?: Rgb) {
     const tile = sample(tx, tz)!;
     // Blend this tile's own corners: at its far edge, a world lookup would read the neighbor.
     const [nw, ne, se, sw] = tileCorners(sample, tx, tz)!;
     const fx = Math.min(1, Math.max(0, x - tx)), fz = Math.min(1, Math.max(0, z - tz));
     const north = nw + (ne - nw) * fx, south = sw + (se - sw) * fx;
     const base = north + (south - north) * fz + (isSink(tile.kind) ? WATER_DROP : 0);
-    const blend = blendAt(sample, tx, tz, x, z);
-    return { y: base - WATER_BED * smoothstep(0.35, 0.75, blend.water), color: blend.color };
+    const water = blendAt(sample, tx, tz, x, z, color);
+    return base - WATER_BED * smoothstep(0.35, 0.75, water);
 }
 
 /** The visible ground height at a world point, as the mesh draws it. Zero outside every district. */
 export function groundHeight(sample: TileSampler, x: number, z: number) {
     const tx = Math.floor(x), tz = Math.floor(z);
-    return sample(tx, tz) ? pointAt(sample, tx, tz, x, z).y : 0;
+    return sample(tx, tz) ? heightAt(sample, tx, tz, x, z) : 0;
 }
 
 /**
@@ -135,6 +138,9 @@ export type GroundShade = (x: number, z: number) => number;
 export function meshGround(sample: TileSampler, x0: number, z0: number, x1: number, z1: number, owns?: Owns, shade?: GroundShade): GroundMeshes {
     const floats: number[] = [], colors: number[] = [], indices: number[] = [];
     const waterFloats: number[] = [], waterColors: number[] = [], waterIndices: number[] = [];
+    // Reuse one tile's grid. The outer ring contributes only heights to the normals.
+    const heights = new Float64Array((SHORE_STEPS + 3) ** 2);
+    const color: Rgb = [0, 0, 0];
     for (let tz = z0; tz < z1; tz++) {
         for (let tx = x0; tx < x1; tx++) {
             const tile = owns && !owns(tx, tz) ? undefined : sample(tx, tz);
@@ -143,20 +149,25 @@ export function meshGround(sample: TileSampler, x0: number, z0: number, x1: numb
             const shore = touchesWater(sample, tx, tz);
             const steps = uniformTile(sample, tx, tz) ? 1 : shore ? SHORE_STEPS : GROUND_STEPS;
             const step = 1 / steps, span = steps + 3;
-            const points: ReturnType<typeof pointAt>[] = [];
+            const index = (i: number, j: number) => (j + 1) * span + i + 1;
             for (let j = -1; j <= steps + 1; j++) {
-                for (let i = -1; i <= steps + 1; i++) points.push(pointAt(sample, tx, tz, tx + i * step, tz + j * step));
+                for (let i = -1; i <= steps + 1; i++) {
+                    const x = tx + i * step, z = tz + j * step;
+                    const vertex = i >= 0 && i <= steps && j >= 0 && j <= steps;
+                    heights[index(i, j)] = heightAt(sample, tx, tz, x, z, vertex ? color : undefined);
+                    if (!vertex) continue;
+                    const light = shade ? shade(x, z) : 1;
+                    colors.push(color[0] * light, color[1] * light, color[2] * light, 1);
+                }
             }
-            const at = (i: number, j: number) => points[(j + 1) * span + i + 1]!;
+            const at = (i: number, j: number) => heights[index(i, j)]!;
             const base = floats.length / FLOATS_PER_VERTEX;
             for (let j = 0; j <= steps; j++) {
                 for (let i = 0; i <= steps; i++) {
-                    const x = tx + i * step, z = tz + j * step, { y, color } = at(i, j);
-                    const nx = at(i - 1, j).y - at(i + 1, j).y, nz = at(i, j - 1).y - at(i, j + 1).y;
+                    const x = tx + i * step, z = tz + j * step;
+                    const nx = at(i - 1, j) - at(i + 1, j), nz = at(i, j - 1) - at(i, j + 1);
                     const length = Math.hypot(nx, 2 * step, nz);
-                    floats.push(x, y, z, x, nx / length, (2 * step) / length, nz / length, z);
-                    const light = shade ? shade(x, z) : 1;
-                    colors.push(color[0] * light, color[1] * light, color[2] * light, 1);
+                    floats.push(x, at(i, j), z, x, nx / length, (2 * step) / length, nz / length, z);
                 }
             }
             const row = steps + 1;

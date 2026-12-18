@@ -151,6 +151,22 @@ describe("world3d terrain mesh", () => {
 });
 
 describe("world3d shore grid", () => {
+    test("height queries skip color inputs and match the drawn water bed along a shore", () => {
+        const sample = grid([[grass(), water], [path, grass()]]);
+        const ground = part(meshDistrict(sample, [0, 0], 2), Surface.Ground)!;
+        let colorReads = 0;
+        const heightOnly: TileSampler = (x, z) => {
+            const tile = sample(x, z);
+            return tile && { ...tile, get zone() { colorReads++; return 0; } };
+        };
+        const { vertices } = ground;
+        for (let i = 0; i < vertices.length; i += FLOATS_PER_VERTEX) {
+            const x = vertices[i]!, z = vertices[i + 2]!;
+            if (x < 2 && z < 2) expect(groundHeight(heightOnly, x, z)).toBeCloseTo(vertices[i + 1]!, 5);
+        }
+        expect(colorReads).toBe(0);
+    });
+
     test("a water tile meshes on the finer shore grid", () => {
         const sample = grid([[grass(), water, grass()]]);
         const ground = part(meshDistrict(sample, [1, 0], 1), Surface.Ground)!;
