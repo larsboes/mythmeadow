@@ -4,6 +4,12 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-18
+
+### Changed
+
+- The private server image builds on the configured CI runner. The 0.3.0 release was withdrawn before any build shipped. Its tag stays.
+
 ## [0.3.0] - 2026-12-18
 
 ### Added
@@ -89,7 +95,8 @@ First friends playtest, released under the name Fablefurrow.
 - Storybook (2.5D) and Retro 2D (beta) views.
 - Docker Compose and Linux hosting with a private server image.
 
-[Unreleased]: https://github.com/larsboes/mythmeadow/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/larsboes/mythmeadow/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/larsboes/mythmeadow/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/larsboes/mythmeadow/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/larsboes/mythmeadow/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/larsboes/mythmeadow/releases/tag/v0.1.0
