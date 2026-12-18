@@ -16,13 +16,15 @@ export const carriesLamp = (piece: LivePiece) => lamped.some((start) => piece.me
 
 type Spot = { readonly piece: LivePiece; readonly y: number };
 
-/** A pool of point lights that sit at the door lanterns of the houses nearest to the player after dark. */
+/**
+ * A pool of point lights that sit at the door lanterns of the houses nearest to the player after dark.
+ * An unlit lamp has no `PointLight`: with no light in the world, Shallot skips its light culling passes.
+ */
 export function createLamps(world: World) {
     const transforms = world.storage(Transform), lights = world.storage(PointLight);
     const pool = Array.from({ length: LAMP_COUNT }, () => {
         const eid = world.create();
         world.add(eid, Transform);
-        world.add(eid, PointLight, { color: LAMP_COLOR, intensity: 0, range: LAMP_RANGE });
         return eid;
     });
 
@@ -32,8 +34,13 @@ export function createLamps(world: World) {
         const near = flux > 0 ? [...spots].sort((a, b) => Math.hypot(a.piece.x - x, a.piece.z - z) - Math.hypot(b.piece.x - x, b.piece.z - z)) : [];
         for (const [i, eid] of pool.entries()) {
             const spot = near[i];
-            lights.intensity.set(eid, spot ? flux : 0);
-            if (!spot) continue;
+            const lit = world.has(eid, PointLight);
+            if (!spot) {
+                if (lit) world.remove(eid, PointLight);
+                continue;
+            }
+            if (!lit) world.add(eid, PointLight, { color: LAMP_COLOR, intensity: flux, range: LAMP_RANGE });
+            else if (lights.intensity.get(eid) !== flux) lights.intensity.set(eid, flux);
             const { piece, y } = spot, front = LAMP_FRONT * piece.scale;
             transforms.translation.set(eid, piece.x + Math.sin(piece.yaw) * front, y + LAMP_HEIGHT * piece.scale, piece.z + Math.cos(piece.yaw) * front);
         }

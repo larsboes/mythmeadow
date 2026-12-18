@@ -25,6 +25,8 @@ export function createLiveActors(kit: SceneKit, looks: AvatarLooks) {
     const transforms = kit.world.storage(Transform);
     const instances = kit.world.storage(MeshInstance);
     let refreshedAt = -Infinity;
+    /** Shown pieces by filter, kept until a refresh changes the set. Pass the same filter function every frame. */
+    const groups = new Map<(piece: LivePiece) => boolean, Shown[]>();
     const roles = Object.keys(villagers) as Villager[];
     const warmed = new Set<Villager>();
 
@@ -54,6 +56,7 @@ export function createLiveActors(kit: SceneKit, looks: AvatarLooks) {
                     if (current.mesh !== mesh) instances.mesh.set(current.eid, current.mesh = mesh);
                     continue;
                 }
+                groups.clear();
                 if (current) kit.world.destroy(current.eid);
                 const y = groundHeight(districtSampler, piece.x, piece.z);
                 const eid = kit.spawn(mesh, kit.material("painted", paintedLook), [piece.x, y, piece.z], [piece.scale, piece.scale, piece.scale]);
@@ -63,6 +66,7 @@ export function createLiveActors(kit: SceneKit, looks: AvatarLooks) {
         }
         for (const [key, { eid }] of shown) {
             if (seen.has(key)) continue;
+            groups.clear();
             kit.world.destroy(eid);
             shown.delete(key);
         }
@@ -106,8 +110,15 @@ export function createLiveActors(kit: SceneKit, looks: AvatarLooks) {
     return {
         sync,
         count: () => shown.size,
-        /** The shown pieces that pass `pick`, with their ground heights. */
-        where: (pick: (piece: LivePiece) => boolean) => [...shown.values()].filter(({ piece }) => pick(piece)),
+        /** The shown pieces that pass `pick`, with their ground heights. Do not change the returned list. */
+        where(pick: (piece: LivePiece) => boolean): readonly Shown[] {
+            let group = groups.get(pick);
+            if (!group) {
+                group = [...shown.values()].filter(({ piece }) => pick(piece));
+                groups.set(pick, group);
+            }
+            return group;
+        },
     };
 }
 

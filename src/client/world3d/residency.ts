@@ -12,6 +12,7 @@ import { beam } from "./soft-shapes";
 import { SKIRT_BASE } from "./terrain-mesh";
 import type { SceneKit } from "./scene-kit";
 import type { DistrictPart } from "./district-parts";
+import { world3dProfile } from "../scene-performance";
 
 /** Crowns within this many tiles of the player sway, by up to `WIND_TILT` radians, in a gust `WIND_PERIOD_MS` long. */
 const WIND_REACH = 16, WIND_TILT = 0.045, WIND_PERIOD_MS = 1300;
@@ -33,6 +34,12 @@ type Crown = {
     readonly eid: number; readonly x: number; readonly y: number; readonly z: number; readonly yaw: number; readonly scale: Point;
     readonly lookName: string; readonly look: Look; shown: number; step: number;
 };
+/** The crowns of one district, the box they stand in, and how many of them are faded now. */
+type Grove = { readonly crowns: Crown[]; minX: number; maxX: number; minZ: number; maxZ: number; faded: number };
+
+/** True when every crown of `grove` stands more than `WIND_REACH` tiles from (x, z) along an axis. */
+const beyondReach = (grove: Grove, x: number, z: number) =>
+    x < grove.minX - WIND_REACH || x > grove.maxX + WIND_REACH || z < grove.minZ - WIND_REACH || z > grove.maxZ + WIND_REACH;
 
 /** The most detail pieces spawned in one frame. A district takes a few frames to dress. */
 export const SPAWNS_PER_FRAME = 400;
@@ -58,12 +65,13 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
     const trees = new Map<number, Map<number, [eid: number, y: number][]>>();
     const transforms = kit.world.storage(Transform);
     let felledKey = "";
+    let felledList: readonly FelledTree[] | undefined;
     const cache = new Map<number, CachedPart[]>();
     const mesher = createDistrictMesher(addParts, shaded);
     let wanted = new Set<number>();
     let active = -1;
     let reachInUse = -1;
-    const swaying = new Map<number, Crown[]>();
+    const swaying = new Map<number, Grove>();
     const pending: { readonly zone: number; readonly pieces: readonly DetailInstance[]; next: number }[] = [];
     // Far lowland under the whole valley, so the view past the last verge is dim forest, not sky.
     kit.spawn(kit.shape("beam-0", beam), kit.material("lowland", lowlandLook), [0, SKIRT_BASE - LOWLAND_SIZE / 2, 0], [LOWLAND_SIZE, LOWLAND_SIZE, LOWLAND_SIZE]);
@@ -108,6 +116,7 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
             if (job.next < job.pieces.length) return;
             pending.shift();
             felledKey = "";
+            felledList = undefined;
         }
     }
 
@@ -122,9 +131,13 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
         entities.push(eid);
         // Tree tops lean in the wind.
         if (treeTops.has(piece.kind)) {
-            const crowns = swaying.get(zone) ?? [];
-            swaying.set(zone, crowns);
-            crowns.push({ eid, x: piece.x, y: piece.y, z: piece.z, yaw: piece.yaw, scale: piece.scale, lookName, look, shown: 1, step: REVEAL_STEPS });
+            const grove = swaying.get(zone) ?? { crowns: [], minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity, faded: 0 };
+            swaying.set(zone, grove);
+            grove.minX = Math.min(grove.minX, piece.x);
+            grove.maxX = Math.max(grove.maxX, piece.x);
+            grove.minZ = Math.min(grove.minZ, piece.z);
+            grove.maxZ = Math.max(grove.maxZ, piece.z);
+            grove.crowns.push({ eid, x: piece.x, y: piece.y, z: piece.z, yaw: piece.yaw, scale: piece.scale, lookName, look, shown: 1, step: REVEAL_STEPS });
         }
         if (piece.tree === undefined) return;
         const standing = trees.get(zone) ?? new Map<number, [number, number][]>();
@@ -137,6 +150,9 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
      * A felled tree sinks below the world: Shallot has no per-entity visibility.
      */
     function fell(felled: readonly FelledTree[]) {
+        // The room replaces the list when it changes, so the same list needs no key.
+        if (felled === felledList) return;
+        felledList = felled;
         const key = felled.map((tree) => `${tree.zone}:${tree.index}`).join();
         if (key === felledKey) return;
         felledKey = key;
@@ -153,8 +169,12 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
      * trunk. The gust runs across the valley: a crown's place sets where in the gust it is.
      */
     function sway(now: number, x: number, z: number) {
-        for (const crowns of swaying.values()) {
-            for (const crown of crowns) {
+        for (const grove of swaying.values()) {
+            if (beyondReach(grove, x, z)) {
+                if (world3dProfile) world3dProfile.skippedCrownGroups++;
+                continue;
+            }
+            for (const crown of grove.crowns) {
                 if (Math.abs(crown.x - x) > WIND_REACH || Math.abs(crown.z - z) > WIND_REACH) continue;
                 const gust = now / WIND_PERIOD_MS + crown.x * 0.35 + crown.z * 0.27;
                 transforms.rotation.set(crown.eid, ...eulerToQuat(Math.sin(gust) * WIND_TILT, crown.yaw, Math.sin(gust * 0.7 + 1.3) * WIND_TILT));
@@ -170,8 +190,13 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
     function reveal(head: Point, eye: Point) {
         const sight = [eye[0] - head[0], eye[1] - head[1], eye[2] - head[2]] as const;
         const length = sight[0] ** 2 + sight[1] ** 2 + sight[2] ** 2 || 1;
-        for (const crowns of swaying.values()) {
-            for (const crown of crowns) {
+        for (const grove of swaying.values()) {
+            // A far grove cannot hide the player. One with a crown still faded from before a fast travel eases back.
+            if (!grove.faded && beyondReach(grove, head[0], head[2])) {
+                if (world3dProfile) world3dProfile.skippedCrownGroups++;
+                continue;
+            }
+            for (const crown of grove.crowns) {
                 // A far crown cannot hide the player. One still faded from before a fast travel eases back.
                 const far = Math.abs(crown.x - head[0]) > WIND_REACH || Math.abs(crown.z - head[2]) > WIND_REACH;
                 if (far && crown.step === REVEAL_STEPS) continue;
@@ -184,6 +209,7 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
                 crown.shown = shown;
                 const step = revealStep(shown);
                 if (step === crown.step) continue;
+                grove.faded += (step < REVEAL_STEPS ? 1 : 0) - (crown.step < REVEAL_STEPS ? 1 : 0);
                 crown.step = step;
                 const name = step === REVEAL_STEPS ? crown.lookName : fadeName(crown.lookName, step);
                 kit.restyle(crown.eid, kit.material(name, crown.look, step / REVEAL_STEPS));

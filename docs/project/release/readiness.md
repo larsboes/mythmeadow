@@ -51,7 +51,7 @@ Decide these before a public release includes the server image. A browser and so
 
 ## Field guide
 
-[#68](https://github.com/larsboes/mythmeadow/issues/68) tracks publication of the [field guide](../../checks/site.md) on [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages). Publication needs the public repository, release clearance and maintainer approval.
+The [field guide](../../checks/site.md) builds locally. [#34](https://github.com/larsboes/mythmeadow/issues/34) tracks publication on [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages). Publication needs the public repository, release clearance and maintainer approval.
 
 - Keep the game and site builds independent.
 - Test deep links and images under the [project base path](https://svelte.dev/docs/kit/adapter-static), `/mythmeadow`.

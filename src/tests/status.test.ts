@@ -29,7 +29,7 @@ test("path hints include all relevant verification guides", () => {
     expect(names("src/client/render/scene/gpu-atlas.ts")).toContain("scene-perf-check");
     expect(names("src/domain/characters.ts")).toContain("save-and-coop-check");
     for (const path of ["src/client/world3d/frame-policy.ts", "scripts/scene-shot-profile.ts", "scripts/scene-shot-soak.ts",
-        "src/client/net/local-room.ts", "patches/shallot-room-host.patch"]) {
+        "src/client/net/local-room.ts", "package.json", "bun.lock"]) {
         expect(names(path)).toContain("world-3d-profile");
     }
     expect(names("src/client/world3d/house-shapes.ts")).not.toContain("world-3d-profile");

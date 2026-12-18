@@ -11,6 +11,14 @@ export const sessionProfile = flags.has("profile3d") ? {
     updates: 0, updateMs: 0, pumps: 0, pumpMs: 0,
 } : undefined;
 
+/**
+ * Cumulative 3D scene work the sync skipped: entity and label writes whose value had not changed, and
+ * crown groups too far from the player to sway or hide it. Proves in a shot that the skip paths ran.
+ */
+export const world3dProfile = flags.has("profile3d") ? {
+    steps: 0, skippedWrites: 0, skippedCrownGroups: 0,
+} : undefined;
+
 type MovementSample = { keyAt?: number; sentAt: number; dx: number; dz: number; painted?: boolean };
 let input: MovementSample | undefined;
 let awaitingPaint: { sample: MovementSample; confirmedAt?: number; fromX: number; fromZ: number } | undefined;

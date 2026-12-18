@@ -18,8 +18,10 @@
  *   --roster          Seed two Mosskip and capture the Companions panel.
  *   --breeding        Breed at the cottage path; capture the egg and a hybrid portrait sheet.
  *   --dish-boost      Cook and serve a tart at the first requested district (or Home Farm if none).
- *   --cpu             Sample isolated Chromium process CPU during 3D idle and --walk.
- *   --profile3d       Add Shallot timing, allocation and session counters to --cpu.
+ *   --cpu             Sample isolated Chromium process CPU during 3D idle, --walk and each district crossing
+ *                     with the 4 s after arrival.
+ *   --profile3d       Add Shallot cadence, CPU and GPU timings, indirect commands and session counters to --cpu.
+ *                     Lists the counters this browser does not report as unavailable.
  *   --solo            Run the room inside this tab. Incompatible with a server save (--at).
  *   --perf            Print terrain and frame timings from the ?perf=1 marks.
  *   --buffers         Profile CPU ArrayBuffer owners after each arrival. Heap snapshots distort frame timings.
@@ -115,6 +117,9 @@ const stops = args.map((name) => {
     if (zone < 0) throw new Error(`Unknown district: ${name}`);
     return zone;
 });
+
+/** Wall time of the idle phase and of the dwell after each crossing. */
+const PHASE_MS = 4000;
 
 const file = (name: string) => `${out}-${name.replace(/\W+/g, "_")}.png`;
 
@@ -251,7 +256,7 @@ try {
     await recordMemory(spot ? districts[spot.zone]!.name : "farm");
     const phaseRun = (label: string, run: () => Promise<void>) =>
         cpu ? measurePhase(browser!, page, profile, label, run) : run();
-    if (cpu) await phaseRun("Idle", () => page.waitForTimeout(4000));
+    if (cpu) await phaseRun("Idle", () => page.waitForTimeout(PHASE_MS));
     if (holds) {
         await phaseRun("Walk", () => traceWalk(page, holds));
         await page.screenshot({ path: file("walk") });
@@ -262,8 +267,12 @@ try {
         await page.locator("#companion-panel > summary").click();
     }
     for (const [index, zone] of stops.entries()) {
-        await reachDistrict(page, zone);
         const { name, arrival: [x, z] } = districts[zone]!;
+        // Fast travel lands at once. The phase also covers the districts that load and dress after arrival.
+        await phaseRun(`Crossing to ${name}`, async () => {
+            await reachDistrict(page, zone);
+            if (cpu) await page.waitForTimeout(PHASE_MS);
+        });
         console.log(`Confirmed arrival: ${name} (${x}, ${z})`);
         await capture(page, name, zone, dishBoost && index === 0);
         await recordMemory(name);

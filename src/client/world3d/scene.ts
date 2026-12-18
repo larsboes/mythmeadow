@@ -18,7 +18,9 @@ import { groundHeight } from "./ground-mesh";
 import { createWorldLabels } from "./labels";
 import { carriesLamp, createLamps } from "./lamps";
 import { applyValleyLight, dioramaGrade, softGlow } from "./lighting";
+import type { LivePiece } from "./live";
 import { createLiveActors } from "./live-actors";
+import { world3dProfile } from "../scene-performance";
 import { pickTile } from "./picking";
 import { playerOrbit, qualityTier } from "./quality";
 import { createDistrictResidency } from "./residency";
@@ -34,6 +36,10 @@ const VILLAGER_NAME_RANGE = 3, LABEL_GAP = 0.12;
 const SIGN_RANGE = 7, SIGN_HEIGHT = 2.3, WILLOW_HOUSE = "prop:willow-";
 /** How long a reward note stays, as in the 2D view's popups. */
 const NOTE_DURATION_MS = 1450;
+/** Live piece filters. Each is one function, so the live actors keep its list between refreshes. */
+const isVillager = (piece: LivePiece) => piece.mesh.startsWith("villager:");
+const isWillowHouse = (piece: LivePiece) => piece.mesh.startsWith(WILLOW_HOUSE);
+const isGoldenCrop = (piece: LivePiece) => piece.mesh === "prop:golden-crop";
 
 /** A Shallot world that draws the valley in 3D from the same scene state as the 2D view. */
 export type World3d = { dispose(): void };
@@ -63,6 +69,7 @@ export async function mountWorld3d(
     let sun = -1;
     let litTime: ValleyTime | undefined;
     let focus = -1;
+    let focusAt: readonly number[] | undefined;
     let cropBase: readonly [number, number] | null = null;
 
     const held = new Set<string>();
@@ -79,7 +86,12 @@ export async function mountWorld3d(
         for (const [slot, confirmed] of state.avatars) {
             const at = actors!.place(slot, displayAvatar(state, slot, confirmed), now, still);
             feet.set(slot, at);
-            if (slot === state.ownSlot) transforms.translation.set(focus, ...at);
+            if (slot !== state.ownSlot) continue;
+            // The orbit follows the ring. A ring at rest needs no write.
+            if (focusAt && at.every((value, i) => value === focusAt![i])) {
+                if (world3dProfile) world3dProfile.skippedWrites++;
+            } else transforms.translation.set(focus, ...at);
+            focusAt = at;
         }
         actors!.finish(state.avatars);
         live!.sync(state, residency!.zones(), now, still, tier.warmVillagers);
@@ -111,6 +123,7 @@ export async function mountWorld3d(
         smoke!.sync(houses, px, pz, now, still);
         looks!.buildNext();
         syncLabels(now, feet);
+        if (world3dProfile) world3dProfile.steps++;
     }
 
     /** Name badges over other players and nearby villagers, shop signs, the harvest cue, and reward notes that rise and fade. */
@@ -122,13 +135,13 @@ export async function mountWorld3d(
             if (slot === state.ownSlot) continue;
             labels.show(`seat:${slot}`, characters[state.avatars.get(slot)!.appearance]?.name ?? "Friend", "name", at(x, y + avatarHeight + LABEL_GAP, z));
         }
-        for (const { piece, y } of live!.where((shown) => shown.mesh.startsWith("villager:"))) {
+        for (const { piece, y } of live!.where(isVillager)) {
             if (!own || Math.max(Math.abs(own[0] - piece.x), Math.abs(own[2] - piece.z)) > VILLAGER_NAME_RANGE) continue;
             const role = piece.mesh.slice("villager:".length) as Villager;
             labels.show(piece.key, villagers[role].name, "name", at(piece.x, y + avatarHeight + LABEL_GAP, piece.z));
         }
         const near = (x: number, z: number, range: number) => !!own && Math.max(Math.abs(own[0] - x), Math.abs(own[2] - z)) <= range;
-        for (const { piece, y } of live!.where((shown) => shown.mesh.startsWith(WILLOW_HOUSE))) {
+        for (const { piece, y } of live!.where(isWillowHouse)) {
             // The mesh name ends in the building's index and its stage, as `live.ts` writes it.
             const [index, stage] = piece.mesh.slice(WILLOW_HOUSE.length).split("-").map(Number) as [number, number];
             const house = willowBuildings[index]?.[stage ? 2 : 1];
@@ -138,7 +151,7 @@ export async function mountWorld3d(
         // The harvest cue: a badge that bobs over the golden crop while the player can reach it.
         cropBase = null;
         if (state.view === "ready" && state.canReachCrop) {
-            for (const { piece, y } of live!.where((shown) => shown.mesh === "prop:golden-crop")) {
+            for (const { piece, y } of live!.where(isGoldenCrop)) {
                 const bob = state.motion.matches ? 0 : Math.sin(now / 540) * 0.05;
                 cropBase = at(piece.x, y, piece.z);
                 labels.show("harvest", "Harvest", "gold", at(piece.x, y + 0.95 + bob, piece.z));

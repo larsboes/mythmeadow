@@ -16,6 +16,15 @@ export function cpuRates(before: ProcessTime[], after: ProcessTime[], seconds: n
 }
 
 type SessionProfile = NonNullable<typeof import("../src/client/scene-performance").sessionProfile>;
+type SceneProfile = NonNullable<typeof import("../src/client/scene-performance").world3dProfile>;
+
+/** The 3D sync's skip counters over one phase. Each skip is work the sync did not repeat. */
+export function sceneLine(start: SceneProfile, end: SceneProfile) {
+    const delta = (key: keyof SceneProfile) => end[key] - start[key];
+    if (delta("steps") <= 0) throw new Error("The 3D sync did not run during the phase.");
+    return `Scene sync · ${delta("steps")} steps · ${delta("skippedWrites")} unchanged writes skipped · ` +
+        `${delta("skippedCrownGroups")} distant crown groups skipped`;
+}
 
 /** Wall time inside callbacks, not process CPU time. In a server room no local pump runs. */
 export function sessionRates(start: SessionProfile, end: SessionProfile, seconds: number) {
@@ -28,10 +37,61 @@ export function sessionRates(start: SessionProfile, end: SessionProfile, seconds
 }
 
 type Sample = { name: string; count: number; sum: number; last: number; time: number };
+
+/** Families the report reads from Shallot's profiler. A missing one prints as unavailable, never as zero cost. */
+const families = [
+    ["frame/elapsed_gpu", "GPU frame time"],
+    ["/elapsed_gpu", "GPU pass timings"],
+    ["/elapsed_cpu", "CPU system timings"],
+    ["/indirect", "indirect commands"],
+    ["memory/bufferBytes", "buffer bytes"],
+    ["memory/textureBytes", "texture bytes"],
+] as const;
+
+const percentile = (sorted: readonly number[], share: number) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))]!;
+
+/**
+ * Format one phase of Shallot counters. `seconds` is the phase's wall time. Sampled CPU spans are wall time
+ * inside engine systems on the main thread, so they are a lower bound of the renderer process CPU.
+ */
+export function profileLines(rows: readonly Pick<Sample, "name" | "count" | "sum" | "last">[], intervals: readonly number[], seconds: number): string[] {
+    const sorted = intervals.toSorted((a, b) => a - b);
+    if (!sorted.length || !(seconds > 0)) throw new Error("Shallot did not report frames.");
+    const sampled = (name: string) => rows.find(row => row.name === name && row.count);
+    const latest = (name: string) => rows.find(row => row.name === name)?.last;
+    const passes = (suffix: string) => rows.filter(row => row.count && row.name.startsWith("render/") && row.name.endsWith(suffix))
+        .map(row => ({ name: decodeURIComponent(row.name.slice(7, -suffix.length)), mean: row.sum / row.count, perSecond: row.sum / seconds }))
+        .sort((a, b) => b.mean - a.mean);
+    const mean = sorted.reduce((a, b) => a + b, 0) / sorted.length;
+    const lines = [`Cadence · ${sorted.length} Shallot steps · ${(sorted.length / seconds).toFixed(1)} steps/s · interval mean ${mean.toFixed(2)} ms · ` +
+        `p50 ${percentile(sorted, 0.5).toFixed(2)} · p95 ${percentile(sorted, 0.95).toFixed(2)} · max ${sorted.at(-1)!.toFixed(2)} ms`];
+    const cpu = passes("/elapsed_cpu");
+    if (cpu.length) lines.push(`Engine CPU · ${cpu.reduce((total, row) => total + row.perSecond, 0).toFixed(2)} ms/s in ${cpu.length} timed systems`);
+    const gpu = sampled("frame/elapsed_gpu");
+    if (gpu) lines.push(`GPU · ${(gpu.sum / gpu.count).toFixed(3)} ms per frame (${gpu.count} samples) · ${latest("render/gpu_unsampled_frames") ?? "?"} missed since startup`);
+    for (const [suffix, label] of [["/elapsed_gpu", "GPU passes"], ["/elapsed_cpu", "CPU systems"], ["/indirect", "Indirect commands"]] as const) {
+        const top = passes(suffix).slice(0, 10);
+        if (top.length) lines.push(`${label} (mean) · ` + top.map(row => `${row.name}=${row.mean.toFixed(suffix === "/indirect" ? 0 : 3)}`).join(" "));
+    }
+    for (const key of ["bufferBytes", "textureBytes"]) {
+        const bytes = latest("memory/" + key);
+        if (bytes !== undefined) lines.push(`Shallot ${key} · ${(bytes / 1024 ** 2).toFixed(1)} MiB`);
+    }
+    const missing: string[] = families.filter(([path]) => path.startsWith("/") ? !passes(path).length : path.startsWith("frame/") ? !gpu : latest(path) === undefined)
+        .map(([, label]) => label);
+    if (latest("render/timestamp_query") === 0) missing.push("timestamp queries");
+    lines.push(`Unavailable · ${missing.join(", ") || "none"}`);
+    return lines;
+}
+
 type Probe = HTMLCanvasElement & {
     diagnostics?: DiagnosticsStore;
     sessionProfile?: SessionProfile;
-    finishProfile?: () => { samples: Sample[]; intervals: number[]; seconds: number; start?: SessionProfile; end?: SessionProfile };
+    world3dProfile?: SceneProfile;
+    finishProfile?: () => {
+        samples: Sample[]; intervals: number[]; seconds: number; start?: SessionProfile; end?: SessionProfile;
+        sceneStart?: SceneProfile; sceneEnd?: SceneProfile;
+    };
 };
 
 /** Read Shallot’s bounded rings in-page, before they wrap. GPU results lag by a few frames. */
@@ -42,6 +102,7 @@ async function begin(page: Page) {
         if (!canvas || !store) throw new Error("Missing Shallot profiler on the active canvas.");
         const startedAt = performance.now();
         const start = canvas.sessionProfile && { ...canvas.sessionProfile };
+        const sceneStart = canvas.world3dProfile && { ...canvas.world3dProfile };
         const samples = new Map<string, Sample>();
         const intervals: number[] = [];
         let overflow = false;
@@ -74,7 +135,10 @@ async function begin(page: Page) {
             delete canvas.finishProfile;
             read();
             if (overflow) throw new Error("Frame diagnostics wrapped between samples.");
-            return { samples: [...samples.values()], intervals, seconds: (performance.now() - startedAt) / 1000, start, end: canvas.sessionProfile };
+            return {
+                samples: [...samples.values()], intervals, seconds: (performance.now() - startedAt) / 1000,
+                start, end: canvas.sessionProfile, sceneStart, sceneEnd: canvas.world3dProfile,
+            };
         };
     });
 }
@@ -82,33 +146,14 @@ async function begin(page: Page) {
 async function report(page: Page) {
     const result = await page.evaluate(() => document.querySelector<Probe>("#farm-world")?.finishProfile?.());
     if (!result) throw new Error("3D view changed during profiling.");
-    const { samples, intervals, start, end, seconds } = result;
+    const { samples, intervals, start, end, sceneStart, sceneEnd, seconds } = result;
     if (start && end) {
         const { updates, pumps, updateRate, pumpRate } = sessionRates(start, end, seconds);
         console.log(`Session · ${updates} updates · ${updateRate.toFixed(2)} ms/s client` +
             (pumps ? ` · ${pumps} pumps · ${pumpRate.toFixed(2)} ms/s local host` : " · no local pump"));
-    }
-    intervals.sort((a, b) => a - b);
-    const rows = samples.map(row => ({ ...row, mean: row.count ? row.sum / row.count : 0 }));
-    const latest = (name: string) => rows.find(row => row.name === name)?.last;
-    const frame = rows.find(row => row.name === "frame_time");
-    if (!frame?.count) throw new Error("Shallot did not report frames.");
-    const gpu = rows.find(row => row.name === "frame/elapsed_gpu" && row.count);
-    const p95 = intervals[Math.floor(intervals.length * 0.95)]!;
-    console.log(`Shallot ${frame.count} frames: ${frame.mean.toFixed(2)} ms interval · p95 ${p95.toFixed(2)} ms · ` +
-        `max ${intervals.at(-1)!.toFixed(2)} ms · ` +
-        (gpu ? `${gpu.mean?.toFixed(3)} ms GPU (${gpu.count} samples)` : "GPU timing unavailable") +
-        ` · ${latest("render/gpu_unsampled_frames") ?? "?"} missed since startup`);
-    for (const suffix of ["elapsed_gpu", "elapsed_cpu", "indirect"]) {
-        const passes = rows.filter(row => row.count && row.name.startsWith("render/") && row.name.endsWith("/" + suffix))
-            .sort((a, b) => b.mean - a.mean);
-        console.log(`${suffix} (mean): ` + (passes.slice(0, 10).map(row =>
-            `${decodeURIComponent(row.name.slice(7, -suffix.length - 1))}=${row.mean.toFixed(3)}`).join(" ") || "unavailable"));
-    }
-    for (const key of ["bufferBytes", "textureBytes"]) {
-        const bytes = latest("memory/" + key);
-        if (bytes !== undefined) console.log(`Shallot ${key}: ${(bytes / 1024 ** 2).toFixed(1)} MiB`);
-    }
+    } else console.log("Session · unavailable");
+    console.log(sceneStart && sceneEnd ? sceneLine(sceneStart, sceneEnd) : "Scene sync · unavailable");
+    for (const line of profileLines(samples, intervals, seconds)) console.log(line);
 }
 
 /** Measure an isolated browser. The GPU process CPU counter is not GPU execution time. */

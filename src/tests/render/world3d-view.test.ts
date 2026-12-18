@@ -27,11 +27,11 @@ type Spawned = { readonly kind?: number; readonly at: Vec3; readonly scale: Vec3
 function recordingKit() {
     let next = 1;
     const shapes = new Map<number, ShapeData>(), looks = new Map<number, { key: string; opacity: number }>();
-    const spawned = new Map<number, Spawned>(), resized: number[] = [], turned = new Map<number, number[]>();
+    const spawned = new Map<number, Spawned>(), resized: number[] = [], turned = new Map<number, number[]>(), turns: number[] = [];
     const ignore = { set() {}, get: () => 0 };
     const transforms = {
         translation: { ...ignore, x: ignore, y: ignore, z: ignore },
-        rotation: { set: (eid: number, ...q: number[]) => turned.set(eid, q) },
+        rotation: { set: (eid: number, ...q: number[]) => { turned.set(eid, q); turns.push(eid); } },
         scale: { set: (eid: number) => resized.push(eid) },
         mesh: ignore,
     };
@@ -54,7 +54,7 @@ function recordingKit() {
         },
         flow() {},
     } as unknown as SceneKit;
-    return { kit, spawned, resized, turned };
+    return { kit, spawned, resized, turned, turns };
 }
 
 /** A mesh worker stand-in that answers every district at once with no terrain, so only detail is placed. */
@@ -185,5 +185,32 @@ describe("a walker on a diagonal", () => {
             const yaw = yawOf([...turned.values()].at(-1)!);
             expect(Math.cos(yaw - Math.atan2(dx, dz)), `${dx},${dz}`).toBeCloseTo(1, 6);
         }
+    });
+});
+
+describe("still scenery", () => {
+    test("a seat at rest is written once, not every frame", () => {
+        const { kit, turns } = recordingKit();
+        const looks = { lookFor: () => ({ poses: new Map([["rest", 1]]) }) } as unknown as AvatarLooks;
+        const actors = createAvatarActors(kit, looks);
+        const player = { zone: Zone.Farm, x: 12, z: 12, ...readWardrobe({}), slot: 2, appearance: 0, activeCompanion: 0, companionShiny: 0, running: 0, toolUse: 0 };
+        const state: Parameters<typeof syncAvatarTracks>[0] = { avatars: new Map(), motion: { matches: false }, invalidate() {} };
+        syncAvatarTracks(state, [player], 0);
+        const track = state.avatars.get(player.slot)!;
+        for (const now of [1000, 1033, 1066]) actors.place(player.slot, track, now, false);
+        expect(turns).toHaveLength(1);
+        syncAvatarTracks(state, [{ ...player, x: 13 }], 1100);
+        actors.place(player.slot, state.avatars.get(player.slot)!, 1150, false);
+        expect(turns).toHaveLength(2);
+    });
+
+    test("crowns sway near the player and a grove beyond the wind's reach is skipped", async () => {
+        const { residency, turns } = await dressed(Zone.Farm);
+        const [x, z] = worldTile(Zone.Farm, ...districts[Zone.Farm]!.arrival);
+        residency.sway(1000, x, z);
+        expect(turns.length).toBeGreaterThan(0);
+        turns.length = 0;
+        residency.sway(1000, x + 500, z + 500);
+        expect(turns).toEqual([]);
     });
 });

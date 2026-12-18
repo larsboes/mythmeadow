@@ -14,6 +14,7 @@ import { districtTile, districts } from "../../domain/valley-map";
 import { spanAt } from "../../domain/terrain/spans";
 import { Ground } from "../../domain/terrain/ground";
 import type { SceneKit } from "./scene-kit";
+import { world3dProfile } from "../scene-performance";
 import { LEVEL_RISE } from "./terrain-mesh";
 import { treadHeight } from "./stair-mesh";
 
@@ -105,6 +106,8 @@ export function createAvatarActors(kit: SceneKit, looks: AvatarLooks) {
     const companions = new Map<number, Companion>();
     /** Per seat: the yaw drawn last and when. */
     const facings = new Map<number, { yaw: number; at: number }>();
+    /** Per seat: the feet and yaw last written to its entity. A seat at rest needs no new write. */
+    const drawn = new Map<number, readonly [number, number, number, number]>();
     const transforms = kit.world.storage(Transform);
     const instances = kit.world.storage(MeshInstance);
 
@@ -136,8 +139,15 @@ export function createAvatarActors(kit: SceneKit, looks: AvatarLooks) {
         if (eid === undefined) {
             eid = kit.spawn(mesh, kit.material("painted", paintedLook), feet);
             actors.set(slot, eid);
+            drawn.delete(slot);
         }
         if (instances.mesh.get(eid) !== mesh) instances.mesh.set(eid, mesh);
+        const last = drawn.get(slot);
+        if (last && last[0] === feet[0] && last[1] === feet[1] && last[2] === feet[2] && last[3] === yaw) {
+            if (world3dProfile) world3dProfile.skippedWrites++;
+            return feet;
+        }
+        drawn.set(slot, [...feet, yaw]);
         transforms.translation.set(eid, ...feet);
         transforms.rotation.set(eid, ...eulerToQuat(0, yaw, 0));
         return feet;
@@ -186,6 +196,7 @@ export function createAvatarActors(kit: SceneKit, looks: AvatarLooks) {
     function finish(present: Pick<ReadonlySet<number>, "has">) {
         for (const slot of outfits.keys()) if (!present.has(slot)) outfits.delete(slot);
         for (const slot of facings.keys()) if (!present.has(slot)) facings.delete(slot);
+        for (const slot of drawn.keys()) if (!present.has(slot)) drawn.delete(slot);
         for (const [slot, eid] of actors) {
             if (present.has(slot)) continue;
             kit.world.destroy(eid);
