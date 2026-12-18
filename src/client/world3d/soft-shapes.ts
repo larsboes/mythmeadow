@@ -1,7 +1,17 @@
 import { hash01 } from "./detail-kinds";
 import { ShapeBuilder, type ShadedShape } from "./shape-builder";
 
-/** A narrow gold band around the local player's feet. Leave the center open for the soles. */
+/**
+ * Bands of the local player's ground ring, from the bottom up: a dark rim that sets the ring off from
+ * grass and sand paths alike, an amber band, and a cream highlight. Radii and heights are in tiles.
+ */
+export const RING_BANDS = [
+    { inner: 0.215, outer: 0.355, height: 0.016, color: "#5b3d18" },
+    { inner: 0.232, outer: 0.338, height: 0.026, color: "#f0b23c" },
+    { inner: 0.252, outer: 0.278, height: 0.032, color: "#fff0c2" },
+] as const;
+
+/** A wide gold ring around the local player's feet. Leave the center open for the soles. */
 export function playerRing(): ShadedShape {
     const s = new ShapeBuilder();
     const segments = 32;
@@ -12,8 +22,7 @@ export function playerRing(): ShadedShape {
     for (let i = 0; i < segments; i++) {
         const arc = (inner: number, outer: number, y: number, color: string) =>
             s.slab([edge(i, inner, y), edge(i, outer, y), edge(i + 1, outer, y), edge(i + 1, inner, y)], 0.01, color);
-        arc(0.209, 0.267, 0.016, "#71542b");
-        arc(0.22, 0.256, 0.026, "#ffe193");
+        for (const { inner, outer, height, color } of RING_BANDS) arc(inner, outer, height, color);
     }
     return s.build(1);
 }

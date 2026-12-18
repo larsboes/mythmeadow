@@ -9,7 +9,7 @@ const panels = [
 ] as const;
 
 /** Narrow layout that matches a phone held upright. */
-const narrow = { width: 390, height: 844 };
+export const narrowPhone = { width: 390, height: 844 } as const;
 
 /** Wait for entry transitions so a capture never shows a half-faded panel. */
 async function settled(page: Page) {
@@ -21,10 +21,10 @@ async function settled(page: Page) {
 /** Open each HUD overlay on the current and the narrow viewport, then the Town & Bonds dialog. */
 export async function capturePanels(page: Page, file: (name: string) => string) {
     const wide = page.viewportSize();
-    for (const size of [wide, narrow]) {
+    for (const size of [wide, narrowPhone]) {
         if (!size) continue;
         await page.setViewportSize(size);
-        const suffix = size === narrow ? "-narrow" : "";
+        const suffix = size === narrowPhone ? "-narrow" : "";
         for (const { id, name } of panels) {
             const panel = page.locator(`#${id}`);
             if (await panel.isHidden()) continue;
@@ -33,7 +33,7 @@ export async function capturePanels(page: Page, file: (name: string) => string) 
             const nested = panel.locator("details:visible > summary").first();
             if (await nested.count()) await nested.click();
             await settled(page);
-            await page.screenshot({ path: file(`panel-${name}${suffix}`), fullPage: size === narrow });
+            await page.screenshot({ path: file(`panel-${name}${suffix}`), fullPage: size === narrowPhone });
             console.log(file(`panel-${name}${suffix}`));
             await panel.locator("> summary").click();
         }
