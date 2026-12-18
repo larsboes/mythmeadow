@@ -3,7 +3,9 @@ FROM oven/bun:1.4.5@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f1456
 LABEL org.opencontainers.image.source="https://github.com/larsboes/mythmeadow"
 
 WORKDIR /app
-COPY package.json bun.lock ./
+# A restrictive checkout umask can leave inputs readable only by root after COPY.
+# Give the runtime user read access without making it the owner.
+COPY --chmod=644 package.json bun.lock ./
 # Match the toolchain used to write the lockfile and to verify the game in CI.
 # Clear the download cache in this layer so it stays out of the image.
 RUN bun -e 'if (require("./package.json").packageManager !== "bun@" + Bun.version) throw Error("Update the Docker base to packageManager")' \
@@ -11,9 +13,9 @@ RUN bun -e 'if (require("./package.json").packageManager !== "bun@" + Bun.versio
     && bun pm cache rm \
     && install -d -m 0700 -o bun -g bun /var/lib/mythmeadow
 
-COPY index.html tsconfig.json ./
-COPY src ./src
-COPY art ./art
+COPY --chmod=644 index.html tsconfig.json ./
+COPY --chmod=u=rwX,go=rX src ./src
+COPY --chmod=u=rwX,go=rX art ./art
 
 ENV MYTHMEADOW_DB=/var/lib/mythmeadow/mythmeadow.sqlite
 USER bun
