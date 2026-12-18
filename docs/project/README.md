@@ -6,11 +6,12 @@ These notes hold direction, plans and release readiness. What the game does toda
 
 ## Current focus
 
-The first playtest feedback calls for a more visible player and richer scenery. The [framing review](https://github.com/larsboes/mythmeadow/issues/65) kept the camera distance and added a stronger ground ring.
+The [friends playtest](https://github.com/larsboes/mythmeadow/issues/80) on 2026-12-27 is the goal. A browser rehearsal already plays the [first loop](playtest.md). Hosting and the session itself are the open work. [Playtest mode](../../AGENTS.md#playtest-mode) sets the working rules until then.
 
-- **3D world.** The game starts in 3D with Storybook as the fallback. Continue the [3D world plan](design/world-3d.md); the phone tier and the look review are open.
-- **Walking.** [#29](https://github.com/larsboes/mythmeadow/issues/29) covers small improvements across browsers. [Profile the return to Home Farm](../checks/world-3d-profile.md#compare-two-builds) to separate the cost of unloading old scenery from placing new scenery. Whether either explains the reported lag remains unverified. Use the [walking comparison](playtest.md#walking-comparison) to check other browsers and physical phones.
-- **Characters.** Use the [wardrobe review](playtest.md#wardrobe-review) to check the wearer-specific previews. The [men’s art pass](men-art-pass.md) records the current designs. Compare the [same coat on all three men](https://github.com/larsboes/mythmeadow/issues/75) at farm distance. The [women’s art pass](women-art-pass.md) lists open hair defects.
+- **Hosting.** The playtest runs on a private server, with no public domain ([#35](https://github.com/larsboes/mythmeadow/issues/35)).
+- **Walking.** Clean Chromium walks meet the frame budget ([#29](https://github.com/larsboes/mythmeadow/issues/29)). Performance work resumes only from a real-device report taken with the [walking comparison](playtest.md#walking-comparison).
+- **Characters.** Art is frozen. The current looks, including every look borrowed from another character, ship as they are. Add no looks and do not rebuild the cast. Fix only a defect a player sees in play. The [men’s](men-art-pass.md) and [women’s](women-art-pass.md) art passes record the current designs.
+- **3D world.** The game starts in 3D with Storybook as the fallback. The [3D world plan](design/world-3d.md) waits for playtest feedback.
 - **Systems wait.** Breeding, legendaries, profiles, shiny boosts and dishes ship thin. Their [expansions](design/system-expansions.md) wait until the first loop is stable.
 
 ## Notes

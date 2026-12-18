@@ -7,6 +7,18 @@
 3. Reproduce the problem or define an observable acceptance check. Trace the existing owner through its callers before adding code. For parallel work, [divide ownership](docs/development.md#stage-parallel-work) including generated outputs. If another session has local changes, start your own worktree: `git worktree add ../mythmeadow-wt/<branch> -b <branch> main`, then `bun install --frozen-lockfile` in it. Do not reset, stash, overwrite or stage another session’s edits.
 4. Use the Bun version in [package.json](package.json) and the [test setup](docs/development.md#tests). Use `bun run` to discover scripts. Use `bun run status --json` for exact wardrobe routes and matched files. Neither command runs checks.
 
+## Playtest mode
+
+The [friends playtest](https://github.com/larsboes/mythmeadow/issues/80) is the only goal until it runs. These rules override the broader checks below until then.
+
+1. Pick work only from the [Next milestone](https://github.com/larsboes/mythmeadow/milestone/1). Put other findings in [#8](https://github.com/larsboes/mythmeadow/issues/8).
+2. Ship vertical slices. Write the rule in [domain](src/domain) with a unit test. Wire the room and client. Add or extend one browser flow. A slice is done when it plays in `bun run dev` and its browser test passes.
+3. Run `bun run quick` while editing. Run `bun run doctor` once before the push.
+4. For a UI or scene change, take one wide and one `--narrow` `bun run shot` of the changed place. Do the full visual guide only when the change targets layout or scenery.
+5. Character art is [frozen](docs/project/README.md#current-focus). Do not add looks or rebuild the cast. Fix only a defect a player sees in play.
+6. Do not profile or optimize without a reproducible report from a real device, recorded by the [walking comparison](docs/project/playtest.md#walking-comparison).
+7. End each session with one comment on the playtest issue: what a player can do now that they could not before.
+
 ## Verification
 
 Keep verification **incremental, dynamic and adaptive**. Start with the Git diff, including untracked files. Select checks from the affected behavior and the matching guides. Widen coverage when shared code changes or dependencies are uncertain. Adapt worker counts to available CPU. Never trade away isolation, assertions or timing budgets.
