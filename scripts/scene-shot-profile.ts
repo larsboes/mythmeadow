@@ -28,6 +28,53 @@ export function sessionRates(start: SessionProfile, end: SessionProfile, seconds
 }
 
 type Sample = { name: string; count: number; sum: number; last: number; time: number };
+
+/** Families the report reads from Shallot's profiler. A missing one prints as unavailable, never as zero cost. */
+const families = [
+    ["frame/elapsed_gpu", "GPU frame time"],
+    ["/elapsed_gpu", "GPU pass timings"],
+    ["/elapsed_cpu", "CPU system timings"],
+    ["/indirect", "indirect commands"],
+    ["memory/bufferBytes", "buffer bytes"],
+    ["memory/textureBytes", "texture bytes"],
+] as const;
+
+const percentile = (sorted: readonly number[], share: number) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))]!;
+
+/**
+ * Format one phase of Shallot counters. `seconds` is the phase's wall time. Sampled CPU spans are wall time
+ * inside engine systems on the main thread, so they are a lower bound of the renderer process CPU.
+ */
+export function profileLines(rows: readonly Pick<Sample, "name" | "count" | "sum" | "last">[], intervals: readonly number[], seconds: number): string[] {
+    const sorted = intervals.toSorted((a, b) => a - b);
+    if (!sorted.length || !(seconds > 0)) throw new Error("Shallot did not report frames.");
+    const sampled = (name: string) => rows.find(row => row.name === name && row.count);
+    const latest = (name: string) => rows.find(row => row.name === name)?.last;
+    const passes = (suffix: string) => rows.filter(row => row.count && row.name.startsWith("render/") && row.name.endsWith(suffix))
+        .map(row => ({ name: decodeURIComponent(row.name.slice(7, -suffix.length)), mean: row.sum / row.count, perSecond: row.sum / seconds }))
+        .sort((a, b) => b.mean - a.mean);
+    const mean = sorted.reduce((a, b) => a + b, 0) / sorted.length;
+    const lines = [`Cadence · ${sorted.length} Shallot steps · ${(sorted.length / seconds).toFixed(1)} steps/s · interval mean ${mean.toFixed(2)} ms · ` +
+        `p50 ${percentile(sorted, 0.5).toFixed(2)} · p95 ${percentile(sorted, 0.95).toFixed(2)} · max ${sorted.at(-1)!.toFixed(2)} ms`];
+    const cpu = passes("/elapsed_cpu");
+    if (cpu.length) lines.push(`Engine CPU · ${cpu.reduce((total, row) => total + row.perSecond, 0).toFixed(2)} ms/s in ${cpu.length} timed systems`);
+    const gpu = sampled("frame/elapsed_gpu");
+    if (gpu) lines.push(`GPU · ${(gpu.sum / gpu.count).toFixed(3)} ms per frame (${gpu.count} samples) · ${latest("render/gpu_unsampled_frames") ?? "?"} missed since startup`);
+    for (const [suffix, label] of [["/elapsed_gpu", "GPU passes"], ["/elapsed_cpu", "CPU systems"], ["/indirect", "Indirect commands"]] as const) {
+        const top = passes(suffix).slice(0, 10);
+        if (top.length) lines.push(`${label} (mean) · ` + top.map(row => `${row.name}=${row.mean.toFixed(suffix === "/indirect" ? 0 : 3)}`).join(" "));
+    }
+    for (const key of ["bufferBytes", "textureBytes"]) {
+        const bytes = latest("memory/" + key);
+        if (bytes !== undefined) lines.push(`Shallot ${key} · ${(bytes / 1024 ** 2).toFixed(1)} MiB`);
+    }
+    const missing: string[] = families.filter(([path]) => path.startsWith("/") ? !passes(path).length : path.startsWith("frame/") ? !gpu : latest(path) === undefined)
+        .map(([, label]) => label);
+    if (latest("render/timestamp_query") === 0) missing.push("timestamp queries");
+    lines.push(`Unavailable · ${missing.join(", ") || "none"}`);
+    return lines;
+}
+
 type Probe = HTMLCanvasElement & {
     diagnostics?: DiagnosticsStore;
     sessionProfile?: SessionProfile;
@@ -87,28 +134,8 @@ async function report(page: Page) {
         const { updates, pumps, updateRate, pumpRate } = sessionRates(start, end, seconds);
         console.log(`Session · ${updates} updates · ${updateRate.toFixed(2)} ms/s client` +
             (pumps ? ` · ${pumps} pumps · ${pumpRate.toFixed(2)} ms/s local host` : " · no local pump"));
-    }
-    intervals.sort((a, b) => a - b);
-    const rows = samples.map(row => ({ ...row, mean: row.count ? row.sum / row.count : 0 }));
-    const latest = (name: string) => rows.find(row => row.name === name)?.last;
-    const frame = rows.find(row => row.name === "frame_time");
-    if (!frame?.count) throw new Error("Shallot did not report frames.");
-    const gpu = rows.find(row => row.name === "frame/elapsed_gpu" && row.count);
-    const p95 = intervals[Math.floor(intervals.length * 0.95)]!;
-    console.log(`Shallot ${frame.count} frames: ${frame.mean.toFixed(2)} ms interval · p95 ${p95.toFixed(2)} ms · ` +
-        `max ${intervals.at(-1)!.toFixed(2)} ms · ` +
-        (gpu ? `${gpu.mean?.toFixed(3)} ms GPU (${gpu.count} samples)` : "GPU timing unavailable") +
-        ` · ${latest("render/gpu_unsampled_frames") ?? "?"} missed since startup`);
-    for (const suffix of ["elapsed_gpu", "elapsed_cpu", "indirect"]) {
-        const passes = rows.filter(row => row.count && row.name.startsWith("render/") && row.name.endsWith("/" + suffix))
-            .sort((a, b) => b.mean - a.mean);
-        console.log(`${suffix} (mean): ` + (passes.slice(0, 10).map(row =>
-            `${decodeURIComponent(row.name.slice(7, -suffix.length - 1))}=${row.mean.toFixed(3)}`).join(" ") || "unavailable"));
-    }
-    for (const key of ["bufferBytes", "textureBytes"]) {
-        const bytes = latest("memory/" + key);
-        if (bytes !== undefined) console.log(`Shallot ${key}: ${(bytes / 1024 ** 2).toFixed(1)} MiB`);
-    }
+    } else console.log("Session · unavailable");
+    for (const line of profileLines(samples, intervals, seconds)) console.log(line);
 }
 
 /** Measure an isolated browser. The GPU process CPU counter is not GPU execution time. */

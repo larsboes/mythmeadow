@@ -18,8 +18,9 @@
  *   --roster          Seed two Mosskip and capture the Companions panel.
  *   --breeding        Breed at the cottage path; capture the egg and a hybrid portrait sheet.
  *   --dish-boost      Cook and serve a tart at the first requested district (or Home Farm if none).
- *   --cpu             Sample isolated Chromium process CPU during 3D idle and --walk.
- *   --profile3d       Add Shallot timing, allocation and session counters to --cpu.
+ *   --cpu             Sample isolated Chromium process CPU during 3D idle, --walk and each district crossing.
+ *   --profile3d       Add Shallot cadence, CPU and GPU timings, indirect commands and session counters to --cpu.
+ *                     Lists the counters this browser does not report as unavailable.
  *   --solo            Run the room inside this tab. Incompatible with a server save (--at).
  *   --perf            Print terrain and frame timings from the ?perf=1 marks.
  *   --buffers         Profile CPU ArrayBuffer owners after each arrival. Heap snapshots distort frame timings.
@@ -258,8 +259,8 @@ try {
         await page.locator("#companion-panel > summary").click();
     }
     for (const [index, zone] of stops.entries()) {
-        await reachDistrict(page, zone);
         const { name, arrival: [x, z] } = districts[zone]!;
+        await phaseRun(`Crossing to ${name}`, () => reachDistrict(page, zone));
         console.log(`Confirmed arrival: ${name} (${x}, ${z})`);
         await capture(page, name, zone, dishBoost && index === 0);
         await recordMemory(name);
