@@ -6,6 +6,35 @@ import { startFarmServer } from "./farm-server";
 test.describe("phone wardrobe", () => {
     test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 812 } });
 
+    test("shoes are one tap from the first Clothing screen and no dye palette pushes them away", async ({ page }) => {
+        const farm = await startFarmServer();
+        try {
+            await page.goto(farm.url + "?solo=1");
+            await page.getByRole("button", { name: /open wardrobe/i }).tap();
+            await page.locator("#wardrobe-tabs").getByText("Clothing", { exact: true }).tap();
+            const find = page.getByRole("button", { name: "Find shoes", exact: true });
+            await expect(find).toBeInViewport();
+            // Every dye stays one sideways row, however long its palette is.
+            const palettes = page.locator(".clothing-panel .swatches");
+            await expect(palettes).toHaveCount(3);
+            for (const palette of await palettes.all()) {
+                const rows = await palette.evaluate(node => new Set(Array.from(node.children, swatch => (swatch as HTMLElement).offsetTop)).size);
+                expect(rows).toBe(1);
+            }
+            await find.tap();
+            const shoes = page.getByRole("group", { name: "Shoes", exact: true });
+            await expect(shoes).toBeInViewport();
+            // The shoe cards land below the pinned mirror and the shortcut bar, not under them.
+            const jumps = page.getByRole("group", { name: "Find clothing" });
+            await expect.poll(async () => {
+                const bar = (await jumps.boundingBox())!;
+                return (await shoes.boundingBox())!.y - (bar.y + bar.height);
+            }).toBeGreaterThanOrEqual(0);
+        } finally {
+            await farm.close();
+        }
+    });
+
     test("a new player mixes pieces and enters with the draft shown in the mirror", async ({ page }, info) => {
         test.skip(!castEnabled("Kit"), "Requires fitted Harbour Walk");
         const farm = await startFarmServer();
