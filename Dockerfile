@@ -4,7 +4,6 @@ LABEL org.opencontainers.image.source="https://github.com/larsboes/mythmeadow"
 
 WORKDIR /app
 COPY package.json bun.lock ./
-COPY patches ./patches
 # Match the toolchain used to write the lockfile and to verify the game in CI.
 # Clear the download cache in this layer so it stays out of the image.
 RUN bun -e 'if (require("./package.json").packageManager !== "bun@" + Bun.version) throw Error("Update the Docker base to packageManager")' \

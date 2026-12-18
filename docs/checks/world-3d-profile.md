@@ -2,7 +2,7 @@
 paths: >-
   src/client/world3d/{frame-policy,profile,scene,residency,quality}.ts
   src/client/net/{local-room,session}.ts src/client/scene-performance.ts
-  scripts/scene-shot-{profile,soak}.ts src/tests/scene-shot-profile.test.ts patches/shallot-room-host.patch
+  scripts/scene-shot-{profile,soak}.ts src/tests/scene-shot-profile.test.ts package.json bun.lock
 gates:
   - shot --world 3d --profile3d --walk ArrowDown:1000 --out test-results/profile-gate
 ---

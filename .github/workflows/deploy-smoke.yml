@@ -12,7 +12,6 @@ on:
       - 'deploy/**'
       - package.json
       - bun.lock
-      - 'patches/**'
       - 'src/server/**'
       - .github/workflows/deploy-smoke.yml
   pull_request:
@@ -23,7 +22,6 @@ on:
       - 'deploy/**'
       - package.json
       - bun.lock
-      - 'patches/**'
       - 'src/server/**'
       - .github/workflows/deploy-smoke.yml
   schedule:

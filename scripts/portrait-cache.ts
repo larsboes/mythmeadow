@@ -3,7 +3,7 @@ import { digestFiles } from "./avatar-inputs";
 
 // Include dynamic imports, projection textures, mesh bytes and outputs. A missing sheet must invalidate a hit.
 const inputs = [
-    "art/**/*", "src/{client,domain,game}/**/*", "src/*.ts", "patches/**/*",
+    "art/**/*", "src/{client,domain,game}/**/*", "src/*.ts",
     "scripts/{bake-portraits,portrait-cache,outfit-cards,avatar-inputs}.ts", "index.html", "package.json", "tsconfig.json", "bun.lock",
 ];
 

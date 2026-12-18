@@ -153,7 +153,7 @@ The general rules are in [Stage parallel work](../../development.md#stage-parall
 - **Mount point.** [World selection](../../../src/client/render/scene/world-view.ts) starts and stops the 3D renderer for [mount.ts](../../../src/client/render/scene/mount.ts).
 - **Character meshes.** The 3D lane reads avatar meshes only through the decoder in `avatar-mesh-codec.ts` and the cast table in `avatar-cast.ts`. It does not fork them. When the characters lane changes the mesh format or the rig, the 3D view must still load every fitted look. A test in the 3D lane decodes every look to check this, and the characters lane runs that test.
 - **Shared files.** These files have one writer at a time:
-  - `package.json` and `bun.lock`: the switch from the published Shallot to the fork. The parent session makes this switch in one integration commit on `main`. Until then the spike links the fork only inside its worktree.
+  - `package.json` and `bun.lock`: [update the engine revision](../../development.md#update-dependencies) together on a review branch.
   - `CHANGELOG.md` and the sheets in `art/characters/ui/`: the integration on `main` writes these, as the development guide says.
 - **Routing for other agents.** In its first commit, the 3D lane adds `docs/checks/world-3d.md` with `paths` and `gates`. After that, `bun run status --for <path>` sends any session that touches 3D files to the 3D checks.
 
@@ -172,7 +172,7 @@ The general rules are in [Stage parallel work](../../development.md#stage-parall
 - **Phone memory.** Nobody has measured a 3D scene on the iPhone yet. The phase 0 gate measures it first.
 - **Player reach.** WebGPU-only play excludes some browsers. Firefox on Linux, Android and Intel Macs did not ship WebGPU by default at the time of the research ([web.dev](https://web.dev/blog/webgpu-supported-major-browsers)).
 - **Art workload.** Orbit means every face of every building, cliff and prop needs art.
-- **Fork drift.** Shallot is a prerelease (`0.11.0-next.3` in [package.json](../../../package.json)). Every upstream merge into the fork costs more as fork-only changes grow.
+- **Fork drift.** [package.json](../../../package.json) pins a commit of the Shallot fork. Every upstream merge into the fork costs more as fork-only changes grow.
 - **Focus.** The [current focus](../README.md#current-focus) is stability and the friends playtest. Phase 0 runs now, in parallel, in its own worktree. Phases 1–5 wait for the phase 0 gate.
 
 ## Open questions
