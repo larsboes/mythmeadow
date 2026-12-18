@@ -159,7 +159,7 @@ def arms(look, *, rolled=False):
                     light -= .045 * lateral**3
             if look.build and 4 < i < ROLL:
                 # The wrist and rolled cuff stay fixed. Fill the intervening forearm.
-                swell = .005 * look.build * sin((i - 4) * pi / (ROLL - 4))
+                swell = .008 * look.build * sin((i - 4) * pi / (ROLL - 4))
                 p.x += swell * sin(a)
                 p.z += swell * cos(a)
             if rolled:
@@ -255,13 +255,14 @@ def shape_figure(parts, look):
     `look.hourglass` narrows the waist and widens the hips, `look.bust` fills the chest at the front
     and `look.seat` rounds the seat at the back. `look.build` gives an athletic taper: a broader chest and
     upper back, a narrower waist and hips. `look.chest` fills the chest as one flat plate instead of the
-    bust's two forms. Zero leaves every vertex untouched. All layers move
+    bust's two forms. `trunk_width` sets fractional girth at the lower ribs independently of the arms.
+    Zero leaves every vertex untouched. All layers move
     by the same field, so the stacking between skin, shirt, coat and skirt is preserved. Vertices
     outside the torso column fade out so hanging arms and sleeves keep their line.
     """
     waist_amount, bust_amount, seat_amount = look.hourglass, look.bust, look.seat
     build, chest = look.build, look.chest
-    if not (waist_amount or bust_amount or seat_amount or build or chest):
+    if not (waist_amount or bust_amount or seat_amount or build or chest or look.trunk_width):
         return
     def bell(y, center, width):
         return exp(-((y - center) / width) ** 2)
@@ -277,7 +278,8 @@ def shape_figure(parts, look):
             for i, (x, y, z) in enumerate(part.points):
                 lateral = min(1., max(0., (abs(x) - .227) / .086))
                 cap = build * lateral * bell(z, 2.487, .153)
-                part.points[i] = x * (1 + .073*cap), y * (1 + .085*cap), z + .004*cap
+                arm = build * lateral * bell(z, 2.361, .134)
+                part.points[i] = x * (1 + .096*cap + .034*arm), y * (1 + .091*cap + .045*arm), z + .005*cap
         if part.binding in UNSHAPED:
             continue
         legs = part.binding in SEAT_ONLY
@@ -293,7 +295,7 @@ def shape_figure(parts, look):
                 sx = 1 - waist_amount * (.11 * waist - .05 * hips) * reach
                 sz = 1 - waist_amount * (.06 * waist - .03 * hips) * reach
                 # The taper widens the ribcage under the arms and narrows from the waist down to the hips.
-                sx *= 1 + build * (.088 * bell(y, 2.436, .16) - .018 * bell(y, 2.08, .14) - .072 * bell(y, 1.9, .1)) * reach
+                sx *= 1 + build * (.105 * bell(y, 2.422, .19) - .007 * bell(y, 2.08, .14) - .072 * bell(y, 1.9, .1)) * reach
                 x, z = x * sx, (z - .005) * sz + .005
                 z += bust_amount * .026 * _bust(look, x, y) * _side(z, 1) * reach
                 z += chest * .018 * _chest(x, y) * _side(z, 1) * reach
@@ -301,6 +303,11 @@ def shape_figure(parts, look):
             else:
                 # Trouser tops follow the narrower hips and fade out before the thigh.
                 x *= 1 - build * .072 * bell(y, 1.9, .1) * min(1., max(0., (y - 1.72) / .1)) * reach
+            if look.trunk_width:
+                # Carry girth through the belt and trouser tops, then stop above the thigh.
+                girth = look.trunk_width * bell(y, 2.104, .29) * reach * min(1., max(0., (y-1.72)/.12))
+                x *= 1 + girth
+                z *= 1 + .72*girth
             if look.soft_contours:
                 # The two sides share a shallow saddle under the back seam.
                 seat = bell(y, 1.725, .148) * (.66 + .34 * bell(abs(x), .103, .080))

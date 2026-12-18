@@ -10,7 +10,7 @@ The first playtest feedback calls for a more visible player and richer scenery. 
 
 - **3D world.** The game starts in 3D with Storybook as the fallback. Continue the [3D world plan](design/world-3d.md); the phone tier and the look review are open.
 - **Walking.** [#29](https://github.com/larsboes/mythmeadow/issues/29) covers small improvements across browsers. [Profile the return to Home Farm](../checks/world-3d-profile.md#compare-two-builds) to separate the cost of unloading old scenery from placing new scenery. Whether either explains the reported lag remains unverified. Use the [walking comparison](playtest.md#walking-comparison) to check other browsers and physical phones.
-- **Characters.** Use the [wardrobe review](playtest.md#wardrobe-review) to check the wearer-specific previews. The [men’s art pass](men-art-pass.md) records the current designs. [#75](https://github.com/larsboes/mythmeadow/issues/75) tracks the next comparison. The [women’s art pass](women-art-pass.md) lists open hair defects.
+- **Characters.** Use the [wardrobe review](playtest.md#wardrobe-review) to check the wearer-specific previews. The [men’s art pass](men-art-pass.md) records the current designs. Compare the [same coat on all three men](https://github.com/larsboes/mythmeadow/issues/75) at farm distance. The [women’s art pass](women-art-pass.md) lists open hair defects.
 - **Systems wait.** Breeding, legendaries, profiles, shiny boosts and dishes ship thin. Their [expansions](design/system-expansions.md) wait until the first loop is stable.
 
 ## Notes

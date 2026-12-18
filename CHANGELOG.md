@@ -36,7 +36,7 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 - The Boulevard Coat closes below the hip. Only the trousers are dark; the coat front no longer shows a dark panel like a skirt.
 - Poppy Picnic pairs Kit’s embroidered skirt with an ivory blouse. Mei’s Camellia Tweed has a cropped, collarless jacket and finer checks.
 - Kit’s Field Survey now has slim trousers, brogues and a removable cap. Older Archive Evening saves keep their original hair. Linnea starts without earrings or a camera pin.
-- Jun, Ren and Rowan have an athletic taper and a flat chest instead of the women's figure shape, a firmer jaw and chin, a brow ridge, a straighter nose and less blush.
+- Jun, Ren and Rowan have stronger brows, squarer jaws and distinct builds across fitted outfits. Jun wears a swept crest, Ren a low side part and Rowan a shorter crop.
 - Sound starts off. Turning it on is remembered in the browser.
 - The game overlays share one look. Quest, Tools, Companions and Menu have icons. Crops and crowns show as badges. The Willowbank market goals are a checklist that marks finished tasks. Companion rows show level, affinity and other tags, with a bar toward the next level. Town & Bonds shows rank stats as tiles, bonds as bars and descriptions on their own line.
 - Willowbank's houses and the farm cottage have flower boxes, shutters, door pots and a stone plinth. Sunwheat grows wheat ears, Moonberry and Tea Leaf grow as leafy shrubs, Lantern Pumpkin is ribbed, and seedlings show real leaves.

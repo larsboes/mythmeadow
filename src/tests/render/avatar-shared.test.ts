@@ -5,6 +5,8 @@ import { nordicLook, nordicLooks } from "../../client/render/avatar/avatar-nordi
 import { excursionLook, travelLook } from "../../client/render/avatar/avatar-travel";
 import { characters, decodeWardrobe, defaultWardrobe, encodeWardrobe, wardrobe } from "../../domain/characters";
 import { readCloudSave } from "../../domain/cloud-save";
+import { loadLook } from "../../client/render/avatar/avatar-mesh-codec";
+import { v3 } from "./mesh-tuples";
 
 const equivalents = new Map<string, string>([
     ...nordicLooks.map(row => [row.legacy, row.key] as const),
@@ -22,6 +24,26 @@ test("each character gets every distinct pattern once, including the Nordic cuts
         const patterns = rows.map(row => "pattern" in row ? row.pattern : equivalents.get(row.key) ?? row.key);
         expect(new Set(patterns).size, name).toBe(patterns.length);
         expect(new Set(patterns), name).toEqual(expected);
+    }
+});
+
+test("North Ridge keeps distinct shoulder and waist widths on the same rig", async () => {
+    const rig = castStudy("rowan-ridge")!.recipe.joints;
+    let shoulders = 0, waist = 0;
+    for (const key of ["ren-in-rowan-ridge", "jun-in-rowan-ridge", "rowan-ridge"] as const) {
+        const { recipe, load } = castStudy(key)!;
+        expect(recipe.joints).toEqual(rig);
+        const parts = await loadLook(await load());
+        const width = (binding: "body" | "arm", height: number) => Math.max(...parts
+            .filter(part => part.binding === binding)
+            .flatMap(part => v3(part.vertices))
+            .filter(([, y]) => Math.abs(y - height) < .05)
+            .map(([x]) => Math.abs(x)));
+        const cap = width("arm", 2.48), belt = width("body", 2.10);
+        expect(cap, key).toBeGreaterThan(shoulders);
+        expect(belt, key).toBeGreaterThan(waist);
+        shoulders = cap;
+        waist = belt;
     }
 });
 

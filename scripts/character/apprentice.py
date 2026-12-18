@@ -8,7 +8,7 @@ from figure import ARM, ROLL, TORSO, arms
 from footwear import boots
 from garment_templates import brass_snap, ease_cuff, folded_collar, section_surface
 from portrait import LIDS, SHEET_MIDLINE
-from short_hair import combed, swept_crown
+from short_hair import combed, temples
 from surface import Part, rgb, section_at
 from trail import trousers
 
@@ -29,25 +29,25 @@ def expression(x, y):
     dx = x - SHEET_MIDLINE
     span = np.abs(dx)
     outer = (span - 18.0) / 10.
-    brow = 71.8 - 1.33 * outer + 1.40 * outer**2 + .22 * np.sign(dx)
+    brow = 73.1 - 1.65 * outer + .96 * outer**2 + .22 * np.sign(dx)
     weight = ramp(6.4, 11.8, span) * ramp(31.5, 23.8, span)
-    brow_w = 1.26 + .30 * ramp(9.5, 15.0, span) * ramp(26.5, 21.0, span)
+    brow_w = 1.63 + .30 * ramp(9.5, 15.0, span) * ramp(26.5, 21.0, span)
     brows = stroke(y - brow, brow_w) * weight * .94
     ink = .28 * stroke(y - 77.4 + .45 * outer - 1.40 * outer**2, .56) * weight
     ink += .30 * stroke(span - 1.4, 1.05) * stroke(y - 102.8 + .20 * span, .86)
     blush = stroke(span - 18.8, 6.8) * stroke(y - 95.8, 3.8)
-    smile = 112.4 - .006 * dx**2
+    smile = 112.9 - .005 * dx**2
     upper = stroke(y - smile, .68) * ramp(12.6, 9.6, span)
     # Cheerful open grin: warm rose mouth interior with a soft upper-tooth highlight.
-    cavity = ramp(smile - .2, smile + .9, y) * ramp(smile + 5.3 - .03*dx**2, smile + 4.1 - .03*dx**2, y) * ramp(11.6, 8.8, span)
-    lower = stroke(y - (smile + 4.8 - .03*dx**2), .64) * ramp(11.1, 8.2, span) * .63
+    cavity = ramp(smile - .2, smile + .9, y) * ramp(smile + 3.9 - .022*dx**2, smile + 2.9 - .022*dx**2, y) * ramp(11.6, 8.8, span)
+    lower = stroke(y - (smile + 3.5 - .022*dx**2), .64) * ramp(11.1, 8.2, span) * .63
     teeth = stroke(y - (smile + 1.25), 1.06) * ramp(10.2, 7.5, span)
-    rose = .10 * blush + 1.23 * cavity + .24 * stroke(y - (smile + 3.6), 1.35) * stroke(dx, 6.8)
+    rose = .06 * blush + 1.16 * cavity + .24 * stroke(y - (smile + 3.6), 1.35) * stroke(dx, 6.8)
     wash = (1. - brows[..., None] * [.78, .82, .84]
             - ink[..., None] * [.84, .82, .78]
-            - rose[..., None] * [.18, .41, .32]
+            - rose[..., None] * [.32, .40, .37]
             - (upper + lower)[..., None] * [.56, .70, .68])
-    wash += teeth[..., None] * [.52, .69, .66]
+    wash += teeth[..., None] * [.42, .61, .61]
     return np.clip(wash, .08, 1.32) * [188, 123, 86]
 
 
@@ -89,7 +89,7 @@ def _jacket_back(x, y, lift=0.):
 
 
 def _hair(look):
-    """Build Ren's parted, windswept dark-brown medium-short hair with lively back tufts."""
+    """Comb Ren's side part into a single low wave above the temple."""
     hair = Part("Apprentice hair", "hair", panel="lock")
     tone = look.hair
 
@@ -105,40 +105,36 @@ def _hair(look):
             p.y += front**2 * (.34, .25, .16, .09, .04, .01)[i]
             p.z -= front * (.046, .036, .026, .018, .010, .004)[i]
         if i < 2:
-            p.y += .023*sin(a*5 + .8) * (1-front)
+            p.y += .009*sin(a*5 + .8) * (1-front)
         flow = 10. * a + 3.6 * (3.12 - p.y)
         return p, color * (1. + .045 * sin(flow) - .15 * front)
 
     hair.loft([
-        (2.553, .105, .086, 0, -.104, .74), (2.614, .178, .152, 0, -.084, .84),
-        (2.700, .222, .196, 0, -.052, .94), (2.790, .240, .218, 0, -.032, 1.00),
+        (2.559, .138, .116, 0, -.105, .74), (2.614, .191, .166, 0, -.084, .84),
+        (2.700, .229, .207, 0, -.052, .94), (2.790, .240, .218, 0, -.032, 1.00),
         (2.885, .246, .232, 0, -.022, 1.06), (2.975, .234, .230, 0, -.018, 1.08),
         (3.048, .184, .188, 0, -.018, 1.02), (3.092, .106, .114, 0, -.018, .92),
         (3.124, .032, .034, 0, -.018, .88),
     ], tone, 36, scalp)
 
-    swept_crown(hair, tone, part=.083, lift=-.012, wind=-.009)
-    # Bring the long half of the part down in a graduated wave, clear of the near eye.
+    temples(hair, tone)
+    # A low side part. Sweep across the forehead instead of straight back from it.
+    for i in range(8):
+        t = i/7
+        z = .178-.323*t
+        crest = 3.121-.099*(2*t-1)**2+.009*sin(2.4*i)
+        tuft([(.092, 2.968, z*.56), (.126, crest-.034, z*.83), (.067, crest+.010, z),
+              (-.041, crest+.017, z*1.14), (-.148, crest-.029, z*1.12),
+              (-.213, crest-.091, z*.89), (-.229, crest-.158, z*.70-.038),
+              (-.227, crest-.204, z*.45-.078)],
+             [.014, .035, .043, .048, .042, .036, .021, .002], 1.23+.16*cos(2*i), depth=.77)
+        tuft([(.101, 2.979, z*.62), (.153, crest-.049, z*.77), (.201, crest-.085, z*.87),
+              (.239, crest-.157, z*.54), (.232, 2.829, z*.43-.083)],
+             [.012, .035, .037, .025, .001], 1.03+.16*cos(i), depth=.68)
     for i in range(3):
-        x = .079 - .008*i
-        tuft([(x, 2.982, .127), (x-.038, 2.994, .195), (x-.085, 2.954-.017*i, .236),
-              (x-.149+.029*i, 2.905-.025*i, .246), (x-.193+.045*i, 2.836-.014*i, .213+.012*i)],
-             [.012, .034, .032, .022, .001], 1.36-.16*i)
-    for s in (-1, 1):
-        # Tapered sideburns tucked neatly in front of each ear.
-        tuft([(s*.135, 2.922, .100), (s*.212, 2.879, .139), (s*.234, 2.821, .124),
-              (s*.233, 2.749, .103), (s*.219, 2.696, .092)],
-             [.012, .041, .037, .017, .001], 1.02, depth=.69)
-        tuft([(s*.159, 2.941, .086), (s*.224, 2.891, .131), (s*.256, 2.804, .080),
-              (s*.247, 2.756, .064)], [.013, .041, .027, .001], 1.24, depth=.7)
-        # Layered temple and side-crown locks with windswept flicks.
-        tuft([(s * .115, 3.00, .125), (s * .208, 2.945, .112), (s * .266, 2.872, .072),
-              (s * .288, 2.815, .030), (s * .270, 2.780, -.005)],
-             [.016, .038, .036, .022, .005], 1.08, depth=.66)
-        tuft([(s * .130, 2.97, .045), (s * .228, 2.905, .018), (s * .284, 2.835, -.032),
-              (s * .277, 2.805, -.072)], [.014, .034, .028, .005], 1.14, depth=.64, sides=7)
-        tuft([(s * .168, 2.89, -.038), (s * .246, 2.815, -.085), (s * .292, 2.765, -.128),
-              (s * .265, 2.732, -.156)], [.014, .034, .026, .005], 1.06, depth=.64, sides=7)
+        tuft([(.116, 2.976, .126), (.065, 3.024-.015*i, .202), (-.036, 3.005-.018*i, .220),
+              (-.140, 2.954-.024*i, .201), (-.212+.021*i, 2.888-.025*i, .143+.025*i)],
+             [.007, .017, .026, .016, .001], 1.41-.117*i)
 
     # Turn the side layers across the nape, leaving the ear uncovered.
     for s in (-1, 1):

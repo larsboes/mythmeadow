@@ -81,9 +81,9 @@ def relief(x, y, spacing, feminine=0., masculine=0.):
     if masculine:
         # A brow ridge over each eye, a filled bridge root for a straight profile, flatter cheeks and a forward chin.
         brow = .009*bump(.062, 2.796, .08, .02) + .004*bump(0, 2.79, .045, .02)
-        root = .007*bump(0, 2.744, .03, .03)
+        root = .008*bump(0, 2.734, .030, .047) + .004*bump(0, 2.667, .033, .031)
         flat = -.004*bump(.116, 2.668, .081, .071)
-        chin = .006*bump(0, 2.525, .04, .025)
+        chin = .008*bump(0, 2.525, .066, .035)
         return cheek + socket + bridge + tip + lips + masculine*(brow + root + flat + chin)
     return cheek + socket + bridge + tip + lips
 
@@ -195,6 +195,10 @@ def eye(ink, look, side, sheet):
         lid(-1, lambda u: (.00105 + .0096*sin(2.42*u)**1.55 + .00062*sin(15*u)) * (1 + .14*f), rgb("1a0e12"),
             [(1.06,.0145,.0050*(1+.12*f)), (1.14,.019,.0030*(1+.1*f)), (1.24,.027,.0003)])
         lid(0, lambda u: (.0040*u**5.5 + .0016*exp(-((u-.78)/.14)**2)) * (1 + .1*f), rgb("5f3434"), start=.56)
+    elif look.masculine_face:
+        # Keep the upper lid close to the eye without a projecting lash at the temple.
+        lid(-1, lambda u: .0009 + .0047*sin(2.76*u)**1.4, rgb("2d1b19"))
+        lid(0, lambda u: .0018*u**3, rgb("764a39"), start=.45)
     else:
         lid(-1, lambda u: .00085 + .0082*sin(2.42*u)**1.6 + .00051*sin(15*u), rgb("1f1215"),
             [(1.06,.014,.0043), (1.13,.017,.0025), (1.22,.024,.0003)])
@@ -254,13 +258,15 @@ def face_light(x, y, look):
         shadow += firm*(.082*bridge + .032*hollow + .059*tip - .056*chin)
         if look.stubble:
             # Keep the lip clear. Fade short whiskers into the sideburns above the jaw.
-            jaw = ramp(2.583 + .70*abs(x), 2.551 + .49*abs(x), y)
+            jaw = ramp(2.589 + .75*abs(x), 2.532 + .46*abs(x), y)
             sideburn = ramp(.155, .194, abs(x))*ramp(2.775, 2.682, y)
             upper = np.exp(-((y - SMILE_HEIGHT - .027 + .14*abs(x))/.011)**2)
             upper *= ramp(.072, .039, abs(x))*ramp(.002, .017, abs(x))
             beard = np.maximum(jaw, sideburn) + .57*upper
             grain = np.sin(946*x + 5*np.sin(635*y)) * np.sin(393*y - 117*x)
-            shadow += look.stubble * beard * (.143 + .21*ramp(.26, .78, grain))
+            whiskers = look.stubble * beard * (.135 + .12*ramp(.24, .81, grain))
+            shadow += whiskers
+            warmth -= 2.6*whiskers
     return 1 - shadow[..., None]*[.74, 1., 1.04] + warmth[..., None]*[.096, .046, .033]
 
 
@@ -351,6 +357,9 @@ def portrait(look, sheet):
             blush = .196 + .035*look.feminine_face - .065*look.masculine_face
             color = mix(color, rgb("bd5944"), blush*rose)
             color = mix(color, rgb("f2ad78"), .14*exp(-((y-2.64)/.15)**2 - (x/.085)**2))
+        # Lengthen the lower face below the sockets. Keep the ink on its original rings.
+        if look.masculine_face:
+            point.y -= .088 * look.masculine_face * max(0., 2.71-y) * min(1., max(0., 1.+cos(angle)))
         # Turn the ink under the jaw, fading it out before it reaches the ear.
         underside = max(0., min(1., (2.628-y)/.11))
         chin_shade = .09 * (1. - .45*look.feminine_face) if look.feminine_face else .09
