@@ -1,5 +1,5 @@
 /** Repeat the same walk in two real 3D clients. Heap collection pauses the pages. Do not time frames here. */
-import { chromium, expect, type CDPSession, type Page } from "@playwright/test";
+import { chromium, expect, type Browser, type CDPSession, type Locator, type Page } from "@playwright/test";
 import { chooseCharacter } from "../e2e/cast";
 import { startFarmServer } from "../e2e/farm-server";
 import { captureInvite, copyInvite } from "../e2e/invite";
@@ -7,9 +7,10 @@ import { browserLaunch } from "../e2e/browser-launch";
 import { printBufferOwners } from "./shot-buffers";
 import { startJob } from "./test-job";
 
+const compareLooks = process.argv[2] === "--looks";
 const minutes = Number(process.argv[2] ?? 30);
-if (!Number.isSafeInteger(minutes) || minutes < 1 || process.argv.length > 3) {
-    throw new Error("Usage: bun run soak [whole minutes, at least 1]");
+if ((!compareLooks && (!Number.isSafeInteger(minutes) || minutes < 1)) || process.argv.length > 3) {
+    throw new Error("Usage: bun run soak [whole minutes, at least 1 | --looks]");
 }
 const canvas = '.farm-render[data-world="3d"] #farm-world';
 const mib = (bytes: number) => (bytes / 1024 ** 2).toFixed(2);
@@ -29,9 +30,21 @@ async function walk(page: Page, x: number) {
     await expect(place).toHaveAttribute("data-tile", `0:${x}:4`);
 }
 
-async function visit(host: Page, guest: Page, url: string) {
+const guests = [
+    { name: "Rowan", outfit: "" },
+    { name: "Jun", outfit: "Ridge Runner" },
+    { name: "Ren", outfit: "Orchard Social" },
+] as const;
+
+async function visit(browser: Browser, host: Page, url: string) {
     const errors: Error[] = [];
-    for (const page of [host, guest]) page.on("pageerror", error => errors.push(error));
+    const observe = (page: Page) => {
+        page.on("pageerror", error => errors.push(error));
+        page.on("console", message => {
+            if (message.text().includes("3D avatar look unavailable")) errors.push(new Error(message.text()));
+        });
+    };
+    observe(host);
     await captureInvite(host);
     await host.goto(url);
     await host.getByRole("button", { name: /^Enter the Valley/ }).click();
@@ -41,14 +54,34 @@ async function visit(host: Page, guest: Page, url: string) {
     await printBufferOwners(host, "Host before guest");
     const invite = await copyInvite(host);
     await host.locator("#game-menu > summary").click();
-    await guest.goto(invite);
-    await guest.getByRole("button", { name: /^Choose your character to join/ }).click();
-    await chooseCharacter(guest, "Rowan");
-    await guest.getByRole("button", { name: "Join farm", exact: true }).click();
-    await guest.locator(canvas).waitFor();
-    const label = host.locator(".world-label").filter({ hasText: "Rowan" });
-    await expect(label).toBeVisible({ timeout: 15_000 });
-    await guest.locator("#region-banner").waitFor({ state: "hidden" });
+    // A second lap distinguishes growth per new look from growth on every join.
+    for (const { name, outfit } of compareLooks ? [...guests, ...guests] : [guests[0]]) {
+        const guest = await browser.newPage({ viewport: { width: 980, height: 850 } });
+        observe(guest);
+        await guest.goto(invite);
+        await guest.getByRole("button", { name: /^Choose your character to join/ }).click();
+        await chooseCharacter(guest, name);
+        if (outfit) {
+            await guest.locator(".preset-picker summary").click();
+            const preset = guest.locator("#style-collections").getByRole("button", { name: outfit });
+            await preset.click();
+            await expect(preset).toHaveAttribute("aria-pressed", "true");
+        }
+        await guest.getByRole("button", { name: "Join farm", exact: true }).click();
+        await guest.locator(canvas).waitFor();
+        const label = host.locator(".world-label").filter({ hasText: name });
+        await expect(label).toBeVisible({ timeout: 15_000 });
+        await guest.locator("#region-banner").waitFor({ state: "hidden" });
+        if (compareLooks) await walk(guest, 4);
+        else await soak(host, guest, label, errors);
+        await guest.close();
+        await expect(label).toHaveCount(0, { timeout: 15_000 });
+        await printBufferOwners(host, compareLooks ? `Host after ${name} ${outfit || "Signature"}` : "Host after departure");
+        if (errors.length) throw errors[0];
+    }
+}
+
+async function soak(host: Page, guest: Page, label: Locator, errors: Error[]) {
     const owner = await host.context().newCDPSession(host);
     const visitor = await guest.context().newCDPSession(guest);
     const start = performance.now();
@@ -71,10 +104,6 @@ async function visit(host: Page, guest: Page, url: string) {
         await sample(visitor, `${elapsed}s guest`);
     }
     await printBufferOwners(host, "Host with guest");
-    await guest.close();
-    await expect(label).toHaveCount(0, { timeout: 15_000 });
-    await printBufferOwners(host, "Host after departure");
-    if (errors.length) throw errors[0];
 }
 
 startJob("background");
@@ -83,8 +112,7 @@ try {
     const browser = await chromium.launch(browserLaunch.world3d);
     try {
         const host = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
-        const guest = await browser.newPage({ viewport: { width: 980, height: 850 } });
-        await visit(host, guest, farm.url);
+        await visit(browser, host, farm.url);
     } finally {
         await browser.close();
     }

@@ -52,7 +52,7 @@ import keeper from "../../../../art/characters/rowan-keeper.json";
 import { characters, chooseWardrobeItem, defaultWardrobe, shoeChoice, styleCollections, type Wardrobe } from "../../../domain/characters";
 import type { RigJoints } from "./avatar-rig";
 import {
-    archivistPieces, collectionCut, dressFestival, dressMei, dressMira, dressSignature,
+    accessoryFitting, archivistPieces, collectionCut, dressFestival, dressMei, dressMira, dressSignature,
     eveningPieces, excursion, fairePieces, festivalPieces, fitsFaire, fitsFestival,
     keeperPieces, longHairTrenchPieces, meiChicPieces, miraLook, orchardPieces, scoutPieces, summerPieces, surveyPieces,
     travelCut, nordicCut, nordicPieces, trenchPieces, wearsSignature, type PieceTable,
@@ -240,8 +240,9 @@ const fixedBottoms = new Set<string>(["mira-festival", "mira-chic", "mei-chic", 
     "linnea-boulevard", "kit-boulevard", "mira-promenade"]);
 /** Face choices are independent of the outfit. Keep automatic jewelry off until selected. */
 function personalDetails({ face, eyes, marks, brows, earrings, neckwear, accessory }: Wardrobe) {
+    const fitting = accessoryFitting(accessory);
     return { face, eyes, marks, brows, earrings, ...(neckwear >= 2 && { neckwear }),
-        ...([2, 8, 9].includes(accessory) && { accessory }) };
+        ...(fitting && fitting !== "none" && { accessory }) };
 }
 
 /** Match the authored slots, but keep explicit hair and shoes across garment changes. */
@@ -261,7 +262,7 @@ function withFittings<T extends typeof originals[number] | typeof sharedCast[num
             const layer = separates && (style.outerwear || style.outerDye);
             return row.fits({ ...style, face: preset.face, eyes: preset.eyes, marks: preset.marks, brows: preset.brows,
                 earrings: preset.earrings, neckwear: style.neckwear >= 2 ? preset.neckwear : style.neckwear,
-                accessory: [2, 8, 9].includes(style.accessory) ? preset.accessory : style.accessory,
+                accessory: accessoryFitting(style.accessory) ? preset.accessory : style.accessory,
                 hairStyle: style.independentHair ? preset.hairStyle : style.hairStyle,
                 footwear: shoes || bottom ? preset.footwear : style.footwear,
                 bottom: bottom ? preset.bottom : style.bottom, trousers: bottom ? preset.trousers : style.trousers,

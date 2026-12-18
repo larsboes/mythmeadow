@@ -7,7 +7,7 @@ import * as orchardModule from "../../../art/characters/meshes/ren-orchard";
 import orchardRecipe from "../../../art/characters/ren-orchard.json";
 import * as keeperModule from "../../../art/characters/meshes/rowan-keeper";
 import keeperRecipe from "../../../art/characters/rowan-keeper.json";
-import { characters, collectionWardrobe, defaultWardrobe, readWardrobe, styleCollections } from "../../domain/characters";
+import { characters, collectionWardrobe, decodeWardrobe, defaultWardrobe, encodeWardrobe, readWardrobe, styleCollections, wardrobe } from "../../domain/characters";
 import { limit, steps } from "../../domain/tailoring";
 import { decodeLook, loadLook, readLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { avatarTextureUrl } from "../../client/render/avatar/avatar-projection";
@@ -17,7 +17,7 @@ import { headings } from "../../client/render/scene/heading";
 import { avatarFaces, avatarRasterProjection } from "../../client/render/avatar/avatar-raster";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { bindings, poseAvatar } from "../../client/render/avatar/avatar-rig";
-import { hasSignatureMesh, signatureFor, signatureParts, withOfflineSignature } from "../../client/render/avatar/avatar-signatures";
+import { hasSignatureMesh, loadLookMeshes, signatureDyes, signatureFor, signatureParts, withOfflineSignature } from "../../client/render/avatar/avatar-signatures";
 import { cast, castEnabled, castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
 import { fitJoints, tailorFigure } from "../../client/render/avatar/avatar-tailoring";
 import { n1, uv2, v3 } from "./mesh-tuples";
@@ -198,6 +198,35 @@ test("replacing pins with a clip keeps the selected garment’s sleeve fit and d
         });
         expect(hasSignatureMesh(key)).toBe(resident);
     }
+});
+
+test("saved outfits keep their fitted cut without extra jewelry and fall back for unsupported accessories", () => {
+    for (const { key, character, dress } of cast) {
+        const style = { ...defaultWardrobe };
+        dress(style);
+        for (const [accessory, label] of wardrobe.accessory.entries()) {
+            const saved = decodeWardrobe(encodeWardrobe({ ...style, accessory }))!;
+            const selected = fittedLook(character, saved);
+            expect(saved.accessory).toBe(accessory);
+            if ([1, 2, 8, 9].includes(accessory)) expect(selected, `${key}: ${label}`).toBe(key);
+            if (label === "Silver wristwatch") expect(selected, key).toBeUndefined();
+        }
+    }
+});
+
+test("scene builds share a decode without pinning its parts in the preview cache", async () => {
+    const name = "rowan";
+    const style = { ...defaultWardrobe, hair: 1 };
+    const resident = hasSignatureMesh(name);
+    const [a, b] = await Promise.all([loadLookMeshes(name), loadLookMeshes(name)]);
+    expect(a.get(name)).toBe(b.get(name));
+    expect(signatureParts(name, style, a).length).toBeGreaterThan(0);
+    expect(hasSignatureMesh(name)).toBe(resident);
+    await withOfflineSignature(name, () => {
+        expect(signatureDyes(name, style, a)).toEqual(signatureDyes(name, style));
+        expect(signatureParts(name, style, b)).toEqual(signatureParts(name, style));
+    });
+    expect(hasSignatureMesh(name)).toBe(resident);
 });
 
 test("offline visits preserve a borrowed mesh and release their own after an error", async () => {

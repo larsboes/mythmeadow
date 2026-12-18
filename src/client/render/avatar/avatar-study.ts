@@ -13,6 +13,9 @@ const fittings: Partial<Record<WardrobeField, Fittings>> = {
     neckwear: { 2: "pendant", 3: "choker" },
 };
 
+/** The accessory slot can add fitted jewelry or explicitly remove it without changing the cut. */
+export const accessoryFitting = (index: number) => fittings.accessory?.[index];
+
 // Market Promenade owns the saved choices. The fitted set also accepts
 // bare heads, ankle boots and the independent bag and skirt controls.
 const market = styleCollections.find(set => set.id === "market-promenade")!;
@@ -47,7 +50,7 @@ const seedFaire = collectionWardrobe(styleCollections[3], mei);
 
 function faireField(field: WardrobeField, value: number) {
     if (value === seedFaire[field]) return true;
-    if (field === "accessory") return fittings.accessory?.[value] === "drops";
+    if (field === "accessory") return accessoryFitting(value) === "drops";
     return field === "hair" || field === "skin" || field === "coat" || field === "shoeDye" ||
         (field === "earrings" && fittings.earrings?.[value] !== undefined);
 }
@@ -277,7 +280,7 @@ export function studyJewelry(style: Wardrobe, headScale = REFERENCE_HEAD_SCALE):
         pieces.push({ ...ellipsoid([color, center, radii], { rings: 6, sides: 10 }), binding: "body" });
     const cord = (color: string, path: Vec3[], radius: number) =>
         pieces.push({ ...thread(color, path, radius), binding: "body" });
-    const accessory = fittings.accessory?.[style.accessory];
+    const accessory = accessoryFitting(style.accessory);
     const jewel = fittings.earrings?.[style.earrings] ?? accessory;
     if (jewel === "drops" || jewel === "studs") {
         for (const sign of [-1, 1]) {

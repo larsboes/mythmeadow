@@ -17,6 +17,13 @@ export const TiltShift = component(
 /** Sample count of the blur disc. The taps follow a golden-angle spiral, so the disc has no visible rings. */
 const TAPS = 20;
 
+// Only the radius changes per pixel. Build the spiral once, in the original sample order.
+const discSamples = Array.from({ length: TAPS }, (_, i) => {
+    const turn = (i + 1) * 2.39996323, ring = Math.sqrt((i + 1) / TAPS);
+    const offset = `vec2f(${Math.cos(turn) * ring}, ${Math.sin(turn) * ring})`;
+    return `sum += textureSampleLevel(image, linear, uv + ${offset} * reach, 0.0);`;
+}).join("\n    ");
+
 /** Where the pass reads how far a pixel is from the focus. */
 type Source = "height" | "depth" | "multisampled";
 
@@ -52,11 +59,7 @@ ${depthBinding[source]}
     let reach = amount * settings.radius * vec2f(settings.texel.x / settings.texel.y, 1.0);
     if (amount <= 0.0) { return sharp; }
     var sum = sharp;
-    for (var tap = 1; tap <= ${TAPS}; tap++) {
-        let turn = f32(tap) * 2.39996323;
-        let ring = sqrt(f32(tap) / ${TAPS}.0);
-        sum += textureSampleLevel(image, linear, uv + vec2f(cos(turn), sin(turn)) * ring * reach, 0.0);
-    }
+    ${discSamples}
     return sum / ${TAPS + 1}.0;
 }`;
 

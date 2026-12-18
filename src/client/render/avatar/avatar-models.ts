@@ -9,7 +9,7 @@ import { bottomColor, illustratedPair, shoeFit } from "./avatar-separates";
 import { appendAvatarClothing } from "./avatar-clothing";
 import { appendAvatarHairAndHats, type AvatarFitting } from "./avatar-hair";
 import { fitUnderlyingHair } from "./avatar-hair-fit";
-import { hairProjection, overlaysFor, signatureFor, signatureParts } from "./avatar-signatures";
+import { hairProjection, overlaysFor, signatureFor, type SignatureMeshes, signatureParts } from "./avatar-signatures";
 import { ellipsoid, mapVec3s, packVec3s, rgb, smooth, thread, tint, vec3At, type Mesh, type Positions, type Vec3 } from "../mesh";
 
 /** Registration points for each illustrated base mesh and its variants. */
@@ -28,11 +28,11 @@ function someVertex(points: Positions, test: (x: number, y: number, z: number) =
     return false;
 }
 
-export function avatarModel(appearance: number, selection: Wardrobe = defaultWardrobe): RigMesh[] {
+export function avatarModel(appearance: number, selection: Wardrobe = defaultWardrobe, sources?: SignatureMeshes): RigMesh[] {
     const base = characters[appearance] ?? characters[0];
     const name = signatureFor(appearance) ?? "rowan";
     const signature = signatureFor(appearance, selection) ?? name;
-    const baseParts = signatureParts(signature, selection);
+    const baseParts = signatureParts(signature, selection, sources);
     // The illustrated overlay path below reshapes a single mesh. Keep all fitted rig groups intact.
     const study = castStudy(signature);
     if (study) return tailorFigure(study, baseParts, selection);
