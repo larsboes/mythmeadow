@@ -35,14 +35,14 @@ def expression(x, y):
     dx = x - SHEET_MIDLINE
     span = np.abs(dx)
     outer = (span - 18.0) / 10.
-    brow = 72.3 - 1.43 * outer + 1.15 * outer**2 + .22 * np.sign(dx)
+    brow = 73.6 - .98 * outer + .82 * outer**2 + .22 * np.sign(dx)
     weight = ramp(6.4, 11.8, span) * ramp(31.5, 23.5, span)
-    brow_w = 1.24 + .24 * ramp(9.5, 15., span) * ramp(26., 20., span)
+    brow_w = 1.88 + .24 * ramp(9.5, 15., span) * ramp(26., 20., span)
     brows = stroke(y - brow, brow_w) * weight * .92
     ink = .30 * stroke(y - 77.4 + .45 * outer - 1.35 * outer**2, .56) * weight
     ink += .28 * stroke(span - 1.5, 1.05) * stroke(y - 102.8 + .18 * span, .90)
     blush = stroke(span - 19.0, 7.6) * stroke(y - 96.4, 4.4)
-    smile = 114.2 - .019 * dx**2
+    smile = 114.2 - .009 * dx**2
     mouth = stroke(y - smile, .68) * ramp(12.0, 9.2, span) * (1. - .42 * stroke(dx, 5.6))
     lip = stroke(y - smile - 1.05, 1.65) * stroke(dx, 7.6)
     warmth = .22 * blush + .34 * lip
@@ -119,50 +119,34 @@ def _hair(look, *, bare=False):
     hair.loft([
         (2.553, .082, .073, 0, -.109, .74), (2.602, .156, .147, 0, -.086, .84),
         (2.69, .224, .188, 0, -.060, .94), (2.79, .238, .212, 0, -.036, 1.00),
-        (2.89, .236, .222, 0, -.026, 1.04), *crown,
+        (2.89, .251, .239, 0, -.026, 1.04), *crown,
     ], dark, 32, scalp)
 
     if bare:
-        swept_crown(hair, dark, part=-.054, lift=.006, wind=-.025)
-        # Bridge the compact hat scalp and the swept layers above each ear.
-        for side in (-1, 1):
-            for i in range(5):
-                z = .127 - .043*i
-                lock([(side*.139, 2.933, z), (side*.207, 2.922, z+.028),
-                      (side*.245, 2.855, z+.018), (side*.248, 2.788, z-.009),
-                      (side*.234, 2.744-.017*i, z-.043), (side*.204, 2.690-.018*i, z-.068)],
-                     [.009, .039, .048, .042, .027, .001], 1.22-.055*i, depth=.78)
+        swept_crown(hair, dark, part=-.106, lift=-.047, wind=.036)
     else:
         under_brim(hair, dark)
     for s in (-1, 1):
-        # Tousled temple locks and windswept side tips curving around the ears.
-        lock([(s * .132, 2.89, .096), (s * .218, 2.855, .156), (s * .256, 2.798, .112),
-              (s * .264, 2.742, .062), (s * .252, 2.704, .036)],
-             [.014, .032, .032, .022, .006], 1.10, depth=.64)
-        lock([(s * .160, 2.860, .088), (s * .258, 2.798, .086), (s * .282, 2.740, .042),
-              (s * .274, 2.685, .004), (s * .250, 2.658, -.016)],
-             [.013, .028, .028, .018, .005], 1.14, depth=.66)
-        # Casual outward-flicking side wisps.
-        lock([(s * .198, 2.785, .058), (s * .280, 2.748, .048), (s * .302, 2.728, .014),
-              (s * .292, 2.744, -.018)], [.008, .016, .012, .003], 1.18, depth=.58, sides=6)
-        lock([(s * .194, 2.725, .012), (s * .260, 2.670, -.036), (s * .268, 2.625, -.078),
-              (s * .246, 2.602, -.106)], [.010, .020, .016, .004], 1.08, depth=.60, sides=6)
+        # A squared sideburn carries the hairline down to the beard.
+        lock([(s*.165, 2.854, .08), (s*.225, 2.832, .107), (s*.239, 2.775, .090),
+              (s*.232, 2.714, .074), (s*.219, 2.672, .067)],
+             [.009, .032, .027, .019, .008], .97, depth=.76)
         # Back-side tousled layers tapering toward the nape.
         for k, shift in enumerate((.028, -.010)):
             lock([(s * (.182 + .020 * k), 2.845 - .020 * k, -.045 - .055 * k),
                   (s * (.224 + .010 * k), 2.755 + shift, -.112 - .042 * k),
-                  (s * (.206 - .010 * k), 2.668 + shift * .5, -.168 - .026 * k),
-                  (s * (.168 - .015 * k), 2.605, -.188 - .012 * k),
-                  (s * (.138 - .010 * k), 2.572, -.182)],
+                  (s * (.191 - .014 * k), 2.668 + shift * .5, -.136 - .019 * k),
+                  (s * (.145 - .016 * k), 2.605, -.143 - .009 * k),
+                  (s * (.104 - .011 * k), 2.591, -.146)],
                  [.014, .030, .028, .018, .005], 1.06 - .06 * k, depth=.60)
 
     # Short tousled nape locks at the back of the neck.
     for j in range(-3, 4):
         x0 = .052 * j
         flick = .018 * sin(j * 1.9)
-        lock([(x0*.83, 2.835, -.158), (x0 * 1.08 + flick * .4, 2.750, -.226),
-              (x0 * .98 + flick, 2.662, -.216), (x0 * .84 + flick, 2.593, -.193 + .006*j),
-              (x0 * .66 + flick * 1.5, 2.546 + .018*cos(1.7*j), -.157 + .009*j)],
+        lock([(x0*.83, 2.835, -.158), (x0 * 1.08 + flick * .4, 2.750, -.226+.006*j*j),
+              (x0 * .98 + flick, 2.662, -.211+.006*j*j), (x0 * .84 + flick, 2.603, -.180+.005*j*j),
+              (x0 * .66 + flick, 2.567 + .011*cos(1.7*j), -.147+.005*j*j)],
              [.014, .028, .026, .016, .004], 1.04 + .06 * cos(j * 1.5), depth=.58)
 
     hair.fit_head(look.head_scale)

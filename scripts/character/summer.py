@@ -94,7 +94,9 @@ def crossbody(look, leather="a04048", *, inset=0., shoulder=0., loose=False):
              (-.164+shoulder,2.608+shoulder*.5,.006),(-.149+shoulder,2.592,-.092),(-.103,2.461,-.151),(.011,2.271,-.141),
              (.161,2.036,-.144),(.217,1.974,-.127),(.281,1.914,-.091),(.334,1.844,.025),(.37,1.761,.172)]
     if loose:
-        strap[13:16] = [(.233, 1.974, -.145), (.301, 1.914, -.112), (.345, 1.844, .025)]
+        # Bring the return strap around the hip below the widest part of a fuller forearm.
+        drop = .18 * max(0., look.trunk_width)
+        strap[13:16] = [(.233, 1.974, -.145), (.301, 1.914-drop, -.112), (.345, 1.844-drop, .025)]
         strap = [(x, y, z+extra) for (x, y, z), extra in zip(strap, (
             0., .015, .008, .013, .023, .008, .016, .018, 0., -.019, -.016, -.022, -.012, -.012, 0., 0., 0.,
         ), strict=True)]

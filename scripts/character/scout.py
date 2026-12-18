@@ -46,13 +46,13 @@ def expression(x, y):
     dx = x - SHEET_MIDLINE
     span = np.abs(dx)
     outer = (span - 18.0) / 10.
-    brow = 72.3 - 1.95 * outer + 1.10 * outer**2 + .22 * np.sign(dx)
+    brow = 73.9 - 1.35 * outer + .64 * outer**2 + .36 * np.sign(dx)
     weight = ramp(5.8, 11.4, span) * ramp(32.5, 24.5, span)
-    brows = stroke(y - brow, 1.38) * weight * .92
+    brows = stroke(y - brow, 1.93) * weight * .99
     ink = .38 * stroke(y - 77.6 + .45 * outer - 1.35 * outer**2, .62) * weight
     ink += .48 * stroke(span - 2.1, .84) * stroke(y - 103.2 + .22 * span, .90)
     warmth = stroke(span - 19.5, 7.2) * stroke(y - 96.8, 4.4)
-    smile = 114.0 - .014 * dx**2
+    smile = 114.0 - .006 * dx**2
     mouth = stroke(y - smile, .78) * ramp(12.8, 9.6, span) * (1. - .38 * stroke(dx, 5.6))
     lip_shade = stroke(y - smile - 1.35, 1.45) * stroke(dx, 7.4)
     wash = (1. - brows[..., None] * [.78, .82, .84]
@@ -82,7 +82,7 @@ def irises(x, y):
 
 
 def _headgear(look):
-    """Build Jun's tousled dark curls and sage-teal bandana with back knot and tails."""
+    """Build Jun's brushed-back crest and sage-teal bandana with back knot and tails."""
     hair = Part("Scout hair", "hair", panel="lock")
     bandana = Part("Scout bandana", panel="canvas")
     dark, sage = look.hair, look.skirt
@@ -100,7 +100,7 @@ def _headgear(look):
         return p, color * (1. + .05 * sin(8. * a + 4.5 * (3.08 - p.y)) - .14 * front_f)
 
     hair.loft([
-        (2.58, .124, .106, 0, -.096, .76), (2.65, .184, .156, 0, -.074, .86),
+        (2.568, .144, .129, 0, -.097, .76), (2.65, .184, .156, 0, -.074, .86),
         (2.74, .226, .192, 0, -.044, .94), (2.83, .248, .218, 0, -.018, 1.00),
         (2.92, .258, .234, 0, -.012, 1.04), (3.01, .236, .222, 0, -.016, 1.06),
         (3.08, .178, .174, 0, -.020, 1.02), (3.13, .086, .092, 0, -.022, .94),
@@ -139,30 +139,18 @@ def _headgear(look):
     for path, widths, light in tails:
         bandana.stroke(path, widths, sage * light, depth=.24, sides=8, steps=3)
 
-    # A low curl crosses the band. The high tips follow the wind rather than fanning in both directions.
-    swept_crown(hair, dark, part=.043, lift=.007, wind=-.031)
+    swept_crown(hair, dark, part=.112, lift=.003, wind=-.040)
+    # A short broken wave above the band. Keep the brow clear.
     for i in range(3):
-        x = .044 - .035*i
-        tuft([(x, 2.98, .154), (x-.028, 2.955, .218), (x-.072, 2.902, .252),
-              (x-.076, 2.843, .259), (x-.054, 2.802+.022*i, .239)],
-             [.012, .032, .027, .013, .001], 1.31-.13*i)
-        tuft([(x, 3.00, .074), (x-.026, 3.111, .126), (x-.093, 3.177-.016*i, .105),
-              (x-.176, 3.154-.022*i, .081), (x-.224, 3.167-.033*i, .038)],
-             [.014, .042, .027, .013, .001], 1.45-.14*i)
-    for s in (-1, 1):
-        tuft([(s*.161, 2.95, .075), (s*.243, 2.965, .099), (s*.282, 2.912, .067),
-              (s*.304, 2.891, .021), (s*.321, 2.926, -.039)],
-             [.010, .041, .026, .014, .001], 1.28)
-    for s in (-1, 1):
-        tuft([(s*.176, 2.85, .034), (s*.251, 2.825, .053), (s*.278, 2.76, .048),
-              (s*.246, 2.687, .048), (s*.277, 2.651, .020)],
-             [.014, .038, .034, .016, .001], 1.15)
+        x = .070-.025*i
+        tuft([(x, 2.990, .132), (x-.012, 3.041-.014*i, .215),
+              (x-.075, 3.071-.017*i, .214), (x-.151, 3.028-.023*i, .180),
+              (x-.193, 2.957-.019*i, .137)],
+             [.009, .021, .024, .016, .001], 1.37-.11*i)
     for j in range(-2, 3):
         x0 = .072 * j
-        tuft([(x0*.79, 2.94, -.152), (x0 * 1.18, 2.86, -.244), (x0 * 1.10, 2.79, -.254),
-              (x0 * .92, 2.74, -.246)], [.016, .038, .032, .010], 1.06 + .05 * cos(j * 1.6), depth=.60)
-        tuft([(x0 * .70, 2.72, -.161), (x0 * .96, 2.65, -.228), (x0 * .82, 2.585, -.198),
-              (x0 * .62, 2.548, -.162)], [.014, .030, .024, .006], .98 + .05 * sin(j * 1.5), depth=.56)
+        tuft([(x0*.79, 2.94, -.152), (x0 * 1.12, 2.86, -.226+.012*j*j), (x0 * 1.05, 2.79, -.223+.011*j*j),
+              (x0 * .92, 2.74, -.213+.008*j*j)], [.016, .026, .019, .003], 1.06 + .05 * cos(j * 1.6), depth=.60)
 
     for part in (hair, bandana):
         part.fit_head(look.head_scale)
