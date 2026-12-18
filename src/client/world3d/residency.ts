@@ -1,4 +1,4 @@
-import { eulerToQuat, type MeshHandle, Transform } from "@dylanebert/shallot";
+import { eulerToQuat, type MeshHandle, NotShadowCaster, Transform } from "@dylanebert/shallot";
 import { type FelledTree, felledIn } from "../../domain/grove";
 import { districts, surroundingDistricts } from "../../domain/valley-map";
 import { type DetailInstance, DetailKind, districtDetail } from "./detail";
@@ -29,6 +29,7 @@ const revealStep = (opacity: number) => Math.max(1, Math.round(opacity * REVEAL_
 const fadeName = (lookName: string, step: number) => `${lookName}-fade-${step}`;
 
 type Point = readonly [number, number, number];
+const samePoint = (a: Point, b: Point) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
 /** A crown in the scene: where it stands, its size, its look, and its opacity now and as last drawn. */
 type Crown = {
     readonly eid: number; readonly x: number; readonly y: number; readonly z: number; readonly yaw: number; readonly scale: Point;
@@ -48,8 +49,10 @@ export const SPAWNS_PER_FRAME = 400;
 const LOWLAND_SIZE = 1200;
 const lowlandLook = { color: linearColor("#4f7148"), roughness: 1 };
 
-/** Where a felled tree waits until it regrows: far below the lowest skirt. */
-const FELLED_DEPTH = -500;
+/** Hide felled trees and outgoing scenery far below the lowest skirt. */
+const HIDDEN_DEPTH = -500;
+// Drain faster than we spawn, including terrain parts added outside the detail budget.
+const REMOVALS_PER_FRAME = SPAWNS_PER_FRAME * 2;
 
 type CachedPart = { readonly mesh: MeshHandle; readonly surface: DistrictPart["surface"] };
 
@@ -61,6 +64,7 @@ type CachedPart = { readonly mesh: MeshHandle; readonly surface: DistrictPart["s
  */
 export function createDistrictResidency(kit: SceneKit, shaded = false) {
     const residents = new Map<number, number[]>();
+    const retiring: number[] = [];
     /** Per district and tree index: the trunk and crown entities with their standing heights. */
     const trees = new Map<number, Map<number, [eid: number, y: number][]>>();
     const transforms = kit.world.storage(Transform);
@@ -72,9 +76,12 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
     let active = -1;
     let reachInUse = -1;
     const swaying = new Map<number, Grove>();
+    let settled: { head: Point; eye: Point } | undefined;
     const pending: { readonly zone: number; pieces?: readonly DetailInstance[]; next: number }[] = [];
     // Far lowland under the whole valley, so the view past the last verge is dim forest, not sky.
-    kit.spawn(kit.shape("beam-0", beam), kit.material("lowland", lowlandLook), [0, SKIRT_BASE - LOWLAND_SIZE / 2, 0], [LOWLAND_SIZE, LOWLAND_SIZE, LOWLAND_SIZE]);
+    const floor = kit.spawn(kit.shape("beam-0", beam), kit.material("lowland", lowlandLook), [0, SKIRT_BASE - LOWLAND_SIZE / 2, 0], [LOWLAND_SIZE, LOWLAND_SIZE, LOWLAND_SIZE]);
+    // The sun always points down. The floor can receive shadows but casts none onto the valley.
+    kit.world.add(floor, NotShadowCaster);
     // A faded crown inside the lowland block compiles the blended pipeline at startup, not on the first walk under a tree.
     const crownShape = detailShapes[DetailKind.TreeCrown];
     kit.spawn(
@@ -132,6 +139,7 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
         entities.push(eid);
         // Tree tops lean in the wind.
         if (treeTops.has(piece.kind)) {
+            settled = undefined;
             const grove = swaying.get(zone) ?? { crowns: [], minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity, faded: 0 };
             swaying.set(zone, grove);
             grove.minX = Math.min(grove.minX, piece.x);
@@ -160,7 +168,7 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
         for (const [zone, standing] of trees) {
             const down = felledIn(felled, zone);
             for (const [index, parts] of standing) {
-                for (const [eid, y] of parts) transforms.translation.y.set(eid, down.has(index) ? FELLED_DEPTH : y);
+                for (const [eid, y] of parts) transforms.translation.y.set(eid, down.has(index) ? HIDDEN_DEPTH : y);
             }
         }
     }
@@ -189,6 +197,9 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
      * when it no longer hides the player.
      */
     function reveal(head: Point, eye: Point) {
+        // Wind rotates crowns, but the sight test depends only on their fixed centers and sizes.
+        if (settled && samePoint(head, settled.head) && samePoint(eye, settled.eye)) return;
+        let easing = false;
         const sight = [eye[0] - head[0], eye[1] - head[1], eye[2] - head[2]] as const;
         const length = sight[0] ** 2 + sight[1] ** 2 + sight[2] ** 2 || 1;
         for (const grove of swaying.values()) {
@@ -207,6 +218,7 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
                 const hides = !far && along > 0 && along < 1 && off < Math.max(crown.scale[0], crown.scale[2]) * 0.5 + REVEAL_MARGIN;
                 const shown = crown.shown + ((hides ? REVEAL_OPACITY : 1) - crown.shown) * REVEAL_EASE;
                 if (Math.abs(shown - crown.shown) < 0.001) continue;
+                easing = true;
                 crown.shown = shown;
                 const step = revealStep(shown);
                 if (step === crown.step) continue;
@@ -216,6 +228,7 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
                 kit.restyle(crown.eid, kit.material(name, crown.look, step / REVEAL_STEPS));
             }
         }
+        settled = easing ? undefined : { head, eye };
     }
 
     function release(zone: number) {
@@ -223,13 +236,18 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
         mesher.cancel(zone);
         const waiting = pending.findIndex((job) => job.zone === zone);
         if (waiting >= 0) pending.splice(waiting, 1);
-        for (const eid of residents.get(zone) ?? []) kit.world.destroy(eid);
+        // Destruction removes every component. Hide now so a quick return never draws two copies.
+        for (const eid of residents.get(zone)!) {
+            transforms.translation.y.set(eid, HIDDEN_DEPTH);
+            retiring.push(eid);
+        }
         residents.delete(zone);
         trees.delete(zone);
     }
 
     /** Load the districts around `zone` and release the rest. Call it every frame: it also dresses waiting districts. */
     function follow(zone: number, radius: number) {
+        for (let i = 0; i < REMOVALS_PER_FRAME && retiring.length; i++) kit.world.destroy(retiring.pop()!);
         if (active === zone && reachInUse === radius) return dress();
         reachInUse = radius;
         active = zone;
@@ -257,7 +275,7 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
         /** The districts that are in the scene or on their way into it. */
         zones: (): ReadonlySet<number> => wanted,
         residentCount: () => residents.size,
-        dressing: () => pending.length > 0,
+        dressing: () => pending.length > 0 || retiring.length > 0,
         dispose: () => mesher.dispose(),
     };
 }

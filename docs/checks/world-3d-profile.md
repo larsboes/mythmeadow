@@ -29,6 +29,8 @@ bun run shot --world 3d --quality desktop --settle 4750 --profile3d \
 
 Run `bun run soak` for 30 minutes or `bun run soak 1` for a short [co-op check](../../scripts/scene-shot-soak.ts). The command starts a disposable farm. It waits for Rowan to join, walks both players south and back, and samples each page after garbage collection every minute. Check the host before the visit, with Rowan present and after departure. Compare repeated samples with the same players and clothes. A retained outfit after departure is different from growth on each repeat.
 
+Run `bun run soak --looks` to compare fresh guests with different outfits. The host stays in the same farm for two rounds. Compare backing storage after each departure with the same departure in the next round. The geometry column includes decoded sources. The TypeGPU column includes host buffers, not device memory.
+
 Run this separately from frame timing. Garbage collection and heap snapshots pause play. The test covers repeated movement, not an unlimited sequence of new looks.
 
 ## Read the results

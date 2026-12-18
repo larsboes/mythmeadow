@@ -91,7 +91,8 @@ export type AvatarDyes = { coat: Vec3; skin: Vec3; hair?: Vec3; copper?: boolean
 const natural: Vec3 = [1, 1, 1];
 const meshes = new Map<SignatureName, FittedMesh[]>();
 
-const pending = new Map<SignatureName, Promise<void>>();
+export type SignatureMeshes = ReadonlyMap<SignatureName, FittedMesh[]>;
+const pending = new Map<SignatureName, Promise<FittedMesh[]>>();
 
 /** A zero preset uses the outfit's own face. Only fitted bodies have a removable portrait. */
 export function faceSource(name: SignatureName, style?: Wardrobe) {
@@ -112,17 +113,29 @@ function sourceFor(name: SignatureName) {
     return source;
 }
 
-export function loadSignatureMesh(name: SignatureName, style?: Wardrobe): Promise<void> {
-    const donor = faceSource(name, style);
-    if (donor) return Promise.all([loadSignatureMesh(name), loadSignatureMesh(donor)]).then(() => {});
-    if (meshes.has(name)) return Promise.resolve();
+function decodeSignature(name: SignatureName): Promise<FittedMesh[]> {
+    const loaded = meshes.get(name);
+    if (loaded) return Promise.resolve(loaded);
     const existing = pending.get(name);
     if (existing) return existing;
     const request = Promise.all([sourceFor(name).load().then(loadLook), castStudy(name) && loadShoes()])
-        .then(([parts]) => { meshes.set(name, parts); })
+        .then(([parts]) => parts)
         .finally(() => pending.delete(name));
     pending.set(name, request);
     return request;
+}
+
+/** Share in-flight decodes, but let a 3D build release its source meshes after the last pose. */
+export async function loadLookMeshes(name: SignatureName, style?: Wardrobe): Promise<SignatureMeshes> {
+    const donor = faceSource(name, style);
+    const names = donor ? [name, donor] : [name];
+    return new Map(await Promise.all(names.map(async key => [key, await decodeSignature(key)] as const)));
+}
+
+/** Retain decoded parts for synchronous wardrobe previews and repeated sprite bakes. */
+export async function loadSignatureMesh(name: SignatureName, style?: Wardrobe): Promise<void> {
+    if (hasSignatureMesh(name, style)) return;
+    for (const [key, parts] of await loadLookMeshes(name, style)) meshes.set(key, parts);
 }
 
 /**
@@ -198,10 +211,10 @@ export function overlaysFor(appearance: number, style: Wardrobe, signature: Sign
 
 /** Hair paint varies by drawing, even when two outfits share a dye reference. */
 const hairLight = new Map<SignatureName, number>();
-function hairMidtone(name: SignatureName) {
+function hairMidtone(name: SignatureName, sources: SignatureMeshes) {
     const cached = hairLight.get(name);
     if (cached) return cached;
-    const mesh = meshes.get(name)?.[0];
+    const mesh = sources.get(name)?.[0];
     const samples: number[] = [];
     const colors = mesh?.vertexColors, masks = mesh?.paintMasks;
     if (colors && masks) {
@@ -216,12 +229,12 @@ function hairMidtone(name: SignatureName) {
     return midtone;
 }
 
-export function signatureDyes(name: SignatureName, style: Wardrobe): AvatarDyes {
+export function signatureDyes(name: SignatureName, style: Wardrobe, sources: SignatureMeshes = meshes): AvatarDyes {
     const [coat, source, skin] = sourceFor(name).base;
     const hair = wardrobe.hair[style.hair]?.color;
     return { coat: palette(wardrobe.coat[style.coat]?.color, coat),
         skin: palette(wardrobe.skin[style.skin]?.color, skin),
-        hair: hair ? rgb(hair) : undefined, light: hair ? hairMidtone(name) : 1,
+        hair: hair ? rgb(hair) : undefined, light: hair ? hairMidtone(name, sources) : 1,
         copper: source[0] > 1.65 * source[1],
         highlights: fitFor(name) ? 0 : adjustment(style.highlights) };
 }
@@ -245,8 +258,8 @@ export function dyePixel(r: number, g: number, b: number, coat: number, hair: nu
 }
 
 /** Return the complete rest pose; dye each part without changing its rig or geometry. */
-export function signatureParts(name: SignatureName, style: Wardrobe): FittedMesh[] {
-    const kit = meshes.get(name);
+export function signatureParts(name: SignatureName, style: Wardrobe, sources: SignatureMeshes = meshes): FittedMesh[] {
+    const kit = sources.get(name);
     if (!kit) throw new Error(`Avatar mesh ${name} must be loaded before building a model.`);
     const worn = kit.some(part => part.wear) ? kit.filter(part => !part.wear || part.wear(style)) : kit;
     const pair = shoeChoice(style.footwear);
@@ -254,13 +267,13 @@ export function signatureParts(name: SignatureName, style: Wardrobe): FittedMesh
     const parts = study?.separates && style.bottom ? fitBottom(study, worn, style) :
         study && (pair || style.independentShoes && style.footwear) ? fitShoes(study, worn, pair?.key ?? style) : worn;
     const tint = style.coat || style.hair || style.skin || (style.highlights && !study);
-    const dyes = tint && signatureDyes(name, style);
+    const dyes = tint && signatureDyes(name, style, sources);
     const painted = dyes ? parts.map(mesh => paintPart(mesh, dyes)) : parts;
     if (!study) return painted;
     const styled = style.independentHair ? salonFit(study, painted, style) : fitOutfitHair(study, painted, style);
     const donor = faceSource(name, style);
     if (!donor && !(style.face || style.eyes || style.brows || style.marks)) return styled;
-    const source = donor ? meshes.get(donor) : kit;
+    const source = donor ? sources.get(donor) : kit;
     if (!source) throw new Error("Load the selected face before building a model.");
     return fitFace(study, kit[0]!, styled, style, donor ? castStudy(donor)! : study, source[0]!);
 }

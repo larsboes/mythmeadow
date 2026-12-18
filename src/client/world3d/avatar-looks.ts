@@ -4,7 +4,7 @@ import { gaitPose } from "../render/avatar/avatar-gait";
 import { avatarModel } from "../render/avatar/avatar-models";
 import { poseAvatar, type RigMesh, type RigPose } from "../render/avatar/avatar-rig";
 import { loadLookTexture, readAvatarTexturePixels } from "../render/avatar/avatar-projection";
-import { hasSignatureMesh, loadSignatureMesh, rigJoints, signatureDyes, signatureFor } from "../render/avatar/avatar-signatures";
+import { loadLookMeshes, rigJoints, signatureDyes, signatureFor, type SignatureMeshes } from "../render/avatar/avatar-signatures";
 import { avatarShape, modelHeight, posedAvatarShape, type ColoredShape } from "./avatar-meshes";
 import type { SceneKit } from "./scene-kit";
 
@@ -35,11 +35,11 @@ export function createAvatarLooks(kit: SceneKit, detail: boolean) {
     const steps: (() => void)[] = [];
     const pending: (() => void)[] = [];
 
-    function prepare(look: LookMeshes, appearance: number, style: Wardrobe, wash?: ImageData) {
+    function prepare(look: LookMeshes, appearance: number, style: Wardrobe, sources?: SignatureMeshes, wash?: ImageData) {
         const signature = signatureFor(appearance, style);
-        const parts: RigMesh[] = avatarModel(appearance, style);
+        const parts: RigMesh[] = avatarModel(appearance, style, sources);
         const joints = signature ? rigJoints(signature, style) : undefined;
-        const dyes = signature ? signatureDyes(signature, style) : undefined;
+        const dyes = signature ? signatureDyes(signature, style, sources) : undefined;
         const rest = poseAvatar(parts, "rest", joints);
         const scale = avatarHeight / (modelHeight(rest) || 1);
         const add = (pose: RigPose, shape: ColoredShape) => {
@@ -77,11 +77,11 @@ export function createAvatarLooks(kit: SceneKit, detail: boolean) {
             return look;
         }
         // A fitted look waits for its mesh and, where the tier draws it, for its detail image.
-        const mesh = hasSignatureMesh(signature, style) ? undefined : loadSignatureMesh(signature, style);
+        const mesh = loadLookMeshes(signature, style);
         const image = detail ? loadLookTexture(signature, style, "mesh") : undefined;
-        Promise.all([mesh, image]).then(([, loaded]) => steps.push(() => {
+        Promise.all([mesh, image]).then(([sources, loaded]) => steps.push(() => {
             const wash = loaded && readAvatarTexturePixels(loaded, "mesh");
-            steps.push(() => prepare(ready, appearance, style, wash));
+            steps.push(() => prepare(ready, appearance, style, sources, wash));
         })).catch((error: unknown) => {
             console.warn("3D avatar look unavailable:", error);
         });

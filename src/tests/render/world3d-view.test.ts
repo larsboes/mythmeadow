@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
+import { NotShadowCaster } from "@dylanebert/shallot";
 import { readWardrobe } from "../../domain/characters";
 import { Zone } from "../../domain/map";
 import { districts, worldTile } from "../../domain/valley-map";
@@ -9,7 +10,7 @@ import { avatarHeight, type AvatarLooks } from "../../client/world3d/avatar-look
 import * as detail from "../../client/world3d/detail";
 import { districtSampler } from "../../client/world3d/district-meshes";
 import { playerOrbit } from "../../client/world3d/quality";
-import { createDistrictResidency } from "../../client/world3d/residency";
+import { createDistrictResidency, SPAWNS_PER_FRAME } from "../../client/world3d/residency";
 import type { SceneKit, ShapeData, Vec3 } from "../../client/world3d/scene-kit";
 import { FLOATS_PER_VERTEX, LEVEL_RISE } from "../../client/world3d/terrain-mesh";
 
@@ -29,16 +30,21 @@ function recordingKit() {
     let next = 1;
     const shapes = new Map<number, ShapeData>(), looks = new Map<number, { key: string; opacity: number }>();
     const spawned = new Map<number, Spawned>(), resized: number[] = [], turned = new Map<number, number[]>(), turns: number[] = [];
+    const receiversOnly = new Set<number>();
     const ignore = { set() {}, get: () => 0 };
     const transforms = {
-        translation: { ...ignore, x: ignore, y: ignore, z: ignore },
+        translation: { ...ignore, x: ignore, y: { ...ignore, set(eid: number, y: number) { spawned.get(eid)!.at[1] = y; } }, z: ignore },
         rotation: { set: (eid: number, ...q: number[]) => { turned.set(eid, q); turns.push(eid); } },
         scale: { set: (eid: number) => resized.push(eid) },
         mesh: ignore,
     };
     const empty: ShapeData = { vertices: new Float32Array(), indices: new Uint32Array() };
     const kit = {
-        world: { storage: () => transforms, destroy() {} },
+        world: {
+            storage: () => transforms,
+            destroy(eid: number) { spawned.delete(eid); },
+            add(eid: number, component: unknown) { if (component === NotShadowCaster) receiversOnly.add(eid); },
+        },
         meshes: { add: () => next++ },
         material(key: string, _look: unknown, opacity = 1) {
             const found = [...looks].find(([, look]) => look.key === key);
@@ -55,7 +61,7 @@ function recordingKit() {
         },
         flow() {},
     } as unknown as SceneKit;
-    return { kit, spawned, resized, turned, turns };
+    return { kit, spawned, resized, turned, turns, receiversOnly };
 }
 
 /** A mesh worker stand-in that answers every district at once with no terrain, so only detail is placed. */
@@ -154,6 +160,32 @@ test("a cached crossing defers scenery and plans at most one district per frame"
     }
 });
 
+test("only the floor below the valley skips the sun shadow pass", async () => {
+    const { spawned, receiversOnly, residency } = await dressed(Zone.Farm);
+    expect(receiversOnly.size).toBe(1);
+    const floor = spawned.get([...receiversOnly][0]!)!;
+    expect(floor.at[1] + floor.scale[1] / 2).toBeLessThan(0);
+    expect(floor.scale[0]).toBeGreaterThan(districts[Zone.Farm]!.size);
+    residency.dispose();
+});
+
+test("leaving hides old scenery immediately and frees it in batches even on a quick return", async () => {
+    const { spawned, residency } = await dressed(Zone.Farm);
+    const farm = [...spawned].filter(([, piece]) => piece.kind !== undefined && piece.opacity === 1);
+    expect(farm.length).toBeGreaterThan(SPAWNS_PER_FRAME);
+    residency.follow(Zone.Willowbank, -1);
+    const hidden = farm.filter(([eid]) => spawned.has(eid));
+    expect(hidden.length).toBeGreaterThan(0);
+    expect(hidden.every(([, piece]) => piece.at[1] < -100)).toBe(true);
+    await Promise.resolve();
+    residency.follow(Zone.Farm, -1);
+    for (let frame = 0; frame < farm.length && residency.dressing(); frame++) residency.follow(Zone.Farm, -1);
+    expect(residency.dressing()).toBe(false);
+    expect(farm.some(([eid]) => spawned.has(eid))).toBe(false);
+    expect([...spawned.values()].filter(piece => piece.kind !== undefined && piece.opacity === 1)).toHaveLength(farm.length);
+    residency.dispose();
+});
+
 describe("a crown that hides the player", () => {
     test("fades and keeps its full size, then returns when the player leaves", async () => {
         const { residency, spawned, resized } = await dressed(Zone.Farm);
@@ -175,6 +207,16 @@ describe("a crown that hides the player", () => {
         const watch = (from: Vec3) => {
             for (let frame = 0; frame < 40; frame++) residency.reveal(from, [from[0] + 5, from[1] + 5, from[2] + 5]);
         };
+        // A settled camera skips the distance tests until the view changes.
+        const distance = spyOn(Math, "hypot");
+        try {
+            residency.reveal([...head], [...eye]);
+            expect(distance).not.toHaveBeenCalled();
+            residency.reveal(head, [eye[0] + 1, eye[1], eye[2]]);
+            expect(distance).toHaveBeenCalled();
+        } finally {
+            distance.mockRestore();
+        }
         // A step aside clears the line of sight.
         watch([head[0] + 3, head[1], head[2] - 3]);
         expect(crown.opacity).toBe(1);
