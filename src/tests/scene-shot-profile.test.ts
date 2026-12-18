@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { cpuRates, profileLines, sessionRates } from "../../scripts/scene-shot-profile";
+import { cpuRates, profileLines, sceneLine, sessionRates } from "../../scripts/scene-shot-profile";
 
 test("session counters exclude setup and separate the local room from the client", () => {
     const start = { updates: 10, updateMs: 1, pumps: 9, pumpMs: 2 };
@@ -36,4 +36,11 @@ test("profile lines report cadence and engine CPU per second and name missing co
     expect(lines).toContain("Indirect commands (mean) · Main pass=10");
     expect(lines.at(-1)).toBe("Unavailable · GPU frame time, GPU pass timings, buffer bytes, texture bytes, timestamp queries");
     expect(() => profileLines([], [], 1)).toThrow();
+});
+
+test("scene sync line reports the skips of one phase and needs a running sync", () => {
+    const start = { steps: 10, skippedWrites: 40, skippedCrownGroups: 4 };
+    expect(sceneLine(start, { steps: 130, skippedWrites: 400, skippedCrownGroups: 244 }))
+        .toBe("Scene sync · 120 steps · 360 unchanged writes skipped · 240 distant crown groups skipped");
+    expect(() => sceneLine(start, start)).toThrow();
 });

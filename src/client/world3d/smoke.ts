@@ -5,6 +5,7 @@ import { type PropName, propShapes } from "./prop-shapes";
 import type { SceneKit } from "./scene-kit";
 import { ShapeBuilder } from "./shape-builder";
 import { FLOATS_PER_VERTEX } from "./terrain-mesh";
+import { world3dProfile } from "../scene-performance";
 
 /** Houses that smoke at once, nearest the player first, and the puffs above each chimney. */
 export const SMOKING_HOUSES = 4, PUFFS = 3;
@@ -45,6 +46,8 @@ export function createSmoke(kit: SceneKit) {
     });
     // Parked under the valley until a house claims them.
     const puffs = Array.from({ length: SMOKING_HOUSES * PUFFS }, () => kit.spawn(mesh, kit.material("smoke", smokeLook), [0, -500, 0]));
+    /** Puffs shrunk to nothing while no house claims them. A parked puff needs no write. */
+    const parked = puffs.map(() => false);
 
     function flueOf(piece: LivePiece) {
         if (!flues.has(piece.mesh)) flues.set(piece.mesh, chimneyTop(piece.mesh.slice("prop:".length) as PropName));
@@ -57,11 +60,15 @@ export function createSmoke(kit: SceneKit) {
         for (let house = 0; house < SMOKING_HOUSES; house++) {
             const spot = near[house], flue = spot && flueOf(spot.piece);
             for (let i = 0; i < PUFFS; i++) {
-                const eid = puffs[house * PUFFS + i]!;
+                const slot = house * PUFFS + i, eid = puffs[slot]!;
                 if (!spot || !flue) {
-                    transforms.scale.set(eid, 0, 0, 0);
+                    if (parked[slot]) {
+                        if (world3dProfile) world3dProfile.skippedWrites++;
+                    } else transforms.scale.set(eid, 0, 0, 0);
+                    parked[slot] = true;
                     continue;
                 }
+                parked[slot] = false;
                 const { piece, y } = spot, turn = Math.sin(piece.yaw), face = Math.cos(piece.yaw);
                 const age = ((still ? 0 : now / PERIOD_MS) + i / PUFFS + piece.phase) % 1;
                 // A puff grows as it rises and thins out over the last fifth of its way.

@@ -32,10 +32,14 @@ Run this separately from frame timing. Garbage collection and heap snapshots pau
 
 ## Read the results
 
+- The shot measures three phases: 4 s idle after arrival, the `--walk`, and each district stop with the 4 s after it arrives. A stop the map reaches by fast travel lands at once, so its phase mostly times the districts that load and dress.
 - Browser CPU adds process CPU seconds per wall second across this isolated Chromium instance. The GPU process consumes CPU too. This excludes the room server. Repeat if a process starts or exits during sampling.
 - Session reports wall time inside active client updates in milliseconds per second. Add `--solo` without `--at` to measure the local room too. A server room has no local pump. Do not add these times to process CPU.
-- The “Walk frames” line counts browser animation callbacks. Shallot counts actual engine steps. Expect fewer steps during idle animation. Check that input, camera movement, loading and either player's steps restore full cadence.
+- The “Walk frames” line counts browser animation callbacks. “Cadence” counts actual Shallot steps per second with their interval percentiles. Expect fewer steps during idle animation. Check that input, camera movement, loading and either player's steps restore full cadence.
 - GPU reports mean sampled time per frame and the most expensive spans. The [opt-in plugin](../../src/client/world3d/profile.ts) requests timestamp queries. Missing queries mean unknown cost. GPU readback trails the CPU by a few frames. Missed samples count from startup. Indirect commands are not visible object counts.
-- For CPU frame cost, compare `Rendering/prepare-global-transform-history` in the `elapsed_cpu` output. This times one engine step’s transform preparation. Check `--cpu` separately before claiming a reduction across Chromium.
+- “Engine CPU” adds the sampled wall time of every timed engine system per second. It is a lower bound of the renderer process CPU: work outside the systems, garbage collection and the GPU process are not in it.
+- “Scene sync” counts the [3D sync](../../src/client/world3d/scene.ts) steps in the phase and the work they skipped: writes whose value had not changed and crown groups beyond the wind's reach. A zero count means the skip path did not run.
+- “Unavailable” names each counter family the browser did not report. An unavailable counter is unknown cost, not zero.
+- For CPU frame cost, compare `Rendering/prepare-global-transform-history` in the CPU systems output. This times one engine step’s transform preparation. Check `--cpu` separately before claiming a reduction across Chromium.
 - Memory reports engine buffer and texture allocations. Never add those figures to Chromium backing storage. Neither is total process memory.
 - Storybook draws until 3D starts. Its `--perf` marks, including `scene-frame`, do not time the active 3D renderer.

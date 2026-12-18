@@ -16,6 +16,15 @@ export function cpuRates(before: ProcessTime[], after: ProcessTime[], seconds: n
 }
 
 type SessionProfile = NonNullable<typeof import("../src/client/scene-performance").sessionProfile>;
+type SceneProfile = NonNullable<typeof import("../src/client/scene-performance").world3dProfile>;
+
+/** The 3D sync's skip counters over one phase. Each skip is work the sync did not repeat. */
+export function sceneLine(start: SceneProfile, end: SceneProfile) {
+    const delta = (key: keyof SceneProfile) => end[key] - start[key];
+    if (delta("steps") <= 0) throw new Error("The 3D sync did not run during the phase.");
+    return `Scene sync · ${delta("steps")} steps · ${delta("skippedWrites")} unchanged writes skipped · ` +
+        `${delta("skippedCrownGroups")} distant crown groups skipped`;
+}
 
 /** Wall time inside callbacks, not process CPU time. In a server room no local pump runs. */
 export function sessionRates(start: SessionProfile, end: SessionProfile, seconds: number) {
@@ -78,7 +87,11 @@ export function profileLines(rows: readonly Pick<Sample, "name" | "count" | "sum
 type Probe = HTMLCanvasElement & {
     diagnostics?: DiagnosticsStore;
     sessionProfile?: SessionProfile;
-    finishProfile?: () => { samples: Sample[]; intervals: number[]; seconds: number; start?: SessionProfile; end?: SessionProfile };
+    world3dProfile?: SceneProfile;
+    finishProfile?: () => {
+        samples: Sample[]; intervals: number[]; seconds: number; start?: SessionProfile; end?: SessionProfile;
+        sceneStart?: SceneProfile; sceneEnd?: SceneProfile;
+    };
 };
 
 /** Read Shallot’s bounded rings in-page, before they wrap. GPU results lag by a few frames. */
@@ -89,6 +102,7 @@ async function begin(page: Page) {
         if (!canvas || !store) throw new Error("Missing Shallot profiler on the active canvas.");
         const startedAt = performance.now();
         const start = canvas.sessionProfile && { ...canvas.sessionProfile };
+        const sceneStart = canvas.world3dProfile && { ...canvas.world3dProfile };
         const samples = new Map<string, Sample>();
         const intervals: number[] = [];
         let overflow = false;
@@ -121,7 +135,10 @@ async function begin(page: Page) {
             delete canvas.finishProfile;
             read();
             if (overflow) throw new Error("Frame diagnostics wrapped between samples.");
-            return { samples: [...samples.values()], intervals, seconds: (performance.now() - startedAt) / 1000, start, end: canvas.sessionProfile };
+            return {
+                samples: [...samples.values()], intervals, seconds: (performance.now() - startedAt) / 1000,
+                start, end: canvas.sessionProfile, sceneStart, sceneEnd: canvas.world3dProfile,
+            };
         };
     });
 }
@@ -129,12 +146,13 @@ async function begin(page: Page) {
 async function report(page: Page) {
     const result = await page.evaluate(() => document.querySelector<Probe>("#farm-world")?.finishProfile?.());
     if (!result) throw new Error("3D view changed during profiling.");
-    const { samples, intervals, start, end, seconds } = result;
+    const { samples, intervals, start, end, sceneStart, sceneEnd, seconds } = result;
     if (start && end) {
         const { updates, pumps, updateRate, pumpRate } = sessionRates(start, end, seconds);
         console.log(`Session · ${updates} updates · ${updateRate.toFixed(2)} ms/s client` +
             (pumps ? ` · ${pumps} pumps · ${pumpRate.toFixed(2)} ms/s local host` : " · no local pump"));
     } else console.log("Session · unavailable");
+    console.log(sceneStart && sceneEnd ? sceneLine(sceneStart, sceneEnd) : "Scene sync · unavailable");
     for (const line of profileLines(samples, intervals, seconds)) console.log(line);
 }
 
