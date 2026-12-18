@@ -6,9 +6,8 @@ import numpy as np
 from detail import ramp, stroke
 from figure import arms
 from footwear import boots
-from garment_templates import hair_sheen
 from portrait import LIDS, SHEET_MIDLINE
-from short_hair import swept_crown
+from short_hair import combed, swept_crown
 from surface import Part, mix, rgb, section_at
 from trail import trousers
 
@@ -87,7 +86,7 @@ def _headgear(look):
     bandana = Part("Scout bandana", panel="canvas")
     dark, sage = look.hair, look.skirt
 
-    sheen = hair_sheen(wave_amp=.16, wave_freq=8., wave_offset=3.1, sheen_amp=.11)
+    sheen = combed()
 
     def tuft(points, widths, value=1., *, depth=.64, sides=8, steps=3):
         hair.stroke(points, widths, dark * value, depth=depth, sides=sides, steps=steps, brush=sheen)
@@ -139,42 +138,20 @@ def _headgear(look):
     for path, widths, light in tails:
         bandana.stroke(path, widths, sage * light, depth=.24, sides=8, steps=3)
 
-    # Messy swept bangs emerging over the bandana while leaving sage glimpses across the brow.
-    bangs = [
-        ([(.012, 2.97, .195), (-.024, 2.925, .248), (-.052, 2.868, .258),
-          (-.076, 2.816, .246)], [.014, .034, .028, .005], 1.12),
-        ([(.028, 2.975, .192), (.014, 2.920, .246), (.004, 2.858, .254),
-          (-.014, 2.804, .244)], [.012, .026, .020, .004], 1.18),
-        ([(-.048, 2.965, .190), (-.102, 2.918, .236), (-.152, 2.864, .228),
-          (-.188, 2.814, .202)], [.014, .034, .030, .006], 1.08),
-        ([(.044, 2.968, .190), (.098, 2.922, .236), (.148, 2.866, .226),
-          (.186, 2.816, .198)], [.014, .034, .030, .006], 1.10),
-        ([(.074, 2.950, .178), (.138, 2.902, .212), (.196, 2.846, .190),
-          (.228, 2.796, .156)], [.014, .032, .028, .005], 1.04),
-        ([(-.078, 2.952, .178), (-.142, 2.900, .212), (-.198, 2.844, .188),
-          (-.232, 2.794, .152)], [.014, .032, .028, .005], 1.06),
-    ]
-    for path, widths, light in bangs:
-        tuft(path, widths, light, depth=.54)
-
-    swept_crown(hair, dark, part=-.008, lift=.006, wind=-.042)
-    # Wind catches the outside edges above the band. Offset the turns across the part.
-    for j in range(7):
-        x = -.16 + .056*j
-        y = 3.127 + .046*sin(j*2.1)
-        tip = -.114 if j < 5 else .088
-        tuft([(x*.71, 2.982, .047), (x, y-.087, .108), (x+.27*tip, y, .125),
-              (x+.89*tip, y+.009, .093), (x+tip, y+.040, .053)],
-             [.010, .041, .023, .009, .001], 1.36)
-        tuft([(x*.71, 2.982, .047), (x-.012, y-.047, .109), (x+.25*tip, y+.026, .111),
-              (x+.91*tip, y+.028, .095)], [.008, .016, .009, .001], 1.51)
+    # A low curl crosses the band. The high tips follow the wind rather than fanning in both directions.
+    swept_crown(hair, dark, part=.043, lift=.007, wind=-.031)
+    for i in range(3):
+        x = .044 - .035*i
+        tuft([(x, 2.98, .154), (x-.028, 2.955, .218), (x-.072, 2.902, .252),
+              (x-.076, 2.843, .259), (x-.054, 2.802+.022*i, .239)],
+             [.012, .032, .027, .013, .001], 1.31-.13*i)
+        tuft([(x, 3.00, .074), (x-.026, 3.111, .126), (x-.093, 3.177-.016*i, .105),
+              (x-.176, 3.154-.022*i, .081), (x-.224, 3.167-.033*i, .038)],
+             [.014, .042, .027, .013, .001], 1.45-.14*i)
     for s in (-1, 1):
-        for j in range(3):
-            z = .111 - .085*j
-            tuft([(s*.137, 2.958, z), (s*.207, 3.004, z+.028), (s*.275, 2.967, z+.016),
-                  (s*.304, 2.913-.031*j, z), (s*.343, 2.92-.046*j, z-.032),
-                  (s*.338, 2.987-.052*j, z-.075)],
-                 [.010, .043, .034, .023, .013, .001], 1.23+.085*j)
+        tuft([(s*.161, 2.95, .075), (s*.243, 2.965, .099), (s*.282, 2.912, .067),
+              (s*.304, 2.891, .021), (s*.321, 2.926, -.039)],
+             [.010, .041, .026, .014, .001], 1.28)
     for s in (-1, 1):
         tuft([(s*.176, 2.85, .034), (s*.251, 2.825, .053), (s*.278, 2.76, .048),
               (s*.246, 2.687, .048), (s*.277, 2.651, .020)],

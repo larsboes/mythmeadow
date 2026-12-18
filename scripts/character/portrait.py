@@ -253,11 +253,14 @@ def face_light(x, y, look):
         warmth = warmth*(1-.55*firm)
         shadow += firm*(.082*bridge + .032*hollow + .059*tip - .056*chin)
         if look.stubble:
-            # Fine, broken hairs fade up the cheek and stop short of the lower lip.
-            jaw = ramp(2.62 + .39*abs(x), 2.574 + .34*abs(x), y)
-            beard = np.maximum(jaw, ramp(.14, .18, abs(x))*ramp(2.758, 2.68, y))
+            # Keep the lip clear. Fade short whiskers into the sideburns above the jaw.
+            jaw = ramp(2.583 + .70*abs(x), 2.551 + .49*abs(x), y)
+            sideburn = ramp(.155, .194, abs(x))*ramp(2.775, 2.682, y)
+            upper = np.exp(-((y - SMILE_HEIGHT - .027 + .14*abs(x))/.011)**2)
+            upper *= ramp(.072, .039, abs(x))*ramp(.002, .017, abs(x))
+            beard = np.maximum(jaw, sideburn) + .57*upper
             grain = np.sin(946*x + 5*np.sin(635*y)) * np.sin(393*y - 117*x)
-            shadow += look.stubble * beard * (.11 + .16*ramp(.33, .85, grain))
+            shadow += look.stubble * beard * (.143 + .21*ramp(.26, .78, grain))
     return 1 - shadow[..., None]*[.74, 1., 1.04] + warmth[..., None]*[.096, .046, .033]
 
 

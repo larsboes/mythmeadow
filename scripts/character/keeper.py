@@ -6,9 +6,9 @@ import numpy as np
 from detail import ramp, stroke
 from figure import ARM, ROLL, arms
 from footwear import boots
-from garment_templates import folded_collar, hair_sheen
+from garment_templates import folded_collar
 from portrait import LIDS, SHEET_MIDLINE
-from short_hair import swept_crown, under_brim
+from short_hair import combed, swept_crown, under_brim
 from surface import Part, mix, rgb, section_at
 from trail import _leg_point, trousers
 
@@ -96,7 +96,7 @@ def _hair(look, *, bare=False):
     hair = Part("Keeper hair", "hair", panel="lock")
     dark = look.hair
 
-    sheen = hair_sheen(wave_amp=.16, wave_freq=8., wave_offset=3.1, sheen_amp=.11)
+    sheen = combed()
 
     def lock(points, widths, value=1., *, depth=.64, sides=8, steps=3):
         hair.stroke(points, widths, dark * value, depth=depth, sides=sides, steps=steps, brush=sheen)
@@ -111,15 +111,27 @@ def _hair(look, *, bare=False):
             p.y += .017*cos(a*4 + .9)*(1-front)
         return p, color * (1. + .04 * sin(8 * a + 4. * (3.04 - p.y)) - .14 * front)
 
+    # The hat needs a compact crown. Without it, a fuller scalp hides the head between the swept layers.
+    crown = ([(2.97, .232, .228, 0, -.020, 1.04), (3.046, .184, .188, 0, -.020, .98),
+              (3.091, .106, .114, 0, -.020, .92), (3.122, .032, .034, 0, -.020, .88)] if bare else
+             [(2.97, .214, .212, 0, -.022, 1.04), (3.04, .162, .166, 0, -.022, .98),
+              (3.08, .074, .078, 0, -.022, .92)])
     hair.loft([
         (2.553, .082, .073, 0, -.109, .74), (2.602, .156, .147, 0, -.086, .84),
         (2.69, .224, .188, 0, -.060, .94), (2.79, .238, .212, 0, -.036, 1.00),
-        (2.89, .236, .222, 0, -.026, 1.04), (2.97, .214, .212, 0, -.022, 1.04),
-        (3.04, .162, .166, 0, -.022, .98), (3.08, .074, .078, 0, -.022, .92),
+        (2.89, .236, .222, 0, -.026, 1.04), *crown,
     ], dark, 32, scalp)
 
     if bare:
         swept_crown(hair, dark, part=-.054, lift=.006, wind=-.025)
+        # Bridge the compact hat scalp and the swept layers above each ear.
+        for side in (-1, 1):
+            for i in range(5):
+                z = .127 - .043*i
+                lock([(side*.139, 2.933, z), (side*.207, 2.922, z+.028),
+                      (side*.245, 2.855, z+.018), (side*.248, 2.788, z-.009),
+                      (side*.234, 2.744-.017*i, z-.043), (side*.204, 2.690-.018*i, z-.068)],
+                     [.009, .039, .048, .042, .027, .001], 1.22-.055*i, depth=.78)
     else:
         under_brim(hair, dark)
     for s in (-1, 1):
