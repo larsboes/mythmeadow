@@ -10,7 +10,7 @@ The premise draws on the creature-collecting and farm-life genres. The prototype
 
 ## Early design draft
 
-The 2026-11-04 brainstorm drafts (valley premise and overnight game-master loop, structured dialogue with game effects, creature befriending and farm jobs, different roles for friends in one world) stay in the private project archive. They are historical, not a current spec.
+The 2026-11-04 brainstorm drafts (valley premise and overnight game-master loop, structured dialogue with game effects, creature befriending and farm jobs, different roles for friends in one world) are historical and are not a current spec.
 
 ## The valley beyond the farm
 

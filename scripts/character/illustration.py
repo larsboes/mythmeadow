@@ -109,6 +109,18 @@ def work_shirt(u, v, *, opened=False):
     return shade[..., None] * [1., 1., 1.]
 
 
+def field_tweed(u, v, *, base, repeats):
+    """Lay broken twill and windowpane checks over the garment's own seams and folds."""
+    warp, weft = tau*repeats*u, tau*7*v
+    # Reverse the diagonal at each stripe. Keep whole repeats around the UV seam.
+    chevron = np.arccos(np.clip(np.cos(2*warp), -1., 1.))
+    nap = np.cos(weft*6 + 2*chevron)
+    overcheck = _band(np.cos(warp) - 1, .10, .11) + _band(np.cos(weft) - 1, .09, .12)
+    thread = _band(np.cos(warp - .52) - 1, .035, .05) + _band(np.cos(weft - .52) - 1, .03, .05)
+    weave = 1 + .067*nap - .125*overcheck + .035*np.sin(warp)*np.sin(weft)
+    return base(u, v)*weave[..., None] + thread[..., None]*[.13, .097, .055]
+
+
 def work_trousers(u, v):
     """Crisp side seams, pressed thighs and short diagonal breaks across each knee."""
     a = tau*(u - .5)

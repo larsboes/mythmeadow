@@ -32,6 +32,7 @@
  *   --world 3d        Verify the default in full Chromium with WebGPU. Without this option, capture Storybook.
  *   --quality <tier>  With --world 3d: draw the phone or the desktop tier of `quality.ts`, whatever the device.
  *   --dpr <n>         Device pixel ratio (default 1). Use 2 for HiDPI captures such as README images.
+ *   --narrow          Capture an upright touch phone (`narrowPhone`, 390×844) instead of a 1280×800 desktop.
  *   --time <phase>    Wait for day, golden, dusk or starlight before each capture. One phase lasts 60 s of room
  *                     time (`valleyAtmosphere`), so a capture can wait up to 4 minutes. Pair it with --at.
  *
@@ -54,7 +55,7 @@ import { browserLaunch } from "../e2e/browser-launch";
 import { measurePhase } from "./scene-shot-profile";
 import { parseSpot, seedSpot } from "./shot-spot";
 import { parseHolds, traceWalk } from "./shot-walk";
-import { capturePanels } from "./shot-panels";
+import { capturePanels, narrowPhone } from "./shot-panels";
 import { startJob } from "./test-job";
 import { printBufferOwners } from "./shot-buffers";
 import { printMemoryLedger, printMemoryTotal, sampleMemory, traceMemory } from "./shot-memory";
@@ -104,6 +105,7 @@ const quality = option("quality");
 if (quality !== undefined && (!world3d || (quality !== "phone" && quality !== "desktop"))) throw new Error("--quality takes phone or desktop, with --world 3d.");
 if (renderer !== undefined && renderer !== "canvas") throw new Error("--renderer takes only canvas; WebGL is the default.");
 const dpr = Number(option("dpr") ?? 1);
+const narrow = flag("narrow");
 const timeText = option("time");
 const phase = timeText === undefined ? undefined : times.indexOf(timeText as ValleyTime);
 if (phase === -1) throw new Error(`--time needs one of ${times.join(", ")}; got "${timeText}".`);
@@ -194,7 +196,9 @@ const farm = await startFarmServer();
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 try {
     browser = await chromium.launch(world3d ? browserLaunch.world3d : browserLaunch.software);
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: dpr });
+    const context = await browser.newContext(narrow
+        ? { viewport: narrowPhone, deviceScaleFactor: dpr, hasTouch: true, isMobile: true }
+        : { viewport: { width: 1280, height: 800 }, deviceScaleFactor: dpr });
     const page = await context.newPage();
     if (perf) await collectShotPerf(page);
     if (memory) await traceMemory(page);

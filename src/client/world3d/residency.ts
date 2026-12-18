@@ -2,6 +2,7 @@ import { eulerToQuat, type MeshHandle, Transform } from "@dylanebert/shallot";
 import { type FelledTree, felledIn } from "../../domain/grove";
 import { districts, surroundingDistricts } from "../../domain/valley-map";
 import { type DetailInstance, DetailKind, districtDetail } from "./detail";
+import { treeTops } from "./clear-view";
 import { detailShapes, shapeVariant } from "./detail-shapes";
 import { createDistrictMesher, districtSampler } from "./district-meshes";
 import { propTiles } from "./live";
@@ -13,8 +14,6 @@ import type { SceneKit } from "./scene-kit";
 import type { DistrictPart } from "./district-parts";
 import { world3dProfile } from "../scene-performance";
 
-/** Foliage that leans in the wind. */
-const sways: ReadonlySet<DetailKind> = new Set([DetailKind.TreeCrown, DetailKind.Pine, DetailKind.SnowPine, DetailKind.Willow, DetailKind.Orchard]);
 /** Crowns within this many tiles of the player sway, by up to `WIND_TILT` radians, in a gust `WIND_PERIOD_MS` long. */
 const WIND_REACH = 16, WIND_TILT = 0.045, WIND_PERIOD_MS = 1300;
 
@@ -130,7 +129,8 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
         const mesh = kit.shape(`${shape.mesh}-${form}`, () => shape.build(form));
         const eid = kit.spawn(mesh, material, [piece.x, piece.y, piece.z], [...piece.scale], piece.yaw);
         entities.push(eid);
-        if (sways.has(piece.kind)) {
+        // Tree tops lean in the wind.
+        if (treeTops.has(piece.kind)) {
             const grove = swaying.get(zone) ?? { crowns: [], minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity, faded: 0 };
             swaying.set(zone, grove);
             grove.minX = Math.min(grove.minX, piece.x);

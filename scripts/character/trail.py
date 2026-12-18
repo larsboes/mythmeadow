@@ -261,6 +261,10 @@ def trousers(look, *, cargo_pockets=True, slim=False, tucked=False):
             p.x += sin(a) * amp * wave
             p.z += cos(a) * amp * wave
             p.y += droop
+            # Keep both channels of the felled seam on the actual folded cloth.
+            if look.field_detail and 1.0 <= p.y <= 1.81:
+                channel = s*sin(a - s*pi/2)
+                shade += .39*exp(-((channel + .223)/.09)**2) - .42*exp(-(channel/.078)**2)
             return p, color * (1. + shade)
 
         pants.loft(
@@ -303,6 +307,12 @@ def trousers(look, *, cargo_pockets=True, slim=False, tucked=False):
             [seam(x, y, s * (pi / 2), .002) for y in (*calf_seam, 1.04, 1.22, 1.34)],
             .0024, plum * .62, depth=.6,
         )
+
+        if look.field_detail:
+            for offset, value in ((0., .57), (.015, 1.39)):
+                guide = [seam(x, 1.30 + offset + .085*t, s*(1.32 - 1.66*t), .005)
+                         for t in (0., .25, .5, .75, 1.)]
+                pants.stroke(guide, [.001, .006, .008, .004, .001], plum*value, depth=.5, sides=5)
 
         # Bellows cargo pocket, overhanging flap and dual brass snaps.
         if cargo_pockets:
