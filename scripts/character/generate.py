@@ -24,6 +24,7 @@ from hair import hair
 from heels import WALK, heels
 from illustration import (
     crepe,
+    field_tweed,
     fine_tweed,
     fitted_front,
     satin,
@@ -94,6 +95,7 @@ class Look:
     build: float = 0.
     chest: float = 0.
     polished_detail: bool = False
+    field_detail: bool = False
 
 
 CHARACTERS = Path(__file__).resolve().parents[2] / "art/characters"
@@ -227,6 +229,14 @@ _PAINT = {
 }
 
 
+_FIELD = {
+    cut: {**_PAINT[cut],
+          "shirt": partial(field_tweed, base=_PAINT[cut]["shirt"], repeats=16),
+          "sleeve": partial(field_tweed, base=_PAINT[cut]["sleeve"], repeats=7)}
+    for cut in (scout, orchard, keeper)
+}
+
+
 def generate(output, look, check=False, *, pattern=None, wearer=None):
     if bpy.app.online_access:
         raise ValueError("start Blender with --offline-mode")
@@ -242,6 +252,10 @@ def generate(output, look, check=False, *, pattern=None, wearer=None):
     source = pattern or output.name
     trip = COASTAL.get(source)
     outfit = partial(capsule, character=wearer or trip[0], design=trip[1]) if trip else OUTFITS[source]
+    # Shared recipes carry the wearer's settings even when a different cut reuses the trousers.
+    field_panels = _FIELD.get(outfit) if look.field_detail else None
+    if look.field_detail and field_panels is None:
+        look = replace(look, field_detail=False)
     if outfit is promenade:
         look = replace(look, open_collar=True)
     originals = CHARACTERS / "archive" / "illustrated"
@@ -275,10 +289,10 @@ def generate(output, look, check=False, *, pattern=None, wearer=None):
         rules.extend(part.build() for part in group)
         shade_seams(group, parts)
     output.mkdir(parents=True, exist_ok=True)
+    panels = field_panels or (_CAPSULE_PAINT.get(trip[1], {}) if trip else _PAINT.get(outfit, {}))
     texture = bake(sheet, complexion, summer=outfit is promenade,
                    faire_folds=look.pleat_count if outfit is faire else 0,
-                   panels=_CAPSULE_PAINT.get(trip[1], {}) if trip else _PAINT.get(outfit, {}),
-                   polished=look.polished_detail)
+                   panels=panels, polished=look.polished_detail)
     manifest = {"name": output.name, "detail": texture, "roles": roles, "parts": rules}
     (output / "look.json").write_text(json.dumps(manifest, indent=2) + "\n")
     if output.name == "mira-wayfarer":

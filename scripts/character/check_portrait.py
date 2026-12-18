@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import numpy as np
 from detail import PANELS
-from illustration import hair_ink, sleeve_ink, work_shirt, work_trousers
+from illustration import field_tweed, hair_ink, sleeve_ink, work_shirt, work_trousers
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from portrait import SMILE_HEIGHT, eye, face_light, portrait
@@ -47,7 +47,8 @@ def check_portrait(look, paint):
     # Test the two sides of each wrapped UV island before quantization hides small seams.
     u, v = np.meshgrid(np.linspace(0, 1, 129), np.linspace(0, 1, 65))
     for wash in (hair_ink(u, v), sleeve_ink(u, v, elbow=.55), sleeve_ink(u, v, elbow=.67, gathered=True),
-                 work_shirt(u, v), work_shirt(u, v, opened=True), work_trousers(u, v)):
+                 work_shirt(u, v), work_shirt(u, v, opened=True), work_trousers(u, v),
+                 field_tweed(u, v, base=work_shirt, repeats=16)):
         np.testing.assert_allclose(wash[:, 0], wash[:, -1], atol=1e-8)
         assert np.isfinite(wash).all() and 0 < wash.min() < 1 < wash.max(), "Missing shadow or highlight"
     if look.stubble:

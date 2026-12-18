@@ -6,6 +6,7 @@ import numpy as np
 from detail import ramp, stroke
 from figure import arms
 from footwear import boots
+from garment_templates import brass_snap, ease_cuff
 from portrait import LIDS, SHEET_MIDLINE
 from short_hair import combed, swept_crown
 from surface import Part, mix, rgb, section_at
@@ -234,6 +235,16 @@ def _tunic(look):
             lift = .010 + .003 * sin(u * pi)
             row.append((front(x, y, lift), slate * (1.06 + .06 * (1. - u))))
         flap_rows.append(row)
+    if look.field_detail:
+        # Roll the edge of the wrap where the belt draws it in.
+        for r, row in enumerate(flap_rows):
+            y = overlap_spec[r][0]
+            tension = sin((y - 2.06)*32)
+            for i, ((x, _, z), tint) in enumerate(row):
+                roll = sin(pi*i/10) * tension
+                row[i] = ((x, y, z + .004*roll), tint * (1 + .11*roll))
+        trim.stroke([front(x0 + .024, y, .018) for y, x0, _ in overlap_spec[1:]],
+                    .002, emblem_ink, depth=.55, sides=5)
     tunic.patch(flap_rows)
 
     # Sage-teal piping along collar rim, front opening, diagonal wrap seam, under-flap and hem.
@@ -279,9 +290,19 @@ def _tunic(look):
 
     # Brass buttons along the asymmetric front wrap edge.
     for bx, by in ((-.088, 2.425), (-.062, 2.308)):
+        if look.field_detail:
+            brass_snap(clasp, front(bx, by, .020), gold, .017)
+            continue
         clasp.oval(front(bx, by, .016), (.014, .014, .006), gold, 12, 6)
         clasp.oval(front(bx - .002, by + .002, .021), (.005, .005, .002), gold * 1.32, 8, 4)
 
+    if look.field_detail:
+        # Let the wrap and its piping fall over the seat, tapering to zero ease at the belt.
+        for layer in (tunic, trim):
+            for i, (x, z, y) in enumerate(layer.points):
+                if z > 0 and y < 1.97:
+                    ease = min(1., (1.97-y)/.14) * min(1., z/.065)
+                    layer.points[i] = x*(1 + .085*ease), z + .032*ease, y
     return tunic, undershirt, trim, clasp
 
 
@@ -322,6 +343,8 @@ def _sleeves(look):
         cloth.loft(shell, slate, 36, sleeve_folds, "sleeve", mirror=s < 0)
 
         def ribbed(p, color, a, i, s=s):
+            if look.build:
+                ease_cuff(p, a, .0075*look.build)
             rib = cos(18. * a)
             p.y += .020 * s * sin(a)
             p.x += .0020 * rib * sin(a)

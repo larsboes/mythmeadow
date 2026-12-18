@@ -49,6 +49,22 @@ def section_surface(sections, x, y, *, side=1, lift=0.):
     return (x, y, z + side * d * sqrt(max(0., 1. - ratio * ratio)) + side * lift)
 
 
+def ease_cuff(point, angle, allowance):
+    """Expand a rolled cuff around the forearm without moving its center or changing sleeve length."""
+    point.x += allowance*sin(angle)
+    point.z += allowance*cos(angle)
+
+
+def brass_snap(part, center, gold, radius=.014):
+    """Set a recessed center inside a rolled brass rim, on the garment's hardware binding."""
+    x, y, z = center
+    part.oval(center, (radius, radius, .005), gold * .52, 12, 5)
+    rim = [(x + .79*radius*sin(i*tau/16), y + .79*radius*cos(i*tau/16), z + .004) for i in range(17)]
+    part.stroke(rim, .19*radius, gold * 1.17, steps=1, sides=5)
+    part.oval((x, y, z + .005), (.51*radius, .51*radius, .002), gold * .91, 10, 4)
+    part.oval((x - .27*radius, y + .29*radius, z + .007), (.18*radius, .14*radius, .001), gold * 1.55, 7, 4)
+
+
 def folded_collar(cloth, front, pigment, thread, *, spread):
     """Turn a shirt collar down over its stand and press a point on each side."""
     rows = []

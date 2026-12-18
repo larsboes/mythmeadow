@@ -6,7 +6,7 @@ import numpy as np
 from detail import ramp, stroke
 from figure import ARM, ROLL, arms
 from footwear import boots
-from garment_templates import folded_collar
+from garment_templates import brass_snap, folded_collar
 from portrait import LIDS, SHEET_MIDLINE
 from short_hair import combed, swept_crown, under_brim
 from surface import Part, mix, rgb, section_at
@@ -346,6 +346,18 @@ def _shirt_and_overalls(look):
     overalls.stroke([_front(u * .071, 2.322, .019) for u in (-1., -.5, 0., .5, 1.)],
                     .0018, stitch, depth=.5, steps=1)
 
+    if look.field_detail:
+        # Saddle-stitched leather tab over the canvas pocket mouth.
+        leather = rgb("885035")
+        rows = []
+        for y, half in ((2.278, .006), (2.301, .030), (2.354, .030), (2.358, .027)):
+            rows.append([(_front(half*i/4, y, .026), leather*(1.1 - .028*abs(i))) for i in range(-4, 5)])
+        overalls.patch(rows, "leather", (1., .72, .07, 0.))
+        for side in (-1, 1):
+            overalls.stroke([_front(side*x, y, .028) for x, y in ((0., 2.282), (.025, 2.303), (.025, 2.35))],
+                            .002, stitch, depth=.6, steps=1)
+        brass_snap(clasp, _front(0., 2.309, .032), gold, .012)
+
     # Back trapezoidal overall bib (columns run +x -> -x so normals face outward along -Z).
     back_levels = [
         (2.028, .158), (2.100, .142), (2.180, .124),
@@ -400,8 +412,11 @@ def _shirt_and_overalls(look):
         clasp.stroke([(bx - .019, by + .001, bz + .002), (bx + .019, by + .001, bz + .002)],
                      .0034, gold * .92, depth=.8, sides=5, steps=1)
         btn = _front(s * .115, 2.412, .018)
-        clasp.oval(btn, (.0125, .0125, .0055), gold, 12, 6)
-        clasp.oval((btn[0], btn[1] + .002, btn[2] + .005), (.005, .005, .0025), gold * 1.32, 8, 4)
+        if look.field_detail:
+            brass_snap(clasp, btn, gold, .016)
+        else:
+            clasp.oval(btn, (.0125, .0125, .0055), gold, 12, 6)
+            clasp.oval((btn[0], btn[1] + .002, btn[2] + .005), (.005, .005, .0025), gold * 1.32, 8, 4)
 
         # 3. Golden-leaf botanical embroidery on front shoulders (outside the straps).
         stem_f = [

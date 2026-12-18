@@ -6,7 +6,7 @@ import numpy as np
 from detail import ramp, stroke
 from figure import ARM, ROLL, TORSO, arms
 from footwear import boots
-from garment_templates import folded_collar
+from garment_templates import brass_snap, ease_cuff, folded_collar, section_surface
 from portrait import LIDS, SHEET_MIDLINE
 from short_hair import combed, swept_crown
 from surface import Part, rgb, section_at
@@ -178,6 +178,18 @@ def _sweater(look):
 
     knit.loft(TORSO, cream, 56, cable_sculpt, panel="canvas")
 
+    if look.field_detail:
+        # Cross the two cords of each cable at alternating depths down the open placket.
+        for center in (-.039, 0., .039):
+            for side in (-1, 1):
+                cord = []
+                for i in range(49):
+                    phase = i*pi/6
+                    x = center + side*.010*sin(phase)
+                    y = 2.064 + i*.011
+                    cord.append(section_surface(TORSO, x, y, lift=.006 + side*.004*cos(phase)))
+                knit.stroke(cord, .007, cream*(1.09 + .08*side), depth=.52, sides=6, steps=1)
+
     # Ribbed crew-neck collar band sitting cleanly around the base of the neck.
     def neck_rib(p, color, a, i):
         rib = cos(24. * a)
@@ -321,6 +333,9 @@ def _jacket(look, *, shearling=False):
     # Four brass jacket buttons down the viewer-left (-x) placket.
     for by in (2.148, 2.256, 2.364, 2.472):
         bx = -section_at([(y, e) for y, e in _OPENING], by)[0] - .003
+        if look.field_detail:
+            brass_snap(brass, _jacket_front(bx - .011, by, .012), gold)
+            continue
         brass.oval(_jacket_front(bx, by, .011), (.009, .009, .005), gold, 10, 5)
         brass.oval(_jacket_front(bx - .001, by + .002, .015), (.0035, .0035, .002), gold * 1.28, 7, 4)
 
@@ -383,6 +398,8 @@ def _sleeves(look):
 
         # Ribbed cream sweater cuff peeking out cleanly below the rolled olive cuff.
         def knit_cuff(p, pigment, a, i, s=s):
+            if look.build:
+                ease_cuff(p, a, .008*look.build)
             rib = cos(20. * a)
             p.y += .016 * s * sin(a)
             p.x += .0018 * rib * sin(a)

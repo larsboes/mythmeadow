@@ -60,7 +60,7 @@
     "chest": 1.4,
     "build": 2.05,
     "seat": 0.4,
-    "polished_detail": true, "stubble": 0.65
+    "polished_detail": true, "field_detail": true, "stubble": 0.65
   },
   "joints": {
     "hip": 1.66,
