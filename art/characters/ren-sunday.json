@@ -61,7 +61,7 @@
     "chest": 1.22,
     "build": 1.96,
     "seat": 0.4,
-    "polished_detail": true
+    "polished_detail": true, "field_detail": true
   },
   "joints": {
     "hip": 1.66,

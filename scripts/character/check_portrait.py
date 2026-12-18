@@ -4,10 +4,10 @@ from dataclasses import replace
 
 import numpy as np
 from detail import PANELS
-from illustration import hair_ink, sleeve_ink, work_shirt, work_trousers
+from illustration import field_tweed, hair_ink, sleeve_ink, work_shirt, work_trousers
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-from portrait import eye, portrait
+from portrait import SMILE_HEIGHT, eye, face_light, portrait
 from surface import Part
 
 
@@ -47,9 +47,16 @@ def check_portrait(look, paint):
     # Test the two sides of each wrapped UV island before quantization hides small seams.
     u, v = np.meshgrid(np.linspace(0, 1, 129), np.linspace(0, 1, 65))
     for wash in (hair_ink(u, v), sleeve_ink(u, v, elbow=.55), sleeve_ink(u, v, elbow=.67, gathered=True),
-                 work_shirt(u, v), work_shirt(u, v, opened=True), work_trousers(u, v)):
+                 work_shirt(u, v), work_shirt(u, v, opened=True), work_trousers(u, v),
+                 field_tweed(u, v, base=work_shirt, repeats=16)):
         np.testing.assert_allclose(wash[:, 0], wash[:, -1], atol=1e-8)
         assert np.isfinite(wash).all() and 0 < wash.min() < 1 < wash.max(), "Missing shadow or highlight"
+    if look.stubble:
+        x = np.array([.03, .03, .17, .03])
+        y = np.array([2.53, SMILE_HEIGHT + .023, 2.67, 2.78])
+        depth = face_light(x, y, replace(look, stubble=0.)) - face_light(x, y, look)
+        assert (depth[:3] > 0).all(), "Missing stubble at chin, upper lip or sideburn"
+        np.testing.assert_array_equal(depth[3], 0., "Stubble reaches the eye line")
     alternate = replace(look, iris=Vector((.12, .52, .39)))
     for side in (-1, 1):
         original = colors(look, side)

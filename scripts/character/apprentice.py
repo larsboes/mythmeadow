@@ -6,9 +6,9 @@ import numpy as np
 from detail import ramp, stroke
 from figure import ARM, ROLL, TORSO, arms
 from footwear import boots
-from garment_templates import folded_collar, hair_sheen
+from garment_templates import brass_snap, ease_cuff, folded_collar, section_surface
 from portrait import LIDS, SHEET_MIDLINE
-from short_hair import swept_crown
+from short_hair import combed, swept_crown
 from surface import Part, rgb, section_at
 from trail import trousers
 
@@ -93,7 +93,7 @@ def _hair(look):
     hair = Part("Apprentice hair", "hair", panel="lock")
     tone = look.hair
 
-    sheen = hair_sheen(wave_amp=.16, wave_freq=8., wave_offset=3.1, sheen_amp=.11)
+    sheen = combed()
 
     def tuft(points, widths, value=1., *, depth=.64, sides=8, steps=3):
         hair.stroke(points, widths, tone * value, depth=depth, sides=sides, steps=steps, brush=sheen)
@@ -117,27 +117,13 @@ def _hair(look):
         (3.124, .032, .034, 0, -.018, .88),
     ], tone, 36, scalp)
 
-    # Parted, layered side-swept bangs framing the forehead with lively central wisps.
-    bangs = (
-        ([(.016, 3.01, .165), (-.044, 2.965, .222), (-.118, 2.905, .234),
-          (-.184, 2.842, .206), (-.222, 2.795, .162)], [.014, .038, .038, .024, .005], 1.12),
-        ([(.008, 3.00, .178), (-.024, 2.938, .234), (-.076, 2.868, .238),
-          (-.122, 2.818, .224)], [.010, .028, .026, .004], 1.08),
-        ([(.018, 3.01, .165), (.072, 2.962, .222), (.138, 2.898, .226),
-          (.194, 2.838, .194), (.226, 2.792, .154)], [.014, .038, .038, .024, .005], 1.10),
-        ([(.024, 2.995, .182), (.056, 2.932, .232), (.094, 2.862, .234),
-          (.128, 2.814, .218)], [.010, .026, .024, .004], 1.06),
-        # Playful center-part wisps dipping lightly toward the bridge of the nose.
-        ([(.010, 2.985, .195), (-.004, 2.918, .238), (-.024, 2.852, .239),
-          (-.036, 2.812, .234)], [.008, .019, .014, .003], 1.16),
-        ([(.016, 2.982, .195), (.028, 2.916, .236), (.014, 2.848, .239),
-          (.002, 2.816, .236)], [.007, .016, .012, .003], 1.14),
-    )
-    for path, widths, light in bangs:
-        tuft(path, widths, light, depth=.56, sides=8, steps=3)
-
-    # Crown volume and playful windswept cowlicks on top.
-    swept_crown(hair, tone, part=.085, lift=-.009, wind=.024)
+    swept_crown(hair, tone, part=.083, lift=-.012, wind=-.009)
+    # Bring the long half of the part down in a graduated wave, clear of the near eye.
+    for i in range(3):
+        x = .079 - .008*i
+        tuft([(x, 2.982, .127), (x-.038, 2.994, .195), (x-.085, 2.954-.017*i, .236),
+              (x-.149+.029*i, 2.905-.025*i, .246), (x-.193+.045*i, 2.836-.014*i, .213+.012*i)],
+             [.012, .034, .032, .022, .001], 1.36-.16*i)
     for s in (-1, 1):
         # Tapered sideburns tucked neatly in front of each ear.
         tuft([(s*.135, 2.922, .100), (s*.212, 2.879, .139), (s*.234, 2.821, .124),
@@ -150,14 +136,9 @@ def _hair(look):
               (s * .288, 2.815, .030), (s * .270, 2.780, -.005)],
              [.016, .038, .036, .022, .005], 1.08, depth=.66)
         tuft([(s * .130, 2.97, .045), (s * .228, 2.905, .018), (s * .284, 2.835, -.032),
-              (s * .314, 2.805, -.072)], [.014, .034, .028, .005], 1.14, depth=.64, sides=7)
+              (s * .277, 2.805, -.072)], [.014, .034, .028, .005], 1.14, depth=.64, sides=7)
         tuft([(s * .168, 2.89, -.038), (s * .246, 2.815, -.085), (s * .292, 2.765, -.128),
               (s * .265, 2.732, -.156)], [.014, .034, .026, .005], 1.06, depth=.64, sides=7)
-        # Outward flicked side tufts giving Ren's energetic silhouette.
-        tuft([(s * .215, 2.84, .045), (s * .278, 2.798, .012), (s * .318, 2.785, -.026)],
-             [.009, .018, .004], 1.16, depth=.58, sides=6)
-        tuft([(s * .205, 2.755, -.035), (s * .260, 2.715, -.082), (s * .288, 2.700, -.122)],
-             [.009, .018, .004], 1.12, depth=.58, sides=6)
 
     # Turn the side layers across the nape, leaving the ear uncovered.
     for s in (-1, 1):
@@ -172,15 +153,8 @@ def _hair(look):
         z_curve = -.212 + .008 * j * j
         tuft([(x0 * .85, 2.99, z_curve + .035), (x0 * 1.08, 2.88, z_curve - .028),
               (x0 * 1.12, 2.76, z_curve - .036), (x0 * .92, 2.64, z_curve + .002),
-              (x0 * .92 + .017, 2.565 + .017*cos(j*2.7), z_curve + .065)],
+              (x0 * .78 + .008, 2.579 + .017*cos(j*2.7), z_curve + .012)],
              [.016, .036, .034, .022, .005], 1.04 + .06 * cos(j * 1.5), depth=.62)
-    # Two lively upper-back tousled flicks visible in profile and rear views.
-    for s in (-1, 1):
-        tuft([(s * .075, 2.94, -.154), (s * .125, 2.885, -.248), (s * .152, 2.855, -.286)],
-             [.010, .020, .004], 1.16, depth=.60, sides=6)
-        tuft([(s * .055, 2.82, -.180), (s * .095, 2.765, -.262), (s * .115, 2.742, -.290)],
-             [.010, .018, .004], 1.12, depth=.60, sides=6)
-
     hair.fit_head(look.head_scale)
     return hair
 
@@ -203,6 +177,18 @@ def _sweater(look):
         return p, color * shade
 
     knit.loft(TORSO, cream, 56, cable_sculpt, panel="canvas")
+
+    if look.field_detail:
+        # Cross the two cords of each cable at alternating depths down the open placket.
+        for center in (-.039, 0., .039):
+            for side in (-1, 1):
+                cord = []
+                for i in range(49):
+                    phase = i*pi/6
+                    x = center + side*.010*sin(phase)
+                    y = 2.064 + i*.011
+                    cord.append(section_surface(TORSO, x, y, lift=.006 + side*.004*cos(phase)))
+                knit.stroke(cord, .007, cream*(1.09 + .08*side), depth=.52, sides=6, steps=1)
 
     # Ribbed crew-neck collar band sitting cleanly around the base of the neck.
     def neck_rib(p, color, a, i):
@@ -347,6 +333,9 @@ def _jacket(look, *, shearling=False):
     # Four brass jacket buttons down the viewer-left (-x) placket.
     for by in (2.148, 2.256, 2.364, 2.472):
         bx = -section_at([(y, e) for y, e in _OPENING], by)[0] - .003
+        if look.field_detail:
+            brass_snap(brass, _jacket_front(bx - .011, by, .012), gold)
+            continue
         brass.oval(_jacket_front(bx, by, .011), (.009, .009, .005), gold, 10, 5)
         brass.oval(_jacket_front(bx - .001, by + .002, .015), (.0035, .0035, .002), gold * 1.28, 7, 4)
 
@@ -409,6 +398,8 @@ def _sleeves(look):
 
         # Ribbed cream sweater cuff peeking out cleanly below the rolled olive cuff.
         def knit_cuff(p, pigment, a, i, s=s):
+            if look.build:
+                ease_cuff(p, a, .008*look.build)
             rib = cos(20. * a)
             p.y += .016 * s * sin(a)
             p.x += .0018 * rib * sin(a)
