@@ -23,35 +23,27 @@ const spawnTiles: Readonly<Partial<Record<number, readonly (readonly [number, nu
 
 type Point = readonly [number, number, number];
 
-/** The default view's shape: the camera's ground offset from the player, its height above the feet, and the frustum's slopes. */
-function defaultView() {
-    const { yaw, pitch, distance } = playerOrbit;
-    const fov = Math.max(...Object.values(qualityTiers).map((tier) => tier.fov)) * Math.PI / 180;
-    return {
-        reach: distance * Math.cos(pitch),
-        heading: [Math.sin(yaw), Math.cos(yaw)] as const,
-        // The orbit target sits a little above the feet. Measuring from the feet keeps the test on the side of clearing more.
-        height: distance * Math.sin(pitch),
-        pitch,
-        /** The steepest line of sight below the horizon: the bottom edge of the screen. */
-        steepest: Math.tan(pitch + fov / 2),
-        side: Math.tan(fov / 2) * WIDEST_ASPECT,
-    };
-}
+// Every crown uses the same default camera, regardless of the player's current zoom.
+const { yaw, pitch, distance } = playerOrbit;
+const fov = Math.max(...Object.values(qualityTiers).map((tier) => tier.fov)) * Math.PI / 180;
+const hx = Math.sin(yaw), hz = Math.cos(yaw);
+const cosPitch = Math.cos(pitch), sinPitch = Math.sin(pitch);
+// Measuring from the feet rather than the orbit target clears a little more foreground.
+const reach = distance * cosPitch, height = distance * sinPitch;
+const steepest = Math.tan(pitch + fov / 2), side = Math.tan(fov / 2) * WIDEST_ASPECT;
 
 /**
  * True when a crown at ground point (x, z), with its top at height `top`, shows in the default view
  * between the camera and a player whose feet stand at `feet`. `margin` widens the crown sideways.
  */
 export function inForeground(feet: Point, x: number, top: number, z: number, margin = CROWN_REACH) {
-    const { reach, heading: [hx, hz], height, pitch, steepest, side } = defaultView();
     const dx = x - feet[0], dz = z - feet[2];
     const along = dx * hx + dz * hz;
     const gap = reach - along, drop = height - (top - feet[1]);
     // Behind the player is the view ahead; behind the camera is out of view.
     if (along < -margin || gap <= 0) return false;
     if (drop > 0 && drop / gap > steepest) return false;
-    const depth = gap * Math.cos(pitch) + drop * Math.sin(pitch);
+    const depth = gap * cosPitch + drop * sinPitch;
     return Math.abs(dx * hz - dz * hx) - margin < Math.max(0, depth) * side;
 }
 
