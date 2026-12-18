@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import { readWardrobe } from "../../domain/characters";
 import { Zone } from "../../domain/map";
 import { districts, worldTile } from "../../domain/valley-map";
@@ -6,7 +6,7 @@ import type { AvatarTrack } from "../../client/render/scene/avatar-motion";
 import { syncAvatarTracks } from "../../client/render/scene/avatar-tracking";
 import { createAvatarActors, standingHeight } from "../../client/world3d/avatar-actors";
 import { avatarHeight, type AvatarLooks } from "../../client/world3d/avatar-looks";
-import { DetailKind } from "../../client/world3d/detail";
+import * as detail from "../../client/world3d/detail";
 import { districtSampler } from "../../client/world3d/district-meshes";
 import { playerOrbit } from "../../client/world3d/quality";
 import { createDistrictResidency } from "../../client/world3d/residency";
@@ -15,6 +15,7 @@ import { FLOATS_PER_VERTEX, LEVEL_RISE } from "../../client/world3d/terrain-mesh
 
 /** The orbit's starting yaw in `scene.ts`, and its target's lift above the feet. */
 const ORBIT_YAW = Math.PI / 4, ORBIT_LIFT = avatarHeight * 0.43;
+const { DetailKind } = detail;
 /** Kinds drawn as a tree top or a far canopy mound. */
 const tops: ReadonlySet<number> = new Set([DetailKind.TreeCrown, DetailKind.Pine, DetailKind.SnowPine, DetailKind.Willow, DetailKind.Orchard, DetailKind.Canopy]);
 
@@ -114,6 +115,44 @@ function groundBlocks(a: Vec3, b: Vec3) {
 const realWorker = globalThis.Worker;
 beforeAll(() => { globalThis.Worker = InstantMesher as unknown as typeof Worker; });
 afterAll(() => { globalThis.Worker = realWorker; });
+
+test("a cached crossing defers scenery and plans at most one district per frame", async () => {
+    const residency = createDistrictResidency(recordingKit().kit);
+    // Even an empty district leaves the entire spawn budget for its neighbors.
+    const plan = spyOn(detail, "districtDetail").mockReturnValue([]);
+    try {
+        residency.follow(Zone.Farm, 2);
+        await Promise.resolve();
+        const count = residency.residentCount();
+        expect(count).toBeGreaterThan(1);
+        expect(plan).not.toHaveBeenCalled();
+        residency.follow(Zone.Farm, 2);
+        expect(plan).toHaveBeenCalledTimes(1);
+        expect(plan.mock.calls[0]![0]).toBe(districts[Zone.Farm]);
+
+        // Cancel the other jobs, then request the cached terrain again.
+        residency.follow(Zone.Farm, -1);
+        expect(residency.dressing()).toBe(false);
+        residency.follow(Zone.Farm, 2);
+        expect(plan).toHaveBeenCalledTimes(1);
+        for (let frame = 2; frame <= count; frame++) {
+            residency.follow(Zone.Farm, 2);
+            expect(plan).toHaveBeenCalledTimes(frame);
+        }
+        expect(residency.dressing()).toBe(false);
+
+        // Re-enter before the neighbors finish. The destination jumps to the front.
+        residency.follow(Zone.Willowbank, -1);
+        residency.follow(Zone.Farm, 2);
+        const last = [...residency.zones()].at(-1)!;
+        residency.follow(last, 2);
+        residency.follow(last, 2);
+        expect(plan.mock.calls.at(-1)![0]).toBe(districts[last]);
+    } finally {
+        plan.mockRestore();
+        residency.dispose();
+    }
+});
 
 describe("a crown that hides the player", () => {
     test("fades and keeps its full size, then returns when the player leaves", async () => {
