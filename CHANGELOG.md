@@ -25,6 +25,7 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ### Changed
 
+- Choosing **No extra accessory** keeps the fitted outfit instead of switching to the illustration.
 - The 3D view releases source meshes after building player and villager poses. Wardrobe previews keep their own cache.
 - District crossings now spread 3D scenery calculations and cleanup across frames. The active district gets priority.
 - The 3D view skips unused terrain coloring when placing scenery and calculating ground slopes at district crossings.

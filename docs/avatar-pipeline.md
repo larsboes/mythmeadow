@@ -70,6 +70,8 @@ Run `bun run review:avatar mira` for Mira’s signature look or `bun run review:
 
 The [review command](../scripts/avatar-review.ts) uses Playwright Chromium with a disposable farm. It stops camera easing for the stills, then restores motion. It selects `?renderer=canvas` for Storybook so the draw trace can match each worker bitmap to an actual scene draw. Check `evidence.json` in the printed directory under `avatar-review/` for the selected mesh and the rest, walk and sprint frames. This trace does not verify the GPU atlas. Use `bun run shot "Frostpeak Pass"` and play the default build for that comparison.
 
+**No extra accessory** keeps the fitted cut, including borrowed garments. The [accessory fittings](../src/client/render/avatar/avatar-study.ts) also cover jewelry. Unsupported accessories still use the illustrated fallback. Check both paths with `bun run review:avatar jun --set accessory=1` and `bun run review:avatar jun --set accessory=10`.
+
 ### Fitted hairstyles
 
 An explicit hairstyle choice sets `independentHair`. The [cast](../src/client/render/avatar/avatar-cast.ts) checks the clothes against their original preset without overwriting the chosen cut. [Salon geometry](../src/client/render/avatar/avatar-salon.ts) replaces the old hair triangles and their attached decorations. It keeps the face, clothing, UVs and joints. The [exporter](../scripts/export-avatar-mesh.py) records fixed-color ties in the body as `hairTrim` ranges. Mark new ties that share this binding with `hair_trim=True`. A separate hair panel needs no triangle range.

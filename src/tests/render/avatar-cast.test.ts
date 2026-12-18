@@ -7,7 +7,7 @@ import * as orchardModule from "../../../art/characters/meshes/ren-orchard";
 import orchardRecipe from "../../../art/characters/ren-orchard.json";
 import * as keeperModule from "../../../art/characters/meshes/rowan-keeper";
 import keeperRecipe from "../../../art/characters/rowan-keeper.json";
-import { characters, collectionWardrobe, defaultWardrobe, readWardrobe, styleCollections } from "../../domain/characters";
+import { characters, collectionWardrobe, decodeWardrobe, defaultWardrobe, encodeWardrobe, readWardrobe, styleCollections, wardrobe } from "../../domain/characters";
 import { limit, steps } from "../../domain/tailoring";
 import { decodeLook, loadLook, readLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { avatarTextureUrl } from "../../client/render/avatar/avatar-projection";
@@ -197,6 +197,20 @@ test("replacing pins with a clip keeps the selected garment’s sleeve fit and d
             expect(clipped.vertexColors, key).toEqual(pinned.vertexColors);
         });
         expect(hasSignatureMesh(key)).toBe(resident);
+    }
+});
+
+test("saved outfits keep their fitted cut without extra jewelry and fall back for unsupported accessories", () => {
+    for (const { key, character, dress } of cast) {
+        const style = { ...defaultWardrobe };
+        dress(style);
+        for (const [accessory, label] of wardrobe.accessory.entries()) {
+            const saved = decodeWardrobe(encodeWardrobe({ ...style, accessory }))!;
+            const selected = fittedLook(character, saved);
+            expect(saved.accessory).toBe(accessory);
+            if ([1, 2, 8, 9].includes(accessory)) expect(selected, `${key}: ${label}`).toBe(key);
+            if (label === "Silver wristwatch") expect(selected, key).toBeUndefined();
+        }
     }
 });
 
