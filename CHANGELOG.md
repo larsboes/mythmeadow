@@ -25,6 +25,7 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ### Changed
 
+- Returning to a 3D district now spreads neighboring scenery calculations across frames, starting with the district underfoot.
 - The 3D view skips unused terrain coloring when placing scenery and calculating ground slopes at district crossings.
 - When everyone stands still, 3D ambient animation runs at up to 30 FPS. Movement wakes the scene. The game also skips distant scenery work and releases character texture pixels after painting the meshes.
 - The 3D camera starts closer. A gold ring follows your feet, including on garden beds and bridges.

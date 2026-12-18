@@ -72,7 +72,7 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
     let active = -1;
     let reachInUse = -1;
     const swaying = new Map<number, Grove>();
-    const pending: { readonly zone: number; readonly pieces: readonly DetailInstance[]; next: number }[] = [];
+    const pending: { readonly zone: number; pieces?: readonly DetailInstance[]; next: number }[] = [];
     // Far lowland under the whole valley, so the view past the last verge is dim forest, not sky.
     kit.spawn(kit.shape("beam-0", beam), kit.material("lowland", lowlandLook), [0, SKIRT_BASE - LOWLAND_SIZE / 2, 0], [LOWLAND_SIZE, LOWLAND_SIZE, LOWLAND_SIZE]);
     // A faded crown inside the lowland block compiles the blended pipeline at startup, not on the first walk under a tree.
@@ -99,25 +99,26 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
         for (const { mesh, surface } of cache.get(zone)!) {
             entities.push(kit.spawn(mesh, kit.material(`surface-${surface}`, surfaceLook[surface]), [0, 0, 0]));
         }
-        const region = districts[zone]!, [ox, oz] = region.origin, props = propTiles(zone);
-        const pieces = districtDetail(region, districtSampler, (x, z) => props.has(`${ox + x},${oz + z}`));
-        // The active district dresses first, so the ground under the player is never bare for long.
-        if (zone === active) pending.unshift({ zone, pieces, next: 0 });
-        else pending.push({ zone, pieces, next: 0 });
+        if (zone === active) pending.unshift({ zone, next: 0 });
+        else pending.push({ zone, next: 0 });
     }
 
-    /** Spawn up to `SPAWNS_PER_FRAME` waiting detail pieces, so a district crossing never stalls a frame. */
+    /** Plan only the front district. Cached neighbors can all arrive in the same frame. */
     function dress() {
-        let left = SPAWNS_PER_FRAME;
-        while (left > 0 && pending.length) {
-            const job = pending[0]!;
-            const entities = residents.get(job.zone)!;
-            for (; left > 0 && job.next < job.pieces.length; left--) place(job.zone, entities, job.pieces[job.next++]!);
-            if (job.next < job.pieces.length) return;
-            pending.shift();
-            felledKey = "";
-            felledList = undefined;
+        const job = pending[0];
+        if (!job) return;
+        const { zone } = job;
+        if (!job.pieces) {
+            const region = districts[zone]!, [ox, oz] = region.origin, props = propTiles(zone);
+            job.pieces = districtDetail(region, districtSampler, (x, z) => props.has(`${ox + x},${oz + z}`));
         }
+        const entities = residents.get(zone)!;
+        const end = Math.min(job.next + SPAWNS_PER_FRAME, job.pieces.length);
+        while (job.next < end) place(zone, entities, job.pieces[job.next++]!);
+        if (job.next < job.pieces.length) return;
+        pending.shift();
+        felledKey = "";
+        felledList = undefined;
     }
 
     function place(zone: number, entities: number[], piece: DetailInstance) {
@@ -229,11 +230,12 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
 
     /** Load the districts around `zone` and release the rest. Call it every frame: it also dresses waiting districts. */
     function follow(zone: number, radius: number) {
-        const changed = active !== zone || reachInUse !== radius;
+        if (active === zone && reachInUse === radius) return dress();
         reachInUse = radius;
         active = zone;
-        dress();
-        if (!changed) return;
+        // A fast travel can make a queued neighbor the active district.
+        const waiting = pending.findIndex((job) => job.zone === zone);
+        if (waiting > 0) pending.unshift(...pending.splice(waiting, 1));
         const next = new Set([zone, ...surroundingDistricts(zone, radius)]);
         if (next.size === wanted.size && [...next].every((z) => wanted.has(z))) return;
         wanted = next;
