@@ -6,12 +6,12 @@ These notes hold direction, plans and release readiness. What the game does toda
 
 ## Current focus
 
-The first friends playtest ran on v0.3.2 ([#80](https://github.com/larsboes/mythmeadow/issues/80)). v0.4.0 removed every 2D fallback. The [World milestone](https://github.com/larsboes/mythmeadow/milestone/2) is next: scenery, districts and world detail. [Working mode](../../AGENTS.md#working-mode) sets the working rules.
+The first friends playtest ran on v0.3.2 ([#80](https://github.com/larsboes/mythmeadow/issues/80)). v0.4.0 removed every 2D fallback. The [World milestone](https://github.com/larsboes/mythmeadow/milestone/2) shipped in v0.4.1. The [Features milestone](https://github.com/larsboes/mythmeadow/milestone/3) is next: one playable slice per idea in the [feature ideas](design/feature-ideas.md). [Working mode](../../AGENTS.md#working-mode) sets the working rules.
 
-- **3D world.** The 3D world is the only world view. The [3D world plan](design/world-3d.md) lists what each phase still misses. The World issues come from that list.
+- **3D world.** The 3D world is the only world view. The [3D world plan](design/world-3d.md) lists what each phase still misses.
 - **Characters.** Art is frozen until the modular garment work in [#32](https://github.com/larsboes/mythmeadow/issues/32) starts. Add no looks and do not rebuild the cast. Fix only a defect a player sees in play. The [men’s](men-art-pass.md) and [women’s](women-art-pass.md) art passes record the current designs.
 - **Walking.** Clean Chromium walks meet the frame budget ([#29](https://github.com/larsboes/mythmeadow/issues/29)). Performance work resumes only from a real-device report taken with the [walking comparison](playtest.md#walking-comparison).
-- **Systems wait.** Breeding, legendaries, profiles, shiny boosts and dishes ship thin. Their [expansions](design/system-expansions.md) come after the World milestone.
+- **Systems wait.** Breeding, legendaries, profiles, shiny boosts and dishes ship thin. Their [expansions](design/system-expansions.md) come after the Features milestone.
 
 ## Notes
 
