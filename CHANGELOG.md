@@ -4,6 +4,10 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Changed
+
+- Your character’s look loads before the villagers in your starting district.
+
 ## [0.4.0] - 2026-12-19
 
 ### Fixed

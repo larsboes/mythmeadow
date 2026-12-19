@@ -231,7 +231,7 @@ export async function mountWorld3d(
     const scenePlugin: Plugin = {
         name: "MythmeadowWorld3d",
         dependencies: tier.lens ? [OrbitPlugin, FlowPlugin, TiltShiftPlugin, BloomPlugin] : [OrbitPlugin, FlowPlugin],
-        initialize(created) {
+        async initialize(created) {
             world = created;
             kit = createSceneKit(created);
             residency = createDistrictResidency(kit, tier);
@@ -243,6 +243,12 @@ export async function mountWorld3d(
             addSun(created);
             addCamera(kit);
             residency.follow(state.zone, radius);
+            // Fetch in player-first order while terrain meshes. Pose builds still run one step per frame.
+            const own = state.ownSlot === undefined ? undefined : state.avatars.get(state.ownSlot);
+            if (own) {
+                await looks.lookFor(own.appearance, own.style, true).loading;
+                await live.loadVillagers(state, own.zone);
+            }
         },
         systems: [{
             name: "MythmeadowWorld3d/Sync",
