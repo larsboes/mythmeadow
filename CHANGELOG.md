@@ -4,13 +4,18 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-19
+
 ### Added
 
 - Rain streaks cross the valley in softer light. They stay still with reduced motion.
 - Low wooden fences line garden beds, farm paths and stretches of country lane outside Willowbank’s court.
+- Petals drift across the view during the valley's Petals weather.
+- On phones, distant districts show a forest silhouette instead of bare lowland until their terrain loads.
 
 ### Changed
 
+- Paths end cleanly at the grass. Worn trails still fade in.
 - Your character’s look loads before the villagers in your starting district.
 
 ## [0.4.0] - 2026-12-19
@@ -127,7 +132,8 @@ First friends playtest, released under the name Fablefurrow.
 - Storybook (2.5D) and Retro 2D (beta) views.
 - Docker Compose and Linux hosting with a private server image.
 
-[Unreleased]: https://github.com/larsboes/mythmeadow/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/larsboes/mythmeadow/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/larsboes/mythmeadow/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/larsboes/mythmeadow/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/larsboes/mythmeadow/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/larsboes/mythmeadow/compare/v0.3.0...v0.3.1
