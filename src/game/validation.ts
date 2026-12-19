@@ -39,6 +39,7 @@ export function validateFarmIntent(record: { kind: string; text?: string; values
     if (action === Action.Travel || action === Action.Ping) {
         return record.values.length === 2 && Number.isInteger(dx) && districts[dx!] !== undefined;
     }
+    if (action === Action.VolunteerCrops) return record.values.length === 2 && (dx === 0 || dx === 1);
     if (action === Action.Donate || action === Action.Harvest || action === Action.Explore || action === Action.Forage ||
         action === Action.Fish || action === Action.FeedCompanion || action === Action.SellCrop ||
         action === Action.FulfillRequest || action === Action.BattleSnack ||

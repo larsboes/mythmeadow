@@ -24,7 +24,11 @@ const wardrobeComponents = Object.fromEntries(
 export const Avatar = component("FarmAvatar", {
     slot: u32, x: u32, z: u32, zone: u32, deck: u32, appearance: u32, activeCompanion: u32, companionShiny: u32, running: u32, toolUse: u32, ...wardrobeComponents,
 });
-export const Trail = component("WillowbankTrail", { discovered: u32, market: u32, clock: u32, ferry: u32 });
+export const Trail = component("WillowbankTrail", {
+    discovered: u32, market: u32, clock: u32, ferry: u32,
+    /** Room only: volunteer slot plus one, or zero when unclaimed. */
+    cropVolunteer: u32,
+});
 export const Waypoint = component("ValleyWaypoint", { district: u32, until: u32 });
 export const Restore = component("ValleyRestore", { personal: u32, homestead: u32 });
 export const GardenPlots = component("GardenPlots", { p0: u32, p1: u32, p2: u32, p3: u32, p4: u32 });
@@ -77,7 +81,7 @@ export const Action = {
     Plant: 25, Water: 26, HarvestPlot: 27, Forage: 28, Fish: 29, PlaceDecor: 30, FeedCompanion: 31, SellCrop: 32,
     FulfillRequest: 33, BuildTown: 37, GiftNpc: 38, ChoosePartner: 39, BattleSnack: 40,
     Cook: 42, ServeDish: 43, LoadProfile: 44, LoadHomestead: 45, Donate: 46, Travel: 47, Ping: 48, Run: 49, Ferry: 50, BondMoment: 51,
-    OpenPickup: 53, CraftCharm: 55, ChopTree: 56, Breed: 57, DeclineMoveIn: 59,
+    OpenPickup: 53, CraftCharm: 55, ChopTree: 56, Breed: 57, DeclineMoveIn: 59, VolunteerCrops: 60,
 } as const;
 
 /** Room ticks between straight walking and running steps. A diagonal waits `stepLength` times as long. */
@@ -122,6 +126,8 @@ export type FarmSnapshot = {
     zone: number;
     discovered: number;
     market: number;
+    /** Volunteer slot, or -1 when nobody is bringing crops. */
+    cropVolunteer: number;
     ferry: number;
     atmosphere: ReturnType<typeof valleyAtmosphere>;
     waypoints: { slot: number; zone: number }[];
@@ -161,6 +167,7 @@ export type FarmClient = {
     breed(first: number, second: number): void;
     explore(): void;
     donate(): void;
+    volunteerCrops(volunteer: boolean): void;
     ferryAction(action: number): void;
     travel(zone: number): void;
     ping(zone: number): void;

@@ -3,6 +3,7 @@ import { DISHES } from "./dishes";
 import { districtArena, nearbyArena } from "./district-arenas";
 import { Ferry, ferryObjective, ferryOptions } from "./ferry-quest";
 import { GARDEN_PLOTS, RIVER_DYE_TERRACES, TOWN_BUILDINGS, Zone, type Tile } from "./map";
+import { deliveryCrops, needsDelivery } from "./market-delivery";
 import { Result, type Training } from "./progression";
 import { Stage } from "./story";
 import { nearMarket, type ValleyPosition } from "./valley-map";
@@ -64,8 +65,8 @@ export function valleyGuidance(state: GuideState, wild: number, own?: ValleyPosi
 
     if (!restored) {
         if (!complete || !marketGuide || marketGuide.action) return marketGuide;
-        if (!(market & Market.Produce)) {
-            return { ...marketGuide, action: crops < 2 ? gardenAction(nearPlot) :
+        if (needsDelivery(market)) {
+            return { ...marketGuide, action: crops < deliveryCrops ? gardenAction(nearPlot) :
                 own && nearMarket(own) ? undefined : walk("Walk to the market court", Zone.Willowbank, courtApproach) };
         }
         const { zone, tile, name } = RIVER_DYE_TERRACES;

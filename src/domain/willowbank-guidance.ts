@@ -1,4 +1,5 @@
 import { RIVER_DYE_TERRACES, Zone } from "./map";
+import { deliveryCrops } from "./market-delivery";
 import { Result, type Training } from "./progression";
 import { species } from "./species";
 import { Stage, type StoryState } from "./story";
@@ -10,12 +11,22 @@ const mosskip = species[willowbankStarterId]!;
 const [x, z] = mosskip.tile!;
 export const willowbankStarterSite = { zone: mosskip.zone!, x, z };
 
-const marketTasks: readonly { bit: number; text: string; tip?: string }[] = [
+const marketTasks: readonly { bit: number; text: string; board?(done: boolean): string; tip?: string }[] = [
     { bit: Market.Produce, text: "Donate two crops at the market court",
+        board: done => `Crops donated: ${done ? deliveryCrops : 0}/${deliveryCrops}`,
         tip: "If you need crops, plant, water, and harvest at Home Farm using Tools." },
-    { bit: Market.Dye, text: `Inspect the ${RIVER_DYE_TERRACES.name} in southern Lantern Reach` },
+    { bit: Market.Dye, text: `Inspect the ${RIVER_DYE_TERRACES.name} in southern Lantern Reach`,
+        board: () => `Inspect the ${RIVER_DYE_TERRACES.name}` },
     { bit: Market.Trial, text: "Win a Willowbank practice match" },
 ];
+
+/** The court always shows all three tasks, even when Quest is guiding a personal step. */
+export function marketChecklist(market: number) {
+    return marketTasks.map(({ bit, text, board }) => {
+        const done = Boolean(market & bit);
+        return { key: bit, label: board?.(done) ?? text, done };
+    });
+}
 
 export type GuideAction = { kind: "map" | "companions" | "tools" | "town" } |
     { kind: "walk"; label: string; target: ValleyPosition };

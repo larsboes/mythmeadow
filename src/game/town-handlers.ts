@@ -1,5 +1,6 @@
 import { grantCreatureXp } from "../domain/creature-roster";
 import { applyDishBoost, dishCount, dishServingCrowns, DISHES, type DishCookEffect } from "../domain/dishes";
+import { deliveryCrops, deliveryVolunteer, needsDelivery } from "../domain/market-delivery";
 import { TOWN_BUILDINGS } from "../domain/map";
 import { addPacked, POUCH_CAP } from "../domain/valley-items";
 import { Market, valleyAtmosphere, worldEventBonus } from "../domain/valley-events";
@@ -42,10 +43,16 @@ const spendCrop = ({ world, seat, inventory }: ValleyContext) => world.storage(I
 
 /** Willowbank's market, buildings, villagers, kitchen, and shop requests. */
 export const townHandlers: Partial<Record<number, ValleyHandler>> = {
+    [Action.VolunteerCrops]: ({ world, seat, plot, dx }) => {
+        const { market, cropVolunteer } = world.get(plot, Trail)!;
+        const next = deliveryVolunteer(market, cropVolunteer - 1, world.get(seat, Avatar)!, dx === 1);
+        if (next + 1 !== cropVolunteer) world.storage(Trail).cropVolunteer.set(plot, next + 1);
+    },
     [Action.Donate]: ({ world, seat, plot, x, z, zone, inventory }) => {
         const market = world.get(plot, Trail)!.market;
-        if (!inventory.selected || !nearMarket({ zone, x, z }) || inventory.crops < 2 || (market & Market.Produce)) return;
-        world.storage(Inventory).crops.set(seat, inventory.crops - 2);
+        if (!inventory.selected || !nearMarket({ zone, x, z }) || inventory.crops < deliveryCrops || !needsDelivery(market)) return;
+        world.storage(Inventory).crops.set(seat, inventory.crops - deliveryCrops);
+        world.storage(Trail).cropVolunteer.set(plot, 0);
         world.storage(Trail).market.set(plot, market | Market.Produce);
         grantPath(world, seat, "steward", 5, 20);
     },

@@ -85,8 +85,12 @@ export const farm: Game = {
     },
     onLeave(world, seat) {
         const [plot] = world.query([Plot, Story]);
+        if (plot === undefined) return;
+        if (world.get(plot, Trail)!.cropVolunteer === world.get(seat, Avatar)!.slot + 1) {
+            world.storage(Trail).cropVolunteer.set(plot, 0);
+        }
         const inventory = world.get(seat, Inventory);
-        if (plot !== undefined && inventory?.selected && inventory.crops && world.get(plot, Story)!.stage < Stage.Waiting) {
+        if (inventory?.selected && inventory.crops && world.get(plot, Story)!.stage < Stage.Waiting) {
             world.storage(Plot).harvested.set(plot, 0);
         }
     },
@@ -158,6 +162,7 @@ export const farm: Game = {
             bondMoment(id) { send([Action.BondMoment, id]); },
             ferryAction(action) { send([Action.Ferry, action]); },
             donate() { send([Action.Donate]); },
+            volunteerCrops(volunteer) { send([Action.VolunteerCrops, Number(volunteer)]); },
             travel(zone) { send([Action.Travel, zone]); },
             ping(zone) { send([Action.Ping, zone]); },
             battleSnack() { send([Action.BattleSnack]); },
