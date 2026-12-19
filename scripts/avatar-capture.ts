@@ -3,7 +3,6 @@ import { browserLaunch } from "../e2e/browser-launch";
 import { rename } from "node:fs/promises";
 import { join } from "node:path";
 import { startFarmServer } from "../e2e/farm-server";
-import { captureStory, heading, observeAvatar } from "./avatar-trace";
 import {
     characters, chooseWardrobeItem, collectionName, collectionWardrobe,
     lookFields, lookOptions, type StyleCollection, type Wardrobe,
@@ -82,12 +81,9 @@ async function reviewLook(browser: Browser, origin: string, dir: string, choice:
         page.setDefaultTimeout(8000);
         const faults: string[] = [];
         page.on("pageerror", fault => faults.push(fault.message));
-        await page.addInitScript(observeAvatar, { appearance, style, look, fields: lookFields, heading });
         const url = new URL(origin);
         url.searchParams.set("character", character);
         url.searchParams.set("solo", "1");
-        // The probe witnesses drawImage on the scene canvas, not uploads to the GPU atlas.
-        url.searchParams.set("renderer", "canvas");
         if (lookId) url.searchParams.set("look", lookId);
         const meshChunk = new RegExp(`/${signature}-[\\w-]{8}\\.js$`);
         const urlForTexture = await avatarTextureUrl(signature);
@@ -151,22 +147,12 @@ async function reviewLook(browser: Browser, origin: string, dir: string, choice:
             }
             await page.locator("#face-zoom").click();
         }
-        await page.emulateMedia({ reducedMotion: "no-preference" });
-        const captures = await captureStory(page, dir, motion);
-        const { replies, draws } = await page.evaluate(() => ({
-            replies: window.avatarReview.replies, draws: window.avatarReview.draws,
-        }));
         await Bun.write(join(dir, "evidence.json"), JSON.stringify({
-            character, appearance, preset: choice.select?.label ?? lookId ?? "default", edits, style, look, signature, renderer, sceneRenderer: "canvas",
-            mesh: new URL(mesh.url()).pathname, texture: texture ? new URL(texture.url()).pathname : null,
-            faults, captures, replies, draws,
+            character, appearance, preset: choice.select?.label ?? lookId ?? "default", edits, style, look, signature, renderer,
+            mesh: new URL(mesh.url()).pathname, texture: texture ? new URL(texture.url()).pathname : null, faults,
         }, null, 2));
         expect(faults).toEqual([]);
         console.log(`Dressing: ${signature} via #${renderer}; ${views.length} views`);
-        for (const { phase, pose, cssSize, bitmapSize, banded } of captures) {
-            console.log(`Storybook (Canvas) ${phase}: ${pose} captured (${draws[pose]} matching scene draws${banded ? ", banded" : ""}), ` +
-                `${cssSize.join("×")} CSS, ${bitmapSize.join("×")} backing`);
-        }
     } finally {
         const video = page.video();
         await page.context().close();

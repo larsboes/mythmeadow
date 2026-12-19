@@ -22,7 +22,7 @@ export const StoryAction = {
 
 type ActionId = typeof StoryAction[keyof typeof StoryAction];
 export type StoryState = { stage: number; channel: number; form: number; experience: number; proposal: number };
-export type StoryChoice = { id: ActionId; label: string; enabled: boolean };
+type StoryChoice = { id: ActionId; label: string; enabled: boolean };
 type StoryBeat = { speaker: string; line: string; objective: string; marker?: Tile };
 
 export function distance(x: number, z: number, tile: Tile) {

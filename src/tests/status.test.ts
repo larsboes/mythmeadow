@@ -26,7 +26,7 @@ test("path hints include all relevant verification guides", () => {
         expect(names(`scripts/${file}`)).toEqual(expect.arrayContaining(["avatar-creature-art", "visual-check"]));
     }
     expect(names("scripts/character/footwear.py")).toContain("avatar-creature-art");
-    expect(names("src/client/render/scene/gpu-atlas.ts")).toContain("scene-perf-check");
+    expect(names("src/client/world3d/residency.ts")).toContain("scene-perf-check");
     expect(names("src/domain/characters.ts")).toContain("save-and-coop-check");
     for (const path of ["src/client/world3d/frame-policy.ts", "scripts/scene-shot-profile.ts", "scripts/scene-shot-soak.ts",
         "src/client/net/local-room.ts", "package.json", "bun.lock"]) {

@@ -6,7 +6,7 @@ import { decodeLook, readLook } from "../../client/render/avatar/avatar-mesh-cod
 import { avatarTextureUrl } from "../../client/render/avatar/avatar-projection";
 import { spriteHeight, spriteView, spriteWidth } from "../../client/render/avatar/avatar-bake";
 import { gaitFrames, gaitPose } from "../../client/render/avatar/avatar-gait";
-import { headings } from "../../client/render/scene/heading";
+import { headings } from "../../client/render/avatar/heading";
 import { createTestRasterContext } from "./raster-fixture";
 import { avatarFaces, avatarRasterProjection, paintFaces } from "../../client/render/avatar/avatar-raster";
 import { poseAvatar } from "../../client/render/avatar/avatar-rig";

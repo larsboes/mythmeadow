@@ -5,7 +5,7 @@ import * as summerModule from "../../../art/characters/meshes/mira-promenade";
 import { portrait, shape } from "../../../art/characters/mira-study.json";
 import { defaultWardrobe, characters, readWardrobe } from "../../domain/characters";
 import { spriteHeight, spriteView, spriteWidth } from "../../client/render/avatar/avatar-bake";
-import { headings } from "../../client/render/scene/heading";
+import { headings } from "../../client/render/avatar/heading";
 import { gaitFrames, gaitPose } from "../../client/render/avatar/avatar-gait";
 import { decodeLook, decodeMesh, readLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { avatarVertexStride, packAvatarVertices } from "../../client/render/avatar/avatar-vertex-buffer";

@@ -3,8 +3,8 @@ import { isLegendarySpecies } from "../../domain/legendary";
 import { species } from "../../domain/species";
 import { gaitFrame, gaitPose } from "../render/avatar/avatar-gait";
 import type { RigPose } from "../render/avatar/avatar-rig";
-import { avatarHeading, avatarLift, avatarPosition, avatarStrideActive, avatarStridePhase, type AvatarTrack } from "../render/scene/avatar-motion";
-import { LEVEL_HEIGHT } from "../render/scene/projection";
+import { avatarHeading, avatarLift, avatarPosition, avatarStrideActive, avatarStridePhase, type AvatarTrack } from "./avatar-motion";
+import { LEVEL_HEIGHT } from "./scene-state";
 import { avatarGaitFrames, type AvatarLooks, type LookMeshes } from "./avatar-looks";
 import { creatureMesh } from "./creature-meshes";
 import { GARDEN_PLOTS, Zone } from "../../domain/map";
@@ -39,7 +39,7 @@ export const paintedLook = { color: [1, 1, 1, 1] as const, roughness: 0.7 };
 
 /** How far behind its player a companion walks, and how far to the side, in tiles. */
 const COMPANION_TRAIL = 0.55, COMPANION_SIDE = 0.18;
-/** World units per creature model unit for a companion. Legendaries stand larger, as in the 2D view. */
+/** World units per creature model unit for a companion. Legendaries stand larger. */
 const COMPANION_SCALE = 0.24, LEGENDARY_COMPANION_SCALE = 0.36;
 /** The share of the remaining distance a companion closes each frame, so a turn looks soft. */
 const COMPANION_EASE = 0.14;

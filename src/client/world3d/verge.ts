@@ -4,8 +4,8 @@ import { districts } from "../../domain/valley-map";
 import type { TileSampler } from "./terrain-mesh";
 
 /**
- * How many tiles of forest surround every district. The 2D view paints woodland into the gaps between
- * districts; here the same ground exists as real tiles, so the world never ends at a bare cliff.
+ * How many tiles of forest surround every district. The forest is real ground tiles, so the world never
+ * ends at a bare cliff.
  */
 export const VERGE = 4;
 

@@ -6,7 +6,7 @@ import { castStudy, chooseHairstyle, offeredCast, offeredLook, signatureWardrobe
 import { renderCard } from "../src/client/render/avatar/avatar-card";
 import { bakeAvatarSprite, spriteHeight, spriteLook, spriteWidth } from "../src/client/render/avatar/avatar-bake";
 import { loadAvatarTexture, readAvatarTexturePixels } from "../src/client/render/avatar/avatar-projection";
-import { villagers, villagerOrder, villagerStyle } from "../src/client/render/scene/villagers";
+import { villagers, villagerOrder, villagerStyle } from "../src/client/world3d/villagers";
 import { signatureFor } from "../src/client/render/avatar/avatar-signatures";
 
 async function sheet(columns: number, rows: number, width: number, height: number,

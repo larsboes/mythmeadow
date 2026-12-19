@@ -7,19 +7,18 @@ import { gaitFrames, gaitPose } from "./avatar-gait";
 import { faceTexture } from "./avatar-face";
 import { faceSource, loadSignatureMesh, rigJoints, signatureFor, spriteFrame, type SignatureName } from "./avatar-signatures";
 import { vec3At, type Mesh, type Vec3 } from "../mesh";
-import { headingYaw, type Heading } from "../scene/heading";
+import { headingYaw, type Heading } from "./heading";
 
 export const spriteWidth = 176;
 export const spriteHeight = 188;
-export type SpriteJob = { key: string; look: string; appearance: number; style: Wardrobe; direction: Heading; pose: RigPose; scale?: 1 | 2 };
+type SpriteJob = { key: string; look: string; appearance: number; style: Wardrobe; direction: Heading; pose: RigPose; scale?: 1 | 2 };
 type SpritePoint = readonly [number, number];
 
 /** Left and right heels in raster-relative coordinates, at this pose and at their first contact. */
-export type SpriteContacts = {
+type SpriteContacts = {
     heels: readonly [SpritePoint, SpritePoint];
     starts: readonly [SpritePoint, SpritePoint];
 };
-export type SpriteReply = { key: string; bitmap?: ImageBitmap; contacts?: SpriteContacts };
 
 type Heel = readonly [part: number, vertex: number];
 type SpriteModel = { parts: RigMesh[]; joints: RigJoints; heels?: readonly [Heel, Heel]; faceAtlas?: ImageData };

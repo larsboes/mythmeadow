@@ -11,7 +11,7 @@ The [friends playtest](https://github.com/larsboes/mythmeadow/issues/80) on 2026
 - **Hosting.** The playtest runs on a private server, with no public domain ([#35](https://github.com/larsboes/mythmeadow/issues/35)).
 - **Walking.** Clean Chromium walks meet the frame budget ([#29](https://github.com/larsboes/mythmeadow/issues/29)). Performance work resumes only from a real-device report taken with the [walking comparison](playtest.md#walking-comparison).
 - **Characters.** Art is frozen. The current looks, including every look borrowed from another character, ship as they are. Add no looks and do not rebuild the cast. Fix only a defect a player sees in play. The [men’s](men-art-pass.md) and [women’s](women-art-pass.md) art passes record the current designs.
-- **3D world.** The game starts in 3D with Storybook as the fallback. The [3D world plan](design/world-3d.md) waits for playtest feedback.
+- **3D world.** The 3D world is the only world view. The [3D world plan](design/world-3d.md) waits for playtest feedback.
 - **Systems wait.** Breeding, legendaries, profiles, shiny boosts and dishes ship thin. Their [expansions](design/system-expansions.md) wait until the first loop is stable.
 
 ## Notes
@@ -35,7 +35,7 @@ The [friends playtest](https://github.com/larsboes/mythmeadow/issues/80) on 2026
 
 ## Scope
 
-Finish the first playable loop before you expand village building, farming depth, companion progression, or arena formats. The local [3D integration](design/world-3d.md) starts in 3D where supported and keeps Storybook as the fallback. See the [3D world direction](direction.md#3d-world).
+Finish the first playable loop before you expand village building, farming depth, companion progression, or arena formats. The [3D integration](design/world-3d.md) is the only world view. See the [3D world direction](direction.md#3d-world).
 
 **Team and title.** Confirm the roles for art and world direction, gameplay, co-op and hosting, and narrative together. Mythmeadow is a working title, not a cleared mark ([release readiness](release/readiness.md#name)).
 

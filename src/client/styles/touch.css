@@ -31,13 +31,6 @@
         height: var(--scene-height);
         overflow: hidden;
     }
-    /* Keep the renderer and its hit-testing at the original aspect ratio; crop the sides in portrait. */
-    .playing .farm-render :is(#farm-scene, #farm-terrain, .firefly-study) {
-        position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%);
-        width: max(100%, calc(var(--scene-height) * 1040 / 660));
-        height: max(100%, calc(100cqw * 660 / 1040));
-    }
-    .playing #farm-scene { touch-action: manipulation; }
     .playing .touch-controls {
         grid-area: touch;
         display: flex; justify-content: space-between; align-items: center;

@@ -1,5 +1,5 @@
 import { COTTAGE, regionLandmarks, SEEDS } from "../../domain/map";
-import { willowBuildings } from "../render/scene/willow-buildings";
+import { willowBuildings } from "./willow-houses";
 import type { ShapeData } from "./scene-kit";
 import { house, type HouseLook, WILLOW_HOUSE } from "./house-shapes";
 import { landmarkShape } from "./landmark-shapes";
@@ -121,7 +121,7 @@ const ripeCrop = (seed: Seed, index: number): Build => (s) => {
     for (const [i, [x, z]] of bedSpots.entries()) (habits[index] ?? flowerHead)(s, seed, i, x, z);
 };
 
-/** A mushroom pair or a herb cluster, by the spot's index parity as in the 2D view. */
+/** A mushroom pair or a herb cluster, by the spot's index parity. */
 const forage = (cap: string, highlight: string): Build => (s) => {
     s.lobe([-0.12, 0.03, 0], [0.13, 0.03, 0.08], 1, 0, 1, "#4d774b");
     s.lobe([0.12, 0.03, 0.02], [0.13, 0.03, 0.08], 2, 0, 1, "#689259");
@@ -148,10 +148,10 @@ const satchel = (strap: string): Build => (s) => {
 
 const home = (look: HouseLook, size: readonly [number, number], height = 1.15, ridge = size[1] * 0.42): Build => (s) => house(s, look, size, height, ridge);
 
-/** Pixels of 2D building art per world unit of 3D wall. */
+/** Lift units of the authored house heights per world unit of wall. */
 const HOUSE_PIXELS = 52;
 
-/** Both construction stages of each Willowbank parcel, colored as in the 2D view. */
+/** Both construction stages of each Willowbank parcel. */
 const willowShapes = Object.fromEntries(willowBuildings.flatMap(([, base, upgrade], index) =>
     [base, upgrade].flatMap((look, stage) => look
         ? [[`willow-${index}-${stage}`, prop(home({ ...look, blooms: "dressing" in look ? look.dressing.blooms : undefined, shutter: "dressing" in look ? look.dressing.shutter : undefined }, WILLOW_HOUSE, look.eaves / HOUSE_PIXELS, (look.ridge - look.eaves) / HOUSE_PIXELS))]]

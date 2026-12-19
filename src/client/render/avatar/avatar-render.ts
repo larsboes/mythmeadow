@@ -339,5 +339,4 @@ export function mountAvatarPreview(
     };
 }
 
-export { paintAvatarModelSprite } from "./avatar-sprites";
 export { paintAvatarPortrait } from "./avatar-portraits";

@@ -29,7 +29,7 @@ export const homesteadFields = [
     "ferry", "pickups", "cottage",
 ] as const;
 
-export type HomesteadField = (typeof homesteadFields)[number];
+type HomesteadField = (typeof homesteadFields)[number];
 
 /** Read a `homesteadIntent` array by name. Fields an older save lacks are absent. */
 export function decodeHomestead(values: readonly number[]): Partial<Record<HomesteadField, number>> {

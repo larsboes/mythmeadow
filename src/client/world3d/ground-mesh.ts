@@ -23,7 +23,7 @@ const TRAIL_EARTH = 0.8;
 const SHORE_WOBBLE = 0.49, SHORE_MEANDER = 0.5;
 
 /** The soft ground of an area, with one linear color per vertex, and the flat water planes above it. */
-export type GroundMeshes = { readonly ground: SurfaceMesh & { readonly color: Float32Array }; readonly water: SurfaceMesh & { readonly color: Float32Array } };
+type GroundMeshes = { readonly ground: SurfaceMesh & { readonly color: Float32Array }; readonly water: SurfaceMesh & { readonly color: Float32Array } };
 
 /** Smooth value noise in 0–1, stable per world point. */
 export function valueNoise(x: number, z: number) {

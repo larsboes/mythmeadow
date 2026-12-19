@@ -12,7 +12,7 @@
  * - per piece: the vertex stream, then the index stream
  */
 export const meshFileMagic = "MMSH";
-export const meshFileVersion = 1;
+const meshFileVersion = 1;
 const fileHeader = 12;
 const pieceHeader = 16;
 
@@ -21,7 +21,7 @@ export const meshVertexStride = 20;
 const uvTag = "UV01";
 
 /** Vertex and triangle counts of one packed piece, which must carry projection weights and UVs. */
-export type PackedLayout = { vertices: number; triangles: number };
+type PackedLayout = { vertices: number; triangles: number };
 
 /** Packed stream offsets: see `pack()` in scripts/export-avatar-mesh.py. */
 function offsets({ vertices: n, triangles }: PackedLayout) {
@@ -82,7 +82,7 @@ function packPiece(vertices: Uint8Array, triangles: Uint8Array, layout: PackedLa
 }
 
 /** One encoded piece as stored in the file. */
-export type EncodedPiece = PackedLayout & { vertexStream: Uint8Array; indexStream: Uint8Array };
+type EncodedPiece = PackedLayout & { vertexStream: Uint8Array; indexStream: Uint8Array };
 
 /** Write the file container. The encoder lives in scripts/avatar-mesh-encoder.ts and never ships. */
 export function writeMeshFile(pieces: readonly EncodedPiece[]) {

@@ -6,9 +6,9 @@ import { pythonUnits } from "./python-units";
 
 const root = resolve(import.meta.dirname, "..");
 /** Committed beside the meshes. One entry per look, written by `bun run build:avatar` and its `--check`. */
-export const inputsPath = resolve(root, "art/characters/meshes/inputs.json");
+const inputsPath = resolve(root, "art/characters/meshes/inputs.json");
 /** Source files, the request sent to Blender, and digests of both inputs and outputs. */
-export type LookInputs = { files: string[]; inputs: string; outputs: string };
+type LookInputs = { files: string[]; inputs: string; outputs: string };
 export type InputRecord = Record<string, LookInputs>;
 
 /** Runtime files a look writes. Mira’s wayfarer also writes the shared shoe bundle. */

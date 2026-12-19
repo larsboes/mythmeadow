@@ -69,7 +69,7 @@ export function packCreature(creature: Creature) {
 }
 
 /** Reject words that do not name a known species or an attainable XP value. */
-export function unpackCreature(word: number): Creature | undefined {
+function unpackCreature(word: number): Creature | undefined {
     if (!Number.isInteger(word) || word < 0 || word > 0xffffffff) return;
     const id = word & speciesMask;
     const xp = (word >>> xpShift) & xpMask;

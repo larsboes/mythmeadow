@@ -8,7 +8,7 @@ type Grant = { id: string; name: string; created: number };
 export const cohostParam = "cohost";
 
 /** The link a co-host opens. It carries the grant token, so the owner shares it privately. */
-export function cohostLink(token: string, base: string) {
+function cohostLink(token: string, base: string) {
     const url = new URL("/", base);
     url.searchParams.set(cohostParam, token);
     return url.href;

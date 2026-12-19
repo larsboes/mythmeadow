@@ -57,5 +57,3 @@ export function createWorldLabels(canvas: HTMLCanvasElement) {
         dispose: () => layer.remove(),
     };
 }
-
-export type WorldLabels = ReturnType<typeof createWorldLabels>;

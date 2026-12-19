@@ -1,7 +1,7 @@
 import type { ShapeBuilder } from "./shape-builder";
 
 /**
- * The farm chapter's offering stone and story marks, as the 2D view paints them in `props.ts` and `farm-details.ts`.
+ * The farm chapter's offering stone and story marks.
  * Each draws in world units with its origin on the ground at the tile center; `prop-shapes.ts` builds
  * them. A mark that runs along a channel lies along x, and `live.ts` turns it for a channel along z.
  */
@@ -34,7 +34,7 @@ const BED_TOP = 0.11;
 /**
  * A fed channel `base` above the ground: a thin run of water across the tile with a glint on it, and wet
  * stones and fresh shoots on both banks. On a garden bed it lies over the furrows and darkens the
- * watered soil along its north side, as the 2D view paints the farm channel.
+ * watered soil along its north side.
  */
 const fedChannel = (base: number, headland: boolean): Build => (s) => {
     s.box([0, base + 0.01, 0], [1, 0.02, 0.42], "#5e5a44");

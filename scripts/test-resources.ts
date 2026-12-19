@@ -1,7 +1,7 @@
 import { availableParallelism, loadavg } from "node:os";
 
 /** True when a Mac draws from its battery. Other hosts and a failed query count as mains power. */
-export function onBattery(mac = process.platform === "darwin") {
+function onBattery(mac = process.platform === "darwin") {
     if (!mac) return false;
     const result = Bun.spawnSync(["/usr/bin/pmset", "-g", "batt"]);
     return result.success && result.stdout.toString().includes("'Battery Power'");

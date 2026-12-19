@@ -14,7 +14,7 @@ import { avatarModel } from "../src/client/render/avatar/avatar-models";
 import { poseAvatar } from "../src/client/render/avatar/avatar-rig";
 import { loadSignatureMesh, rigJoints, signatureDyes, signatureFor } from "../src/client/render/avatar/avatar-signatures";
 import { avatarShape, modelHeight } from "../src/client/world3d/avatar-meshes";
-import { villagers, villagerStyle, type Villager } from "../src/client/render/scene/villagers";
+import { villagers, villagerStyle, type Villager } from "../src/client/world3d/villagers";
 import { vertexCount } from "../src/client/render/mesh";
 import { bakeAvatarSprite, spriteHeight, spriteLook, spriteWidth } from "../src/client/render/avatar/avatar-bake";
 import { gaitFrames, gaitPose } from "../src/client/render/avatar/avatar-gait";
@@ -89,5 +89,5 @@ const bakeStart = performance.now();
 for (let i = 0; i < runs; i++) await bake();
 const spriteMs = (performance.now() - bakeStart) / runs;
 rows.push(`${signature} model ${modelMs.toFixed(2)} ms, model + rest pose + 3D shape ${readyMs.toFixed(2)} ms, ` +
-    `Storybook sprite ${spriteMs.toFixed(2)} ms; ${signatureFor(0, valley[0]![1])} walk pose ${walkMs.toFixed(2)} ms`);
+    `baked sprite ${spriteMs.toFixed(2)} ms; ${signatureFor(0, valley[0]![1])} walk pose ${walkMs.toFixed(2)} ms`);
 console.log(rows.join("\n"));

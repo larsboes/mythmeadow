@@ -17,7 +17,7 @@ export const TrainingAction = {
 } as const;
 export const Result = { Idle: 0, Active: 1, Won: 2, Lost: 3 } as const;
 /** Transient battle and lifetime catch counters, separate from the personal roster. */
-export type BattleState = {
+type BattleState = {
     opponent: number; result: number; stamina: number; rivalStamina: number;
     turn: number; focus: number; signatureUsed: number; lastDamage: number; lastReply: number; rewardXp: number;
     rivalStatus: number; arenaMode: number; catchTries: number; caughtTotal: number; phase: number;
@@ -66,7 +66,7 @@ export function xpFor(state: Training) {
     return activeCreature(state.roster)?.xp ?? 0;
 }
 
-export type BonusWildSpawn = {
+type BonusWildSpawn = {
     readonly speciesIndex: number;
     readonly zone: number;
     readonly tile: Tile;

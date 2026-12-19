@@ -116,7 +116,7 @@ test("a solo owner goes online without reloading, five friends join by code, and
     }
 });
 
-test("LAN mode serves the invite address and a guest can join at that address", async ({ page, browser }) => {
+test("LAN mode invites over the LAN address; a localhost guest plays and a plain-HTTP guest gets the HTTPS hint", async ({ page, browser }) => {
     const address = process.env.E2E_LAN_ADDRESS || undefined;
     const server = await startFarmServer({ lan: { address } });
     const context = await browser.newContext({ reducedMotion: "reduce" });
@@ -146,7 +146,7 @@ test("LAN mode serves the invite address and a guest can join at that address", 
 
         const friend = await context.newPage();
         await throttlePage(friend);
-        await friend.goto(invite.href);
+        await friend.goto(new URL(invite.pathname + invite.search + invite.hash, server.url).href);
         await friend.getByRole("button", { name: /^Choose your character to join/ }).click();
         await friend.getByRole("button", { name: "Join farm", exact: true }).click();
         await friend.getByRole("button", { name: "Valley map", exact: true }).click();
@@ -188,6 +188,14 @@ test("LAN mode serves the invite address and a guest can join at that address", 
         await friend.keyboard.press("Shift+Tab");
         await expect(walk).toBeFocused();
         expect(await board.evaluate((element) => element.isConnected)).toBe(true);
+
+        // Browsers offer WebGPU only on secure addresses, so the plain-HTTP invite cannot run the 3D world.
+        const lanGuest = await context.newPage();
+        await lanGuest.goto(invite.href);
+        await lanGuest.getByRole("button", { name: /^Choose your character to join/ }).click();
+        await lanGuest.getByRole("button", { name: "Join farm", exact: true }).click();
+        await expect(lanGuest.getByRole("heading", { name: "This browser can’t run Mythmeadow" })).toBeFocused();
+        await expect(lanGuest.locator("#world-insecure")).toContainText("Open the game over HTTPS or on localhost");
     } finally {
         await context.close();
         await server.close();

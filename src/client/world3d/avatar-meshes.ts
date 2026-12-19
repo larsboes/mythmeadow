@@ -16,8 +16,8 @@ export function modelHeight(parts: readonly Mesh[]) {
 /**
  * Pack posed avatar parts into one mesh. The model stands on y = 0 and faces +z. `scale` maps model
  * units to world units. Each vertex takes its painted color with the wardrobe dyes applied. With `wash`,
- * the look's UV detail image shades each vertex as in the 2D view, which draws faces and cloth folds;
- * the detail is only as fine as the mesh.
+ * the look's UV detail image shades each vertex, which draws faces and cloth folds. The detail is only
+ * as fine as the mesh.
  */
 export function avatarShape(parts: readonly Mesh[], scale: number, dyes?: AvatarDyes, wash?: ImageData): ColoredShape {
     return packAvatar(parts, scale, { dyes, wash });
@@ -82,7 +82,7 @@ function packAvatar(parts: readonly Mesh[], scale: number, paint: {
 /** The detail image's neutral value: a texel of this value leaves the painted color as it is. */
 const WASH_NEUTRAL = 128;
 
-/** Shade a color by the detail texel at (u, v), as the 2D rasterizer does per pixel. */
+/** Shade a color by the detail texel at (u, v), as the avatar rasterizer does per pixel. */
 function washed(color: Vec3, wash: ImageData, u: number, v: number): Vec3 {
     const column = Math.min(wash.width - 1, Math.max(0, Math.round(u * wash.width - 0.5)));
     const row = Math.min(wash.height - 1, Math.max(0, Math.round(v * wash.height - 0.5)));

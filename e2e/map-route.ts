@@ -61,7 +61,7 @@ async function settledTile(page: Page, quietMs = 600, timeout = 5000) {
 }
 
 const reverse = { ArrowUp: "ArrowDown", ArrowDown: "ArrowUp", ArrowLeft: "ArrowRight", ArrowRight: "ArrowLeft" } as const;
-export type ArrowKey = keyof typeof reverse;
+type ArrowKey = keyof typeof reverse;
 
 /**
  * Hold `key` until the room confirms `target`, then release it. A step already sent can still

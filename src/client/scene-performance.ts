@@ -1,9 +1,5 @@
-/** One mark per completed district canvas that used worker bitmaps. */
-export const terrainWorkerReadyMark = "mythmeadow:terrain-worker-ready";
-/** The last tier actually painted for the active district in an opt-in scene shot. */
-export const terrainPaintedMark = "mythmeadow:terrain-painted";
-
 const flags = new URLSearchParams(globalThis.location?.search);
+/** `?perf=1` records the timing measures that `sceneMeasure` writes. */
 export const traceScene = flags.get("perf") === "1";
 
 /** Cumulative main-thread work outside the renderer. The shot tool subtracts phase boundaries. */

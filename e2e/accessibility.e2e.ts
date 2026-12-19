@@ -256,7 +256,7 @@ test("repeating the shortcuts hint does not rewrite the live status", async ({ p
     }
 });
 
-test("an HTTP LAN link offers a working temporary chapter", async ({ page }) => {
+test("an HTTP LAN link explains that the 3D world needs HTTPS or localhost", async ({ page }) => {
     const farm = await startFarmServer({ lan: { address: process.env.E2E_LAN_ADDRESS } });
     try {
         if (!farm.lanUrl) throw new Error("LAN test server did not advertise its address");
@@ -265,8 +265,9 @@ test("an HTTP LAN link offers a working temporary chapter", async ({ page }) => 
         await page.getByRole("button", { name: /^Enter the Valley/ }).click();
         await expect(page.getByRole("button", { name: "Create farm", exact: true })).toBeHidden();
         await page.getByRole("button", { name: "Fresh chapter (temporary)", exact: true }).click();
-        await expect(page.locator("#place-name")).toHaveAttribute("data-tile", "0:3:4");
-        await expect(page.locator("#open-cloud")).toBeHidden();
+        await expect(page.getByRole("heading", { name: "This browser can’t run Mythmeadow" })).toBeFocused();
+        await expect(page.locator("#world-insecure")).toContainText("Open the game over HTTPS or on localhost");
+        await expect(page.getByRole("main")).toBeHidden();
     } finally {
         await farm.close();
     }

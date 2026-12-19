@@ -56,7 +56,7 @@ export function castPlan(names: string[]): Entry[] {
 export type Result = Omit<Entry, "choice"> & { source: "card" | "studio"; error?: string; stills?: boolean };
 
 // A change here can alter every capture, so a changed-only review covers the whole cast.
-const sharedPaths = [/^src\/client\/(render|views|styles)\//, /^scripts\/avatar-(capture|trace)\.ts$/,
+const sharedPaths = [/^src\/client\/(render|views|styles)\//, /^scripts\/avatar-capture\.ts$/,
     /^art\/characters\/meshes\/mira-shoes\.(ts|mesh)$/];
 
 /** Plan entries whose runtime mesh changed against `ref`, including uncommitted edits. */
@@ -103,7 +103,7 @@ const usage = `Usage: bun run review:cast [character ...] [--changed [--since re
   --changed    Review only looks whose runtime mesh differs from --since (default main), plus
                uncommitted edits. Shared renderer changes select every look.
   --jobs N     Capture up to N looks at once (default 1). Each look still gets a fresh page.
-  --stills     Skip portraits, video and the walk passes (about 3x faster). Not a final review.`;
+  --stills     Skip portraits and video. Not a final review.`;
 
 if (import.meta.main) {
     const { values, positionals } = parseArgs({ args: process.argv.slice(2), allowPositionals: true, options: {

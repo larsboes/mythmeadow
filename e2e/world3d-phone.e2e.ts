@@ -13,13 +13,11 @@ const test = base.extend<{ farm: Awaited<ReturnType<typeof startFarmServer>> }>(
     },
 });
 
-// The 3D world needs WebGPU, which the functional tests turn off. A phone's coarse pointer picks the phone tier in `quality.ts`.
+// A phone's coarse pointer picks the phone tier in `quality.ts`.
 test.use({ launchOptions: browserLaunch.world3d, isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
 test("a narrow phone screen starts the 3D world on the phone tier and keeps the HUD", async ({ page, farm }) => {
     await page.goto(farm.url);
-    const adapter = await page.evaluate(async () => Boolean(await navigator.gpu?.requestAdapter()));
-    test.skip(!adapter, "This browser has no WebGPU adapter, so the game keeps Storybook by design.");
     expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
     const skip = page.getByRole("button", { name: "Skip intro" });
     if (await skip.isVisible()) await skip.tap();

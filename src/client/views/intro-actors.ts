@@ -20,7 +20,7 @@ interface Petal {
     size: number;
 }
 
-export interface SparkleRipple {
+interface SparkleRipple {
     x: number;
     y: number;
     born: number;
@@ -32,7 +32,7 @@ const filmCast = {
     glowmoth: filmForm("glowmoth"), starowl: filmForm("starowl"),
 };
 
-export interface IntroActorsState {
+interface IntroActorsState {
     fireflies: Firefly[];
     petals: Petal[];
     ripples: SparkleRipple[];

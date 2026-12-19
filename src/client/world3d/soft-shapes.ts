@@ -5,7 +5,7 @@ import { ShapeBuilder, type ShadedShape } from "./shape-builder";
  * Bands of the local player's ground ring, from the bottom up: a dark rim that sets the ring off from
  * grass and sand paths alike, an amber band, and a cream highlight. Radii and heights are in tiles.
  */
-export const RING_BANDS = [
+const RING_BANDS = [
     { inner: 0.215, outer: 0.355, height: 0.016, color: "#5b3d18" },
     { inner: 0.232, outer: 0.338, height: 0.026, color: "#f0b23c" },
     { inner: 0.252, outer: 0.278, height: 0.032, color: "#fff0c2" },
