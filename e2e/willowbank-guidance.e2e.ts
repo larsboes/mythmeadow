@@ -165,6 +165,19 @@ test("Reedwake’s fresh chapter points to Willowbank and Mosskip", async ({ pag
         await page.screenshot({ path: info.outputPath("reedwake-handoff.png") });
         await departForWillowbank(page);
         await meetMosskip(page);
+        const cards = button(page, "Field cards");
+        await expect(cards).toBeHidden();
+        await button(page, "Befriend Mosskip").click();
+        await cards.click();
+        const card = companions(page).getByRole("listitem").filter({ hasText: "Mosskip" });
+        await expect(card).toContainText("Willowbank");
+        await expect(card).toContainText("The flood marker");
+        await expect(card.locator("canvas")).toHaveCount(2);
+        await card.getByRole("button", { name: /Ping Willowbank/ }).click();
+        await expect(card).toContainText("Willowbank pinged");
+        await button(page, "Valley map").click();
+        const map = await selectDistrict(page, "Willowbank");
+        await expect(map.locator(".valley-map-detail")).toContainText("Ping: you");
     } finally {
         await farm.close();
     }

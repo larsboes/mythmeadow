@@ -6,6 +6,7 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ### Added
 
+- Open **Companions → Field cards** to see where to find each species in your roster and ping its district for friends.
 - A sign in Clover Hollow tells you whether you have the Bramblefox needed to cross the briar gap in Briarwood Vale.
 
 ## [0.4.2] - 2026-12-19
