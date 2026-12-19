@@ -7,6 +7,7 @@ import { activeWildSpawns } from "../../domain/progression";
 import { species } from "../../domain/species";
 import { Channel, CROSSING, distance, DRY_BED, FARM_CHANNEL, Form, IONA, OFFERING_STONE, REED_BANK, SLUICE, Stage, type StoryState, TRACKS } from "../../domain/story";
 import { Market } from "../../domain/valley-events";
+import { trailhead } from "../../domain/valley-gates";
 import { districts, shopTile, worldTile } from "../../domain/valley-map";
 import { gardenWalls, nightStalls } from "../../domain/willowbank";
 import { farmFedBanks, rillkinBank } from "./farm-banks";
@@ -72,6 +73,11 @@ export function livePieces(view: LiveView, zone: number): LivePiece[] {
     if (view.marker && zone === view.zone) add("marker", "prop:marker", view.marker, { motion: "bob" });
     for (const building of TOWN_BUILDINGS) {
         if (building.zone === zone && zone !== Zone.Willowbank && view.town[building.id]) add(`town:${building.id}`, `prop:town-${building.id}`, building.tile);
+    }
+    if (zone === trailhead.zone) {
+        const [x, z] = trailhead.tile;
+        // Set the post near the grass corner, clear of the walking center of every tile.
+        add("trailhead", "prop:trailhead", [x - 0.38, z + 0.38], { yaw: Math.PI / 2, scale: 0.85 });
     }
     regionLandmarks.forEach((landmark, index) => {
         if (landmark.zone === zone) add(`landmark:${index}`, `prop:landmark-${index}`, landmark.tile, { yaw: FACING });

@@ -6,8 +6,10 @@ import { PICKUPS } from "../../domain/pickups";
 import { activeWildSpawns } from "../../domain/progression";
 import { Channel, Form, Stage } from "../../domain/story";
 import { Market } from "../../domain/valley-events";
+import { trailhead } from "../../domain/valley-gates";
 import { districtTile, districts } from "../../domain/valley-map";
 import { creatures } from "../../client/render/creature-models";
+import { SHAPE_TRIANGLES } from "../../client/world3d/detail-shapes";
 import { liveBudget, livePieces, type LiveView } from "../../client/world3d/live";
 import { propShapes, type PropName } from "../../client/world3d/prop-shapes";
 import { ShapeBuilder } from "../../client/world3d/shape-builder";
@@ -66,6 +68,15 @@ describe("world3d live pieces", () => {
         }
         for (const building of TOWN_BUILDINGS) expect(propShapes[`town-${building.id}`]).toBeDefined();
         for (const pickup of PICKUPS) expect(propShapes[`pickup-${pickup.reward.kind}`]).toBeDefined();
+    });
+
+    test("Clover Hollow shows one trail sign within the shared shape budget", () => {
+        const signs = districts.flatMap((_, zone) => livePieces(view(), zone)).filter(({ mesh }) => mesh === "prop:trailhead");
+        expect(signs).toHaveLength(1);
+        const [ox, oz] = districts[Zone.CloverHollow]!.origin;
+        const { x, z } = signs[0]!;
+        expect([Math.floor(x) - ox, Math.floor(z) - oz]).toEqual([...trailhead.tile]);
+        expect(propShapes.trailhead!().indices.length / 3).toBeLessThanOrEqual(SHAPE_TRIANGLES);
     });
 
     test("the farm shows its story pieces, plots and uncollected finds", () => {

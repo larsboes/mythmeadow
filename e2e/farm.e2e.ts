@@ -361,9 +361,32 @@ test("a farm opens on this device when the room server cannot reserve a room", a
     await waitForTile(page, { zone: Zone.Farm, x: 3, z: 5 }, 2500);
 });
 
+const bramblefox = species.findIndex(({ key }) => key === "bramblefox");
+for (const [ownership, roster, verdict] of [
+    ["with", addCreature(starterRoster, bramblefox, false)!, "You have one."],
+    ["without", starterRoster, "You don’t have one."],
+] as const) {
+    test(`the Clover Hollow trail sign checks your roster ${ownership} a Bramblefox`, async ({ page, farm }) => {
+        const personal = personalFixture({ roster }); // Mosskip follows in both cases.
+        await page.addInitScript((personal) => localStorage.setItem("mythmeadow:profile", JSON.stringify({ personal })), personal);
+        await page.goto(farm.url);
+        await enterFarm(page, "Create farm");
+        const zone = Zone.CloverHollow;
+        await reachDistrict(page, zone);
+        const sign = page.getByRole("status").filter({ hasText: "Briarwood Vale" });
+        await expect(sign).toHaveCount(0);
+        await holdUntil(page, "ArrowLeft", { zone, x: 14, z: 12 });
+        await holdUntil(page, "ArrowDown", { zone, x: 14, z: 30 });
+        await expect(sign).toHaveText(`Briarwood Vale · Bramblefox opens the briar gap. ${verdict}`);
+        await expect(sign).toBeVisible();
+        await expect(sign).toBeInViewport({ ratio: 1 });
+        await holdUntil(page, "ArrowUp", { zone, x: 14, z: 25 });
+        await expect(sign).toHaveCount(0);
+    });
+}
+
 test("the valley map distinguishes a gate unlocked by an owned companion from locked gates", async ({ page, farm }) => {
     await page.setViewportSize({ width: 390, height: 650 });
-    const bramblefox = species.findIndex(({ key }) => key === "bramblefox");
     const personal = personalFixture({ roster: addCreature(starterRoster, bramblefox, false)! }); // Mosskip stays active.
     await page.addInitScript((personal) => localStorage.setItem("mythmeadow:profile", JSON.stringify({ personal })), personal);
     await page.goto(farm.url);

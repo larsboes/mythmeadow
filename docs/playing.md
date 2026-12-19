@@ -69,6 +69,8 @@ Follow the south farm path to **Willowbank**, then walk through **Lantern Reach*
 
 **Gates.** Bramblefox opens briar gaps, Cindernewt melts frost, and Glowmoth lights misty passages. You only need to own the creature; it need not be following you. The shared Reedwake story ending opens reed fords. Diamond markers in **Valley map** show gate locations. Select the district to see the required ability and whether you can pass. Walking into a locked gate also shows what it needs.
 
+**Briarwood Vale.** Walk near the sign at the south fork in Clover Hollow to see whether you have a Bramblefox. Anyone can enter the Vale, but each player needs their own Bramblefox to cross the briar gap. Ask your friends what their signs say before you take the trail.
+
 **Shellbank.** If you own a Dewfin or Tidefin, step south off Saltmarrow’s jetty and follow the gold buoys to Shellbank. Any direction control works; use the island pier and follow the buoys back to return. You can also select **Sail there** on the valley map. Open sea outside the channel is blocked, and **Continue** brings you back to the mainland jetty if you leave while offshore.
 
 **Willowbank market.** Take the lane opposite the boardwalk to the market court. Donate two crops, win a Willowbank practice match, and inspect the River-dye terraces in southern Lantern Reach to reopen the market. **Quest** lists what's still needed after the practice win.

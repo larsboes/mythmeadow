@@ -7,6 +7,7 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 ### Added
 
 - Willowbank’s delivery board shows what the market still needs. Volunteer to bring both crops and friends can see your name in Quest.
+- A sign in Clover Hollow tells you whether you have the Bramblefox needed to cross the briar gap in Briarwood Vale.
 
 ## [0.4.2] - 2026-12-19
 
