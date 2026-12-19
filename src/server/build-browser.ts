@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import typegpu from "unplugin-typegpu/vite";
-import { build, type PluginOption } from "vite";
+import { build, createLogger, type PluginOption } from "vite";
 import { meshBundle } from "./mesh-bundle";
 import type { BrowserFiles } from "./serve";
 
@@ -35,16 +35,36 @@ function supplementText() {
  */
 export const browserPlugins = (): PluginOption[] => [typegpu({}), meshBundle()];
 
-/** Compile the same browser and worker code for both source and standalone starts. */
+/** Vite's warnings for an asset that is missing from the source tree: a `new URL(…, import.meta.url)` and a CSS `url()`. */
+const unresolvedAsset = /new URL\("([^"]+)", import\.meta\.url\) doesn't exist at build time|(\S+) referenced in \S+ didn't resolve at build time/;
+
+/**
+ * Compile the same browser and worker code for both source and standalone starts.
+ * Vite keeps a missing asset URL and the browser gets a 404. Fail the build instead.
+ */
 export async function buildBrowser(): Promise<BrowserFiles> {
+    const missing = new Set<string>();
+    const logger = createLogger("error");
+    const warnOnce = logger.warnOnce.bind(logger);
+    logger.warnOnce = (message, options) => {
+        const match = unresolvedAsset.exec(message);
+        const asset = match?.[1] ?? match?.[2];
+        if (asset) missing.add(asset);
+        else warnOnce(message, options);
+    };
     const bundle = await build({
         root,
         configFile: false,
         plugins: browserPlugins(),
         worker: { format: "es", plugins: () => browserPlugins() },
         build: { write: false, target: "es2022", license: { fileName: noticesPath.slice(1) } },
+        customLogger: logger,
         logLevel: "error",
     });
+    if (missing.size > 0) {
+        const sample = [...missing].slice(0, 5).join(", ");
+        throw new Error(`The browser build is missing ${missing.size} assets, for example ${sample}.`);
+    }
     if (!("output" in bundle)) throw new Error("Expected one browser build.");
     const files = new Map(bundle.output.map(file => [`/${file.fileName}`,
         file.type === "chunk" ? file.code : typeof file.source === "string" ? file.source : new Uint8Array(file.source),

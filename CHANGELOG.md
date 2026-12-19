@@ -4,6 +4,10 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Fixed
+
+- The server image shows the 3D characters and the wardrobe furniture again. The server now refuses to start when the browser build is missing an asset.
+
 ## [0.3.1] - 2026-12-18
 
 ### Changed
