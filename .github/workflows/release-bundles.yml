@@ -13,7 +13,8 @@ concurrency:
 jobs:
   bundles:
     if: github.ref_type == 'tag'
-    runs-on: ubuntu-24.04
+    # Only private repositories may use CI_RUNS_ON (docs/development.md#tests). The trigger is workflow_dispatch only.
+    runs-on: ${{ fromJSON(github.event.repository.private && vars.CI_RUNS_ON || '"ubuntu-24.04"') }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
