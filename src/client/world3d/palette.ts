@@ -28,7 +28,7 @@ const surfaceSource: Readonly<Record<Surface, { readonly kind?: GroundKind; read
  * so the 3D view and the valley map agree. A new surface is one row in `surfaceSource`.
  */
 export const surfaceLook = Object.fromEntries(Object.entries(surfaceSource).map(([surface, { kind, hex, roughness }]) =>
-    [surface, { color: linearColor(kind === undefined ? hex! : groundPalette[kind][0]), roughness }],
+    [surface, { color: linearColor(kind === undefined ? hex! : groundPalette[kind]), roughness }],
 )) as unknown as Readonly<Record<Surface, Look>>;
 
 /** Shared prop colors. */

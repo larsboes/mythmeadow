@@ -7,7 +7,7 @@ import { ellipse, projectTile, shape, SX, SY, type Point, type SceneState } from
 import { addScenery, type TerrainLayer } from "./scenery";
 import { addWillowBuildings, willowHouseAtNight } from "./willow-buildings";
 
-export const willowStallColors = ["#ba7958", "#6a9295"] as const;
+const willowStallColors = ["#ba7958", "#6a9295"] as const;
 
 function paintPaving(ctx: CanvasRenderingContext2D, state: SceneState) {
     const at = (x: number, z: number) => projectTile(state, x, z);

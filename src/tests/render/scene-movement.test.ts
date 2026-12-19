@@ -10,7 +10,7 @@ import { projectedHeading } from "../../client/render/scene/heading";
 import { avatarHeading, avatarLift, avatarPosition, avatarStride, type AvatarTrack } from "../../client/render/scene/avatar-motion";
 import { projectWorld, HEIGHT, WIDTH } from "../../client/render/scene/projection";
 
-test("the camera inverts the painted Storybook and snapped Retro transforms", () => {
+test("the camera inverts the painted Storybook transform", () => {
     const bounds = { left: 10, top: 14, width: 520, height: 330 };
     const camera = createSceneCamera({ getBoundingClientRect: () => bounds } as HTMLCanvasElement);
     const at = (x: number, y: number) => ({ clientX: x / 2 + bounds.left, clientY: y / 2 + bounds.top } as MouseEvent);
@@ -19,9 +19,6 @@ test("the camera inverts the painted Storybook and snapped Retro transforms", ()
     const crop = at(WIDTH / 2 + (x - view.x) * view.zoom, HEIGHT / 2 + (y - view.y) * view.zoom);
     expect(camera.cropAt(crop)).toBe(true);
     expect(camera.tileAt(crop)).toEqual({ x: CROP_TILE[0], z: CROP_TILE[1], zone: Zone.Farm });
-    const [left, top] = camera.followRetro([3.41, 4]);
-    expect(camera.tileAt(at(left + 4 * 32 - .25, top + 4.5 * 32))).toEqual({ x: 3, z: 4, zone: Zone.Farm });
-    expect(camera.tileAt(at(left + 4 * 32 + .25, top + 4.5 * 32))).toEqual({ x: 4, z: 4, zone: Zone.Farm });
 });
 
 test("a confirmed preview retains the exact visual origin, start, and step duration", () => {

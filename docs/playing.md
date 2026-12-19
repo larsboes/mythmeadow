@@ -8,7 +8,7 @@ A plain HTTP LAN link offers **Fresh chapter (temporary)** or **Join farm**. To 
 
 ## Controls and outfits
 
-Walk with **WASD** or the **arrow keys**; hold two keys to walk diagonally across open ground. Hold **Shift** to run, or click a tile to route there. Press **Enter** to advance dialogue, **E** to interact nearby, **Q**/**T**/**C** for Quest/Tools/Companions, **M**/**H** for Map/Town & Bonds, **V** to switch between the [current view](../README.md#views) and Retro 2D, and **?** for the full shortcut list. Use **Tab** to move between controls and **Escape** to close an open panel.
+Walk with **WASD** or the **arrow keys**; hold two keys to walk diagonally across open ground. Hold **Shift** to run, or click a tile to route there. Press **Enter** to advance dialogue, **E** to interact nearby, **Q**/**T**/**C** for Quest/Tools/Companions, **M**/**H** for Map/Town & Bonds, and **?** for the full shortcut list. Use **Tab** to move between controls and **Escape** to close an open panel.
 
 Open **Settings** on the title screen or **Menu → Settings** on the farm. Sound starts off. Choose **Motion: System** to reduce movement in the film, mirror and farm. The browser remembers both choices. System-level reduced motion always takes priority.
 

@@ -28,8 +28,6 @@ The game starts in 3D on browsers with a hardware WebGPU adapter. Right-drag to 
 
 In Storybook, use the mouse wheel, trackpad pinch or **+** and **−** to zoom. Press **0** to reset the view. At close range the game redraws the ground around your character in finer detail.
 
-Press **V** to switch between the current view and Retro 2D. Retro is a beta view: it stays playable, but it is not developed further, so new features may appear in it plainly or not at all.
-
 ## Quick start
 
 You need repository access, Git and [Bun](https://bun.com/docs/installation). Use the version in [package.json](package.json).

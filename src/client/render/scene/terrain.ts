@@ -18,7 +18,7 @@ import { addGapTrees } from "./gap-forest";
 import { addTerrainCover, routeLanterns } from "./terrain-cover";
 
 type OutlyingTownBuilding = Exclude<(typeof TOWN_BUILDINGS)[number], { zone: typeof Zone.Willowbank }>;
-export const TOWN_BUILDING_ROOFS: Record<OutlyingTownBuilding["id"], { roof: string; dark: string }> = {
+const TOWN_BUILDING_ROOFS: Record<OutlyingTownBuilding["id"], { roof: string; dark: string }> = {
     greenhouse: { roof: "#6eb0a2", dark: "#4e8b7e" },
     pavilion: { roof: "#9c703c", dark: "#77542b" },
 };

@@ -10,9 +10,8 @@ import { addLootPopup, type PopupTone } from "./popups";
 import { createFrameResolution } from "./frame-resolution";
 import { motion } from "../../motion";
 import { paintAtmosphere } from "./lighting";
-import { paintRetroWorld } from "./retro";
 import { avatarLift, avatarPosition } from "./avatar-motion";
-import { cameraAvatar, displayAvatar, HEIGHT, type SceneState, WIDTH } from "./projection";
+import { cameraAvatar, HEIGHT, type SceneState, WIDTH } from "./projection";
 import type { TerrainMode } from "./gpu-terrain";
 import { createFireflyStudy } from "./firefly-study";
 import { applySceneFrame, type SceneFrame } from "./scene-frame";
@@ -60,7 +59,6 @@ export function mountFarmScene(
         weatherMode: "clear",
         paintedAt: 0,
         reducedEffects: false,
-        retroMode: false,
         market: 0,
         ferry: 0,
         view: "preview",
@@ -112,8 +110,8 @@ export function mountFarmScene(
     function finishTrace(start: number, focus: readonly number[] | undefined) {
         if (focus) movementPainted(focus[0]!, focus[1]!);
         sceneMeasure("scene-frame", start, {
-            district: state.zone, retro: state.retroMode, reduced: !state.retroMode && storybook.drewReduced(),
-            clippedTerrainTexels: state.retroMode ? 0 : storybook.clippedTerrainTexels(),
+            district: state.zone, reduced: storybook.drewReduced(),
+            clippedTerrainTexels: storybook.clippedTerrainTexels(),
         });
     }
 
@@ -159,32 +157,6 @@ export function mountFarmScene(
             const local = cameraAvatar(state);
             const focus = local && avatarPosition(local, now, motion.matches);
             const nearby = visibleDistricts();
-            if (state.retroMode) {
-                storybook.clearCamera();
-                gpuCanvas.hidden = true;
-                context.fillStyle = "#22362a";
-                context.fillRect(0, 0, WIDTH, HEIGHT);
-                context.save();
-                context.translate(...camera.followRetro(focus ?? [6.5, 6.5]));
-                const previous = state.zone;
-                for (const district of nearby) {
-                    state.zone = district;
-                    paintRetroWorld(state, now);
-                }
-                state.zone = previous;
-                context.restore();
-                paintAtmosphere(state, now);
-                fireflyStudy?.hide();
-                finishDistrictPaint();
-                if (traceScene) finishTrace(frameStarted, focus);
-                continuingMotion = !motion.matches && Array.from(state.avatars, ([slot, confirmed]) => displayAvatar(state, slot, confirmed))
-                    .some((track) => {
-                        const [x, z] = avatarPosition(track, now, false);
-                        return x !== track.x || z !== track.z;
-                    });
-                scheduleNext();
-                return;
-            }
             const lift = local ? avatarLift(local, now, motion.matches) : 0;
             continuingMotion = storybook.draw(now, camera.follow(focus, motion.matches, lift), nearby, !fireflyStudy, approach);
             paintAtmosphere(state, now);
@@ -203,17 +175,16 @@ export function mountFarmScene(
         canvas.style.cursor = state.hovered ? "pointer" : "";
     }
 
-    const hitsCrop = (event: MouseEvent) => !state.retroMode && state.zone === Zone.Farm &&
+    const hitsCrop = (event: MouseEvent) => state.zone === Zone.Farm &&
         state.view === "ready" && state.canReachCrop && camera.cropAt(event);
     canvas.addEventListener("pointermove", (event) => setHover(hitsCrop(event)));
     canvas.addEventListener("pointerleave", () => setHover(false));
     canvas.addEventListener("wheel", (event) => {
-        if (state.retroMode) return;
         event.preventDefault();
         if (camera.adjustZoom(event.deltaY, event.ctrlKey)) invalidate();
     }, { passive: false });
     window.addEventListener("keydown", (event) => {
-        if (world.active || state.retroMode || event.metaKey || event.ctrlKey || event.altKey) return;
+        if (world.active || event.metaKey || event.ctrlKey || event.altKey) return;
         const target = event.target as HTMLElement | null;
         if (target && (target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")) return;
         if (document.querySelector("dialog[open]")) return;
@@ -237,18 +208,18 @@ export function mountFarmScene(
 
     /** Apply one room snapshot, then keep nearby districts and the local avatar's facings warm. */
     const setScene = (frame: SceneFrame) => {
-        const { players, localSlot, retro, access } = frame;
+        const { players, localSlot, access } = frame;
         // A crossing is timed only between two frames that both had a local seat.
         const timedCrossing = localSlot !== undefined && state.ownSlot !== undefined;
         const applied = applySceneFrame(state, frame, performance.now());
-        world.sync(localSlot !== undefined && !retro);
+        world.sync(localSlot !== undefined);
         if (applied.crossed && timedCrossing) districtCrossingAt = performance.mark("mythmeadow:district-crossing").startTime;
         if (applied.changed) invalidate();
         if (applied.clearHover) setHover(false);
 
         syncAvatarTracks(state, players, animationTime());
         const local = players.find(({ slot }) => slot === localSlot);
-        if (!local || retro || world.active) {
+        if (!local || world.active) {
             approach = undefined;
             crossingKey = "";
             return;

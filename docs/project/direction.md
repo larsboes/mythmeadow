@@ -7,7 +7,7 @@ A rule here holds until a better one replaces it. To change one, open an issue w
 ## 3D world
 
 - The game is a full 3D world in Shallot with a free orbit camera. Engine changes go to the fork only.
-- The game starts in 3D when hardware WebGPU works. Storybook stays as the fallback, and Retro 2D stays playable.
+- The game starts in 3D when hardware WebGPU works. Storybook stays as the fallback.
 - The 3D look is a soft diorama style: rounded shapes, soft light and camera blur. It does not copy the faceted Storybook art, so the characters need a restyle to match.
 - Work starts with a Home Farm look slice (framing, color, smooth ground, new trees). Content parity follows.
 

@@ -43,6 +43,3 @@ export function addArenaArt(state: SceneState, ctx: CanvasRenderingContext2D, la
         });
     }
 }
-
-/** Distinct solid colours for the corresponding Retro ring tiles. */
-export const arenaGroundColor = (rule: keyof typeof palette) => palette[rule].line;

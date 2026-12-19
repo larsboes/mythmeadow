@@ -111,10 +111,9 @@ export function paintDistrictLighting(state: SceneState, now: number, emit: Mark
 export function paintAtmosphere(state: SceneState, now: number) {
     const { context } = state;
     const farmStage = state.zone === Zone.Farm ? state.story?.stage : undefined;
-    const chapterLight = state.retroMode ? undefined :
-        farmStage === Stage.Dusk ? "dusk" : farmStage === Stage.Morning ? "day" : undefined;
+    const chapterLight = farmStage === Stage.Dusk ? "dusk" : farmStage === Stage.Morning ? "day" : undefined;
     const overlays: Record<ValleyTime, string> = {
-        day: state.retroMode && farmStage === Stage.Dusk ? "#29395532" : "",
+        day: "",
         golden: "#f4a85224", dusk: "#29395542", starlight: "#121a306b",
     };
     const blend = state.motion.matches ? 1 : Math.max(0, Math.min(1, (now - state.timeChangedAt) / LIGHT_TRANSITION_MS));

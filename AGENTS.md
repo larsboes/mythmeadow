@@ -74,7 +74,7 @@ The [health checks](docs/development.md#project-health) supplement [CI](docs/dev
 - Append to `Zone`, `regionLandmarks`, `FORAGE_SPOTS`, saved wardrobe choices and serialized fields. Never reuse an index. Read gated access from existing progress through `valleyAccess`, not a new save field.
 - Author terrain as rows in [regions](src/domain/regions), never coordinate predicates. Keep border levels equal. Put visible high ground north or west of low ground. Read trees, features and walkability only after the registry is complete.
 - The [cast table](src/client/render/avatar/avatar-cast.ts) owns fitted looks. Keep illustrated fallbacks for unsupported combinations and preserve [the original sheets](art/characters/archive/illustrated/README.md). Never infer the active recipe from visible pieces.
-- Follow the [3D world direction](docs/project/direction.md#3d-world). Keep Storybook working as the fallback. [Retro 2D](README.md#views) stays playable with working movement and menus. Use plain fallbacks where needed. Do not add Retro-specific art or tests.
+- Follow the [3D world direction](docs/project/direction.md#3d-world). Keep Storybook working as the fallback. Use plain fallbacks where needed.
 
 ## Code and handoff
 

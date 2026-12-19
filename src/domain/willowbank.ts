@@ -1,6 +1,6 @@
 import type { Tile } from "./map";
 
-/** One parcel for walls, collision, and the corresponding Retro roof. */
+/** One parcel for walls, collision, and doors. */
 export type WillowParcel = {
     tile: Tile;
     size: Tile;

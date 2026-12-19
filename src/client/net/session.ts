@@ -31,8 +31,7 @@ export async function connectFarmSession(options: {
     handoff?: { checkpoint?: Checkpoint };
     entry: FarmEntry;
     savedProfile: SavedProfile;
-    retroMode: () => boolean;
-    prepareEntryTerrain: (district: number | undefined) => boolean;
+    prepareEntryTerrain: (district: number) => boolean;
     setScene: SceneUpdater;
     setMovePreview: (step?: MovePreview, end?: PreviewEnd) => void;
     onEnterRoom: (code: string, shared: boolean) => void;
@@ -96,7 +95,6 @@ export async function connectFarmSession(options: {
     let lastHudContext = -1;
     let lastHudFeedback = "";
     let lastSceneSnapshot: FarmSnapshot | undefined;
-    let lastSceneRetro = false;
     let lastSceneMarker: Tile | undefined;
     let activeMarker: Tile | undefined;
     let latestSnapshot: FarmSnapshot | undefined;
@@ -139,7 +137,7 @@ export async function connectFarmSession(options: {
             if (!entered) {
                 stopDeadline();
                 // Only the first visible district needs to be ready before we reveal the play shell.
-                if (options.prepareEntryTerrain(options.retroMode() ? undefined : snapshot.zone)) resolveReady();
+                if (options.prepareEntryTerrain(snapshot.zone)) resolveReady();
                 return;
             }
 
@@ -156,8 +154,7 @@ export async function connectFarmSession(options: {
                 lastHudFeedback = steps.feedback();
                 steps.settleFeedback(now);
             }
-            const retro = options.retroMode();
-            if (snapshot !== lastSceneSnapshot || retro !== lastSceneRetro || activeMarker !== lastSceneMarker) {
+            if (snapshot !== lastSceneSnapshot || activeMarker !== lastSceneMarker) {
                 const atmo = snapshot.atmosphere;
                 options.setScene({
                     view: snapshot.harvested ? "harvested" : "ready",
@@ -165,12 +162,11 @@ export async function connectFarmSession(options: {
                     story: snapshot.story, marker: activeMarker, zone: snapshot.zone,
                     discovered: snapshot.discovered, garden: snapshot.garden, decor: snapshot.decor,
                     forage: snapshot.collectedForage, town: snapshot.town, time: atmo.time, weather: atmo.weather,
-                    retro, market: snapshot.market, ferry: snapshot.ferry,
+                    market: snapshot.market, ferry: snapshot.ferry,
                     access: valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.roster),
                     pickups: snapshot.pickups, felled: snapshot.felled,
                 });
                 lastSceneSnapshot = snapshot;
-                lastSceneRetro = retro;
                 lastSceneMarker = activeMarker;
             }
             // rAF timestamps describe the start of the frame, even after earlier callbacks stalled it.

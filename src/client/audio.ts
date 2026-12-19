@@ -3,16 +3,11 @@ import { readStorage, writeStorage } from "./storage/local";
 /** Sound starts off. A player who turns it on keeps that choice on this browser. */
 const soundStorageKey = "mythmeadow:sound";
 let soundEnabled = readStorage(soundStorageKey) === "on";
-let retroAudio = false;
 let audioCtx: AudioContext | undefined;
 let ambienceGain: GainNode | undefined;
 
 export function isSoundEnabled() {
     return soundEnabled;
-}
-
-export function setRetroAudio(enabled: boolean) {
-    retroAudio = enabled;
 }
 
 function updateAmbience() {
@@ -67,10 +62,10 @@ export async function playChime(kind: "soft" | "reward" | "buy" | "fanfare") {
         notes.forEach((freq, i) => {
             const osc = audioCtx!.createOscillator();
             const gain = audioCtx!.createGain();
-            osc.type = retroAudio ? "square" : "triangle";
+            osc.type = "triangle";
             osc.frequency.value = freq;
             gain.gain.setValueAtTime(0.001, now + i * 0.065);
-            gain.gain.exponentialRampToValueAtTime(retroAudio ? 0.08 : 0.16, now + i * 0.065 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.16, now + i * 0.065 + 0.02);
             gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.065 + 0.28);
             osc.connect(gain).connect(audioCtx!.destination);
             osc.start(now + i * 0.065);

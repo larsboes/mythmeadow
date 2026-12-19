@@ -21,7 +21,7 @@ type AtlasFrame = { usedSprites: number; layers: number; cells: number; capacity
 
 type BakeTarget ={ district: number; tier: "reduced" | "full"; urgent: boolean };
 type Sample = { name: string; ms: number; detail?: {
-    district?: number; reduced?: boolean; retro?: boolean; clippedTerrainTexels?: number; first?: BakeTarget; last?: BakeTarget;
+    district?: number; reduced?: boolean; clippedTerrainTexels?: number; first?: BakeTarget; last?: BakeTarget;
 } & Partial<Residency> };
 type Profile = { samples: Sample[]; observer: PerformanceObserver };
 type ProfileWindow = Window & { terrainProfile?: Profile };
@@ -103,7 +103,7 @@ export async function printShotPerf(page: Page) {
                 clippingFrames++;
             }
         }
-        if (name === "scene-frame" && !detail?.retro && detail?.reduced !== undefined) {
+        if (name === "scene-frame" && detail?.reduced !== undefined) {
             keys.push(detail.reduced ? "scene-frame with reduced" : "scene-frame without reduced");
         }
         if (name === "terrain-slice" && ms > sliceCeilingMs && detail?.first) {

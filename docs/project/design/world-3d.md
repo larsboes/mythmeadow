@@ -25,7 +25,7 @@ The main branch starts in 3D on hardware WebGPU. If it cannot start, Storybook k
 |---|---|
 | A full 3D world | Terrain, buildings, props, characters and creatures become meshes. The depth buffer replaces baked rasters, terrace clipping and sprite sorting. |
 | A free orbit camera | Every side of the world needs finished art. The fixed southeast rules (high ground north or west, rims on north- and west-facing drops, see-through crowns) stop applying at cutover. |
-| 3D first, with fallback | The local integration keeps Storybook and Retro 2D. See [project direction](../direction.md#3d-world). |
+| 3D first, with fallback | The local integration keeps Storybook. See [project direction](../direction.md#3d-world). |
 | Engine work in the fork only | Engine changes go to [larsboes/shallot](https://github.com/larsboes/shallot). Upstream merges stay manual. Nothing is offered upstream. |
 
 ## Stay light and fast

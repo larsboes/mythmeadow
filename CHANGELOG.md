@@ -4,6 +4,10 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Removed
+
+- The Retro 2D view, its **V** shortcut and the **View** button in Settings. Storybook remains the view when 3D cannot start.
+
 ## [0.3.2] - 2026-12-19
 
 ### Fixed

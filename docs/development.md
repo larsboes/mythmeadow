@@ -170,7 +170,7 @@ The dressing room uses WebGL 2 with a Canvas fallback. The character chooser sha
 
 Fitted looks load as binary [mesh files](avatar-pipeline.md#fitted-mesh-files). For the illustrated base64 meshes, the [browser build](../src/server/build-browser.ts) applies the same [lossless byte filter](../src/mesh-delta.ts) to the page and worker. [The bundler](../src/server/mesh-bundle.ts) stores differences between matching byte positions in successive mesh records. [The decoder](../src/client/render/avatar/avatar-mesh-codec.ts) restores those bytes before reading the header. The [source modules](../art/characters/meshes) and Blender comparisons use the original bytes. The [server](../src/server/compression.ts) serves Brotli or gzip. Check `startupPayload.largestAssets` in the [first-play benchmark](#measure-first-play-separately-from-the-terrain-tour) before changing an asset.
 
-Try `?fireflies=webgpu` or `?fireflies=canvas` to compare the optional night-firefly renderers in Storybook. WebGPU requires hardware support and falls back to Canvas. The effect is hidden in Retro and with reduced motion.
+Try `?fireflies=webgpu` or `?fireflies=canvas` to compare the optional night-firefly renderers in Storybook. WebGPU requires hardware support and falls back to Canvas. The effect is hidden with reduced motion.
 
 ## Screenshots and terrain reports
 

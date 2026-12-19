@@ -69,7 +69,7 @@ export function createFarmSessionLifecycle(options: {
         performance.mark("mythmeadow:join-start");
         status("Joining the farm…");
         // Bake the equipped look while the room connects, without delaying entry.
-        if (!connection.retroMode()) warmAvatarFacings(look.appearance, look.style, 0);
+        warmAvatarFacings(look.appearance, look.style, 0);
         let localRoom: LocalRoom | undefined;
         try {
             const credential = mode === "homestead" ? options.createCredential() : undefined;

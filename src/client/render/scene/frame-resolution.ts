@@ -21,7 +21,7 @@ export function createFrameResolution(canvas: HTMLCanvasElement, state: SceneSta
 
     return (elapsed: number) => {
         // Lower effects and backing resolution under load, not the rate of gameplay motion.
-        if (!state.retroMode && state.ownSlot !== undefined && elapsed < 250) {
+        if (state.ownSlot !== undefined && elapsed < 250) {
             if (elapsed > 25) {
                 slowFrames++;
                 fastFrames = 0;
@@ -32,7 +32,7 @@ export function createFrameResolution(canvas: HTMLCanvasElement, state: SceneSta
             if (slowFrames >= 12) state.reducedEffects = true;
             else if (fastFrames >= 180) state.reducedEffects = false;
         }
-        const scale = state.retroMode ? 1 : Math.min(viewportScale, state.reducedEffects ? Math.min(1, viewportScale * .75) : viewportScale);
+        const scale = Math.min(viewportScale, state.reducedEffects ? Math.min(1, viewportScale * .75) : viewportScale);
         if (renderScale === scale) return;
         canvas.width = WIDTH * scale;
         canvas.height = HEIGHT * scale;

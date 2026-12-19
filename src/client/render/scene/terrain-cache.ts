@@ -210,8 +210,8 @@ export function createTerrainCache(state: SceneState) {
     document.addEventListener("visibilitychange", schedule);
     return {
         /** Prioritize the room-confirmed entry district over the preview and any background bakes. */
-        prepareEntry(district: number | undefined) {
-            const missing = district !== undefined && !reduced.has(district) ? district : undefined;
+        prepareEntry(district: number) {
+            const missing = !reduced.has(district) ? district : undefined;
             if (entryDistrict !== missing) {
                 entryDistrict = missing;
                 schedule();

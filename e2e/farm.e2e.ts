@@ -70,7 +70,6 @@ test("Storybook keeps the farm playable when WebGPU has no adapter", async ({ pa
     await enterFarm(page, "Create farm");
     await expect(page.locator(".farm-render")).toHaveAttribute("data-world", "unavailable");
     await expect(page.locator("#farm-world, .world-labels")).toHaveCount(0);
-    await expect(page.locator("#view-mode")).toHaveText("View: 2.5D");
     await walkToCrop(page);
     await harvest(page).click();
     await expect(crops(page)).toHaveText("1");

@@ -37,7 +37,6 @@ export const TERRAIN_PAD = 240;
 export const TERRAIN_HEIGHT = 1000;
 export const TOOL_ANIMATION_MS = 520;
 export const LIGHT_TRANSITION_MS = 1400;
-export const RETRO_TILE = 32;
 /** Screen pixels per terrace level. Two levels are a little more than one tile's projected depth. */
 export const LEVEL_HEIGHT = 22;
 
@@ -77,7 +76,6 @@ export type SceneState = {
     weatherMode: ValleyWeather;
     paintedAt: number;
     reducedEffects: boolean;
-    retroMode: boolean;
     market: number;
     ferry: number;
     view: FarmView;

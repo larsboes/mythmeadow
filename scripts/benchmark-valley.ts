@@ -213,22 +213,17 @@ async function benchmark() {
         await page.waitFor("document.querySelectorAll('.map-player-pin').length===4");
         await page.click("#close-map");
     }));
-    const profile = async (cpu: number, renderer: "Canvas" | "GPU terrain" | "GPU sprites" | "Retro") => {
-        const retro = renderer === "Retro";
+    const profile = async (cpu: number, renderer: "Canvas" | "GPU terrain" | "GPU sprites") => {
         await Promise.all(pages.map(async (page) => {
             await page.command("Emulation.setCPUThrottlingRate", { rate: cpu });
             await page.command("Emulation.setDeviceMetricsOverride", { width: cpu === 1 ? 1366 : 390, height: 844,
                 deviceScaleFactor: cpu === 1 ? 1 : 2, mobile: cpu > 1 });
-            const isRetro = await page.evaluate<boolean>("document.querySelector('#view-mode').textContent.includes('Retro')");
-            if (retro !== isRetro) await page.click("#view-mode");
-            if (!retro) {
-                const gpuIsOn = await page.evaluate<boolean>("document.querySelector('#gpu-terrain').getAttribute('aria-pressed')==='true'");
-                if (gpuIsOn !== (renderer !== "Canvas")) await page.click("#gpu-terrain");
-                if (renderer !== "Canvas") {
-                    await page.waitFor("!document.querySelector('#farm-terrain').hidden");
-                    const atlasIsOn = await page.evaluate<boolean>("document.querySelector('#gpu-sprites').getAttribute('aria-pressed')==='true'");
-                    if (atlasIsOn !== (renderer === "GPU sprites")) await page.click("#gpu-sprites");
-                }
+            const gpuIsOn = await page.evaluate<boolean>("document.querySelector('#gpu-terrain').getAttribute('aria-pressed')==='true'");
+            if (gpuIsOn !== (renderer !== "Canvas")) await page.click("#gpu-terrain");
+            if (renderer !== "Canvas") {
+                await page.waitFor("!document.querySelector('#farm-terrain').hidden");
+                const atlasIsOn = await page.evaluate<boolean>("document.querySelector('#gpu-sprites').getAttribute('aria-pressed')==='true'");
+                if (atlasIsOn !== (renderer === "GPU sprites")) await page.click("#gpu-sprites");
             }
         }));
         const samples = await Promise.all(pages.map((page, seat) => page.evaluate<{
@@ -279,7 +274,6 @@ async function benchmark() {
             results.push(await profile(cpu, "GPU sprites"));
         }
     }
-    results.push(await profile(4, "Retro"));
     console.log(JSON.stringify({ coldNetwork: "10 Mbps down, 40 ms latency", spriteBake: bakeOnMainThread ? "main" : "auto", host, guests, results }, null, 2));
 }
 

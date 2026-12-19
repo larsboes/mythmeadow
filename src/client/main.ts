@@ -106,7 +106,6 @@ const sessions = createFarmSessionLifecycle({
     handoff: playShell.handoff,
     connection: {
         savedProfile,
-        retroMode: () => viewControls.retro,
         prepareEntryTerrain: scene.prepareEntryTerrain,
         setScene: scene.setScene,
         setMovePreview: scene.setMovePreview,

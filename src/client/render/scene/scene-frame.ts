@@ -22,7 +22,6 @@ export type SceneFrame = {
     town: TownFlags;
     time: ValleyTime;
     weather: ValleyWeather;
-    retro: boolean;
     market: number;
     ferry: number;
     access: ValleyAccess;
@@ -48,7 +47,7 @@ const sameStory = (a: StoryState | undefined, b: StoryState | undefined) => a?.s
 export function applySceneFrame(state: SceneState, frame: SceneFrame, now: number) {
     let changed = false;
     let clearHover = false;
-    if (state.timeMode !== frame.time || state.weatherMode !== frame.weather || state.retroMode !== frame.retro ||
+    if (state.timeMode !== frame.time || state.weatherMode !== frame.weather ||
         state.market !== frame.market || state.ferry !== frame.ferry || !sameTown(state.town, frame.town)) {
         if (state.timeMode !== frame.time) {
             state.previousTime = state.timeMode;
@@ -56,7 +55,6 @@ export function applySceneFrame(state: SceneState, frame: SceneFrame, now: numbe
             state.timeChangedAt = now;
         }
         state.weatherMode = frame.weather;
-        state.retroMode = frame.retro;
         state.market = frame.market;
         state.ferry = frame.ferry;
         state.town = { ...frame.town };
