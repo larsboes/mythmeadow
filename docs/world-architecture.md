@@ -22,7 +22,9 @@ The 3D world and the avatar tracks use the document timeline for the same frame.
 
 ## 3D view
 
-[mount.ts](../src/client/world3d/mount.ts) holds the scene state and starts the 3D world when a seat enters. Without a hardware WebGPU adapter, or when the start fails, it shows the unsupported-browser screen. [terrain-mesh.ts](../src/client/world3d/terrain-mesh.ts) turns region rows into meshes per surface and world chunk, in a worker. [residency.ts](../src/client/world3d/residency.ts) keeps the districts around the player in the scene and caches their terrain meshes. [detail.ts](../src/client/world3d/detail.ts) places detail by rule. [live.ts](../src/client/world3d/live.ts) derives villagers, creatures and interactive props from game state, and [live-actors.ts](../src/client/world3d/live-actors.ts) keeps their entities in step. The [3D world plan](project/design/world-3d.md) owns the phases.
+[mount.ts](../src/client/world3d/mount.ts) holds the scene state and starts the 3D world when a seat enters. Without a hardware WebGPU adapter, or when the start fails, it shows the unsupported-browser screen. [terrain-mesh.ts](../src/client/world3d/terrain-mesh.ts) turns region rows into meshes per surface and world chunk, in a worker. [residency.ts](../src/client/world3d/residency.ts) keeps the districts around the player in the scene and caches their terrain meshes. [detail.ts](../src/client/world3d/detail.ts) places detail by rule. [live.ts](../src/client/world3d/live.ts) derives villagers, creatures and interactive props from game state, and [live-actors.ts](../src/client/world3d/live-actors.ts) keeps their entities in step. [Scene startup](../src/client/world3d/scene.ts) gives the player's look priority over the starting villagers. They share one deadline, `START_LOOK_WAIT_MS`. After it, the world opens and each late look appears when ready.
+
+The [3D world plan](project/design/world-3d.md) owns the phases.
 
 ## World chunks
 

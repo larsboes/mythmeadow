@@ -79,6 +79,32 @@ test("a browser without a hardware WebGPU adapter gets one screen that names sup
     await page.screenshot({ path: info.outputPath("world-unavailable.png") });
 });
 
+for (const [index, actor] of ["player", "villager"].entries()) {
+    test(`a stalled ${actor} look finishes in the background after scene start`, async ({ page, farm }) => {
+        const stalled = Promise.withResolvers<string>();
+        const release = Promise.withResolvers<void>();
+        let requests = 0;
+        await page.route("**/*.mesh", async route => {
+            if (requests++ === index) {
+                stalled.resolve(route.request().url());
+                await release.promise;
+            }
+            await route.continue();
+        });
+        try {
+            await page.goto(farm.url);
+            await enterFarm(page, "Create farm");
+            const url = await stalled.promise;
+            await expect(page.locator(".farm-render")).toHaveAttribute("data-world", "3d");
+            const finished = page.waitForResponse(url);
+            release.resolve();
+            expect((await finished).ok()).toBe(true);
+        } finally {
+            release.resolve();
+        }
+    });
+}
+
 test.describe("opening film", () => {
     test.use({ reducedMotion: "no-preference" });
 

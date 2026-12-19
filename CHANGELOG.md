@@ -4,6 +4,10 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Fixed
+
+- A stalled character download no longer blocks the valley from opening.
+
 ## [0.4.1] - 2026-12-19
 
 ### Added
