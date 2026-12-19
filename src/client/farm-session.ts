@@ -63,6 +63,7 @@ export function createFarmSessionLifecycle(options: {
             return;
         }
         entry = mode;
+        connection.movementInput.setJoining(true);
         startEntry.setBusy(true);
         const look = withSavedLook ? loadLook() : wardrobeView.getSelection();
         performance.mark("mythmeadow:join-start");
@@ -91,6 +92,7 @@ export function createFarmSessionLifecycle(options: {
             localRoom?.dispose();
             status(openError(error));
             entry = undefined;
+            connection.movementInput.setJoining(false);
             startEntry.update(false);
             startEntry.setBusy(false);
         }

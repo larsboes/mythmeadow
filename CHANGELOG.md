@@ -6,6 +6,7 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ### Fixed
 
+- A direction tapped while joining a slow farm now moves you once when you arrive.
 - A stalled character download no longer blocks the valley from opening.
 
 ## [0.4.1] - 2026-12-19
