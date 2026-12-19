@@ -9,7 +9,9 @@ import { propTiles } from "./live";
 import { linearColor } from "./color";
 import { type Look, surfaceLook } from "./palette";
 import { beam } from "./soft-shapes";
-import { SKIRT_BASE } from "./terrain-mesh";
+import { farDistrict } from "./far-district";
+import { qualityTiers } from "./quality";
+import { SKIRT_BASE, Surface } from "./terrain-mesh";
 import type { SceneKit } from "./scene-kit";
 import type { DistrictPart } from "./district-parts";
 import { sceneMeasure, traceScene, world3dProfile } from "../scene-performance";
@@ -62,7 +64,7 @@ type CachedPart = { readonly mesh: MeshHandle; readonly surface: DistrictPart["s
  * cached: the whole valley's terrain is small (`bun scripts/world3d-report.ts` prints it), and Shallot's
  * `Meshes.remove` does not free buffer slices, so re-adding on every return would only grow them.
  */
-export function createDistrictResidency(kit: SceneKit, shaded = false) {
+export function createDistrictResidency(kit: SceneKit, tier = qualityTiers.desktop) {
     const residents = new Map<number, number[]>();
     const retiring: number[] = [];
     /** Per district and tree index: the trunk and crown entities with their standing heights. */
@@ -71,7 +73,7 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
     let felledKey = "";
     let felledList: readonly FelledTree[] | undefined;
     const cache = new Map<number, CachedPart[]>();
-    const mesher = createDistrictMesher(addParts, shaded);
+    const mesher = createDistrictMesher(addParts, tier.groundShade);
     let wanted = new Set<number>();
     let active = -1;
     let reachInUse = -1;
@@ -84,6 +86,13 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
     const floor = kit.spawn(kit.shape("beam-0", beam), kit.material("lowland", lowlandLook), [0, SKIRT_BASE - LOWLAND_SIZE / 2, 0], [LOWLAND_SIZE, LOWLAND_SIZE, LOWLAND_SIZE]);
     // The sun always points down. The floor can receive shadows but casts none onto the valley.
     kit.world.add(floor, NotShadowCaster);
+    // Keep silhouettes until the real terrain arrives, including during fast travel.
+    const silhouettes = tier.farCanopy ? districts.map(({ origin: [x, z] }, zone) => {
+        const mesh = kit.shape(`canopy-${zone}`, () => farDistrict(zone));
+        const eid = kit.spawn(mesh, kit.material(`surface-${Surface.Ground}`, surfaceLook[Surface.Ground]), [x, 0, z]);
+        kit.world.add(eid, NotShadowCaster);
+        return eid;
+    }) : undefined;
     // A faded crown inside the lowland block compiles the blended pipeline at startup, not on the first walk under a tree.
     const crownShape = detailShapes[DetailKind.TreeCrown];
     kit.spawn(
@@ -107,6 +116,7 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
     }
 
     function populate(zone: number) {
+        if (silhouettes) transforms.translation.y.set(silhouettes[zone]!, HIDDEN_DEPTH);
         const entities = residents.get(zone)!;
         for (const { mesh, surface } of cache.get(zone)!) {
             entities.push(kit.spawn(mesh, kit.material(`surface-${surface}`, surfaceLook[surface]), [0, 0, 0]));
@@ -238,6 +248,7 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
     }
 
     function release(zone: number) {
+        if (silhouettes) transforms.translation.y.set(silhouettes[zone]!, 0);
         swaying.delete(zone);
         mesher.cancel(zone);
         const waiting = pending.findIndex((job) => job.zone === zone);

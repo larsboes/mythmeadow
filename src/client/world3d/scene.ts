@@ -232,7 +232,7 @@ export async function mountWorld3d(
         initialize(created) {
             world = created;
             kit = createSceneKit(created);
-            residency = createDistrictResidency(kit, tier.groundShade);
+            residency = createDistrictResidency(kit, tier);
             looks = createAvatarLooks(kit, tier.avatarDetail);
             actors = createAvatarActors(kit, looks);
             live = createLiveActors(kit, looks);
