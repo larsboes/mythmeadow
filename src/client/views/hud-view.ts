@@ -18,6 +18,7 @@ import { badge, btn, el, setSelectOptions, setText } from "../ui/dom";
 import { mountDialog } from "../ui/modal";
 import { statusText } from "../ui/status";
 import { mountBondVisit } from "./bond-visit-view";
+import { mountDeliveryBoard } from "./delivery-board";
 import { mountValleyHub } from "./hub-view";
 import { mountFieldActions } from "./hud-field-actions";
 import { createRewardFeed, type LootTone } from "./hud-rewards";
@@ -95,6 +96,7 @@ export function mountHudView(options: {
     const companionPanel = root.querySelector<HTMLDetailsElement>("#companion-panel")!;
     const companionTitle = companionPanel.querySelector("summary")!;
     const toolsPanel = root.querySelector<HTMLDetailsElement>("#tools-panel")!;
+    const updateBoard = mountDeliveryBoard(root);
     const quest = mountStoryView(root.querySelector<HTMLDetailsElement>("#chapter")!, {
         openMap: map.open,
         openCompanions: () => setDisclosureOpen(companionPanel, true),
@@ -259,6 +261,7 @@ export function mountHudView(options: {
             const partnerName = snapshot.bonds.partner > 0 ? VALLEY_NPCS[snapshot.bonds.partner - 1]?.name : undefined;
 
             valleyHub.update(snapshot, client);
+            updateBoard(snapshot, client, own);
             const marker = quest.update(snapshot, client, own, { area, path: topPath, townCount, partnerName, wild });
 
             const nearby = own ? nearbyArena(own) : undefined;

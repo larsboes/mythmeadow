@@ -45,6 +45,7 @@ export function mountKeyboardShortcuts(options: {
     const picker = root.querySelector<HTMLElement>("#picker");
     const createBtn = root.querySelector<HTMLButtonElement>("#create");
     const chapter = root.querySelector<HTMLDetailsElement>("#chapter");
+    const board = root.querySelector<HTMLDetailsElement>("#delivery-board");
     const panelKeys = new Map([
         ["q", chapter],
         ["t", root.querySelector<HTMLDetailsElement>("#tools-panel")],
@@ -106,6 +107,11 @@ export function mountKeyboardShortcuts(options: {
             "#talk-villager",
             "#visit-style-shop",
         ], root)) {
+            return true;
+        }
+        if (board && !board.hidden && !board.open) {
+            setDisclosureOpen(board, true);
+            void playChime("soft");
             return true;
         }
         if (chapter && !chapter.hidden && !chapter.open) {
