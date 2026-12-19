@@ -28,8 +28,8 @@ export function createLiveActors(kit: SceneKit, looks: AvatarLooks) {
     const roles = Object.keys(villagers) as Villager[];
     const warmed = new Set<Villager>();
 
-    /** The mesh for a piece, or undefined while a villager's fitted look still loads. */
-    function meshFor(name: LiveMesh): MeshHandle | undefined {
+    /** The mesh for a piece, or undefined while a villager's fitted look still loads or may not load yet. */
+    function meshFor(name: LiveMesh, villagerLooks = true): MeshHandle | undefined {
         const [kind, id] = name.split(":") as [string, string];
         if (kind === "prop") {
             const build = propShapes[id as PropName];
@@ -37,15 +37,17 @@ export function createLiveActors(kit: SceneKit, looks: AvatarLooks) {
         }
         if (kind === "creature") return creatureMesh(kit, id);
         const role = id as Villager;
+        if (!villagerLooks) return undefined;
         return looks.lookFor(villagers[role].appearance, villagerStyle(role)).poses.get("rest");
     }
 
-    function refresh(view: LiveView, zones: Iterable<number>) {
+    function refresh(view: LiveView, zones: Iterable<number>, villagerZone: (zone: number) => boolean) {
         const seen = new Set<string>();
         for (const zone of zones) {
+            const villagerLooks = villagerZone(zone);
             for (const piece of livePieces(view, zone)) {
                 seen.add(piece.key);
-                const mesh = meshFor(piece.mesh);
+                const mesh = meshFor(piece.mesh, villagerLooks);
                 if (mesh === undefined) continue;
                 const current = shown.get(piece.key);
                 if (current && samePlace(current.piece, piece)) {
@@ -91,13 +93,15 @@ export function createLiveActors(kit: SceneKit, looks: AvatarLooks) {
     }
 
     /**
-     * Show the live pieces of `zones`. `still` holds every piece in place for reduced motion. With
-     * `warm`, each refresh may start loading one more villager's look ahead of need.
+     * Show the live pieces of `zones`. `still` holds every piece in place for reduced motion. Villager
+     * looks load only in zones that pass `villagerZone`. With `warm`, each refresh may start loading one
+     * more villager's look ahead of need.
      */
-    function sync(view: LiveView, zones: Iterable<number>, now: number, still: boolean, warm: boolean) {
+    function sync(view: LiveView, zones: Iterable<number>, now: number, still: boolean, warm: boolean,
+        villagerZone: (zone: number) => boolean = () => true) {
         if (now - refreshedAt >= LIVE_REFRESH_MS) {
             refreshedAt = now;
-            refresh(view, zones);
+            refresh(view, zones, villagerZone);
             if (warm) warmNext();
         }
         if (!still) move(now);

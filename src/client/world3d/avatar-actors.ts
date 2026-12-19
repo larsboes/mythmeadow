@@ -205,5 +205,7 @@ export function createAvatarActors(kit: SceneKit, looks: AvatarLooks) {
         for (const slot of companions.keys()) if (!present.has(slot)) dismiss(slot);
     }
 
-    return { place, finish };
+    /** Whether the seat's look is built and drawn. */
+    const shows = (slot: number) => actors.has(slot);
+    return { place, finish, shows };
 }

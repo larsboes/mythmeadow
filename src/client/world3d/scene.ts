@@ -80,6 +80,19 @@ export async function mountWorld3d(
     let shadows = fullShadows;
     const halfFovTangent = Math.tan(tier.fov * Math.PI / 360);
 
+    // Whether the local seat has left its spawn tile since its look was drawn.
+    let ownStart: string | undefined;
+    let walked = false;
+    function ownMoved() {
+        if (walked || state.ownSlot === undefined) return walked;
+        const own = state.avatars.get(state.ownSlot);
+        if (!own || !actors!.shows(state.ownSlot)) return false;
+        const at = `${own.zone}:${own.x}:${own.z}`;
+        ownStart ??= at;
+        walked = at !== ownStart;
+        return walked;
+    }
+
     function syncAvatars(now: number) {
         const transforms = world!.storage(Transform);
         const still = state.motion.matches;
@@ -96,7 +109,11 @@ export async function mountWorld3d(
             focusAt = at;
         }
         actors!.finish(state.avatars);
-        live!.sync(state, residency!.zones(), now, still, tier.warmVillagers);
+        // Before the first step, only the player's own district loads villager looks, so far districts
+        // never compete with the player's look and first move.
+        const walked = ownMoved();
+        const ownZone = state.ownSlot === undefined ? undefined : state.avatars.get(state.ownSlot)?.zone;
+        live!.sync(state, residency!.zones(), now, still, tier.warmVillagers && walked, zone => walked || zone === ownZone);
         const place = (eid: number) => [transforms.translation.x.get(eid), transforms.translation.y.get(eid), transforms.translation.z.get(eid)] as const;
         const [px, py, pz] = place(focus);
         if (!still) residency!.sway(now, px, pz);

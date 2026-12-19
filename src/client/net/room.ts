@@ -26,8 +26,9 @@ export function mountMovementInput(
     let shift = false;
     let touchRun = false;
     let notifyPressed: (() => void) | undefined;
-    // Movement keys that are physically down. Key repeat never calls `press`, so a hold that a reset or a
-    // closed room dropped is pressed again once the player can move (#8: the first key after joining).
+    // Movement keys that are physically down. Key repeat never calls `press`, so a key held while the room
+    // opens is pressed again once the player can move (#8: the first key after joining). A dialog still
+    // cancels a held key for good.
     const down = new Map<string, Parameters<typeof intent.press>[0]>();
     const waiting = new Set<string>();
 
@@ -54,7 +55,6 @@ export function mountMovementInput(
     function clear() {
         shift = false;
         intent.clear();
-        for (const source of down.keys()) waiting.add(source);
     }
 
     // A modifier or layout change can change `key` between down and up (e.g. Numpad2).
@@ -70,7 +70,7 @@ export function mountMovementInput(
             return;
         }
         down.set(keySource(event), key);
-        if (!ready) { waiting.add(keySource(event)); return; }
+        if (!ready) return;
         event.preventDefault();
         press(key, event.timeStamp, keySource(event));
     });
@@ -101,5 +101,7 @@ export function mountMovementInput(
         consumeTap: intent.consumeTap,
         discardTap: intent.discardTap,
         clear,
+        /** Press the held movement keys again once the player can move. Call this when a room opens. */
+        resumeHeld() { for (const source of down.keys()) waiting.add(source); },
     };
 }
