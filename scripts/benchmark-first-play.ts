@@ -243,6 +243,28 @@ export async function measureFirstPlay(page: Page, url: string, mode: EntryMode)
 }
 
 type BrowserName = "chromium" | "webkit" | "firefox";
+type Sample = Awaited<ReturnType<typeof measureFirstPlay>>;
+
+/** The three values `first-play-budget.e2e.ts` enforces, in print order. */
+const budgeted = [
+    { label: "startup bytes", unit: "B", read: (sample: Sample) => sample.startupPayload.encodedBytes },
+    { label: "first move", unit: "ms", read: (sample: Sample) => sample.firstMoveMs },
+    { label: "district paint", unit: "ms", read: (sample: Sample) => sample.districtPaintMs },
+] as const;
+
+const budgetLine = (sample: Sample) => budgeted.map(({ label, unit, read }) => `${label} ${read(sample)} ${unit}`).join(" · ");
+
+/** Print each sample's budgeted values, then their minimum, median and maximum. */
+function summarize(group: string, samples: Sample[]) {
+    console.log(`${group} · ${samples.length} runs`);
+    for (const [index, sample] of samples.entries()) console.log(`  run ${index + 1}: ${budgetLine(sample)}`);
+    for (const { label, unit, read } of budgeted) {
+        const sorted = samples.map(read).toSorted((a, b) => a - b);
+        const middle = sorted.length / 2;
+        const median = sorted.length % 2 ? sorted[Math.floor(middle)]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
+        console.log(`  ${label}: min ${sorted[0]} · median ${median} · max ${sorted.at(-1)} ${unit}`);
+    }
+}
 
 async function run(url: string, mode: EntryMode, repeat: number, server: "fresh" | "exercised",
     browserName: BrowserName, dpr: number, walk: ReturnWalk) {
@@ -255,6 +277,7 @@ async function run(url: string, mode: EntryMode, repeat: number, server: "fresh"
         const sample = await measureFirstPlay(page, url, mode);
         const crossings = await tour?.(walk);
         console.log(JSON.stringify({ repeat, server, [browserName]: browser.version(), ...sample, crossings }));
+        return sample;
     } finally {
         await browser.close();
     }
@@ -269,6 +292,7 @@ if (import.meta.main) {
         dpr: { type: "string" },
         returns: { type: "string" },
         "sprint-returns": { type: "boolean" },
+        runs: { type: "string" },
         function: { type: "boolean" },
     } });
     if (values.function) {
@@ -287,21 +311,28 @@ if (import.meta.main) {
         if (browser !== "chromium" && browser !== "webkit" && browser !== "firefox") {
             throw new Error("Choose --browser chromium, firefox or webkit.");
         }
+        const runs = Number(values.runs ?? 2);
+        if (!Number.isSafeInteger(runs) || runs < 1) throw new Error("Choose a positive integer for --runs.");
         const roomModes = values["compare-solo"] ? ["online", "solo"] : ["online"];
+        const groups = new Map<string, Sample[]>();
+        const record = (group: string, sample: Sample) => groups.set(group, [...groups.get(group) ?? [], sample]);
         for (const mode of selected ? [selected] : entryModes) {
-            for (const repeat of [1, 2]) {
+            for (let repeat = 1; repeat <= runs; repeat++) {
                 for (const roomMode of roomModes) {
                     const farm = await startFarmServer();
                     try {
                         const url = new URL(farm.url);
                         if (roomMode === "solo") url.searchParams.set("solo", "1");
-                        await run(url.href, mode, repeat, "fresh", browser, dpr, walk);
-                        if (values["compare-warm"]) await run(url.href, mode, repeat, "exercised", browser, dpr, walk);
+                        record(`${mode} ${roomMode} fresh`, await run(url.href, mode, repeat, "fresh", browser, dpr, walk));
+                        if (values["compare-warm"]) {
+                            record(`${mode} ${roomMode} exercised`, await run(url.href, mode, repeat, "exercised", browser, dpr, walk));
+                        }
                     } finally {
                         await farm.close();
                     }
                 }
             }
         }
+        for (const [group, samples] of groups) summarize(group, samples);
     }
 }

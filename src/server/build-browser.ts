@@ -32,7 +32,7 @@ function supplementText() {
  * The TypeGPU transform compiles Shallot's TypeScript shaders. The 3D view fails at start without it.
  * The dev server and the build share this list.
  */
-export const browserPlugins = (): PluginOption[] => [typegpu({})];
+const browserPlugins = (): PluginOption[] => [typegpu({})];
 
 /** Vite's warnings for an asset that is missing from the source tree: a `new URL(…, import.meta.url)` and a CSS `url()`. */
 const unresolvedAsset = /new URL\("([^"]+)", import\.meta\.url\) doesn't exist at build time|(\S+) referenced in \S+ didn't resolve at build time/;

@@ -228,7 +228,7 @@ function drawCreekAndPath(ctx: CanvasRenderingContext2D, layout: IntroLayout) {
     ctx.restore();
 }
 
-export interface Cloud {
+interface Cloud {
     x: number;
     y: number;
     w: number;

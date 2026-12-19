@@ -71,8 +71,8 @@ HTTP admission and cloud save requests have distinct peer and process budgets in
 
 ### Verify before sharing
 
-1. From another network, check `https://<your-domain>/healthz` for `ok`. Open the game at that same HTTPS origin and create a farm. A browser doesn’t carry its own local profile over from a LAN or dev URL.
-2. Send a friend the **Copy invite** link. After they join, check that you can see each other move and that both see a harvested crop disappear. This tests the WebSocket, not just the page load.
+1. From another network, run `bun run verify:live https://<your-domain>` in a checkout with its dependencies installed. It checks `/healthz` for `ok`. In two isolated headless Chromium profiles, it creates a disposable farm, joins it with the **Copy invite** link, checks that each player sees the other on the valley map, harvests the crop, then reloads and resumes with **Continue**. It fails on any 404 response or uncaught page error and exits non-zero. It needs a host with a WebGPU GPU. Each run leaves one unnamed farm in the server’s database, owned by a profile the command discards.
+2. Ask one friend on a separate network to join with **Copy invite**, and check that you see each other move. The command runs both players from one machine, so it does not prove a second network path.
 3. Have the owner walk to another district, then restart the service or recreate the container. Choose **Continue** and check that the owner returns to the saved location with their progress. Copy a new invite after restarting: the old room code is gone.
 4. Test [co-host access](playing.md#co-op-and-saves) on a disposable farm. Have the owner leave and a friend reopen it with a co-host link. Ask the friend to move and disconnect. The owner must resume at the new location. Revoke the grant, then verify that the same link no longer opens the farm.
 5. [Back up the farm](#backups-and-updates) and restore it to a disposable instance. Check both the owner’s **Continue** checkpoint and cloud profile. Keep the prior server version and its matching backup until the restore passes.

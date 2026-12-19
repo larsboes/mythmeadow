@@ -18,10 +18,3 @@ export function uv2(list: Float64Array | undefined) {
 export function tris(faces: Uint16Array | Uint32Array): Triangle[] {
     return Array.from({ length: faces.length / 3 }, (_, i): Triangle => [faces[3 * i]!, faces[3 * i + 1]!, faces[3 * i + 2]!]);
 }
-
-/** Plain numbers of a packed scalar stream, for assertions. */
-export function n1(list: Float64Array): number[];
-export function n1(list: Float64Array | undefined): number[] | undefined;
-export function n1(list: Float64Array | undefined) {
-    return list && Array.from(list);
-}

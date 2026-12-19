@@ -35,7 +35,8 @@
         "doctor": "bun scripts/doctor.ts",
         "bake:portraits": "bun scripts/bake-portraits.ts",
         "bench:first-play": "bun scripts/benchmark-first-play.ts",
-        "terrain": "bun scripts/terrain-report.ts"
+        "terrain": "bun scripts/terrain-report.ts",
+        "verify:live": "bun scripts/verify-live.ts"
     },
     "dependencies": {
         "@dylanebert/shallot": "github:larsboes/shallot#07f76c167418bb4a1d99bf195fdfb377505a8dcb",

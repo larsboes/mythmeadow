@@ -14,6 +14,8 @@
  *   --map             Also capture the valley map dialog.
  *   --panels          Also open each HUD overlay (Quest, Tools, Companions, Menu) at 1280×800 and 390×844, then Town & Bonds.
  *   --map-district    Select this district in the map capture without walking there.
+ *   --dressing        Open the dressing room from Menu after the last stop. Writes <prefix>-dressing_looks.png
+ *                     and <prefix>-dressing_clothing.png. Pair it with --narrow for the phone layout.
  *   --dewfin          Seed a water companion to capture Shellbank.
  *   --roster          Seed two Mosskip and capture the Companions panel.
  *   --breeding        Breed at the cottage path; capture the egg and a hybrid portrait sheet.
@@ -49,6 +51,7 @@ import { measurePhase } from "./scene-shot-profile";
 import { parseSpot, seedSpot } from "./shot-spot";
 import { parseHolds, traceWalk } from "./shot-walk";
 import { capturePanels, narrowPhone } from "./shot-panels";
+import { captureDressing } from "./shot-dressing";
 import { startJob } from "./test-job";
 import { printBufferOwners } from "./shot-buffers";
 
@@ -69,6 +72,7 @@ const settle = Number(option("settle") ?? 2500);
 const captureMap = flag("map");
 const panels = flag("panels");
 const mapDistrict = option("map-district");
+const dressing = flag("dressing");
 const buffers = flag("buffers");
 const dewfin = flag("dewfin");
 const captureRoster = flag("roster");
@@ -236,6 +240,7 @@ try {
         console.log(file("roster"));
     }
     if (panels) await capturePanels(page, file);
+    if (dressing) await captureDressing(page, file, settle);
     if (captureMap || mapDistrict) {
         await page.getByRole("button", { name: "Valley map", exact: true }).click();
         const map = mapDistrict ? await selectDistrict(page, mapDistrict) : page.getByRole("dialog", { name: "Valley map" });

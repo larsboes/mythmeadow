@@ -9,7 +9,7 @@ type PickupReward =
     | { readonly kind: "wood"; readonly amount: number }
     | { readonly kind: "crowns"; readonly amount: number };
 
-export type Pickup = {
+type Pickup = {
     readonly zone: number;
     readonly tile: Tile;
     readonly name: string;

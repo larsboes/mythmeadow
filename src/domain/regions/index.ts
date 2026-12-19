@@ -39,6 +39,5 @@ export const regions: readonly Region[] = Object.values(Zone).map((zone) => byZo
 for (const region of regions) void region.trees;
 
 export {
-    briarwoodVale, cloverHollow, coast, frostpeakPass, highlandPines, homeFarm, lanternReach, mistwood,
-    orchardUplands, suncrestRidge, whisperingFen, willowbank,
+    briarwoodVale, cloverHollow, frostpeakPass, highlandPines, orchardUplands, suncrestRidge, whisperingFen,
 };

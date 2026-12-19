@@ -261,7 +261,7 @@ export const festivalPieces = {
 } as const;
 
 /** Head scale of Mira's recipe when hand-placed head positions, such as the earrings, were measured. */
-export const REFERENCE_HEAD_SCALE = .596;
+const REFERENCE_HEAD_SCALE = .596;
 
 /**
  * Move a rest-pose point measured on a REFERENCE_HEAD_SCALE head onto a head of `headScale`.
