@@ -7,7 +7,7 @@ import { CANOPY, VERGE } from "./verge";
 export const DetailKind = {
     TreeTrunk: 0, TreeCrown: 1, Bush: 2, Boulder: 3, Tuft: 4, Flower: 5, Cobble: 6, Reed: 7, Log: 8, Stump: 9, Fern: 10,
     Ledge: 11, Plank: 12, Rail: 13, LilyPad: 14, Canopy: 15, Pine: 16, SnowPine: 17, Paver: 18,
-    TallGrass: 19, Shrub: 20, Fall: 21, Foam: 22, Willow: 23, Orchard: 24,
+    TallGrass: 19, Shrub: 20, Fall: 21, Foam: 22, Willow: 23, Orchard: 24, Fence: 25,
 } as const;
 export type DetailKind = typeof DetailKind[keyof typeof DetailKind];
 
@@ -32,7 +32,7 @@ export type DetailInstance = {
  */
 export const groundClutter: ReadonlySet<DetailKind> = new Set([
     DetailKind.Bush, DetailKind.Boulder, DetailKind.Log, DetailKind.Stump, DetailKind.Fern, DetailKind.Ledge,
-    DetailKind.Reed, DetailKind.TallGrass, DetailKind.Shrub,
+    DetailKind.Reed, DetailKind.TallGrass, DetailKind.Shrub, DetailKind.Fence,
 ]);
 
 /** Place one piece. `lift` raises it above the ground under (x, z); `tree` names the tree it belongs to. */
@@ -62,7 +62,7 @@ export const detailBudget: Readonly<Record<DetailKind, { readonly perTile: numbe
     [DetailKind.Paver]: { perTile: 0.5, over: "district" }, [DetailKind.TallGrass]: { perTile: 0.6, over: "district" },
     [DetailKind.Shrub]: { perTile: 0.15, over: "district" }, [DetailKind.Fall]: { perTile: 0.03, over: "district" },
     [DetailKind.Foam]: { perTile: 0.03, over: "district" }, [DetailKind.Willow]: { perTile: 0.2, over: "district" },
-    [DetailKind.Orchard]: { perTile: 0.2, over: "district" },
+    [DetailKind.Orchard]: { perTile: 0.2, over: "district" }, [DetailKind.Fence]: { perTile: 0.05, over: "district" },
 };
 
 /** Tiles in the area where a kind grows, for a district `size` tiles on a side. */

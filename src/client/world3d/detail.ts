@@ -8,8 +8,8 @@ import { LEVEL_RISE, type TileSampler, WATER_DROP } from "./terrain-mesh";
 import { type Biome, biomeOf } from "./biomes";
 import { CANOPY, nearestDistrict, ownerOf, VERGE } from "./verge";
 import { DetailKind, type DetailInstance, detailLimit, type Emit, groundClutter, hash01 } from "./detail-kinds";
-import { type ClearAt, dressTile, layDeck, QUARTER } from "./detail-tiles";
-import { gardenBeds, laneStyle } from "./district-dress";
+import { BED_TOP, type ClearAt, dressTile, layDeck, QUARTER } from "./detail-tiles";
+import { fencedLane, gardenBeds, laneStyle, trailNear } from "./district-dress";
 import { FOREST_CROWN, FOREST_CROWNS, meadowCrown, nearWater, plantTree, SNOW_CANOPY } from "./detail-trees";
 import { arrivalFeet, clearArrivalForeground } from "./clear-view";
 
@@ -63,6 +63,9 @@ export function districtDetail(region: Region, sample: TileSampler, keepClear: (
         for (let x = 0; x < region.size; x++) {
             const kind = region.terrain.kind(x, z);
             if (kind === undefined) continue;
+            if (kind === Ground.Path && zone !== undefined && fencedLane(zone, ox + x, oz + z)) {
+                fenceLane(region, x, z, seed, emit, clear);
+            }
             // No grass grows through a paved court.
             const open = kind !== Ground.Grass || (region.isWalkable(x, z) && !keepClear(x, z) && !(court && inside(court, x, z)));
             dressTile(kind, biome, ox + x, oz + z, seed, sample, emit, open, clear, zone === undefined ? undefined : laneStyle(zone, ox + x, oz + z));
@@ -102,6 +105,29 @@ function layCourt(outline: readonly (readonly [number, number])[], ox: number, o
     }
 }
 
+/** A short run on one side of each straight stretch, leaving junctions and district seams open. */
+const FENCE_RUN = 3, FENCE_PERIOD = 7;
+
+function fenceLane(region: Region, x: number, z: number, seed: number, emit: Emit, clear: ClearAt) {
+    const path = (dx: number, dz: number) => region.terrain.kind(x + dx, z + dz) === Ground.Path;
+    const alongX = path(-1, 0) && path(1, 0);
+    if (!alongX && !(path(0, -1) && path(0, 1))) return;
+    const [across, along] = alongX ? [z, x] : [x, z];
+    if (across < 2 || across >= region.size - 2 || along % FENCE_PERIOD >= FENCE_RUN) return;
+    const side = hash01(seed, across, Math.floor(along / FENCE_PERIOD), 177) < 0.5 ? -1 : 1;
+    const [dx, dz] = alongX ? [0, side] : [side, 0];
+    const grass = (sign: number) => region.terrain.kind(x + sign * dx, z + sign * dz) === Ground.Grass;
+    if (!grass(1) || !grass(-1)) return;
+    const wx = region.origin[0] + x, wz = region.origin[1] + z;
+    if (clear(wx + dx, wz + dz)) fenceEdge(wx, wz, dx, dz, emit, 0.55);
+}
+
+/** Follow the timber bed rim or the grass beside the lane. Leave the cottage trails open. */
+function fenceEdge(wx: number, wz: number, dx: number, dz: number, emit: Emit, offset: number, lift = 0) {
+    if (trailNear(wx + dx, wz + dz)) return;
+    emit(DetailKind.Fence, wx + 0.5 + dx * offset, wz + 0.5 + dz * offset, [1, 1, 1], dx ? QUARTER : 0, 0, lift);
+}
+
 /** Edging stones per bed side, and how far outside the bed they sit, in tiles. */
 const EDGING_STONES = 5, EDGING_OUT = 0.07;
 
@@ -115,6 +141,7 @@ function edgeBeds(beds: readonly (readonly [number, number])[], ox: number, oz: 
     for (const [x, z] of beds) {
         for (const [dx, dz] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
             if (isBed(x + dx, z + dz) || !clear(ox + x + dx, oz + z + dz)) continue;
+            fenceEdge(ox + x, oz + z, dx, dz, emit, 0.43, BED_TOP);
             const edge = 0.5 + (0.5 + EDGING_OUT) * (dx || dz);
             for (let i = 0; i < EDGING_STONES; i++) {
                 const roll = (salt: number) => hash01(seed, (x + ox) * 4 + dx + 2, (z + oz) * 4 + dz + 2, salt + i * 7);

@@ -34,6 +34,20 @@ export function beam(): ShadedShape {
     return shape.build(0.85);
 }
 
+/** Two low panels along one tile edge. Straight steps cross at the middle, diagonals at the ends. */
+export function fence(): ShadedShape {
+    const shape = new ShapeBuilder();
+    for (const center of [-0.23, 0.23]) {
+        for (const x of [center - 0.11, center + 0.11]) {
+            shape.box([x, 0.09, 0], [0.048, 0.26, 0.05], "#835237");
+            shape.box([x, 0.225, 0], [0.052, 0.018, 0.054], "#d9a367", 0, 0.01);
+        }
+        shape.box([center, 0.16, 0], [0.28, 0.045, 0.032], "#bd824a");
+        shape.box([center, 0.08, 0], [0.28, 0.038, 0.032], "#a56c3d");
+    }
+    return shape.build(0.75);
+}
+
 /** A stand of reeds with seed heads, one unit tall on y = -0.5. */
 export function reed(variant: number): ShadedShape {
     const shape = new ShapeBuilder();
