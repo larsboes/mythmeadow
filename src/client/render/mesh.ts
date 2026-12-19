@@ -196,34 +196,6 @@ export function rings(color: string, profile: Ring[], segments = 14, ends: "clos
     return packMesh({ vertices, faces, normals, color });
 }
 
-/** Build an oval glasses rim torus around a center point. */
-export function lensRim(color: string, [x, y, z]: Vec3): Mesh {
-    const steps = 18, sides = 5;
-    const vertices: Vec3[] = [];
-    const faces: Triangle[] = [];
-    for (let i = 0; i < steps; i++) {
-        const angle = i * Math.PI * 2 / steps;
-        for (let j = 0; j < sides; j++) {
-            const cross = j * Math.PI * 2 / sides;
-            const rim = .011 * Math.cos(cross);
-            vertices.push([
-                x + (.077 + rim) * Math.cos(angle),
-                y + (.067 + rim) * Math.sin(angle),
-                z + .011 * Math.sin(cross),
-            ]);
-        }
-    }
-    for (let i = 0; i < steps; i++) {
-        const next = ((i + 1) % steps) * sides;
-        const row = i * sides;
-        for (let j = 0; j < sides; j++) {
-            const across = (j + 1) % sides;
-            faces.push([row + j, next + j, row + across], [next + j, next + across, row + across]);
-        }
-    }
-    return packMesh({ color, vertices, faces });
-}
-
 /** Sweep a circular tube along a 3D polyline. */
 export function thread(color: string, points: Vec3[], radius: number): Mesh {
     const vertices: Vec3[] = [];

@@ -115,7 +115,7 @@ function dye(index: number, fallback: string) {
 }
 
 /** A matte wash lifts dark folds. A polished weave catches the key light. */
-export function fabricChannel(base: number, finish: number, sheen: number) {
+function fabricChannel(base: number, finish: number, sheen: number) {
     return Math.min(1, finish === 1 ? base * .78 + .105 : finish === 2 ? base * .91 + .23 * sheen : base);
 }
 

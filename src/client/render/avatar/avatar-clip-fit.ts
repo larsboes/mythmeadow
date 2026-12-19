@@ -24,7 +24,7 @@ function unit([x, y, z]: Vec3): Vec3 {
 }
 
 /** Estimate the head center from the body mesh so asymmetric faces stay balanced. */
-export function headCenter(base: RigMesh | undefined, scalp: number): readonly [number, number] {
+function headCenter(base: RigMesh | undefined, scalp: number): readonly [number, number] {
     if (!base) return [0, 0];
     let skinMinX = Infinity, skinMaxX = -Infinity;
     let headMinZ = Infinity, headMaxZ = -Infinity;
