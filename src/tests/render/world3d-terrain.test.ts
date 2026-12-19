@@ -57,6 +57,21 @@ describe("world3d terrain mesh", () => {
         expect(ground.indices.length).toBe(6);
     });
 
+    test("path and grass keep distinct colors at the same edge without adding vertices", () => {
+        const sample = grid([[grass(), path]]);
+        const left = part(meshDistrict(sample, [0, 0], 1), Surface.Ground)!;
+        const right = part(meshDistrict(sample, [1, 0], 1), Surface.Ground)!;
+        const row = GROUND_STEPS + 1;
+        for (const mesh of [left, right]) expect(mesh.vertices.length).toBe(row * row * FLOATS_PER_VERTEX);
+        for (let j = 0; j < row; j++) {
+            const a = j * row + GROUND_STEPS, b = j * row;
+            const point = (mesh: typeof left, i: number) => mesh.vertices.slice(i * FLOATS_PER_VERTEX, i * FLOATS_PER_VERTEX + 3);
+            expect(point(left, a)).toEqual(point(right, b));
+            expect(left.color![a * 4]!).toBeLessThan(left.color![a * 4 + 1]!);
+            expect(right.color![b * 4]!).toBeGreaterThan(right.color![b * 4 + 1]!);
+        }
+    });
+
     test("a raised tile draws a cliff only toward the lower side", () => {
         const vertices = part(meshDistrict(grid([[grass(1), grass(0)]]), [0, 0], 2), Surface.Cliff)!.vertices;
         // The face between the tiles stands on the edge x = 1 and bulges toward the low tile. The skirt
