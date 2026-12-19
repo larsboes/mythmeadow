@@ -3,14 +3,14 @@ import { HOME_WARDROBE, readWardrobe, type Wardrobe } from "../../domain/charact
 import { fittedWardrobe } from "../render/avatar/avatar-cast";
 import { dishEffect } from "../../domain/dishes";
 import { nearbyArena } from "../../domain/district-arenas";
-import { valleyAccess } from "../../domain/valley-map";
+import { trailheadHint } from "../../domain/valley-gates";
 import {
     DECOR_ITEMS, landmarkNear, regionLandmarks, styleShops, type Tile, VALLEY_NPCS, Zone,
 } from "../../domain/map";
 import { Result, wildNear } from "../../domain/progression";
 import { CATCH_CHARMS } from "../../domain/valley-items";
 import { dominantPathName, TICKS_PER_SECOND, valleyRank } from "../../domain/valley-events";
-import { districts, valleyShopNear, type ValleyPosition } from "../../domain/valley-map";
+import { districts, valleyAccess, valleyShopNear, type ValleyPosition } from "../../domain/valley-map";
 import type { FarmClient, FarmSnapshot } from "../../game/schema";
 import { playChime } from "../audio";
 import { setDisclosureOpen } from "../ui/disclosure";
@@ -57,7 +57,11 @@ export function mountHudView(options: {
     const mirror = root.querySelector<HTMLButtonElement>("#open-mirror")!;
     const visitShop = root.querySelector<HTMLButtonElement>("#visit-style-shop")!;
     const placeName = root.querySelector<HTMLElement>("#place-name")!;
-    const showRegion = mountRegionBanner(root.querySelector<HTMLElement>("#region-banner")!);
+    const regionBanner = root.querySelector<HTMLElement>("#region-banner")!;
+    const showRegion = mountRegionBanner(regionBanner);
+    const trailSign = el("div", { className: "region-banner trail-sign" });
+    const showTrailSign = statusText(trailSign);
+    regionBanner.after(trailSign);
     const updateProgress = mountValleyProgress(root);
     const explore = root.querySelector<HTMLButtonElement>("#explore")!;
     const cropCount = root.querySelector<HTMLElement>(".inventory")!;
@@ -219,6 +223,8 @@ export function mountHudView(options: {
             if (placeName.dataset.tile !== tile) placeName.dataset.tile = tile;
             setText(plot, nextPlot);
             announceWalk(walkFeedback);
+            const access = valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.roster);
+            showTrailSign(own ? trailheadHint(own, access) : "");
             explore.hidden = landmark === -1;
             if (landmark >= 0) setText(explore, `Inspect ${regionLandmarks[landmark]!.name}`);
             if (inventory.value !== String(snapshot.crops)) inventory.value = String(snapshot.crops);
@@ -256,8 +262,7 @@ export function mountHudView(options: {
             const marker = quest.update(snapshot, client, own, { area, path: topPath, townCount, partnerName, wild });
 
             const nearby = own ? nearbyArena(own) : undefined;
-            const arena = nearby?.rule === "legendary" &&
-                !valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.roster)[nearby.gate] ? undefined : nearby;
+            const arena = nearby?.rule === "legendary" && !access[nearby.gate] ? undefined : nearby;
             renderTraining(snapshot.training, wild,
                 (action, target) => client.train(action, target),
                 snapshot.crops, () => {

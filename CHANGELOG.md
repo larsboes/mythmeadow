@@ -4,6 +4,10 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Added
+
+- A sign in Clover Hollow tells you whether you have the Bramblefox needed to cross the briar gap in Briarwood Vale.
+
 ## [0.4.2] - 2026-12-19
 
 ### Fixed

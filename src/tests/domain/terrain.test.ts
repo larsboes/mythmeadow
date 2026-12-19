@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
+import { addCreature, emptyRoster } from "../../domain/creature-roster";
 import { FORAGE_SPOTS, regionLandmarks, regions, SPAWN_TILES, Zone } from "../../domain/map";
 import { species } from "../../domain/progression";
 import { Ground } from "../../domain/terrain/ground";
 import { canClimb, parseTerrain, standingLevel } from "../../domain/terrain/grid";
-import { districtGateTiles, gateHint, gateInfo } from "../../domain/valley-gates";
-import { connectedDistricts, gateAhead, neighborTile, routeTo, valleyStep, worldTile } from "../../domain/valley-map";
+import { districtGateTiles, gateHint, gateInfo, trailhead, trailheadHint } from "../../domain/valley-gates";
+import { connectedDistricts, gateAhead, neighborTile, routeTo, valleyAccess, valleyStep, worldTile } from "../../domain/valley-map";
 import { clumps, findFalls } from "../../domain/terrain/analysis";
 
 const open = { reed: true, ridge: true, ferryCreek: true, ferryRidge: true, briar: true, ember: true, light: true, wake: true };
@@ -130,6 +131,21 @@ describe("valley seams", () => {
                 expect([region.isWalkable(x, z), other.isWalkable(to.x, to.z)]).toEqual([true, true]);
             }
         });
+    });
+
+    test("the Clover Hollow sign checks the reader's whole roster before the Briarwood Vale gap", () => {
+        const fork = { zone: Zone.CloverHollow, x: 14, z: 30 };
+        const story = { stage: 0, channel: 0, form: 0, experience: 0, proposal: 0 };
+        const mosskip = addCreature(emptyRoster, species.findIndex(({ key }) => key === "mosskip"), false)!;
+        const both = addCreature(mosskip, species.findIndex(({ key }) => key === "bramblefox"), false)!;
+        const locked = valleyAccess(story, 0, 0, mosskip);
+        const ready = valleyAccess(story, 0, 0, both);
+        expect(districtGateTiles[trailhead.destination]!.map(({ key }) => key)).toContain(trailhead.gate);
+        expect(trailheadHint(fork, locked)).toBe("Briarwood Vale · Bramblefox opens the briar gap. You don’t have one.");
+        expect(trailheadHint(fork, ready)).toBe("Briarwood Vale · Bramblefox opens the briar gap. You have one.");
+        expect(trailheadHint({ ...fork, z: 12 }, ready)).toBe("");
+        expect(trailheadHint({ ...fork, zone: Zone.Farm }, ready)).toBe("");
+        expect(valleyStep({ ...fork, z: 31 }, 1, 0, locked)).toEqual({ ...fork, x: 15, z: 31 });
     });
 
     test("every mapped gate names its ability and opens with that ability alone", () => {
