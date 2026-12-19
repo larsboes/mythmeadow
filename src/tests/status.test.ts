@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import { currentWork, matchingChecks, wardrobeStatus } from "../../scripts/status";
-import { cast, castEnabled, fittedLook } from "../client/render/avatar/avatar-cast";
+import { cast, fittedLook, offeredLook } from "../client/render/avatar/avatar-cast";
 import { cardLook, outfitsFor } from "../client/views/lookbook";
 import { signatureFor } from "../client/render/avatar/avatar-signatures";
-import { characters, defaultWardrobe, styleCollections } from "../domain/characters";
+import { characters, collectionWardrobe, defaultWardrobe, styleCollections } from "../domain/characters";
 
 test("the handoff lists issues labeled now first, then the rest by number", () => {
     const issue = (number: number, title: string, ...labels: string[]) => ({ number, title, labels: labels.map(name => ({ name })) });
@@ -14,11 +14,11 @@ test("the handoff lists issues labeled now first, then the rest by number", () =
 
 test("path hints include all relevant verification guides", () => {
     const names = (file: string) => matchingChecks([file]).map(check => check.name);
-    const paths = ["src/client/views/outfit-rack.ts", "src/client/views/lookbook.ts", "src/server/mesh-bundle.ts"];
+    const paths = ["src/client/views/outfit-rack.ts", "src/client/views/lookbook.ts", "src/client/render/avatar/avatar-mesh-codec.ts"];
     const guides = matchingChecks(paths);
-    expect(guides.find(check => check.file === "docs/checks/avatar-creature-art.md")?.matches).toEqual(paths.slice(0, 2));
+    expect(guides.find(check => check.file === "docs/checks/avatar-creature-art.md")?.matches).toEqual(paths);
     expect(names("e2e/dressing-room.e2e.ts")).toEqual(["avatar-creature-art", "save-and-coop-check", "visual-check"]);
-    expect(names("src/server/mesh-bundle.ts")).toContain("scene-perf-check");
+    expect(names("src/client/render/avatar/avatar-mesh-codec.ts")).toContain("scene-perf-check");
     expect(names("./src/domain/regions/home-farm.ts")).toEqual(expect.arrayContaining([
         "terrain-authoring", "save-and-coop-check", "visual-check",
     ]));
@@ -36,16 +36,18 @@ test("path hints include all relevant verification guides", () => {
     expect(names("unrelated.txt")).toEqual([]);
 });
 
-test("each fresh outfit has a fitted default and each Studio button selects its own registered look", () => {
+test("each offered card and collection has a fitted look and each Studio button selects its own registered look", () => {
     const rows = wardrobeStatus();
     expect(rows.map(row => row.name)).toEqual(characters.map(character => character.name));
-    for (const row of rows) {
+    for (const [index, row] of rows.entries()) {
         expect(row.cards.some(card => card.name === "Signature"), row.name).toBeTrue();
         expect(row.collections.map(set => set.id)).toEqual(styleCollections.map(set => set.id));
+        for (const set of row.collections) {
+            expect(set.offered, `${row.name} ${set.id}`).toBe(offeredLook(row.name, collectionWardrobe(styleCollections.find(c => c.id === set.id)!, index)) !== undefined);
+        }
         for (const [i, card] of row.cards.entries()) {
-            expect(card.fitted, row.name + " " + card.name).toBe(castEnabled(row.name));
-            if (!card.fitted) continue;
-            const style = cardLook(rows.indexOf(row), outfitsFor(row.name)[i]!);
+            const style = cardLook(index, outfitsFor(index)[i]!);
+            expect(offeredLook(row.name, style), row.name + " " + card.name).toBe(card.mesh);
             const studio = { ...defaultWardrobe, ease: style.ease, sleeve: style.sleeve };
             cast.find(study => study.key === card.mesh)!.dress(studio);
             expect(style, card.mesh).toEqual(studio);
@@ -58,7 +60,7 @@ test("each fresh outfit has a fitted default and each Studio button selects its 
         dress(style);
         expect(fittedLook(character, style), key).toBe(key);
         const retired = key === "kit-evening";
-        expect(rows[index]!.studio.some(name => name === key), key).toBe(castEnabled(character) && !retired);
-        if (castEnabled(character)) expect(signatureFor(index, style)).toBe(key);
+        expect(rows[index]!.studio.some(name => name === key), key).toBe(!retired);
+        expect(signatureFor(index, style)).toBe(key);
     }
 });

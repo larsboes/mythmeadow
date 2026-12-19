@@ -9,9 +9,9 @@ export type AvatarSpriteSink = (sprite: Sprite, x: number, y: number, width: num
 export type Stride = { gait: Gait; phase: number; prefetch: boolean; weight: number; rise: number };
 type AvatarSpriteBox = readonly [left: number, top: number, width: number, height: number];
 
-/** Place the raster relative to the avatar's ground origin. */
-export function avatarSpriteBox(x: number, y: number, size: number, padding: number): AvatarSpriteBox {
-    const height = size * padding;
+/** Place the raster relative to the avatar's ground origin. Each look's sprite framing already includes its clearance. */
+export function avatarSpriteBox(x: number, y: number, size: number): AvatarSpriteBox {
+    const height = size;
     const width = height * .94;
     return [x - width / 2, y - size * .38 - height / 2, width, height];
 }

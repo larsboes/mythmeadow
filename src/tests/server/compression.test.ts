@@ -1,20 +1,6 @@
 import { expect, test } from "bun:test";
 import { brotliDecompressSync, gunzipSync } from "node:zlib";
-import rowan from "../../../art/characters/meshes/rowan";
-import { deltaPrefix, differenceMesh, restoreMesh } from "../../mesh-delta";
-import { decodeMesh } from "../../client/render/avatar/avatar-mesh-codec";
 import { acceptedEncoding, createCompressionCache } from "../../server/compression";
-
-test("the browser gets identical illustrated mesh bytes with smaller compressed transfers", () => {
-    const compress = createCompressionCache();
-    const bytes = Buffer.from(rowan, "base64");
-    differenceMesh(bytes);
-    const encoded = deltaPrefix + bytes.toString("base64");
-    expect(compress("packed", "br", encoded).length).toBeLessThan(compress("raw", "br", rowan).length);
-    restoreMesh(bytes);
-    expect(bytes.toString("base64") === rowan).toBeTrue();
-    expect(decodeMesh(encoded)).toEqual(decodeMesh(rowan));
-});
 
 test("Brotli wins over gzip, and q=0 refuses an encoding", () => {
     expect(acceptedEncoding("gzip, deflate, br, zstd")).toBe("br");

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { castEnabled, castStudy, fittedLook, offeredCast, signatureWardrobe } from "../../client/render/avatar/avatar-cast";
+import { castStudy, fittedLook, offeredCast, signatureWardrobe } from "../../client/render/avatar/avatar-cast";
 import { loadSignatureMesh, signatureFor, signatureParts } from "../../client/render/avatar/avatar-signatures";
 import { haircutName, longCut } from "../../client/render/avatar/avatar-cuts";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
@@ -24,7 +24,7 @@ test("each salon cut keeps every offered fitted outfit, in either selection orde
             expect(first, key).toEqual(styled);
             expect(styled.hairStyle).toBe(cut);
             expect(fittedLook(character, styled), key).toBe(key);
-            if (castEnabled(character)) expect(signatureFor(id, styled)).toBe(key);
+            expect(signatureFor(id, styled)).toBe(key);
             expect(spriteLook(id, styled)).not.toBe(spriteLook(id, outfit));
         }
     }
@@ -32,7 +32,6 @@ test("each salon cut keeps every offered fitted outfit, in either selection orde
 
 for (const [id, { name }] of characters.entries()) {
     test(`${name} can adjust both length and volume on outfit hair and every salon cut`, async () => {
-        if (!castEnabled(name)) return;
         const style = signatureWardrobe(id);
         const key = signatureFor(id, style)!;
         await loadSignatureMesh(key);
@@ -64,7 +63,6 @@ test("women's loose salon cuts reach the shoulders even at minimum length and bu
         }
         expect(new Set(labels).size).toBe(wardrobe.hairStyle.length);
         expect(labels.join(" ")).not.toMatch(/crop|short curls|quiff|French bob/i);
-        if (!castEnabled(name)) continue;
         const style = { ...signatureWardrobe(id), hairLength: 8 };
         const key = signatureFor(id, style)!;
         await loadSignatureMesh(key);
@@ -86,7 +84,7 @@ test("women's loose salon cuts reach the shoulders even at minimum length and bu
 
 test("women's loose back locks and ponytails keep width at the hem", async () => {
     for (const [id, { name, group }] of characters.entries()) {
-        if (group !== "Female" || !castEnabled(name)) continue;
+        if (group !== "Female") continue;
         const style = signatureWardrobe(id);
         const key = signatureFor(id, style)!;
         await loadSignatureMesh(key);
@@ -110,7 +108,7 @@ test("women's loose back locks and ponytails keep width at the hem", async () =>
 
 test("the half-up bow meets the moving locks at the nape", async () => {
     for (const [id, { name, group }] of characters.entries()) {
-        if (group !== "Female" || !castEnabled(name)) continue;
+        if (group !== "Female") continue;
         const style = signatureWardrobe(id);
         const key = signatureFor(id, style)!;
         await loadSignatureMesh(key);
@@ -148,7 +146,6 @@ test("a salon choice survives local and cloud saves without changing legacy pair
 
 test("the salon bob follows the nape under Kit’s cap and twin braids carry moving ties", async () => {
     for (const [name, cut] of [["Kit", "Chic French bob"], ["Linnea", "Twin braids"]] as const) {
-        if (!castEnabled(name)) continue;
         const id = characters.findIndex(row => row.name === name);
         const style = signatureWardrobe(id);
         const key = signatureFor(id, style)!;
@@ -172,8 +169,7 @@ test("the salon bob follows the nape under Kit’s cap and twin braids carry mov
 });
 
 test("salon geometry replaces the cut and ties, not the face, clothing, cap or cached kit", async () => {
-    for (const [id, character] of characters.entries()) {
-        if (!castEnabled(character.name)) continue;
+    for (const id of characters.keys()) {
         const style = signatureWardrobe(id);
         const key = signatureFor(id, style)!;
         await loadSignatureMesh(key);
@@ -198,7 +194,6 @@ test("salon geometry replaces the cut and ties, not the face, clothing, cap or c
     }
     for (const key of ["mira-wayfarer", "mei-faire"] as const) {
         const study = castStudy(key)!;
-        if (!castEnabled(study.character)) continue;
         await loadSignatureMesh(key);
         const style = { ...defaultWardrobe };
         study.dress(style);

@@ -1,5 +1,4 @@
 import type { Wardrobe } from "../../../domain/characters";
-import { signatureFor, spriteFrame } from "./avatar-signatures";
 import { bakeAvatarSprite, spriteHeight, spriteLook, spriteWidth, type SpriteContacts, type SpriteJob, type SpriteReply } from "./avatar-bake";
 import { loadAvatarTexture, readAvatarTexturePixels } from "./avatar-projection";
 import { gaitFrame, gaitFrames, gaitPose } from "./avatar-gait";
@@ -187,8 +186,7 @@ export function paintAvatarModelSprite(
     }
 
     const posed = stride && paintReadyStride(look, appearance, style, direction, stride, onReady, hiRes);
-    const { padding } = spriteFrame(signatureFor(appearance, style) ?? "rowan");
-    paintStrideSprite(ctx, (posed ?? rest).image, avatarSpriteBox(x, y, size, padding), direction, stride, posed?.contacts, emit);
+    paintStrideSprite(ctx, (posed ?? rest).image, avatarSpriteBox(x, y, size), direction, stride, posed?.contacts, emit);
     return true;
 }
 

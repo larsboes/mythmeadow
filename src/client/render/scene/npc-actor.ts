@@ -1,9 +1,7 @@
-import { characters } from "../../../domain/characters";
-import { castEnabled } from "../avatar/avatar-cast";
 import { spriteHeight, spriteWidth } from "../avatar/avatar-bake";
 import { paintAvatarStandIn } from "../avatar/avatar-stand-in";
 import { avatarSpriteBox, type AvatarSpriteSink } from "../avatar/avatar-stride-sprite";
-import { villagers, villagerOrder, type Villager } from "./villagers";
+import { villagers, villagerOrder, villagerStyle, type Villager } from "./villagers";
 import type { Tile } from "../../../domain/map";
 import { paintAvatarModelSprite } from "../avatar/avatar-sprites";
 import { worldTile } from "../../../domain/valley-map";
@@ -41,7 +39,7 @@ function getVillagerBadge(name: string) {
     return entry;
 }
 
-/** Locals use the same illustrated mesh and material pipeline as players, with named silhouettes. */
+/** Locals wear fitted cast looks through the same mesh and material pipeline as players. */
 const costumes = new Map<Villager, HTMLCanvasElement>();
 let sheet: HTMLImageElement | undefined;
 let failed = false;
@@ -64,15 +62,15 @@ function loadCostumes(invalidate: () => void) {
 }
 
 function paintVillager(state: SceneState, role: Villager, x: number, y: number, hiRes: boolean, emit?: AvatarSpriteSink) {
-    const { appearance, style, heading, size } = villagers[role];
-    if (failed || !castEnabled(characters[appearance]!.name)) {
-        paintAvatarModelSprite(state.context, appearance, style, x, y, size, heading, state.invalidate, undefined, emit, hiRes);
+    const { appearance, heading, size } = villagers[role];
+    if (failed) {
+        paintAvatarModelSprite(state.context, appearance, villagerStyle(role), x, y, size, heading, state.invalidate, undefined, emit, hiRes);
         return;
     }
     loadCostumes(state.invalidate);
     const image = costumes.get(role);
-    if (!image) return paintAvatarStandIn(state.context, appearance, style, x, y, size, heading);
-    const box = avatarSpriteBox(x, y, size, 1);
+    if (!image) return paintAvatarStandIn(state.context, appearance, villagerStyle(role), x, y, size, heading);
+    const box = avatarSpriteBox(x, y, size);
     if (emit) emit(image, ...box, 1);
     else state.context.drawImage(image, ...box);
 }

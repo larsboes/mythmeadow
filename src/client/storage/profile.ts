@@ -1,6 +1,6 @@
 import { decodeWardrobe, encodeWardrobe, isCharacter, type Wardrobe } from "../../domain/characters";
 import { homesteadIntent } from "../../domain/homestead-save";
-import { freshLook } from "../render/avatar/avatar-cast";
+import { fittedWardrobe, freshLook } from "../render/avatar/avatar-cast";
 import { readStorage, writeStorage } from "./local";
 
 const lookStorageKey = "mythmeadow:wardrobe";
@@ -33,7 +33,8 @@ export function loadLook(): { appearance: number; style: Wardrobe } {
         try {
             const saved = JSON.parse(raw);
             const style = decodeWardrobe(saved?.style);
-            if (isCharacter(saved?.appearance) && style) return { appearance: saved.appearance, style };
+            // A saved mix without a fitted look loads as the character's signature look.
+            if (isCharacter(saved?.appearance) && style) return { appearance: saved.appearance, style: fittedWardrobe(saved.appearance, style) };
         } catch { /* ignore malformed storage */ }
     }
     return freshLook();

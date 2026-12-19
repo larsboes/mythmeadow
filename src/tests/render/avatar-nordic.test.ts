@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
 import { characters, decodeWardrobe, defaultWardrobe, encodeWardrobe, wardrobe } from "../../domain/characters";
 import { readCloudSave } from "../../domain/cloud-save";
-import { castEnabled, castStudy, fittedLook, offeredCast } from "../../client/render/avatar/avatar-cast";
+import { castStudy, fittedLook, offeredCast, offeredLook, signatureWardrobe } from "../../client/render/avatar/avatar-cast";
 import { loadLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { blowout, nordicLooks } from "../../client/render/avatar/avatar-nordic";
-import { loadSignatureMesh, overlaysFor, signatureFor, signatureParts } from "../../client/render/avatar/avatar-signatures";
+import { loadSignatureMesh, signatureFor, signatureParts } from "../../client/render/avatar/avatar-signatures";
 import { v3 } from "./mesh-tuples";
 import { vec3At } from "../../client/render/mesh";
 
@@ -25,9 +25,8 @@ test("All seven offer Nordic cuts. Kit’s saved outfits still resolve to their 
 
 for (const character of ["Kit", "Linnea"] as const) {
     const appearance = characters.findIndex(row => row.name === character);
-    const enabled = castEnabled(character);
     const looks = nordicLooks.map(row => ({ ...row, key: character === "Kit" ? row.legacy : row.key }));
-    const fallback = character === "Kit" ? "kit-autumn" : "linnea-autumn";
+    const signature = signatureFor(appearance, signatureWardrobe(appearance));
 
     test(`${character} Nordic tops preserve saved slots, texture, dye and fit between outfits`, () => {
         expect(wardrobe.top[16]).toBe("Quilted orchard vest");
@@ -36,15 +35,15 @@ for (const character of ["Kit", "Linnea"] as const) {
         const style = { ...defaultWardrobe, sleeve: 2, hair: 6, skin: 1, shoeDye: 2, headwear: 3 };
         castStudy(looks[0]!.key)!.dress(style);
         expect(style).toMatchObject({ hairStyle: blowout, hair: 6, skin: 1, sleeve: 2, shoeDye: 2, headwear: 0 });
-        for (const hairStyle of [0, blowout]) for (const { key, top, overlay } of looks) {
+        for (const hairStyle of [0, blowout]) for (const { key, top } of looks) {
             style.hairStyle = hairStyle;
             castStudy(key)!.dress(style);
             expect(style).toMatchObject({ top, hairStyle, hair: 6, skin: 1, sleeve: 2, shoeDye: 2 });
             expect(fittedLook(character, style)).toBe(key);
-            expect(signatureFor(appearance, style)).toBe(enabled ? key : fallback);
+            expect(signatureFor(appearance, style)).toBe(key);
             const mixed = { ...style, hairStyle: 2 };
-            expect(signatureFor(appearance, mixed)).toBe(fallback);
-            expect(overlaysFor(appearance, mixed, fallback).top).toBe(overlay);
+            expect(offeredLook(character, mixed)).toBeUndefined();
+            expect(signatureFor(appearance, mixed)).toBe(signature);
             expect(mixed.top).toBe(top);
             const saved = encodeWardrobe(style);
             const cloud = readCloudSave({ appearance, style: saved, looks: [{ name: key, style: saved }],
@@ -59,7 +58,7 @@ for (const character of ["Kit", "Linnea"] as const) {
         const style = { ...defaultWardrobe };
         study.dress(style);
         const all = await loadLook(await study.load());
-        if (enabled) await loadSignatureMesh(key);
+        await loadSignatureMesh(key);
         for (const [hairStyle, root, length] of [[blowout, "smooth", "tresses"], [0, "ringlets", "waves"]] as const) {
             style.hairStyle = hairStyle;
             const parts = all.filter(part => !part.wear || part.wear(style));
@@ -69,7 +68,6 @@ for (const character of ["Kit", "Linnea"] as const) {
             expect(parts.some(part => part.panel === "clip")).toBe(hairStyle === blowout);
             expect(hair.map(part => part.binding)).toEqual(["body", "waves"]);
             expect(hair.every(part => v3(part.paintMasks!).every(mask => mask[1] === 1))).toBeTrue();
-            if (!enabled) continue;
             const copper = signatureParts(key, { ...style, hair: 6 });
             const blonde = signatureParts(key, { ...style, hair: 5 });
             expect(copper.map(part => part.panel)).toEqual(parts.map(part => part.panel));

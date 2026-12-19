@@ -18,9 +18,9 @@ import { avatarFaces, avatarRasterProjection } from "../../client/render/avatar/
 import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { bindings, poseAvatar } from "../../client/render/avatar/avatar-rig";
 import { hasSignatureMesh, loadLookMeshes, signatureDyes, signatureFor, signatureParts, withOfflineSignature } from "../../client/render/avatar/avatar-signatures";
-import { cast, castEnabled, castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
+import { cast, castStudy, fittedLook, offeredLook, signatureWardrobe } from "../../client/render/avatar/avatar-cast";
 import { fitJoints, tailorFigure } from "../../client/render/avatar/avatar-tailoring";
-import { n1, uv2, v3 } from "./mesh-tuples";
+import { uv2, v3 } from "./mesh-tuples";
 import { vec3At } from "../../client/render/mesh";
 
 const scout = await readLook(scoutModule);
@@ -181,7 +181,7 @@ test("the Chic hem follows each rising knee while the belt and fasteners stay wi
 
 test("replacing pins with a clip keeps the selected garment’s sleeve fit and dye", async () => {
     for (const { key, character, dress, pieces } of cast) {
-        if (!castEnabled(character) || !("pins" in pieces) || !("sleeves" in pieces)) continue;
+        if (!("pins" in pieces) || !("sleeves" in pieces)) continue;
         const index = characters.findIndex(row => row.name === character);
         const sleeve = (ornament: number) => {
             const style = { ...defaultWardrobe, ornament, sleeve: 4, blouseDye: 3 };
@@ -200,7 +200,7 @@ test("replacing pins with a clip keeps the selected garment’s sleeve fit and d
     }
 });
 
-test("saved outfits keep their fitted cut without extra jewelry and fall back for unsupported accessories", () => {
+test("saved outfits keep their fitted cut without extra jewelry and leave the look for unsupported accessories", () => {
     for (const { key, character, dress } of cast) {
         const style = { ...defaultWardrobe };
         dress(style);
@@ -215,7 +215,7 @@ test("saved outfits keep their fitted cut without extra jewelry and fall back fo
 });
 
 test("scene builds share a decode without pinning its parts in the preview cache", async () => {
-    const name = "rowan";
+    const name = "rowan-keeper";
     const style = { ...defaultWardrobe, hair: 1 };
     const resident = hasSignatureMesh(name);
     const [a, b] = await Promise.all([loadLookMeshes(name), loadLookMeshes(name)]);
@@ -230,26 +230,27 @@ test("scene builds share a decode without pinning its parts in the preview cache
 });
 
 test("offline visits preserve a borrowed mesh and release their own after an error", async () => {
-    const resident = hasSignatureMesh("rowan");
-    await expect(withOfflineSignature("rowan", async () => {
-        await withOfflineSignature("rowan", () => expect(hasSignatureMesh("rowan")).toBeTrue());
-        expect(hasSignatureMesh("rowan")).toBeTrue();
+    const name = "rowan-keeper";
+    const resident = hasSignatureMesh(name);
+    await expect(withOfflineSignature(name, async () => {
+        await withOfflineSignature(name, () => expect(hasSignatureMesh(name)).toBeTrue());
+        expect(hasSignatureMesh(name)).toBeTrue();
         throw new Error("failed export");
     })).rejects.toThrow("failed export");
-    expect(hasSignatureMesh("rowan")).toBe(resident);
+    expect(hasSignatureMesh(name)).toBe(resident);
 });
 
 const castSpecs = [
     {
-        character: "Jun", base: "jun", personal: "jun-rambler", key: "jun-scout", flag: "jun", sentinel: "tunic",
+        character: "Jun", base: "jun", personal: "jun-rambler", key: "jun-scout", sentinel: "tunic",
         encoded: scout, joints: scoutRecipe.joints,
     },
     {
-        character: "Ren", base: "ren", personal: "ren-promenade", key: "ren-orchard", flag: "ren", sentinel: "jacket",
+        character: "Ren", base: "ren", personal: "ren-promenade", key: "ren-orchard", sentinel: "jacket",
         encoded: orchard, joints: orchardRecipe.joints,
     },
     {
-        character: "Rowan", base: "rowan", personal: "rowan-aviator", key: "rowan-keeper", flag: "rowan", sentinel: "overalls",
+        character: "Rowan", base: "rowan", personal: "rowan-aviator", key: "rowan-keeper", sentinel: "overalls",
         encoded: keeper, joints: keeperRecipe.joints,
     },
 ] as const;
@@ -259,30 +260,32 @@ for (const spec of castSpecs) {
     const kit = decodeLook(spec.encoded);
     const study = castStudy(spec.key)!;
 
-    test(`${spec.character} selects ${spec.key} only when enabled and preserves compatible dyes`, async () => {
-        const enabled = castEnabled(spec.character);
-        expect((await avatarTextureUrl(spec.key))?.endsWith(`${spec.key}-detail.webp`) ?? false).toBe(enabled);
+    test(`${spec.character} selects ${spec.key}, preserves compatible dyes and never offers an unfitted edit`, async () => {
+        expect((await avatarTextureUrl(spec.key))?.endsWith(`${spec.key}-detail.webp`)).toBeTrue();
         const style = readWardrobe({ ...defaultWardrobe, hair: 5, skin: 2, coat: 2, sleeve: 6, bootHeight: 4, ornament: 2 });
         expect(fittedLook(spec.character, style)).toBe(spec.key);
-        expect(signatureFor(id, style)).toBe(enabled ? spec.key : spec.base);
+        expect(signatureFor(id, style)).toBe(spec.key);
         for (const edit of [{ eyes: 2 }, { neckwear: 2 }]) {
             const mixed = { ...style, ...edit };
-            expect(signatureFor(id, mixed)).toBe(enabled ? spec.key : spec.base);
+            expect(signatureFor(id, mixed)).toBe(spec.key);
             study.dress(mixed);
             expect(mixed).toEqual({ ...style, ...edit });
         }
+        // An edit without a fitted look is not offered. A saved mix like it renders as the signature look.
+        const signature = signatureFor(id, signatureWardrobe(id));
         for (const edit of [{ hairStyle: 2 }, { headwear: 3 }, { bag: 1 }]) {
             const mixed = { ...style, ...edit };
-            expect(signatureFor(id, mixed)).toBe(edit.hairStyle || edit.headwear ? `${spec.base}-autumn` : spec.base);
+            expect(offeredLook(spec.character, mixed)).toBeUndefined();
+            expect(signatureFor(id, mixed)).toBe(signature);
             study.dress(mixed);
             expect(mixed).toEqual(style);
         }
-        for (const [collection, key, fallback] of [
-            [styleCollections[0], `${spec.base}-chic`, `${spec.base}-autumn`],
-            [styleCollections[3], spec.personal, `${spec.base}-personal`],
+        for (const [collection, key] of [
+            [styleCollections[0], `${spec.base}-chic`],
+            [styleCollections[3], spec.personal],
         ] as const) {
             const preset = collectionWardrobe(collection, id);
-            expect(signatureFor(id, preset)).toBe(enabled ? key : fallback);
+            expect(signatureFor(id, preset)).toBe(key);
             const cut = castStudy(key)!;
             expect(cut.recipe.joints).toEqual(spec.joints);
             expect(cut.recipe.shape).toEqual({ ...study.recipe.shape, high_collar: collection.id === "autumn" || spec.character === "Jun" });
@@ -300,7 +303,6 @@ for (const spec of castSpecs) {
         expect(avatarFaces(tailored).every(face => face.normal.every(Number.isFinite))).toBeTrue();
         for (const [i, part] of kit.entries()) {
             expect(uv2(part.detailUVs)?.length).toBe(v3(part.vertices).length);
-            expect(n1(part.textureWeights)?.every(w => !w)).toBeTrue();
             expect(tailored[i]!.detailUVs).toBe(part.detailUVs);
             expect(v3(tailored[i]!.normals)?.every(n => Math.abs(Math.hypot(...n) - 1) < .001)).toBeTrue();
         }

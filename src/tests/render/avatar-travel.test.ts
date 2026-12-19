@@ -3,10 +3,9 @@ import { expectSole } from "./sole";
 import { characters, decodeWardrobe, defaultWardrobe, encodeWardrobe, wardrobe } from "../../domain/characters";
 import { limit, steps } from "../../domain/tailoring";
 import { readCloudSave } from "../../domain/cloud-save";
-import { castEnabled, castStudy, fittedLook, signatureWardrobe } from "../../client/render/avatar/avatar-cast";
+import { castStudy, fittedLook, offeredLook, signatureWardrobe } from "../../client/render/avatar/avatar-cast";
 import { loadLook } from "../../client/render/avatar/avatar-mesh-codec";
-import { avatarModel } from "../../client/render/avatar/avatar-models";
-import { loadSignatureMesh, overlaysFor, signatureFor } from "../../client/render/avatar/avatar-signatures";
+import { signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { tailorFigure } from "../../client/render/avatar/avatar-tailoring";
 import { excursions, travelLooks } from "../../client/render/avatar/avatar-travel";
 import { v3 } from "./mesh-tuples";
@@ -14,32 +13,14 @@ import { vec3At } from "../../client/render/mesh";
 
 const mira = characters.findIndex(row => row.name === "Mira");
 
-test("the illustrated travel collar wraps outside the blouse when a haircut changes the model", async () => {
-    const style = { ...defaultWardrobe, top: wardrobe.top.indexOf("Wayfarer"), hairStyle: 1 };
-    const signature = signatureFor(mira, style)!;
-    expect(signature).toBe("mira-autumn");
-    await loadSignatureMesh(signature);
-    const model = avatarModel(mira, style);
-    const blouse = model.find(mesh => mesh.color === "#292a32")!;
-    const collar = model.find(mesh => mesh.color === "#f4eee4")!;
-    const edge = Math.min(...v3(collar.vertices).map(v => v[1]));
-    const front = (y: number) => Math.max(...v3(blouse.vertices).filter(v => v[1] === y).map(v => v[2]));
-    const levels = [...new Set(v3(blouse.vertices).map(v => v[1]))].sort((a, b) => b - a);
-    const [high, low] = [levels[0]!, levels[1]!];
-    const surface = front(low) + (front(high) - front(low)) * (edge - low) / (high - low);
-    const lip = Math.max(...v3(collar.vertices).filter(v => v[1] === edge).map(v => v[2]));
-    expect(lip - surface).toBeGreaterThan(0);
-    expect(lip - surface).toBeLessThan(.012);
-});
-
-test("Trips append distinct fitted tops and preserve dyes, saves, fallbacks and original proportions", async () => {
+test("Trips append distinct fitted tops and preserve dyes, saves and original proportions", async () => {
     expect(wardrobe.top.slice(23, 28)).toEqual(["Gallery Day", "Harbour Walk", "Coastal Express", "Sunday Social", "Cider Terrace"]);
     expect(characters.map(row => row.name)).toEqual(["Rowan", "Jun", "Mira", "Kit", "Ren", "Mei", "Linnea"]);
     expect(wardrobe.top.slice(28, 41)).toEqual([
         "Nordic Breeze", "Riviera", "Rose Garden", "Archipelago", "Afternoon Tea", "Pearl Cashmere", "Camellia Tweed",
         "Reading Terrace", "Sound Crossing", "Poppy Picnic", "Inlet Morning", "Cloud Cashmere", "Orchid Tweed",
     ]);
-    for (const [name, { label, overlay, sneakers }] of Object.entries(excursions)) {
+    for (const [name, { label, sneakers }] of Object.entries(excursions)) {
         const study = castStudy(name)!;
         const { key } = study;
         const id = characters.findIndex(row => row.name === study.character);
@@ -48,16 +29,14 @@ test("Trips append distinct fitted tops and preserve dyes, saves, fallbacks and 
         expect(style).toEqual({ ...defaultWardrobe, top: wardrobe.top.indexOf(label), hair: 3, coat: 1, shoeDye: 4, hips: 2 });
         expect(fittedLook(study.character, style)).toBe(key);
         expect(fittedLook(study.character, signatureWardrobe(id))).not.toBe(key);
-        const fallback = `${signatureFor(id)!}-autumn` as const;
-        expect(signatureFor(id, style)).toBe(castEnabled(study.character) ? key : fallback);
+        expect(signatureFor(id, style)).toBe(key);
         const saved = encodeWardrobe(style);
         const cloud = readCloudSave({ appearance: id, style: saved, looks: [{ name: label, style: saved }],
             boutique: { crowns: 25, owned: {} } });
         expect(decodeWardrobe(cloud?.looks[0]?.style)).toEqual(style);
         const mixed = { ...style, hairStyle: 3 };
-        const base = signatureFor(id, mixed)!;
-        expect(base).toBe(fallback);
-        expect(overlaysFor(id, mixed, base).top).toBe(overlay);
+        expect(offeredLook(study.character, mixed)).toBeUndefined();
+        expect(signatureFor(id, mixed)).toBe(signatureFor(id, signatureWardrobe(id)));
         const parts = await loadLook(await study.load());
         const boot = parts.findIndex(part => part.binding === "boot");
         const fit = tailorFigure(study, parts, { ...style, bootHeight: 4 });
@@ -70,8 +49,8 @@ test("Trips append distinct fitted tops and preserve dyes, saves, fallbacks and 
 
 test("a fresh Signature selects Wayfarer without migrating saved Creek Guide or other characters", () => {
     const fresh = signatureWardrobe(mira);
-    expect(signatureFor(mira, fresh)).toBe(castEnabled("Mira") ? "mira-wayfarer" : "mira");
-    expect(fresh).toEqual({ ...defaultWardrobe, top: castEnabled("Mira") ? 22 : 0 });
+    expect(signatureFor(mira, fresh)).toBe("mira-wayfarer");
+    expect(fresh).toEqual({ ...defaultWardrobe, top: 22 });
     for (const index of characters.keys()) if (index !== mira) expect(signatureWardrobe(index)).toEqual(defaultWardrobe);
     expect(decodeWardrobe(encodeWardrobe(defaultWardrobe))?.top).toBe(0);
 });
@@ -81,10 +60,10 @@ test("Mira’s travel cuts append to the catalog without replacing Creek Guide o
     expect(wardrobe.top.slice(19, 23)).toEqual(["Rose tweed", "Creekside", "Ferry Day", "Wayfarer"]);
     const keep = { earrings: 1, neckwear: 2, skin: 1, hair: 5, shoeDye: 2, waist: 3, coat: 1 };
     const style = { ...defaultWardrobe, ...keep, headwear: 3, onePiece: 1 };
-    for (const { key, label, overlay } of travelLooks) {
+    for (const { key, label } of travelLooks) {
         castStudy(key)!.dress(style);
         expect(style).toMatchObject({ ...keep, top: wardrobe.top.indexOf(label), onePiece: 0, headwear: 0 });
-        expect(signatureFor(mira, style)).toBe(castEnabled("Mira") ? key : "mira-autumn");
+        expect(signatureFor(mira, style)).toBe(key);
         expect(fittedLook("Kit", style)).toBe(`kit-in-${key}`);
         const saved = encodeWardrobe(style);
         const cloud = readCloudSave({ appearance: mira, style: saved, looks: [{ name: label, style: saved }],
@@ -92,8 +71,8 @@ test("Mira’s travel cuts append to the catalog without replacing Creek Guide o
         expect(decodeWardrobe(cloud?.style)).toEqual(style);
         expect(decodeWardrobe(cloud?.looks[0]?.style)).toEqual(style);
         const mixed = { ...style, hairStyle: 3 };
-        expect(signatureFor(mira, mixed)).toBe("mira-autumn");
-        expect(overlaysFor(mira, mixed, "mira-autumn").top).toBe(overlay);
+        expect(offeredLook("Mira", mixed)).toBeUndefined();
+        expect(signatureFor(mira, mixed)).toBe("mira-wayfarer");
     }
 });
 

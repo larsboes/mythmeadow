@@ -27,7 +27,7 @@ address=$(compose port game 3010)
 curl -fsS "http://$address/" -o /dev/null
 
 # Test the image contents independently of Docker's build-context patterns.
-set -- art/characters/*.json art/characters/concepts/*.webp art/characters/meshes/*.mesh art/characters/meshes/*.ts art/characters/meshes/*.webp art/characters/ui/*.svg art/characters/ui/*.webp art/dialogue/*.webp
+set -- art/characters/*.json art/characters/meshes/*.mesh art/characters/meshes/*.ts art/characters/meshes/*.webp art/characters/ui/*.svg art/characters/ui/*.webp art/dialogue/*.webp
 expected_art=$(printf '%s\n' "$@" | LC_ALL=C sort)
 image_art=$(compose exec -T game find art ! -type d -print)
 image_art=$(printf '%s\n' "$image_art" | LC_ALL=C sort)

@@ -13,7 +13,7 @@ import { readLook } from "../client/render/avatar/avatar-mesh-codec";
 import { gallery } from "../../scripts/cast-gallery";
 import { castPlan } from "../../scripts/cast-review";
 import { changedGates } from "../../scripts/doctor";
-import { cast, castEnabled, offeredCast, piecesFor } from "../client/render/avatar/avatar-cast";
+import { cast, offeredCast, piecesFor } from "../client/render/avatar/avatar-cast";
 import { signatureFor } from "../client/render/avatar/avatar-signatures";
 import { outfitsFor } from "../client/views/lookbook";
 import { characters } from "../domain/characters";
@@ -21,12 +21,12 @@ import { characters } from "../domain/characters";
 test("the cast book covers every card and every enabled Studio mesh without duplicating Studio rows", () => {
     const plan = castPlan([]);
     expect(new Set(plan.map(row => row.id)).size).toBe(plan.length);
-    for (const { name } of characters) {
+    for (const [index, { name }] of characters.entries()) {
         const rows = plan.filter(row => row.character === name);
         expect(rows.filter(row => row.choice.select?.source === "card").map(row => row.title))
-            .toEqual(outfitsFor(name).map(card => card.name));
-        const meshes = rows.filter(row => row.fitted).map(row => row.mesh);
-        const enabled = offeredCast.filter(row => row.character === name && castEnabled(name)).map(row => row.key);
+            .toEqual(outfitsFor(index).map(card => card.name));
+        const meshes = rows.map(row => row.mesh);
+        const enabled = offeredCast.filter(row => row.character === name).map(row => row.key);
         expect([...new Set(meshes)].sort()).toEqual(enabled.sort());
         for (const row of rows) {
             const { appearance, select } = row.choice;
@@ -108,7 +108,7 @@ test("Blender checks sleeve attachments, independent hair, coats and skirts usin
         expect(plan.kit.some(part => part.panel === "sleeves"), study.key).toBe("sleeves" in study.pieces);
         // Only these legacy exports have neither an attachment check nor a clearance pair.
         expect(hasClearancePair(plan), study.key).toBe(study.key !== "kit-evening" && study.key !== "mira-study");
-        expect(() => candidateFit(study, { ...encoded, unexpected: "" })).toThrow("expected bound panels");
+        expect(() => candidateFit(study, { ...encoded, unexpected: new Uint8Array() })).toThrow("expected bound panels");
         expect(study.fits(plan.style)).toBeTrue();
         expect(plan.kit.map(part => part.binding), study.key).toEqual(expected);
         if ("sleeves" in study.pieces && "blouse" in study.pieces) {
@@ -138,9 +138,9 @@ test("the optimizer rejects invalid controls and cannot substitute a signature f
     await expect(buildLook("unused", cast[0]!, "write", { jaw: Infinity })).rejects.toThrow("trial-only");
     const sheets = targets();
     expect(sheets.map(row => row.mesh)).toEqual(castPlan([])
-        .filter(row => row.fitted && row.sameOutfit).map(row => row.mesh));
+        .filter(row => row.sameOutfit).map(row => row.mesh));
     expect(sheets.filter(row => row.character === "Mira").map(row => row.mesh).sort())
-        .toEqual(castEnabled("Mira") ? ["mira-festival", "mira-study"] : []);
+        .toEqual(["mira-festival", "mira-study"]);
     expect(sheets.some(({ mesh }) => mesh === "mira-promenade")).toBeFalse();
     for (const invalid of [{ sweep: Infinity }, { jaw: -1 }, { unknown: 0 }, [], null, { depth: "1" }]) {
         expect(() => readControls(invalid)).toThrow();

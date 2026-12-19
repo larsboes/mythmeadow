@@ -6,10 +6,9 @@ import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { avatarFaces, paintFaces } from "../../client/render/avatar/avatar-raster";
 import { loadSignatureMesh, signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { createTestRasterContext } from "./raster-fixture";
-import { v3 } from "./mesh-tuples";
 
 // Models build from loaded meshes. Load them here, so this file does not depend on test order.
-await Promise.all([loadSignatureMesh(signatureFor(0, readWardrobe({}))!), loadSignatureMesh("rowan-autumn")]);
+await loadSignatureMesh(signatureFor(0, readWardrobe({})));
 
 it("Mira’s wrap linings hide the room above the raised hem", async () => {
     // Look straight into each opening without legs or accessories to mask a hole.
@@ -55,13 +54,4 @@ describe("avatar supersampled rasterization", () => {
         expect(partialAlpha).toBeGreaterThan(20);
     });
 
-    it("tucks voluminous hair cleanly under hats without exceeding crown bounds", () => {
-        const bare = avatarModel(0, readWardrobe({ hairStyle: 9, headwear: 1 }));
-        const hatted = avatarModel(0, readWardrobe({ hairStyle: 9, headwear: 5 }));
-        const hairOnly = hatted.slice(1, bare.length);
-        const maxRadius = (meshes: ReturnType<typeof avatarModel>) =>
-            Math.max(...meshes.flatMap((m) =>
-                v3(m.vertices).filter(([, y]) => y > 2.96).map(([x, , z]) => Math.hypot(x, z))));
-        expect(maxRadius(hairOnly)).toBeLessThan(maxRadius(bare.slice(1)));
-    });
 });

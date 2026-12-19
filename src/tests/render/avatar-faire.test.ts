@@ -12,9 +12,9 @@ import { avatarFaces, avatarRasterProjection, paintFaces } from "../../client/re
 import { poseAvatar } from "../../client/render/avatar/avatar-rig";
 import { signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { dressMei } from "../../client/render/avatar/avatar-study";
-import { castEnabled, castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
+import { castStudy, fittedLook, offeredLook, signatureWardrobe } from "../../client/render/avatar/avatar-cast";
 import { fitJoints, tailorFigure } from "../../client/render/avatar/avatar-tailoring";
-import { n1, uv2, v3 } from "./mesh-tuples";
+import { uv2, v3 } from "./mesh-tuples";
 import { vec3At } from "../../client/render/mesh";
 
 const faire = await readLook(faireModule);
@@ -24,20 +24,21 @@ const personal = collectionWardrobe(styleCollections[3], id);
 const kit = decodeLook(faire);
 const study = castStudy("mei-faire")!;
 
-test("Seed Faire preserves compatible adjustments and falls back for other garments", async () => {
-    const enabled = castEnabled("Mei");
-    expect((await avatarTextureUrl("mei-faire"))?.endsWith("mei-faire-detail.webp") ?? false).toBe(enabled);
+test("Seed Faire preserves compatible adjustments and leaves the look for other garments", async () => {
+    expect((await avatarTextureUrl("mei-faire"))?.endsWith("mei-faire-detail.webp")).toBeTrue();
+    const signature = signatureFor(id, signatureWardrobe(id));
     const style = { ...personal, hair: 5, skin: 2, earrings: 1, hem: 4, sleeve: 6, ornament: 2 };
     expect(fittedLook("Mei", style)).toBe("mei-faire");
-    expect(signatureFor(id, style)).toBe(enabled ? "mei-faire" : "mei-personal");
+    expect(signatureFor(id, style)).toBe("mei-faire");
     for (const edit of [{ eyes: 2 }, { hairStyle: 2 }, { headwear: 3 }, { neckwear: 2 }, { bag: 1 }]) {
         const mixed = { ...style, ...edit };
         const compatible = edit.eyes || edit.neckwear;
-        expect(signatureFor(id, mixed)).toBe(enabled && compatible ? "mei-faire" : "mei-personal");
+        expect(offeredLook("Mei", mixed)).toBe(compatible ? "mei-faire" : undefined);
+        expect(signatureFor(id, mixed)).toBe(compatible ? "mei-faire" : signature);
         dressMei(mixed);
         expect(mixed).toEqual(style);
     }
-    expect(signatureFor(id, collectionWardrobe(styleCollections[0], id))).toBe(enabled ? "mei-chic" : "mei-autumn");
+    expect(signatureFor(id, collectionWardrobe(styleCollections[0], id))).toBe("mei-chic");
 });
 
 test("the cardigan leaves a clear opening for the linen bib at both fit limits", () => {
@@ -85,7 +86,6 @@ test("Mei's fitted sleeves, hair and pleats keep their own paint and finite norm
     expect(avatarFaces(tailored).every(face => face.normal.every(Number.isFinite))).toBeTrue();
     for (const [i, part] of kit.entries()) {
         expect(uv2(part.detailUVs)?.length).toBe(v3(part.vertices).length);
-        expect(n1(part.textureWeights)?.every(w => !w)).toBeTrue();
         expect(tailored[i]!.detailUVs).toBe(part.detailUVs);
         expect(v3(tailored[i]!.normals)?.every(n => Math.abs(Math.hypot(...n) - 1) < .001)).toBeTrue();
     }

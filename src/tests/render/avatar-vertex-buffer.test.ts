@@ -13,10 +13,9 @@ test("indexed preview preserves vertex attributes, triangle order, and flat norm
         normals: packVec3s(vertices.map(() => [0, 1, 0])),
         vertexColors: packVec3s(vertices.map((_, i) => [i / 4, .5, .25])),
         paintMasks: packVec3s(vertices.map(() => [.2, .3, .4])),
-        textureVertices: packVec3s(vertices.map(([x, y, z]) => [x + 1, y + 2, z + 3])),
-        textureWeights: Float64Array.of(.1, .2, .3, .4),
+        detailUVs: Float64Array.of(.1, .2, .3, .4, .5, .6, .7, .8),
     };
-    const meshes = [smooth, flat, { ...smooth, textureVertices: undefined, textureWeights: undefined }];
+    const meshes = [smooth, flat, { ...smooth, detailUVs: undefined }];
     const packed = packAvatarVertices(meshes);
     expect(packed.vertices.length / avatarVertexStride).toBe(14);
     expect([...packed.indices]).toEqual([0, 1, 2, 0, 3, 1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 10, 13, 11]);
@@ -24,10 +23,8 @@ test("indexed preview preserves vertex attributes, triangle order, and flat norm
         ...position,
         ...face.normals[i]!,
         ...(face.vertexColors?.[i] ?? face.color),
-        ...(face.paintMasks?.[i] ?? [0, 0, 0]),
         Number(Boolean(face.vertexColors)),
-        ...(face.textureVertices?.[i] ?? position),
-        face.paintMasks ? face.textureWeights?.[i] ?? 1 : 0,
+        ...(face.detailUVs?.[i] ?? [-1, 0]),
     ]));
     const expanded = Array.from(packed.indices).flatMap(i => [...packed.vertices.subarray(i * avatarVertexStride, (i + 1) * avatarVertexStride)]);
     expect(expanded).toEqual(previous.map(Math.fround));

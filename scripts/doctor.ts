@@ -166,9 +166,8 @@ async function run(checks: readonly Gate[], fresh: boolean) {
     const store = fresh ? {} : readReceipts();
     const warning = loadWarning();
     if (warning) console.warn(warning);
-    // A health report is for the default build, not a local study or a previously bundled executable.
+    // A health report is for the default build, not a previously bundled executable.
     const env = testEnv();
-    delete env.VITE_AVATAR_STUDY;
     delete env.MYTHMEADOW_TEST_EXECUTABLE;
     delete env.MYTHMEADOW_FIRST_PLAY_BUILD;
     const results: StageResult[] = checks.map(gate => ({ label: label(gate), result: "not run" }));

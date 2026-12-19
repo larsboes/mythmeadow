@@ -1,24 +1,19 @@
 import { expect, test } from "bun:test";
 import { characters } from "../../domain/characters";
-import { castEnabled, castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
-import { signatureFor, spriteFrame } from "../../client/render/avatar/avatar-signatures";
+import { castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
+import { signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { villagers, villagerOrder, villagerStyle } from "../../client/render/scene/villagers";
 import { sharpenPixels } from "../../client/render/sprite-pixels";
 
-test("each stage costume resolves to its own wearer's fit and retains an illustrated fallback", () => {
+test("each stage costume resolves to its own wearer's fitted look", () => {
     for (const role of villagerOrder) {
-        const { appearance, fit, coat, hair, skin, style } = villagers[role];
+        const { appearance, fit, coat, hair, skin } = villagers[role];
         const character = characters[appearance]!.name;
         const costume = villagerStyle(role);
         expect(costume).toMatchObject({ coat, hair, skin });
         expect(fittedLook(character, costume)).toBe(fit);
-        if (castEnabled(character)) {
-            expect(signatureFor(appearance, costume)).toBe(fit);
-            expect(spriteFrame(fit).padding).toBe(1);
-        }
-        const fallback = signatureFor(appearance, style);
-        expect(fallback).toBeDefined();
-        expect(castStudy(fallback!)).toBeUndefined();
+        expect(signatureFor(appearance, costume)).toBe(fit);
+        expect(castStudy(fit)?.character).toBe(character);
     }
 });
 

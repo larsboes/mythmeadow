@@ -31,8 +31,8 @@ The [cast table](../../src/client/render/avatar/avatar-cast.ts) owns which fitte
 
 - [Illustrated Mira](../../art/characters/archive/illustrated/mira-turnaround.png) is the target for proportions and detail. Keep her shaped profile, braid, marigold bow and creek guide's field clothes. Avoid an oversized head and eyes.
 - The illustrated cast on `main` at `5537ef8` is the reference for detail. Preserve the [original sheets](../../art/characters/archive/illustrated/README.md).
-- [Fitted Blender looks](../avatar-pipeline.md#review-the-blender-cast) ship in every normal build. Use [the status command](../development.md#project-status) for current coverage and `VITE_AVATAR_STUDY=off` to compare the drawings.
-- A Blender figure replaces an illustrated character once it matches the original sheet. Check the face, silhouette, garment movement and saved looks. Keep the illustrated fallback for unsupported edits.
+- Characters draw only [fitted Blender looks](../avatar-pipeline.md#review-the-blender-cast). The dressing room offers only the choices the cast covers. A new cast row widens the offer without other code. Use [the status command](../development.md#project-status) for current coverage.
+- Compare a fitted look with its original sheet. Check the face, silhouette, garment movement and saved looks.
 - Generate the models offline. Players do not need Blender.
 - Give each garment its own paint, so that a moving hand cannot leave a second hand on the trousers. The [motion comparison](playtest.md#avatar-profile-finding) records the profile finding.
 
@@ -75,7 +75,7 @@ The [cast table](../../src/client/render/avatar/avatar-cast.ts) owns which fitte
 - The room rack selects real outfits and leaves the zoom to the player.
 - Gallery Day and Harbour Walk are optional outfits.
 - The [guided Studio](../avatar-pipeline.md#guided-wardrobe) shares editor controls across the cast, not proportions.
-- Preserve item indices, saved looks, costs and the illustrated fallback.
+- Preserve item indices, saved looks and costs. A saved look without a fitted look migrates to the signature look on load.
 
 ## Open questions
 

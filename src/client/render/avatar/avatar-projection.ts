@@ -5,49 +5,16 @@ import { drawingCanvas } from "../canvas";
 
 import type { Wardrobe } from "../../../domain/characters";
 import { faceTexture } from "./avatar-face";
-import { dyePixel, faceSource, hairProjection, signatures, type AvatarDyes, type SignatureName } from "./avatar-signatures";
+import { faceSource, signatures, type SignatureName } from "./avatar-signatures";
 
-// Illustrated looks share a multi-view projection. Fitted Blender looks have their own UV detail image instead.
-const urls: Partial<Record<SignatureName, string>> = {
-    "linnea": new URL("../../../../art/characters/concepts/linnea-projection.webp", import.meta.url).href,
-    "linnea-autumn": new URL("../../../../art/characters/concepts/linnea-autumn-projection.webp", import.meta.url).href,
-    "linnea-personal": new URL("../../../../art/characters/concepts/linnea-personal-projection.webp", import.meta.url).href,
-    rowan: new URL("../../../../art/characters/concepts/rowan-projection.webp", import.meta.url).href,
-    jun: new URL("../../../../art/characters/concepts/jun-projection.webp", import.meta.url).href,
-    mira: new URL("../../../../art/characters/concepts/mira-projection.webp", import.meta.url).href,
-    "mira-autumn": new URL("../../../../art/characters/concepts/mira-autumn-projection.webp", import.meta.url).href,
-    kit: new URL("../../../../art/characters/concepts/kit-projection.webp", import.meta.url).href,
-    "ren": new URL("../../../../art/characters/concepts/ren-projection.webp", import.meta.url).href,
-    "mei": new URL("../../../../art/characters/concepts/mei-projection.webp", import.meta.url).href,
-    "rowan-autumn": new URL("../../../../art/characters/concepts/rowan-autumn-projection.webp", import.meta.url).href,
-    "jun-autumn": new URL("../../../../art/characters/concepts/jun-autumn-projection.webp", import.meta.url).href,
-    "kit-autumn": new URL("../../../../art/characters/concepts/kit-autumn-projection.webp", import.meta.url).href,
-    "ren-autumn": new URL("../../../../art/characters/concepts/ren-autumn-projection.webp", import.meta.url).href,
-    "mei-autumn": new URL("../../../../art/characters/concepts/mei-autumn-projection.webp", import.meta.url).href,
-    "rowan-personal": new URL("../../../../art/characters/concepts/rowan-personal-projection.webp", import.meta.url).href,
-    "jun-personal": new URL("../../../../art/characters/concepts/jun-personal-projection.webp", import.meta.url).href,
-    "mira-personal": new URL("../../../../art/characters/concepts/mira-personal-projection.webp", import.meta.url).href,
-    "kit-personal": new URL("../../../../art/characters/concepts/kit-personal-projection.webp", import.meta.url).href,
-    "ren-personal": new URL("../../../../art/characters/concepts/ren-personal-projection.webp", import.meta.url).href,
-    "mei-personal": new URL("../../../../art/characters/concepts/mei-personal-projection.webp", import.meta.url).href,
-};
-
-
-export function avatarProjectionUrl(name: SignatureName) {
-    return urls[name];
-}
-
-/** A bound look uses its own UV detail image, never the multi-view projection. */
+/** The look's UV detail image, which shades its vertex paint. */
 export async function avatarTextureUrl(name: SignatureName) {
-    const projection = avatarProjectionUrl(name);
-    if (projection) return projection;
-    const mesh = await signatures[name]?.load();
-    return mesh && "detailUrl" in mesh ? mesh.detailUrl : undefined;
+    return (await signatures[name].load()).detailUrl;
 }
 
 const loading = new Map<SignatureName, Promise<HTMLImageElement | undefined>>();
 
-/** Load either paint mode, falling back to vertex colors if the image is unavailable. */
+/** Load the detail image. Without it the look keeps its vertex paint. */
 export async function loadAvatarTexture(name: SignatureName) {
     const url = await avatarTextureUrl(name).catch(() => undefined);
     if (!url || typeof Image === "undefined") return;
@@ -93,7 +60,8 @@ export function readAvatarTexturePixels(image: LookTexture, usage: TextureUse = 
     return pixels;
 }
 
-export type AvatarProjection = { texture: ImageData; dyes: AvatarDyes; signature: SignatureName };
+/** The detail image a raster samples through each vertex UV. */
+export type AvatarProjection = { texture: ImageData };
 
 function sample(source: Uint8ClampedArray, row: number, nextRow: number,
     column: number, u: number, v: number, channel: number,
@@ -104,29 +72,13 @@ function sample(source: Uint8ClampedArray, row: number, nextRow: number,
         (source[next]! * (1 - u) + source[next + 4]! * u) * v;
 }
 
-function sampleSharpened(source: Uint8ClampedArray, row: number, nextRow: number,
-    column: number, u: number, v: number, channel: number,
-) {
-    const c = sample(source, row, nextRow, column, u, v, channel);
-    const leftCol = Math.max(0, column - 1);
-    const rightCol = Math.min(1534, column + 1);
-    const prevRow = Math.max(0, row - 1536);
-    const afterRow = Math.min(1023 * 1536, nextRow + 1536);
-    const blur = (
-        sample(source, row, nextRow, leftCol, u, v, channel) +
-        sample(source, row, nextRow, rightCol, u, v, channel) +
-        sample(source, prevRow, row, column, u, v, channel) +
-        sample(source, nextRow, afterRow, column, u, v, channel)
-    ) * .25;
-    return Math.max(0, Math.min(255, c + (c - blur) * .32));
-}
-
 let depthScratch = new Float32Array(0);
 let rasterScratch = new Uint8ClampedArray(0);
 
 export type RasterOptions = { outline?: boolean; supersample?: number; sharpen?: boolean };
 
-export function paintIllustratedAvatar(ctx: RasterContext, faces: AvatarFace[],
+/** Depth-test, light and outline faces. A face with UVs samples the detail image; others use vertex paint. */
+export function paintAvatarFaces(ctx: RasterContext, faces: AvatarFace[],
     transform: (vertex: Vec3, center?: number) => Vec3, center: number, unit: number, art?: AvatarProjection,
     options?: RasterOptions,
 ) {
@@ -149,20 +101,17 @@ export function paintIllustratedAvatar(ctx: RasterContext, faces: AvatarFace[],
         data.fill(0);
     }
     const source = art?.texture.data;
-    const hairView = hairProjection(art?.signature);
-    const scale = 1004 / 3.16;
     const clamp = (value: number) => Math.max(0, Math.min(1, value));
     const smoothstep = (lower: number, upper: number, value: number) => {
         const t = clamp((value - lower) / (upper - lower));
         return t * t * (3 - 2 * t);
     };
-    const profileWeight = smoothstep(.83, .91, Math.abs(transform([1, 0, 0])[2]));
     const project = (vertex: Vec3): Vec3 => {
         const [x, y, z] = transform(vertex, center);
         return [width / 2 + x * scaledUnit, height / 2 - y * scaledUnit, z];
     };
 
-    for (const { vertices, normals, normal, color, vertexColors, paintMasks, textureVertices, textureWeights, detailUVs } of faces) {
+    for (const { vertices, normals, normal, color, vertexColors, detailUVs } of faces) {
         if (transform(normal)[2] <= 0) continue;
         const [p, q, r] = vertices.map(project) as [Vec3, Vec3, Vec3];
         const area = (q[1] - r[1]) * (p[0] - r[0]) + (r[0] - q[0]) * (p[1] - r[1]);
@@ -171,7 +120,6 @@ export function paintIllustratedAvatar(ctx: RasterContext, faces: AvatarFace[],
         const right = Math.min(width - 1, Math.floor(Math.max(p[0], q[0], r[0])));
         const top = Math.max(0, Math.floor(Math.min(p[1], q[1], r[1])));
         const bottom = Math.min(height - 1, Math.floor(Math.max(p[1], q[1], r[1])));
-        const [a, b, c] = textureVertices ?? vertices;
         const [na, nb, nc] = normals;
         const viewA = transform(na);
         const viewB = transform(nb);
@@ -212,80 +160,6 @@ export function paintIllustratedAvatar(ctx: RasterContext, faces: AvatarFace[],
                     const wash = sample(source, row * width, (row + 1) * width, column, s - column, t - row, channel) / 128;
                     const tint = ca[channel] * u + cb[channel] * v + cc[channel] * w;
                     const lit = Math.min(1, tint * wash * wrap + rim * rimTint[channel]) * 255;
-                    data[target + channel] = lit * (1 - contour) + inkColor[channel] * contour;
-                }
-            } else if (source && art && paintMasks) {
-                const px = (a[0] * u + b[0] * v + c[0] * w) * scale;
-                const py = 1010 - (a[1] * u + b[1] * v + c[1] * w) * scale;
-                const pz = (a[2] * u + b[2] * v + c[2] * w) * scale;
-                const nx = na[0] * u + nb[0] * v + nc[0] * w;
-                const nz = na[2] * u + nb[2] * v + nc[2] * w;
-                const head = 1 - smoothstep(143, 176, py);
-                const forwardSkin = (1 - smoothstep(32, 52, Math.abs(px))) * smoothstep(46, 66, py) *
-                    (1 - smoothstep(156, 182, py)) * smoothstep(-10, 16, pz);
-                const forwardNeck = (1 - smoothstep(22, 36, Math.abs(px))) * smoothstep(134, 152, py) *
-                    (1 - smoothstep(178, 198, py)) * smoothstep(-.15, .35, nz);
-                const faceGuard = Math.max(forwardSkin, forwardNeck) * smoothstep(-.10, .28, nz);
-                let front = smoothstep(-.46, .46, nz) * (1 - head) + smoothstep(-13, 18, pz) * head;
-                let side = smoothstep(.46, .96, Math.abs(nx));
-                // The profile drawing contains an arm in front of the hip. The
-                // separate hand already gets its paint from the front and back.
-                side *= 1 - smoothstep(255, 325, py) * (1 - smoothstep(560, 600, py));
-                side *= 1 - .54 * smoothstep(440, 486, py) * (1 - smoothstep(764, 808, py));
-                side *= 1 - .42 * smoothstep(144, 180, py) * (1 - smoothstep(435, 476, py));
-                const headSide = smoothstep(.38, .84, Math.abs(nx));
-                const headProfile = (1 - smoothstep(12, 34, pz)) * smoothstep(-46, -24, pz) * headSide;
-                side = side * (1 - head) + headProfile * head * .28;
-                side *= 1 - faceGuard;
-                front = front * (1 - faceGuard) + faceGuard;
-                let profileZ = pz;
-                if (hairView !== "standard") {
-                    // Frontal/rear painting matches the wide locks. The profile
-                    // sheet has exposed skin and collar at the same depth.
-                    const locks = smoothstep(29, 56, Math.abs(px)) *
-                        (1 - smoothstep(195, 262, py)) * smoothstep(51, 82, py);
-                    side *= 1 - .96 * locks;
-                    front = front * (1 - locks) + smoothstep(-35, 4, pz) * locks;
-                    // At the outer bend, the front drawing stretches a single column across the curls.
-                    // Use the profile behind the ear, never over the face or the collar.
-                    if (hairView === "curls") {
-                        const wrap = smoothstep(29, 49, Math.abs(px)) * smoothstep(.32, .78, Math.abs(nx)) *
-                            (1 - smoothstep(24, 54, pz)) * (1 - smoothstep(153, 212, py));
-                        side += (1 - side) * wrap;
-                        const shift = .38 * Math.max(0, pz + 71) + .45 * Math.max(0, pz + 32);
-                        profileZ -= shift * smoothstep(0, .18, wrap) * (1 - profileWeight);
-                    }
-                }
-                const profile = profileWeight * (1 - smoothstep(163, 228, py));
-                side += (1 - side) * profile;
-                const vRow = Math.max(0, Math.min(1023, py));
-                const row = Math.floor(vRow), nextRow = Math.min(row + 1, 1023);
-                const av = vRow - row;
-                const rowStart = row * 1536;
-                const nextStart = nextRow * 1536;
-                const uf = 323 + px, ur = 1212 - px, us = 756 + profileZ;
-                const xf = Math.floor(uf), xr = Math.floor(ur), xs = Math.floor(us);
-                const [ma, mb, mc] = paintMasks;
-                const weight = textureWeights ? textureWeights[0] * u + textureWeights[1] * v + textureWeights[2] * w : 1;
-                const coat = ma[0] * u + mb[0] * v + mc[0] * w;
-                const hair = ma[1] * u + mb[1] * v + mc[1] * w;
-                const skin = ma[2] * u + mb[2] * v + mc[2] * w;
-                const sample = (channel: 0 | 1 | 2) =>
-                    ((sampleSharpened(source, rowStart, nextStart, xf, uf - xf, av, channel) * front +
-                    sampleSharpened(source, rowStart, nextStart, xr, ur - xr, av, channel) * (1 - front)) * (1 - side) +
-                    sampleSharpened(source, rowStart, nextStart, xs, us - xs, av, channel) * side) / 255;
-                const red = sample(0), green = sample(1), blue = sample(2);
-                let strand = hair * (1 - profile * smoothstep(.42, .65, green));
-                if (art.dyes.copper) {
-                    const copper = smoothstep(.025, .105, red - blue) * (1 - smoothstep(.57, .70, green / Math.max(.01, red)));
-                    strand = Math.max(strand, profile * copper) * smoothstep(-.025, .04, green - blue);
-                }
-                strand *= 1 - profile * smoothstep(7, 27, pz) * smoothstep(68, 88, py);
-                const dyed = dyePixel(red, green, blue, coat, strand, skin, art.dyes);
-                for (const channel of [0, 1, 2] as const) {
-                    const tint = ca[channel] * u + cb[channel] * v + cc[channel] * w;
-                    const mixed = tint * (1 - weight) + dyed[channel] * weight;
-                    const lit = Math.min(1, mixed * wrap + rim * rimTint[channel]) * 255;
                     data[target + channel] = lit * (1 - contour) + inkColor[channel] * contour;
                 }
             } else {

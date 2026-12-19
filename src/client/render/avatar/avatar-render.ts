@@ -4,7 +4,7 @@ import { hasSignatureMesh, loadSignatureMesh } from "./avatar-signatures";
 import { fitHeight } from "./avatar-tailoring";
 import { avatarModel } from "./avatar-models";
 import { loadLookTexture, readAvatarTexturePixels, type LookTexture } from "./avatar-projection";
-import { rigJoints, signatureDyes, signatureFor, signatures, type AvatarDyes, type SignatureName } from "./avatar-signatures";
+import { rigJoints, signatureFor, signatures, type SignatureName } from "./avatar-signatures";
 import type { Wardrobe } from "../../../domain/characters";
 import { avatarFaces, paintFaces, type AvatarFace, type View } from "./avatar-raster";
 import { mountAvatarGl } from "./avatar-webgl";
@@ -43,7 +43,6 @@ export function mountAvatarPreview(
     let faceCenter = 2.64;
     let projection: LookTexture | undefined;
     let facePreset = 0;
-    let dyes: AvatarDyes | undefined;
     let generation = 0;
     let yawVelocity = 0;
     let rafId = 0;
@@ -51,13 +50,13 @@ export function mountAvatarPreview(
 
 
     const draw = () => {
-        if (graphics) graphics.draw(view, projection, dyes, signature);
+        if (graphics) graphics.draw(view, projection);
         else {
             const ctx = fallback.getContext("2d");
             const texture = projection && readAvatarTexturePixels(projection);
             if (ctx) {
                 faces ??= avatarFaces(poseAvatar(model, pose, joints));
-                paintFaces(ctx, faces, view, texture && dyes && signature ? { texture, dyes, signature } : undefined);
+                paintFaces(ctx, faces, view, texture ? { texture } : undefined);
             }
         }
     };
@@ -284,18 +283,16 @@ export function mountAvatarPreview(
             if (next !== signature || facePreset !== style.facePreset) projection = undefined;
             facePreset = style.facePreset;
             signature = next;
-            joints = next && rigJoints(next, style);
-            faceCenter = next ? signatures[next]!.center : 2.64;
-            faceCenter = fitHeight(style, faceCenter);
+            joints = rigJoints(next, style);
+            faceCenter = fitHeight(style, signatures[next].center);
             if (focus === "face") frame("face");
             const upload = () => {
                 if (generation !== id) return;
-                dyes = next ? signatureDyes(next, style) : undefined;
                 model = avatarModel(appearance, style);
                 uploadPose();
                 draw();
             };
-            if (next && !hasSignatureMesh(next, style)) {
+            if (!hasSignatureMesh(next, style)) {
                 // Keep the previous frame visible until the latest request can replace it.
                 stage.setAttribute("aria-busy", "true");
                 void loadSignatureMesh(next, style).then(upload).catch(console.error).finally(() => {
@@ -305,7 +302,7 @@ export function mountAvatarPreview(
                 stage.removeAttribute("aria-busy");
                 upload();
             }
-            if (next && !projection) {
+            if (!projection) {
                 void loadLookTexture(next, style).then((image) => {
                     if (id !== generation || !image) return;
                     projection = image;

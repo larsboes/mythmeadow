@@ -1,8 +1,6 @@
 import { expect, test } from "./browser-test";
 import { startFarmServer } from "./farm-server";
-import { castEnabled, chooseCharacter } from "./cast";
-
-const study = castEnabled("Mira");
+import { chooseCharacter } from "./cast";
 
 test("Mira's fitted studio shares cuts and restores a custom look", async ({ page }, info) => {
     const farm = await startFarmServer();
@@ -15,12 +13,6 @@ test("Mira's fitted studio shares cuts and restores a custom look", async ({ pag
         const panel = page.locator(".fit-studio");
         const summer = panel.getByRole("button", { name: "Summer Promenade" });
         await studio.click();
-        if (!study) {
-            await expect(page.locator("#picker")).toBeVisible();
-            await expect(summer).toBeHidden();
-            await expect(page.locator("#style-stature")).toBeVisible();
-            return;
-        }
         const wayfarer = panel.getByRole("button", { name: "Wayfarer", exact: true });
         await expect(wayfarer).toHaveAttribute("aria-pressed", "true");
         await expect(page.locator("#style-top")).toHaveValue("22");
@@ -83,14 +75,9 @@ test("Mira's fitted studio shares cuts and restores a custom look", async ({ pag
         await panel.getByRole("button", { name: "Reset fit" }).click();
         await expect(page.locator("#style-hem")).toHaveValue("0");
         await chooseCharacter(page, "Rowan");
-        if (castEnabled("Rowan")) {
-            await summer.click();
-            await expect(summer).toHaveAttribute("aria-pressed", "true");
-            await expect(shoes).toHaveValue("0");
-        } else {
-            await expect(summer).toBeHidden();
-            await expect(shoes).toBeHidden();
-        }
+        await summer.click();
+        await expect(summer).toHaveAttribute("aria-pressed", "true");
+        await expect(shoes).toHaveValue("0");
         await expect(studio).toBeVisible();
         await page.reload();
         await page.locator("#enter-valley").click();

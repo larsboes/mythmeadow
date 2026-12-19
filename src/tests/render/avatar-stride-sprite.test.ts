@@ -2,7 +2,6 @@ import { expect, test } from "bun:test";
 import { characters, collectionWardrobe, defaultWardrobe, styleCollections } from "../../domain/characters";
 import { bakeAvatarSprite, spriteHeight, spriteLook, spriteWidth, type SpriteContacts } from "../../client/render/avatar/avatar-bake";
 import { gaitContactTravel, gaitFrame, gaitFrames, gaitPose, gaitRiseWeight, type Gait } from "../../client/render/avatar/avatar-gait";
-import { signatureFor, spriteFrame } from "../../client/render/avatar/avatar-signatures";
 import { avatarSpriteBox, paintStrideSprite } from "../../client/render/avatar/avatar-stride-sprite";
 import { localAvatarSize } from "../../client/render/scene/avatar-actor";
 import { DEFAULT_ZOOM } from "../../client/render/scene/camera";
@@ -104,7 +103,7 @@ for (const look of looks) test(`${look.name} gait keeps the head upright and the
     expect(index).toBeGreaterThanOrEqual(0);
     expect(collection?.id).toBe(look.preset);
     const style = collection ? collectionWardrobe(collection, index) : defaultWardrobe;
-    const box = avatarSpriteBox(0, 0, localAvatarSize, spriteFrame(signatureFor(index, style)!).padding);
+    const box = avatarSpriteBox(0, 0, localAvatarSize);
     const unwarped = ([x, y]: Point): Point => [box[0] + x / spriteWidth * box[2], box[1] + y / spriteHeight * box[3]];
     const report: { phase: string; headings: Pair[] }[] = [];
     type Cycle = Awaited<ReturnType<typeof bakeCycle>>;

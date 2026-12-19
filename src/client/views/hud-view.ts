@@ -1,5 +1,6 @@
 import { nearBreedingSpot } from "../../domain/breeding";
 import { HOME_WARDROBE, readWardrobe, type Wardrobe } from "../../domain/characters";
+import { fittedWardrobe } from "../render/avatar/avatar-cast";
 import { dishEffect } from "../../domain/dishes";
 import { nearbyArena } from "../../domain/district-arenas";
 import { valleyAccess } from "../../domain/valley-map";
@@ -202,7 +203,7 @@ export function mountHudView(options: {
             if (nearbyShop >= 0) {
                 setText(visitShop, nearbyShop === HOME_WARDROBE ? "Wardrobe" : `Visit ${styleShops[nearbyShop]!.name}`);
                 const visit = (opener: HTMLButtonElement) => options.wardrobeView.openStyleShop(opener, nearbyShop,
-                    own!.appearance, readWardrobe(own!), outfit => client.restyle(nearbyShop, outfit), opener === mirror);
+                    own!.appearance, fittedWardrobe(own!.appearance, readWardrobe(own!)), outfit => client.restyle(nearbyShop, outfit), opener === mirror);
                 visitShop.onclick = () => visit(visitShop);
                 mirror.onclick = () => visit(mirror);
             }

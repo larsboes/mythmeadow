@@ -7,7 +7,7 @@ import type { Study, StudyName } from "./avatar-cast";
 import type { FittedMesh } from "./avatar-study";
 import { bootLift } from "./avatar-travel";
 import { mapVec3s, smooth, type Vec3 } from "../mesh";
-import { addShoes, illustratedPair } from "./avatar-separates";
+import { addShoes, shoePair } from "./avatar-separates";
 import { decodeMesh, readLook } from "./avatar-mesh-codec";
 
 type Piece = typeof import("../../../../art/characters/meshes/mira-shoes").pieces[number];
@@ -84,7 +84,7 @@ export function separateLegs(study: Study, kit: FittedMesh[], style: Wardrobe) {
 
 function fittedPair(study: Study, style: Wardrobe) {
     const meshes: FittedMesh[] = [];
-    addShoes(meshes, illustratedPair(style, 0), study.recipe.shape.stance);
+    addShoes(meshes, shoePair(style, 0), study.recipe.shape.stance);
     for (const mesh of meshes) mesh.binding = "boot";
     return meshes;
 }
@@ -109,7 +109,7 @@ export function fitShoes(study: Study, kit: FittedMesh[], pair: Pair | Wardrobe)
     }
     if (pair === "pumps") parts.push(piece(study, insteps[pattern] ?? "foot", "leg"));
     if (typeof pair !== "string") {
-        const { height } = illustratedPair(pair, 0);
+        const { height } = shoePair(pair, 0);
         const shaft = height + (height > .18 ? bootLift(pair) : 0);
         // Keep the entire calf inside high shafts, including on the leading leg.
         for (const [index, part] of parts.entries()) {
