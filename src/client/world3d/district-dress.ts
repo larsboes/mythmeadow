@@ -24,6 +24,8 @@ type Dressing = {
     readonly trails?: () => readonly Trail[];
     /** The door whose lanes are town lanes, and the door whose lanes are country lanes, in district tiles. */
     readonly lanes?: { readonly town: Point; readonly country: Point };
+    /** Which lanes get occasional runs of wooden fencing. */
+    readonly fences?: "paths" | "country";
     /** Garden bed tiles that get an edging, in district tiles. */
     readonly garden?: readonly Point[];
 };
@@ -37,8 +39,9 @@ const byZone: Readonly<Partial<Record<number, Dressing>>> = {
         // From the door to the beds, and from the door to the farm's nearest path.
         trails: () => [[cottageDoor, mean(GARDEN_PLOTS)], [cottageDoor, nearestPath(Zone.Farm, cottageDoor)]],
         garden: GARDEN_PLOTS,
+        fences: "paths",
     },
-    [Zone.Willowbank]: { lanes: { town: willowParcels.tailor.door, country: willowParcels.cottage.door } },
+    [Zone.Willowbank]: { fences: "country", lanes: { town: willowParcels.tailor.door, country: willowParcels.cottage.door } },
 };
 
 /** The center of the path tile nearest `from` in a district, in district tiles. */
@@ -139,6 +142,12 @@ function lanesOf(zone: number): ReadonlyMap<string, LaneStyle> {
 export function laneStyle(zone: number, wx: number, wz: number): LaneStyle | undefined {
     const [ox, oz] = districts[zone]?.origin ?? [0, 0];
     return lanesOf(zone).get(`${wx - ox},${wz - oz}`);
+}
+
+/** Whether a path tile may carry a fence along its edge. */
+export function fencedLane(zone: number, wx: number, wz: number) {
+    const fences = byZone[zone]?.fences;
+    return fences === "paths" || (fences === "country" && laneStyle(zone, wx, wz) === "country");
 }
 
 /** The garden bed tiles of a district, in district tiles. */

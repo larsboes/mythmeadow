@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createWeather, PETAL_COUNT } from "../../client/world3d/weather";
+import { createWeather, showers } from "../../client/world3d/weather";
 import { createWorldLabels } from "../../client/world3d/labels";
 
 type FakeElement = {
@@ -33,12 +33,20 @@ test("Petals uses one bounded shower until weather changes or the scene closes",
     expect(layer()).toBeUndefined();
     weather.sync("petals");
     const shower = layer();
-    expect(shower.children).toHaveLength(PETAL_COUNT);
+    expect(shower.children).toHaveLength(showers.petals.count);
     weather.sync("petals");
     expect(layer()).toBe(shower);
     expect(shower.removed).toBe(false);
     weather.sync("rain");
     expect(shower.removed).toBe(true);
+    const rain = layer();
+    expect(rain.className).toBe("world-rain");
+    expect(rain.children).toHaveLength(showers.rain.count);
+    weather.sync("rain");
+    expect(layer()).toBe(rain);
+    expect(rain.removed).toBe(false);
+    weather.sync("clear");
+    expect(rain.removed).toBe(true);
     weather.sync("petals");
     expect(layer()).not.toBe(shower);
     weather.dispose();

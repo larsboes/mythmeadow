@@ -2,8 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { COTTAGE, CROP_TILE, GARDEN_PLOTS, Zone } from "../../domain/map";
 import { Ground } from "../../domain/terrain/ground";
 import { districts } from "../../domain/valley-map";
-import { isWillowParcel, willowParcels } from "../../domain/willowbank";
+import { isWillowCourt, isWillowParcel, willowParcels } from "../../domain/willowbank";
 import { DetailKind, districtDetail } from "../../client/world3d/detail";
+import { detailShapes } from "../../client/world3d/detail-shapes";
+import { FLOATS_PER_VERTEX } from "../../client/world3d/terrain-mesh";
 import { districtSampler } from "../../client/world3d/district-meshes";
 import { gardenBeds, laneStyle, trailWear } from "../../client/world3d/district-dress";
 import { propTiles } from "../../client/world3d/live";
@@ -22,12 +24,12 @@ const built: Readonly<Partial<Record<number, (x: number, z: number) => boolean>>
 };
 
 /** The pieces the dress rules lay: bed edging, lane borders and the grass down a country lane. */
-const dressKinds: ReadonlySet<DetailKind> = new Set([DetailKind.Cobble, DetailKind.Flower, DetailKind.Bush, DetailKind.Tuft]);
+const dressKinds: ReadonlySet<DetailKind> = new Set([DetailKind.Cobble, DetailKind.Flower, DetailKind.Bush, DetailKind.Tuft, DetailKind.Fence]);
 
 /** Ground clutter a walker would wade through. Tree tops stand above head height and are not clutter. */
 const clutter: ReadonlySet<DetailKind> = new Set([
     DetailKind.TreeTrunk, DetailKind.Bush, DetailKind.Boulder, DetailKind.Log, DetailKind.Stump, DetailKind.Fern,
-    DetailKind.Ledge, DetailKind.Reed, DetailKind.TallGrass, DetailKind.Shrub,
+    DetailKind.Ledge, DetailKind.Reed, DetailKind.TallGrass, DetailKind.Shrub, DetailKind.Fence,
 ]);
 
 const sides = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
@@ -87,6 +89,45 @@ describe("district dress on the larger layouts", () => {
 });
 
 describe("scenery keeps walked ground clear", () => {
+    test("fences follow bed rims and rural lanes, leaving straight and diagonal steps open", () => {
+        const { vertices, indices } = detailShapes[DetailKind.Fence].build(0);
+        const sites = new Set<string>();
+        for (const zone of [Zone.Farm, Zone.Willowbank]) {
+            const region = districts[zone]!, [ox, oz] = region.origin;
+            const fences = sceneDetail(zone).filter(piece => piece.kind === DetailKind.Fence);
+            for (const { x, z, yaw } of fences) {
+                const tx = Math.floor(x) - ox, tz = Math.floor(z) - oz;
+                expect(region.terrain.kind(tx, tz)).toBe(Ground.Grass);
+                expect([0, Math.PI / 2]).toContain(yaw);
+                const offset = (yaw ? x - ox - tx : z - oz - tz) - 0.5;
+                const dx = yaw ? Math.sign(offset) : 0, dz = yaw ? 0 : Math.sign(offset);
+                if (gardenBeds(zone).some(([bx, bz]) => tx === bx && tz === bz)) {
+                    sites.add("bed");
+                    expect(gardenBeds(zone)).not.toContainEqual([tx + dx, tz + dz]);
+                } else {
+                    sites.add(region.name);
+                    expect(region.terrain.kind(tx + dx, tz + dz)).toBe(Ground.Path);
+                    if (zone === Zone.Willowbank) {
+                        expect(laneStyle(zone, ox + tx + dx, oz + tz + dz)).toBe("country");
+                        expect(isWillowCourt(tx, tz) || isWillowParcel(tx, tz)).toBe(false);
+                    }
+                }
+                // Each triangle fits in one half of the wedge between a cardinal and a diagonal step.
+                for (let i = 0; i < indices.length; i += 3) {
+                    const side = Math.sign(vertices[indices[i]! * FLOATS_PER_VERTEX]!);
+                    for (let j = i; j < i + 3; j++) {
+                        const v = indices[j]! * FLOATS_PER_VERTEX;
+                        const along = side * vertices[v]!, depth = Math.abs(vertices[v + 2]!);
+                        if (!(along > 0 && along + depth < Math.abs(offset) && Math.abs(offset) + depth < 0.5)) {
+                            throw new Error(`Fence at ${x},${z} crosses a step or leaves its tile`);
+                        }
+                    }
+                }
+            }
+        }
+        expect(sites).toEqual(new Set(["bed", "Home Farm", "Willowbank"]));
+    });
+
     test("no boulder, scree, plant or trunk stands on stair treads, paths or arrival tiles", () => {
         const wrong: string[] = [];
         for (const [zone, region] of districts.entries()) {

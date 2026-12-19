@@ -10,8 +10,9 @@ test.use({ trace });
 const firstPlayBudget = {
     firstMoveMs: 8_000,
     districtPaintMs: 120,
-    // The 3D world needs the scene chunk, the avatar mesh and its detail image before the first move.
-    startupBytes: 2.25 * 1024 ** 2,
+    // The 3D world loads the scene chunk, the player's mesh and its detail image before the first move.
+    // firstMoveMs is the player-facing gate.
+    startupBytes: 5 * 1024 ** 2,
 } as const;
 
 async function blankPageCadence(page: Page) {

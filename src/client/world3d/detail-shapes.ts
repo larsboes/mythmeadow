@@ -2,7 +2,7 @@ import { linearColor } from "./color";
 import type { Look } from "./palette";
 
 import type { ShapeData } from "./scene-kit";
-import { beam, lilyPad, reed } from "./soft-shapes";
+import { beam, fence, lilyPad, reed } from "./soft-shapes";
 import { CROWN_FORMS, crown, log, ORCHARD_FORMS, orchardCrown, pine, snowPine, stump, trunk, TRUNK_FORMS, willow } from "./tree-shapes";
 import { boulder, BOULDER_FORMS, pebble, scree } from "./rock-shapes";
 import { bush, fern, flower, shrub, tallGrass, tuft } from "./plant-shapes";
@@ -61,6 +61,7 @@ export const detailShapes: Readonly<Record<DetailKind, DetailShape>> = {
     [DetailKind.Ledge]: { mesh: "scree", build: scree, variants: 2, looks: [look("#a39684", 0.85), look("#8f8a7c", 0.85)] },
     [DetailKind.Plank]: { mesh: "beam", build: beam, looks: [look("#b08a5c", 0.8), look("#9c774d", 0.8)] },
     [DetailKind.Rail]: { mesh: "beam", build: beam, looks: [look("#7a5a40", 0.85)] },
+    [DetailKind.Fence]: { mesh: "fence", build: fence, looks: [painted] },
     [DetailKind.Canopy]: { mesh: "crown", build: crown, variants: CROWN_FORMS, looks: canopyTones.map(hex => look(hex)) },
     [DetailKind.Pine]: { mesh: "pine", build: pine, variants: 3, looks: [look("#4a6f52"), look("#55784f"), look("#3f6657")] },
     [DetailKind.SnowPine]: { mesh: "snow-pine", build: snowPine, variants: 3, looks: [painted] },

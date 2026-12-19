@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { PETAL_COUNT } from "../src/client/world3d/weather";
+import { showers } from "../src/client/world3d/weather";
 import { expect, test as base } from "./browser-test";
 import { browserLaunch } from "./browser-launch";
 import { startFarmServer } from "./farm-server";
@@ -47,7 +47,8 @@ test("the first golden hour brings petals that stop under reduced motion", async
     const petals = page.locator(".world-petals span");
     await expect(petals).toHaveCount(0);
     await expect(page.locator("#time-weather")).toHaveText("Golden hour · Petals", { timeout: 80_000 });
-    await expect(petals).toHaveCount(PETAL_COUNT);
+    await expect(petals).toHaveCount(showers.petals.count);
+    await expect(page.locator(".world-rain")).toHaveCount(0);
     const petal = petals.first();
     await expect(petal).toHaveCSS("animation-name", "none");
     await page.emulateMedia({ reducedMotion: "no-preference" });

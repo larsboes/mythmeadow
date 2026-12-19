@@ -28,6 +28,21 @@ export function createLiveActors(kit: SceneKit, looks: AvatarLooks) {
     const roles = Object.keys(villagers) as Villager[];
     const warmed = new Set<Villager>();
 
+    function villagerLook(role: Villager) {
+        return looks.lookFor(villagers[role].appearance, villagerStyle(role));
+    }
+
+    /** Fetch the starting district's costumes before the first frame, even when the player stands still. */
+    async function loadVillagers(view: LiveView, zone: number) {
+        const loads: Promise<void>[] = [];
+        for (const { mesh } of livePieces(view, zone)) {
+            if (!mesh.startsWith("villager:")) continue;
+            const { loading } = villagerLook(mesh.slice("villager:".length) as Villager);
+            if (loading) loads.push(loading);
+        }
+        await Promise.all(loads);
+    }
+
     /** The mesh for a piece, or undefined while a villager's fitted look still loads or may not load yet. */
     function meshFor(name: LiveMesh, villagerLooks = true): MeshHandle | undefined {
         const [kind, id] = name.split(":") as [string, string];
@@ -38,7 +53,7 @@ export function createLiveActors(kit: SceneKit, looks: AvatarLooks) {
         if (kind === "creature") return creatureMesh(kit, id);
         const role = id as Villager;
         if (!villagerLooks) return undefined;
-        return looks.lookFor(villagers[role].appearance, villagerStyle(role)).poses.get("rest");
+        return villagerLook(role).poses.get("rest");
     }
 
     function refresh(view: LiveView, zones: Iterable<number>, villagerZone: (zone: number) => boolean) {
@@ -109,6 +124,7 @@ export function createLiveActors(kit: SceneKit, looks: AvatarLooks) {
 
     return {
         sync,
+        loadVillagers,
         count: () => shown.size,
         /** The shown pieces that pass `pick`, with their ground heights. Do not change the returned list. */
         where(pick: (piece: LivePiece) => boolean): readonly Shown[] {

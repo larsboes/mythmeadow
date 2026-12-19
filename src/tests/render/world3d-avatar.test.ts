@@ -17,7 +17,7 @@ import { avatarGaitFrames, avatarHeight, createAvatarLooks } from "../../client/
 import type { SceneKit } from "../../client/world3d/scene-kit";
 import { avatarShape, modelHeight, posedAvatarShape } from "../../client/world3d/avatar-meshes";
 import { playerOrbit, qualityTiers } from "../../client/world3d/quality";
-import { valleyLight } from "../../client/world3d/lighting";
+import { lightFor, valleyLight } from "../../client/world3d/lighting";
 import { FLOATS_PER_VERTEX } from "../../client/world3d/terrain-mesh";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { framePolicy, fullShadows, needsWideView, shadowRange } from "../../client/world3d/frame-policy";
@@ -117,6 +117,16 @@ describe("world3d avatars", () => {
             await drain();
             expect(Number(rest.poses.get("rest"))).toBe(first);
             expect(added - first).toBe(1 + avatarGaitFrames.length);
+        }
+    });
+
+    test("rain dims the sun and fill without changing the dry light", () => {
+        for (const time of times) {
+            const dry = valleyLight[time], wet = lightFor(time, "rain");
+            expect(wet.lux).toBeLessThan(dry.lux);
+            expect(wet.ambientBrightness).toBeLessThan(dry.ambientBrightness);
+            expect(lightFor(time, "clear")).toBe(dry);
+            expect(lightFor(time, "petals")).toBe(dry);
         }
     });
 

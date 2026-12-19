@@ -20,6 +20,8 @@ export const avatarGaitFrames = [0, 2, 4, 6] as const;
 export type LookMeshes = {
     readonly poses: Map<RigPose, MeshHandle>;
     walks?: true;
+    /** Settles when the sources reach the build queue or fail to load. */
+    loading?: Promise<void>;
 };
 
 /**
@@ -75,10 +77,12 @@ export function createAvatarLooks(kit: SceneKit, detail: boolean) {
         // A fitted look waits for its mesh and, where the tier draws it, for its detail image.
         const mesh = loadLookMeshes(signature, style);
         const image = detail ? loadLookTexture(signature, style, "mesh") : undefined;
-        Promise.all([mesh, image]).then(([sources, loaded]) => steps.push(() => {
-            const wash = loaded && readAvatarTexturePixels(loaded, "mesh");
-            steps.push(() => prepare(ready, appearance, style, sources, wash));
-        })).catch((error: unknown) => {
+        look.loading = Promise.all([mesh, image]).then(([sources, loaded]) => {
+            steps.push(() => {
+                const wash = loaded && readAvatarTexturePixels(loaded, "mesh");
+                steps.push(() => prepare(ready, appearance, style, sources, wash));
+            });
+        }).catch((error: unknown) => {
             console.warn("3D avatar look unavailable:", error);
         });
         return look;
