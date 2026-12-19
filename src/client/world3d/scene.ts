@@ -26,6 +26,7 @@ import { playerOrbit, qualityTier } from "./quality";
 import { createDistrictResidency } from "./residency";
 import { playerRing } from "./soft-shapes";
 import { createSceneKit, type SceneKit } from "./scene-kit";
+import { createWeather } from "./weather";
 import { createSmoke } from "./smoke";
 import { TiltShift, TiltShiftPlugin } from "./tilt-shift";
 import { FlowPlugin } from "./flow-material";
@@ -58,6 +59,7 @@ export async function mountWorld3d(
 ): Promise<World3d> {
     const tier = qualityTier();
     const labels = createWorldLabels(canvas);
+    const weather = createWeather(canvas);
     let radius = tier.walkingReach;
     let world: World | undefined;
     let kit: SceneKit | undefined;
@@ -248,6 +250,7 @@ export async function mountWorld3d(
                 residency!.follow(state.zone, radius);
                 residency!.fell(state.felled);
                 syncLight(world!);
+                weather.sync(state.weatherMode);
                 syncAvatars(performance.now());
                 afterStep();
             },
@@ -282,6 +285,7 @@ export async function mountWorld3d(
     }
     const app = await runApp({ plugins, loading, shouldStep: pacing.shouldStep, pixelRatio: tier.pixelRatio }).catch((error: unknown) => {
         residency?.dispose();
+        weather.dispose();
         labels.dispose();
         throw error;
     });
@@ -299,6 +303,7 @@ export async function mountWorld3d(
         dispose() {
             input.abort();
             residency?.dispose();
+            weather.dispose();
             labels.dispose();
             app.dispose();
         },
