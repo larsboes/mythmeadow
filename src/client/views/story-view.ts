@@ -4,7 +4,7 @@ import { regionLandmarks, Zone } from "../../domain/map";
 import { Result } from "../../domain/progression";
 import { journalEntries, Stage, storyBeat, storyChoices } from "../../domain/story";
 import { Market } from "../../domain/valley-events";
-import { nearMarket, type ValleyPosition } from "../../domain/valley-map";
+import type { ValleyPosition } from "../../domain/valley-map";
 import { hasFerryLead, valleyGuidance } from "../../domain/valley-guidance";
 import type { FarmClient, FarmSnapshot, PlayerPosition } from "../../game/schema";
 import { btn, setText } from "../ui/dom";
@@ -37,7 +37,6 @@ export function mountStoryView(root: HTMLDetailsElement, navigation: {
     const updateSteps = checkList(marketStatus.querySelector<HTMLUListElement>(".quest-steps")!);
     const nextStep = btn("", () => {});
     marketStatus.after(nextStep);
-    const donate = root.querySelector<HTMLButtonElement>("#donate-market")!;
     const journal = root.querySelector<HTMLElement>("#journal")!;
     const updateJournal = textList(root.querySelector<HTMLUListElement>("#journal-entries")!);
     const handoffs = {
@@ -118,11 +117,6 @@ export function mountStoryView(root: HTMLDetailsElement, navigation: {
                     open(nextStep);
                 };
             }
-        }, fallback);
-        retainFocus(donate, () => {
-            donate.hidden = !own || !nearMarket(own) || Boolean(snapshot.market & Market.Produce);
-            donate.disabled = snapshot.crops < 2 || snapshot.training.result === Result.Active;
-            donate.onclick = () => client.donate();
         }, fallback);
 
         const journalKey = `${snapshot.story.stage}:${snapshot.story.channel}:${snapshot.story.form}:${snapshot.ferry}:${snapshot.discovered}`;

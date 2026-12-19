@@ -4,6 +4,10 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Added
+
+- Willowbank’s delivery board shows what the market still needs. Volunteer to bring both crops and friends can see your name in Quest.
+
 ## [0.4.2] - 2026-12-19
 
 ### Fixed

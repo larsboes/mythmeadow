@@ -84,6 +84,9 @@ export function livePieces(view: LiveView, zone: number): LivePiece[] {
             add(`willow:${index}`, `prop:willow-${index}-${stage}`, [x + width / 2 - 0.5, z + depth / 2 - 0.5], { yaw: parcel.face === "court-x" ? Math.PI / 2 : 0 });
         }
         for (const [index, tile] of gardenWalls.entries()) add(`garden-wall:${index}`, "prop:garden-wall", tile, { yaw: Math.PI / 2 });
+        // The board stands on the court-facing edge of the first stall's fixed footprint.
+        const [boardX, boardZ] = nightStalls[0];
+        add("delivery-board", "prop:delivery-board", [boardX, boardZ + 0.42]);
         if (phase && view.market === Market.Open) for (const [index, tile] of nightStalls.entries()) add(`stall:${index}`, "prop:stall", tile, { yaw: Math.PI / 2 });
         for (const [index, role] of (["ellis", "vera"] as const).entries()) villager(role, shopTile(index, view.market, phase)!);
         if (view.town.cottage) villager("nessa", [26, 12]);

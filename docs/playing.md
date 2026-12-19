@@ -71,7 +71,11 @@ Follow the south farm path to **Willowbank**, then walk through **Lantern Reach*
 
 **Shellbank.** If you own a Dewfin or Tidefin, step south off Saltmarrow’s jetty and follow the gold buoys to Shellbank. Any direction control works; use the island pier and follow the buoys back to return. You can also select **Sail there** on the valley map. Open sea outside the channel is blocked, and **Continue** brings you back to the mainland jetty if you leave while offshore.
 
-**Willowbank market.** Take the lane opposite the boardwalk to the market court. Donate two crops, win a Willowbank practice match, and inspect the River-dye terraces in southern Lantern Reach to reopen the market. **Quest** lists what's still needed after the practice win. If you need crops, plant, water, and harvest a bed at Home Farm using **Tools**. Return at dusk for the lit stalls, or try the unlocked ridge route between Mistwood and the farm orchard.
+**Willowbank market.** Take the lane opposite the boardwalk to the market court. Donate two crops, win a Willowbank practice match, and inspect the River-dye terraces in southern Lantern Reach to reopen the market. **Quest** lists what's still needed after the practice win.
+
+Open the **Delivery board** at the court to check all three tasks. Choose **Volunteer** to bring both crops. Everyone sees your character’s name on the board and in **Quest**. You can **Withdraw**, or a friend can **Take over delivery**. Anyone can donate both crops at once. The name clears when someone donates or the volunteer leaves the room.
+
+If you need crops, plant, water, and harvest a bed at Home Farm using **Tools**. Return at dusk for the lit stalls, or try the unlocked ridge route between Mistwood and the farm orchard.
 
 **From the market to Moss Court.** Once the market reopens, **Quest** points you to Nessa and follows the Ferry Light from district to district. After either route opens, build the Battle Pavilion through **Town & Bonds**. Use **Tools** to grow a crop for Herb & Fish Chowder or gain XP through practice matches. The chowder trains your active companion when you cook it. Quest suggests preparing for Moss Court, and the ring becomes available as soon as the Pavilion is built. After a bout, choose **Continue** in Companions to return to the valley and try another ring.
 
