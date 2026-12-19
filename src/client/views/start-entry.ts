@@ -33,7 +33,7 @@ export function mountStartEntry(options: {
     const joinForm = root.querySelector<HTMLFormElement>("#join-code")!;
     const joinInput = joinForm.querySelector<HTMLInputElement>("#room-code-input")!;
     const initialStatus = canUseSaveKey ? options.initialStatus
-        : "Play a temporary chapter or join a friend. Use HTTPS or the host’s local URL to save a farm.";
+        : "Open the game over HTTPS or on localhost to play.";
 
     let disposeIntro: (() => void) | undefined = options.skipIntro ? undefined : mountIntroScene(introCanvas, introGuide, true);
     performance.mark("mythmeadow:intro-ready");

@@ -1,7 +1,7 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { characters, defaultWardrobe, encodeWardrobe } from "../src/domain/characters";
 import { isNearCrop, SPAWN_TILES, Zone } from "../src/domain/map";
-import { expect, test, throttlePage } from "./browser-test";
+import { expect, roomTraffic, test, throttlePage } from "./browser-test";
 import { startFarmServer } from "./farm-server";
 import { waitForTile } from "./map-route";
 
@@ -191,11 +191,14 @@ test("LAN mode invites over the LAN address; a localhost guest plays and a plain
 
         // Browsers offer WebGPU only on secure addresses, so the plain-HTTP invite cannot run the 3D world.
         const lanGuest = await context.newPage();
+        const traffic = roomTraffic(lanGuest);
         await lanGuest.goto(invite.href);
         await lanGuest.getByRole("button", { name: /^Choose your character to join/ }).click();
         await lanGuest.getByRole("button", { name: "Join farm", exact: true }).click();
         await expect(lanGuest.getByRole("heading", { name: "This browser can’t run Mythmeadow" })).toBeFocused();
         await expect(lanGuest.locator("#world-insecure")).toContainText("Open the game over HTTPS or on localhost");
+        expect(traffic).toEqual({ reservations: 0, sockets: 0 });
+        await expect(ownerMap.locator(".map-player-pin")).toHaveCount(2);
     } finally {
         await context.close();
         await server.close();

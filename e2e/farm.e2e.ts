@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test as base, throttlePage } from "./browser-test";
+import { expect, roomTraffic, test as base, throttlePage } from "./browser-test";
 import { addCreature, emptyRoster } from "../src/domain/creature-roster";
 import { FARM_GATE } from "../src/domain/map";
 import { dewfinIndex } from "../src/domain/offshore";
@@ -63,6 +63,7 @@ async function walkToCrop(page: Page) {
 }
 
 test("a browser without a hardware WebGPU adapter gets one screen that names supported browsers", async ({ page, farm }, info) => {
+    const traffic = roomTraffic(page);
     await page.addInitScript(() => {
         Object.defineProperty(navigator, "gpu", { value: { requestAdapter: async () => ({ info: { isFallbackAdapter: true } }) } });
     });
@@ -77,7 +78,34 @@ test("a browser without a hardware WebGPU adapter gets one screen that names sup
     await expect(notice.getByText("Browsers offer WebGPU only on secure addresses")).toBeHidden();
     await expect(page.locator("#farm-world, .world-labels")).toHaveCount(0);
     await page.screenshot({ path: info.outputPath("world-unavailable.png") });
+    expect(traffic).toEqual({ reservations: 0, sockets: 0 });
 });
+
+for (const [index, actor] of ["player", "villager"].entries()) {
+    test(`a stalled ${actor} look finishes in the background after scene start`, async ({ page, farm }) => {
+        const stalled = Promise.withResolvers<string>();
+        const release = Promise.withResolvers<void>();
+        let requests = 0;
+        await page.route("**/*.mesh", async route => {
+            if (requests++ === index) {
+                stalled.resolve(route.request().url());
+                await release.promise;
+            }
+            await route.continue();
+        });
+        try {
+            await page.goto(farm.url);
+            await enterFarm(page, "Create farm");
+            const url = await stalled.promise;
+            await expect(page.locator(".farm-render")).toHaveAttribute("data-world", "3d");
+            const finished = page.waitForResponse(url);
+            release.resolve();
+            expect((await finished).ok()).toBe(true);
+        } finally {
+            release.resolve();
+        }
+    });
+}
 
 test.describe("opening film", () => {
     test.use({ reducedMotion: "no-preference" });

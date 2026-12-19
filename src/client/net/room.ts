@@ -1,3 +1,4 @@
+import { isDialogOpen } from "../ui/modal";
 import { createMovementIntent, isMovementKey, type CardinalKey } from "./movement-intent";
 
 const importRoomRuntime = () => Promise.all([
@@ -30,21 +31,12 @@ export function mountMovementInput(
     // opens is pressed again once the player can move (#8: the first key after joining). A dialog still
     // cancels a held key for good.
     const down = new Map<string, Parameters<typeof intent.press>[0]>();
-    const waiting = new Set<string>();
-
-    function pressWaiting() {
-        if (!waiting.size || !canMove()) return;
-        // `press` can step the room, which calls back here. Empty the set first.
-        const sources = [...waiting];
-        waiting.clear();
-        for (const source of sources) {
-            const key = down.get(source);
-            if (key) press(key, performance.now(), source);
-        }
-    }
+    let joining = false;
+    let joinTap: { key: Parameters<typeof intent.press>[0]; source: string; running: boolean } | undefined;
 
     function press(key: Parameters<typeof intent.press>[0], timestamp: number, source?: string) {
         if (!canMove()) return false;
+        joinTap = undefined;
         const now = performance.now();
         intent.press(key, shift || touchRun, timestamp > 0 && timestamp <= now ? timestamp : now, source);
         onManualMove();
@@ -69,19 +61,21 @@ export function mountMovementInput(
             if (ready && isMovementKey(key)) event.preventDefault();
             return;
         }
-        down.set(keySource(event), key);
-        if (!ready) return;
+        if (joining && isDialogOpen(document)) return;
+        const source = keySource(event);
+        down.set(source, key);
+        if (!ready && !joining) return;
         event.preventDefault();
-        press(key, event.timeStamp, keySource(event));
+        if (joining) joinTap = { key, source, running: event.shiftKey };
+        else press(key, event.timeStamp, source);
     });
     window.addEventListener("keyup", (event) => {
         down.delete(keySource(event));
-        waiting.delete(keySource(event));
         intent.release(keySource(event));
         shift = event.shiftKey;
     });
     // Losing focus means keyup may never arrive, so forget the held keys too.
-    const drop = () => { clear(); down.clear(); waiting.clear(); };
+    const drop = () => { clear(); down.clear(); joinTap = undefined; };
     window.addEventListener("blur", drop);
     document.addEventListener("visibilitychange", () => { if (document.hidden) drop(); });
 
@@ -91,7 +85,15 @@ export function mountMovementInput(
         releaseTouch: intent.release,
         setTouchRun: (enabled: boolean) => { touchRun = enabled; },
         currentStep(now: number, pendingRetry = false) {
-            pressWaiting();
+            // Age a released join tap from the first confirmed frame, not from the network wait.
+            if (joinTap) {
+                const { key, source, running } = joinTap;
+                joinTap = undefined;
+                if (canMove()) {
+                    intent.press(key, running, now, source);
+                    intent.release(source);
+                }
+            }
             const step = intent.step(now, shift || touchRun);
             // A modal must cancel a held modifier or a retry even between directional taps.
             if (!step && !shift && !pendingRetry) return;
@@ -101,7 +103,16 @@ export function mountMovementInput(
         consumeTap: intent.consumeTap,
         discardTap: intent.discardTap,
         clear,
-        /** Press the held movement keys again once the player can move. Call this when a room opens. */
-        resumeHeld() { for (const source of down.keys()) waiting.add(source); },
+        /** Buffer only the latest direction during admission. A failed join must not seed a retry. */
+        setJoining(value: boolean) {
+            joining = value;
+            joinTap = undefined;
+        },
+        /** Rebuild held directions without sending until the first room update. */
+        resumeHeld() {
+            joining = false;
+            if (down.size) joinTap = undefined;
+            for (const [source, key] of down) intent.press(key, shift || touchRun, performance.now(), source);
+        },
     };
 }

@@ -2,6 +2,18 @@ import { test as base, type Page } from "@playwright/test";
 
 export { expect } from "@playwright/test";
 
+/** Observe room admission without intercepting requests or recording credentials. */
+export function roomTraffic(page: Page) {
+    const traffic = { reservations: 0, sockets: 0 };
+    page.on("request", request => {
+        if (request.method() === "POST" && new URL(request.url()).pathname === "/rooms") traffic.reservations++;
+    });
+    page.on("websocket", socket => {
+        if (new URL(socket.url()).pathname === "/game") traffic.sockets++;
+    });
+    return traffic;
+}
+
 /** Match the primary test page's CPU rate on an additional Chromium page before navigation. */
 export async function throttlePage(page: Page): Promise<void> {
     const setting = process.env.E2E_CPU_THROTTLE;

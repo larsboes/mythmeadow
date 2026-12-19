@@ -76,9 +76,6 @@ export function mountFarmScene(
         canvas.id = "farm-world";
         canvas.setAttribute("aria-hidden", "true");
         try {
-            // Check before downloading the engine. A software fallback adapter cannot hold a playable frame rate.
-            const adapter = await navigator.gpu?.requestAdapter();
-            if (!adapter || adapter.info?.isFallbackAdapter) return fail();
             const { mountWorld3d } = await import("./scene");
             if (!wanted) return;
             host.prepend(canvas);
@@ -109,8 +106,9 @@ export function mountFarmScene(
         }
     }
 
-    /** Apply one room snapshot. */
-    function setScene(frame: SceneFrame) {
+    /** Show a failed preflight or apply one room snapshot. */
+    function setScene(frame: SceneFrame | "unavailable") {
+        if (frame === "unavailable") return fail();
         // A crossing is timed only between two frames that both had a local seat.
         const timedCrossing = frame.localSlot !== undefined && state.ownSlot !== undefined;
         const crossed = applySceneFrame(state, frame);

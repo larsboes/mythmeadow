@@ -35,6 +35,8 @@ import { FlowPlugin } from "./flow-material";
 const VILLAGER_NAME_RANGE = 3, LABEL_GAP = 0.12;
 /** A shop sign shows this many tiles from the player, this far above the ground at the house. */
 const SIGN_RANGE = 7, SIGN_HEIGHT = 2.3, WILLOW_HOUSE = "prop:willow-";
+/** Shared wait for the starting looks. Late downloads still feed the pose queue. */
+const START_LOOK_WAIT_MS = 3000;
 /** How long a reward note stays. */
 const NOTE_DURATION_MS = 1450;
 /** Live piece filters. Each is one function, so the live actors keep its list between refreshes. */
@@ -249,8 +251,14 @@ export async function mountWorld3d(
             // Fetch in player-first order while terrain meshes. Pose builds still run one step per frame.
             const own = state.ownSlot === undefined ? undefined : state.avatars.get(state.ownSlot);
             if (own) {
-                await looks.lookFor(own.appearance, own.style, true).loading;
-                await live.loadVillagers(state, own.zone);
+                const deadline = Promise.withResolvers<void>();
+                const timer = window.setTimeout(deadline.resolve, START_LOOK_WAIT_MS);
+                try {
+                    await Promise.race([looks.lookFor(own.appearance, own.style, true).loading, deadline.promise]);
+                    await Promise.race([live.loadVillagers(state, own.zone), deadline.promise]);
+                } finally {
+                    window.clearTimeout(timer);
+                }
             }
         },
         systems: [{

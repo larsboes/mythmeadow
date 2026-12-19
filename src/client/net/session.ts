@@ -16,7 +16,7 @@ import { sceneMeasure, sessionProfile, traceScene } from "../scene-performance";
 import type { MovePreview, PreviewEnd } from "./movement-preview";
 import { createStepSender } from "./step-sender";
 
-type SceneUpdater = (frame: SceneFrame) => void;
+type SceneUpdater = (frame: SceneFrame | "unavailable") => void;
 
 /** Prepare a confirmed session without taking over the HUD or shared input until activated. */
 export async function connectFarmSession(options: {
