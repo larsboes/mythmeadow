@@ -5,8 +5,9 @@ import { FORAGE_SPOTS, GARDEN_PLOTS, regionLandmarks, SEEDS, TOWN_BUILDINGS, Zon
 import { PICKUPS } from "../../domain/pickups";
 import { activeWildSpawns } from "../../domain/progression";
 import { Channel, Form, Stage } from "../../domain/story";
+import { Market } from "../../domain/valley-events";
 import { trailhead } from "../../domain/valley-gates";
-import { districts } from "../../domain/valley-map";
+import { districtTile, districts } from "../../domain/valley-map";
 import { creatures } from "../../client/render/creature-models";
 import { SHAPE_TRIANGLES } from "../../client/world3d/detail-shapes";
 import { liveBudget, livePieces, type LiveView } from "../../client/world3d/live";
@@ -40,6 +41,19 @@ describe("world3d live pieces", () => {
             const pieces = livePieces(full, zone);
             expect(pieces.length, districts[zone]!.name).toBeLessThan(liveBudget);
             expect(new Set(pieces.map(({ key }) => key)).size).toBe(pieces.length);
+        }
+    });
+
+    test("the delivery board stays off walkable ground even when the night stalls open", () => {
+        for (const state of [view(), view({ market: Market.Open, timeMode: "dusk" })]) {
+            const pieces = livePieces(state, Zone.Willowbank);
+            const boards = pieces.filter(piece => piece.mesh === "prop:delivery-board");
+            expect(boards).toHaveLength(1);
+            const board = boards[0]!;
+            const { x, z, zone } = districtTile(Math.floor(board.x), Math.floor(board.z))!;
+            expect(zone).toBe(Zone.Willowbank);
+            expect(districts[zone]!.isWalkable(x, z)).toBe(false);
+            expect(pieces.some(piece => piece.mesh === "prop:stall")).toBe(state.market === Market.Open);
         }
     });
 

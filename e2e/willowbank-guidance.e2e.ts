@@ -7,12 +7,15 @@ import { valleyAccess, routeTo, type ValleyPosition } from "../src/domain/valley
 import { Channel, Form, Stage } from "../src/domain/story";
 import { courtApproach } from "../src/domain/willowbank";
 import { expect, test, throttlePage } from "./browser-test";
+import { chooseCharacter } from "./cast";
 import { startFarmServer } from "./farm-server";
 import { holdUntil, reachDistrict, selectDistrict, waitForTile } from "./map-route";
 
 const tile = (zone: number, [x, z]: readonly [number, number]) => ({ zone, x, z });
 const farmTile = (x: number, z: number) => ({ zone: Zone.Farm, x, z });
 const quest = (page: Page) => page.locator("#chapter");
+const board = (page: Page) => page.locator("#delivery-board");
+const delivery = "Mira is bringing the crops.";
 const objective = (page: Page) => quest(page).locator("#objective");
 const guidance = (page: Page) => quest(page).locator("#market-status");
 const companions = (page: Page) => page.locator("#companion-panel");
@@ -201,6 +204,7 @@ test("Rainmantle leads through the shared market, the Ferry Light, and Moss Cour
         await throttlePage(guest);
         await guest.goto(invite);
         await guest.getByRole("button", { name: /^Choose your character to join/ }).click();
+        await chooseCharacter(guest, "Jun");
         await button(guest, "Join farm").click();
         await open(quest(guest));
         await expect(objective(guest)).toHaveText("Chapter complete");
@@ -269,7 +273,28 @@ test("Rainmantle leads through the shared market, the Ferry Light, and Moss Cour
         }
         await page.screenshot({ path: info.outputPath("market-after-practice.png") });
 
+        const court = tile(Zone.Willowbank, courtApproach);
+        await walk(page, court);
+        await page.keyboard.press("e");
+        await expect(board(page).locator("li")).toHaveText([
+            "Crops donated: 0/2", "Inspect the River-dye terraces", "Done: Win a Willowbank practice match",
+        ]);
+        await button(page, "Volunteer").click();
+        await expect(board(page)).toContainText(delivery);
+        await expect(quest(guest).getByText(delivery)).toBeVisible();
         await reachDistrict(page, Zone.Farm, 20_000);
+        await expect(board(page)).toBeHidden();
+        await open(quest(page));
+        await expect(quest(page).getByText(delivery)).toBeVisible();
+        await walk(guest, court);
+        await open(board(guest));
+        await expect(board(guest).getByText(delivery)).toBeVisible();
+        await expect(button(guest, "Take over delivery")).toBeEnabled();
+        await expect(button(guest, "Donate 2 crops")).toBeDisabled();
+        await button(guest, "Take over delivery").click();
+        await expect(quest(page)).toContainText("Jun is bringing the crops.");
+        await button(guest, "Withdraw").click();
+        await expect(quest(page)).not.toContainText("is bringing the crops.");
         await walk(page, farmTile(3, 5));
         await open(page.locator("#tools-panel"));
         const inventory = page.locator("#inventory");
@@ -279,11 +304,21 @@ test("Rainmantle leads through the shared market, the Ferry Light, and Moss Cour
             await expect(inventory).toHaveText(String(i));
         }
         await reachDistrict(page, Zone.Willowbank, 20_000);
-        await walk(page, tile(Zone.Willowbank, courtApproach));
+        await walk(page, court);
+        await open(board(page));
+        await button(page, "Volunteer").click();
+        await expect(board(guest).getByText(delivery)).toBeVisible();
         await open(quest(page));
+        await expect(quest(page).getByText(delivery)).toBeVisible();
         await button(page, "Donate 2 crops").click();
         await expect(inventory).toHaveText("0");
         for (const seat of [page, guest]) {
+            await open(board(seat));
+            await expect(board(seat).locator("li").first()).toHaveText("Done: Crops donated: 2/2");
+            await expect(board(seat)).not.toContainText(delivery);
+            await expect(board(seat).getByRole("button")).toHaveCount(0);
+            await open(quest(seat));
+            await expect(quest(seat)).not.toContainText(delivery);
             await expect(step(seat, "Donate two crops at the market court")).toHaveAttribute("data-done", "true");
             await expect(guidance(seat).locator('.quest-steps li[data-done="false"]'))
                 .toHaveText(["Inspect the River-dye terraces in southern Lantern Reach"]);

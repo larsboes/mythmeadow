@@ -35,6 +35,7 @@ export function buildFarmSnapshot(world: World, tick: number): FarmSnapshot | un
     const felled = activeFelled(GROVE_KEYS.map((k) => grove[k]), Math.floor(trail.clock / TICKS_PER_SECOND));
     return {
         market: trail.market,
+        cropVolunteer: trail.cropVolunteer - 1,
         ferry: trail.ferry,
         atmosphere,
         waypoints: Array.from(world.query([Avatar, Waypoint])).flatMap((eid) => {

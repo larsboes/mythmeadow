@@ -48,6 +48,7 @@ function restoreHomestead(world: World, plot: number, values: number[]) {
     const trail = world.storage(Trail);
     trail.discovered.set(plot, saved.discovered!);
     trail.market.set(plot, saved.market ?? 0);
+    trail.cropVolunteer.set(plot, 0);
     trail.ferry.set(plot, saved.ferry ?? 0);
     world.storage(ForageState).collected.set(plot, saved.collectedForage!);
     world.storage(Grove).pickups.set(plot, saved.pickups ?? 0);
