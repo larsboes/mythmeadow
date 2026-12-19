@@ -5,7 +5,7 @@ import { Time } from "@dylanebert/shallot/ecs";
 import { client } from "@dylanebert/shallot/multiplayer";
 import { serveRooms } from "@dylanebert/shallot/multiplayer/bun";
 import { farm, FarmSession } from "../../game/farm";
-import { Avatar, MoveClock } from "../../game/schema";
+import { Avatar, MoveClock, Trail } from "../../game/schema";
 import { defaultWardrobe, wardrobe } from "../../domain/characters";
 import { FARM_GATE, Zone } from "../../domain/map";
 
@@ -103,28 +103,33 @@ test("invited players share positions and can harvest once from beside the crop"
         expect(first()!.snapshot()!.players.find((player) => player.slot === firstPlayer.ownSlot))
             .toEqual(stillAtSpawn);
 
-        const advance = async (
-            player: typeof first, dx: number, dz: number, expectedX: number, expectedZ: number,
+        const walk = (player: typeof first, observer: typeof first) => async (
+            dx: number, dz: number, x: number, z: number, zone: number = Zone.Farm,
         ) => {
             const slot = player()!.snapshot()!.ownSlot;
             player()!.move(dx, dz);
-            await until(() => [first, second].every((peer) =>
-                peer()?.snapshot()?.players.some(({ slot: playerSlot, x, z }) =>
-                    playerSlot === slot && x === expectedX && z === expectedZ)));
-            // Wait for the authoritative move cooldown while both clients process replication.
-            const ready = performance.now() + 200;
-            await until(() => performance.now() >= ready);
+            // The mover needs its own confirmation to schedule the next step from MoveClock.
+            await until(() => [player, observer].every((peer) =>
+                peer()?.snapshot()?.players.some((p) => p.slot === slot && p.x === x && p.z === z && p.zone === zone)));
         };
-        await advance(first, 1, 0, 4, 4);
-        await advance(first, 1, 0, 5, 4);
-        await advance(first, 1, 0, 6, 4);
-        await advance(second, 1, 0, 6, 4);
-        await advance(second, 1, 0, 7, 4);
-        await advance(second, 0, 1, 7, 5);
+        const moveFirst = walk(first, second);
+        const moveSecond = walk(second, first);
+        await moveFirst(1, 0, 4, 4);
+        await moveFirst(1, 0, 5, 4);
+        await moveFirst(1, 0, 6, 4);
+        await moveSecond(1, 0, 6, 4);
+        await moveSecond(1, 0, 7, 4);
+        await moveSecond(0, 1, 7, 5);
 
         // Both players are adjacent. The crop tile and creek tile are both blocked.
         expect(first()!.snapshot()!.canReachCrop).toBe(true);
         expect(second()!.snapshot()!.canReachCrop).toBe(true);
+        // Harvest targets the earliest tick. Don't let it overtake either blocked move.
+        await until(() => apps.every(({ world }) => {
+            const [plot] = world.query([Trail]);
+            const [seat] = world.query([MoveClock]);
+            return world.get(plot!, Trail)!.clock >= world.get(seat!, MoveClock)!.nextTick;
+        }));
         first()!.move(0, 1);
         second()!.move(1, 0);
         first()!.harvest();
@@ -162,14 +167,7 @@ test("invited players share positions and can harvest once from beside the crop"
         expect(newcomer()!.snapshot()!.players).toHaveLength(3);
         newcomer()!.chooseAppearance(2);
         await until(() => newcomer()?.snapshot()?.selected === true);
-        const visitorSlot = newcomer()!.snapshot()!.ownSlot;
-        const moveVisitor = async (dx: number, dz: number, x: number, z: number, zone: number) => {
-            newcomer()!.move(dx, dz);
-            await until(() => first()?.snapshot()?.players.some((player) =>
-                player.slot === visitorSlot && player.x === x && player.z === z && player.zone === zone) === true);
-            const ready = performance.now() + 200;
-            await until(() => performance.now() >= ready);
-        };
+        const moveVisitor = walk(newcomer, first);
         for (let z = 6; z <= FARM_GATE[1]; z++) await moveVisitor(0, 1, 3, z, Zone.Farm);
         await moveVisitor(0, 1, 6, 0, Zone.Willowbank);
         for (let z = 1; z <= 4; z++) await moveVisitor(0, 1, 6, z, Zone.Willowbank);
