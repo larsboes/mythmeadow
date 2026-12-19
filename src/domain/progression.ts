@@ -119,6 +119,15 @@ export function rivalWillCharge(state: Pick<Training, "turn" | "arenaMode" | "ph
     return (state.turn + 1) % cadence === 0;
 }
 
+/** Describe the final reply only for losses at a district venue. */
+export function arenaRematchNote(state: Training) {
+    if (state.result !== Result.Lost || !venueForMode(state.arenaMode)) return;
+    // The warning predicts the next turn. The loss already counts that turn.
+    const lunge = rivalWillCharge({ turn: state.turn - 1, arenaMode: state.arenaMode, phase: state.phase });
+    const rival = species[state.opponent]!.name;
+    return `Turn ${state.turn}: ${rival}’s ${lunge ? "lunge" : "reply"} dealt ${state.lastReply} damage.`;
+}
+
 export function partnerCapacity(level: number) {
     return 18 + (level - 1) * 4 + (level >= 4 ? 4 : 0);
 }
