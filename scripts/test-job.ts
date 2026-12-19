@@ -54,9 +54,9 @@ export function repositorySlots() {
 }
 
 /** Who holds or waits for a slot. `checkout` is the folder name only. */
-export type SlotRecord = { pid: number; kind: JobKind; command: string; checkout: string; since: string };
+type SlotRecord = { pid: number; kind: JobKind; command: string; checkout: string; since: string };
 
-export const isAlive = (pid: number) => {
+const isAlive = (pid: number) => {
     try {
         process.kill(pid, 0);
         return true;
@@ -120,7 +120,7 @@ export type SlotOptions = {
 };
 
 /** A held set of slots. `release` closes the descriptors and removes the holder records. */
-export type Job = { kind: JobKind; locks: string[]; release: () => void };
+type Job = { kind: JobKind; locks: string[]; release: () => void };
 
 /**
  * Take one slot (background) or every slot (timing). Wait in arrival order until `waitMs` passes.

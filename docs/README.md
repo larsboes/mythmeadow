@@ -15,6 +15,7 @@ All Mythmeadow documentation lives in this folder. Start with the group that mat
 
 | Document | Read when you |
 | --- | --- |
+| [Architecture overview](../ARCHITECTURE.md) | Need the map: layers, hosts, how the world and the characters are made |
 | [Development](development.md) | Set up, run the checks, work in parallel, render or benchmark |
 | [Avatar pipeline](avatar-pipeline.md) | Generate, fit, check and review the Blender looks |
 | [Verification guides](../AGENTS.md#verification) | Choose checks for art, UI, terrain, saves, co-op and performance, or [match them by path](development.md#project-status) |

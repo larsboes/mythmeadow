@@ -6,7 +6,7 @@ import type { Tile } from "../../domain/map";
 import { valleyAccess, type ValleyPosition } from "../../domain/valley-map";
 import { checkpointPayload, type Checkpoint } from "../../game/checkpoint";
 import type { FarmClient, FarmSnapshot } from "../../game/schema";
-import type { SceneFrame } from "../render/scene/scene-frame";
+import type { SceneFrame } from "../world3d/scene-frame";
 import type { SavedProfile } from "../storage/profile";
 import { createProgressSaver, type FarmEntry } from "./progress";
 import { roomDeadline, RoomError, roomRefusal, roomUnavailable, waitForRoom } from "./admission";
@@ -16,7 +16,7 @@ import { sceneMeasure, sessionProfile, traceScene } from "../scene-performance";
 import type { MovePreview, PreviewEnd } from "./movement-preview";
 import { createStepSender } from "./step-sender";
 
-export type SceneUpdater = (frame: SceneFrame) => void;
+type SceneUpdater = (frame: SceneFrame) => void;
 
 /** Prepare a confirmed session without taking over the HUD or shared input until activated. */
 export async function connectFarmSession(options: {
@@ -31,8 +31,6 @@ export async function connectFarmSession(options: {
     handoff?: { checkpoint?: Checkpoint };
     entry: FarmEntry;
     savedProfile: SavedProfile;
-    retroMode: () => boolean;
-    prepareEntryTerrain: (district: number | undefined) => boolean;
     setScene: SceneUpdater;
     setMovePreview: (step?: MovePreview, end?: PreviewEnd) => void;
     onEnterRoom: (code: string, shared: boolean) => void;
@@ -96,7 +94,6 @@ export async function connectFarmSession(options: {
     let lastHudContext = -1;
     let lastHudFeedback = "";
     let lastSceneSnapshot: FarmSnapshot | undefined;
-    let lastSceneRetro = false;
     let lastSceneMarker: Tile | undefined;
     let activeMarker: Tile | undefined;
     let latestSnapshot: FarmSnapshot | undefined;
@@ -138,8 +135,7 @@ export async function connectFarmSession(options: {
             if (!snapshot.selected) return;
             if (!entered) {
                 stopDeadline();
-                // Only the first visible district needs to be ready before we reveal the play shell.
-                if (options.prepareEntryTerrain(options.retroMode() ? undefined : snapshot.zone)) resolveReady();
+                resolveReady();
                 return;
             }
 
@@ -156,8 +152,7 @@ export async function connectFarmSession(options: {
                 lastHudFeedback = steps.feedback();
                 steps.settleFeedback(now);
             }
-            const retro = options.retroMode();
-            if (snapshot !== lastSceneSnapshot || retro !== lastSceneRetro || activeMarker !== lastSceneMarker) {
+            if (snapshot !== lastSceneSnapshot || activeMarker !== lastSceneMarker) {
                 const atmo = snapshot.atmosphere;
                 options.setScene({
                     view: snapshot.harvested ? "harvested" : "ready",
@@ -165,12 +160,11 @@ export async function connectFarmSession(options: {
                     story: snapshot.story, marker: activeMarker, zone: snapshot.zone,
                     discovered: snapshot.discovered, garden: snapshot.garden, decor: snapshot.decor,
                     forage: snapshot.collectedForage, town: snapshot.town, time: atmo.time, weather: atmo.weather,
-                    retro, market: snapshot.market, ferry: snapshot.ferry,
+                    market: snapshot.market, ferry: snapshot.ferry,
                     access: valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.roster),
                     pickups: snapshot.pickups, felled: snapshot.felled,
                 });
                 lastSceneSnapshot = snapshot;
-                lastSceneRetro = retro;
                 lastSceneMarker = activeMarker;
             }
             // rAF timestamps describe the start of the frame, even after earlier callbacks stalled it.

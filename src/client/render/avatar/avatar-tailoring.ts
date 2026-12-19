@@ -115,7 +115,7 @@ function dye(index: number, fallback: string) {
 }
 
 /** A matte wash lifts dark folds. A polished weave catches the key light. */
-export function fabricChannel(base: number, finish: number, sheen: number) {
+function fabricChannel(base: number, finish: number, sheen: number) {
     return Math.min(1, finish === 1 ? base * .78 + .105 : finish === 2 ? base * .91 + .23 * sheen : base);
 }
 
@@ -178,7 +178,7 @@ export function tailorFigure(study: Study, kit: FittedMesh[], style: Wardrobe): 
     const pieces = [...fabricKit(study, kit, style), ...studyJewelry(style, recipe.shape.head_scale), ...clips];
     if (style.outerwear && study.separates) {
         const layer: RigMesh[] = [];
-        appendAvatarMantle(layer, style, characters.find(c => c.name === study.character)!.accent, true);
+        appendAvatarMantle(layer, style, characters.find(c => c.name === study.character)!.accent);
         for (const mesh of layer) pieces.push({ ...mesh, binding: "coat" });
     }
     const reshape = style.stature || style.legs || style.build || style.shoulders || style.waist || style.hips ||

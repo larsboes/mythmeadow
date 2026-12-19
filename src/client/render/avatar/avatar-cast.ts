@@ -50,6 +50,7 @@ import rowanAviator from "../../../../art/characters/rowan-aviator.json";
 import ridge from "../../../../art/characters/rowan-ridge.json";
 import keeper from "../../../../art/characters/rowan-keeper.json";
 import { characters, chooseWardrobeItem, defaultWardrobe, shoeChoice, styleCollections, type Wardrobe } from "../../../domain/characters";
+import { fitFields } from "../../../domain/tailoring";
 import type { RigJoints } from "./avatar-rig";
 import {
     accessoryFitting, archivistPieces, collectionCut, dressFestival, dressMei, dressMira, dressSignature,
@@ -58,19 +59,14 @@ import {
     travelCut, nordicCut, nordicPieces, trenchPieces, wearsSignature, type PieceTable,
 } from "./avatar-study";
 
-/** An illustrated look: one base64 mesh with spatial weights. */
-export type IllustratedModule = { default: string };
-
 /** A fitted look: piece names in file order, its binary `.mesh` file and the UV detail image. See avatar-mesh-file.ts. */
-export type FittedModule = {
+export type MeshModule = {
     pieces: readonly string[];
     meshUrl: string;
     detailUrl?: string;
     /** Body triangle ranges for fixed ribbons that leave with the original braid. */
     hairTrim?: readonly (readonly [number, number])[];
 };
-
-export type MeshModule = IllustratedModule | FittedModule;
 
 type Pigment = keyof typeof mira.pigments;
 /** A Blender recipe from `art/characters/<study>.json`: pigments, joints, sprite and portrait framing. */
@@ -93,7 +89,8 @@ const crossbody = { ...travel, blouse: summerPieces.blouse, bag: { binding: "bag
 const dress = { bodice: archivistPieces.bodice, stitches: summerPieces.stitches };
 
 /** Each cut owns its wardrobe match, dye reference, clip height and lazy mesh loader.
- * Unsupported combinations use the illustrated base. A zero scalp keeps illustrated clips. */
+ * A wardrobe that no row fits is never drawn: the editor does not offer it and `fittedWardrobe` migrates saves.
+ * A zero scalp places the clip from the shared ornament anchor instead of the fitted temple. */
 const originals = [
     { key: "mira-study", character: "Mira", recipe: mira, outfit: "coat", pieces: {}, scalp: 0, sleeve: undefined,
         fits: style => miraLook(style) === "study", dress: style => dressMira(style, false),
@@ -280,25 +277,12 @@ function withFittings<T extends typeof originals[number] | typeof sharedCast[num
     };
 }
 export const cast = [...originals, ...sharedCast].map(withFittings);
-const flag = import.meta.env.VITE_AVATAR_STUDY;
-/**
- * Every build draws the fitted cast. `VITE_AVATAR_STUDY=off` draws only the illustrated cast, and a lowercase
- * character name (`mira`, `kit`) keeps only that character's fitted looks, for reviews and comparisons.
- */
-export function castEnabled(character: string) {
-    return !flag || flag === "cast" || flag === character.toLowerCase();
-}
-
 export type Study = typeof cast[number];
 export type StudyName = Study["key"];
 
 /** The loader also keeps the retired waistcoat for saved rooms. */
 export const offeredCast = cast.filter(row => row.key !== "kit-evening");
-
-/** Keep the former Archive Evening slot readable without offering Kit a second waistcoat. */
-export function offeredCollection(character: string, collection: typeof styleCollections[number]) {
-    return character !== "Kit" || !castEnabled(character) || collection.id !== "personal";
-}
+const offeredKeys = new Set<string>(offeredCast.map(row => row.key));
 
 const studies = new Map<string, Study>(cast.map(study => [study.key, study]));
 
@@ -307,16 +291,35 @@ export function castStudy(name: string): Study | undefined {
     return studies.get(name);
 }
 
-/** The fitted look this character wears in this wardrobe, whether or not the build enables it. */
+/** The fitted look this character wears in this wardrobe, or undefined when no cast row fits it. */
 export function fittedLook(character: string, style: Wardrobe): StudyName | undefined {
     return cast.find(study => study.character === character && study.fits(style))?.key;
+}
+
+/** The offered fitted look for this wardrobe. The dressing room offers a choice only if the edited draft has one. */
+export function offeredLook(character: string, style: Wardrobe): StudyName | undefined {
+    const key = fittedLook(character, style);
+    return key && offeredKeys.has(key) ? key : undefined;
+}
+
+/** Choices that a migrated wardrobe keeps from the old one. None of them selects a garment. */
+const personalFields = ["skin", "hair", "eyes", "facePreset", ...fitFields] as const;
+
+/** Migrate a loaded or received wardrobe that no cast row fits to the signature look, keeping `personalFields`
+ * if the signature accepts them. A fitted wardrobe passes unchanged, so the renderer never meets an unfitted mix. */
+export function fittedWardrobe(appearance: number, style: Wardrobe): Wardrobe {
+    const character = characters[appearance]?.name;
+    if (!character || fittedLook(character, style)) return style;
+    const signature = signatureWardrobe(appearance);
+    const kept: Wardrobe = { ...signature, ...Object.fromEntries(personalFields.map(field => [field, style[field]])) };
+    return fittedLook(character, kept) ? kept : signature;
 }
 
 /** The first salon card restores this outfit’s authored hair, not a generic zero-valued cut. */
 export function chooseHairstyle(appearance: number, style: Wardrobe, index: number) {
     chooseWardrobeItem(style, "hairStyle", index);
     const character = characters[appearance]!.name;
-    if (index || !castEnabled(character)) return;
+    if (index) return;
     const key = fittedLook(character, { ...style, independentHair: 1 });
     if (key) style.hairStyle = castStudy(key)!.outfitHair;
 }
@@ -325,7 +328,7 @@ export function chooseHairstyle(appearance: number, style: Wardrobe, index: numb
 export function signatureWardrobe(appearance: number): Wardrobe {
     const style = { ...defaultWardrobe };
     const character = characters[appearance]?.name;
-    if (character === "Mira" && castEnabled(character)) castStudy("mira-wayfarer")!.dress(style);
+    if (character === "Mira") castStudy("mira-wayfarer")!.dress(style);
     return style;
 }
 

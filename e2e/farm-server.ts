@@ -40,7 +40,7 @@ function startProcess(cwd: string, port: string, databasePath: string, { maxRoom
         child.once("close", (code) => fail(new Error(`Farm server exited during startup (${code}).\n${stderr}`)));
         createInterface({ input: child.stdout }).on("line", (line) => {
             url ??= /^Mythmeadow is running at (http:\/\/127\.0\.0\.1:\d+\/)$/u.exec(line)?.[1];
-            lanUrl ??= /^Friends on your network can join at (http:\/\/[\d.]+:\d+\/)$/u.exec(line)?.[1];
+            lanUrl ??= /^LAN address: (http:\/\/[\d.]+:\d+\/) /u.exec(line)?.[1];
             if (!url || (lan && !lanUrl)) return;
             clearTimeout(timer);
             resolve({ url, lanUrl });

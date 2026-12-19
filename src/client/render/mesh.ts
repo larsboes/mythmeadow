@@ -5,8 +5,8 @@ export type Vec3 = readonly [number, number, number];
 export type Triangle = readonly [number, number, number];
 
 /**
- * A triangle mesh with packed streams. `vertices`, `normals`, `vertexColors`, `paintMasks` and `textureVertices`
- * hold three numbers per vertex, `detailUVs` two, `textureWeights` one; `faces` holds three vertex indices per
+ * A triangle mesh with packed streams. `vertices`, `normals`, `vertexColors` and `paintMasks`
+ * hold three numbers per vertex, `detailUVs` two; `faces` holds three vertex indices per
  * face. A fitted look keeps tens of thousands of vertices, so tuples per vertex would cost several times the memory.
  */
 export type Mesh = {
@@ -15,8 +15,6 @@ export type Mesh = {
     normals?: Float64Array;
     vertexColors?: Float64Array;
     paintMasks?: Float64Array;
-    textureVertices?: Positions;
-    textureWeights?: Float64Array;
     detailUVs?: Float64Array;
     faces: Uint16Array | Uint32Array;
 };
@@ -196,34 +194,6 @@ export function rings(color: string, profile: Ring[], segments = 14, ends: "clos
         }
     }
     return packMesh({ vertices, faces, normals, color });
-}
-
-/** Build an oval glasses rim torus around a center point. */
-export function lensRim(color: string, [x, y, z]: Vec3): Mesh {
-    const steps = 18, sides = 5;
-    const vertices: Vec3[] = [];
-    const faces: Triangle[] = [];
-    for (let i = 0; i < steps; i++) {
-        const angle = i * Math.PI * 2 / steps;
-        for (let j = 0; j < sides; j++) {
-            const cross = j * Math.PI * 2 / sides;
-            const rim = .011 * Math.cos(cross);
-            vertices.push([
-                x + (.077 + rim) * Math.cos(angle),
-                y + (.067 + rim) * Math.sin(angle),
-                z + .011 * Math.sin(cross),
-            ]);
-        }
-    }
-    for (let i = 0; i < steps; i++) {
-        const next = ((i + 1) % steps) * sides;
-        const row = i * sides;
-        for (let j = 0; j < sides; j++) {
-            const across = (j + 1) % sides;
-            faces.push([row + j, next + j, row + across], [next + j, next + across, row + across]);
-        }
-    }
-    return packMesh({ color, vertices, faces });
 }
 
 /** Sweep a circular tube along a 3D polyline. */

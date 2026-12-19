@@ -37,14 +37,6 @@ export function isRocky(terrain: TerrainGrid, x: number, z: number) {
     return false;
 }
 
-/** Ground within `reach` tiles of a kind, such as thicket edges or shorelines. */
-export function isNear(terrain: TerrainGrid, x: number, z: number, kind: number, reach = 1) {
-    for (let dz = -reach; dz <= reach; dz++) for (let dx = -reach; dx <= reach; dx++) {
-        if ((dx || dz) && terrain.kind(x + dx, z + dz) === kind) return true;
-    }
-    return false;
-}
-
 /**
  * Binary cellular-automaton clumps: seeded noise, then smoothing steps where a cell survives with
  * four or more live neighbors and is born with five or more. Gives organic patches for ground cover

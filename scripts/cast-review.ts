@@ -17,7 +17,7 @@ import { lookOutputs } from "./avatar-inputs";
 import { buildBatch } from "./build-avatar";
 
 type Entry = {
-    id: string; character: string; title: string; mesh: SignatureName; fitted: boolean; sheet: string; sameOutfit: boolean;
+    id: string; character: string; title: string; mesh: SignatureName; sheet: string; sameOutfit: boolean;
     choice: ReviewLook & { select: NonNullable<ReviewLook["select"]> };
 };
 
@@ -31,10 +31,10 @@ export function castPlan(names: string[]): Entry[] {
     for (const [appearance, row] of rows.entries()) {
         const character = row.name, base = character.toLowerCase();
         if (requested.size && !requested.has(base)) continue;
-        for (const [i, card] of outfitsFor(character).entries()) {
-            const { mesh, fitted } = row.cards[i]!;
+        for (const [i, card] of outfitsFor(appearance).entries()) {
+            const { mesh } = row.cards[i]!;
             const id = card.collection ? `${base}-${card.collection.id}` : base;
-            plan.push({ id, character, title: card.name, mesh, fitted, sheet: `${id}-turnaround.png`,
+            plan.push({ id, character, title: card.name, mesh, sheet: `${id}-turnaround.png`,
                 // Linnea’s sheets are projections. Kit’s original trousers no longer match.
                 sameOutfit: base !== "linnea" && mesh !== "kit-survey" && mesh !== "mira-wayfarer" && mesh !== "mira-chic",
                 choice: { appearance, select: { source: "card", label: card.name, style: cardLook(appearance, card) } } });
@@ -44,7 +44,7 @@ export function castPlan(names: string[]): Entry[] {
             const style = { ...defaultWardrobe };
             castStudy(mesh)!.dress(style);
             const title = lookCopy[mesh].label;
-            plan.push({ id: `studio-${mesh}`, character, title, mesh, fitted: true, sheet: `${base}-turnaround.png`,
+            plan.push({ id: `studio-${mesh}`, character, title, mesh, sheet: `${base}-turnaround.png`,
                 sameOutfit: mesh === "mira-study",
                 choice: { appearance, select: { source: "studio", label: title, style } } });
         }
@@ -56,7 +56,7 @@ export function castPlan(names: string[]): Entry[] {
 export type Result = Omit<Entry, "choice"> & { source: "card" | "studio"; error?: string; stills?: boolean };
 
 // A change here can alter every capture, so a changed-only review covers the whole cast.
-const sharedPaths = [/^src\/client\/(render|views|styles)\//, /^scripts\/avatar-(capture|trace)\.ts$/,
+const sharedPaths = [/^src\/client\/(render|views|styles)\//, /^scripts\/avatar-capture\.ts$/,
     /^art\/characters\/meshes\/mira-shoes\.(ts|mesh)$/];
 
 /** Plan entries whose runtime mesh changed against `ref`, including uncommitted edits. */
@@ -103,7 +103,7 @@ const usage = `Usage: bun run review:cast [character ...] [--changed [--since re
   --changed    Review only looks whose runtime mesh differs from --since (default main), plus
                uncommitted edits. Shared renderer changes select every look.
   --jobs N     Capture up to N looks at once (default 1). Each look still gets a fresh page.
-  --stills     Skip portraits, video and the walk passes (about 3x faster). Not a final review.`;
+  --stills     Skip portraits and video. Not a final review.`;
 
 if (import.meta.main) {
     const { values, positionals } = parseArgs({ args: process.argv.slice(2), allowPositionals: true, options: {

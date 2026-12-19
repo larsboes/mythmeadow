@@ -1,11 +1,10 @@
 import { expect, test } from "bun:test";
-import { castEnabled, castStudy } from "../../client/render/avatar/avatar-cast";
+import { castStudy } from "../../client/render/avatar/avatar-cast";
 import { loadSignatureMesh, signatureParts } from "../../client/render/avatar/avatar-signatures";
 import { defaultWardrobe } from "../../domain/characters";
 import { v3 } from "./mesh-tuples";
 
 test("Linnea's half-up fringe crosses both sides of the forehead above the brows", async () => {
-    if (!castEnabled("Linnea")) return;
     for (const key of ["linnea-coastal", "linnea-stockholm", "linnea-midsummer"] as const) {
         const style = { ...defaultWardrobe };
         castStudy(key)!.dress(style);
@@ -22,7 +21,6 @@ test("Linnea's half-up fringe crosses both sides of the forehead above the brows
 test("Coastal's forward locks lie outside the folded knit on both shoulders", async () => {
     for (const key of ["linnea-coastal", "kit-sound"] as const) {
         const study = castStudy(key)!;
-        if (!castEnabled(study.character)) continue;
         const style = { ...defaultWardrobe };
         study.dress(style);
         await loadSignatureMesh(key);

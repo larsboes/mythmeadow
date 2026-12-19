@@ -6,13 +6,13 @@ import { decodeLook, loadLook, readLook } from "../../client/render/avatar/avata
 import { avatarTextureUrl } from "../../client/render/avatar/avatar-projection";
 import { spriteHeight, spriteView, spriteWidth } from "../../client/render/avatar/avatar-bake";
 import { gaitFrames, gaitPose } from "../../client/render/avatar/avatar-gait";
-import { headings } from "../../client/render/scene/heading";
+import { headings } from "../../client/render/avatar/heading";
 import { avatarFaces, avatarRasterProjection } from "../../client/render/avatar/avatar-raster";
 import { poseAvatar } from "../../client/render/avatar/avatar-rig";
 import { signatureFor } from "../../client/render/avatar/avatar-signatures";
-import { castEnabled, castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
+import { castStudy, fittedLook, offeredLook, signatureWardrobe } from "../../client/render/avatar/avatar-cast";
 import { fitJoints, tailorFigure } from "../../client/render/avatar/avatar-tailoring";
-import { n1, uv2, v3 } from "./mesh-tuples";
+import { uv2, v3 } from "./mesh-tuples";
 import { vec3At } from "../../client/render/mesh";
 
 const survey = await readLook(surveyModule);
@@ -21,21 +21,21 @@ const id = characters.findIndex(character => character.name === "Kit");
 const kit = decodeLook(survey);
 const study = castStudy("kit-survey")!;
 
-test("Field Survey preserves compatible adjustments and falls back for other garments", async () => {
-    const enabled = castEnabled("Kit");
-    expect((await avatarTextureUrl("kit-survey"))?.endsWith("kit-survey-detail.webp") ?? false).toBe(enabled);
+test("Field Survey preserves compatible adjustments and leaves the look for other garments", async () => {
+    expect((await avatarTextureUrl("kit-survey"))?.endsWith("kit-survey-detail.webp")).toBeTrue();
+    const signature = signatureFor(id, signatureWardrobe(id));
     const style = readWardrobe({ ...defaultWardrobe, hair: 5, skin: 2, coat: 2, sleeve: 6, bootHeight: 4, ornament: 2 });
     expect(fittedLook("Kit", style)).toBe("kit-survey");
-    expect(signatureFor(id, style)).toBe(enabled ? "kit-survey" : "kit");
+    expect(signatureFor(id, style)).toBe("kit-survey");
     for (const edit of [{ eyes: 2 }, { hairStyle: 2 }, { headwear: 3 }, { neckwear: 2 }, { bag: 1 }]) {
         const mixed = { ...style, ...edit };
         const compatible = edit.eyes || edit.neckwear;
-        const fallback = edit.hairStyle || edit.headwear ? "kit-autumn" : "kit";
-        expect(signatureFor(id, mixed)).toBe(enabled && compatible ? "kit-survey" : fallback);
+        expect(offeredLook("Kit", mixed)).toBe(compatible ? "kit-survey" : undefined);
+        expect(signatureFor(id, mixed)).toBe(compatible ? "kit-survey" : signature);
         study.dress(mixed);
         expect(mixed).toEqual(compatible ? { ...style, ...edit } : style);
     }
-    expect(signatureFor(id, collectionWardrobe(styleCollections[0], id))).toBe(enabled ? "kit-chic" : "kit-autumn");
+    expect(signatureFor(id, collectionWardrobe(styleCollections[0], id))).toBe("kit-chic");
 });
 
 test("Kit’s dyed curls reach the belt, upper back or collar without coloring the Evening pins", async () => {
@@ -62,7 +62,7 @@ test("Kit’s dyed curls reach the belt, upper back or collar without coloring t
                 const depths = gaitFrames.map(frame => {
                     const moved = poseAvatar([hair], gaitPose(gait, frame), joints)[0]!;
                     expect(vec3At(moved.vertices, root)).toEqual(vec3At(hair.vertices, root));
-                    expect(moved.textureVertices).toBe(hair.vertices);
+                    expect(moved.detailUVs).toBe(hair.detailUVs);
                     return vec3At(moved.vertices, tipIndex)[2];
                 });
                 expect(Math.max(...depths) - Math.min(...depths), name).toBeGreaterThan(.005);
@@ -152,7 +152,6 @@ test("Kit’s fitted sleeves and boots keep their own paint and finite normals",
     expect(avatarFaces(tailored).every(face => face.normal.every(Number.isFinite))).toBeTrue();
     for (const [i, part] of kit.entries()) {
         expect(uv2(part.detailUVs)?.length).toBe(v3(part.vertices).length);
-        expect(n1(part.textureWeights)?.every(w => !w)).toBeTrue();
         expect(tailored[i]!.detailUVs).toBe(part.detailUVs);
         expect(v3(tailored[i]!.normals)?.every(n => Math.abs(Math.hypot(...n) - 1) < .001)).toBeTrue();
     }

@@ -1,10 +1,10 @@
 import { expect, spyOn, test } from "bun:test";
 import { confirmedStepAnimationMs } from "../../client/movement-timing";
 import { gaitStepTravel } from "../../client/render/avatar/avatar-gait";
-import { setMovePreview, syncAvatarTracks } from "../../client/render/scene/avatar-tracking";
-import { projectedHeading } from "../../client/render/scene/heading";
-import { avatarHeading, avatarLift, avatarPosition, avatarStride } from "../../client/render/scene/avatar-motion";
-import { groundHeight, projectWorld } from "../../client/render/scene/projection";
+import { setMovePreview, syncAvatarTracks } from "../../client/world3d/avatar-tracking";
+import { projectedHeading, SY } from "../../client/render/avatar/heading";
+import { avatarHeading, avatarLift, avatarPosition, avatarStride } from "../../client/world3d/avatar-motion";
+import { groundHeight } from "../../client/world3d/scene-state";
 import { readWardrobe } from "../../domain/characters";
 import { worldTile, type ValleyPosition } from "../../domain/valley-map";
 import { Zone } from "../../domain/zone";
@@ -15,7 +15,7 @@ function trackingAt(position: ValleyPosition, running = false) {
         running: Number(running), toolUse: 0,
     };
     const state: Parameters<typeof syncAvatarTracks>[0] = {
-        avatars: new Map(), ownSlot: player.slot, motion: { matches: false }, invalidate() {},
+        avatars: new Map(), ownSlot: player.slot, motion: { matches: false },
     };
     syncAvatarTracks(state, [player]);
     return { player, state };
@@ -82,7 +82,8 @@ test("the heel samples the same elevation path as the body when support begins b
             const [x, z] = avatarPosition(track, at, false);
             const lift = avatarLift(track, at, false);
             const stride = avatarStride(track, x, z, lift, at, false)!;
-            const [, rootY] = projectWorld(x, z, lift);
+            // Screen height in the axes of `projectedHeading`. A constant offset cancels in the comparison.
+            const rootY = (x + z) * SY - lift;
             const [, stepY] = projectedHeading(avatarHeading(track, at));
             const contactLift = lift - stride.rise;
             const contactY = rootY + (-stepY * gaitStepTravel(stride.gait, stride.phase) + stride.rise) * stride.weight;

@@ -8,7 +8,7 @@ export type DistrictPart = { readonly chunk: string; readonly surface: Surface; 
 type AreaPart = Omit<DistrictPart, "chunk">;
 
 /** Mesh the tiles in `[x0, x1) × [z0, z1)`: the soft ground, water planes and cliff walls. `shade` darkens the ground. */
-export function meshArea(sample: TileSampler, x0: number, z0: number, x1: number, z1: number, owns?: Owns, shade?: GroundShade): AreaPart[] {
+function meshArea(sample: TileSampler, x0: number, z0: number, x1: number, z1: number, owns?: Owns, shade?: GroundShade): AreaPart[] {
     const { ground, water } = meshGround(sample, x0, z0, x1, z1, owns, shade);
     const walls = meshWalls(sample, x0, z0, x1, z1, owns);
     const parts: AreaPart[] = [];

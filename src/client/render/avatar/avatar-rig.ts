@@ -159,9 +159,6 @@ export function poseAvatar(parts: RigMesh[], pose: RigPose, joints = standardJoi
             const length = Math.hypot(...turned) || 1;
             normals[o] = turned[0] / length; normals[o + 1] = turned[1] / length; normals[o + 2] = turned[2] / length;
         }
-        return {
-            ...mesh, vertices, normals,
-            textureVertices: mesh.paintMasks ? mesh.textureVertices ?? mesh.vertices : mesh.textureVertices,
-        };
+        return { ...mesh, vertices, normals };
     });
 }

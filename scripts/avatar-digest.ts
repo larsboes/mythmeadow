@@ -1,6 +1,6 @@
 /**
  * Digest what the avatar code produces for a fixed set of looks, so a refactor can prove that it changes
- * no output. For each look it hashes the tailored model, its poses, the Storybook sprite pixels (software
+ * no output. For each look it hashes the tailored model, its poses, the baked sprite pixels (software
  * rasterizer with a synthetic detail image), the 3D view's packed shape and the WebGL preview buffer.
  * Creature models go through the same mesh, raster and 3D packing code, so they are hashed too.
  * Numbers are hashed as float64 values in order, so the digest does not depend on how a mesh stores them.
@@ -19,9 +19,9 @@ import { bakeAvatarSprite, spriteHeight, spriteLook, spriteWidth } from "../src/
 import { packAvatarVertices } from "../src/client/render/avatar/avatar-vertex-buffer";
 import { loadSignatureMesh, rigJoints, signatureDyes, signatureFor } from "../src/client/render/avatar/avatar-signatures";
 import { avatarShape } from "../src/client/world3d/avatar-meshes";
-import { villagers, villagerStyle, type Villager } from "../src/client/render/scene/villagers";
+import { villagers, villagerStyle, type Villager } from "../src/client/world3d/villagers";
 import { createTestRasterContext } from "../src/tests/render/raster-fixture";
-import type { Heading } from "../src/client/render/scene/heading";
+import type { Heading } from "../src/client/render/avatar/heading";
 import { creatures } from "../src/client/render/creature-models";
 import { paintCreature } from "../src/client/render/creature-view";
 
@@ -56,7 +56,6 @@ function looksFor(appearance: number): Look[] {
     for (const [role, villager] of Object.entries(villagers)) {
         if (villager.appearance !== appearance) continue;
         looks.push({ id: `villager:${role}`, appearance, style: villagerStyle(role as Villager) });
-        looks.push({ id: `villager:${role}:illustrated`, appearance, style: villager.style });
     }
     return looks;
 }
@@ -138,7 +137,7 @@ const poses: RigPose[] = ["rest", "poised", "walk-0", "walk-3", "walk-6", "run-2
 const spriteJobs: [Heading, RigPose][] = [[0, "rest"], [1, "walk-2"], [2, "run-5"], [3, "poised"]];
 
 async function digestLook(look: Look, texture: ImageData): Promise<Digest> {
-    const signature = signatureFor(look.appearance, look.style) ?? "rowan";
+    const signature = signatureFor(look.appearance, look.style);
     await loadSignatureMesh(signature);
     const parts = avatarModel(look.appearance, look.style);
     const joints = rigJoints(signature, look.style);

@@ -1,9 +1,6 @@
 /** A 2D context on either thread: sprite bakes run on the main thread and in workers. */
 export type RasterContext = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
-/** Vertical source range in bitmap pixels; omitted for a whole-sprite draw. */
-export type SpriteRows = readonly [from: number, to: number];
-
 // Both filters read an unmodified copy. They run sequentially on each thread.
 let scratch = new Uint8ClampedArray(0);
 function copyPixels(data: Uint8ClampedArray) {

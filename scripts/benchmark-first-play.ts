@@ -109,6 +109,8 @@ export async function measureFirstPlay(page: Page, url: string, mode: EntryMode)
     await click("enter");
     await click("create");
     await page.locator(`${place}[data-tile="${spawn}"]`).waitFor();
+    // A move counts once the 3D world draws it. The world reports data-world="3d" after its first build.
+    await page.locator('.farm-render[data-world="3d"] #farm-world').waitFor({ timeout: 15_000 });
     await page.keyboard.down("ArrowDown");
     try {
         await page.waitForFunction(([zone, x]) => (window as ProbeWindow).firstPlayProbe?.tiles.some(({ tile }) => {
@@ -181,7 +183,7 @@ export async function measureFirstPlay(page: Page, url: string, mode: EntryMode)
         return { start, end, ms: end - start };
     });
     const work = await page.evaluate(({ from, through }) => {
-        const names = ["scene-frame", "terrain-slice", "hud-update", "creature-bake", "confirm-to-paint"];
+        const names = ["hud-update", "creature-bake", "confirm-to-paint", "district-mesh", "district-dress"];
         return names.map((name) => {
             const samples = performance.getEntriesByName(`mythmeadow:${name}`, "measure")
                 .filter(({ startTime }) => startTime >= from && startTime <= through)
@@ -201,11 +203,10 @@ export async function measureFirstPlay(page: Page, url: string, mode: EntryMode)
             over50Ms: sorted.filter((ms) => ms > 50).length,
         };
     };
-    // Name the display and GPU path in every sample; SwiftShader and a real GPU differ by an order of magnitude.
-    const display = await page.evaluate(() => {
-        const gl = document.createElement("canvas").getContext("webgl2");
-        const info = gl?.getExtension("WEBGL_debug_renderer_info");
-        return { devicePixelRatio, gpu: gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "unavailable" };
+    // Name the display and the WebGPU adapter in every sample.
+    const display = await page.evaluate(async () => {
+        const info = (await navigator.gpu?.requestAdapter())?.info;
+        return { devicePixelRatio, gpu: info ? [info.vendor, info.architecture, info.description].filter(Boolean).join(" ") || "unnamed" : "unavailable" };
     });
     return {
         mode,
@@ -241,16 +242,34 @@ export async function measureFirstPlay(page: Page, url: string, mode: EntryMode)
     };
 }
 
-// The benchmark measures Storybook. Headless Chromium draws it through SwiftShader unless told to use the GPU.
-const gpuLaunch = { hardware: browserLaunch.storybook, software: browserLaunch.software } as const;
-type GpuMode = keyof typeof gpuLaunch;
-
 type BrowserName = "chromium" | "webkit" | "firefox";
+type Sample = Awaited<ReturnType<typeof measureFirstPlay>>;
+
+/** The three values `first-play-budget.e2e.ts` enforces, in print order. */
+const budgeted = [
+    { label: "startup bytes", unit: "B", read: (sample: Sample) => sample.startupPayload.encodedBytes },
+    { label: "first move", unit: "ms", read: (sample: Sample) => sample.firstMoveMs },
+    { label: "district paint", unit: "ms", read: (sample: Sample) => sample.districtPaintMs },
+] as const;
+
+const budgetLine = (sample: Sample) => budgeted.map(({ label, unit, read }) => `${label} ${read(sample)} ${unit}`).join(" · ");
+
+/** Print each sample's budgeted values, then their minimum, median and maximum. */
+function summarize(group: string, samples: Sample[]) {
+    console.log(`${group} · ${samples.length} runs`);
+    for (const [index, sample] of samples.entries()) console.log(`  run ${index + 1}: ${budgetLine(sample)}`);
+    for (const { label, unit, read } of budgeted) {
+        const sorted = samples.map(read).toSorted((a, b) => a - b);
+        const middle = sorted.length / 2;
+        const median = sorted.length % 2 ? sorted[Math.floor(middle)]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
+        console.log(`  ${label}: min ${sorted[0]} · median ${median} · max ${sorted.at(-1)} ${unit}`);
+    }
+}
 
 async function run(url: string, mode: EntryMode, repeat: number, server: "fresh" | "exercised",
-    browserName: BrowserName, gpu: GpuMode, dpr: number, walk: ReturnWalk) {
+    browserName: BrowserName, dpr: number, walk: ReturnWalk) {
     const browser = browserName === "firefox" ? await firefox.launch() : browserName === "webkit" ? await webkit.launch() :
-        await chromium.launch({ chromiumSandbox: true, ...gpuLaunch[gpu] });
+        await chromium.launch({ chromiumSandbox: true, ...browserLaunch.gpu });
     try {
         const context = await browser.newContext({ ...firstPlayDisplay, deviceScaleFactor: dpr, reducedMotion: "no-preference" });
         const page = await context.newPage();
@@ -258,6 +277,7 @@ async function run(url: string, mode: EntryMode, repeat: number, server: "fresh"
         const sample = await measureFirstPlay(page, url, mode);
         const crossings = await tour?.(walk);
         console.log(JSON.stringify({ repeat, server, [browserName]: browser.version(), ...sample, crossings }));
+        return sample;
     } finally {
         await browser.close();
     }
@@ -271,10 +291,8 @@ if (import.meta.main) {
         "compare-warm": { type: "boolean" },
         dpr: { type: "string" },
         returns: { type: "string" },
-        "zoom-returns": { type: "boolean" },
         "sprint-returns": { type: "boolean" },
-        "worker-terrain": { type: "boolean" },
-        gpu: { type: "string" },
+        runs: { type: "string" },
         function: { type: "boolean" },
     } });
     if (values.function) {
@@ -285,33 +303,36 @@ if (import.meta.main) {
         if (values.mode !== undefined && !selected) throw new Error("Choose --mode enter, skip or watch.");
         const returns = Number(values.returns ?? 0);
         if (!Number.isSafeInteger(returns) || returns < 0) throw new Error("Choose a nonnegative integer for --returns.");
-        const walk = { legs: returns, zoom: Boolean(values["zoom-returns"]), sprint: Boolean(values["sprint-returns"]) };
-        if ((walk.zoom || walk.sprint) && !returns) throw new Error("Zoom and sprint comparisons require --returns.");
+        const walk = { legs: returns, sprint: Boolean(values["sprint-returns"]) };
+        if (walk.sprint && !returns) throw new Error("A sprint comparison requires --returns.");
         const dpr = Number(values.dpr ?? firstPlayDisplay.deviceScaleFactor);
         if (!(dpr >= 1 && dpr <= 4)) throw new Error("Choose --dpr between 1 and 4.");
         const browser = values.browser ?? "chromium";
         if (browser !== "chromium" && browser !== "webkit" && browser !== "firefox") {
             throw new Error("Choose --browser chromium, firefox or webkit.");
         }
-        if (browser !== "chromium" && values.gpu !== undefined) throw new Error("--gpu only applies to Chromium.");
-        const gpu = values.gpu ?? (process.platform === "darwin" ? "hardware" : "software");
-        if (gpu !== "hardware" && gpu !== "software") throw new Error("Choose --gpu hardware or software.");
+        const runs = Number(values.runs ?? 2);
+        if (!Number.isSafeInteger(runs) || runs < 1) throw new Error("Choose a positive integer for --runs.");
         const roomModes = values["compare-solo"] ? ["online", "solo"] : ["online"];
+        const groups = new Map<string, Sample[]>();
+        const record = (group: string, sample: Sample) => groups.set(group, [...groups.get(group) ?? [], sample]);
         for (const mode of selected ? [selected] : entryModes) {
-            for (const repeat of [1, 2]) {
+            for (let repeat = 1; repeat <= runs; repeat++) {
                 for (const roomMode of roomModes) {
                     const farm = await startFarmServer();
                     try {
                         const url = new URL(farm.url);
-                        if (values["worker-terrain"]) url.searchParams.set("terrainWorker", "1");
                         if (roomMode === "solo") url.searchParams.set("solo", "1");
-                        await run(url.href, mode, repeat, "fresh", browser, gpu, dpr, walk);
-                        if (values["compare-warm"]) await run(url.href, mode, repeat, "exercised", browser, gpu, dpr, walk);
+                        record(`${mode} ${roomMode} fresh`, await run(url.href, mode, repeat, "fresh", browser, dpr, walk));
+                        if (values["compare-warm"]) {
+                            record(`${mode} ${roomMode} exercised`, await run(url.href, mode, repeat, "exercised", browser, dpr, walk));
+                        }
                     } finally {
                         await farm.close();
                     }
                 }
             }
         }
+        for (const [group, samples] of groups) summarize(group, samples);
     }
 }

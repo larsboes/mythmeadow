@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { expectSole } from "./sole";
 import { characters, decodeWardrobe, defaultWardrobe, encodeWardrobe, shoeChoices, wardrobe } from "../../domain/characters";
 import { limit, steps } from "../../domain/tailoring";
-import { cast, castEnabled, fittedLook, offeredCast } from "../../client/render/avatar/avatar-cast";
+import { cast, fittedLook, offeredCast } from "../../client/render/avatar/avatar-cast";
 import { fitShoes, loadShoes } from "../../client/render/avatar/avatar-shoes";
 import { loadLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { loadSignatureMesh, signatureFor, signatureParts, withOfflineSignature } from "../../client/render/avatar/avatar-signatures";
@@ -73,7 +73,7 @@ for (const { name } of characters) {
     });
 }
 
-test.if(castEnabled("Mira"))("removing Festival boots removes the baked cuff shadow, not the calf dye", async () => {
+test("removing Festival boots removes the baked cuff shadow, not the calf dye", async () => {
     const key = "mira-festival";
     await loadSignatureMesh(key);
     const style = { ...defaultWardrobe, footwear: wardrobe.footwear.indexOf("Pumps") };
@@ -86,7 +86,7 @@ test.if(castEnabled("Mira"))("removing Festival boots removes the baked cuff sha
     expect(Math.abs(red(.34) - red(.50))).toBeLessThan(.09);
 });
 
-test.if(castEnabled("Mira"))("one grounded pair per outfit, with no gaps at the ankles or dye on the legs", async () => {
+test("one grounded pair per outfit, with no gaps at the ankles or dye on the legs", async () => {
     for (const study of outfits) await withOfflineSignature(study.key, () => checkPairs(study));
 
     function checkPairs(study: typeof outfits[number]) {

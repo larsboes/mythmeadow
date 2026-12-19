@@ -1,15 +1,15 @@
 import { expect, test } from "bun:test";
-import { castEnabled, castStudy } from "../../client/render/avatar/avatar-cast";
+import { castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
 import * as encodedModule from "../../../art/characters/meshes/mira-study";
 import * as summerModule from "../../../art/characters/meshes/mira-promenade";
 import { portrait, shape } from "../../../art/characters/mira-study.json";
 import { defaultWardrobe, characters, readWardrobe } from "../../domain/characters";
 import { spriteHeight, spriteView, spriteWidth } from "../../client/render/avatar/avatar-bake";
-import { headings } from "../../client/render/scene/heading";
+import { headings } from "../../client/render/avatar/heading";
 import { gaitFrames, gaitPose } from "../../client/render/avatar/avatar-gait";
 import { decodeLook, decodeMesh, readLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { avatarVertexStride, packAvatarVertices } from "../../client/render/avatar/avatar-vertex-buffer";
-import { avatarProjectionUrl, avatarTextureUrl } from "../../client/render/avatar/avatar-projection";
+import { avatarTextureUrl } from "../../client/render/avatar/avatar-projection";
 import { avatarFaces, avatarRasterProjection, paintFaces } from "../../client/render/avatar/avatar-raster";
 import { poseAvatar, type RigMesh } from "../../client/render/avatar/avatar-rig";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
@@ -19,7 +19,7 @@ import { headPoint, studyJewelry } from "../../client/render/avatar/avatar-study
 import { loadSignatureMesh, rigJoints, signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { packVec3s, vec3At, type Vec3 } from "../../client/render/mesh";
 import { createTestRasterContext } from "./raster-fixture";
-import { n1, uv2, v3 } from "./mesh-tuples";
+import { uv2, v3 } from "./mesh-tuples";
 
 const encoded = await readLook(encodedModule);
 const summer = await readLook(summerModule);
@@ -49,20 +49,17 @@ const outfits = [
     { name: "mira-promenade", model: summerKit.filter(part => !part.wear || part.wear(summerStyle)) },
 ] as const;
 
-test("only the study build selects generated Mira, and only with fitted wardrobe choices", async () => {
-    const expected = castEnabled("Mira") ? study : "mira";
-    expect((await avatarTextureUrl(study))?.endsWith("/mira-study-detail.webp") ?? false).toBe(expected === study);
-    expect(signatureFor(mira, defaultWardrobe)).toBe(expected);
-    expect(signatureFor(mira, readWardrobe({ coat: 1, hair: 2, skin: 1 }))).toBe(expected);
+test("generated Mira fits only her fitted wardrobe choices", async () => {
+    expect((await avatarTextureUrl(study))?.endsWith("/mira-study-detail.webp")).toBeTrue();
+    expect(signatureFor(mira, defaultWardrobe)).toBe(study);
+    expect(signatureFor(mira, readWardrobe({ coat: 1, hair: 2, skin: 1 }))).toBe(study);
     for (const choice of [{ earrings: 1 }, { neckwear: 2 }, { earrings: 2, neckwear: 3, skin: 1 },
-        { accessory: 1 }, { accessory: 2 }, { accessory: 8 }, { accessory: 9 }]) {
-        expect(signatureFor(mira, readWardrobe(choice))).toBe(expected);
+        { accessory: 1 }, { accessory: 2 }, { accessory: 8 }, { accessory: 9 }, { eyes: 2 }]) {
+        expect(fittedLook("Mira", readWardrobe(choice))).toBe(study);
     }
-    expect(signatureFor(mira, readWardrobe({ neckwear: 1, earrings: 2 }))).toBe("mira");
-    expect(signatureFor(mira, readWardrobe({ accessory: 7 }))).toBe("mira");
-    expect(signatureFor(mira, readWardrobe({ footwear: 1 }))).toBe("mira");
-    expect(signatureFor(mira, readWardrobe({ headwear: 1 }))).toBe("mira-autumn");
-    expect(signatureFor(mira, readWardrobe({ eyes: 2 }))).toBe(expected);
+    for (const choice of [{ neckwear: 1, earrings: 2 }, { accessory: 7 }, { footwear: 1 }, { headwear: 1 }]) {
+        expect(fittedLook("Mira", readWardrobe(choice))).not.toBe(study);
+    }
 });
 
 test("the fitted earrings and necklaces can be worn separately or together", () => {
@@ -105,11 +102,10 @@ test("Mira has no baked-in gold jewelry and her wardrobe adds it without replaci
         });
     }
     expect(gold(parts)).toEqual([false, false, false]);
-    const enabled = castEnabled("Mira");
-    if (enabled) await loadSignatureMesh(study);
+    await loadSignatureMesh(study);
     for (const [earrings, neckwear] of [[1, 0], [0, 2], [1, 2]]) {
         const style = readWardrobe({ earrings, neckwear });
-        const model = enabled ? avatarModel(mira, style) : [...parts, ...studyJewelry(style, shape.head_scale)];
+        const model = avatarModel(mira, style);
         expect(model.slice(0, parts.length).map(piece => piece.binding)).toEqual(parts.map(piece => piece.binding));
         expect(gold(model)).toEqual([!!earrings, !!earrings, !!neckwear]);
     }
@@ -129,14 +125,11 @@ test("both Creek Guide boots use the same leather before local seam shadows", ()
     }
 });
 
-test("Mira uses surface paint, never the hand in the side projection", () => {
-    expect(avatarProjectionUrl(study)).toBeUndefined();
+test("Mira uses surface paint and UVs on every piece", () => {
     expect(parts.map(part => part.binding)).toEqual(["body", "arm", "leg", "boot"]);
     for (const part of parts) {
         expect(uv2(part.detailUVs)?.length).toBe(v3(part.vertices).length);
         expect(uv2(part.detailUVs)?.every(([u, v]) => u > 0 && u < 1 && v > 0 && v < 1)).toBe(true);
-        expect(n1(part.textureWeights)?.length).toBe(v3(part.vertices).length);
-        expect(n1(part.textureWeights)?.every(weight => weight === 0)).toBe(true);
         expect(v3(part.vertexColors)?.every(color => color.every(c => c >= 0 && c <= 1))).toBe(true);
         expect(avatarFaces([part]).every(face => face.normal.every(Number.isFinite))).toBe(true);
     }
@@ -229,8 +222,8 @@ test("posed cloth retains the same UVs in the sprite and WebGL preview", () => {
     expect(faces.every((face, i) => face.detailUVs?.every((uv, j) => {
         const index = moving.faces[3 * i + j]!;
         const at = index * avatarVertexStride;
-        return uv[0] === leg.detailUVs![2 * index] && uv[1] === leg.detailUVs![2 * index + 1] && vertices[at + 16] === -1 &&
-            vertices[at + 13] === Math.fround(uv[0]) && vertices[at + 14] === Math.fround(uv[1]);
+        return uv[0] === leg.detailUVs![2 * index] && uv[1] === leg.detailUVs![2 * index + 1] && vertices[at + 9] === 1 &&
+            vertices[at + 10] === Math.fround(uv[0]) && vertices[at + 11] === Math.fround(uv[1]);
     }))).toBe(true);
 });
 
@@ -245,7 +238,7 @@ test("UV paint samples from the top left and modulates the vertex dye only once"
     const texture = ctx.createImageData(2, 2);
     texture.data.set([128, 64, 32, 255]);
     paintFaces(ctx, face, { yaw: 0, tilt: 0, center: 0, zoom: 1 }, {
-        texture, signature: study, dyes: { coat: [0,1,1], skin: [1,1,1], light: 1, highlights: 0 },
+        texture,
     });
     const center = 4 * (6 * 12 + 6);
     const [r, g, b, alpha] = readOutput()!.data.subarray(center, center + 4);

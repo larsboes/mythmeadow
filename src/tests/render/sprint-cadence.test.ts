@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { keyboardStepAnimationMs, manualStepInterval } from "../../client/movement-timing";
-import { setMovePreview, syncAvatarTracks } from "../../client/render/scene/avatar-tracking";
-import { avatarPosition } from "../../client/render/scene/avatar-motion";
+import { setMovePreview, syncAvatarTracks } from "../../client/world3d/avatar-tracking";
+import { avatarPosition } from "../../client/world3d/avatar-motion";
 import { readWardrobe } from "../../domain/characters";
 import { Zone } from "../../domain/map";
 
@@ -9,7 +9,7 @@ function startRun() {
     const player = { ...readWardrobe({}), x: 3, z: 4, zone: Zone.Farm, slot: 1, appearance: 0,
         activeCompanion: 0, companionShiny: 0, running: 1, toolUse: 0 };
     const state: Parameters<typeof syncAvatarTracks>[0] = {
-        avatars: new Map(), ownSlot: player.slot, motion: { matches: false }, invalidate() {},
+        avatars: new Map(), ownSlot: player.slot, motion: { matches: false },
     };
     syncAvatarTracks(state, [player], 0);
     return (at: number, dz = 1, running = true, durationMs?: number) => {

@@ -1,6 +1,6 @@
 import { brotliCompressSync, constants } from "node:zlib";
 
-export type Encoding = "br" | "gzip";
+type Encoding = "br" | "gzip";
 
 /**
  * The best encoding the client accepts: Brotli, then gzip. An encoding with `q=0` is refused

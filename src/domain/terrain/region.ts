@@ -7,7 +7,7 @@ import { spanTiles, validateSpans, type Span } from "./spans";
 
 type TileRule = (x: number, z: number) => boolean;
 
-export type RegionConfig = {
+type RegionConfig = {
     readonly name: string;
     /** World tile of the district's north-west corner. Districts must not overlap. */
     readonly origin: Tile;

@@ -30,7 +30,7 @@ function supported(field: WardrobeField, value: number, promenade: boolean) {
         fittings[field]?.[value] !== undefined || (promenade && summer[field]?.includes(value));
 }
 
-/** Mira's fitted look for this wardrobe; unsupported combinations keep the illustrated wardrobe. */
+/** Mira's fitted look for this wardrobe, if one fits. */
 export function miraLook(style: Wardrobe): "study" | "promenade" | undefined {
     const promenade = style.top === clothes.top;
     const fits = wardrobeFields.every(field => supported(field, style[field], promenade));
@@ -55,7 +55,7 @@ function faireField(field: WardrobeField, value: number) {
         (field === "earrings" && fittings.earrings?.[value] !== undefined);
 }
 
-/** Seed Faire has its own hair and collar. Other haircuts or neckwear need the illustrated base. */
+/** Seed Faire has its own hair and collar. Other haircuts or neckwear do not fit it. */
 export function fitsFaire(style: Wardrobe) {
     return wardrobeFields.every(field => faireField(field, style[field]));
 }
@@ -73,7 +73,7 @@ function signatureField(field: WardrobeField, value: number) {
 
 /**
  * Check a fitted cut built on the default wardrobe.
- * Only dyes may change; any other garment needs the illustrated base.
+ * Only dyes may change; any other garment leaves the look.
  */
 export function wearsSignature(style: Wardrobe) {
     return wardrobeFields.every(field => signatureField(field, style[field]));
@@ -261,7 +261,7 @@ export const festivalPieces = {
 } as const;
 
 /** Head scale of Mira's recipe when hand-placed head positions, such as the earrings, were measured. */
-export const REFERENCE_HEAD_SCALE = .596;
+const REFERENCE_HEAD_SCALE = .596;
 
 /**
  * Move a rest-pose point measured on a REFERENCE_HEAD_SCALE head onto a head of `headScale`.

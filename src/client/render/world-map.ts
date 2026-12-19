@@ -40,7 +40,7 @@ export function worldMapCanvas(): HTMLCanvasElement {
                 const px = baseX + x * scale;
                 const pz = baseZ + z * scale;
 
-                ctx.fillStyle = groundPalette[kind][0];
+                ctx.fillStyle = groundPalette[kind];
                 ctx.fillRect(px, pz, scale, scale);
 
                 if (level > 0) {

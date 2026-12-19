@@ -52,7 +52,6 @@ export function mountKeyboardShortcuts(options: {
     ]);
     const openMap = root.querySelector<HTMLButtonElement>("#open-map");
     const openHub = root.querySelector<HTMLButtonElement>("#open-valley-hub");
-    const viewMode = root.querySelector<HTMLButtonElement>("#view-mode");
 
     let glowTimer = 0;
     let claimedInThisRun = false;
@@ -183,12 +182,8 @@ export function mountKeyboardShortcuts(options: {
                 openHub?.click();
                 event.preventDefault();
                 break;
-            case "v":
-                viewMode?.click();
-                event.preventDefault();
-                break;
             case "?":
-                status("Shortcuts: Enter dialog · E interact · Q quest · T tools · C companions · M map · H hub · V view · Esc close");
+                status("Shortcuts: Enter dialog · E interact · Q quest · T tools · C companions · M map · H hub · Esc close");
                 event.preventDefault();
                 break;
         }

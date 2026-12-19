@@ -101,7 +101,7 @@ export function formatDuration(ms: number) {
     return `${Math.floor(seconds / 3600)}h ${pad(Math.floor(seconds / 60) % 60)}m`;
 }
 
-export type StageResult = { label: string; result: "pass" | "reused" | "FAIL" | "stopped" | "not run"; ms?: number };
+type StageResult = { label: string; result: "pass" | "reused" | "FAIL" | "stopped" | "not run"; ms?: number };
 const passed = (stage: StageResult) => stage.result === "pass" || stage.result === "reused";
 
 /** One row per planned gate, then the total. A reused gate passed earlier on the same inputs. Failed gates are named after the table. */
@@ -166,9 +166,8 @@ async function run(checks: readonly Gate[], fresh: boolean) {
     const store = fresh ? {} : readReceipts();
     const warning = loadWarning();
     if (warning) console.warn(warning);
-    // A health report is for the default build, not a local study or a previously bundled executable.
+    // A health report is for the default build, not a previously bundled executable.
     const env = testEnv();
-    delete env.VITE_AVATAR_STUDY;
     delete env.MYTHMEADOW_TEST_EXECUTABLE;
     delete env.MYTHMEADOW_FIRST_PLAY_BUILD;
     const results: StageResult[] = checks.map(gate => ({ label: label(gate), result: "not run" }));

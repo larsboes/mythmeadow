@@ -29,7 +29,7 @@ Each string is one packed mesh, written by `pack()` in the exporter and read by 
 
 Every piece of a fitted look carries all optional streams: 20 bytes per vertex and 6 per triangle. There are no skin weights. Each piece moves with its binding or panel as a whole, and the rig bends it by position. The exporter concatenates Blender objects of one piece in manifest order, so the vertex and triangle order follows the manifest and Blender's evaluated mesh.
 
-For the browser build, [mesh-bundle](../../../src/server/mesh-bundle.ts) rewrites each string with the byte filter in [mesh-delta](../../../src/mesh-delta.ts) (a 12-byte stride difference) and a `!` prefix. The [server](../../../src/server/serve.ts) sends non-image assets with Brotli quality 5 from [compression](../../../src/server/compression.ts), and the `.webp` atlas as is. The cast table loads each look with a dynamic `import()`, so a look costs nothing until it is worn.
+For the browser build, a bundler plugin rewrote each string with a byte filter (a 12-byte stride difference) and a `!` prefix. Both left the tree with the illustrated meshes. The [server](../../../src/server/serve.ts) sends non-image assets with Brotli quality 5 from [compression](../../../src/server/compression.ts), and the `.webp` atlas as is. The cast table loads each look with a dynamic `import()`, so a look costs nothing until it is worn.
 
 ## Size
 
@@ -106,7 +106,7 @@ The decoded look is the real memory cost. `decodeMesh` builds JavaScript arrays 
 The Shallot fork's `src/extras/gltf` decodes `EXT_meshopt_compression`, `KHR_meshopt_compression` and `KHR_draco_mesh_compression` (`scene.ts`, `meshopt.ts`, `draco.ts`). It is worse for these looks:
 
 - `parseGltf` in `gltf.ts` reads only `POSITION`, `NORMAL`, `TEXCOORD_0/1`, `COLOR_0`, `TANGENT`, `JOINTS_0` and `WEIGHTS_0`. Other attributes go to `unsupported`. The dye masks and projection weights would need a custom attribute that the loader ignores.
-- Both renderers need the CPU mesh. Storybook rasterizes on the CPU. The 3D view poses the parts with the game rig and repacks them into a `Float32Array` per look ([avatar-meshes.ts](../../../src/client/world3d/avatar-meshes.ts)). Neither uses glTF skins or `loadGltfScene`.
+- The game needs the CPU mesh. The dressing-room preview and the portrait bake read it. The 3D view poses the parts with the game rig and repacks them into a `Float32Array` per look ([avatar-meshes.ts](../../../src/client/world3d/avatar-meshes.ts)). None of them uses glTF skins or `loadGltfScene`.
 - Draco's mesh coder reorders vertices and triangles, so it breaks `hairTrim` and the byte check. Its usual settings also quantize again.
 - `EXT_meshopt_compression` is the same codec as a plain meshopt file, plus a JSON wrapper and a loader.
 
@@ -189,7 +189,7 @@ Rejected: glTF with Draco or `EXT_meshopt_compression` through Shallot (see abov
 ### Risks
 
 - Decoding becomes asynchronous through `fetch`. Today the `import()` is already asynchronous, so the load points remain the same, but tests that import a mesh module directly (for example `src/tests/server/compression.test.ts`) need a file read.
-- The meshopt decoder is WebAssembly. Storybook must still work where WASM is unavailable. Check whether any supported browser lacks WebAssembly before you depend on it, or keep a JavaScript fallback (`meshopt_decoder_reference.js` ships in the package).
+- The meshopt decoder is WebAssembly. Check whether any supported browser lacks WebAssembly before you depend on it, or keep a JavaScript fallback (`meshopt_decoder_reference.js` ships in the package).
 - The encoder output can change between meshoptimizer versions. Pin it exactly, as above.
 - The bulk color write depends on `foreach_set("color_srgb")` converting exactly as the per-item setter. All 252 looks are byte-identical on Blender 5.3.1. Other Blender versions are not checked.
 

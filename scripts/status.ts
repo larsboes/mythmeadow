@@ -2,13 +2,12 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { cast, offeredCast, castStudy } from "../src/client/render/avatar/avatar-cast";
+import { cast, offeredCast, offeredLook } from "../src/client/render/avatar/avatar-cast";
 import { changedLooks } from "./avatar-inputs";
 import { gitIn } from "./changes";
 import { backgroundSlots, repositorySlots, slotReport } from "./test-job";
-import { signatureFor, signatures } from "../src/client/render/avatar/avatar-signatures";
 import { cardLook, outfits, outfitsFor } from "../src/client/views/lookbook";
-import { characters, collectionWardrobe, styleCollections, type Wardrobe } from "../src/domain/characters";
+import { characters, collectionWardrobe, styleCollections } from "../src/domain/characters";
 import { FORAGE_SPOTS, SEEDS, VALLEY_NPCS } from "../src/domain/map";
 import { regions } from "../src/domain/regions";
 import { species } from "../src/domain/species";
@@ -54,17 +53,18 @@ function openIssues() {
     return gh.success ? currentWork(gh.stdout.toString()) : undefined;
 }
 
-/** Resolve fresh drafts through the same selectors as the editor, including build overrides. */
+/**
+ * Resolve fresh drafts through the same selector as the editor. A card or collection without an offered
+ * fitted look is not offered; `mesh` is then absent.
+ */
 export function wardrobeStatus() {
     return characters.map(({ name }, index) => {
-        function resolve(style: Wardrobe) {
-            const mesh = signatureFor(index, style);
-            if (!mesh || !signatures[mesh]) throw new Error(`Missing mesh registration for ${name}: ${mesh}`);
-            return { mesh, fitted: Boolean(castStudy(mesh)) };
-        }
-        const cards = outfitsFor(name).map(card => ({ name: card.name, ...resolve(cardLook(index, card)) }));
-        const collections = styleCollections.map(set => ({ id: set.id, ...resolve(collectionWardrobe(set, index)) }));
-        const studio = offeredCast.filter(row => row.character === name && row.key in signatures).map(row => row.key);
+        const cards = outfitsFor(index).map(card => ({ name: card.name, mesh: offeredLook(name, cardLook(index, card))! }));
+        const collections = styleCollections.map(set => {
+            const mesh = offeredLook(name, collectionWardrobe(set, index));
+            return { id: set.id, offered: mesh !== undefined, ...(mesh && { mesh }) };
+        });
+        const studio = offeredCast.filter(row => row.character === name).map(row => row.key);
         return { name, cards, collections, studio };
     });
 }
@@ -105,21 +105,18 @@ async function snapshot(paths: string[]) {
         checks: matchingChecks(scope),
         world: { districts: regions.length, species: species.length, npcs: VALLEY_NPCS.length,
             seeds: SEEDS.length, forageSpots: FORAGE_SPOTS.length },
-        mode: import.meta.env.VITE_AVATAR_STUDY || "default",
         wardrobe: wardrobeStatus(),
         issues: openIssues(),
     };
 }
 
-function report({ git, worktrees, running, slots, staleMeshes, checks, world, mode, wardrobe, issues }: Awaited<ReturnType<typeof snapshot>>) {
-    const cards = wardrobe.flatMap(row => row.cards);
-    const fitted = cards.filter(card => card.fitted).length;
-    const table = [["Character", ...outfits.map(card => card.name), "Other Studio looks"],
-        ...wardrobe.map(({ name, cards, studio }) => [
-            name, ...outfits.map(outfit => {
-                const card = cards.find(row => row.name === outfit.name);
-                return card ? card.fitted ? card.mesh : "illustrated" : "—";
-            }),
+function report({ git, worktrees, running, slots, staleMeshes, checks, world, wardrobe, issues }: Awaited<ReturnType<typeof snapshot>>) {
+    const collections = wardrobe.flatMap(row => row.collections);
+    const offered = collections.filter(set => set.offered).length;
+    const table = [["Character", ...outfits.map(card => card.name), "Collections", "Other Studio looks"],
+        ...wardrobe.map(({ name, cards, collections, studio }) => [
+            name, ...outfits.map(outfit => cards.find(row => row.name === outfit.name)?.mesh ?? "—"),
+            `${collections.filter(set => set.offered).length}/${collections.length}`,
             studio.filter(mesh => !cards.some(card => card.mesh === mesh)).join(", ") || "—",
         ])];
     const widths = table[0]!.map((_, i) => Math.max(...table.map(row => row[i]!.length)));
@@ -137,7 +134,7 @@ function report({ git, worktrees, running, slots, staleMeshes, checks, world, mo
             ...gates.map(gate => `    bun run ${gate}`)]) : ["No path matches. Check AGENTS.md."]),
         ...(checks.length ? ["  Preview checks for the checkout: bun run doctor --plan"] : []), "",
         Object.entries(world).map(([label, count]) => `${label}: ${count}`).join(" · "),
-        `Wardrobe (${mode}): ${fitted}/${cards.length} fresh cards use Blender`,
+        `Wardrobe: ${wardrobe.flatMap(row => row.cards).length} cards and ${offered}/${collections.length} collections offered, all fitted`,
         ...table.map(row => row.map((cell, i) => cell.padEnd(widths[i]!)).join("  ").trimEnd()),
         "", "Open issues · gh issue list", ...(issues ? issues.map(item => `- ${item}`) : ["gh is unavailable or signed out."]),
         "", "Inventory only. Verify with bun run check or bun run doctor. Use bun run status --help for options.",

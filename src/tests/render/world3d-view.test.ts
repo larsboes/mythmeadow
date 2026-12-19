@@ -3,8 +3,8 @@ import { NotShadowCaster } from "@dylanebert/shallot";
 import { readWardrobe } from "../../domain/characters";
 import { Zone } from "../../domain/map";
 import { districts, worldTile } from "../../domain/valley-map";
-import type { AvatarTrack } from "../../client/render/scene/avatar-motion";
-import { syncAvatarTracks } from "../../client/render/scene/avatar-tracking";
+import type { AvatarTrack } from "../../client/world3d/avatar-motion";
+import { syncAvatarTracks } from "../../client/world3d/avatar-tracking";
 import { createAvatarActors, standingHeight } from "../../client/world3d/avatar-actors";
 import { avatarHeight, type AvatarLooks } from "../../client/world3d/avatar-looks";
 import * as detail from "../../client/world3d/detail";
@@ -255,7 +255,7 @@ describe("a walker on a diagonal", () => {
         for (const [dx, dz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
             const from = { zone: Zone.Farm, x: 12, z: 12 };
             const player = { ...from, ...readWardrobe({}), slot: 2, appearance: 0, activeCompanion: 0, companionShiny: 0, running: 0, toolUse: 0 };
-            const state: Parameters<typeof syncAvatarTracks>[0] = { avatars: new Map(), motion: { matches: false }, invalidate() {} };
+            const state: Parameters<typeof syncAvatarTracks>[0] = { avatars: new Map(), motion: { matches: false } };
             syncAvatarTracks(state, [player], 0);
             syncAvatarTracks(state, [{ ...player, x: from.x + dx, z: from.z + dz }], 100);
             const track = state.avatars.get(player.slot)!;
@@ -275,7 +275,7 @@ describe("still scenery", () => {
         const looks = { lookFor: () => ({ poses: new Map([["rest", 1]]) }) } as unknown as AvatarLooks;
         const actors = createAvatarActors(kit, looks);
         const player = { zone: Zone.Farm, x: 12, z: 12, ...readWardrobe({}), slot: 2, appearance: 0, activeCompanion: 0, companionShiny: 0, running: 0, toolUse: 0 };
-        const state: Parameters<typeof syncAvatarTracks>[0] = { avatars: new Map(), motion: { matches: false }, invalidate() {} };
+        const state: Parameters<typeof syncAvatarTracks>[0] = { avatars: new Map(), motion: { matches: false } };
         syncAvatarTracks(state, [player], 0);
         const track = state.avatars.get(player.slot)!;
         for (const now of [1000, 1033, 1066]) actors.place(player.slot, track, now, false);

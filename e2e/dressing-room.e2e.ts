@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { boutiquePrices, wardrobe } from "../src/domain/characters";
 import { Zone } from "../src/domain/map";
 import { expect, test as browserTest } from "./browser-test";
-import { castEnabled, chooseCharacter } from "./cast";
+import { chooseCharacter } from "./cast";
 import { startFarmServer } from "./farm-server";
 import { holdUntil, reachDistrict, waitForTile } from "./map-route";
 
@@ -48,7 +48,7 @@ test("portraits follow selection and three views show the draft without changing
     await expect.poll(face).not.toBe("");
     const selected = await face();
     await page.locator(".look").filter({ hasText: "Kit" }).click();
-    if (castEnabled("Mira")) await expect.poll(face).not.toBe(selected);
+    await expect.poll(face).not.toBe(selected);
     await mira.click();
     await expect.poll(face).toBe(selected);
 
@@ -93,10 +93,6 @@ test("personal cards switch with the character and saved previews restore the ac
         ["Ren", "Sunday Social"], ["Mei", "Gallery Day"]] as const) {
         await chooseCharacter(page, name);
         const card = outfits.getByRole("button", { name: label });
-        if (!castEnabled(name)) {
-            await expect(card).toHaveCount(0);
-            continue;
-        }
         await card.click();
         await expect(card).toBeFocused();
         await expect(card).toHaveAttribute("aria-pressed", "true");
@@ -119,7 +115,6 @@ test("personal cards switch with the character and saved previews restore the ac
 });
 
 test("a borrowed jacket keeps the salon cut and shoes across outfits and reload", async ({ dressing: page }, info) => {
-    test.skip(!castEnabled("Ren"), "Requires fitted outfits");
     await chooseCharacter(page, "Ren");
     const tab = (name: string) => page.locator("#wardrobe-tabs").getByRole("button", { name, exact: true });
     const outfits = page.getByRole("group", { name: "Outfits", exact: true });
@@ -161,7 +156,6 @@ test("a borrowed jacket keeps the salon cut and shoes across outfits and reload"
 });
 
 test("Kit’s cap is an undoable option, not another outfit", async ({ dressing: page }) => {
-    test.skip(!castEnabled("Kit"), "Requires Kit’s fitted waistcoat");
     await page.locator(".look").filter({ hasText: "Kit" }).click();
     const cap = page.getByRole("button", { name: /^(Take off|Put on) cap$/ });
     await expect(page.locator(".lookbook .edits button")).toHaveCount(38);
@@ -188,7 +182,6 @@ test("Kit’s cap is an undoable option, not another outfit", async ({ dressing:
 });
 
 test("the full gallery and pinned photo swap the whole draft for this character only", async ({ dressing: page }) => {
-    test.skip(!castEnabled("Linnea"), "Requires the fitted Nordic collection");
     await page.locator(".look").filter({ hasText: "Linnea" }).click();
     const button = (name: string) => page.getByRole("button", { name, exact: true });
     const top = page.locator("#style-top");
@@ -231,7 +224,6 @@ test("Linnea’s rack and gallery share a draft without resetting the camera", a
     const rack = page.locator("#outfit-rack");
     const top = page.locator("#style-top");
     const hooks = rack.locator(".hanger");
-    const fitted = castEnabled("Linnea");
     await expect(hooks).toHaveCount(3);
     await expect(hooks.first()).toHaveAttribute("aria-pressed", "true");
     const focus = async (id: string) => {
@@ -251,14 +243,12 @@ test("Linnea’s rack and gallery share a draft without resetting the camera", a
     await expect(top).toHaveValue("4");
     await expect(page.locator("#detail-zoom")).toHaveAttribute("aria-pressed", "true");
     await focus("shoe-zoom");
-    if (fitted) {
-        const next = rack.getByRole("button", { name: "Next hanger" });
-        await next.click();
-        await expect(top).toHaveValue("4");
-        await rack.getByRole("button", { name: "Try on Nordic Breeze" }).click();
-        await expect(page.locator(".lookbook .edits button[aria-pressed=true]")).toHaveText("Nordic Breeze");
-        await expect(top).toHaveValue("28");
-    }
+    const next = rack.getByRole("button", { name: "Next hanger" });
+    await next.click();
+    await expect(top).toHaveValue("4");
+    await rack.getByRole("button", { name: "Try on Nordic Breeze" }).click();
+    await expect(page.locator(".lookbook .edits button[aria-pressed=true]")).toHaveText("Nordic Breeze");
+    await expect(top).toHaveValue("28");
     await expect(page.locator("#shoe-zoom")).toHaveAttribute("aria-pressed", "true");
     await focus("full-length");
     await page.locator("#turntable").press("+");
@@ -267,11 +257,10 @@ test("Linnea’s rack and gallery share a draft without resetting the camera", a
     await expect(page.locator(".view-actions [aria-pressed=true]")).toHaveCount(0);
     await page.locator("#turntable").press("Home");
     await expect(page.locator("#full-length")).toHaveAttribute("aria-pressed", "true");
-    if (!fitted) await hooks.first().click();
     await enter(page);
     const close = await visit(page, ["Looks", "Clothing", "Hair", "Face", "Accessories", "Studio", "Boutique"]);
     await expect(page.locator("#model-name")).toHaveText("Linnea");
-    await expect(top).toHaveValue(fitted ? "28" : "0");
+    await expect(top).toHaveValue("28");
     await close();
 });
 
@@ -317,13 +306,14 @@ test("Willowbank shops share the mirror but not the catalog or editable fields",
     const close = await visit(page, ["Clothing", "Accessories", "Boutique"]);
     await expect(page.locator("#open-mirror")).toBeHidden();
     await page.locator(".preset-picker summary").click();
-    await page.locator("#style-collections").getByRole("button", { name: "Estate tailoring" }).click();
+    // The tailor keeps the haircut, so it offers only collections that fit Mira's current hair.
+    await page.locator("#style-collections").getByRole("button", { name: "Market Promenade" }).click();
     await expect(page.locator("#style-hairStyle")).toHaveValue("0");
     const boutique = page.locator("#wardrobe-tabs").getByText("Boutique");
     await boutique.click();
     const catalog = page.locator("#boutique-catalog");
     await expect(catalog.locator(".hair-card")).toHaveCount(0);
-    await expect(catalog.locator(".item-card").first()).toBeVisible();
+    await expect(catalog.locator(".item-card").filter({ visible: true }).first()).toBeVisible();
     await close();
     await holdUntil(page, "ArrowLeft", { zone, x: 3, z: 4 });
     await holdUntil(page, "ArrowDown", { zone, x: 3, z: 6 });

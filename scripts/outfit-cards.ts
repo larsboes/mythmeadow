@@ -1,12 +1,12 @@
 /** Browser side of bake:portraits. Keep previews out of the first-play mesh download. */
-import { characters, collectionWardrobe, defaultWardrobe, chooseWardrobeItem, styleCollections, wardrobe } from "../src/domain/characters";
-import { detailCells, detailColumns, detailRows, studioSheets, illustratedColumns, wearerCells } from "../src/client/views/outfit-art";
+import { characters, chooseWardrobeItem, defaultWardrobe, wardrobe, type Wardrobe, type WardrobeField } from "../src/domain/characters";
+import { detailCells, detailColumns, detailRows, studioSheets, wearerCells } from "../src/client/views/outfit-art";
 import { fittedPortraitCell, renderFittedPortrait } from "../src/client/render/avatar/avatar-portraits";
-import { castEnabled, castStudy, signatureWardrobe } from "../src/client/render/avatar/avatar-cast";
+import { castStudy, chooseHairstyle, offeredCast, offeredLook, signatureWardrobe } from "../src/client/render/avatar/avatar-cast";
 import { renderCard } from "../src/client/render/avatar/avatar-card";
 import { bakeAvatarSprite, spriteHeight, spriteLook, spriteWidth } from "../src/client/render/avatar/avatar-bake";
 import { loadAvatarTexture, readAvatarTexturePixels } from "../src/client/render/avatar/avatar-projection";
-import { villagers, villagerOrder, villagerStyle } from "../src/client/render/scene/villagers";
+import { villagers, villagerOrder, villagerStyle } from "../src/client/world3d/villagers";
 import { signatureFor } from "../src/client/render/avatar/avatar-signatures";
 
 async function sheet(columns: number, rows: number, width: number, height: number,
@@ -29,15 +29,27 @@ async function sheet(columns: number, rows: number, width: number, height: numbe
     return atlas.toDataURL("image/webp", .86);
 }
 
-/** Render the two build modes independently so overlays never replace a fitted choice or vice versa. */
-export async function bakeCards(fitted: boolean, wearer: string): Promise<Record<string, string>> {
-    if (characters.some(c => castEnabled(c.name) !== fitted)) throw new Error("Wrong cast for outfit cards");
-    if (!fitted) return {
-        "collection-cards": await sheet(illustratedColumns, characters.length, 144, 240, (ctx, column, id) => {
-            const preset = styleCollections[column];
-            return renderCard(ctx, id, preset ? collectionWardrobe(preset, id) : defaultWardrobe);
-        }),
-    };
+/**
+ * The first offered look that keeps its fit with this one choice: the signature look, then each Studio look.
+ * A cell with no such look stays empty. The dressing room never offers that choice from a fresh look.
+ */
+function wearing(appearance: number, field: WardrobeField, index: number): Wardrobe | undefined {
+    const name = characters[appearance]!.name;
+    const looks = [signatureWardrobe(appearance), ...offeredCast.filter(row => row.character === name).map(row => {
+        const style = { ...defaultWardrobe };
+        row.dress(style);
+        return style;
+    })];
+    for (const look of looks) {
+        if (field === "hairStyle") chooseHairstyle(appearance, look, index);
+        else chooseWardrobeItem(look, field, index);
+        if (offeredLook(name, look)) return look;
+    }
+    return undefined;
+}
+
+/** Render the sheets of one wearer, or the shared sheets for an empty `wearer`. */
+export async function bakeCards(wearer: string): Promise<Record<string, string>> {
     if (wearer) {
         const appearance = characters.findIndex(c => c.name === wearer);
         const { file, itemFile, cards, columns, rows } = studioSheets[appearance]!;
@@ -55,8 +67,8 @@ export async function bakeCards(fitted: boolean, wearer: string): Promise<Record
                 const item = detailCells[row * detailColumns + column];
                 if (!item) return;
                 const { field, index } = item;
-                const style = { ...defaultWardrobe };
-                style[field] = index;
+                const style = wearing(appearance, field, index);
+                if (!style) return;
                 if (field === "top" || field === "trousers") {
                     return renderCard(ctx, appearance, style, { yaw: .23, tilt: .02,
                         center: field === "top" ? 2.03 : 1.03, zoom: 1.03 });
@@ -86,27 +98,27 @@ export async function bakeCards(fitted: boolean, wearer: string): Promise<Record
                 });
         }),
         "fitted-portraits": await sheet(characters.length, 2, ...fittedPortraitCell, async (ctx, id, row) => {
-            const key = signatureFor(id, signatureWardrobe(id));
-            const study = key && castStudy(key);
-            if (!study) throw new Error(`Missing fitted portrait for ${characters[id]!.name}`);
+            const study = castStudy(signatureFor(id, signatureWardrobe(id)))!;
             await renderFittedPortrait(ctx, study.key, row === 1);
         }),
-        "hair-cards": await sheet(wardrobe.hairStyle.length, characters.length, 136, 136, (ctx, hairStyle, id) => {
+        "hair-cards": await sheet(wardrobe.hairStyle.length, characters.length, 136, 136, async (ctx, hairStyle, id) => {
+            const style = wearing(id, "hairStyle", hairStyle);
+            if (!style) return;
             // Show the tie, bun or ribbon instead of hiding it behind the portrait.
             const long = characters[id]!.group === "Female";
             const rear = [5, 8, 10, 12].includes(hairStyle) || long && [6, 11, 13].includes(hairStyle);
             const yaw = rear ? 2.45 : hairStyle === 7 || hairStyle === 3 ? 1.16 : hairStyle === 4 ? -.47 : .55;
-            return renderCard(ctx, id, hairStyle ? { ...signatureWardrobe(id), hairStyle, independentHair: 1 } : signatureWardrobe(id),
+            await renderCard(ctx, id, style,
                 { yaw, tilt: .02, center: long && hairStyle === 11 ? 2.86 : 2.81, zoom: long && hairStyle ? 1.57 : 1.88 });
         }),
         // Each character wears the garment on their own body; rows follow `characters`.
-        "clothing-cards": await sheet(wearerCells.length, characters.length, 136, 136, (ctx, column, id) => {
+        "clothing-cards": await sheet(wearerCells.length, characters.length, 136, 136, async (ctx, column, id) => {
             const { field, index } = wearerCells[column]!;
-            const style = signatureWardrobe(id);
-            chooseWardrobeItem(style, field, index);
+            const style = wearing(id, field, index);
+            if (!style) return;
             if (field === "footwear") return renderCard(ctx, id, style, { yaw: .81, tilt: .03, center: .30, zoom: 2.85 });
             const center = field === "bottom" ? 1.36 : field === "outerwear" ? 2.1 : 1.83;
-            return renderCard(ctx, id, style, { yaw: .36, tilt: .02, center, zoom: field === "bottom" ? 1.23 : .95 });
+            await renderCard(ctx, id, style, { yaw: .36, tilt: .02, center, zoom: field === "bottom" ? 1.23 : .95 });
         }),
     };
 }

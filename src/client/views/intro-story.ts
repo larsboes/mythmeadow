@@ -10,7 +10,7 @@ export interface IntroMood {
     fireflyBoost: number;
 }
 
-export interface CameraKeyframe {
+interface CameraKeyframe {
     x: number;
     y: number;
     zoom: number;
@@ -18,7 +18,7 @@ export interface CameraKeyframe {
 
 export type StoryFocus = "sky" | "spring" | "tracks" | "cottage";
 
-export interface IntroShot {
+interface IntroShot {
     title: string;
     caption: string;
     focus: StoryFocus;

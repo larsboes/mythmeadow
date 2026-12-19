@@ -93,7 +93,7 @@
                                 <button type="button" id="pose-toggle">Pose: Calm</button>
                             </div>
                         </div>
-                        <figcaption>Drag or use ← → to turn · Scroll or pinch to zoom · Home to reset <a id="look-artwork" target="_blank" rel="noopener" hidden>View outfit illustration</a></figcaption>
+                        <figcaption>Drag or use ← → to turn · Scroll or pinch to zoom · Home to reset</figcaption>
                     </figure>
                     <div class="wardrobe">
                         <nav id="wardrobe-tabs" aria-label="Customize"></nav>
@@ -139,9 +139,7 @@
             </section>
             <section class="farm" id="farm-section" aria-label="Farm" hidden>
                 <div class="farm-render">
-                    <canvas id="farm-terrain" width="1040" height="660" aria-hidden="true" hidden></canvas>
-                    <canvas id="farm-scene" width="1040" height="660" role="img"
-                        aria-label="Isometric farm with an orchard, cottage, creek, and crop beds">An isometric farm.</canvas>
+                    <div id="farm-scene" role="img" aria-label="A 3D farm with an orchard, cottage, creek, and crop beds"></div>
                     <div id="region-banner" class="region-banner" aria-live="polite" hidden></div>
                 </div>
                 <div class="hud-top">
@@ -172,14 +170,7 @@
                             <p id="room-code" hidden></p>
                             <details>
                                 <summary>Settings</summary>
-                                <div id="game-settings">
-                                    <div class="renderer-options">
-                                        <strong>Display</strong>
-                                        <button id="view-mode" type="button">View: 2.5D</button>
-                                        <button id="gpu-terrain" type="button" aria-pressed="false">GPU terrain</button>
-                                        <button id="gpu-sprites" type="button" aria-pressed="false" hidden>GPU sprites</button>
-                                    </div>
-                                </div>
+                                <div id="game-settings"></div>
                             </details>
                             <details>
                                 <summary>Valley progress</summary>
@@ -255,6 +246,18 @@
                 </div>
             </section>
         </main>
+        <section id="world-unavailable" class="world-unavailable" aria-labelledby="world-unavailable-title" hidden>
+            <h1 id="world-unavailable-title" tabindex="-1">This browser can’t run Mythmeadow</h1>
+            <p>Mythmeadow draws its valley in 3D with WebGPU. This browser does not offer WebGPU on a hardware graphics adapter.</p>
+            <p id="world-insecure" hidden>Browsers offer WebGPU only on secure addresses. Open the game over HTTPS or on localhost.</p>
+            <p>Open the game in one of these browsers:</p>
+            <ul>
+                <li>Chrome or Edge on a computer or an Android phone</li>
+                <li>Safari 26 or later on a Mac, iPhone or iPad</li>
+                <li>Firefox on Windows</li>
+            </ul>
+            <p>Your farm and looks stay saved in this browser and on the room server.</p>
+        </section>
         <dialog id="bond-visit" aria-labelledby="bond-visit-title">
             <h2 id="bond-visit-title"></h2>
             <p id="bond-visit-line"></p>

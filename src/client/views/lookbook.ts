@@ -4,9 +4,9 @@ import {
 } from "../../domain/characters";
 import { fabricChoices } from "../render/avatar/avatar-fabrics";
 import { blowout, nordicLook } from "../render/avatar/avatar-nordic";
-import { offeredCast, offeredCollection, castEnabled, castStudy, fittedLook, signatureWardrobe } from "../render/avatar/avatar-cast";
+import { offeredCast, castStudy, fittedLook, offeredLook, signatureWardrobe, type StudyName } from "../render/avatar/avatar-cast";
 import { playChime } from "../audio";
-import { collectionArt, loadStudioSheet, studioArt } from "./outfit-art";
+import { loadStudioSheet, studioArt } from "./outfit-art";
 import { steps } from "../../domain/tailoring";
 import { btn, el, setPressed, setText } from "../ui/dom";
 
@@ -15,27 +15,26 @@ import { mountRack, type Hanger } from "./outfit-rack";
 import { mountOutfitRail } from "./outfit-rail";
 import { lookCopy } from "./studio";
 
-/** Card order matches both the illustrated sheet and the fitted cards. */
+/** The main lookbook cards in order. Each shows only for a character whose cast fits it. */
 export const outfits = [
     { name: "Signature", collection: undefined, ease: 0, sleeve: 0 },
     { name: "Chic", collection: styleCollections[0], ease: -2, sleeve: 1 },
     { name: "Légère", collection: styleCollections[3], ease: 2, sleeve: -2 },
 ] as const;
 
-/** Kit’s fitted waistcoat has a removable cap instead of a second card. */
-export function outfitsFor(character: string) {
-    return outfits.filter(card => !card.collection || offeredCollection(character, card.collection));
+/** The cards with an offered fitted look for this character. Kit’s retired waistcoat card drops out. */
+export function outfitsFor(appearance: number) {
+    const character = characters[appearance]!.name;
+    return outfits.filter(card => offeredLook(character, cardLook(appearance, card)));
 }
 
-/** Start from this character’s own clothes and haircut, with the card’s fit. */
+/** Start from this character’s own clothes and haircut in the card’s fitted look, with the card’s fit. */
 export function cardLook(appearance: number, { collection, ease, sleeve }: typeof outfits[number]) {
     const character = characters[appearance]!.name;
-    const fresh = signatureWardrobe(appearance);
-    const preset = collection ? collectionWardrobe(collection, appearance) : fresh;
-    const key = castEnabled(character) && fittedLook(character, preset);
-    // Fitted cards use the garment's own colors, not the illustrated collection's dye.
-    if (key) castStudy(key)!.dress(fresh);
-    const look = key ? fresh : preset;
+    const look = signatureWardrobe(appearance);
+    const key = fittedLook(character, collection ? collectionWardrobe(collection, appearance) : look);
+    // Fitted cards use the garment's own colors, not the collection's dye.
+    if (key) castStudy(key)!.dress(look);
     look.ease = steps.indexOf(ease);
     look.sleeve = steps.indexOf(sleeve);
     return look;
@@ -64,7 +63,7 @@ function mountCollections(root: HTMLElement, style: Wardrobe, onChange: () => vo
     let selectedLook = 0;
     let shop: StyleShop | undefined;
     let fields: readonly WardrobeField[] = wardrobeFields;
-    let pictured: number | undefined;
+    const pictured = new Map<HTMLButtonElement, StudyName>();
     const collectionButtons = styleCollections.map((collection) => {
         const label = el("span");
         const apply = (style: Wardrobe) => {
@@ -88,20 +87,24 @@ function mountCollections(root: HTMLElement, style: Wardrobe, onChange: () => vo
             onChange();
         });
         presets.append(tryOn(button, apply));
-        return { button, label, collection };
+        return { button, label, collection, apply };
     });
 
     return (appearance: number, kind?: StyleShop) => {
         selectedLook = appearance;
         shop = kind;
         fields = shop ? shopFields[shop] : wardrobeFields;
-        collectionButtons.forEach(({ button, label, collection }, column) => {
-            button.hidden = !offeredCollection(characters[appearance]!.name, collection);
-            if (button.hidden) return;
-            if (pictured !== selectedLook) {
-                button.replaceChildren(collectionArt(selectedLook, column), label);
-                setText(label, collectionName(collection, selectedLook));
+        const character = characters[appearance]!.name;
+        collectionButtons.forEach(({ button, label, collection, apply }) => {
+            // Picture the fitted look this collection gives the draft. The try-on offer hides it without one.
+            const draft = { ...style };
+            apply(draft);
+            const key = offeredLook(character, draft);
+            if (key && pictured.get(button) !== key) {
+                pictured.set(button, key);
+                button.replaceChildren(studioArt(key), label);
             }
+            setText(label, collectionName(collection, selectedLook));
             const outfit = {
                 ...(shop !== "salon" ? offeredClothes(collection, selectedLook) : {}),
                 ...(shop !== "tailor" && !style.independentHair ? collectionHair(collection, selectedLook) : {}),
@@ -110,7 +113,6 @@ function mountCollections(root: HTMLElement, style: Wardrobe, onChange: () => vo
                 !fields.includes(field as WardrobeField) || (field === "footwear" && style.independentShoes) || style[field as WardrobeField] === value);
             setPressed(button, selected);
         });
-        pictured = selectedLook;
     };
 }
 
@@ -120,7 +122,6 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
     const syncCollections = mountCollections(root, style, onChange, tryOn);
     const edits = panel.querySelector<HTMLElement>(".edits")!;
     const pairs = panel.querySelector<HTMLElement>(".palette-pairs")!;
-    const items = wardrobeFields.filter(key => !["face", "skin", "hair", "eyes", "marks", "brows"].includes(key));
     let appearance = 0;
     const syncRack = mountRack(root, tryOn);
     let hangers: Hanger[] = [];
@@ -129,44 +130,28 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
         const character = characters[id]!;
         hangers = [];
         edits.replaceChildren();
-        const fitted = castEnabled(character.name);
-        if (fitted) void loadStudioSheet(root, character.name).catch(error =>
+        void loadStudioSheet(root, character.name).catch(error =>
             console.warn(`Could not load ${character.name}’s outfit pictures`, error));
         const featured = new Set<string>();
-        const primary = outfitsFor(character.name).map((preset, i) => {
+        const primary = outfitsFor(id).map(preset => {
             const look = cardLook(id, preset);
-            const key = fitted && fittedLook(character.name, look);
-            if (key) featured.add(key);
-            const caption = key ? lookCopy[key].label : preset.collection ? collectionName(preset.collection, id) : character.role;
-            const image = key ? studioArt(key) : el("span", { className: "outfit-art" });
-            if (!key) {
-                image.style.backgroundPositionX = `${i * 100 / (outfits.length - 1)}%`;
-                image.style.backgroundPositionY = `${id * 100 / (characters.length - 1)}%`;
-            }
-            const study = key ? castStudy(key) : undefined;
+            const study = castStudy(fittedLook(character.name, look)!)!;
+            featured.add(study.key);
+            const label = lookCopy[study.key].label;
+            const image = studioArt(study.key);
             const apply = (style: Wardrobe) => {
                 // Use the Studio cut so compatible accessories, dyes and explicit shoes survive.
-                if (study) {
-                    if (!study.fits(style)) study.dress(style);
-                }
-                else for (const field of items) {
-                    if (field === "hairStyle" && style.independentHair || field === "footwear" && style.independentShoes) continue;
-                    style[field] = look[field];
-                }
+                if (!study.fits(style)) study.dress(style);
                 style.ease = look.ease;
                 style.sleeve = look.sleeve;
             };
             const wear = () => { apply(style); onChange(); };
-            const selected = () => study ? study.fits(style) : items.every(field =>
-                (field === "hairStyle" && style.independentHair) || (field === "footwear" && style.independentShoes) || style[field] === look[field]);
-            const card = btn([image, el("small", { text: preset.name }), el("strong", { text: caption })], wear);
+            const selected = () => study.fits(style);
+            const card = btn([image, el("small", { text: preset.name }), el("strong", { text: label })], wear);
             edits.append(tryOn(card, apply));
-            const column = preset.collection ? styleCollections.indexOf(preset.collection) : styleCollections.length;
-            hangers.push({ label: key ? lookCopy[key].label : preset.name,
-                image: key ? image : collectionArt(id, column), wear, apply, selected });
+            hangers.push({ label, image, wear, apply, selected });
             return () => setPressed(card, selected());
         });
-        if (!fitted) return primary;
         for (const row of offeredCast) {
             if (row.character !== character.name || featured.has(row.key)) continue;
             const label = lookCopy[row.key].label;
@@ -231,7 +216,7 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
         pairs.append(tryOn(button, copy => Object.assign(copy, { hair, skin })));
         return () => {
             const character = characters[appearance]!;
-            const key = castEnabled(character.name) && fittedLook(character.name, style);
+            const key = fittedLook(character.name, style);
             const pigments = key ? castStudy(key)!.recipe.pigments : undefined;
             const dye = wardrobe.hair[hair].color || (pigments ? `rgb(${pigments.hair})` : character.hair);
             const tone = wardrobe.skin[skin].color || (pigments ? `rgb(${pigments.skin})` : character.skin);
@@ -247,9 +232,8 @@ export function mountLookbook(root: HTMLElement, style: Wardrobe, onChange: () =
             syncRack(hangers, !shop && !mirror);
             syncCollections(id, shop);
             syncRail(hangers, id, !shop && !mirror);
-            const character = characters[id]!.name;
-            const key = castEnabled(character) && fittedLook(character, style);
-            syncFabrics(key || undefined);
+            const key = fittedLook(characters[id]!.name, style);
+            syncFabrics(key);
             cap.hidden = key !== "kit-survey";
             setText(cap, style.headwear ? "Put on cap" : "Take off cap");
             textures.hidden = !key || !nordicLook(style) || !("smooth" in castStudy(key)!.pieces);

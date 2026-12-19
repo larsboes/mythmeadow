@@ -7,19 +7,18 @@ function card(row: Result) {
         const src = `${row.id}/${file}.png`;
         return `<a href="${src}"><img loading="lazy" src="${src}" alt="${escape(row.character)} · ${label}"><span>${label}</span></a>`;
     };
-    const caption = row.sameOutfit ? "Original outfit" : "Illustrated reference · different outfit";
+    const caption = row.sameOutfit ? "Reference sheet" : "Reference sheet · different outfit";
     return `<article id="${row.id}">
-<header><h3>${escape(row.title)}</h3><span>${row.fitted ? "Blender" : "Illustrated"} · ${escape(row.mesh)}</span></header>
+<header><h3>${escape(row.title)}</h3><span>${escape(row.mesh)}</span></header>
 ${row.error ? `<p class="error">Capture failed: ${escape(row.error)}</p>` : `
 <div class="comparison">${image("reference", caption)}${image("dressing-front", "Front")}${row.stills ? image("dressing-three-quarter", "Three-quarter") : image("portrait", "Portrait")}</div>
 <div class="strip">${row.stills ? "" : image("portrait-left-profile", "Left profile") + image("portrait-right-profile", "Right profile")}
 ${row.stills ? "" : image("dressing-three-quarter", "Three-quarter")}${image("dressing-back", "Back")}</div>
-<details><summary>${row.stills ? "Stills, side views" : "Motion, side views"} and draw trace</summary>
-${row.stills ? "" : `<video controls playsinline preload="none" poster="${row.id}/story-walk.png" src="${row.id}/motion.webm"></video>`}
-<div class="strip">${image("story-rest", "Rest")}${image("story-walk", "Walk")}${image("story-sprint", "Sprint")}</div>
+<details><summary>${row.stills ? "Side views" : "Motion and side views"}</summary>
+${row.stills ? "" : `<video controls playsinline preload="none" poster="${row.id}/dressing-front.png" src="${row.id}/motion.webm"></video>`}
 <div class="strip">${image("dressing-left", "Left")}${image("dressing-right", "Right")}
 ${row.stills ? "" : image("portrait-left-three-quarter", "Left turn") + image("portrait-right-three-quarter", "Right turn")}</div>
-<a href="${row.id}/evidence.json">View draw trace</a></details>`}
+<a href="${row.id}/evidence.json">View capture evidence</a></details>`}
 </article>`;
 }
 
@@ -47,7 +46,7 @@ summary{cursor:pointer;padding:.85rem 0;font-weight:600;border-top:1px solid #de
 @media(max-width:640px){.comparison,.strip{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
 .comparison a:first-child{grid-column:span 2}.comparison a:first-child img{aspect-ratio:1.5}}
 </style>
-<h1>Cast review</h1><p>${count} of ${planned} captured · Chromium · Storybook Canvas${results.some(row => row.stills) ? " · stills only: no portraits or motion, not a final review" : ""}. Open an image for full size.</p>
+<h1>Cast review</h1><p>${count} of ${planned} captured · Chromium wardrobe captures${results.some(row => row.stills) ? " · stills only: no portraits or motion, not a final review" : ""}. Open an image for full size.</p>
 <nav aria-label="Characters">${Object.keys(groups).map(name => `<a href="#group-${name}">${escape(name)}</a>`).join("")}</nav>
 <main>${Object.entries(groups).map(([name, rows]) =>
     `<section id="group-${name}"><h2>${escape(name)}</h2>${rows!.map(card).join("")}</section>`).join("")}</main></html>`;

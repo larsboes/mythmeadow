@@ -4,28 +4,20 @@
  */
 import type { LaunchOptions } from "@playwright/test";
 
-const mac = process.platform === "darwin";
-/** Draw WebGL with the Mac GPU. Without these flags headless Chromium rasterizes in software on every core. */
-const metal = ["--use-angle=metal", "--enable-gpu"];
+/**
+ * Request WebGPU on the host GPU in the headless shell. On macOS the Metal flags expose a hardware adapter.
+ * Elsewhere Chromium needs unsafe WebGPU and Vulkan. The game refuses a software fallback adapter, so a
+ * host without a GPU shows the screen for unsupported browsers instead of the world.
+ */
+const gpuArgs = process.platform === "darwin"
+    ? ["--use-angle=metal", "--enable-gpu"]
+    : ["--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-angle=vulkan", "--enable-gpu"];
 
 export const browserLaunch = {
-    /** SwiftShader. The same pixels on every host, for byte comparisons and baked sheets. */
+    /** SwiftShader without WebGPU. The same pixels on every host, for byte comparisons and baked sheets. */
     software: {},
-    /**
-     * Storybook on the GPU. The Metal flags alone also expose a hardware WebGPU adapter, and the game
-     * then starts in 3D. Turning the WebGPU service off keeps the fallback view, as under software.
-     * Other platforms have no GPU path here and stay on software.
-     */
-    storybook: mac ? { args: [...metal, "--disable-features=WebGPUService"] } : {},
+    /** The 3D world on the host GPU, for the browser tests and the first-play benchmark. */
+    gpu: { args: gpuArgs },
     /** The 3D world, with the flags that Shallot's own browser tests use. Needs the full Chromium channel. */
     world3d: { channel: "chromium", args: ["--enable-unsafe-webgpu", "--enable-features=WebGPUDeveloperFeatures", "--enable-gpu"] },
 } as const satisfies Record<string, LaunchOptions>;
-
-export type BrowserGpu = keyof typeof browserLaunch;
-
-/** The functional tests draw Storybook on the GPU. Set `E2E_GPU=software` to compare with the software rasterizer. */
-export function functionalLaunch(setting = process.env.E2E_GPU): LaunchOptions {
-    if (setting === undefined || setting === "hardware") return browserLaunch.storybook;
-    if (setting === "software") return browserLaunch.software;
-    throw new Error("E2E_GPU must be hardware or software.");
-}

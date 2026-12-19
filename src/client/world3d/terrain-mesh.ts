@@ -1,8 +1,8 @@
 import { Ground, type GroundKind } from "../../domain/terrain/ground";
 
 /**
- * World units that one terrace level rises. One tile is one unit wide. The 2D view draws a level as
- * `LEVEL_HEIGHT` pixels over a tile depth of `2 * SY` pixels, which is close to this ratio.
+ * World units that one terrace level rises. One tile is one unit wide. Avatar tracks store a level as
+ * `LEVEL_HEIGHT` lift units.
  */
 export const LEVEL_RISE = 0.75;
 /** How far the water surface sits below the bank around it. */
@@ -19,7 +19,6 @@ export const Surface = {
     Ground: 10,
 } as const;
 export type Surface = typeof Surface[keyof typeof Surface];
-export const surfaceCount = Object.keys(Surface).length;
 
 const sinks = new Set<GroundKind>([Ground.Water, Ground.Ford, Ground.Wake]);
 

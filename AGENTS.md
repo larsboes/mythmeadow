@@ -33,7 +33,7 @@ Use `bun run quick` during edits and `bun run scan:changed` for local Gitleaks c
 | District data | [Terrain reports and crossings](docs/checks/terrain-authoring.md) and visual review |
 | Movement, saves, map dialog or co-op | [Save and room checks](docs/checks/save-and-coop-check.md) and `bun run test:e2e` |
 | Avatars, garments, portraits or creatures | [Art trials and review](docs/checks/avatar-creature-art.md) before replacing assets. Inspect motion and the default scene. Scores are not approval. |
-| Rendering or loading performance | [Profile the changed path](docs/checks/scene-perf-check.md). Measure the baseline twice. Report the effect alongside baseline variation. |
+| Rendering or loading performance | [Profile the changed path](docs/checks/scene-perf-check.md) in the 3D world. Measure the baseline twice. Report the effect alongside baseline variation. |
 
 The [health checks](docs/development.md#project-health) supplement [CI](docs/development.md#tests) and manual review. Report the scope, failures and unverified work. Compare CPU time, wall time and peak memory when changing test performance.
 
@@ -51,6 +51,7 @@ The [health checks](docs/development.md#project-health) supplement [CI](docs/dev
 | Browser flows | `bun run test:e2e [file filter]` | [Tests](docs/development.md#tests) |
 | Checks for what you changed | `bun run doctor [--since ref] [--plan] [--fresh]` | [Project health](docs/development.md#project-health) |
 | Scene and HUD screenshots | `bun run shot --out <dir> "<district>"` | [Visual review](docs/checks/visual-check.md) |
+| Check a deployed server | `bun run verify:live <url>` | [Verify before sharing](docs/hosting.md#verify-before-sharing) |
 | Static field guide | `bun run site check` | [Site checks](docs/checks/site.md) |
 | District terrain | `bun run terrain` | [Terrain authoring](docs/checks/terrain-authoring.md) |
 | One avatar look | `bun run review:avatar <character> [--set field=index]` | [Review a character look](docs/avatar-pipeline.md#review-a-character-look) |
@@ -73,8 +74,8 @@ The [health checks](docs/development.md#project-health) supplement [CI](docs/dev
 
 - Append to `Zone`, `regionLandmarks`, `FORAGE_SPOTS`, saved wardrobe choices and serialized fields. Never reuse an index. Read gated access from existing progress through `valleyAccess`, not a new save field.
 - Author terrain as rows in [regions](src/domain/regions), never coordinate predicates. Keep border levels equal. Put visible high ground north or west of low ground. Read trees, features and walkability only after the registry is complete.
-- The [cast table](src/client/render/avatar/avatar-cast.ts) owns fitted looks. Keep illustrated fallbacks for unsupported combinations and preserve [the original sheets](art/characters/archive/illustrated/README.md). Never infer the active recipe from visible pieces.
-- Follow the [3D world direction](docs/project/direction.md#3d-world). Keep Storybook working as the fallback. [Retro 2D](README.md#views) stays playable with working movement and menus. Use plain fallbacks where needed. Do not add Retro-specific art or tests.
+- The [cast table](src/client/render/avatar/avatar-cast.ts) owns fitted looks. Characters draw only fitted looks. The dressing room offers a choice only when `offeredLook` finds a fitted look for the edited draft. `fittedWardrobe` migrates a loaded wardrobe without one to the signature look. Preserve [the original sheets](art/characters/archive/illustrated/README.md) as reference. Never infer the active recipe from visible pieces.
+- Follow the [3D world direction](docs/project/direction.md#3d-world). The 3D world is the only world view. A browser without hardware WebGPU gets the unsupported-browser screen, not a second renderer.
 
 ## Code and handoff
 

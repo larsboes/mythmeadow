@@ -1,7 +1,7 @@
 import { Ground, groundTraits } from "./ground";
 import type { TerrainGrid } from "./grid";
 
-export interface TileBitmask {
+interface TileBitmask {
     readonly size: number;
     readonly words: Uint32Array;
 }

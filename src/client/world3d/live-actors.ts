@@ -1,7 +1,5 @@
 import { eulerToQuat, type MeshHandle, MeshInstance, Transform } from "@dylanebert/shallot";
-import { characters } from "../../domain/characters";
-import { castEnabled } from "../render/avatar/avatar-cast";
-import { type Villager, villagers, villagerStyle } from "../render/scene/villagers";
+import { type Villager, villagers, villagerStyle } from "./villagers";
 import { paintedLook } from "./avatar-actors";
 import type { AvatarLooks } from "./avatar-looks";
 import { creatureMesh } from "./creature-meshes";
@@ -12,7 +10,7 @@ import { type PropName, propShapes } from "./prop-shapes";
 import type { SceneKit } from "./scene-kit";
 
 /** How often the live pieces are derived from game state again. Motion between refreshes runs every frame. */
-export const LIVE_REFRESH_MS = 250;
+const LIVE_REFRESH_MS = 250;
 
 type Shown = { readonly eid: number; readonly piece: LivePiece; readonly y: number; mesh: MeshHandle };
 
@@ -30,26 +28,26 @@ export function createLiveActors(kit: SceneKit, looks: AvatarLooks) {
     const roles = Object.keys(villagers) as Villager[];
     const warmed = new Set<Villager>();
 
-    /** The mesh for a piece, or undefined while a villager's fitted look still loads. */
-    function meshFor(name: LiveMesh): MeshHandle | undefined {
+    /** The mesh for a piece, or undefined while a villager's fitted look still loads or may not load yet. */
+    function meshFor(name: LiveMesh, villagerLooks = true): MeshHandle | undefined {
         const [kind, id] = name.split(":") as [string, string];
         if (kind === "prop") {
             const build = propShapes[id as PropName];
             return build && kit.shape(name, build);
         }
         if (kind === "creature") return creatureMesh(kit, id);
-        const { appearance, style } = villagers[id as Villager];
-        // The fitted costume where the cast has one, as in the 2D view; the illustrated wardrobe otherwise.
-        const fitted = castEnabled(characters[appearance]!.name);
-        return looks.lookFor(appearance, fitted ? villagerStyle(id as Villager) : style).poses.get("rest");
+        const role = id as Villager;
+        if (!villagerLooks) return undefined;
+        return looks.lookFor(villagers[role].appearance, villagerStyle(role)).poses.get("rest");
     }
 
-    function refresh(view: LiveView, zones: Iterable<number>) {
+    function refresh(view: LiveView, zones: Iterable<number>, villagerZone: (zone: number) => boolean) {
         const seen = new Set<string>();
         for (const zone of zones) {
+            const villagerLooks = villagerZone(zone);
             for (const piece of livePieces(view, zone)) {
                 seen.add(piece.key);
-                const mesh = meshFor(piece.mesh);
+                const mesh = meshFor(piece.mesh, villagerLooks);
                 if (mesh === undefined) continue;
                 const current = shown.get(piece.key);
                 if (current && samePlace(current.piece, piece)) {
@@ -95,13 +93,15 @@ export function createLiveActors(kit: SceneKit, looks: AvatarLooks) {
     }
 
     /**
-     * Show the live pieces of `zones`. `still` holds every piece in place for reduced motion. With
-     * `warm`, each refresh may start loading one more villager's look ahead of need.
+     * Show the live pieces of `zones`. `still` holds every piece in place for reduced motion. Villager
+     * looks load only in zones that pass `villagerZone`. With `warm`, each refresh may start loading one
+     * more villager's look ahead of need.
      */
-    function sync(view: LiveView, zones: Iterable<number>, now: number, still: boolean, warm: boolean) {
+    function sync(view: LiveView, zones: Iterable<number>, now: number, still: boolean, warm: boolean,
+        villagerZone: (zone: number) => boolean = () => true) {
         if (now - refreshedAt >= LIVE_REFRESH_MS) {
             refreshedAt = now;
-            refresh(view, zones);
+            refresh(view, zones, villagerZone);
             if (warm) warmNext();
         }
         if (!still) move(now);

@@ -4,9 +4,11 @@ import { ORCHARD_FORMS } from "./tree-shapes";
 import { isSink, type TileSampler } from "./terrain-mesh";
 
 /** Crown looks for meadow trees and for forest trees, as indices into the crown's looks. */
-export const MEADOW_CROWNS = 5, FOREST_CROWN = 5, FOREST_CROWNS = 3;
+const MEADOW_CROWNS = 5;
+export const FOREST_CROWN = 5, FOREST_CROWNS = 3;
 /** The russet meadow crown, kept rare, and the count of green pine looks, and the snowy canopy look after the green ones. */
-export const RUSSET_CROWN = 4, RUSSET_SHARE = 0.07, SNOW_CANOPY = 3;
+const RUSSET_CROWN = 4, RUSSET_SHARE = 0.07;
+export const SNOW_CANOPY = 3;
 const PINE_LOOKS = 3;
 
 /**
@@ -16,7 +18,7 @@ const PINE_LOOKS = 3;
 const GIRTH = 0.045, CROWN_MIDDLE = 0.64, CROWN_HEIGHT = 0.68;
 
 /** Where a tree grows: `wet` within reach of water, `tended` among a district's authored trees rather than wild forest. */
-export type TreeSite = { readonly wet?: boolean; readonly tended?: boolean };
+type TreeSite = { readonly wet?: boolean; readonly tended?: boolean };
 
 /** A birch's crown is this share as wide as another tree's, and this much taller. */
 const BIRCH_SPREAD = 0.55, BIRCH_TALL = 1.15;

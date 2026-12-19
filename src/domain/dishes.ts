@@ -12,7 +12,7 @@ const boostLabels = {
 export type DishCookEffect = Readonly<{ kind: "companionXp" | "partnerBond"; amount: number }>;
 
 /** Recipe data shared by the room and the kitchen. */
-export type Dish = Readonly<{
+type Dish = Readonly<{
     name: string;
     crops: number;
     kind: (typeof Boost)[keyof typeof Boost];
@@ -40,7 +40,7 @@ export const dishCount = (dishBag: number, index: number) => getPacked(dishBag, 
 export const dishServingCrowns = (dish: Dish, bistro: number) => dish.serveCrowns?.[bistro ? "bistro" : "base"] ?? 0;
 
 /** A seat's temporary boost. Kind 0 means no dish has been served. */
-export type DishBoostState = { kind: number; endTick: number };
+type DishBoostState = { kind: number; endTick: number };
 
 /** The effect and time left at a particular simulation tick. */
 export type ActiveDishBoost = { dish: Dish; remainingTicks: number };

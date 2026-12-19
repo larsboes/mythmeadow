@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { characters, chooseWardrobeItem, defaultWardrobe, wardrobe } from "../../domain/characters";
-import { castEnabled, castStudy, fittedLook, offeredCast, signatureWardrobe } from "../../client/render/avatar/avatar-cast";
+import { castStudy, fittedLook, offeredCast, signatureWardrobe } from "../../client/render/avatar/avatar-cast";
 import { loadSignatureMesh, signatureParts } from "../../client/render/avatar/avatar-signatures";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
 
@@ -22,15 +22,14 @@ test("every fitted outfit accepts the full shoe shelf, jewelry and face edits in
 });
 
 for (const [id, { name }] of characters.entries()) {
-    test.if(castEnabled(name))(`${name} swaps the actual face and both eyes without replacing clothes or hair`, async () => {
+    test(`${name} swaps the actual face and both eyes without replacing clothes or hair`, async () => {
         const outfit = signatureWardrobe(id);
         const key = fittedLook(name, outfit)!;
         chooseWardrobeItem(outfit, "hairStyle", 3);
         await loadSignatureMesh(key);
         const original = signatureParts(key, outfit);
         const faces = new Set<string>();
-        for (const [other, donor] of characters.entries()) {
-            if (!castEnabled(donor.name)) continue;
+        for (const other of characters.keys()) {
             const style = { ...outfit, facePreset: other + 1, eyes: 3, face: 1 };
             await loadSignatureMesh(key, style);
             const parts = avatarModel(id, style);
@@ -52,11 +51,11 @@ for (const [id, { name }] of characters.entries()) {
             expect(parts.at(-2)!.vertices).toEqual(original.at(-1)!.vertices);
             faces.add(Bun.hash(new Uint8Array(face.vertexColors!.buffer)).toString());
         }
-        expect(faces.size).toBe(characters.filter(c => castEnabled(c.name)).length);
+        expect(faces.size).toBe(characters.length);
         expect(signatureParts(key, outfit)[0]!.faces).toEqual(original[0]!.faces);
     });
 
-    test.if(castEnabled(name))(`${name} keeps the original trouser or skirt with a separate pair of boots`, async () => {
+    test(`${name} keeps the original trouser or skirt with a separate pair of boots`, async () => {
         const style = signatureWardrobe(id);
         const key = fittedLook(name, style)!;
         const study = castStudy(key)!;

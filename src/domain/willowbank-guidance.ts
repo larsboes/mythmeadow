@@ -20,7 +20,7 @@ const marketTasks: readonly { bit: number; text: string; tip?: string }[] = [
 export type GuideAction = { kind: "map" | "companions" | "tools" | "town" } |
     { kind: "walk"; label: string; target: ValleyPosition };
 /** One task of a multi-part goal. Done tasks stay listed so the player sees progress. */
-export type GuideStep = { text: string; done: boolean };
+type GuideStep = { text: string; done: boolean };
 export type Guidance = { text: string; steps?: readonly GuideStep[]; action?: GuideAction };
 
 /** Suggest a next action, without adding a gate or recording any tutorial progress. */

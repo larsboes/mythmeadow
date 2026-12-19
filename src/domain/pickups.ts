@@ -3,13 +3,13 @@ import { regions } from "./regions";
 import { canClimb } from "./terrain/grid";
 import { Zone } from "./zone";
 
-export type PickupReward =
+type PickupReward =
     | { readonly kind: "charm"; readonly tier: number; readonly amount: number }
     | { readonly kind: "seed"; readonly seed: number; readonly amount: number }
     | { readonly kind: "wood"; readonly amount: number }
     | { readonly kind: "crowns"; readonly amount: number };
 
-export type Pickup = {
+type Pickup = {
     readonly zone: number;
     readonly tile: Tile;
     readonly name: string;

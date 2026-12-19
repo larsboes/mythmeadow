@@ -15,7 +15,7 @@ const kept = 3000;
 /** Generated meshes are per-look outputs. Each look's record covers its own. */
 const outputs = /^art\/characters\/meshes\//;
 /** What a check runs besides its TypeScript and the traced Blender inputs: the clearance script, its self-test and the packages. */
-export const checkTools = ["scripts/character/check_fit.py", "scripts/character/test_fit.py", "bun.lock"] as const;
+const checkTools = ["scripts/character/check_fit.py", "scripts/character/test_fit.py", "bun.lock"] as const;
 
 /** Repository files that `entry` imports, transitively, as sorted repository paths. Packages are covered by `bun.lock`. */
 export function moduleClosure(entry: string, base = root) {
@@ -41,7 +41,7 @@ export function blenderVersion() {
 }
 
 /** Digest of the check's own code and tools. Any change re-checks every look. */
-export function toolDigest(blender = blenderVersion()) {
+function toolDigest(blender = blenderVersion()) {
     return digestFiles([...moduleClosure("scripts/build-avatar.ts"), ...checkTools], JSON.stringify([Bun.version, process.platform, process.arch, blender]));
 }
 

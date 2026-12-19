@@ -14,12 +14,11 @@ export const KONAMI_SEQUENCE = [
 export const EASTER_LANTERN_CROWNS = 77;
 export const TITLE_TAP_THRESHOLD = 5;
 
-export type SecretChime = "soft" | "reward" | "fanfare";
+type SecretChime = "soft" | "reward" | "fanfare";
 
 const SECRET_WHISPERS = [
     "Valley Whisper: The orchard scarecrow hums along when no one is looking.",
     "Valley Whisper: Even the turnips know the ferryman's favorite tea.",
-    "Valley Whisper: Switch to Retro 2D and listen closely—the chimes go 8-bit.",
     "Valley Whisper: Legend says 77 golden fireflies sleep beneath the Willowbank stones.",
 ] as const;
 
@@ -38,7 +37,7 @@ const SECRET_PHRASES: Readonly<Record<string, { message: string; chime: SecretCh
     },
 };
 
-export type EasterEggTrigger =
+type EasterEggTrigger =
     | { type: "konami" }
     | { type: "phrase"; phrase: string; message: string; chime: SecretChime };
 

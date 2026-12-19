@@ -21,6 +21,7 @@ export function mountPlayInput(
         reset() {
             walkTo();
             movementInput.clear();
+            movementInput.resumeHeld();
         },
         sessionInput: {
             canMove,

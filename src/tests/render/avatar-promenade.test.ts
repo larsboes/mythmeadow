@@ -6,8 +6,8 @@ import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { avatarTextureUrl } from "../../client/render/avatar/avatar-projection";
 import { poseAvatar } from "../../client/render/avatar/avatar-rig";
 import { loadSignatureMesh, rigJoints, signatureFor } from "../../client/render/avatar/avatar-signatures";
-import { castEnabled, fittedLook } from "../../client/render/avatar/avatar-cast";
-import { n1, uv2, v3 } from "./mesh-tuples";
+import { fittedLook } from "../../client/render/avatar/avatar-cast";
+import { uv2, v3 } from "./mesh-tuples";
 import { vec3At } from "../../client/render/mesh";
 
 const summer = await readLook(summerModule);
@@ -18,24 +18,23 @@ const preset = styleCollections.find(set => set.id === "market-promenade")!;
 const market = collectionWardrobe(preset, mira);
 const simple = readWardrobe({ top: market.top, hairStyle: market.hairStyle });
 const kit = decodeLook(summer);
-const enabled = castEnabled("Mira");
-if (enabled) await loadSignatureMesh(id);
+await loadSignatureMesh(id);
 
 function fitted(style: typeof market) {
-    return enabled ? avatarModel(mira, style) : kit.filter(part => !part.wear || part.wear(style));
+    return avatarModel(mira, style);
 }
 
 test("Promenade uses the opt-in model for both the preset and the standalone outfit", async () => {
     for (const style of [market, simple, { ...simple, hairStyle: 0 }, { ...simple, headwear: 1, footwear: 1 },
         { ...simple, bag: 1, earrings: 1, neckwear: 2 }]) {
         expect(fittedLook("Mira", style)).toBe(id);
-        expect(signatureFor(mira, style)).toBe(enabled ? id : "mira-autumn");
+        expect(signatureFor(mira, style)).toBe(id);
     }
-    expect((await avatarTextureUrl(id))?.endsWith("/mira-promenade-detail.webp") ?? false).toBe(enabled);
+    expect((await avatarTextureUrl(id))?.endsWith("/mira-promenade-detail.webp")).toBeTrue();
     for (const edit of [{ top: 0 }, { footwear: 4 }, { hairStyle: 5 }, { bag: 2 }, { outerwear: 1 }, { bottom: 2 }]) {
-        expect(signatureFor(mira, { ...simple, ...edit })).toBe("mira-autumn");
+        expect(fittedLook("Mira", { ...simple, ...edit })).not.toBe(id);
     }
-    expect(signatureFor(0, market)).toBe("rowan-autumn");
+    expect(fittedLook("Rowan", market)).toBeUndefined();
 });
 
 test("a braid replaces the waves, tall boots replace stockings and accessories never stack twice", () => {
@@ -60,7 +59,6 @@ test("summer pieces have their own UVs and the decoder rejects incomplete kits",
     for (const item of kit) {
         expect(uv2(item.detailUVs)?.length).toBe(v3(item.vertices).length);
         expect(uv2(item.detailUVs)?.every(([u,v]) => u > 0 && u < 1 && v > 0 && v < 1)).toBeTrue();
-        expect(n1(item.textureWeights)?.every(w => !w)).toBeTrue();
         expect(v3(item.normals)?.every(n => n.every(Number.isFinite))).toBeTrue();
     }
     const { waves, ...incomplete } = summer;

@@ -4,6 +4,23 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-19
+
+### Fixed
+
+- A movement key held while the farm opens now moves your character once you arrive. Before, the first key after **Create farm** or **Join farm** was lost.
+
+### Changed
+
+- The dressing room offers only outfits that have a 3D model. A saved outfit without one switches to the character's signature look and keeps skin, hair and eyes where the look allows them.
+- Friends join over HTTPS only. A plain-HTTP LAN link shows the unsupported-browser screen with a hint to open the game over HTTPS or on localhost. `bun run lan` serves the host on localhost.
+
+### Removed
+
+- The Retro 2D view, its **V** shortcut and the **View** button in Settings.
+- The Storybook 2D view, its **GPU terrain** and **GPU sprites** buttons in Settings, its **+**, **−** and **0** zoom keys and the `?world=2d` address option. A browser without hardware WebGPU now shows a screen that names the supported browsers. Shiny companions keep their rose palette only in the companion portrait.
+- The illustrated 2D character drawings. Characters, villagers and portraits use only the 3D models.
+
 ## [0.3.2] - 2026-12-19
 
 ### Fixed
@@ -101,7 +118,8 @@ First friends playtest, released under the name Fablefurrow.
 - Storybook (2.5D) and Retro 2D (beta) views.
 - Docker Compose and Linux hosting with a private server image.
 
-[Unreleased]: https://github.com/larsboes/mythmeadow/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/larsboes/mythmeadow/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/larsboes/mythmeadow/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/larsboes/mythmeadow/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/larsboes/mythmeadow/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/larsboes/mythmeadow/compare/v0.2.0...v0.3.0

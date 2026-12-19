@@ -13,7 +13,7 @@ What you did, what you expected, and what you saw instead.
 - Commit or release tag:
 - Browser and device:
 - Solo, host, or invited guest:
-- District and view (Storybook or Retro 2D):
+- District, and whether the 3D world or the unsupported-browser screen appeared:
 
 ## Steps to reproduce
 

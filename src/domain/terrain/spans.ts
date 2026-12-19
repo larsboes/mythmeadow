@@ -14,7 +14,7 @@ export type Span = {
 };
 
 /** A tile, and `deck: 1` while the walker stands on a span's deck above it. */
-export type SpanPosition = { readonly x: number; readonly z: number; readonly deck?: number };
+type SpanPosition = { readonly x: number; readonly z: number; readonly deck?: number };
 
 const along = (span: Span, x: number, z: number) => span.axis === "x" ? [x, z] : [z, x];
 
@@ -49,7 +49,7 @@ export function spanStep(spans: readonly Span[], from: SpanPosition, dx: number,
 }
 
 /** Tiles kept free of scenery on each side of a span's line, so trees on the floor do not hide the deck or a walker beneath it. */
-export const spanClearance = 4;
+const spanClearance = 4;
 
 /**
  * Every tile within `spanClearance` of a span's line, end tiles included. Scenery stays off them, so

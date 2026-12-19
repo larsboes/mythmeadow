@@ -52,7 +52,7 @@ export function rollShiny(source: keyof typeof SHINY_ODDS, roll: number, bonus =
 type Parents = readonly [first: number, second: number];
 
 /** An egg records parent species in selection order and uses simulation ticks, not wall time. */
-export type Egg = { readonly parents: Parents; readonly laidTick: number; readonly hatchTick: number };
+type Egg = { readonly parents: Parents; readonly laidTick: number; readonly hatchTick: number };
 
 /** The portable part of an egg. Room tick numbers are not comparable across reloads. */
 export type EggProgress = { readonly parents: Parents; readonly ticksLeft: number };

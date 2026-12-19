@@ -87,7 +87,8 @@ test("trying on Boutique items keeps the keyboard in catalog order", async ({ pa
     }
 });
 
-test("trying on a Boutique top replaces the one-piece shown in the clothing controls", async ({ page }) => {
+// The domain test for `chooseWardrobeItem` covers a top replacing a one-piece. No fitted look offers a one-piece yet.
+test("trying on a Boutique top shows it in the clothing controls, which offer only fitted choices", async ({ page }) => {
     const farm = await startFarmServer();
     try {
         await page.goto(farm.url);
@@ -95,15 +96,16 @@ test("trying on a Boutique top replaces the one-piece shown in the clothing cont
         await button(page, "Clothing").click();
         const top = page.locator("#style-top");
         const onePiece = page.locator("#style-onePiece");
-        await top.selectOption("2");
-        await onePiece.selectOption("1");
-        await expect(top).toHaveValue("0");
+        await expect(onePiece.locator("option").filter({ hasText: wardrobe.onePiece[1] })).toBeDisabled();
+        await expect(top.locator("option").filter({ hasText: wardrobe.top[2] })).toBeDisabled();
 
+        const label = "Promenade pleated set";
         await button(page, "Boutique").click();
-        await page.locator("#boutique-catalog").getByRole("button").filter({ hasText: wardrobe.top[2] }).click();
+        await expect(page.locator("#boutique-catalog").getByRole("button").filter({ hasText: wardrobe.top[2] })).toBeHidden();
+        await page.locator("#boutique-catalog").getByRole("button").filter({ hasText: label }).click();
         await button(page, "Clothing").click();
         await expect(onePiece).toHaveValue("0");
-        await expect(top).toHaveValue("2");
+        await expect(top).toHaveValue(String(wardrobe.top.indexOf(label)));
     } finally {
         await farm.close();
     }
@@ -254,7 +256,7 @@ test("repeating the shortcuts hint does not rewrite the live status", async ({ p
     }
 });
 
-test("an HTTP LAN link offers a working temporary chapter", async ({ page }) => {
+test("an HTTP LAN link explains that the 3D world needs HTTPS or localhost", async ({ page }) => {
     const farm = await startFarmServer({ lan: { address: process.env.E2E_LAN_ADDRESS } });
     try {
         if (!farm.lanUrl) throw new Error("LAN test server did not advertise its address");
@@ -263,8 +265,9 @@ test("an HTTP LAN link offers a working temporary chapter", async ({ page }) => 
         await page.getByRole("button", { name: /^Enter the Valley/ }).click();
         await expect(page.getByRole("button", { name: "Create farm", exact: true })).toBeHidden();
         await page.getByRole("button", { name: "Fresh chapter (temporary)", exact: true }).click();
-        await expect(page.locator("#place-name")).toHaveAttribute("data-tile", "0:3:4");
-        await expect(page.locator("#open-cloud")).toBeHidden();
+        await expect(page.getByRole("heading", { name: "This browser can’t run Mythmeadow" })).toBeFocused();
+        await expect(page.locator("#world-insecure")).toContainText("Open the game over HTTPS or on localhost");
+        await expect(page.getByRole("main")).toBeHidden();
     } finally {
         await farm.close();
     }
