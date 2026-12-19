@@ -4,9 +4,14 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Changed
+
+- The dressing room offers only outfits that have a 3D model. A saved outfit without one switches to the character's signature look and keeps skin, hair and eyes where the look allows them.
+
 ### Removed
 
 - The Retro 2D view, its **V** shortcut and the **View** button in Settings. Storybook remains the view when 3D cannot start.
+- The illustrated 2D character drawings. Characters, villagers and portraits use only the 3D models.
 
 ## [0.3.2] - 2026-12-19
 
