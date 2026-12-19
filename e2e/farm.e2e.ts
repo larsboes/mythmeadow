@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test as base, throttlePage } from "./browser-test";
+import { expect, roomTraffic, test as base, throttlePage } from "./browser-test";
 import { addCreature, emptyRoster } from "../src/domain/creature-roster";
 import { FARM_GATE } from "../src/domain/map";
 import { dewfinIndex } from "../src/domain/offshore";
@@ -63,6 +63,7 @@ async function walkToCrop(page: Page) {
 }
 
 test("a browser without a hardware WebGPU adapter gets one screen that names supported browsers", async ({ page, farm }, info) => {
+    const traffic = roomTraffic(page);
     await page.addInitScript(() => {
         Object.defineProperty(navigator, "gpu", { value: { requestAdapter: async () => ({ info: { isFallbackAdapter: true } }) } });
     });
@@ -77,6 +78,7 @@ test("a browser without a hardware WebGPU adapter gets one screen that names sup
     await expect(notice.getByText("Browsers offer WebGPU only on secure addresses")).toBeHidden();
     await expect(page.locator("#farm-world, .world-labels")).toHaveCount(0);
     await page.screenshot({ path: info.outputPath("world-unavailable.png") });
+    expect(traffic).toEqual({ reservations: 0, sockets: 0 });
 });
 
 for (const [index, actor] of ["player", "villager"].entries()) {

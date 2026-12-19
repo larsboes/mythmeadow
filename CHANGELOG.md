@@ -6,6 +6,7 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ### Fixed
 
+- Unsupported browsers now show the WebGPU requirements before taking a farm seat. Plain HTTP links explain how to open the game securely.
 - A direction tapped while joining a slow farm now moves you once when you arrive.
 - A stalled character download no longer blocks the valley from opening.
 

@@ -3,7 +3,7 @@ import { wardrobe } from "../src/domain/characters";
 import { Zone } from "../src/domain/map";
 import { speciesId } from "../src/tests/fixtures/breeding";
 import { personalFixture } from "../src/tests/fixtures/personal";
-import { expect, test } from "./browser-test";
+import { expect, roomTraffic, test } from "./browser-test";
 import { startFarmServer } from "./farm-server";
 import { holdUntil, reachDistrict, waitForTile } from "./map-route";
 
@@ -260,13 +260,16 @@ test("an HTTP LAN link explains that the 3D world needs HTTPS or localhost", asy
     const farm = await startFarmServer({ lan: { address: process.env.E2E_LAN_ADDRESS } });
     try {
         if (!farm.lanUrl) throw new Error("LAN test server did not advertise its address");
+        const traffic = roomTraffic(page);
         await page.goto(farm.lanUrl);
         expect(await page.evaluate(() => window.isSecureContext)).toBe(false);
+        await expect(page.locator("#status")).toContainText("HTTPS or on localhost to play");
         await page.getByRole("button", { name: /^Enter the Valley/ }).click();
         await expect(page.getByRole("button", { name: "Create farm", exact: true })).toBeHidden();
         await page.getByRole("button", { name: "Fresh chapter (temporary)", exact: true }).click();
         await expect(page.getByRole("heading", { name: "This browser can’t run Mythmeadow" })).toBeFocused();
         await expect(page.locator("#world-insecure")).toContainText("Open the game over HTTPS or on localhost");
+        expect(traffic).toEqual({ reservations: 0, sockets: 0 });
         await expect(page.getByRole("main")).toBeHidden();
     } finally {
         await farm.close();

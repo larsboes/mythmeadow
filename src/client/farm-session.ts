@@ -12,6 +12,17 @@ import type { mountWardrobeView } from "./views/wardrobe-view";
 type ConnectionOptions = Parameters<typeof connectFarmSession>[0];
 type SessionTarget = Pick<ConnectionOptions, "code" | "creator" | "credential" | "entry" | "localRoom" | "handoff">;
 
+/** Reject missing or software WebGPU before claiming a seat or opening a local room. */
+async function supportsWorld() {
+    try {
+        const adapter = await navigator.gpu?.requestAdapter();
+        return !!adapter && !adapter.info?.isFallbackAdapter;
+    } catch (error) {
+        console.warn("3D view unavailable:", error);
+        return false;
+    }
+}
+
 function openError(error: unknown) {
     return error instanceof RoomError ? error.message : "Could not open your farm. Please try again.";
 }
@@ -58,18 +69,22 @@ export function createFarmSessionLifecycle(options: {
 
     async function start(mode: FarmEntry, withSavedLook = false, code = options.invitedRoom ?? undefined) {
         if (entry !== undefined) return;
-        if (!withSavedLook && mode !== "replay" && wardrobeView.hasUnownedInStyle() && !wardrobeView.buyMissingItems()) {
-            status("Some selected boutique items exceed your Crowns purse. Buy or swap them first.");
-            return;
-        }
         entry = mode;
         connection.movementInput.setJoining(true);
         startEntry.setBusy(true);
-        const look = withSavedLook ? loadLook() : wardrobeView.getSelection();
         performance.mark("mythmeadow:join-start");
-        status("Joining the farm…");
         let localRoom: LocalRoom | undefined;
         try {
+            if (!await supportsWorld()) {
+                connection.movementInput.setJoining(false);
+                connection.setScene("unavailable");
+                return;
+            }
+            if (!withSavedLook && mode !== "replay" && wardrobeView.hasUnownedInStyle() && !wardrobeView.buyMissingItems()) {
+                throw new RoomError("Some selected boutique items exceed your Crowns purse. Buy or swap them first.");
+            }
+            const look = withSavedLook ? loadLook() : wardrobeView.getSelection();
+            status("Joining the farm…");
             const credential = mode === "homestead" ? options.createCredential() : undefined;
             let reservation: Awaited<ReturnType<typeof reserveFarmRoom>> | undefined;
             if (!code && !options.soloRequested) {
