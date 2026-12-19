@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { characters } from "../../domain/characters";
 import { castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
 import { signatureFor } from "../../client/render/avatar/avatar-signatures";
-import { villagers, villagerOrder, villagerStyle } from "../../client/render/scene/villagers";
+import { villagers, villagerOrder, villagerStyle } from "../../client/world3d/villagers";
 import { sharpenPixels } from "../../client/render/sprite-pixels";
 
 test("each stage costume resolves to its own wearer's fitted look", () => {

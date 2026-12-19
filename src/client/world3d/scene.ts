@@ -7,9 +7,9 @@ import { attachCanvas, ColorGrading, DepthPrepass, viewportToWorld, worldToViewp
 import type { ValleyTime } from "../../domain/valley-events";
 import { districts, districtTile, type ValleyPosition, worldTile } from "../../domain/valley-map";
 import { characters } from "../../domain/characters";
-import { type Villager, villagers } from "../render/scene/villagers";
-import { willowBuildings } from "../render/scene/willow-buildings";
-import { displayAvatar, type SceneState } from "../render/scene/projection";
+import { type Villager, villagers } from "./villagers";
+import { willowBuildings } from "./willow-houses";
+import { displayAvatar, type SceneState } from "./scene-state";
 import { createAvatarActors, paintedLook } from "./avatar-actors";
 import { avatarHeight, type AvatarLooks, createAvatarLooks } from "./avatar-looks";
 import { districtSampler } from "./district-meshes";
@@ -30,29 +30,31 @@ import { createSmoke } from "./smoke";
 import { TiltShift, TiltShiftPlugin } from "./tilt-shift";
 import { FlowPlugin } from "./flow-material";
 
-/** A villager shows a name this many tiles from the player, and a badge floats this far above a head. As in the 2D view. */
+/** A villager shows a name this many tiles from the player, and a badge floats this far above a head. */
 const VILLAGER_NAME_RANGE = 3, LABEL_GAP = 0.12;
 /** A shop sign shows this many tiles from the player, this far above the ground at the house. */
 const SIGN_RANGE = 7, SIGN_HEIGHT = 2.3, WILLOW_HOUSE = "prop:willow-";
-/** How long a reward note stays, as in the 2D view's popups. */
+/** How long a reward note stays. */
 const NOTE_DURATION_MS = 1450;
 /** Live piece filters. Each is one function, so the live actors keep its list between refreshes. */
 const isVillager = (piece: LivePiece) => piece.mesh.startsWith("villager:");
 const isWillowHouse = (piece: LivePiece) => piece.mesh.startsWith(WILLOW_HOUSE);
 const isGoldenCrop = (piece: LivePiece) => piece.mesh === "prop:golden-crop";
 
-/** A Shallot world that draws the valley in 3D from the same scene state as the 2D view. */
+/** A Shallot world that draws the valley in 3D from the scene state. */
 export type World3d = { dispose(): void };
 
 /**
  * Start the 3D view on `canvas`. It reads avatars and the active district from `state` every frame,
- * and reports a clicked tile through `onTileClick`. Resolves after the first build; rejects without WebGPU.
+ * reports a clicked tile through `onTileClick`, and calls `afterStep` after each synced frame.
+ * Resolves after the first build. Rejects without WebGPU.
  */
 export async function mountWorld3d(
     canvas: HTMLCanvasElement,
     state: SceneState,
     onTileClick: (tile: ValleyPosition) => void,
     harvest: () => void,
+    afterStep: () => void,
 ): Promise<World3d> {
     const tier = qualityTier();
     const labels = createWorldLabels(canvas);
@@ -230,6 +232,7 @@ export async function mountWorld3d(
                 residency!.fell(state.felled);
                 syncLight(world!);
                 syncAvatars(performance.now());
+                afterStep();
             },
         }],
     };

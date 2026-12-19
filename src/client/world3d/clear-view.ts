@@ -11,9 +11,9 @@ import { playerOrbit, qualityTiers } from "./quality";
  */
 
 /** The widest screen the first view is tuned for, width over height. A wider screen sees past the cone's sides. */
-export const WIDEST_ASPECT = 16 / 9;
+const WIDEST_ASPECT = 16 / 9;
 /** A crown reaches this far from its trunk, in tiles, so a trunk beside the view still keeps its crown out. */
-export const CROWN_REACH = 1.1;
+const CROWN_REACH = 1.1;
 
 /** Tops of a tree. A trunk goes with the top that stands at its point. */
 export const treeTops: ReadonlySet<DetailKind> = new Set([DetailKind.TreeCrown, DetailKind.Pine, DetailKind.SnowPine, DetailKind.Willow, DetailKind.Orchard]);

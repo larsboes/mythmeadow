@@ -113,5 +113,5 @@ export async function serveMythmeadow(files: Pick<BrowserFiles, "get">) {
     const localHost = lanAddress ? loopbackHost : hostname;
     const formattedHost = localHost.includes(":") ? `[${localHost}]` : localHost;
     console.log(`Mythmeadow is running at http://${formattedHost}:${server.port}/`);
-    if (lanAddress) console.log(`Friends on your network can join at http://${lanAddress}:${server.port}/`);
+    if (lanAddress) console.log(`LAN address: http://${lanAddress}:${server.port}/ (guests need HTTPS to run the 3D world)`);
 }

@@ -8,7 +8,7 @@ import { FLOATS_PER_VERTEX } from "./terrain-mesh";
 import { world3dProfile } from "../scene-performance";
 
 /** Houses that smoke at once, nearest the player first, and the puffs above each chimney. */
-export const SMOKING_HOUSES = 4, PUFFS = 3;
+const SMOKING_HOUSES = 4, PUFFS = 3;
 /** One puff rises this far over this many milliseconds, drifts this far downwind and grows to this size. */
 const RISE = 0.95, PERIOD_MS = 5200, DRIFT = 0.32, PUFF_SIZE = [0.09, 0.24] as const;
 const smokeLook = { color: linearColor("#ebe7df"), roughness: 1 };

@@ -1,10 +1,12 @@
 import { expect, test } from "bun:test";
-import { headingYaw, stepHeading } from "../../client/render/scene/heading";
-import { projectWorld } from "../../client/render/scene/projection";
+import { headingYaw, stepHeading, SX, SY } from "../../client/render/avatar/heading";
+
+/** The screen axes the baked sprites face along. */
+const projectWorld = (x: number, z: number) => [(x - z) * SX, (x + z) * SY] as const;
 
 const cardinal = [[0, 1], [1, 0], [0, -1], [-1, 0]] as const;
 
-test("every sprite faces along the projected tile step, not just into the right quadrant", () => {
+test("every baked view faces along the projected tile step, not just into the right quadrant", () => {
     const [x, y] = projectWorld(5, 7);
     for (const [dx, dz] of cardinal) {
         const [nextX, nextY] = projectWorld(5 + dx, 7 + dz);

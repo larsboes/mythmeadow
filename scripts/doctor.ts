@@ -101,7 +101,7 @@ export function formatDuration(ms: number) {
     return `${Math.floor(seconds / 3600)}h ${pad(Math.floor(seconds / 60) % 60)}m`;
 }
 
-export type StageResult = { label: string; result: "pass" | "reused" | "FAIL" | "stopped" | "not run"; ms?: number };
+type StageResult = { label: string; result: "pass" | "reused" | "FAIL" | "stopped" | "not run"; ms?: number };
 const passed = (stage: StageResult) => stage.result === "pass" || stage.result === "reused";
 
 /** One row per planned gate, then the total. A reused gate passed earlier on the same inputs. Failed gates are named after the table. */

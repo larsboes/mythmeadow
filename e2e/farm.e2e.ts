@@ -62,17 +62,21 @@ async function walkToCrop(page: Page) {
     }
 }
 
-test("Storybook keeps the farm playable when WebGPU has no adapter", async ({ page, farm }) => {
+test("a browser without a hardware WebGPU adapter gets one screen that names supported browsers", async ({ page, farm }, info) => {
     await page.addInitScript(() => {
-        Object.defineProperty(navigator, "gpu", { value: { requestAdapter: async () => null } });
+        Object.defineProperty(navigator, "gpu", { value: { requestAdapter: async () => ({ info: { isFallbackAdapter: true } }) } });
     });
     await page.goto(farm.url);
-    await enterFarm(page, "Create farm");
-    await expect(page.locator(".farm-render")).toHaveAttribute("data-world", "unavailable");
+    await page.getByRole("button", { name: /^Enter the Valley/ }).click();
+    await page.getByRole("button", { name: "Create farm", exact: true }).click();
+    const notice = page.getByRole("region", { name: "This browser can’t run Mythmeadow" });
+    await expect(notice).toBeVisible();
+    await expect(notice.getByRole("heading", { level: 1 })).toBeFocused();
+    await expect(notice.getByRole("listitem")).toHaveText([/Chrome or Edge/, /Safari 26/, /Firefox/]);
+    await expect(page.getByRole("main")).toBeHidden();
+    await expect(notice.getByText("Browsers offer WebGPU only on secure addresses")).toBeHidden();
     await expect(page.locator("#farm-world, .world-labels")).toHaveCount(0);
-    await walkToCrop(page);
-    await harvest(page).click();
-    await expect(crops(page)).toHaveText("1");
+    await page.screenshot({ path: info.outputPath("world-unavailable.png") });
 });
 
 test.describe("opening film", () => {
@@ -435,11 +439,8 @@ test("an invited guest sees the owner harvest the shared crop without receiving 
         const guestAtmo = await guest.locator("#time-weather").textContent();
         expect(guestAtmo).toBe(hostAtmo);
 
-        // Verify Canvas and WebGL2 terrain toggle render cleanly on both clients without runtime errors.
-        const hostCanvas = await page.locator("#farm-scene").evaluate((el: HTMLCanvasElement) => el.width > 0 && el.height > 0);
-        const guestCanvas = await guest.locator("#farm-scene").evaluate((el: HTMLCanvasElement) => el.width > 0 && el.height > 0);
-        expect(hostCanvas).toBe(true);
-        expect(guestCanvas).toBe(true);
+        // Both clients draw the 3D world.
+        for (const client of [page, guest]) await expect(client.locator('.farm-render[data-world="3d"] #farm-world')).toBeVisible();
 
         // Open Valley Hub via Menu on host and verify Charm Workshop & Field Journal render live data.
         const menuOpen = await page.locator("#game-menu").evaluate((el) => (el as HTMLDetailsElement).open);

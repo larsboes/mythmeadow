@@ -3,12 +3,12 @@ import type { GroundKind } from "./ground";
 
 export const WORLD_CHUNK_SIZE = 16;
 
-export interface WorldChunkCoord {
+interface WorldChunkCoord {
     readonly cx: number;
     readonly cz: number;
 }
 
-export interface WorldTileSample {
+interface WorldTileSample {
     readonly zone: number;
     readonly lx: number;
     readonly lz: number;

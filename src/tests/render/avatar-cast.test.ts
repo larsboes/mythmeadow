@@ -13,7 +13,7 @@ import { decodeLook, loadLook, readLook } from "../../client/render/avatar/avata
 import { avatarTextureUrl } from "../../client/render/avatar/avatar-projection";
 import { spriteHeight, spriteView, spriteWidth } from "../../client/render/avatar/avatar-bake";
 import { gaitFrames, gaitPose } from "../../client/render/avatar/avatar-gait";
-import { headings } from "../../client/render/scene/heading";
+import { headings } from "../../client/render/avatar/heading";
 import { avatarFaces, avatarRasterProjection } from "../../client/render/avatar/avatar-raster";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { bindings, poseAvatar } from "../../client/render/avatar/avatar-rig";

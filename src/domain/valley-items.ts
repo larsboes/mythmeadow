@@ -40,7 +40,7 @@ export function addPacked(bag: number, slot: number, amount: number) {
     return ((bag & ~(0xff << (slot * 8))) | (next << (slot * 8))) >>> 0;
 }
 
-export function unpackBag(bag: number, slots: number): number[] {
+function unpackBag(bag: number, slots: number): number[] {
     return Array.from({ length: slots }, (_, slot) => getPacked(bag, slot));
 }
 

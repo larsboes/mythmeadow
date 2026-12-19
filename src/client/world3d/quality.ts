@@ -2,7 +2,7 @@
  * Quality tiers for the 3D view. A tier is data: each pass reads its own flag, so a device never
  * pays for a pass it cannot afford. Measure a tier on its own device before you change a value.
  */
-export type QualityTier = {
+type QualityTier = {
     readonly name: "phone" | "desktop";
     /** Fixed render pixel ratio; Shallot keeps it for the life of the app. */
     readonly pixelRatio: number;
@@ -31,7 +31,7 @@ export const qualityTiers: Readonly<Record<QualityTier["name"], QualityTier>> = 
 
 /**
  * Both tiers frame the player at the same fraction of the canvas height. The camera starts at `yaw`
- * around the player, southeast of it, as the 2D view looks; `clear-view.ts` keeps that foreground open.
+ * around the player, southeast of it. `clear-view.ts` keeps that foreground open.
  */
 export const playerOrbit = {
     yaw: Math.PI / 4, distance: 9, minDistance: 4, maxDistance: 60,

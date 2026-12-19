@@ -12,7 +12,7 @@ import { beam } from "./soft-shapes";
 import { SKIRT_BASE } from "./terrain-mesh";
 import type { SceneKit } from "./scene-kit";
 import type { DistrictPart } from "./district-parts";
-import { world3dProfile } from "../scene-performance";
+import { sceneMeasure, traceScene, world3dProfile } from "../scene-performance";
 
 /** Crowns within this many tiles of the player sway, by up to `WIND_TILT` radians, in a gust `WIND_PERIOD_MS` long. */
 const WIND_REACH = 16, WIND_TILT = 0.045, WIND_PERIOD_MS = 1300;
@@ -77,7 +77,9 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
     let reachInUse = -1;
     const swaying = new Map<number, Grove>();
     let settled: { head: Point; eye: Point } | undefined;
-    const pending: { readonly zone: number; pieces?: readonly DetailInstance[]; next: number }[] = [];
+    const pending: { readonly zone: number; readonly startedAt: number; pieces?: readonly DetailInstance[]; next: number }[] = [];
+    /** When each district's terrain mesh was requested, for the `district-mesh` trace measure. */
+    const requested = new Map<number, number>();
     // Far lowland under the whole valley, so the view past the last verge is dim forest, not sky.
     const floor = kit.spawn(kit.shape("beam-0", beam), kit.material("lowland", lowlandLook), [0, SKIRT_BASE - LOWLAND_SIZE / 2, 0], [LOWLAND_SIZE, LOWLAND_SIZE, LOWLAND_SIZE]);
     // The sun always points down. The floor can receive shadows but casts none onto the valley.
@@ -91,6 +93,9 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
 
     function addParts(zone: number, parts: readonly DistrictPart[]) {
         const name = districts[zone]!.name;
+        const requestedAt = requested.get(zone);
+        requested.delete(zone);
+        if (traceScene && requestedAt !== undefined) sceneMeasure("district-mesh", requestedAt, { district: zone });
         cache.set(zone, parts.map((part) => ({
             surface: part.surface,
             mesh: kit.meshes.add({
@@ -106,8 +111,9 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
         for (const { mesh, surface } of cache.get(zone)!) {
             entities.push(kit.spawn(mesh, kit.material(`surface-${surface}`, surfaceLook[surface]), [0, 0, 0]));
         }
-        if (zone === active) pending.unshift({ zone, next: 0 });
-        else pending.push({ zone, next: 0 });
+        const job = { zone, startedAt: performance.now(), next: 0 };
+        if (zone === active) pending.unshift(job);
+        else pending.push(job);
     }
 
     /** Plan only the front district. Cached neighbors can all arrive in the same frame. */
@@ -124,6 +130,7 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
         while (job.next < end) place(zone, entities, job.pieces[job.next++]!);
         if (job.next < job.pieces.length) return;
         pending.shift();
+        if (traceScene) sceneMeasure("district-dress", job.startedAt, { district: zone, pieces: job.pieces.length });
         felledKey = "";
         felledList = undefined;
     }
@@ -193,8 +200,7 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
 
     /**
      * Fade the crowns that stand between the camera at `eye` and the player at `head`, so the player
-     * stays in view under a tree, as the 2D view turns such trees see-through. A crown eases back
-     * when it no longer hides the player.
+     * stays in view under a tree. A crown eases back when it no longer hides the player.
      */
     function reveal(head: Point, eye: Point) {
         // Wind rotates crowns, but the sight test depends only on their fixed centers and sizes.
@@ -263,7 +269,10 @@ export function createDistrictResidency(kit: SceneKit, shaded = false) {
             if (residents.has(district)) continue;
             residents.set(district, []);
             if (cache.has(district)) populate(district);
-            else mesher.request(district);
+            else {
+                requested.set(district, performance.now());
+                mesher.request(district);
+            }
         }
     }
 

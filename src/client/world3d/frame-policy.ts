@@ -1,5 +1,5 @@
-import { avatarStrideActive } from "../render/scene/avatar-motion";
-import type { SceneState } from "../render/scene/projection";
+import { avatarStrideActive } from "./avatar-motion";
+import type { SceneState } from "./scene-state";
 import { SKIRT_BASE } from "./terrain-mesh";
 
 const IDLE_INTERVAL = 1000 / 30;

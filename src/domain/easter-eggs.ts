@@ -14,7 +14,7 @@ export const KONAMI_SEQUENCE = [
 export const EASTER_LANTERN_CROWNS = 77;
 export const TITLE_TAP_THRESHOLD = 5;
 
-export type SecretChime = "soft" | "reward" | "fanfare";
+type SecretChime = "soft" | "reward" | "fanfare";
 
 const SECRET_WHISPERS = [
     "Valley Whisper: The orchard scarecrow hums along when no one is looking.",
@@ -37,7 +37,7 @@ const SECRET_PHRASES: Readonly<Record<string, { message: string; chime: SecretCh
     },
 };
 
-export type EasterEggTrigger =
+type EasterEggTrigger =
     | { type: "konami" }
     | { type: "phrase"; phrase: string; message: string; chime: SecretChime };
 

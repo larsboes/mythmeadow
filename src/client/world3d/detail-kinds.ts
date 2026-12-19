@@ -66,7 +66,7 @@ export const detailBudget: Readonly<Record<DetailKind, { readonly perTile: numbe
 };
 
 /** Tiles in the area where a kind grows, for a district `size` tiles on a side. */
-export function spreadArea(over: Spread, size: number) {
+function spreadArea(over: Spread, size: number) {
     return over === "district" ? size * size : (size + 2 * (VERGE + CANOPY)) ** 2;
 }
 

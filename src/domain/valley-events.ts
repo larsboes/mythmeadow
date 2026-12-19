@@ -19,10 +19,10 @@ export function valleyAtmosphere(tick: number): { phase: number; time: ValleyTim
 }
 
 /** The four play paths. Each action grants points to one path (see `grantPath` on the server). */
-export const PATHS = ["steward", "tactician", "explorer", "patron"] as const;
+const PATHS = ["steward", "tactician", "explorer", "patron"] as const;
 export type PathKey = typeof PATHS[number];
 
-export type ValleyWorldEvent = {
+type ValleyWorldEvent = {
     readonly path: PathKey;
     readonly title: string;
     /** Amount added to the reward named in `perk`. */

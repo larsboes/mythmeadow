@@ -24,17 +24,12 @@ const surfaceSource: Readonly<Record<Surface, { readonly kind?: GroundKind; read
 };
 
 /**
- * Linear base color and roughness per terrain surface. Colors come from the Storybook ground palette,
+ * Linear base color and roughness per terrain surface. Colors come from the ground palette,
  * so the 3D view and the valley map agree. A new surface is one row in `surfaceSource`.
  */
 export const surfaceLook = Object.fromEntries(Object.entries(surfaceSource).map(([surface, { kind, hex, roughness }]) =>
     [surface, { color: linearColor(kind === undefined ? hex! : groundPalette[kind]), roughness }],
 )) as unknown as Readonly<Record<Surface, Look>>;
 
-/** Shared prop colors. */
-export const propLook = {
-    trunk: { color: linearColor("#6b4a32"), roughness: 0.9 },
-    crown: { color: linearColor("#4f7f3c"), roughness: 0.9 },
-} as const satisfies Record<string, Look>;
 
 /** Seat colors for stand-in avatars until the fitted meshes move into the scene (plan phase 3). */

@@ -45,13 +45,9 @@ Doctor keeps a receipt with wall time and CPU seconds for each gate that passes 
 
 I sampled `ps` every 500 ms during three slow specs (`willowbank-guidance`, `return-walk`, `hidden-join`) and summed CPU time by process role. With the default launch, Chromium's GPU process used 290.7 of about 340 CPU seconds. The headless shell has no GPU by default, so that process rasterizes WebGL on the CPU. With `--use-angle=metal --enable-gpu` it used 25.0 s.
 
-### The Metal flags alone change which world the tests run
+### The Metal flags also expose WebGPU
 
-With only the two Metal flags, three tests failed in both of two runs (`farm` tap and hold, `go-online` five friends, `return-walk`). The cause: those flags also give headless Chromium a hardware WebGPU adapter. The game then [starts in 3D](../../../src/client/render/scene/world-view.ts) instead of Storybook, and the three tests assert Storybook behavior. A probe page reported `ANGLE Metal Renderer` for WebGL and an `apple` `metal-3` WebGPU adapter. With `--disable-features=WebGPUService` added, WebGL stays on Metal and `requestAdapter()` returns no adapter, as it does under software.
-
-The same cause had broken `bun run bench:first-play` on macOS since the 3D default of 2026-12-16. Its hardware mode failed with "Incomplete first play" because the 3D world does not write the Storybook marks. It uses the Storybook launch now and passes two `--mode skip` runs.
-
-So the other 79 tests passed in the 3D world. No one has reviewed what they assert there.
+The two Metal flags also give headless Chromium a hardware WebGPU adapter. A probe page reported `ANGLE Metal Renderer` for WebGL and an `apple` `metal-3` WebGPU adapter. The browser tests and the first-play benchmark rely on that adapter, because the 3D world is the only world view.
 
 ### Functional suite after the change
 
@@ -61,8 +57,8 @@ So the other 79 tests passed in the 3D world. No one has reviewed what they asse
 | --- | ---: | ---: | ---: | ---: | --- |
 | Software (before) | 1 | 429 s | 1,177 | 2.7 | 82 |
 | Software (before) | 2 | 258 s | 1,105 | 4.3 | all |
-| Storybook on Metal | 1 | 384, 387 s | 452, 455 | 1.2 | 82, 82 |
-| Storybook on Metal | 2 | 219, 218 s | 448, 445 | 2.0 | 82, 82 |
+| Metal, 2D world (since removed) | 1 | 384, 387 s | 452, 455 | 1.2 | 82, 82 |
+| Metal, 2D world (since removed) | 2 | 219, 218 s | 448, 445 | 2.0 | 82, 82 |
 
 ### Test time follows the game clock
 
@@ -112,9 +108,9 @@ Doctor also orders gates by the last recorded duration of the same command. The 
 
 Kept apart on purpose: the `quick` and `scan:changed` checkpoints of commit `e1f48df`. They select work from the last local pass, so integration checks never rely on them. A receipt records a full gate that doctor itself ran. The portrait check keeps its own stamp, because it must also work when someone runs it directly.
 
-### 3. The functional tests draw Storybook on the GPU on macOS
+### 3. The browser tests draw on the host GPU
 
-[browser-launch.ts](../../../e2e/browser-launch.ts) is the one table of Chromium launch options: `software`, `storybook` (Metal for WebGL, WebGPU service off) and `world3d`. The functional project uses `storybook`. `E2E_GPU=software` restores the software rasterizer for a comparison. The first-play project, the portrait bake, the field guide, `pixel-diff`, the avatar captures and the 2D scene shots stay on software, because they compare pixels or timing budgets that were set there. Linux has no GPU path in this table and stays on software.
+[browser-launch.ts](../../../e2e/browser-launch.ts) is the one table of Chromium launch options: `software`, `gpu` and `world3d`. The functional and first-play projects use `gpu`: the Metal flags on macOS, and unsafe WebGPU with Vulkan elsewhere (unverified on Linux). The portrait bake, the field guide, `pixel-diff` and the avatar captures stay on `software`, because they compare pixels and use only the title screen and the wardrobe.
 
 [test-resources.ts](../../../scripts/test-resources.ts) now gives the Mac two browser workers when four units are free. `quiet` and a loaded host keep one.
 

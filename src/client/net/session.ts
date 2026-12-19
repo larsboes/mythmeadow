@@ -6,7 +6,7 @@ import type { Tile } from "../../domain/map";
 import { valleyAccess, type ValleyPosition } from "../../domain/valley-map";
 import { checkpointPayload, type Checkpoint } from "../../game/checkpoint";
 import type { FarmClient, FarmSnapshot } from "../../game/schema";
-import type { SceneFrame } from "../render/scene/scene-frame";
+import type { SceneFrame } from "../world3d/scene-frame";
 import type { SavedProfile } from "../storage/profile";
 import { createProgressSaver, type FarmEntry } from "./progress";
 import { roomDeadline, RoomError, roomRefusal, roomUnavailable, waitForRoom } from "./admission";
@@ -16,7 +16,7 @@ import { sceneMeasure, sessionProfile, traceScene } from "../scene-performance";
 import type { MovePreview, PreviewEnd } from "./movement-preview";
 import { createStepSender } from "./step-sender";
 
-export type SceneUpdater = (frame: SceneFrame) => void;
+type SceneUpdater = (frame: SceneFrame) => void;
 
 /** Prepare a confirmed session without taking over the HUD or shared input until activated. */
 export async function connectFarmSession(options: {
@@ -31,7 +31,6 @@ export async function connectFarmSession(options: {
     handoff?: { checkpoint?: Checkpoint };
     entry: FarmEntry;
     savedProfile: SavedProfile;
-    prepareEntryTerrain: (district: number) => boolean;
     setScene: SceneUpdater;
     setMovePreview: (step?: MovePreview, end?: PreviewEnd) => void;
     onEnterRoom: (code: string, shared: boolean) => void;
@@ -136,8 +135,7 @@ export async function connectFarmSession(options: {
             if (!snapshot.selected) return;
             if (!entered) {
                 stopDeadline();
-                // Only the first visible district needs to be ready before we reveal the play shell.
-                if (options.prepareEntryTerrain(snapshot.zone)) resolveReady();
+                resolveReady();
                 return;
             }
 

@@ -16,7 +16,7 @@ main:not(.playing) header :is(button, summary), #join-code button {
 main:not(.playing) summary { cursor: pointer; }
 #entry-settings { position: relative; z-index: 8; }
 main:not(.playing) header .actions { justify-content: flex-end; }
-.preferences, .renderer-options, #game-settings { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+.preferences, #game-settings { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
 #entry-settings .preferences {
     position: absolute; inset: calc(100% + .55rem) 0 auto auto; width: min(19rem, 90vw);
     padding: .85rem; color: var(--ink); background: var(--paper); border-radius: 1rem; box-shadow: var(--shadow-panel);
@@ -25,9 +25,8 @@ main:not(.playing) header .actions { justify-content: flex-end; }
     color: #fff8df; background: #376348; box-shadow: inset 0 0 0 2px var(--gold);
 }
 .preferences button { flex: auto; }
-#motion-note, .renderer-options strong { flex-basis: 100%; }
+#motion-note { flex-basis: 100%; }
 #game-settings { padding: .5rem 0; }
-#game-settings .renderer-options { order: 1; width: 100%; padding-top: .5rem; border-top: 1px solid var(--edge); }
 #game-settings #open-cloud { width: 100%; }
 main.calm *, main.calm *::before, main.calm *::after { transition: none; animation: none; }
 .intro-card {

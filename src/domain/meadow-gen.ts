@@ -7,7 +7,7 @@ export type GladeFeature = {
     variant: number;
 };
 
-export type MeadowConfig = {
+type MeadowConfig = {
     seed: number;
     size: number;
     arrival: Tile;

@@ -7,10 +7,12 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 ### Changed
 
 - The dressing room offers only outfits that have a 3D model. A saved outfit without one switches to the character's signature look and keeps skin, hair and eyes where the look allows them.
+- Friends join over HTTPS only. A plain-HTTP LAN link shows the unsupported-browser screen with a hint to open the game over HTTPS or on localhost. `bun run lan` serves the host on localhost.
 
 ### Removed
 
-- The Retro 2D view, its **V** shortcut and the **View** button in Settings. Storybook remains the view when 3D cannot start.
+- The Retro 2D view, its **V** shortcut and the **View** button in Settings.
+- The Storybook 2D view, its **GPU terrain** and **GPU sprites** buttons in Settings, its **+**, **−** and **0** zoom keys and the `?world=2d` address option. A browser without hardware WebGPU now shows a screen that names the supported browsers. Shiny companions keep their rose palette only in the companion portrait.
 - The illustrated 2D character drawings. Characters, villagers and portraits use only the 3D models.
 
 ## [0.3.2] - 2026-12-19

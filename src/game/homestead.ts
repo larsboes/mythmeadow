@@ -35,7 +35,7 @@ export function readHomestead(world: World, plot: number) {
 }
 
 /** Restore a validated `homesteadIntent` array. Legacy saves carry only the garden, decor, town, and trail. */
-export function restoreHomestead(world: World, plot: number, values: number[]) {
+function restoreHomestead(world: World, plot: number, values: number[]) {
     const saved = decodeHomestead(values);
     const gpStore = world.storage(GardenPlots);
     for (const key of PLOT_KEYS) gpStore[key].set(plot, saved[key]!);

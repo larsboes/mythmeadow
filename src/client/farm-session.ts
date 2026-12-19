@@ -4,7 +4,6 @@ import { openLocalRoom, type LocalRoom } from "./net/local-room";
 import type { FarmEntry } from "./net/progress";
 import { loadRoomRuntime } from "./net/room";
 import { connectFarmSession } from "./net/session";
-import { warmAvatarFacings } from "./render/avatar/avatar-sprites";
 import { loadLook } from "./storage/profile";
 import type { mountPlayShell } from "./views/play-shell";
 import type { mountStartEntry } from "./views/start-entry";
@@ -68,8 +67,6 @@ export function createFarmSessionLifecycle(options: {
         const look = withSavedLook ? loadLook() : wardrobeView.getSelection();
         performance.mark("mythmeadow:join-start");
         status("Joining the farm…");
-        // Bake the equipped look while the room connects, without delaying entry.
-        warmAvatarFacings(look.appearance, look.style, 0);
         let localRoom: LocalRoom | undefined;
         try {
             const credential = mode === "homestead" ? options.createCredential() : undefined;

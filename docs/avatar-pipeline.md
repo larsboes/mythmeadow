@@ -58,17 +58,17 @@ Open `clearance.json` in the printed look directory. `errors` lists every failed
 
 ## Cast gallery
 
-Run `bun run review:cast` for the roster or `bun run review:cast kit mei` to focus on named characters. Add `--changed` to capture only looks whose runtime mesh differs from `main` (or `--since <ref>`). A change to shared renderer or capture code selects every look. Add `--jobs 2` or `--jobs 3` to capture looks in parallel pages; do not combine it with a performance measurement. Add `--stills` while iterating: it skips portraits, video and the walk passes, which take most of each capture. A stills gallery is not a final review. Open `index.html` in the printed directory. Each run gets a new directory under `avatar-review/`. Keep the whole directory together and local. Compare the same angle in two runs before accepting a change.
+Run `bun run review:cast` for the roster or `bun run review:cast kit mei` to focus on named characters. Add `--changed` to capture only looks whose runtime mesh differs from `main` (or `--since <ref>`). A change to shared renderer or capture code selects every look. Add `--jobs 2` or `--jobs 3` to capture looks in parallel pages; do not combine it with a performance measurement. Add `--stills` while iterating: it skips portraits and video, which take most of each capture. A stills gallery is not a final review. Open `index.html` in the printed directory. Each run gets a new directory under `avatar-review/`. Keep the whole directory together and local. Compare the same angle in two runs before accepting a change.
 
-The [gallery command](../scripts/cast-review.ts) clicks each fresh card and any additional enabled Studio looks. It shows the original sheet, front, portrait, profiles and back. Expand a look for video, side views, gameplay stills and the draw trace. An extra Studio look uses the signature sheet as a character reference, not a matching outfit. Check `summary.json` for failures. A partial book is not a pass. Missing sheets or failed captures make the command exit nonzero.
+The [gallery command](../scripts/cast-review.ts) clicks each fresh card and any additional enabled Studio looks. It shows the original sheet, front, portrait, profiles and back. Expand a look for video, side views and the capture evidence. An extra Studio look uses the signature sheet as a character reference, not a matching outfit. Check `summary.json` for failures. A partial book is not a pass. Missing sheets or failed captures make the command exit nonzero.
 
-The [capture code](../scripts/avatar-capture.ts) shares the custom-look command’s disposable server, isolated browser contexts and [bitmap trace](../scripts/avatar-trace.ts). Review the default renderer separately with `bun run shot "Frostpeak Pass"`. Do not run a performance benchmark during capture.
+The [capture code](../scripts/avatar-capture.ts) shares the custom-look command’s disposable server and isolated browser contexts. It captures the dressing room only. Review the look in the 3D world separately with `bun run shot "Frostpeak Pass"`. Do not run a performance benchmark during capture.
 
 ## Review a character look
 
 Run `bun run review:avatar mira` for Mira’s signature look or `bun run review:avatar kit polka-evening` for a named outfit. Use `--catalog` instead of a character to capture all presets. Add `--set field=index ...` to apply saved indices from [the wardrobe](../src/domain/characters.ts). Add `--motion` before the character for close-ups and video.
 
-The [review command](../scripts/avatar-review.ts) uses Playwright Chromium with a disposable farm. It stops camera easing for the stills, then restores motion. It selects `?renderer=canvas` for Storybook so the draw trace can match each worker bitmap to an actual scene draw. Check `evidence.json` in the printed directory under `avatar-review/` for the selected mesh and the rest, walk and sprint frames. This trace does not verify the GPU atlas. Use `bun run shot "Frostpeak Pass"` and play the default build for that comparison.
+The [review command](../scripts/avatar-review.ts) uses Playwright Chromium with a disposable farm. It stops camera easing for the stills. Check `evidence.json` in the printed directory under `avatar-review/` for the selected mesh, texture and page errors. The review does not show the look in the 3D world. Use `bun run shot "Frostpeak Pass"` and play the default build for that comparison.
 
 **No extra accessory** keeps the fitted cut, including borrowed garments. The [accessory fittings](../src/client/render/avatar/avatar-study.ts) also cover jewelry. The dressing room does not offer an accessory that no fitted look covers. Check a covered accessory with `bun run review:avatar jun --set accessory=1`.
 
@@ -88,7 +88,7 @@ bun run review:avatar --motion mei personal --set ease=2 sleeve=6 hair=5 skin=2 
 bun run review:avatar --motion kit autumn --set ease=6 sleeve=1 hair=6 skin=1 ornament=2
 ```
 
-[Face presets](../src/client/render/avatar/avatar-face.ts) take the skin surface and both eyes from the selected character’s starting mesh. The outfit keeps its neck, ears, body and hair. Match the skin island in [detail.py](../scripts/character/detail.py) and the panel order in [portrait.py](../scripts/character/portrait.py). Load the donor mesh and ink for previews, saved cards, Storybook and 3D. A missing detail image leaves vertex paint. Move the brow surface with the ink. Moving the texture alone exposes a second brow in the vertex paint.
+[Face presets](../src/client/render/avatar/avatar-face.ts) take the skin surface and both eyes from the selected character’s starting mesh. The outfit keeps its neck, ears, body and hair. Match the skin island in [detail.py](../scripts/character/detail.py) and the panel order in [portrait.py](../scripts/character/portrait.py). Load the donor mesh and ink for previews, saved cards and 3D. A missing detail image leaves vertex paint. Move the brow surface with the ink. Moving the texture alone exposes a second brow in the vertex paint.
 
 Use `chooseWardrobeItem` for explicit shoe choices. The `independentShoes` slot distinguishes the selected pair from a preset that uses the same item number. Keep the authored leg bridges in [avatar-shoes.ts](../src/client/render/avatar/avatar-shoes.ts) when changing footwear.
 
@@ -164,7 +164,7 @@ bun run review:avatar --motion mira --set top=6 hairStyle=0 ornament=1 ornamentD
 bun run dev                                          # interactive review
 ```
 
-Open <http://127.0.0.1:3010/?character=mira&solo=1> for the interactive review. Use a fresh browser profile. Follow the [playtest checks](project/playtest.md#avatar-profile-finding). Each capture command prints its own directory under `avatar-review/` with stills, a draw trace and `motion.webm`.
+Open <http://127.0.0.1:3010/?character=mira&solo=1> for the interactive review. Use a fresh browser profile. Follow the [playtest checks](project/playtest.md#avatar-profile-finding). Each capture command prints its own directory under `avatar-review/` with stills, `evidence.json` and `motion.webm`.
 
 For the close-ups, start with `portrait.png`. Compare it with the left and right three-quarter views and profiles (`portrait-*.png`). The zoom stays fixed through the turn.
 
@@ -257,7 +257,7 @@ The game fetches the file and decodes it with meshoptimizer's WebAssembly decode
 
 A decoded piece is a [Mesh](../src/client/render/mesh.ts) of packed typed streams: three numbers per vertex for positions, normals, colors and dye masks, two for detail UVs, and three indices per face. The decoder skips the exporter's projection-weight byte per vertex. Decoded positions are a `Float32Array`, which holds the 16-bit fixed point exactly, and decoded faces a `Uint16Array`; computed streams are `Float64Array`, so tailoring and posing round exactly as before. Tailoring, posing, the rasterizer and the 3D view read and write these streams; procedural pieces are built as tuples in a `MeshDraft` and packed once with `packMesh`. Do not keep tuples per vertex for a fitted look: they cost several times the memory.
 
-To prove that a change to the avatar code draws the same output, run `bun scripts/avatar-digest.ts --out <file>` before it and `bun scripts/avatar-digest.ts --compare <file>` after it. The [digest](../scripts/avatar-digest.ts) hashes the tailored models, poses, Storybook sprite pixels, 3D shapes and WebGL preview buffers of each character's fresh, collection and own fitted looks, dyed, salon and shoe variants, a few combinations, the villagers and every creature, and prints the count. `bun scripts/avatar-heap.ts` prints the decoded heap per look, the heap of the valley cast and the time to build a look.
+To prove that a change to the avatar code draws the same output, run `bun scripts/avatar-digest.ts --out <file>` before it and `bun scripts/avatar-digest.ts --compare <file>` after it. The [digest](../scripts/avatar-digest.ts) hashes the tailored models, poses, baked sprite pixels, 3D shapes and WebGL preview buffers of each character's fresh, collection and own fitted looks, dyed, salon and shoe variants, a few combinations, the villagers and every creature, and prints the count. `bun scripts/avatar-heap.ts` prints the decoded heap per look, the heap of the valley cast and the time to build a look.
 
 Run the synthetic fixture before changing production art:
 

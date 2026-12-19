@@ -19,9 +19,9 @@ Pickup is confirmed by the awarded item or crop and its disappearance for both p
 
 ## Walking comparison
 
-1. On the affected browser, start at Home Farm. Record the build, browser version, input method and [view](../../README.md#views). For a physical phone, use a trusted HTTPS test site. A plain HTTP LAN session can exercise touch controls but does not establish that WebGPU works.
+1. On the affected browser, start at Home Farm. Record the build, browser version and input method, and whether the [3D world](../../README.md#views) started. For a physical phone, use a trusted HTTPS test site. A plain HTTP LAN session can exercise touch controls but does not establish that WebGPU works.
 2. Take one step. Hold south along the path into Willowbank, then walk back. Repeat the route after the first crossing. Note the direction, the nearest landmark and whether the hitch repeats. Record any reload or lost input.
-3. Repeat with the same view in a clean browser profile. Then try Storybook with `?world=2d` in the original browser. Change one variable at a time. If you have Web Inspector, look for `.farm-render[data-world="3d"]` before reporting a 3D result. If you cannot identify the view, record it as unknown.
+3. Repeat in a clean browser profile. Change one variable at a time. If you have Web Inspector, look for `.farm-render[data-world="3d"]` before reporting a 3D result.
 4. For 3D, record frame intervals across the crossing. If available, record the browser process’s memory before the walk and after the return. Mark missing readings as unmeasured. Do not substitute desktop measurements. Report reproducible steps in [#29](https://github.com/larsboes/mythmeadow/issues/29) without invite URLs or save data.
 
 ## Wardrobe review
@@ -36,7 +36,7 @@ Try Gallery Day, Harbour Walk, Coastal Express, Sunday Social and Cider Terrace 
 
 At Home Farm, use **Bedroom mirror** to preview a paid hairstyle. Cancel and check the balance, outfit and keyboard focus. Apply a free hair color. Reopen **Wardrobe** and check the saved cards and hair color. In Willowbank, try **The Copper Comb** and **Vale & Hem**. Check their catalogs separately. Buying a hairstyle should remove its price from the hair picker. Trying an outfit at the tailor must leave the haircut alone.
 
-Use [the status command](../development.md#project-status) to identify the expected model for each fresh outfit. Open the [cast gallery](../avatar-pipeline.md#cast-gallery) to compare the original sheets, profiles and movement. In Chrome, compare Signature, Chic and Légère, then the remaining Studio buttons. Turn, zoom, pan and reset. Check whether each outfit offers the correct garment controls. Choose a hairstyle, then switch outfits. The hair should stay put. Check that the dressing room hides choices the current outfit does not fit. Verify the saved look in Storybook.
+Use [the status command](../development.md#project-status) to identify the expected model for each fresh outfit. Open the [cast gallery](../avatar-pipeline.md#cast-gallery) to compare the original sheets, profiles and movement. In Chrome, compare Signature, Chic and Légère, then the remaining Studio buttons. Turn, zoom, pan and reset. Check whether each outfit offers the correct garment controls. Choose a hairstyle, then switch outfits. The hair should stay put. Check that the dressing room hides choices the current outfit does not fit. Verify the saved look in the 3D world.
 
 Choose **Kit → Poppy Picnic**. In **Torso**, check that the V ends at the placket and the sleeve folds match the ivory blouse. Switch to **Mei → Camellia Tweed**. Check the curved neckline from above. Turn to profile and sprint. There should be no gap between jacket and waistband. Check the same seam with the fit sliders at both limits.
 
@@ -68,7 +68,7 @@ Use **Next** on a phone. Keep the preview in view while adjusting a slider. Undo
 
 ## Avatar profile finding
 
-Compare [generated Mira](../avatar-pipeline.md#review-generated-mira) with the [illustrated sheet](../../art/characters/archive/illustrated/mira-turnaround.png) at normal Storybook zoom. Judge the moving figure first. Can you recognize Mira by her braid and field clothes? Do her feet meet the ground without sliding or stretching? Watch the arm pass the satchel and the knee bend over the boot. Then compare the front views at the same scale. Check the head against the full standing height and the eyes against the face. Does she still look like illustrated Mira?
+Compare [generated Mira](../avatar-pipeline.md#review-generated-mira) with the [illustrated sheet](../../art/characters/archive/illustrated/mira-turnaround.png) at the default 3D zoom. Judge the moving figure first. Can you recognize Mira by her braid and field clothes? Do her feet meet the ground without sliding or stretching? Watch the arm pass the satchel and the knee bend over the boot. Then compare the front views at the same scale. Check the head against the full standing height and the eyes against the face. Does she still look like illustrated Mira?
 
 Open **Studio**. Save a look with a butterfly on one side and longer legs. Switch outfits, then restore the saved look. Check the clip in both profiles. Try the tallest fit with the boater and check that the crown stays in frame. Confirm a second player sees the same fit after a farm wardrobe change.
 

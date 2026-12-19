@@ -9,11 +9,10 @@ import { Channel, CROSSING, distance, DRY_BED, FARM_CHANNEL, Form, IONA, OFFERIN
 import { Market } from "../../domain/valley-events";
 import { districts, shopTile, worldTile } from "../../domain/valley-map";
 import { gardenWalls, nightStalls } from "../../domain/willowbank";
-import { rillkinBank } from "../render/scene/farm-details";
-import { farmFedBanks } from "../render/scene/farm-scatter";
-import type { SceneState } from "../render/scene/projection";
-import { type Villager, villagers } from "../render/scene/villagers";
-import { willowBuildings, willowHouseAtNight } from "../render/scene/willow-buildings";
+import { farmFedBanks, rillkinBank } from "./farm-banks";
+import type { SceneState } from "./scene-state";
+import { type Villager, villagers } from "./villagers";
+import { willowBuildings, willowHouseAtNight } from "./willow-houses";
 import type { PropName } from "./prop-shapes";
 
 /** The game state that decides which pieces stand in a district. */
@@ -22,7 +21,7 @@ export type LiveView = Pick<SceneState,
 
 export type LiveMesh = `prop:${PropName}` | `creature:${string}` | `villager:${Villager}`;
 /** `bob` floats a find up and down. `wander` walks a creature around its tile with small hops. */
-export type LiveMotion = "still" | "bob" | "wander";
+type LiveMotion = "still" | "bob" | "wander";
 
 /** One piece that follows game state: a villager, a creature or an interactive prop. */
 export type LivePiece = {
@@ -155,8 +154,8 @@ function farmPieces(view: LiveView, add: Add, villager: (role: Villager, tile: T
 }
 
 /**
- * The chapter's marks on the farm ground, on the conditions of `paintStoryScenery` in the 2D view: the fed
- * channel with Iona's delivery sign, the creature's tracks, Reedwake's crossing and the watered dry bed.
+ * The chapter's marks on the farm ground: the fed channel with Iona's delivery sign, the creature's tracks,
+ * Reedwake's crossing and the watered dry bed.
  */
 function storyMarks(story: StoryState, add: Add) {
     const morning = story.stage >= Stage.Morning;

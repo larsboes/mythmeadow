@@ -7,17 +7,15 @@ A rule here holds until a better one replaces it. To change one, open an issue w
 ## 3D world
 
 - The game is a full 3D world in Shallot with a free orbit camera. Engine changes go to the fork only.
-- The game starts in 3D when hardware WebGPU works. Storybook stays as the fallback.
-- The 3D look is a soft diorama style: rounded shapes, soft light and camera blur. It does not copy the faceted Storybook art, so the characters need a restyle to match.
+- The 3D world is the only world view. It needs hardware WebGPU. Other browsers get one screen that names the supported browsers.
+- The 3D look is a soft diorama style: rounded shapes, soft light and camera blur. The characters need a restyle to match it.
 - Work starts with a Home Farm look slice (framing, color, smooth ground, new trees). Content parity follows.
 
 The [3D world plan](design/world-3d.md) owns the phases, the budgets and the open questions.
 
 ## Supported devices
 
-Mythmeadow supports desktop browsers and flagship phones: iPhone 17 Pro or newer, and Android pro models from 2025 or newer. This floor is why GPU terrain and sprites are the default on every device ([renderer](../development.md#rendering-and-assets)). Do not optimize for older phones.
-
-The iPhone 17 Pro has 12 GB of memory. The iPhone 14 Pro that measured the higher memory use of GPU mode has 6 GB. GPU mode keeps its current memory use: about 180 MiB above Canvas at the tour peak on an iPhone 18 Pro Max ([#42](https://github.com/larsboes/mythmeadow/issues/42)). Measure on a phone again only when a player reports a crash or a reload.
+Mythmeadow supports desktop browsers and flagship phones: iPhone 17 Pro or newer, and Android pro models from 2025 or newer. This floor is why the game needs hardware WebGPU ([renderer](../development.md#rendering-and-assets)). Do not optimize for older phones.
 
 ## Co-hosts
 
@@ -83,8 +81,6 @@ The [cast table](../../src/client/render/avatar/avatar-cast.ts) owns which fitte
 | --- | --- | --- |
 | Crop economy | Keep today's growth times, rewards and market donations while the Quest teaches planting, watering and harvest. Or change the costs now and use the friends session to test both the new economy and the guidance. | Keep the current values for the first playtest. Watch whether friends make a second planting decision after their market donation. That tells more than the first guided harvest about whether the economy needs work. |
 | Final title | Keep Mythmeadow or review another original name. | Keep Mythmeadow as the working title until [professional clearance](release/readiness.md#name). |
-| Functional browser tests in the 3D world | The functional tests force Storybook. With a hardware WebGPU adapter, 79 of the 82 ran in the 3D world and passed, but no one has reviewed what they assert there. Review them and run the default 3D view in the browser gate, with Storybook-only tests marked. Or keep the gate on Storybook and test 3D through the [3D shots](../checks/world-3d.md) only. | Review the 79 before adding a 3D run. Players start in 3D, so the gate should cover it, but a pass that was never designed for 3D proves little ([check cost](design/check-cost.md#the-metal-flags-alone-change-which-world-the-tests-run)). |
-| First-play budgets on the GPU | Keep the budget and smoke tests on the software rasterizer, where the budgets were set. Or move them to Metal as the benchmark does, and set new budgets from two baseline runs. | Keep software until both paths are compared on one build. |
 | Moss Court handoff | After a Moss Court win, the game tells the player to try the other rings. **Continue** clears the result and [Quest](../../src/domain/valley-guidance.ts) points back to Moss Court. The save records ordinary opponents by species, so it cannot tell which ring the player cleared ([training reset](../../src/domain/progression.ts)). Keep this handoff, or save the win as a personal milestone. A milestone needs a save migration and guest isolation tests, and existing saves have no record of an earlier win. | Keep the handoff for the first playtest. Quest offers Reed Ring and Lantern Steps after **Continue**. |
 | Hosting and domain | Use a Linux host you control, rent a dedicated server, or choose managed hosting with persistent SQLite, WebSockets and backup export. | Use the [Linux setup](../hosting.md#linux-installer) and a private subdomain if available. Assign responsibility for DNS, access and backups first. |
 

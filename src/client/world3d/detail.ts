@@ -2,7 +2,7 @@ import { Zone } from "../../domain/map";
 import { Ground, groundTraits } from "../../domain/terrain/ground";
 import type { Region } from "../../domain/terrain/region";
 import { courtOutline } from "../../domain/willowbank";
-import { LEVEL_HEIGHT } from "../render/scene/projection";
+import { LEVEL_HEIGHT } from "./scene-state";
 import { groundHeight } from "./ground-mesh";
 import { LEVEL_RISE, type TileSampler, WATER_DROP } from "./terrain-mesh";
 import { type Biome, biomeOf } from "./biomes";
@@ -23,8 +23,8 @@ export { DetailKind, detailBudget, detailLimit, type DetailInstance, hash01 } fr
  * for one region, so co-op players and repeated visits see the same valley.
  */
 
-/** 2D art sizes are pixels; terrace height sets the ratio to world units. */
-export const PIXELS_PER_UNIT = LEVEL_HEIGHT / LEVEL_RISE;
+/** Authored tree sizes are lift units (`LEVEL_HEIGHT` per level). Terrace height sets the ratio to world units. */
+const PIXELS_PER_UNIT = LEVEL_HEIGHT / LEVEL_RISE;
 
 /**
  * Place every detail instance for one district. `keepClear` names district tiles where a prop stands,
@@ -87,7 +87,7 @@ function inside(outline: readonly (readonly [number, number])[], x: number, z: n
     return within;
 }
 
-/** Flat worn stones in rows inside a court's outline, with a few gaps, as the 2D view paints them. */
+/** Flat worn stones in rows inside a court's outline, with a few gaps. */
 function layCourt(outline: readonly (readonly [number, number])[], ox: number, oz: number, seed: number, emit: Emit) {
     const xs = outline.map(([x]) => x), zs = outline.map(([, z]) => z);
     let row = 0;
@@ -164,7 +164,7 @@ function plantVerge(region: Region, biome: Biome, seed: number, sample: TileSamp
 function placeTrees(region: Region, biome: Biome, sample: TileSampler, emit: Emit) {
     const [ox, oz] = region.origin;
     for (const [index, [x, z, size]] of region.trees.entries()) {
-        // Tree positions are continuous tile coordinates; `size` is the 2D sprite height in pixels.
+        // Tree positions are continuous tile coordinates. `size` is the authored height in lift units.
         const height = (size / PIXELS_PER_UNIT) * TREE_SCALE;
         const roll = hash01(size, Math.floor(x * 10), Math.floor(z * 10), 1);
         const wet = nearWater(sample, ox + x, oz + z);
@@ -173,7 +173,7 @@ function placeTrees(region: Region, biome: Biome, sample: TileSampler, emit: Emi
     for (const [x, z] of region.bushes) emit(DetailKind.Bush, ox + x + 0.5, oz + z + 0.5, [0.8, 0.6, 0.8], x + z, Math.floor(x + z) % 3, 0.28);
 }
 
-/** A meadow tree stands this much taller than its 2D sprite size suggests, to match the painted trees. */
+/** A meadow tree stands this much taller than its authored size. */
 const TREE_SCALE = 1.4;
 
 function placeFeatures(region: Region, emit: Emit, seed: number) {

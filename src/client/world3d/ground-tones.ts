@@ -4,7 +4,7 @@ import { linearColor, type Rgba } from "./color";
 
 /**
  * Two tones per ground kind for the 3D ground. Noise mixes them in soft patches. They are deeper and
- * more varied than the flat map palette in `ground-palette.ts`, to sit beside the Storybook art.
+ * more varied than the flat map palette in `ground-palette.ts`.
  */
 const groundHex: Readonly<Record<GroundKind, readonly [string, string]>> = {
     [Ground.Grass]: ["#668f4d", "#8dab5c"],

@@ -1,5 +1,5 @@
 import { eulerToQuat, type MeshHandle, MeshInstance, Transform } from "@dylanebert/shallot";
-import { type Villager, villagers, villagerStyle } from "../render/scene/villagers";
+import { type Villager, villagers, villagerStyle } from "./villagers";
 import { paintedLook } from "./avatar-actors";
 import type { AvatarLooks } from "./avatar-looks";
 import { creatureMesh } from "./creature-meshes";
@@ -10,7 +10,7 @@ import { type PropName, propShapes } from "./prop-shapes";
 import type { SceneKit } from "./scene-kit";
 
 /** How often the live pieces are derived from game state again. Motion between refreshes runs every frame. */
-export const LIVE_REFRESH_MS = 250;
+const LIVE_REFRESH_MS = 250;
 
 type Shown = { readonly eid: number; readonly piece: LivePiece; readonly y: number; mesh: MeshHandle };
 

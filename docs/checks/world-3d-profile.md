@@ -4,7 +4,7 @@ paths: >-
   src/client/net/{local-room,session}.ts src/client/scene-performance.ts
   scripts/scene-shot-{profile,soak}.ts src/tests/scene-shot-profile.test.ts package.json bun.lock
 gates:
-  - shot --world 3d --profile3d --walk ArrowDown:1000 --out test-results/profile-gate
+  - shot --profile3d --walk ArrowDown:1000 --out test-results/profile-gate
 ---
 
 # Profile the 3D world
@@ -17,10 +17,10 @@ gates:
 2. Run the command below twice per build. Check the confirmed tiles. Walk through Willowbank into Briarwood Vale, then return through Willowbank to the start. The named stops after the walk measure separate arrivals.
 3. Replace `--profile3d` with `--cpu` and repeat. Use these runs for browser CPU cost without the GPU recorder. Compare the change with the spread between runs.
 4. Repeat with `--quality phone` for the emulated tier. Follow the [walking comparison](../project/playtest.md#walking-comparison) on the affected browser and physical phones.
-5. For [buffer ownership](scene-perf-check.md), run `bun run shot --world 3d --quality desktop --settle 4750 --buffers Willowbank "Home Farm" Willowbank` separately. For a co-op comparison, sample the host after each guest leaves. Repeat with the same guests and looks before testing new ones.
+5. For [buffer ownership](scene-perf-check.md), run `bun run shot --quality desktop --settle 4750 --buffers Willowbank "Home Farm" Willowbank` separately. For a co-op comparison, sample the host after each guest leaves. Repeat with the same guests and looks before testing new ones.
 
 ```sh
-bun run shot --world 3d --quality desktop --settle 4750 --profile3d \
+bun run shot --quality desktop --settle 4750 --profile3d \
   --at "Home Farm 3,21" --walk "ArrowDown:4000,ArrowLeft:3000,ArrowRight:3000,ArrowUp:4000" \
   Willowbank "Home Farm"
 ```
@@ -45,4 +45,3 @@ Run this separately from frame timing. Garbage collection and heap snapshots pau
 - “Unavailable” names each counter family the browser did not report. An unavailable counter is unknown cost, not zero.
 - For CPU frame cost, compare `Rendering/prepare-global-transform-history` in the CPU systems output. This times one engine step’s transform preparation. Check `--cpu` separately before claiming a reduction across Chromium.
 - Memory reports engine buffer and texture allocations. Never add those figures to Chromium backing storage. Neither is total process memory.
-- Storybook draws until 3D starts. Its `--perf` marks, including `scene-frame`, do not time the active 3D renderer.

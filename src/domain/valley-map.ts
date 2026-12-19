@@ -88,7 +88,7 @@ const seamTile = (zone: number, x: number, z: number) => {
 };
 
 /** A local exit and the step that takes it into another district. */
-export type DistrictCrossing = { tile: Tile; step: Tile; district: number };
+type DistrictCrossing = { tile: Tile; step: Tile; district: number };
 
 /** Walkable or gated exits, indexed once rather than scanning borders on each step. */
 const seamExits = districts.map((region, zone) => {
@@ -128,22 +128,6 @@ function districtsAround(x0: number, z0: number, x1: number, z1: number, reach: 
 export function surroundingDistricts(zone: number, reach = 6): number[] {
     const { origin: [ox, oz], size } = districts[zone]!;
     return districtsAround(ox, oz, ox + size, oz + size, reach).map((near) => near.zone);
-}
-
-/** Reachable seam and unlocked warp exits near the avatar, nearest first in local tile space. */
-export function nearbyCrossingDistricts(from: ValleyPosition, access: ValleyAccess, reach: number): DistrictCrossing[] {
-    const distance = ([x, z]: Tile) => Math.abs(from.x - x) + Math.abs(from.z - z);
-    const nearby = (seamExits[from.zone] ?? []).filter(({ tile, step, district }) => {
-        if (distance(tile) > reach) return false;
-        const exit = { zone: from.zone, x: tile[0], z: tile[1] };
-        return walkable(exit, access) && valleyStep(exit, ...step, access)?.zone === district;
-    });
-    for (const [a, b, forward, reverse, gate] of warps) {
-        if (!access[gate]) continue;
-        if (a.zone === from.zone) nearby.push({ tile: [a.x, a.z], step: forward, district: b.zone });
-        if (b.zone === from.zone) nearby.push({ tile: [b.x, b.z], step: reverse, district: a.zone });
-    }
-    return nearby.filter(({ tile }) => distance(tile) <= reach).sort((a, b) => distance(a.tile) - distance(b.tile));
 }
 
 export function sameTile(a: ValleyPosition, b: ValleyPosition) {

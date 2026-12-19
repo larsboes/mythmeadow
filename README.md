@@ -12,7 +12,7 @@ Run these from the project folder after [setup](#quick-start). Stop the current 
 | --- | --- |
 | Play the existing Mac build | Double-click [Mythmeadow.command](Mythmeadow.command) in Finder or run `./Mythmeadow.command` |
 | Build or refresh the [standalone game](docs/development.md#run-a-standalone-bundle) | `bun run bundle` |
-| Invite friends on [trusted Wi-Fi](docs/development.md#play-on-your-local-network) | `./dist/mythmeadow --lan` after a local build, or `bun run lan` from source |
+| Test LAN mode on the host | `./dist/mythmeadow --lan` after a local build, or `bun run lan` from source. Guests need an [HTTPS server](docs/hosting.md#https-for-remote-players). |
 | Edit with live reload | `bun run dev` |
 | Play from source without a watcher | `bun run start` |
 | Check my changes | `bun run quick` while editing, then [`bun run doctor`](#verify) |
@@ -24,9 +24,7 @@ For a shared farm, keep the same [server address and save location](docs/develop
 
 ## Views
 
-The game starts in 3D on browsers with a hardware WebGPU adapter. Right-drag to orbit and scroll to zoom. If 3D cannot start, the game keeps the Storybook view. Add `?world=2d` to the game URL to choose Storybook directly.
-
-In Storybook, use the mouse wheel, trackpad pinch or **+** and **−** to zoom. Press **0** to reset the view. At close range the game redraws the ground around your character in finer detail.
+The valley is a 3D world and needs WebGPU on a hardware graphics adapter. Right-drag to orbit and scroll to zoom. A browser without it shows one screen that names the supported browsers instead of the farm. The title screen and the wardrobe still work there.
 
 ## Quick start
 
@@ -43,9 +41,7 @@ Open <http://127.0.0.1:3010>. If the opening film appears, select **Enter the Va
 
 In 3D, the gold ring marks your feet. Walk with **WASD** or the **arrow keys**, or click a tile. Use **E** to interact, **M** for the valley map, and **?** for all shortcuts.
 
-To play with friends on the same network, stop `bun run dev` and run `bun run lan` instead. Open your farm at the local URL as usual, then use **Menu → Copy invite**. See [Play on your local network](docs/development.md#play-on-your-local-network) for setup and troubleshooting.
-
-For friends on other networks, see [Host Mythmeadow](docs/hosting.md). Use Docker Compose or the Linux installer, then serve the game over HTTPS. **Players only need a browser and a farm invite.** To deploy a tested version rather than the development branch, see [Releases](docs/releases.md).
+Friends join over HTTPS, because browsers offer WebGPU only on HTTPS or localhost. A plain-HTTP LAN link shows the unsupported-browser screen. See [Host Mythmeadow](docs/hosting.md). Use Docker Compose or the Linux installer, then serve the game over HTTPS. **Players only need a browser and a farm invite.** To deploy a tested version rather than the development branch, see [Releases](docs/releases.md).
 
 ### Play on Mac without the dev server
 
@@ -57,7 +53,7 @@ Each [release](https://github.com/larsboes/mythmeadow/releases) has one executab
 
 ```sh
 chmod +x mythmeadow-vX.Y.Z-darwin-arm64       # macOS and Linux only
-./mythmeadow-vX.Y.Z-darwin-arm64              # add --lan to invite friends on your network
+./mythmeadow-vX.Y.Z-darwin-arm64              # serve behind HTTPS for friends
 ```
 
 Open <http://127.0.0.1:3010>. The executables are not signed: macOS asks you to allow the app in **System Settings → Privacy & Security**, and Windows SmartScreen asks you to confirm. To build the executable from a checkout instead, run `bun run bundle` and start `./dist/mythmeadow` ([standalone bundle](docs/development.md#run-a-standalone-bundle)).
@@ -69,11 +65,11 @@ Start with `bun run status` to see what changed, which outfits use Blender and t
 | Question | Command |
 | --- | --- |
 | What should I read before editing? | [`bun run status --for src/domain/map.ts`](docs/development.md#project-status) |
-| How do I capture Home Farm and Willowbank? | [`bun run shot --world 3d --out test-results/framing Willowbank`](docs/checks/world-3d.md) with full Chromium and WebGPU. Omit `--world 3d` for Storybook. |
+| How do I capture Home Farm and Willowbank? | [`bun run shot --out test-results/framing Willowbank`](docs/checks/world-3d.md) with full Chromium and WebGPU |
 | How do I test the wardrobe in Chromium? | [`bun run test:e2e outfit-links`](docs/development.md#tests) |
 | Does memory grow during co-op? | [Repeat a two-player walk](docs/checks/world-3d-profile.md#co-op-memory) with `bun run soak` |
-| How much CPU and GPU time does 3D use? | [Compare idle and walking](docs/checks/world-3d-profile.md) with `bun run shot --world 3d --profile3d --walk ArrowDown:1000` |
-| How do I measure startup and the first walk? | [`bun run bench:first-play`](docs/development.md#measure-first-play-separately-from-the-terrain-tour) |
+| How much CPU and GPU time does 3D use? | [Compare idle and walking](docs/checks/world-3d-profile.md) with `bun run shot --profile3d --walk ArrowDown:1000` |
+| How do I measure startup and the first walk? | [`bun run bench:first-play`](docs/development.md#measure-first-play) |
 | Which mesh does a collection select? | `bun run status --json` |
 | How do I test a new model without replacing assets? | [`bun run build:avatar --trial --only mei-faire`](docs/avatar-pipeline.md#trial-a-fitted-look) |
 | Which changes fit the original sheet? | [`bun run optimize:avatar mei-faire`](docs/avatar-pipeline.md#compare-candidate-fits) |

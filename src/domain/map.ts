@@ -23,7 +23,7 @@ export function isNearCrop(x: number, z: number) {
     return Math.abs(x - CROP_TILE[0]) + Math.abs(z - CROP_TILE[1]) === 1;
 }
 
-export const TRAIL_LANDMARKS = [
+const TRAIL_LANDMARKS = [
     {
         tile: [5, 3] as Tile, name: "The flood marker",
         detail: "Three cuts show where the spring rose. The highest mark is freshly scraped.",
@@ -46,12 +46,12 @@ export const styleShops = [
 ] as const satisfies readonly { kind: StyleShop; tile: Tile; name: string; keeper: string; sign: string;
     welcome: string; roof: string; awning: string }[];
 
-export const REACH_LANDMARKS = [
+const REACH_LANDMARKS = [
     { tile: [4, 5] as Tile, name: "The lantern cairn", detail: "Hollow lanterns mark a route used by the valley's old night ferries." },
     { tile: [13, 11] as Tile, name: "The shuttered shrine", detail: "A carved creek map continues beyond the shrine. One channel ends at the farm." },
 ] as const;
 
-export const MISTWOOD_LANDMARKS = [
+const MISTWOOD_LANDMARKS = [
     { tile: [4, 7] as Tile, name: "The mossy sundial", detail: "A brass dial marks the market hours for travelers from the southern ridge." },
     { tile: [10, 9] as Tile, name: "Mistwood market well", detail: "Coins and wishes glint in the spring below the lantern stalls." },
 ] as const;

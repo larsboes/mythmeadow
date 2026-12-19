@@ -4,7 +4,7 @@
 
 | Where you’re playing | Use |
 | --- | --- |
-| Same trusted Wi-Fi or Ethernet | [`bun run lan`](development.md#play-on-your-local-network) |
+| Same Wi-Fi or Ethernet | An HTTPS server, for example one reached over Tailscale ([HTTPS](#https-for-remote-players)). [`bun run lan`](development.md#play-on-your-local-network) serves only the host. |
 | A server with Docker | [Docker Compose](#docker-compose) |
 | A Linux server without Docker | [The systemd installer](#linux-installer) or [manual setup](#manual-linux-setup) |
 | Just testing the production server on your machine | [`bun run start`](development.md#run-the-game) |

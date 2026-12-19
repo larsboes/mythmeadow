@@ -1,6 +1,6 @@
 import { createFarmSessionLifecycle } from "./farm-session";
 import { mountPlayInput } from "./play-input";
-import { mountFarmScene } from "./render/scene/mount";
+import { mountFarmScene } from "./world3d/mount";
 import { loadSavedProfile } from "./storage/profile";
 import { statusText } from "./ui/status";
 import { validCohostGrant } from "../domain/cloud-save";
@@ -9,7 +9,6 @@ import { cohostParam, mountCohosts } from "./views/cohost-view";
 import { mountHudView } from "./views/hud-view";
 import { mountPlayShell } from "./views/play-shell";
 import { mountStartEntry } from "./views/start-entry";
-import { mountViewControls } from "./views/view-mode";
 import { mountWardrobeView } from "./views/wardrobe-view";
 
 const page = document.body;
@@ -17,8 +16,7 @@ const root = page.querySelector<HTMLElement>("main")!;
 const status = root.querySelector<HTMLParagraphElement>("#status")!;
 const announceStatus = statusText(status);
 const farmSection = root.querySelector<HTMLElement>("#farm-section")!;
-const canvas = farmSection.querySelector<HTMLCanvasElement>("#farm-scene")!;
-const gpuCanvas = farmSection.querySelector<HTMLCanvasElement>("#farm-terrain")!;
+const sceneHost = farmSection.querySelector<HTMLElement>(".farm-render")!;
 const pageParams = new URL(location.href).searchParams;
 const invitedRoom = pageParams.get("room");
 const canUseSaveKey = window.isSecureContext;
@@ -27,7 +25,6 @@ const cohostGrant = ((grant) => validCohostGrant(grant) ? grant : undefined)(pag
 /** `?solo=1` hosts the room in this tab even when a room server is reachable. A co-host grant needs the server. */
 const soloRequested = pageParams.get("solo") === "1" && !cohostGrant;
 const playShell = mountPlayShell(root, farmSection);
-const viewControls = mountViewControls(farmSection);
 
 const savedProfile = loadSavedProfile();
 const canSave = (): boolean => sessions.canSave();
@@ -62,16 +59,22 @@ const hud = mountHudView({
     onLootPopup: (text, tone) => scene.pushPopup(text, tone),
 });
 
+/** The game has no world without hardware WebGPU. Replace the game with the screen that names supported browsers. */
+function showWorldUnavailable() {
+    const notice = page.querySelector<HTMLElement>("#world-unavailable")!;
+    if (!notice.hidden) return;
+    root.hidden = true;
+    notice.hidden = false;
+    notice.querySelector<HTMLElement>("#world-insecure")!.hidden = window.isSecureContext;
+    notice.querySelector<HTMLElement>("h1")!.focus();
+}
+
 const scene = mountFarmScene(
-    canvas,
+    sceneHost,
     () => hud.harvestEl.click(),
     (tile) => input.walkTo(tile),
-    gpuCanvas,
-    viewControls.reportTerrain,
-    viewControls.reportSprites,
-    viewControls.reportWorld3d,
+    showWorldUnavailable,
 );
-viewControls.bindRenderers(scene.toggleGpuTerrain, scene.toggleGpuSprites);
 
 const cloud = mountCloudSave({
     root: page,
@@ -106,7 +109,6 @@ const sessions = createFarmSessionLifecycle({
     handoff: playShell.handoff,
     connection: {
         savedProfile,
-        prepareEntryTerrain: scene.prepareEntryTerrain,
         setScene: scene.setScene,
         setMovePreview: scene.setMovePreview,
         onBindClient: hud.bindClient,
