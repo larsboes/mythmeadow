@@ -206,8 +206,27 @@ header > .actions > [data-play-setting]:hover { box-shadow: inset 0 0 0 1px var(
 .world-unavailable { width: min(38rem, calc(100% - 36px)); margin: clamp(14px, 2.4vw, 34px) auto; line-height: 1.5; }
 .world-unavailable h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); letter-spacing: -.03em; margin-bottom: 1rem; }
 .world-unavailable h1:focus { outline: none; }
+.world-labels, .world-petals { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.world-petals { container-type: size; }
+.world-petals span {
+    position: absolute; width: clamp(7px, 1cqw, 12px); aspect-ratio: 1.65;
+    border-radius: 80% 15% 70% 30%; transform: rotate(-35deg);
+    background: linear-gradient(140deg, #fff4dc, #ff91ac 75%); box-shadow: 0 1px 2px #78214e45;
+    opacity: .85;
+}
+.world-petals span:nth-child(3n) { background: #ffe4be; transform: rotate(65deg); }
+.world-petals span:nth-child(even) { scale: .75; }
+@media (prefers-reduced-motion: no-preference) {
+    :where(.world-petals span) { animation: petal-drift linear infinite; }
+}
+@keyframes petal-drift {
+    from { transform: translate(-5cqw, -24cqh) rotate(0deg); opacity: 0; }
+    18%, 82% { opacity: .95; }
+    36% { transform: translate(1cqw, -7cqh) rotate(120deg) scaleY(.5); }
+    65% { transform: translate(-1cqw, 7cqh) rotate(190deg); }
+    to { transform: translate(5cqw, 24cqh) rotate(320deg) scaleY(.5); opacity: 0; }
+}
 /* Name badges and reward notes over the 3D view. A tone sets the three colors; the name tone is the default. */
-.world-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .world-label {
     --label-bg: #2f4340e6; --label-border: #d8dfc770; --label-fg: #fff5ca;
     position: absolute; left: 0; top: 0; padding: 2px 8px; border: 1px solid var(--label-border); border-radius: 8px;

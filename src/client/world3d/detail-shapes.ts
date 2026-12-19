@@ -26,6 +26,8 @@ export function shapeVariant(piece: DetailInstance, variants: number, byVariant 
 }
 
 const look = (hex: string, roughness = 0.9, flows = false): Look => ({ color: linearColor(hex), roughness, ...(flows && { flows }) });
+/** Shared by the verge and the phone tier's distant forest. */
+export const canopyTones = ["#52784a", "#5f8550", "#4f7256", "#c3d3cd"] as const;
 /** For a mesh whose parts carry their own colors. */
 const painted = look("#ffffff", 0.8);
 /** Falling water and its foam: their own colors with pale bands that run down them, and a wet sheen. */
@@ -59,7 +61,7 @@ export const detailShapes: Readonly<Record<DetailKind, DetailShape>> = {
     [DetailKind.Ledge]: { mesh: "scree", build: scree, variants: 2, looks: [look("#a39684", 0.85), look("#8f8a7c", 0.85)] },
     [DetailKind.Plank]: { mesh: "beam", build: beam, looks: [look("#b08a5c", 0.8), look("#9c774d", 0.8)] },
     [DetailKind.Rail]: { mesh: "beam", build: beam, looks: [look("#7a5a40", 0.85)] },
-    [DetailKind.Canopy]: { mesh: "crown", build: crown, variants: CROWN_FORMS, looks: [look("#52784a"), look("#5f8550"), look("#4f7256"), look("#c3d3cd")] },
+    [DetailKind.Canopy]: { mesh: "crown", build: crown, variants: CROWN_FORMS, looks: canopyTones.map(hex => look(hex)) },
     [DetailKind.Pine]: { mesh: "pine", build: pine, variants: 3, looks: [look("#4a6f52"), look("#55784f"), look("#3f6657")] },
     [DetailKind.SnowPine]: { mesh: "snow-pine", build: snowPine, variants: 3, looks: [painted] },
     [DetailKind.Paver]: { mesh: "pebble", build: pebble, variants: 3, looks: [look("#c8b797"), look("#b39e7e"), look("#d5c19b"), look("#a79f8a")] },

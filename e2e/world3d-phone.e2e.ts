@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+import { PETAL_COUNT } from "../src/client/world3d/weather";
 import { expect, test as base } from "./browser-test";
 import { browserLaunch } from "./browser-launch";
 import { startFarmServer } from "./farm-server";
@@ -16,14 +18,18 @@ const test = base.extend<{ farm: Awaited<ReturnType<typeof startFarmServer>> }>(
 // A phone's coarse pointer picks the phone tier in `quality.ts`.
 test.use({ launchOptions: browserLaunch.world3d, isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
-test("a narrow phone screen starts the 3D world on the phone tier and keeps the HUD", async ({ page, farm }) => {
-    await page.goto(farm.url);
+async function startPhone(page: Page, url: string) {
+    await page.goto(url);
     expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
     const skip = page.getByRole("button", { name: "Skip intro" });
     if (await skip.isVisible()) await skip.tap();
     await page.getByRole("button", { name: /^Enter the Valley/ }).tap();
     await page.getByRole("button", { name: "Create farm", exact: true }).tap();
     await expect(page.locator(".farm-render")).toHaveAttribute("data-world", "3d", { timeout: 15_000 });
+}
+
+test("a narrow phone screen starts the 3D world on the phone tier and keeps the HUD", async ({ page, farm }) => {
+    await startPhone(page, farm.url);
     const world = page.locator("#farm-world");
     await expect(world).toBeVisible();
     const box = (await world.boundingBox())!;
@@ -33,4 +39,23 @@ test("a narrow phone screen starts the 3D world on the phone tier and keeps the 
     await expect(page.locator("#place-name")).toBeInViewport();
     await expect(page.getByRole("group", { name: "Touch controls" })).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test("the first golden hour brings petals that stop under reduced motion", async ({ page, farm }) => {
+    test.setTimeout(100_000);
+    await startPhone(page, farm.url);
+    const petals = page.locator(".world-petals span");
+    await expect(petals).toHaveCount(0);
+    await expect(page.locator("#time-weather")).toHaveText("Golden hour · Petals", { timeout: 80_000 });
+    await expect(petals).toHaveCount(PETAL_COUNT);
+    const petal = petals.first();
+    await expect(petal).toHaveCSS("animation-name", "none");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect(petal).toHaveCSS("animation-name", "petal-drift");
+    const transform = () => petal.evaluate(node => getComputedStyle(node).transform);
+    const initial = await transform();
+    await expect.poll(transform).not.toBe(initial);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(petal).toHaveCSS("animation-name", "none");
+    await expect(petal).toBeVisible();
 });

@@ -9,7 +9,8 @@ import { createAvatarActors, standingHeight } from "../../client/world3d/avatar-
 import { avatarHeight, type AvatarLooks } from "../../client/world3d/avatar-looks";
 import * as detail from "../../client/world3d/detail";
 import { districtSampler } from "../../client/world3d/district-meshes";
-import { playerOrbit } from "../../client/world3d/quality";
+import { FAR_DISTRICT_BYTES } from "../../client/world3d/far-district";
+import { playerOrbit, qualityTiers } from "../../client/world3d/quality";
 import { createDistrictResidency, SPAWNS_PER_FRAME } from "../../client/world3d/residency";
 import type { SceneKit, ShapeData, Vec3 } from "../../client/world3d/scene-kit";
 import { FLOATS_PER_VERTEX, LEVEL_RISE } from "../../client/world3d/terrain-mesh";
@@ -166,6 +167,32 @@ test("only the floor below the valley skips the sun shadow pass", async () => {
     const floor = spawned.get([...receiversOnly][0]!)!;
     expect(floor.at[1] + floor.scale[1] / 2).toBeLessThan(0);
     expect(floor.scale[0]).toBeGreaterThan(districts[Zone.Farm]!.size);
+    residency.dispose();
+});
+
+test("phone silhouettes cover unloaded districts, yield to terrain and return on release", async () => {
+    const { kit, spawned, receiversOnly } = recordingKit();
+    const tier = qualityTiers.phone;
+    const residency = createDistrictResidency(kit, tier);
+    const silhouettes = districts.map(({ origin: [x, z] }) => [...spawned].find(([eid, piece]) =>
+        receiversOnly.has(eid) && piece.at[0] === x && piece.at[1] === 0 && piece.at[2] === z)![1]);
+    for (const { shape: { vertices, color, indices } } of silhouettes) {
+        expect(indices.length).toBeGreaterThan(36);
+        expect(vertices.byteLength + color!.byteLength + indices.byteLength).toBeLessThanOrEqual(FAR_DISTRICT_BYTES);
+    }
+    const visible = () => silhouettes.map(({ at }) => at[1] === 0);
+    residency.follow(Zone.Willowbank, tier.districtReach);
+    expect(visible().every(Boolean)).toBe(true);
+    await Promise.resolve();
+    expect(visible()).toEqual(districts.map((_, zone) => !residency.zones().has(zone)));
+    expect(visible()[Zone.CloverHollow]).toBe(true);
+    residency.follow(Zone.CloverHollow, tier.districtReach);
+    await Promise.resolve();
+    expect(visible()[Zone.Willowbank]).toBe(true);
+    expect(visible()[Zone.CloverHollow]).toBe(false);
+    residency.follow(Zone.Willowbank, tier.districtReach);
+    expect(visible()[Zone.Willowbank]).toBe(false);
+    expect(visible()[Zone.CloverHollow]).toBe(true);
     residency.dispose();
 });
 

@@ -48,7 +48,7 @@ type Rgb = [number, number, number];
 
 /**
  * Return the water weight and optionally fill the vertex color. Only neighbors on the same
- * level within `BLEND_RADIUS` count, so both sides of a shared edge agree.
+ * level within `BLEND_RADIUS` count. Heights match even where path colors split.
  */
 function blendAt(sample: TileSampler, tx: number, tz: number, x: number, z: number, color?: Rgb) {
     const center = sample(tx, tz)!;
@@ -66,8 +66,10 @@ function blendAt(sample: TileSampler, tx: number, tz: number, x: number, z: numb
             total += k;
             if (isSink(tile.kind)) water += k;
             if (!color) continue;
-            const weight = k ** EDGE_SHARPNESS;
             if (tile.kind === Ground.Path || tile.kind === Ground.Stairs) trodden += k;
+            // Each tile owns its edge vertices. Share the damp rim, but keep earth on the path side.
+            if ((tile.kind === Ground.Path) !== (center.kind === Ground.Path)) continue;
+            const weight = k ** EDGE_SHARPNESS;
             const [a, b] = groundTones(tile.kind, tile.zone);
             for (let i = 0; i < 3; i++) color[i]! += weight * (a[i]! + (b[i]! - a[i]!) * tone);
             weights += weight;

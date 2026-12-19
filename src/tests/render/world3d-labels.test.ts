@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { createWeather, PETAL_COUNT } from "../../client/world3d/weather";
 import { createWorldLabels } from "../../client/world3d/labels";
 
 type FakeElement = {
@@ -24,6 +25,25 @@ function fakeCanvas() {
     const canvas = { ...document.createElement(), after(sibling: FakeElement) { layer = sibling; } };
     return { canvas: canvas as unknown as HTMLCanvasElement, layer: () => layer! };
 }
+
+test("Petals uses one bounded shower until weather changes or the scene closes", () => {
+    const { canvas, layer } = fakeCanvas();
+    const weather = createWeather(canvas);
+    weather.sync("clear");
+    expect(layer()).toBeUndefined();
+    weather.sync("petals");
+    const shower = layer();
+    expect(shower.children).toHaveLength(PETAL_COUNT);
+    weather.sync("petals");
+    expect(layer()).toBe(shower);
+    expect(shower.removed).toBe(false);
+    weather.sync("rain");
+    expect(shower.removed).toBe(true);
+    weather.sync("petals");
+    expect(layer()).not.toBe(shower);
+    weather.dispose();
+    expect(layer().removed).toBe(true);
+});
 
 describe("world3d labels", () => {
     test("a kept label follows a change of text and tone", () => {
