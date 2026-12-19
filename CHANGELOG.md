@@ -4,6 +4,10 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Fixed
+
+- A movement key held while the farm opens now moves your character once you arrive. Before, the first key after **Create farm** or **Join farm** was lost.
+
 ### Changed
 
 - The dressing room offers only outfits that have a 3D model. A saved outfit without one switches to the character's signature look and keeps skin, hair and eyes where the look allows them.

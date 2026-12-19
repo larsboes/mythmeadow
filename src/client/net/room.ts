@@ -26,6 +26,21 @@ export function mountMovementInput(
     let shift = false;
     let touchRun = false;
     let notifyPressed: (() => void) | undefined;
+    // Movement keys that are physically down. Key repeat never calls `press`, so a hold that a reset or a
+    // closed room dropped is pressed again once the player can move (#8: the first key after joining).
+    const down = new Map<string, Parameters<typeof intent.press>[0]>();
+    const waiting = new Set<string>();
+
+    function pressWaiting() {
+        if (!waiting.size || !canMove()) return;
+        // `press` can step the room, which calls back here. Empty the set first.
+        const sources = [...waiting];
+        waiting.clear();
+        for (const source of sources) {
+            const key = down.get(source);
+            if (key) press(key, performance.now(), source);
+        }
+    }
 
     function press(key: Parameters<typeof intent.press>[0], timestamp: number, source?: string) {
         if (!canMove()) return false;
@@ -39,25 +54,36 @@ export function mountMovementInput(
     function clear() {
         shift = false;
         intent.clear();
+        for (const source of down.keys()) waiting.add(source);
     }
 
     // A modifier or layout change can change `key` between down and up (e.g. Numpad2).
     const keySource = ({ code, key }: KeyboardEvent) => `keyboard:${code && code !== "Unidentified" ? code : key.toLowerCase()}`;
     window.addEventListener("keydown", (event) => {
-        if (!canMove() || event.metaKey || event.ctrlKey || event.altKey ||
+        if (event.metaKey || event.ctrlKey || event.altKey ||
             event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return;
         const key = event.key.toLowerCase();
-        shift = event.shiftKey;
-        if (!isMovementKey(key)) return;
+        const ready = canMove();
+        if (ready) shift = event.shiftKey;
+        if (!isMovementKey(key) || event.repeat) {
+            if (ready && isMovementKey(key)) event.preventDefault();
+            return;
+        }
+        down.set(keySource(event), key);
+        if (!ready) { waiting.add(keySource(event)); return; }
         event.preventDefault();
-        if (!event.repeat) press(key, event.timeStamp, keySource(event));
+        press(key, event.timeStamp, keySource(event));
     });
     window.addEventListener("keyup", (event) => {
+        down.delete(keySource(event));
+        waiting.delete(keySource(event));
         intent.release(keySource(event));
         shift = event.shiftKey;
     });
-    window.addEventListener("blur", clear);
-    document.addEventListener("visibilitychange", () => { if (document.hidden) clear(); });
+    // Losing focus means keyup may never arrive, so forget the held keys too.
+    const drop = () => { clear(); down.clear(); waiting.clear(); };
+    window.addEventListener("blur", drop);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) drop(); });
 
     return {
         onPress(callback: () => void) { notifyPressed = callback; },
@@ -65,6 +91,7 @@ export function mountMovementInput(
         releaseTouch: intent.release,
         setTouchRun: (enabled: boolean) => { touchRun = enabled; },
         currentStep(now: number, pendingRetry = false) {
+            pressWaiting();
             const step = intent.step(now, shift || touchRun);
             // A modal must cancel a held modifier or a retry even between directional taps.
             if (!step && !shift && !pendingRetry) return;
