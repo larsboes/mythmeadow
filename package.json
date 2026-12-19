@@ -29,7 +29,6 @@
         "soak": "bun scripts/scene-shot-soak.ts",
         "build:avatar": "bun scripts/build-avatar.ts",
         "optimize:avatar": "bun scripts/optimize-avatar.ts",
-        "review:study": "VITE_AVATAR_STUDY=mira bun scripts/avatar-review.ts --motion mira",
         "review:avatar": "bun scripts/avatar-review.ts",
         "review:cast": "bun scripts/cast-review.ts",
         "clean:review": "bun scripts/clean-review.ts",

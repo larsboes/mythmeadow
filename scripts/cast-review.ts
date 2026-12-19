@@ -17,7 +17,7 @@ import { lookOutputs } from "./avatar-inputs";
 import { buildBatch } from "./build-avatar";
 
 type Entry = {
-    id: string; character: string; title: string; mesh: SignatureName; fitted: boolean; sheet: string; sameOutfit: boolean;
+    id: string; character: string; title: string; mesh: SignatureName; sheet: string; sameOutfit: boolean;
     choice: ReviewLook & { select: NonNullable<ReviewLook["select"]> };
 };
 
@@ -31,10 +31,10 @@ export function castPlan(names: string[]): Entry[] {
     for (const [appearance, row] of rows.entries()) {
         const character = row.name, base = character.toLowerCase();
         if (requested.size && !requested.has(base)) continue;
-        for (const [i, card] of outfitsFor(character).entries()) {
-            const { mesh, fitted } = row.cards[i]!;
+        for (const [i, card] of outfitsFor(appearance).entries()) {
+            const { mesh } = row.cards[i]!;
             const id = card.collection ? `${base}-${card.collection.id}` : base;
-            plan.push({ id, character, title: card.name, mesh, fitted, sheet: `${id}-turnaround.png`,
+            plan.push({ id, character, title: card.name, mesh, sheet: `${id}-turnaround.png`,
                 // Linnea’s sheets are projections. Kit’s original trousers no longer match.
                 sameOutfit: base !== "linnea" && mesh !== "kit-survey" && mesh !== "mira-wayfarer" && mesh !== "mira-chic",
                 choice: { appearance, select: { source: "card", label: card.name, style: cardLook(appearance, card) } } });
@@ -44,7 +44,7 @@ export function castPlan(names: string[]): Entry[] {
             const style = { ...defaultWardrobe };
             castStudy(mesh)!.dress(style);
             const title = lookCopy[mesh].label;
-            plan.push({ id: `studio-${mesh}`, character, title, mesh, fitted: true, sheet: `${base}-turnaround.png`,
+            plan.push({ id: `studio-${mesh}`, character, title, mesh, sheet: `${base}-turnaround.png`,
                 sameOutfit: mesh === "mira-study",
                 choice: { appearance, select: { source: "studio", label: title, style } } });
         }

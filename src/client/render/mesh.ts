@@ -5,8 +5,8 @@ export type Vec3 = readonly [number, number, number];
 export type Triangle = readonly [number, number, number];
 
 /**
- * A triangle mesh with packed streams. `vertices`, `normals`, `vertexColors`, `paintMasks` and `textureVertices`
- * hold three numbers per vertex, `detailUVs` two, `textureWeights` one; `faces` holds three vertex indices per
+ * A triangle mesh with packed streams. `vertices`, `normals`, `vertexColors` and `paintMasks`
+ * hold three numbers per vertex, `detailUVs` two; `faces` holds three vertex indices per
  * face. A fitted look keeps tens of thousands of vertices, so tuples per vertex would cost several times the memory.
  */
 export type Mesh = {
@@ -15,8 +15,6 @@ export type Mesh = {
     normals?: Float64Array;
     vertexColors?: Float64Array;
     paintMasks?: Float64Array;
-    textureVertices?: Positions;
-    textureWeights?: Float64Array;
     detailUVs?: Float64Array;
     faces: Uint16Array | Uint32Array;
 };

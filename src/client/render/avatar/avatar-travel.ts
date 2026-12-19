@@ -2,64 +2,61 @@ import { shoeChoice, wardrobe, type Wardrobe } from "../../../domain/characters"
 
 import { adjustment } from "../../../domain/tailoring";
 
-/** The saved top owns each travel cut. Unsupported combinations use the nearest illustrated outfit. */
+/** The saved top owns each travel cut. */
 export const travelLooks = [
-    { key: "mira-creekside", label: "Creekside", overlay: 7 },
-    { key: "mira-ferry", label: "Ferry Day", overlay: 11 },
-    { key: "mira-wayfarer", label: "Wayfarer", overlay: 6 },
+    { key: "mira-creekside", label: "Creekside" },
+    { key: "mira-ferry", label: "Ferry Day" },
+    { key: "mira-wayfarer", label: "Wayfarer" },
 ] as const;
 
 export const travelLook = (style: Wardrobe) => travelLooks.find(row => wardrobe.top[style.top] === row.label);
 
-/** Personal fitted tops and their nearest illustrated underlayers. */
+/** Personal fitted tops: their labels and whether the outfit wears sneakers. */
 export const excursions = {
-    "mei-gallery": { label: "Gallery Day", overlay: 6, sneakers: false },
-    "kit-harbour": { label: "Harbour Walk", overlay: 7, sneakers: true },
-    "rowan-ridge": { label: "North Ridge", overlay: 14, sneakers: false },
-    "jun-coast": { label: "Coastal Express", overlay: 7, sneakers: true },
-    "ren-sunday": { label: "Sunday Social", overlay: 9, sneakers: true },
-    "rowan-linen": { label: "Cider Terrace", overlay: 15, sneakers: true },
-    "linnea-breeze": { label: "Nordic Breeze", overlay: 6, sneakers: true },
-    "linnea-riviera": { label: "Riviera", overlay: 6, sneakers: true },
-    "linnea-rose": { label: "Rose Garden", overlay: 2, sneakers: true },
-    "linnea-islands": { label: "Archipelago", overlay: 9, sneakers: true },
-    "mei-tea": { label: "Afternoon Tea", overlay: 6, sneakers: true },
-    "mei-pearl": { label: "Pearl Cashmere", overlay: 7, sneakers: false },
-    "mei-camellia": { label: "Camellia Tweed", overlay: 2, sneakers: false },
-    "mei-terrace": { label: "Reading Terrace", overlay: 9, sneakers: true },
-    "kit-sound": { label: "Sound Crossing", overlay: 6, sneakers: true },
-    "kit-poppy": { label: "Poppy Picnic", overlay: 11, sneakers: true },
-    "mira-inlet": { label: "Inlet Morning", overlay: 6, sneakers: true },
-    "mira-cloud": { label: "Cloud Cashmere", overlay: 7, sneakers: true },
-    "mira-orchid": { label: "Orchid Tweed", overlay: 2, sneakers: true },
+    "mei-gallery": { label: "Gallery Day", sneakers: false },
+    "kit-harbour": { label: "Harbour Walk", sneakers: true },
+    "rowan-ridge": { label: "North Ridge", sneakers: false },
+    "jun-coast": { label: "Coastal Express", sneakers: true },
+    "ren-sunday": { label: "Sunday Social", sneakers: true },
+    "rowan-linen": { label: "Cider Terrace", sneakers: true },
+    "linnea-breeze": { label: "Nordic Breeze", sneakers: true },
+    "linnea-riviera": { label: "Riviera", sneakers: true },
+    "linnea-rose": { label: "Rose Garden", sneakers: true },
+    "linnea-islands": { label: "Archipelago", sneakers: true },
+    "mei-tea": { label: "Afternoon Tea", sneakers: true },
+    "mei-pearl": { label: "Pearl Cashmere", sneakers: false },
+    "mei-camellia": { label: "Camellia Tweed", sneakers: false },
+    "mei-terrace": { label: "Reading Terrace", sneakers: true },
+    "kit-sound": { label: "Sound Crossing", sneakers: true },
+    "kit-poppy": { label: "Poppy Picnic", sneakers: true },
+    "mira-inlet": { label: "Inlet Morning", sneakers: true },
+    "mira-cloud": { label: "Cloud Cashmere", sneakers: true },
+    "mira-orchid": { label: "Orchid Tweed", sneakers: true },
 } as const;
 
 /** Signature and collection slots mean different things on different wearers.
  * Give their shared versions unambiguous tops without changing the original presets. */
 export const borrowed = {
-    "mira-study": { label: "Creek Guide", overlay: 14, sneakers: false },
-    "mira-promenade": { label: "Summer Promenade", overlay: 6, sneakers: false },
-    "mira-chic": { label: "Sand Coat", overlay: 1, sneakers: false },
-    "mira-festival": { label: "River Festival", overlay: 11, sneakers: false },
-    "kit-survey": { label: "Field Survey", overlay: 8, sneakers: false },
-    "mei-archivist": { label: "Seed Archivist", overlay: 8, sneakers: false },
-    "mei-chic": { label: "City Trench", overlay: 1, sneakers: false },
-    "mei-faire": { label: "Seed Faire", overlay: 6, sneakers: false },
-    "linnea-stockholm": { label: "Café Stockholm", overlay: 1, sneakers: true },
-    "linnea-midsummer": { label: "Midsummer", overlay: 6, sneakers: true },
-    "linnea-coastal": { label: "Coastal Morning", overlay: 6, sneakers: true },
-    "jun-scout": { label: "Trail Scout", overlay: 14, sneakers: false },
-    "ren-orchard": { label: "Orchard Chore", overlay: 10, sneakers: false },
-    "rowan-keeper": { label: "Orchard Keeper", overlay: 16, sneakers: false },
-    "jun-rambler": { label: "Ridge Runner", overlay: 7, sneakers: false },
-    "ren-promenade": { label: "Orchard Social", overlay: 14, sneakers: true },
-    "rowan-aviator": { label: "Cider Market", overlay: 14, sneakers: false },
+    "mira-study": { label: "Creek Guide", sneakers: false },
+    "mira-promenade": { label: "Summer Promenade", sneakers: false },
+    "mira-chic": { label: "Sand Coat", sneakers: false },
+    "mira-festival": { label: "River Festival", sneakers: false },
+    "kit-survey": { label: "Field Survey", sneakers: false },
+    "mei-archivist": { label: "Seed Archivist", sneakers: false },
+    "mei-chic": { label: "City Trench", sneakers: false },
+    "mei-faire": { label: "Seed Faire", sneakers: false },
+    "linnea-stockholm": { label: "Café Stockholm", sneakers: true },
+    "linnea-midsummer": { label: "Midsummer", sneakers: true },
+    "linnea-coastal": { label: "Coastal Morning", sneakers: true },
+    "jun-scout": { label: "Trail Scout", sneakers: false },
+    "ren-orchard": { label: "Orchard Chore", sneakers: false },
+    "rowan-keeper": { label: "Orchard Keeper", sneakers: false },
+    "jun-rambler": { label: "Ridge Runner", sneakers: false },
+    "ren-promenade": { label: "Orchard Social", sneakers: true },
+    "rowan-aviator": { label: "Cider Market", sneakers: false },
 } as const;
 
 const trips = { ...excursions, ...borrowed };
-export const personalTops = [
-    ...travelLooks, ...Object.entries(trips).map(([key, row]) => ({ key, ...row })),
-];
 
 export const excursionLook = (style: Wardrobe) => Object.values(trips).find(row => wardrobe.top[style.top] === row.label);
 

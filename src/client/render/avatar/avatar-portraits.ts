@@ -4,15 +4,11 @@ import { defaultWardrobe } from "../../../domain/characters";
 import { castStudy, signatureWardrobe, type StudyName } from "./avatar-cast";
 import { loadAvatarTexture, readAvatarTexturePixels } from "./avatar-projection";
 import { avatarFaces, paintFaces } from "./avatar-raster";
-import { loadSignatureMesh, signatureDyes, signatureFor, signatureParts, signatures } from "./avatar-signatures";
+import { loadSignatureMesh, signatureFor, signatureParts, signatures } from "./avatar-signatures";
 
 /** One column per character. `sharpen` restores the crisp edge of the downscaled drawings. */
 type Sheet = { url: string; cell: readonly [number, number]; sharpen: boolean };
 
-/** The illustrated chooser drawings, one cell per character appearance. */
-const illustrated: Sheet = {
-    url: new URL("../../../../art/characters/ui/chooser-portraits.webp", import.meta.url).href, cell: [100, 90], sharpen: true,
-};
 /** Fitted portraits have resting and selected rows. Both use the same head and clothing. */
 export const fittedPortraitCell = [160, 144] as const;
 const fitted: Sheet = {
@@ -69,7 +65,6 @@ function smile(vertex: Vec3, scale: number): Vec3 {
  */
 export async function renderFittedPortrait(ctx: CanvasRenderingContext2D, name: StudyName, selected = false) {
     const framing = signatures[name];
-    if (!framing) throw new Error(`The ${name} look is not enabled in this build.`);
     const [, image] = await Promise.all([loadSignatureMesh(name), loadAvatarTexture(name)]);
     const style = { ...defaultWardrobe };
     const study = castStudy(name)!;
@@ -80,20 +75,15 @@ export async function renderFittedPortrait(ctx: CanvasRenderingContext2D, name: 
         ...part, vertices: mapVec3s(part.vertices, (x, y, z) => smile([x, y, z], scale)),
     })) : parts);
     const texture = image && readAvatarTexturePixels(image);
-    const art = texture && { texture, signature: name, dyes: signatureDyes(name, style) };
+    const art = texture && { texture };
     const view = { yaw: selected ? .03 : .18, tilt: .02, center: framing.center, zoom: framing.zoom };
     paintFaces(ctx, faces, view, art, { supersample: 2 });
 }
 
-/** Paint a character's chooser portrait in its default wardrobe: the fitted look if the build has one, else the drawing. */
+/** Paint a character's chooser portrait in its signature look: the baked sheet, or a live render without it. */
 export function paintAvatarPortrait(ctx: CanvasRenderingContext2D, appearance: number, selected = false) {
     const name = signatureFor(appearance, signatureWardrobe(appearance));
-    const study = name && castStudy(name);
-    if (study && study.key in signatures) {
-        void paintSheetCell(ctx, fitted, appearance, Number(selected))
-            .catch(() => renderFittedPortrait(ctx, study.key, selected))
-            .catch(() => paintSheetCell(ctx, illustrated, appearance));
-        return;
-    }
-    void paintSheetCell(ctx, illustrated, appearance).catch(() => undefined);
+    void paintSheetCell(ctx, fitted, appearance, Number(selected))
+        .catch(() => renderFittedPortrait(ctx, name, selected))
+        .catch(error => console.warn(`Could not paint the ${name} portrait`, error));
 }

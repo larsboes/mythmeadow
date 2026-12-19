@@ -17,7 +17,7 @@ export function revealInRow(row: HTMLElement, item: HTMLElement) {
 }
 
 const visible = (group: HTMLElement) =>
-    Array.from(group.querySelectorAll<HTMLButtonElement>(":scope > button")).filter(button => !button.hidden);
+    Array.from(group.querySelectorAll<HTMLButtonElement>(":scope > button")).filter(button => !button.hidden && !button.hasAttribute("data-unfitted"));
 
 /**
  * Make a row of toggle buttons one tab stop. Arrow keys, Home and End move focus inside the row.

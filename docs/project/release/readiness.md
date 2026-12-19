@@ -13,7 +13,7 @@ Mythmeadow is a working title, not a cleared mark. Professional clearance in Nic
 
 ## Art
 
-- Mira's Autumn illustration, fitted mesh and projection descend from a screenshot of unknown origin. The chooser and Ferry Light portrait atlases have no recorded source. Replace them from documented inputs before the release. Base Mira's reference inputs are unverified.
+- Mira's fitted Autumn mesh descends from a screenshot of unknown origin. Its illustration and projection left the tree with the illustrated runtime. The Ferry Light portrait atlas has no recorded source. Replace them from documented inputs before the release. Base Mira's reference inputs are unverified.
 - The history keeps superseded binaries of both Mira chains and a removed root mesh. Remove them in the history rewrite or clear them as well.
 - The source turnarounds carry C2PA manifests that name the image generator. [NOTICE.md](../../../NOTICE.md) records how the art was made.
 

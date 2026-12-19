@@ -1,4 +1,5 @@
 import { readWardrobe, lookFields } from "../../../domain/characters";
+import { fittedWardrobe } from "../avatar/avatar-cast";
 import { districtTile, isDiagonal, stepLength, worldTile } from "../../../domain/valley-map";
 import type { PlayerPosition } from "../../../game/farm";
 import { confirmedStepAnimationMs, keyboardStepAnimationMs } from "../../movement-timing";
@@ -155,7 +156,8 @@ export function syncAvatarTracks(state: TrackingState, players: readonly PlayerP
         const [x, z] = worldTile(player.zone, player.x, player.z);
         const track = state.avatars.get(slot);
         const preview = slot === state.ownSlot ? state.movePreview : undefined;
-        const style = readWardrobe(player);
+        // A player who joined with an unfitted saved mix shows the signature look.
+        const style = fittedWardrobe(appearance, readWardrobe(player));
         if (track?.x === x && track.z === z && track.zone === player.zone) {
             const previous = track.style;
             if (track.toolUse !== toolUse) {

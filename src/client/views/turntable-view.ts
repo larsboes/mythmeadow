@@ -1,8 +1,7 @@
-import { characters, styleCollections, type Wardrobe } from "../../domain/characters";
+import { characters, type Wardrobe } from "../../domain/characters";
 import type { TryOn } from "./wardrobe-preview";
 import { playChime } from "../audio";
 import { mountAvatarPreview, paintAvatarPortrait, type PreviewFocus } from "../render/avatar/avatar-render";
-import { signatureFor } from "../render/avatar/avatar-signatures";
 import { btn, el, setPressed, setText } from "../ui/dom";
 
 const POSES = [
@@ -33,9 +32,6 @@ export function mountTurntableView(options: {
     const poseToggle = root.querySelector<HTMLButtonElement>("#pose-toggle")!;
     const modelName = root.querySelector<HTMLElement>("#model-name")!;
     const role = root.querySelector<HTMLElement>("#model-role")!;
-    const lookArtwork = root.querySelector<HTMLAnchorElement>("#look-artwork")!;
-
-    lookArtwork.href = new URL("../../../art/characters/concepts/mira-autumn-illustration.webp", import.meta.url).href;
 
     let preview: ReturnType<typeof mountAvatarPreview> | undefined;
     const torso = root.querySelector<HTMLButtonElement>("#detail-zoom")!;
@@ -149,9 +145,6 @@ export function mountTurntableView(options: {
             const character = characters[selectedLook]!;
             setText(modelName, character.name);
             setText(role, character.role);
-            const autumn = styleCollections[0].clothes;
-            lookArtwork.hidden = !(signatureFor(selectedLook, style) === "mira-autumn" &&
-                style.top === autumn.top && !style.onePiece && !style.bottom);
             turntable.setAttribute("aria-label", `${character.name} in your chosen wardrobe`);
         },
         paintPortraits() {

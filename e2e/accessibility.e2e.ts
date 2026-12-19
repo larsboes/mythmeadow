@@ -87,7 +87,8 @@ test("trying on Boutique items keeps the keyboard in catalog order", async ({ pa
     }
 });
 
-test("trying on a Boutique top replaces the one-piece shown in the clothing controls", async ({ page }) => {
+// The domain test for `chooseWardrobeItem` covers a top replacing a one-piece. No fitted look offers a one-piece yet.
+test("trying on a Boutique top shows it in the clothing controls, which offer only fitted choices", async ({ page }) => {
     const farm = await startFarmServer();
     try {
         await page.goto(farm.url);
@@ -95,15 +96,16 @@ test("trying on a Boutique top replaces the one-piece shown in the clothing cont
         await button(page, "Clothing").click();
         const top = page.locator("#style-top");
         const onePiece = page.locator("#style-onePiece");
-        await top.selectOption("2");
-        await onePiece.selectOption("1");
-        await expect(top).toHaveValue("0");
+        await expect(onePiece.locator("option").filter({ hasText: wardrobe.onePiece[1] })).toBeDisabled();
+        await expect(top.locator("option").filter({ hasText: wardrobe.top[2] })).toBeDisabled();
 
+        const label = "Promenade pleated set";
         await button(page, "Boutique").click();
-        await page.locator("#boutique-catalog").getByRole("button").filter({ hasText: wardrobe.top[2] }).click();
+        await expect(page.locator("#boutique-catalog").getByRole("button").filter({ hasText: wardrobe.top[2] })).toBeHidden();
+        await page.locator("#boutique-catalog").getByRole("button").filter({ hasText: label }).click();
         await button(page, "Clothing").click();
         await expect(onePiece).toHaveValue("0");
-        await expect(top).toHaveValue("2");
+        await expect(top).toHaveValue(String(wardrobe.top.indexOf(label)));
     } finally {
         await farm.close();
     }

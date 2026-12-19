@@ -38,8 +38,8 @@ export function createAvatarLooks(kit: SceneKit, detail: boolean) {
     function prepare(look: LookMeshes, appearance: number, style: Wardrobe, sources?: SignatureMeshes, wash?: ImageData) {
         const signature = signatureFor(appearance, style);
         const parts: RigMesh[] = avatarModel(appearance, style, sources);
-        const joints = signature ? rigJoints(signature, style) : undefined;
-        const dyes = signature ? signatureDyes(signature, style, sources) : undefined;
+        const joints = rigJoints(signature, style);
+        const dyes = signatureDyes(signature, style, sources);
         const rest = poseAvatar(parts, "rest", joints);
         const scale = avatarHeight / (modelHeight(rest) || 1);
         const add = (pose: RigPose, shape: ColoredShape) => {
@@ -72,10 +72,6 @@ export function createAvatarLooks(kit: SceneKit, detail: boolean) {
         }
         const signature = signatureFor(appearance, style);
         const ready = look;
-        if (!signature) {
-            prepare(look, appearance, style);
-            return look;
-        }
         // A fitted look waits for its mesh and, where the tier draws it, for its detail image.
         const mesh = loadLookMeshes(signature, style);
         const image = detail ? loadLookTexture(signature, style, "mesh") : undefined;

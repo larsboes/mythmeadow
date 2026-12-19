@@ -178,7 +178,7 @@ export function tailorFigure(study: Study, kit: FittedMesh[], style: Wardrobe): 
     const pieces = [...fabricKit(study, kit, style), ...studyJewelry(style, recipe.shape.head_scale), ...clips];
     if (style.outerwear && study.separates) {
         const layer: RigMesh[] = [];
-        appendAvatarMantle(layer, style, characters.find(c => c.name === study.character)!.accent, true);
+        appendAvatarMantle(layer, style, characters.find(c => c.name === study.character)!.accent);
         for (const mesh of layer) pieces.push({ ...mesh, binding: "coat" });
     }
     const reshape = style.stature || style.legs || style.build || style.shoulders || style.waist || style.hips ||

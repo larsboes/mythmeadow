@@ -18,19 +18,19 @@ import { personalFixture } from "../fixtures/personal";
 import { v3 } from "../render/mesh-tuples";
 import { vec3At } from "../../client/render/mesh";
 
-test("rig poses preserve painted coordinates and keep layered builds finite", async () => {
+test("rig poses preserve detail UVs and keep layered builds finite", async () => {
     for (const index of characters.keys()) {
         for (const hairStyle of [7, 10, 12]) {
             const style = { ...defaultWardrobe, hairStyle, headwear: 3, outerwear: 1, onePiece: 2, footwear: 5, eyewear: 1 };
-            await loadSignatureMesh(signatureFor(index, style)!);
+            await loadSignatureMesh(signatureFor(index, style));
             const model = avatarModel(index, style);
             for (const pose of ["walk-0", "walk-6", "run-2", "heroic"] as const) {
                 const result = poseAvatar(model, pose);
-                expect(result[0]!.textureVertices).toBe(model[0]!.textureVertices ?? model[0]!.vertices);
-                expect(v3(result[0]!.vertices).some(([x, y, z], vertex) => {
-                    const original = vec3At(model[0]!.vertices, vertex);
+                expect(result[0]!.detailUVs).toBe(model[0]!.detailUVs);
+                expect(result.some((part, p) => v3(part.vertices).some(([x, y, z], vertex) => {
+                    const original = vec3At(model[p]!.vertices, vertex);
                     return Math.hypot(x - original[0], y - original[1], z - original[2]) > .08;
-                })).toBe(true);
+                }))).toBe(true);
                 expect(result.every((part) => v3(part.vertices).every((vertex) => vertex.every((v) => Number.isFinite(v) && Math.abs(v) < 5)))).toBe(true);
             }
         }

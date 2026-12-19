@@ -1,5 +1,5 @@
-import { boutiquePrices, characters, collectionWardrobe, styleCollections, wardrobe, type WardrobeField } from "../../domain/characters";
-import { offeredCast, castEnabled, fittedLook, type StudyName } from "../render/avatar/avatar-cast";
+import { boutiquePrices, characters, wardrobe, type WardrobeField } from "../../domain/characters";
+import { offeredCast, type StudyName } from "../render/avatar/avatar-cast";
 import { el } from "../ui/dom";
 
 /** Each accessory field gets a contiguous run in the detail sheet, one sheet per wearer. */
@@ -95,15 +95,4 @@ export function studioArt(key: StudyName) {
         return image;
     }
     throw new Error(`Missing fitted card: ${key}`);
-}
-
-/** The last column holds the unmodified illustration for the Signature hanger. */
-export const illustratedColumns = styleCollections.length + 1;
-
-/** Show the same cut the preset selects, including in an illustrated-only build. */
-export function collectionArt(appearance: number, column: number) {
-    const character = characters[appearance]!.name;
-    const collection = styleCollections[column];
-    const fitted = collection && castEnabled(character) && fittedLook(character, collectionWardrobe(collection, appearance));
-    return fitted ? studioArt(fitted) : cell(column, illustratedColumns, appearance, characters.length);
 }

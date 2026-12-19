@@ -29,7 +29,7 @@ Each string is one packed mesh, written by `pack()` in the exporter and read by 
 
 Every piece of a fitted look carries all optional streams: 20 bytes per vertex and 6 per triangle. There are no skin weights. Each piece moves with its binding or panel as a whole, and the rig bends it by position. The exporter concatenates Blender objects of one piece in manifest order, so the vertex and triangle order follows the manifest and Blender's evaluated mesh.
 
-For the browser build, [mesh-bundle](../../../src/server/mesh-bundle.ts) rewrites each string with the byte filter in [mesh-delta](../../../src/mesh-delta.ts) (a 12-byte stride difference) and a `!` prefix. The [server](../../../src/server/serve.ts) sends non-image assets with Brotli quality 5 from [compression](../../../src/server/compression.ts), and the `.webp` atlas as is. The cast table loads each look with a dynamic `import()`, so a look costs nothing until it is worn.
+For the browser build, a bundler plugin rewrote each string with a byte filter (a 12-byte stride difference) and a `!` prefix. Both left the tree with the illustrated meshes. The [server](../../../src/server/serve.ts) sends non-image assets with Brotli quality 5 from [compression](../../../src/server/compression.ts), and the `.webp` atlas as is. The cast table loads each look with a dynamic `import()`, so a look costs nothing until it is worn.
 
 ## Size
 

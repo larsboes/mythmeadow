@@ -56,7 +56,6 @@ function looksFor(appearance: number): Look[] {
     for (const [role, villager] of Object.entries(villagers)) {
         if (villager.appearance !== appearance) continue;
         looks.push({ id: `villager:${role}`, appearance, style: villagerStyle(role as Villager) });
-        looks.push({ id: `villager:${role}:illustrated`, appearance, style: villager.style });
     }
     return looks;
 }
@@ -138,7 +137,7 @@ const poses: RigPose[] = ["rest", "poised", "walk-0", "walk-3", "walk-6", "run-2
 const spriteJobs: [Heading, RigPose][] = [[0, "rest"], [1, "walk-2"], [2, "run-5"], [3, "poised"]];
 
 async function digestLook(look: Look, texture: ImageData): Promise<Digest> {
-    const signature = signatureFor(look.appearance, look.style) ?? "rowan";
+    const signature = signatureFor(look.appearance, look.style);
     await loadSignatureMesh(signature);
     const parts = avatarModel(look.appearance, look.style);
     const joints = rigJoints(signature, look.style);

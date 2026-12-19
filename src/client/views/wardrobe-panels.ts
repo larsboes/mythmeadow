@@ -1,10 +1,8 @@
 import { characters, chooseWardrobeItem, collectionName, lookOptions, shoeChoice, styleCollections, wardrobe, type Wardrobe, type WardrobeField } from "../../domain/characters";
-import { castEnabled, castStudy, chooseHairstyle, fittedLook, offeredCollection, sharedCast } from "../render/avatar/avatar-cast";
+import { castStudy, chooseHairstyle, fittedLook, offeredLook } from "../render/avatar/avatar-cast";
 import { haircutName } from "../render/avatar/avatar-cuts";
 import { paintAvatarPortrait } from "../render/avatar/avatar-portraits";
 import { drawingCanvas } from "../render/canvas";
-import { nordicLooks } from "../render/avatar/avatar-nordic";
-import { borrowed, personalTops } from "../render/avatar/avatar-travel";
 import type { TryOn } from "./wardrobe-preview";
 import { hasDetailArt, itemArt } from "./outfit-art";
 import { btn, el, setPressed, setSelectOptions, setText } from "../ui/dom";
@@ -38,6 +36,7 @@ const PIECE_DYE = Object.fromEntries(Object.entries(DYE_PIECE).map(([dye, piece]
  * One control per field. A field with pictures is chosen from its cards: one tab stop, arrow keys inside.
  * Its select stays as the value holder for scripts and tests, hidden from sight and assistive technology.
  * Colors get a palette beside their select. Changes write into `style` and call `onChange`.
+ * Each option shows only while choosing it keeps the draft on an offered fitted look.
  */
 export function buildWardrobePanels(options: {
     style: Wardrobe;
@@ -82,8 +81,6 @@ export function buildWardrobePanels(options: {
         options.onChange();
     };
 
-    /** Explain which model is in the mirror without changing the saved draft. */
-    const fitNotes: HTMLElement[] = [];
     const panels = WARDROBE_SECTIONS.map(({ name: section, fields }) => {
         const panel = el("div", { className: `style-panel ${section.toLowerCase()}-panel` });
         const clothing = section === "Clothing";
@@ -100,12 +97,6 @@ export function buildWardrobePanels(options: {
             strips.push(rovingGroup(shelf));
             panel.append(el("div", { className: "style-field visual-picker" },
                 el("span", { className: "field-name", text: "Face preset" }), shelf));
-        }
-        if (clothing || section === "Accessories" || section === "Face" || section === "Hair") {
-            const note = el("p", { className: "piece-note" });
-            note.setAttribute("role", "status");
-            fitNotes.push(note);
-            panel.append(note);
         }
         const cards = new Map<WardrobeField, HTMLElement>();
         for (const [field, name] of fields) {
@@ -218,40 +209,45 @@ export function buildWardrobePanels(options: {
 
     /** Bring each palette's current color into its row. Call after a hidden tab appears. */
     const reveal = () => strips.forEach(strip => strip.sync());
+    /** The indices of `field` that keep the current draft on an offered fitted look. */
+    function offered(appearance: number, field: WardrobeField) {
+        const character = characters[appearance]!.name;
+        const previous = pictured;
+        pictured = appearance;
+        const indices = wardrobe[field].flatMap((_, index) => {
+            const copy = { ...style };
+            apply(copy, field, index);
+            return offeredLook(character, copy) ? [index] : [];
+        });
+        pictured = previous;
+        return indices;
+    }
     return {
         panels,
         reveal,
-        pick(field: WardrobeField) {
-            const choices = Array.from(controls.get(field)!.options).filter(option => !option.hidden);
-            return Number(choices[Math.floor(Math.random() * choices.length)]!.value);
+        /** Apply a random offered choice of `field` to the draft. The draft stays on a fitted look. */
+        surprise(appearance: number, field: WardrobeField) {
+            const choices = offered(appearance, field);
+            const index = choices[Math.floor(Math.random() * choices.length)];
+            if (index === undefined) return;
+            pictured = appearance;
+            apply(style, field, index);
         },
         /** Show the current `style` in every select and swatch. */
         sync(appearance: number) {
-            const character = characters[appearance]!.name;
-            const fitted = castEnabled(character);
             prices.forEach(update => update(appearance));
             controls.forEach((control, field) => {
                 control.value = String(style[field]);
+                const shown = new Set(offered(appearance, field));
+                Array.from(control.options).forEach((option, index) => {
+                    option.hidden = !option.selected && !shown.has(index);
+                    option.disabled = option.hidden;
+                });
             });
             faces.forEach((button, index) => setPressed(button, style.facePreset === index));
             const personal = styleCollections[3];
-            const personalOption = controls.get("top")!.options[personal.clothes.top]!;
-            setText(personalOption, collectionName(personal, appearance));
-            personalOption.hidden = !personalOption.selected && !offeredCollection(character, personal);
-            for (const cut of [...personalTops, ...nordicLooks]) {
-                const index = "top" in cut ? cut.top : wardrobe.top.indexOf(cut.label);
-                const option = controls.get("top")!.options[index]!;
-                const native = !(cut.key in borrowed) && (castStudy(cut.key)?.character === character ||
-                    "legacy" in cut && castStudy(cut.legacy)?.character === character);
-                const shared = sharedCast.some(row => row.character === character && row.top === index);
-                option.hidden = !option.selected && !(fitted && (native || shared));
-            }
-            const cut = fitted && fittedLook(character, style);
-            // Every fitted look covers its whole figure, so the note matters only when this mix has none.
-            const note = fitted && !cut
-                ? "This mix uses the illustrated model. Choose a fitted outfit in Looks to see the selected face and exact haircut."
-                : "";
-            fitNotes.forEach(element => setText(element, note));
+            setText(controls.get("top")!.options[personal.clothes.top]!, collectionName(personal, appearance));
+            const cut = fittedLook(characters[appearance]!.name, style);
             const paired = !style.independentHair && cut;
             const outfitShoes = cut && !style.independentShoes && castStudy(cut)?.outfitShoes === style.footwear;
             pictures.forEach((buttons, field) => buttons.forEach((button, index) => {
@@ -267,7 +263,10 @@ export function buildWardrobePanels(options: {
             }));
             pictured = appearance;
             swatchGroups.forEach((buttons, field) => {
-                buttons.forEach((button, index) => setPressed(button, style[field] === index));
+                buttons.forEach((button, index) => {
+                    button.hidden = controls.get(field)!.options[index]!.hidden;
+                    setPressed(button, style[field] === index);
+                });
             });
             reveal();
         },

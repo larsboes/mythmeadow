@@ -23,18 +23,16 @@ const stamp = Bun.file(resolve(root, "test-results/verified-portraits.txt"));
 
 startJob("background");
 const browser = await chromium.launch(browserLaunch.software);
-async function bake(fitted: boolean, cached = false): Promise<Record<string, string>> {
-    // Bake illustrated overlays separately so a fitted match never replaces its fallback.
+async function bake(cached = false): Promise<Record<string, string>> {
     const server = await createServer({
         root, configFile: false, logLevel: "error", worker: { format: "es" }, optimizeDeps: { noDiscovery: true },
-        define: { "import.meta.env.VITE_AVATAR_STUDY": JSON.stringify(fitted ? "cast" : "off") },
         server: { host: "127.0.0.1", port: 0 },
     });
     const page = await browser.newPage();
     try {
         await server.listen();
         const url = new URL(server.resolvedUrls!.local[0]!);
-        if (check && fitted) {
+        if (check) {
             // Byte equality cannot detect a blank gallery after a failed sheet request.
             url.searchParams.set("character", "mira");
             url.searchParams.set("solo", "1");
@@ -54,13 +52,13 @@ async function bake(fitted: boolean, cached = false): Promise<Record<string, str
         await page.route(blank, route => route.fulfill({ contentType: "text/html", body: "<!doctype html>" }));
         // Release decoded meshes and texture pixels between wearers. A sheet needs only its own kits.
         const result: Record<string, string> = {};
-        for (const wearer of ["", ...fitted ? characters.map(row => row.name) : []]) {
+        for (const wearer of ["", ...characters.map(row => row.name)]) {
             await page.goto(blank);
-            const images = await page.evaluate(async ({ fitted, wearer }) => {
+            const images = await page.evaluate(async wearer => {
                 const path = "/scripts/outfit-cards.ts";
                 const { bakeCards } = await import(/* @vite-ignore */ path);
-                return bakeCards(fitted, wearer);
-            }, { fitted, wearer });
+                return bakeCards(wearer);
+            }, wearer);
             Object.assign(result, images);
         }
         return result;
@@ -74,7 +72,7 @@ try {
     const before = check ? await key() : undefined;
     const cached = check && !fresh && await stamp.exists() && await stamp.text() === before;
     if (check && !cached) await Bun.write(stamp, "");
-    const sheets = { ...await bake(true, cached), ...cached ? {} : await bake(false) };
+    const sheets = await bake(cached);
     for (const [file, sheet] of Object.entries(sheets)) {
         const target = resolve(root, `art/characters/ui/${file}.webp`);
         const bytes = Buffer.from(sheet.slice(sheet.indexOf(",") + 1), "base64");

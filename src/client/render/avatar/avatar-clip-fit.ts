@@ -23,7 +23,7 @@ function unit([x, y, z]: Vec3): Vec3 {
     return [x / len, y / len, z / len];
 }
 
-/** Estimate the head center from the illustrated base mesh so asymmetric faces stay balanced. */
+/** Estimate the head center from the body mesh so asymmetric faces stay balanced. */
 export function headCenter(base: RigMesh | undefined, scalp: number): readonly [number, number] {
     if (!base) return [0, 0];
     let skinMinX = Infinity, skinMaxX = -Infinity;
@@ -199,7 +199,7 @@ function findTempleFrame(parts: RigMesh[], style: Wardrobe, scalp: number, side:
     return { origin, normal: blendedN };
 }
 
-/** Build hair ornament meshes anchored to the actual upper-temple surface of an illustrated character. */
+/** Build hair ornament meshes anchored to the actual upper-temple surface of the head. */
 export function fittedClip(parts: RigMesh[], style: Wardrobe, scalp: number): RigMesh[] {
     if (!style.ornament) return [];
     const side: -1 | 1 = style.ornamentSide ? 1 : -1;

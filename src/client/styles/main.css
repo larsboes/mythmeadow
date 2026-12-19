@@ -29,7 +29,7 @@
 }
 .visually-hidden { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 * { box-sizing: border-box; }
-[hidden] { display: none !important; }
+[hidden], [data-unfitted] { display: none !important; }
 body { margin: 0; }
 main { width: min(1080px, calc(100% - 36px)); margin: clamp(14px, 2.4vw, 34px) auto; }
 header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 14px; }

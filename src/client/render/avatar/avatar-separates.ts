@@ -1,40 +1,7 @@
 import { wardrobe, type Wardrobe } from "../../../domain/characters";
-import { ellipsoid, mapVec3s, packVec3s, rgb, rings, smooth, smoothNormals, thread, tint, unpackVec3s, type Mesh, type Ring, type Vec3 } from "../mesh";
+import { ellipsoid, mapVec3s, packVec3s, rgb, rings, smooth, smoothNormals, thread, tint, type Mesh, type Ring, type Vec3 } from "../mesh";
 
-/** Reuse the same waistband for the Promenade blouse and the independent lower pieces. */
-export function addBottom(parts: Mesh[], style: Wardrobe, coat: string, lower: Vec3, shoeHeight: number) {
-    const bottom = wardrobe.bottom[style.bottom];
-    const shorts = bottom === "Trail shorts";
-    const trousers = bottom === "Trousers";
-    const dyed = "#" + lower.map(channel => Math.round(channel * 255).toString(16).padStart(2, "0")).join("");
-    const fabric = !style.bottom ? coat : style.trousers || trousers ? dyed : shorts ? "#536356" : "#465970";
-    const band = (profile: Ring[], color = fabric) => parts.push(rings(color, profile, 40));
-    if (shorts || trousers) {
-        band([[1.43,.335,.245], [1.56,.34,.251], [1.75,.302,.232], [1.97,.264,.216]]);
-        for (const sign of [-1, 1]) {
-            const x = sign * .165;
-            const hem = shorts ? 1.075 : Math.max(.17, shoeHeight - .018);
-            const width = shorts ? .156 : .118;
-            const depth = shorts ? .185 : .132;
-            const leg: Ring[] = [[hem, width, depth, 0, x]];
-            if (trousers) {
-                leg.push([1.04, .142, .162, 0, x]);
-                parts.push(thread(tint(fabric, 1.25), [[x, hem, depth], [x, 1.04, .162],
-                    [x, 1.32, .21], [x, 1.52, .222]], .003));
-            }
-            band([...leg, [1.32, .161, .21, 0, x], [1.52, .17, .222, 0, x]]);
-            band([[hem, width + .002, depth + .002, 0, x],
-                [hem + .045, width + .005, depth + .007, 0, x]], tint(fabric, 1.18));
-            parts.push(thread(tint(fabric, 1.28), [[sign*.19,1.81,.184],[sign*.253,1.72,.143],[sign*.31,1.61,.101]], .004));
-        }
-    } else {
-        parts.push(pleatedSkirt(fabric, !!style.bottom));
-    }
-    band([[1.91,.282,.235,.01], [1.97,.275,.228,.01], [1.99,.27,.224,.01]], tint(fabric, .76));
-    for (const sign of [-1, 1]) parts.push(ellipsoid(["#dcb574", [.054*sign,1.95,.239], [.012,.012,.008]]));
-}
-
-/** Share the fold profile, not the illustrated figure’s solid hem. */
+/** The fold profile of a pleated skirt, open or closed at the hem. */
 export function pleatedSkirt(fabric: string, separate: boolean, ends: "closed" | "open" = "closed") {
     const hem = separate ? .96 : 1.44;
     const tone = rgb(fabric);
@@ -69,39 +36,14 @@ const pairs = {
     "White sneakers": ["#f5f2e9", .18], Pumps: ["#802e45", .13], "Lace-up boots": ["#683a30", .39],
 } as const;
 
-/** The illustrated fallback keeps the selected shoe distinct even without a fitted kit. */
-export function illustratedPair(style: Wardrobe, original: number) {
+/** Name, shaft height and dyed color of the selected pair. `original` is the height of the outfit's own boots. */
+export function shoePair(style: Wardrobe, original: number) {
     const name = wardrobe.footwear[style.footwear]!;
     const [base, height] = name === "Signature" ? ["#55382d", original] as const : pairs[name];
     return { name, height, color: wardrobe.shoeDye[style.shoeDye]?.color || base };
 }
 
-/** Align each painted ankle with the shoe without pinching the shin down to a point. */
-export function shoeFit(base: Mesh) {
-    const ankles = [-1, 1].map(side => {
-        const points = unpackVec3s(base.vertices).filter(([x, y]) => side * x > 0 && y > .2 && y < .34);
-        if (!points.length) throw new Error("Missing illustrated ankle");
-        const span = (axis: 0 | 2) => {
-            const values = points.map(p => p[axis]);
-            const lo = Math.min(...values), hi = Math.max(...values);
-            return { center: (lo + hi) / 2, radius: Math.max(.035, (hi - lo) / 2) };
-        };
-        return { width: span(0), depth: span(2) };
-    });
-    return (x: number, y: number, z: number): Vec3 => {
-        const { width, depth } = ankles[x < 0 ? 0 : 1]!;
-        const blend = smooth(1.08, .68, y);
-        const radius = .045 + .04 * smooth(.14, .65, y);
-        const dx = (x - width.center) / width.radius;
-        const dz = (z - depth.center) / depth.radius;
-        const scale = radius / Math.sqrt(.35 + dx * dx + dz * dz);
-        const u = (x < 0 ? -.16 : .16) + dx * scale;
-        const v = dz * scale;
-        return [x + (u - x) * blend, Math.max(.065 + .28 * y, y), z + (v - z) * blend];
-    };
-}
-
-export function addShoes(parts: Mesh[], pair: ReturnType<typeof illustratedPair>, stance = .16) {
+export function addShoes(parts: Mesh[], pair: ReturnType<typeof shoePair>, stance = .16) {
     const { name, color, height } = pair;
     const pumps = name === "Pumps";
     const white = name === "White sneakers";

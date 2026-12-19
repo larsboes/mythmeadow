@@ -29,7 +29,7 @@ function bind(mesh: Mesh): RigMesh {
 }
 
 function templeFrame(side: -1 | 1, anchor?: Temple): Frame {
-    // The Blender styles share a crown. Illustrated styles supply a measured anchor.
+    // The Blender styles share a crown. A measured temple anchor overrides it.
     const origin: Vec3 = anchor?.origin ?? [side * .144, 2.98, .121];
     const n = unit(anchor?.normal ?? [side * .62, .26, .74]);
     const r = unit(cross([-side * .18, 1, -.10], n));
@@ -211,7 +211,7 @@ function decorativePin(f: Frame, color: string, side: -1 | 1): RigMesh[] {
     return parts;
 }
 
-/** Build an illustrated upper-temple hair ornament bound to the head. */
+/** Build an upper-temple hair ornament bound to the head. */
 export function hairOrnament(kind: number, color: string, side: -1 | 1, anchor?: Temple): RigMesh[] {
     const make = [butterfly, wildflower, ribbonBow, decorativePin][kind - 1];
     if (!make) return [];

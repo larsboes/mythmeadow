@@ -1,7 +1,7 @@
 import { faceNormal, rgb, vec3At, type Mesh, type Positions } from "../mesh";
 
-/** Position, normal, tint, paint mask + color flag, and projection point + weight. */
-export const avatarVertexStride = 17;
+/** Position, normal, tint, then the paint flag and the detail UV. A U of -1 marks a vertex without UVs. */
+export const avatarVertexStride = 12;
 
 /** Pack the preview mesh without expanding smooth triangles into duplicate vertices. */
 export function packAvatarVertices(parts: readonly Mesh[]) {
@@ -17,22 +17,17 @@ export function packAvatarVertices(parts: readonly Mesh[]) {
     let nextIndex = 0;
 
     for (const mesh of parts) {
-        const { normals, faces, color, vertexColors, paintMasks, textureVertices, textureWeights, detailUVs } = mesh;
+        const { normals, faces, color, vertexColors, detailUVs } = mesh;
         const tint = rgb(color);
         const three = (list: Positions, index: number) => list.subarray(3 * index, 3 * index + 3);
         const write = (index: number, normal: ArrayLike<number>) => {
             const at = nextVertex++ * avatarVertexStride;
-            const position = three(mesh.vertices, index);
-            vertices.set(position, at);
+            vertices.set(three(mesh.vertices, index), at);
             vertices.set(normal, at + 3);
             vertices.set(vertexColors ? three(vertexColors, index) : tint, at + 6);
-            if (paintMasks) vertices.set(three(paintMasks, index), at + 9);
-            vertices[at + 12] = vertexColors ? 1 : 0;
-            // UV paint and projected paint are mutually exclusive. Negative W names
-            // the UV mode; nonnegative W remains the original projection weight.
-            const uv = detailUVs?.subarray(2 * index, 2 * index + 2);
-            vertices.set(uv ?? (textureVertices ? three(textureVertices, index) : position), at + 13);
-            vertices[at + 16] = uv ? -1 : paintMasks ? textureWeights?.[index] ?? 1 : 0;
+            vertices[at + 9] = vertexColors ? 1 : 0;
+            if (detailUVs) vertices.set(detailUVs.subarray(2 * index, 2 * index + 2), at + 10);
+            else vertices[at + 10] = -1;
         };
         if (normals) {
             const base = nextVertex;

@@ -73,7 +73,7 @@ The repository goes public with its history. No private repository stays beside 
 
 ### Browser and image contents
 
-Check assets reachable from the shipped browser bundle as well as assets in the source tree. Generated meshes, projection textures, portrait atlases, and illustrated look cards inherit the rights questions of their source images. Record the original inputs and creator permission before including any reference-derived chain.
+Check assets reachable from the shipped browser bundle as well as assets in the source tree. Generated meshes, detail textures, portrait atlases, and look cards inherit the rights questions of their source images. Record the original inputs and creator permission before including any reference-derived chain.
 
 The [Compose smoke test](../deploy/smoke-compose.sh) checks that the image contains only the runtime art files under `/app/art`, including the WebP textures and portraits, the avatar mesh modules with their detail textures, and the character recipes the cast imports. The image installs the production dependency tree and clears Bun’s download cache in the install layer. An exact Shallot package can contain example assets and fixtures beyond the engine code Mythmeadow imports. Inventory the actual image, including the Bun binary and operating-system layers, and retain notices and required source or relinking materials for every distributed component. A browser or source inventory covers a different set of files.
 

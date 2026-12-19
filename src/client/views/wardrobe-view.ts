@@ -1,12 +1,12 @@
 import {
-    characters, chooseWardrobeItem, collectionWardrobe,
+    characters, collectionWardrobe,
     decodeWardrobe, encodeWardrobe, HOME_WARDROBE, isCharacter,
     lookFields, shopFields, styleCollections, wardrobe, wardrobeFields,
     type Wardrobe, type WardrobeField,
 } from "../../domain/characters";
 import type { CloudSave } from "../../domain/cloud-save";
 import { styleShops } from "../../domain/map";
-import { castEnabled, freshLook, offeredCast, signatureWardrobe } from "../render/avatar/avatar-cast";
+import { fittedWardrobe, freshLook, offeredCast, signatureWardrobe } from "../render/avatar/avatar-cast";
 import { loadLook, persistRestoredCloudState, readNamedLooks, type SavedProfile } from "../storage/profile";
 import { setText } from "../ui/dom";
 import { revealInRow } from "../ui/roving";
@@ -64,8 +64,9 @@ export function mountWardrobeView(options: {
     const requestedLook = characters.findIndex(({ name }) => name.toLowerCase() === options.pageParams.get("character"));
     let selectedLook = isCharacter(requestedLook) ? requestedLook : remembered.appearance;
     const requestedCollection = styleCollections.find(({ id }) => id === options.pageParams.get("look"));
+    // An outfit link to a collection without a fitted look opens the signature look instead.
     const style: Wardrobe = requestedCollection
-        ? collectionWardrobe(requestedCollection, selectedLook)
+        ? fittedWardrobe(selectedLook, collectionWardrobe(requestedCollection, selectedLook))
         : isCharacter(requestedLook) ? signatureWardrobe(selectedLook) : remembered.style;
 
     const preview = mountTryOn(root, style, () => selectedLook, (id, draft) => turntableView.tryLook(id, draft));
@@ -200,13 +201,16 @@ export function mountWardrobeView(options: {
         onQueueCloud: options.onQueueCloud,
         currentStyle: () => style,
         applyLook: (saved) => {
-            for (const field of editableFields()) style[field] = saved[field];
+            const worn = fittedWardrobe(selectedLook, { ...style, ...saved });
+            for (const field of editableFields()) style[field] = worn[field];
             updateLook();
         },
     });
 
     function syncPurse() {
         const price = boutique.updateBuyButton(style, availableFields(), selectedLook);
+        // The Boutique rebuilds a visible catalog here. Mark its new choices too.
+        if (!boutiqueCatalog.hidden) preview.offer();
         if (beforeShop) {
             setText(shopApply, price ? `Buy & apply (${price}c)` : "Apply look");
             shopApply.disabled = price > boutique.getCrowns();
@@ -224,6 +228,7 @@ export function mountWardrobeView(options: {
         namedLooks.sync();
         studio.sync(selectedLook);
         book.sync(selectedLook, openShop?.kind, mirror);
+        preview.offer();
         syncPurse();
     }
 
@@ -237,23 +242,12 @@ export function mountWardrobeView(options: {
     root.querySelector<HTMLButtonElement>("#surprise-look")!.onclick = () => {
         const available = availableFields();
         const character = characters[selectedLook]!.name;
-        const fitted = !openShop && !mirror && castEnabled(character)
-            ? offeredCast.filter(study => study.character === character)
-            : [];
-        if (fitted.length) {
-            const pick = fitted[Math.floor(Math.random() * fitted.length)]!;
-            pick.dress(style);
-            for (const field of ["coat", "hair", "skin", "shoeDye"] as const) {
-                if (available.includes(field)) style[field] = Math.floor(Math.random() * wardrobe[field].length);
-            }
-            updateLook();
-            return;
-        }
-        for (const field of available) style[field] = stylePanels.pick(field);
-        // Avoid conflicting layered slots (one-piece vs separates, or duplicate glasses/neckwear/bags).
-        for (const field of ["onePiece", "accessory", "hairStyle"] as const) {
-            if (available.includes(field)) chooseWardrobeItem(style, field, style[field]);
-        }
+        // Whole outfits only where the room allows them. Each further choice keeps the draft fitted.
+        const outfits = !openShop && !mirror ? offeredCast.filter(study => study.character === character) : [];
+        const outfit = outfits[Math.floor(Math.random() * outfits.length)];
+        outfit?.dress(style);
+        const fields = outfit ? (["coat", "hair", "skin", "shoeDye"] as const).filter(field => available.includes(field)) : available;
+        for (const field of fields) stylePanels.surprise(selectedLook, field);
         updateLook();
     };
 
@@ -328,7 +322,7 @@ export function mountWardrobeView(options: {
                 personal: undefined, boutique: { crowns: 600, owned: {} },
             };
             selectedLook = save.appearance;
-            Object.assign(style, decodeWardrobe(save.style));
+            Object.assign(style, fittedWardrobe(save.appearance, decodeWardrobe(save.style)!));
             namedLooks.replace(save.looks.map((look) => ({ name: look.name, style: decodeWardrobe(look.style)! })));
             options.savedProfile.personal = save.personal;
             if (!preserveLocalWorld) delete options.savedProfile.homestead;

@@ -18,7 +18,7 @@ const usage = "Usage: bun run optimize:avatar <look> | --evaluate";
 
 /** Compare only against a sheet of the same cut, even when the Signature card changes. */
 export function targets() {
-    return castPlan([]).filter(row => row.fitted && row.sameOutfit)
+    return castPlan([]).filter(row => row.sameOutfit)
         .map(({ character, sheet, mesh }) => ({ character, sheet, mesh }));
 }
 
@@ -44,7 +44,7 @@ async function raster(dir: string, { kit, style }: PoseFit) {
     await mkdir(dir, { recursive: true });
     const parts = kit.filter(part => !part.wear || part.wear(style));
     const faces = avatarFaces(parts);
-    const masks = faces.map(face => ({ ...face, vertexColors: face.paintMasks! }));
+    const masks = avatarFaces(parts.map(part => ({ ...part, vertexColors: part.paintMasks! })));
     const { ctx, readOutput } = createTestRasterContext(size, size);
     for (const [view, yaw] of [0, Math.PI / 2, Math.PI].entries()) {
         for (const [layer, surface] of [["rgb", faces], ["mask", masks]] as const) {
@@ -92,7 +92,7 @@ async function optimize(root: string, study: Study, row: Omit<Row, "id">) {
 async function evaluate(root: string) {
     const rows: Row[] = [];
     const cards = targets();
-    if (new Set(cards.map(row => row.character)).size < 2) throw new Error("Evaluation needs multiple characters. Unset VITE_AVATAR_STUDY.");
+    if (new Set(cards.map(row => row.character)).size < 2) throw new Error("Evaluation needs multiple characters.");
     for (const row of cards) {
         const study = castStudy(row.mesh)!;
         const fit = candidateFit(study, await readLook(await study.load()));

@@ -17,7 +17,7 @@ export function modelHeight(parts: readonly Mesh[]) {
  * Pack posed avatar parts into one mesh. The model stands on y = 0 and faces +z. `scale` maps model
  * units to world units. Each vertex takes its painted color with the wardrobe dyes applied. With `wash`,
  * the look's UV detail image shades each vertex as in the 2D view, which draws faces and cloth folds;
- * the detail is only as fine as the mesh. The multi-view projection of illustrated looks is not reproduced.
+ * the detail is only as fine as the mesh.
  */
 export function avatarShape(parts: readonly Mesh[], scale: number, dyes?: AvatarDyes, wash?: ImageData): ColoredShape {
     return packAvatar(parts, scale, { dyes, wash });

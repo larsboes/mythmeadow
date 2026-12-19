@@ -7,9 +7,9 @@ function card(row: Result) {
         const src = `${row.id}/${file}.png`;
         return `<a href="${src}"><img loading="lazy" src="${src}" alt="${escape(row.character)} · ${label}"><span>${label}</span></a>`;
     };
-    const caption = row.sameOutfit ? "Original outfit" : "Illustrated reference · different outfit";
+    const caption = row.sameOutfit ? "Reference sheet" : "Reference sheet · different outfit";
     return `<article id="${row.id}">
-<header><h3>${escape(row.title)}</h3><span>${row.fitted ? "Blender" : "Illustrated"} · ${escape(row.mesh)}</span></header>
+<header><h3>${escape(row.title)}</h3><span>${escape(row.mesh)}</span></header>
 ${row.error ? `<p class="error">Capture failed: ${escape(row.error)}</p>` : `
 <div class="comparison">${image("reference", caption)}${image("dressing-front", "Front")}${row.stills ? image("dressing-three-quarter", "Three-quarter") : image("portrait", "Portrait")}</div>
 <div class="strip">${row.stills ? "" : image("portrait-left-profile", "Left profile") + image("portrait-right-profile", "Right profile")}

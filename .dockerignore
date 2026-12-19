@@ -8,7 +8,6 @@
 !src/**
 src/tests/
 # Allow files directly. Allowing an entire parent directory also includes its descendants.
-!art/characters/concepts/*.webp
 !art/characters/*.json
 !art/characters/meshes/*.mesh
 !art/characters/meshes/*.ts
