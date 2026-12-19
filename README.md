@@ -95,7 +95,7 @@ If the plan lists `site check`, install the [site dependencies](docs/checks/site
 
 - [Playing guide](docs/playing.md): Chapters, co-op, outfits, and saves.
 - [Development](docs/development.md): Running the server, test setup, rendering, and benchmarks.
-- [Architecture](docs/README.md): Room and world design notes.
+- [Architecture](ARCHITECTURE.md): How the room, the 3D world and the art pipeline fit together.
 - [Issues](https://github.com/larsboes/mythmeadow/issues) and the [Next milestone](https://github.com/larsboes/mythmeadow/milestone/1): What's next.
 - [CHANGELOG.md](CHANGELOG.md): What changed in each release.
 - [CONTRIBUTING.md](CONTRIBUTING.md): Branches, checks, and pull requests.
