@@ -1,18 +1,17 @@
 # Project notes
 
-Mythmeadow gives friends a browser farm whose crops, creatures, and story choices change the same valley. The next milestone is a complete friends playtest, not a larger feature count. Players should enter without waiting for the film, walk without lag, grow and offer a crop, and know what to do after the chapter ends.
+Mythmeadow gives friends a browser farm whose crops, creatures, and story choices change the same valley. Players should enter without waiting for the film, walk without lag, grow and offer a crop, and know what to do after the chapter ends.
 
 These notes hold direction, plans and release readiness. What the game does today is in the [playing guide](../playing.md). The work queue is the [GitHub issues](https://github.com/larsboes/mythmeadow/issues); do not keep a second backlog here.
 
 ## Current focus
 
-The [friends playtest](https://github.com/larsboes/mythmeadow/issues/80) on 2026-12-27 is the goal. A browser rehearsal already plays the [first loop](playtest.md). Hosting and the session itself are the open work. [Playtest mode](../../AGENTS.md#playtest-mode) sets the working rules until then.
+The first friends playtest ran on v0.3.2 ([#80](https://github.com/larsboes/mythmeadow/issues/80)). v0.4.0 removed every 2D fallback. The [World milestone](https://github.com/larsboes/mythmeadow/milestone/2) is next: scenery, districts and world detail. [Working mode](../../AGENTS.md#working-mode) sets the working rules.
 
-- **Hosting.** The playtest runs on a private server, with no public domain ([#35](https://github.com/larsboes/mythmeadow/issues/35)).
+- **3D world.** The 3D world is the only world view. The [3D world plan](design/world-3d.md) lists what each phase still misses. The World issues come from that list.
+- **Characters.** Art is frozen until the modular garment work in [#32](https://github.com/larsboes/mythmeadow/issues/32) starts. Add no looks and do not rebuild the cast. Fix only a defect a player sees in play. The [men’s](men-art-pass.md) and [women’s](women-art-pass.md) art passes record the current designs.
 - **Walking.** Clean Chromium walks meet the frame budget ([#29](https://github.com/larsboes/mythmeadow/issues/29)). Performance work resumes only from a real-device report taken with the [walking comparison](playtest.md#walking-comparison).
-- **Characters.** Art is frozen. The current looks, including every look borrowed from another character, ship as they are. Add no looks and do not rebuild the cast. Fix only a defect a player sees in play. The [men’s](men-art-pass.md) and [women’s](women-art-pass.md) art passes record the current designs.
-- **3D world.** The 3D world is the only world view. The [3D world plan](design/world-3d.md) waits for playtest feedback.
-- **Systems wait.** Breeding, legendaries, profiles, shiny boosts and dishes ship thin. Their [expansions](design/system-expansions.md) wait until the first loop is stable.
+- **Systems wait.** Breeding, legendaries, profiles, shiny boosts and dishes ship thin. Their [expansions](design/system-expansions.md) come after the World milestone.
 
 ## Notes
 
