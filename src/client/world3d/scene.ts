@@ -42,6 +42,7 @@ const NOTE_DURATION_MS = 1450;
 /** Live piece filters. Each is one function, so the live actors keep its list between refreshes. */
 const isVillager = (piece: LivePiece) => piece.mesh.startsWith("villager:");
 const isWillowHouse = (piece: LivePiece) => piece.mesh.startsWith(WILLOW_HOUSE);
+const isShowcase = (piece: LivePiece) => piece.mesh === "prop:showcase";
 const isGoldenCrop = (piece: LivePiece) => piece.mesh === "prop:golden-crop";
 
 /** A Shallot world that draws the valley in 3D from the scene state. */
@@ -171,6 +172,11 @@ export async function mountWorld3d(
             const house = willowBuildings[index]?.[stage ? 2 : 1];
             const sign = house && "sign" in house ? house.sign : undefined;
             if (sign && near(piece.x, piece.z, SIGN_RANGE)) labels.show(`sign:${piece.mesh}`, sign, "sign", at(piece.x, y + SIGN_HEIGHT, piece.z));
+        }
+        for (const { piece, y } of live!.where(isShowcase)) {
+            // Keep the name below the furnishing, clear of the heart and nearby character badges.
+            const base = at(piece.x, y, piece.z);
+            if (base && piece.label) labels.show(piece.key, piece.label, "gold", [base[0], base[1] + 26]);
         }
         // The harvest cue: a badge that bobs over the golden crop while the player can reach it.
         cropBase = null;

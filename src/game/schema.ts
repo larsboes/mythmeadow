@@ -33,6 +33,7 @@ export const Waypoint = component("ValleyWaypoint", { district: u32, until: u32 
 export const Restore = component("ValleyRestore", { personal: u32, homestead: u32 });
 export const GardenPlots = component("GardenPlots", { p0: u32, p1: u32, p2: u32, p3: u32, p4: u32 });
 export const ForageState = component("ForageState", { collected: u32 });
+export const DECOR_KEYS = ["d0", "d1", "d2", "d3"] as const;
 export const DecorState = component("DecorState", { d0: u32, d1: u32, d2: u32, d3: u32 });
 export const TownState = component("TownState", { bistro: u32, atelier: u32, greenhouse: u32, pavilion: u32, cottage: u32 });
 /** A guest's pending villager move-in: the proposer's slot plus one, 0 when none. Never saved. */
@@ -70,10 +71,13 @@ export const EncounterWins = component("EncounterWins",
 /** The owner-only movement clock and most recent request refused by cooldown. Never saved. */
 export const MoveClock = component("FarmMoveClock", { nextTick: u32, cooldownRejectedId: u32 });
 
+/** Optional farm marker. Capture the character, since a departing player's slot can be reused. */
+export const Showcase = component("FarmShowcase", { slot: u32, appearance: u32, until: u32 });
+
 export const slots = SPAWN_TILES.map((_, slot) => slot);
 export const schema = [
     Plot, Avatar, Inventory, Story, IonaAside, Trail, CreatureTraining, Roster, EncounterWins,
-    GardenPlots, ForageState, DecorState, TownState, PlayerStats, Bonds, Waypoint, Grove, DishBoost, Incubation, LegendaryRecord, MoveClock, MoveIn,
+    GardenPlots, ForageState, DecorState, TownState, PlayerStats, Bonds, Waypoint, Grove, DishBoost, Incubation, LegendaryRecord, MoveClock, MoveIn, Showcase,
 ];
 
 export const Action = {
@@ -81,7 +85,7 @@ export const Action = {
     Plant: 25, Water: 26, HarvestPlot: 27, Forage: 28, Fish: 29, PlaceDecor: 30, FeedCompanion: 31, SellCrop: 32,
     FulfillRequest: 33, BuildTown: 37, GiftNpc: 38, ChoosePartner: 39, BattleSnack: 40,
     Cook: 42, ServeDish: 43, LoadProfile: 44, LoadHomestead: 45, Donate: 46, Travel: 47, Ping: 48, Run: 49, Ferry: 50, BondMoment: 51,
-    OpenPickup: 53, CraftCharm: 55, ChopTree: 56, Breed: 57, DeclineMoveIn: 59, VolunteerCrops: 60,
+    OpenPickup: 53, CraftCharm: 55, ChopTree: 56, Breed: 57, DeclineMoveIn: 59, VolunteerCrops: 60, ShowDecor: 61,
 } as const;
 
 /** Room ticks between straight walking and running steps. A diagonal waits `stepLength` times as long. */
@@ -134,6 +138,7 @@ export type FarmSnapshot = {
     collectedForage: number;
     garden: number[];
     decor: number[];
+    showcase?: { slot: number; appearance: number; until: number };
     town: { bistro: number; atelier: number; greenhouse: number; pavilion: number; cottage: number };
     /** Slot of the guest who proposed a villager move-in, or -1. */
     moveInProposer: number;
@@ -181,6 +186,7 @@ export type FarmClient = {
     openPickup(): void;
     craftCharm(tier: number): void;
     placeDecor(decorType: number): void;
+    showDecor(slot: number, word: number): void;
     feedCompanion(): void;
     sellCrop(): void;
     fulfillRequest(): void;

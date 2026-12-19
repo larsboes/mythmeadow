@@ -4,6 +4,10 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Added
+
+- Choose **Show off** in Tools to put a temporary heart above a furnishing. Friends arriving at Home Farm see who marked it.
+
 ## [0.4.3] - 2026-12-19
 
 ### Added

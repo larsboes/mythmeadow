@@ -18,6 +18,7 @@ export type SceneFrame = {
     discovered: number;
     garden: readonly number[];
     decor: readonly number[];
+    showcaseSlot?: number;
     forage: number;
     town: TownFlags;
     time: ValleyTime;
@@ -60,6 +61,7 @@ export function applySceneFrame(state: SceneState, frame: SceneFrame) {
     if (!sameValues(frame.decor, state.decor)) state.decor = frame.decor.slice();
     if (!sameStory(state.story, frame.story)) state.story = frame.story;
     state.marker = frame.marker;
+    state.showcaseSlot = frame.showcaseSlot;
     state.view = frame.view;
     state.ownSlot = frame.localSlot;
     state.canReachCrop = frame.inReach;

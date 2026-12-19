@@ -241,6 +241,12 @@ const namedShapes = {
         s.lobe([0.18, 0.41, 0], [0.13, 0.08, 0.12], 4, 0.15, 1, "#d86a8a");
     }),
     // The quest beacon floats above head height, so it shows over a villager on the marked tile.
+    showcase: prop((s) => {
+        // A rose heart with a gold pointer, above even the stone arch.
+        s.trunk(0.12, 0.01, 0.075, 6, "#ffc34d", [0, 1.01, 0]);
+        s.trunk(0.18, 0.01, 0.15, 8, "#f24e69", [0, 1.18, 0]);
+        for (const x of [-0.065, 0.065]) s.lobe([x, 1.36, 0], [0.09, 0.085, 0.11], 1, 0, 1, "#f24e69");
+    }),
     marker: prop((s) => {
         s.lobe([0, 1.3, 0], [0.13, 0.13, 0.13], 1, 0, 1, "#fff5ca");
         s.lobe([0, 1.3, 0], [0.19, 0.035, 0.19], 2, 0, 1, "#e9b44c");

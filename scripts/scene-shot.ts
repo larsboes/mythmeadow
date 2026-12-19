@@ -19,6 +19,7 @@
  *   --dewfin          Seed a water companion to capture Shellbank.
  *   --roster          Seed two Mosskip and capture the Companions panel.
  *   --breeding        Breed at the cottage path; capture the egg and a hybrid portrait sheet.
+ *   --showcase        Place and mark a Warm Lantern on a new farm, then step aside.
  *   --dish-boost      Cook and serve a tart at the first requested district (or Home Farm if none).
  *   --cpu             Sample isolated Chromium process CPU during 3D idle, --walk and each district crossing
  *                     with the 4 s after arrival.
@@ -38,6 +39,7 @@
  */
 import { chromium, expect, type Page } from "@playwright/test";
 import { startFarmServer } from "../e2e/farm-server";
+import { lanternMarker, showLantern } from "../e2e/showcase";
 import { breedingShotEntries, captureBreeding } from "./breeding-shot";
 import { reachDistrict, selectDistrict } from "../e2e/map-route";
 import { DISHES } from "../src/domain/dishes";
@@ -79,6 +81,7 @@ const buffers = flag("buffers");
 const dewfin = flag("dewfin");
 const captureRoster = flag("roster");
 const breeding = flag("breeding");
+const showcase = flag("showcase");
 const dishBoost = flag("dish-boost");
 const walkText = option("walk");
 const holds = walkText === undefined ? undefined : parseHolds(walkText);
@@ -99,6 +102,7 @@ if (rain && timeText !== undefined) throw new Error("Choose --rain or --time.");
 const phase = timeText === undefined ? undefined : times.indexOf(timeText as ValleyTime);
 if (phase === -1) throw new Error(`--time needs one of ${times.join(", ")}; got "${timeText}".`);
 if (!(dpr > 0)) throw new Error("--dpr needs a positive number.");
+if (spot && showcase) throw new Error("--showcase starts at the new farm spawn. Drop --at.");
 if (spot && (dewfin || dishBoost || captureRoster || breeding)) throw new Error("--at seeds its own save; drop the roster and dish options.");
 const stops = args.map((name) => {
     const zone = districts.findIndex((district) => district.name === name);
@@ -156,6 +160,10 @@ async function capture(page: Page, name: string, zone: number, serve = false) {
         const boost = page.locator(".dish-boost-badge").filter({ hasText: /· \d+s$/ });
         await boost.waitFor({ state: "visible" });
         console.log(`Confirmed active HUD boosts: ${await boost.count()} (${await boost.textContent()})`);
+    }
+    if (showcase && name === "farm") {
+        await expect(lanternMarker(page)).toBeInViewport();
+        console.log(`Confirmed showcase markers: ${await lanternMarker(page).count()}`);
     }
     await page.screenshot({ path: file(name) });
     console.log(file(name));
@@ -225,6 +233,7 @@ try {
         await page.getByRole("button", { name: /^Enter the Valley/ }).click();
         await page.getByRole("button", { name: "Create farm", exact: true }).click();
         await page.locator("#place-name").filter({ hasText: "Home Farm" }).waitFor();
+        if (showcase) await showLantern(page);
         await capture(page, "farm", Zone.Farm, dishBoost && !stops.length);
     }
     await recordBuffers(spot ? districts[spot.zone]!.name : "farm");

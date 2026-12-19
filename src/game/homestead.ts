@@ -7,22 +7,21 @@ import { CheckpointLoader, isCheckpointPayload, readCheckpointPayload } from "./
 import { writeRoster } from "./creature-state";
 import { PLOT_KEYS, readGarden } from "./garden-state";
 import {
-    Avatar, Bonds, CreatureTraining, DecorState, ForageState, GardenPlots,
-    Grove, Inventory, LegendaryRecord, PlayerStats, Plot, Restore, Story, TownState, Trail,
+    Avatar, Bonds, CreatureTraining, DECOR_KEYS, DecorState, ForageState, GardenPlots,
+    Grove, Inventory, LegendaryRecord, PlayerStats, Plot, Restore, Showcase, Story, TownState, Trail,
 } from "./schema";
 
-const DECOR_KEYS = ["d0", "d1", "d2", "d3"] as const;
 const TOWN_KEYS = ["bistro", "atelier", "greenhouse", "pavilion"] as const;
 const STORY_KEYS = ["stage", "channel", "form", "experience", "proposal"] as const;
 const STAT_KEYS = ["rankXp", "steward", "tactician", "explorer", "patron"] as const;
 const BOND_KEYS = ["iona", "ellis", "vera", "coop"] as const;
 
 export function readHomestead(world: World, plot: number) {
-    const { d0, d1, d2, d3 } = world.get(plot, DecorState)!;
+    const decor = world.get(plot, DecorState)!;
     const { discovered, market, ferry } = world.get(plot, Trail)!;
     return saveHomestead({
         garden: readGarden(world, plot),
-        decor: [d0, d1, d2, d3],
+        decor: DECOR_KEYS.map(key => decor[key]),
         town: world.get(plot, TownState)!,
         discovered,
         collectedForage: world.get(plot, ForageState)!.collected,
@@ -39,6 +38,7 @@ function restoreHomestead(world: World, plot: number, values: number[]) {
     const saved = decodeHomestead(values);
     const gpStore = world.storage(GardenPlots);
     for (const key of PLOT_KEYS) gpStore[key].set(plot, saved[key]!);
+    if (world.has(plot, Showcase)) world.remove(plot, Showcase);
     const dcStore = world.storage(DecorState);
     for (const key of DECOR_KEYS) dcStore[key].set(plot, saved[key]!);
     const townStore = world.storage(TownState);

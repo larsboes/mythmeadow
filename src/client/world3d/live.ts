@@ -1,7 +1,7 @@
 import { Ferry, ferryCrossings, ferrySites } from "../../domain/ferry-quest";
 import { gardenGrowth, gardenSeed, GardenStage } from "../../domain/garden";
 import { felledIn } from "../../domain/grove";
-import { COTTAGE, CROP_TILE, FORAGE_SPOTS, GARDEN_PLOTS, homeFarm, regionLandmarks, SEEDS, TOWN_BUILDINGS, type Tile, Zone } from "../../domain/map";
+import { COTTAGE, CROP_TILE, FORAGE_SPOTS, GARDEN_PLOTS, homeFarm, placedDecor, regionLandmarks, SEEDS, TOWN_BUILDINGS, type Tile, Zone } from "../../domain/map";
 import { PICKUPS } from "../../domain/pickups";
 import { activeWildSpawns } from "../../domain/progression";
 import { species } from "../../domain/species";
@@ -18,7 +18,7 @@ import type { PropName } from "./prop-shapes";
 
 /** The game state that decides which pieces stand in a district. */
 export type LiveView = Pick<SceneState,
-    "zone" | "marker" | "garden" | "decor" | "collectedForage" | "pickups" | "felled" | "town" | "timeMode" | "weatherMode" | "story" | "view" | "market" | "ferry" | "avatars">;
+    "zone" | "marker" | "garden" | "decor" | "showcaseSlot" | "collectedForage" | "pickups" | "felled" | "town" | "timeMode" | "weatherMode" | "story" | "view" | "market" | "ferry" | "avatars">;
 
 export type LiveMesh = `prop:${PropName}` | `creature:${string}` | `villager:${Villager}`;
 /** `bob` floats a find up and down. `wander` walks a creature around its tile with small hops. */
@@ -29,6 +29,7 @@ export type LivePiece = {
     /** Stable across refreshes, so a piece that stays keeps its entity. */
     readonly key: string;
     readonly mesh: LiveMesh;
+    readonly label?: string;
     /** World position of the foot point. The ground gives the height. */
     readonly x: number;
     readonly z: number;
@@ -39,7 +40,7 @@ export type LivePiece = {
     readonly phase: number;
 };
 
-type Placement = Partial<Pick<LivePiece, "yaw" | "scale" | "motion" | "phase">>;
+type Placement = Partial<Pick<LivePiece, "yaw" | "scale" | "motion" | "phase" | "label">>;
 type Add = (key: string, mesh: LiveMesh, tile: Tile, placement?: Placement) => void;
 
 /** The most live pieces one district may show. The unit test checks every district against it. */
@@ -140,9 +141,12 @@ function farmPieces(view: LiveView, add: Add, villager: (role: Villager, tile: T
         add(`plot:${index}`, `prop:${mesh}`, tile);
     });
     view.decor.forEach((encoded, index) => {
-        if (!encoded) return;
-        const kind = Math.floor(encoded / 100) - 1;
-        if (kind >= 0 && kind <= 3) add(`decor:${index}`, `prop:decor-${kind as 0 | 1 | 2 | 3}`, [Math.floor((encoded % 100) / 10), encoded % 10]);
+        const item = placedDecor(encoded);
+        if (!item) return;
+        add(`decor:${index}`, `prop:decor-${item.kind as 0 | 1 | 2 | 3}`, item.tile);
+        if (view.showcaseSlot === index) {
+            add(`showcase:${encoded}`, "prop:showcase", item.tile, { motion: "bob", yaw: FACING, label: item.name });
+        }
     });
     if (view.view !== "harvested") add("golden-crop", "prop:golden-crop", CROP_TILE);
     const { story } = view;
