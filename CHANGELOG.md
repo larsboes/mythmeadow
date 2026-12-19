@@ -6,6 +6,7 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ### Added
 
+- Rain streaks cross the valley in softer light. They stay still with reduced motion.
 - Low wooden fences line garden beds, farm paths and stretches of country lane outside Willowbank’s court.
 
 ### Changed

@@ -4,7 +4,7 @@ import {
 } from "@dylanebert/shallot";
 import { Bloom, BloomPlugin, Orbit, OrbitPlugin } from "@dylanebert/shallot/extras";
 import { attachCanvas, ColorGrading, DepthPrepass, viewportToWorld, worldToViewport } from "@dylanebert/shallot/rendering";
-import type { ValleyTime } from "../../domain/valley-events";
+import type { ValleyTime, ValleyWeather } from "../../domain/valley-events";
 import { districts, districtTile, type ValleyPosition, worldTile } from "../../domain/valley-map";
 import { characters } from "../../domain/characters";
 import { type Villager, villagers } from "./villagers";
@@ -17,7 +17,7 @@ import { framePolicy, fullShadows, needsWideView, shadowRange } from "./frame-po
 import { groundHeight } from "./ground-mesh";
 import { createWorldLabels } from "./labels";
 import { carriesLamp, createLamps } from "./lamps";
-import { applyValleyLight, dioramaGrade, softGlow } from "./lighting";
+import { applyValleyLight, dioramaGrade, lightFor, softGlow } from "./lighting";
 import type { LivePiece } from "./live";
 import { createLiveActors } from "./live-actors";
 import { world3dProfile } from "../scene-performance";
@@ -72,6 +72,7 @@ export async function mountWorld3d(
     let camera = -1;
     let sun = -1;
     let litTime: ValleyTime | undefined;
+    let litWeather: ValleyWeather | undefined;
     let focus = -1;
     let focusAt: readonly number[] | undefined;
     let cropBase: readonly [number, number] | null = null;
@@ -197,11 +198,13 @@ export async function mountWorld3d(
         created.add(sun, DirectionalLight, { shadowMapsEnabled: tier.shadows ? 1 : 0, ...fullShadows });
     }
 
-    /** Follow the valley clock. Cheap when the time has not changed. */
+    /** Update the sky and weather layer together when the atmosphere changes. */
     function syncLight(created: World) {
-        if (state.timeMode === litTime) return;
+        if (state.timeMode === litTime && state.weatherMode === litWeather) return;
         litTime = state.timeMode;
-        created.storage(Camera).clearColor.set(camera, applyValleyLight(created, sun, litTime));
+        litWeather = state.weatherMode;
+        weather.sync(litWeather);
+        created.storage(Camera).clearColor.set(camera, applyValleyLight(created, sun, lightFor(litTime, litWeather)));
     }
 
     function addCamera(kit: SceneKit) {
@@ -256,7 +259,6 @@ export async function mountWorld3d(
                 residency!.follow(state.zone, radius);
                 residency!.fell(state.felled);
                 syncLight(world!);
-                weather.sync(state.weatherMode);
                 syncAvatars(performance.now());
                 afterStep();
             },

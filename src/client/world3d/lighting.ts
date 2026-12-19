@@ -1,5 +1,5 @@
 import { DirectionalLight, GlobalAmbientLight, lookAtRotation, Transform, type World } from "@dylanebert/shallot";
-import type { ValleyTime } from "../../domain/valley-events";
+import type { ValleyTime, ValleyWeather } from "../../domain/valley-events";
 
 type Light = {
     /** Sun color as a hex number, and its illuminance in lux. */
@@ -34,9 +34,14 @@ export const dioramaGrade = {
 /** A faint wide glow, so sunlit roofs and water bleed a little light into their surroundings. */
 export const softGlow = { intensity: 0.1, lowFrequencyBoost: 0.55 };
 
-/** Point `sun` and the ambient light at the look for `time`. Returns the matching clear color. */
-export function applyValleyLight(world: World, sun: number, time: ValleyTime) {
+/** Cloud cover softens direct sun more than the sky fill. Keep the clock's colors and direction. */
+export function lightFor(time: ValleyTime, weather: ValleyWeather): Light {
     const light = valleyLight[time];
+    return weather === "rain" ? { ...light, lux: light.lux * 0.74, ambientBrightness: light.ambientBrightness * 0.9 } : light;
+}
+
+/** Apply the current light to the world and return the matching clear color. */
+export function applyValleyLight(world: World, sun: number, light: Light) {
     Object.assign(world.resource(GlobalAmbientLight), { color: light.ambient, brightness: light.ambientBrightness });
     world.storage(Transform).rotation.set(sun, ...lookAtRotation(0, 0, 0, ...light.toward));
     world.storage(DirectionalLight).color.set(sun, light.sun);

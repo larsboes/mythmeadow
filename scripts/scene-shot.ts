@@ -29,13 +29,14 @@
  *   --quality <tier>  Draw the phone or the desktop tier of `quality.ts`, whatever the device.
  *   --dpr <n>         Device pixel ratio (default 1). Use 2 for HiDPI captures such as README images.
  *   --narrow          Capture an upright touch phone (`narrowPhone`, 390×844) instead of a 1280×800 desktop.
+ *   --rain            Wait for rain on the room clock instead of --time. Check motion and capture a still view too.
  *   --time <phase>    Wait for day, golden, dusk or starlight before each capture. One phase lasts 60 s of room
  *                     time (`valleyAtmosphere`), so a capture can wait up to 4 minutes. Pair it with --at.
  *
  * Districts are reached on foot, or by fast travel once discovered, in the order given. The shot runs
  * full Chromium with WebGPU (`browserLaunch.world3d`) and fails if the 3D world does not start.
  */
-import { chromium, type Page } from "@playwright/test";
+import { chromium, expect, type Page } from "@playwright/test";
 import { startFarmServer } from "../e2e/farm-server";
 import { breedingShotEntries, captureBreeding } from "./breeding-shot";
 import { reachDistrict, selectDistrict } from "../e2e/map-route";
@@ -45,6 +46,7 @@ import { dewfinIndex } from "../src/domain/offshore";
 import { species } from "../src/domain/species";
 import { personalFixture } from "../src/tests/fixtures/personal";
 import { districts } from "../src/domain/valley-map";
+import { showers } from "../src/client/world3d/weather";
 import { times, timeLabels, type ValleyTime } from "../src/domain/valley-events";
 import { browserLaunch } from "../e2e/browser-launch";
 import { measurePhase } from "./scene-shot-profile";
@@ -91,7 +93,9 @@ const quality = option("quality");
 if (quality !== undefined && quality !== "phone" && quality !== "desktop") throw new Error("--quality takes phone or desktop.");
 const dpr = Number(option("dpr") ?? 1);
 const narrow = flag("narrow");
+const rain = flag("rain");
 const timeText = option("time");
+if (rain && timeText !== undefined) throw new Error("Choose --rain or --time.");
 const phase = timeText === undefined ? undefined : times.indexOf(timeText as ValleyTime);
 if (phase === -1) throw new Error(`--time needs one of ${times.join(", ")}; got "${timeText}".`);
 if (!(dpr > 0)) throw new Error("--dpr needs a positive number.");
@@ -119,6 +123,9 @@ async function serveTart(page: Page) {
 }
 
 async function capture(page: Page, name: string, zone: number, serve = false) {
+    if (rain) {
+        await expect(page.locator("#time-weather")).toHaveText(/ · Rain$/, { timeout: 420_000 });
+    }
     if (phase !== undefined) {
         const label = timeLabels[phase]!;
         await page.locator("#time-weather").filter({ hasText: new RegExp(`^${label} ·`) }).waitFor({ state: "attached", timeout: 300_000 });
@@ -152,6 +159,22 @@ async function capture(page: Page, name: string, zone: number, serve = false) {
     }
     await page.screenshot({ path: file(name) });
     console.log(file(name));
+    if (rain) {
+        const drops = page.locator(".world-rain span");
+        await expect(drops).toHaveCount(showers.rain.count);
+        const first = drops.first();
+        await expect(first).toHaveCSS("animation-name", "rain-fall");
+        const transform = () => first.evaluate(node => getComputedStyle(node).transform);
+        const initial = await transform();
+        await expect.poll(transform).not.toBe(initial);
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await expect(first).toHaveCSS("animation-name", "none");
+        await expect(first).toBeVisible();
+        const still = file(`${name}-still`);
+        await page.screenshot({ path: still });
+        console.log(`Confirmed ${await drops.count()} moving rain streaks, still under reduced motion: ${still}`);
+        await page.emulateMedia({ reducedMotion: null });
+    }
 }
 
 // Frame and CPU samples need the host alone. A plain capture shares it and keeps the caller's priority.
