@@ -178,6 +178,8 @@ export const farm: Game = {
             choosePartner(npcIdx) { send([Action.ChoosePartner, npcIdx]); },
             bondMoment(id) { send([Action.BondMoment, id]); },
             startBook() { send([Action.StartBook]); },
+            proposeLesson(id) { send([Action.ProposeLesson, id]); },
+            pinLesson(id) { send([Action.PinLesson, id]); },
             supperAction(action, spot) { send(spot === undefined ? [Action.Supper, action] : [Action.Supper, action, spot]); },
             bellAction(action) { send([Action.Bell, action]); },
             ferryAction(action) { send([Action.Ferry, action]); },

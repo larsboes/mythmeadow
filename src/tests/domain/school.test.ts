@@ -3,7 +3,7 @@ import { districtArena } from "../../domain/district-arenas";
 import { regions } from "../../domain/map";
 import { decodeHomestead, homesteadIntent, isHomesteadProgress, saveHomestead } from "../../domain/homestead-save";
 import { applyTraining, Result, trainingDefaults, TrainingAction as A } from "../../domain/progression";
-import { canStartBook, firstPage, lessonBook, resolvedLesson, schoolDoor, writtenLessons } from "../../domain/school";
+import { bookSite, canStartBook, chooseLesson, firstPage, lessonBook, resolvedLesson, schoolDoor, validSchool, writtenLessons } from "../../domain/school";
 import { Stage } from "../../domain/story";
 
 const reed = lessonBook[0]!;
@@ -56,6 +56,21 @@ test("only Iona at home can open the book, once, after the gift", () => {
     expect(canStartBook(Stage.Complete, firstPage, schoolDoor)).toBe(false);
     expect(canStartBook(Stage.Complete, 0, { ...schoolDoor, x: 8 })).toBe(false);
     expect(canStartBook(Stage.Complete, 0, { ...schoolDoor, zone: reed.venue.zone })).toBe(false);
+});
+
+test("two different pages can be compared from afar but only the proposed one can be pinned at home", () => {
+    const one = { lessons: firstPage | reed.bit, practiced: 0, pinnedLesson: 0, lessonProposal: 0 };
+    const away = { ...bookSite, zone: reed.venue.zone };
+    expect(chooseLesson(one, away, reed.id, false)).toBeUndefined();
+    expect(validSchool(Stage.Complete, { ...one, pinnedLesson: reed.id })).toBe(false);
+    const two = { ...one, lessons: one.lessons | lessonBook[1]!.bit };
+    expect(chooseLesson(two, away, lessonBook[2]!.id, false)).toBeUndefined();
+    const proposal = chooseLesson(two, away, reed.id, false)!;
+    expect(chooseLesson(proposal, away, reed.id, true)).toBeUndefined();
+    expect(chooseLesson(proposal, bookSite, lessonBook[1]!.id, true)).toBeUndefined();
+    const pinned = chooseLesson(proposal, bookSite, reed.id, true)!;
+    expect(pinned).toEqual({ ...two, pinnedLesson: reed.id });
+    expect(validSchool(Stage.Complete, pinned)).toBe(true);
 });
 
 test("school pages pad earlier tails and reject missing words and impossible chapters", () => {

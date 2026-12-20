@@ -82,7 +82,7 @@ export const Bell = component("AnsweringBell", { bellClues: u32, bellSite: u32, 
 export const slots = SPAWN_TILES.map((_, slot) => slot);
 export const Supper = component("Supper", { supper: u32, supperSpot: u32, supperProposal: u32 });
 
-export const School = component("CottageSchool", { lessons: u32, practiced: u32, pinnedLesson: u32 });
+export const School = component("CottageSchool", { lessons: u32, practiced: u32, pinnedLesson: u32, lessonProposal: u32 });
 
 export const schema = [
     Plot, Avatar, Inventory, Story, IonaAside, Trail, CreatureTraining, Roster, EncounterWins,
@@ -94,7 +94,7 @@ export const Action = {
     Plant: 25, Water: 26, HarvestPlot: 27, Forage: 28, Fish: 29, PlaceDecor: 30, FeedCompanion: 31, SellCrop: 32,
     FulfillRequest: 33, BuildTown: 37, GiftNpc: 38, ChoosePartner: 39, BattleSnack: 40,
     Cook: 42, ServeDish: 43, LoadProfile: 44, LoadHomestead: 45, Donate: 46, Travel: 47, Ping: 48, Run: 49, Ferry: 50, BondMoment: 51,
-    OpenPickup: 53, CraftCharm: 55, ChopTree: 56, Breed: 57, DeclineMoveIn: 59, VolunteerCrops: 60, ShowDecor: 61, Bell: 62, Supper: 63, StartBook: 64,
+    OpenPickup: 53, CraftCharm: 55, ChopTree: 56, Breed: 57, DeclineMoveIn: 59, VolunteerCrops: 60, ShowDecor: 61, Bell: 62, Supper: 63, StartBook: 64, ProposeLesson: 65, PinLesson: 66,
 } as const;
 
 /** Room ticks between straight walking and running steps. A diagonal waits `stepLength` times as long. */
@@ -186,6 +186,8 @@ export type FarmClient = {
     bellAction(action: number): void;
     supperAction(action: number, spot?: number): void;
     startBook(): void;
+    proposeLesson(id: number): void;
+    pinLesson(id: number): void;
     travel(zone: number): void;
     ping(zone: number): void;
     storyAction(id: number): void;

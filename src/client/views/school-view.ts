@@ -1,5 +1,5 @@
 import { Result } from "../../domain/progression";
-import { canStartBook, lessonBook, schoolDoor, writtenLessons } from "../../domain/school";
+import { atBook, bookSite, canStartBook, lessonBook, lessonById, schoolDoor, writtenLessons } from "../../domain/school";
 import { Stage } from "../../domain/story";
 import type { ValleyPosition } from "../../domain/valley-map";
 import type { FarmClient, FarmSnapshot } from "../../game/schema";
@@ -28,12 +28,32 @@ export function mountSchool(panel: HTMLDetailsElement, walkTo: (target: ValleyPo
             buttons(actions);
             return;
         }
+        const pinned = lessonById(snapshot.pinnedLesson);
+        const proposal = lessonById(snapshot.lessonProposal);
+        const lead = proposal ? `Proposed: ${proposal.venue.name}. Confirm at the cottage to send the next pupil there. Every page stays in the book.`
+            : pinned ? `Pinned: ${pinned.venue.name}. Bring any companion, even a hatched Siltwhorl. No egg needed.`
+            : written.length >= 2 ? "Compare the pages. Which lesson would you teach first?"
+            : "Enter a ring in Companions. Keep choosing Brace until the rival lunges. Each ring teaches one lesson, win or lose.";
+        announce(lead);
+        if (!own || snapshot.training.result !== Result.Idle) {
+            buttons([]);
+            return;
+        }
+        if (proposal) {
+            actions.push(atBook(own) ? { key: `pin:${proposal.id}`, label: `Pin ${proposal.venue.name}`, onClick: () => client.pinLesson(proposal.id) }
+                : { key: "book", label: "Walk to the lesson book", onClick: () => walkTo(bookSite) });
+        }
+        if (written.length >= 2) {
+            for (const { id, venue } of written) {
+                if (id === proposal?.id || id === pinned?.id) continue;
+                actions.push({ key: `propose:${id}`, label: `Propose ${venue.name}`, onClick: () => client.proposeLesson(id) });
+            }
+        }
         for (const { guided, venue, bit } of lessonBook) {
-            if (!guided || snapshot.lessons & bit || snapshot.training.result !== Result.Idle) continue;
+            if (!guided || snapshot.lessons & bit) continue;
             const [x, z] = venue.tile;
             actions.push({ key: venue.mode, label: `Walk to ${venue.name}`, onClick: () => walkTo({ zone: venue.zone, x, z }) });
         }
-        announce("Enter a ring in Companions. Keep choosing Brace until the rival lunges. Each ring teaches one lesson, win or lose.");
         buttons(actions);
     };
 }

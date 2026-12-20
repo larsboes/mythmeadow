@@ -1,5 +1,5 @@
 import type { World } from "@dylanebert/shallot/ecs";
-import { canStartBook, firstPage } from "../domain/school";
+import { canStartBook, chooseLesson, firstPage } from "../domain/school";
 import { takeSupperAction } from "../domain/supper";
 import { atBellSite, bellLead } from "../domain/bell";
 import { HOME_WARDROBE, shopFields, lookFields } from "../domain/characters";
@@ -39,7 +39,15 @@ const move: ValleyHandler = ({ world, seat, plot, tick, requestId, action, x, z,
     if (!tooClose) world.storage(Story).stage.set(plot, Stage.Sluice);
 };
 
+const handleLesson: ValleyHandler = (ctx) => {
+    const { world, plot, action, dx } = ctx;
+    const next = chooseLesson(world.get(plot, School)!, ctx, dx, action === Action.PinLesson);
+    if (next) world.add(plot, School, next);
+};
+
 const worldHandlers: Partial<Record<number, ValleyHandler>> = {
+    [Action.ProposeLesson]: handleLesson,
+    [Action.PinLesson]: handleLesson,
     [Action.StartBook]: (ctx) => {
         const { world, plot, story } = ctx;
         if (canStartBook(story.stage, world.get(plot, School)!.lessons, ctx)) world.storage(School).lessons.set(plot, firstPage);
