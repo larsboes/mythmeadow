@@ -1,4 +1,5 @@
 import type { World } from "@dylanebert/shallot/ecs";
+import { recordLesson, resolvedLesson } from "../domain/school";
 import { rollShiny } from "../domain/breeding";
 import { grantCreatureXp } from "../domain/creature-roster";
 import { activeBoost } from "../domain/dishes";
@@ -14,7 +15,7 @@ import { nextCreatureRoll } from "./creature-random";
 import { readTraining, writeTraining } from "./creature-state";
 import { currentShinyBonus } from "./garden-state";
 import { applyAppearance, applyLoadHomestead, applyLoadProfile } from "./homestead";
-import { Action, Avatar, CreatureTraining, DishBoost, Inventory, PlayerStats, Plot, Story, TownState, Trail } from "./schema";
+import { Action, Avatar, CreatureTraining, DishBoost, Inventory, PlayerStats, Plot, School, Story, TownState, Trail } from "./schema";
 import { grantPath } from "./valley-context";
 import { applyValleyAction } from "./world-handlers";
 
@@ -77,6 +78,11 @@ export function applyFarmIntent(world: World, seat: number, tick: number, operat
             }
             const next = applyTraining(training, action!, nearbyWild, target, 0, boost, atmo.weather);
             if (next) {
+                const lesson = resolvedLesson(world.get(plot, Story)!.stage, training, action!, next);
+                if (lesson) {
+                    const update = recordLesson(world.get(plot, School)!, lesson);
+                    if (update) world.add(plot, School, update);
+                }
                 if (commitTraining(world, seat, plot, training, next) && zone === Zone.Willowbank) {
                     const market = world.get(plot, Trail)!.market;
                     if (!(market & Market.Trial)) world.storage(Trail).market.set(plot, market | Market.Trial);

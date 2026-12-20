@@ -2,6 +2,7 @@ import { atBellSite, bellJournal, bellLead } from "../../domain/bell";
 import { Ferry, ferryDialogue, ferryObjective, ferryOptions } from "../../domain/ferry-quest";
 import { ionaWelcome } from "../../domain/iona";
 import { regionLandmarks, Zone } from "../../domain/map";
+import { schoolJournal } from "../../domain/school";
 import { Result } from "../../domain/progression";
 import { journalEntries, Stage, storyBeat, storyChoices } from "../../domain/story";
 import { supperJournal } from "../../domain/supper";
@@ -12,6 +13,7 @@ import type { FarmClient, FarmSnapshot, PlayerPosition } from "../../game/schema
 import { btn, setText } from "../ui/dom";
 import { retainFocus } from "../ui/focus";
 import { buttonList, checkList, textList, type ButtonItem } from "../ui/keyed-list";
+import { mountSchool } from "./school-view";
 import { mountSupper } from "./supper-view";
 import { statusText } from "../ui/status";
 
@@ -30,6 +32,7 @@ export function mountStoryView(root: HTMLDetailsElement, navigation: {
     dialoguePortrait.style.setProperty("--portrait-atlas", `url("${portraitAtlas}")`);
     const summary = root.querySelector<HTMLElement>(":scope > summary")!;
     const fallback = () => summary;
+    const updateSchool = mountSchool(root, navigation.walkTo);
     const updateSupper = mountSupper(root, navigation.walkTo);
     const bellQuest = root.querySelector<HTMLElement>("#bell-quest")!;
     const announceBell = statusText(root.querySelector<HTMLElement>("#bell-lead")!);
@@ -142,15 +145,18 @@ export function mountStoryView(root: HTMLDetailsElement, navigation: {
         }
         updateBell(actions);
         updateSupper(snapshot, client, own);
+        updateSchool(snapshot, client, own);
 
         const journalKey = [snapshot.story.stage, snapshot.story.channel, snapshot.story.form, snapshot.ferry, snapshot.discovered,
-            snapshot.bellClues, snapshot.bellSite, snapshot.callPending, snapshot.market, snapshot.supper, snapshot.supperSpot].join(":");
+            snapshot.bellClues, snapshot.bellSite, snapshot.callPending, snapshot.market, snapshot.supper, snapshot.supperSpot,
+            snapshot.lessons, snapshot.practiced, snapshot.pinnedLesson].join(":");
         if (journalKey === lastJournal) return beat.marker;
         lastJournal = journalKey;
         const log = [
             ...journalEntries(snapshot.story),
             ...bellJournal(snapshot.story, snapshot),
             ...supperJournal(snapshot),
+            ...schoolJournal(snapshot.story.stage, snapshot),
             ...(snapshot.ferry > Ferry.Waiting ? [`The Ferry Light. ${ferryDialogue(snapshot.ferry).objective}`] : []),
             ...regionLandmarks.flatMap(({ name, detail }, index) =>
                 snapshot.discovered & (1 << index) ? [`${name}. ${detail}`] : []),

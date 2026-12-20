@@ -75,6 +75,14 @@ Cook Herb & Fish Chowder in **Town & Bonds**. At the court, choose **Save a bowl
 
 At Home Farm, propose your tile in **Quest**. To suggest a nearby Garden Bench, choose **Show off** in **Tools** first. Anyone at the spot can confirm it permanently. Come back to add a Moonberry Tart, even after the heart fades.
 
+## The cottage school
+
+After the rillkin uses its gift, open **Quest** by Iona at Home Farm. Start the lesson book. Take a ring each or visit both yourself. Try **Reed Ring** in Willowbank and **Lantern Steps** in Lantern Reach.
+
+Open the panel named for the ring and choose **Enter**. Choose **Brace** from the first turn. When the text says your rival is about to lunge, choose **Brace** again. The lesson stays in Quest even if you lose. Wild bouts and scaled trials don’t count.
+
+Compare two pages and propose one. Anyone on the cottage path can pin it for the group. Take any companion to that ring and brace against a lunge to leave a pupil’s note. Already beaten that legendary rival? A friend can try it, or you can pin a different page. The **Valley journal** keeps the other lessons and notes.
+
 ## Explore the valley
 
 Follow the south farm path to **Willowbank**, then walk through **Lantern Reach** to **Mistwood Market**. You can leave a district anywhere its ground continues into the next one; thicket walls and crags close the rest of each border. Open **Valley map** to see each district's terrain, friends' live positions, and pings, or to walk there. You can keep tabbing through the map while friends move, join or ping a district. On touch screens, **Close map** stays visible as you scroll. Inspect a landmark to unlock fast travel. The Reedwake ending opens a second farm crossing: walk east from the reed ford to reach Willowbank, and west from where you arrive to return. The ridge route between the farm orchard and Mistwood works the same way.

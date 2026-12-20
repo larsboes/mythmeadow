@@ -9,7 +9,7 @@ import { TICKS_PER_SECOND } from "../domain/valley-events";
 import { hatchEggs } from "./breeding";
 import { applyFarmIntent, buildFarmSnapshot, validateFarmIntent } from "./handlers";
 import {
-    Action, Avatar, Bell, Supper, Bonds, CreatureTraining, DecorState, DishBoost, EncounterWins, FarmSession, ForageState,
+    Action, Avatar, Bell, Supper, School, Bonds, CreatureTraining, DecorState, DishBoost, EncounterWins, FarmSession, ForageState,
     GardenPlots, Grove, Incubation, Inventory, IonaAside, LegendaryRecord, MoveClock, MoveIn, PlayerStats, Plot, Restore, Roster,
     schema, Showcase, slots, Story, TownState, Trail, Waypoint, type FarmSnapshot, type PlayerPosition,
 } from "./schema";
@@ -56,6 +56,7 @@ export const farm: Game = {
         world.add(plot, Story);
         world.add(plot, Bell);
         world.add(plot, Supper);
+        world.add(plot, School);
         world.add(plot, Trail);
         world.add(plot, GardenPlots);
         world.add(plot, ForageState);
@@ -89,7 +90,7 @@ export const farm: Game = {
         const publicSeat = [Avatar, Waypoint];
         const ownSeat = [...publicSeat, Inventory, CreatureTraining, Roster, EncounterWins, PlayerStats, Bonds, DishBoost, Incubation, LegendaryRecord, MoveClock];
         return [
-            new Map([[seat, [Plot, Story, IonaAside, Trail, GardenPlots, ForageState, DecorState, TownState, MoveIn, Grove, Showcase, Bell, Supper]]]),
+            new Map([[seat, [Plot, Story, IonaAside, Trail, GardenPlots, ForageState, DecorState, TownState, MoveIn, Grove, Showcase, Bell, Supper, School]]]),
             ...slots.map((owner) => new Map([[seat, owner === slot ? ownSeat : publicSeat]])),
         ];
     },
@@ -176,6 +177,9 @@ export const farm: Game = {
             giftNpc(npcIdx) { send([Action.GiftNpc, npcIdx]); },
             choosePartner(npcIdx) { send([Action.ChoosePartner, npcIdx]); },
             bondMoment(id) { send([Action.BondMoment, id]); },
+            startBook() { send([Action.StartBook]); },
+            proposeLesson(id) { send([Action.ProposeLesson, id]); },
+            pinLesson(id) { send([Action.PinLesson, id]); },
             supperAction(action, spot) { send(spot === undefined ? [Action.Supper, action] : [Action.Supper, action, spot]); },
             bellAction(action) { send([Action.Bell, action]); },
             ferryAction(action) { send([Action.Ferry, action]); },

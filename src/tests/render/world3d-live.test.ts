@@ -23,7 +23,7 @@ function view(overrides: Partial<LiveView> = {}): LiveView {
     return {
         zone: Zone.Farm, garden: GARDEN_PLOTS.map(() => 0), decor: [0, 0, 0, 0], collectedForage: 0, pickups: 0, felled: [],
         town: { bistro: 0, atelier: 0, greenhouse: 0, pavilion: 0 }, timeMode: "day", weatherMode: "clear",
-        story: { stage: Stage.Arrival, channel: 0, form: 0, experience: 0, proposal: 0 }, view: "ready", market: 0, ferry: 0, bellSite: 0, supper: 0, supperSpot: 0, supperProposal: 0,
+        story: { stage: Stage.Arrival, channel: 0, form: 0, experience: 0, proposal: 0 }, view: "ready", market: 0, ferry: 0, bellSite: 0, lessons: 0, supper: 0, supperSpot: 0, supperProposal: 0,
         avatars: new Map(), ...overrides,
     };
 }
@@ -83,6 +83,15 @@ describe("world3d live pieces", () => {
         expect(pieces.some(piece => piece.mesh === "prop:marker")).toBe(true);
         expect(meshes(Zone.Farm, { ...state, showcaseSlot: 2 })).not.toContain("prop:showcase");
         expect(meshes(Zone.Willowbank, state)).not.toContain("prop:showcase");
+    });
+
+    test("the book appears off the cottage path center without replacing a supper invitation", () => {
+        expect(meshes(Zone.Farm)).not.toContain("prop:lesson-book");
+        const state = view({ lessons: 1, supperSpot: supperWord(3, 4) });
+        const pieces = livePieces(state, Zone.Farm);
+        expect(pieces.filter(p => p.mesh === "prop:lesson-book")).toMatchObject([{ label: "Lesson book" }]);
+        expect(pieces.some(p => p.mesh === "prop:invitation")).toBe(true);
+        expect(meshes(Zone.Willowbank, state)).not.toContain("prop:lesson-book");
     });
 
     test("the invitation stays on its tile after the heart is gone", () => {

@@ -2,7 +2,7 @@ import { bellSites } from "../../domain/bell";
 import { Ferry, ferryCrossings, ferrySites } from "../../domain/ferry-quest";
 import { gardenGrowth, gardenSeed, GardenStage } from "../../domain/garden";
 import { felledIn } from "../../domain/grove";
-import { COTTAGE, CROP_TILE, decodeDecor, FORAGE_SPOTS, GARDEN_PLOTS, homeFarm, regionLandmarks, SEEDS, TOWN_BUILDINGS, type Tile, Zone } from "../../domain/map";
+import { COTTAGE, CROP_TILE, decodeDecor, FORAGE_SPOTS, GARDEN_PLOTS, homeFarm, regionLandmarks, SEEDS, SPAWN_TILES, TOWN_BUILDINGS, type Tile, Zone } from "../../domain/map";
 import { PICKUPS } from "../../domain/pickups";
 import { activeWildSpawns } from "../../domain/progression";
 import { species } from "../../domain/species";
@@ -20,7 +20,7 @@ import type { PropName } from "./prop-shapes";
 
 /** The game state that decides which pieces stand in a district. */
 export type LiveView = Pick<SceneState,
-    "zone" | "marker" | "garden" | "decor" | "showcaseSlot" | "supper" | "supperSpot" | "supperProposal" | "bellSite" | "homeEcho" | "collectedForage" | "pickups" | "felled" | "town" | "timeMode" | "weatherMode" | "story" | "view" | "market" | "ferry" | "avatars">;
+    "zone" | "marker" | "garden" | "decor" | "showcaseSlot" | "lessons" | "supper" | "supperSpot" | "supperProposal" | "bellSite" | "homeEcho" | "collectedForage" | "pickups" | "felled" | "town" | "timeMode" | "weatherMode" | "story" | "view" | "market" | "ferry" | "avatars">;
 
 export type LiveMesh = `prop:${PropName}` | `creature:${string}` | `villager:${Villager}`;
 /** `bob` floats a find up and down. `wander` walks a creature around its tile with small hops. */
@@ -155,6 +155,10 @@ function farmPieces(view: LiveView, add: Add, villager: (role: Villager, tile: T
             add(`showcase:${encoded}`, "prop:showcase", item.tile, { motion: "bob", yaw: FACING, label: item.name, labelOffset: 26 });
         }
     });
+    if (view.lessons) {
+        const [x, z] = SPAWN_TILES[0];
+        add("lesson-book", "prop:lesson-book", [x + 0.44, z - 0.43], { yaw: FACING, label: "Lesson book", labelHeight: 0.9 });
+    }
     const spot = view.supperSpot || view.supperProposal;
     if (spot) {
         const [x, z] = supperTile(spot);
@@ -211,7 +215,7 @@ function storyMarks(story: StoryState, add: Add) {
 
 const emptyView: LiveView = {
     zone: -1, garden: GARDEN_PLOTS.map(() => 0), decor: [], collectedForage: 0, pickups: 0, felled: [], town: { bistro: 1, atelier: 1, greenhouse: 1, pavilion: 1, cottage: 1 },
-    timeMode: "day", weatherMode: "rain", story: { stage: 0, channel: 0, form: 0, experience: 0, proposal: 0 }, view: "ready", market: 0, ferry: 0, supper: 0, supperSpot: 0, supperProposal: 0, bellSite: 0, avatars: new Map(),
+    timeMode: "day", weatherMode: "rain", story: { stage: 0, channel: 0, form: 0, experience: 0, proposal: 0 }, view: "ready", market: 0, ferry: 0, lessons: 0, supper: 0, supperSpot: 0, supperProposal: 0, bellSite: 0, avatars: new Map(),
 };
 
 /**

@@ -1,4 +1,5 @@
 import { component, text, u32 } from "@dylanebert/shallot/ecs";
+import type { SchoolState } from "../domain/school";
 import type { SupperState } from "../domain/supper";
 import type { BellState } from "../domain/bell";
 import type { EggProgress } from "../domain/breeding";
@@ -81,9 +82,11 @@ export const Bell = component("AnsweringBell", { bellClues: u32, bellSite: u32, 
 export const slots = SPAWN_TILES.map((_, slot) => slot);
 export const Supper = component("Supper", { supper: u32, supperSpot: u32, supperProposal: u32 });
 
+export const School = component("CottageSchool", { lessons: u32, practiced: u32, pinnedLesson: u32, lessonProposal: u32 });
+
 export const schema = [
     Plot, Avatar, Inventory, Story, IonaAside, Trail, CreatureTraining, Roster, EncounterWins,
-    GardenPlots, ForageState, DecorState, TownState, PlayerStats, Bonds, Waypoint, Grove, DishBoost, Incubation, LegendaryRecord, MoveClock, MoveIn, Showcase, Bell, Supper,
+    GardenPlots, ForageState, DecorState, TownState, PlayerStats, Bonds, Waypoint, Grove, DishBoost, Incubation, LegendaryRecord, MoveClock, MoveIn, Showcase, Bell, Supper, School,
 ];
 
 export const Action = {
@@ -92,6 +95,7 @@ export const Action = {
     FulfillRequest: 33, BuildTown: 37, GiftNpc: 38, ChoosePartner: 39, BattleSnack: 40,
     Cook: 42, ServeDish: 43, LoadProfile: 44, LoadHomestead: 45, Donate: 46, Travel: 47, Ping: 48, Run: 49, Ferry: 50, BondMoment: 51,
     OpenPickup: 53, CraftCharm: 55, ChopTree: 56, Breed: 57, DeclineMoveIn: 59, VolunteerCrops: 60, ShowDecor: 61, Bell: 62, Supper: 63,
+    StartBook: 64, ProposeLesson: 65, PinLesson: 66,
 } as const;
 
 /** Room ticks between straight walking and running steps. A diagonal waits `stepLength` times as long. */
@@ -106,7 +110,7 @@ export type PlayerPosition = {
     activeCompanion: number; companionShiny: number; running: number; toolUse: number;
 } & Wardrobe;
 
-export type FarmSnapshot = BellState & SupperState & {
+export type FarmSnapshot = BellState & SupperState & SchoolState & {
     harvested: boolean;
     /** Another host reopened this homestead, so this room no longer saves. */
     superseded: boolean;
@@ -182,6 +186,9 @@ export type FarmClient = {
     ferryAction(action: number): void;
     bellAction(action: number): void;
     supperAction(action: number, spot?: number): void;
+    startBook(): void;
+    proposeLesson(id: number): void;
+    pinLesson(id: number): void;
     travel(zone: number): void;
     ping(zone: number): void;
     storyAction(id: number): void;
