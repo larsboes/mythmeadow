@@ -3,9 +3,9 @@ import { species } from "./species";
 import { Channel, distance, DRY_BED, FARM_CHANNEL, Form, REED_BANK, Stage, type StoryState } from "./story";
 import type { ValleyPosition } from "./valley-map";
 
-export const Clue = { Knock: 1, Stone: 2, Bird: 4, Traced: 8, Map: 16, Reply: 32 } as const;
+export const Clue = { Knock: 1, Stone: 2, Bird: 4, Traced: 8, Map: 16, Reply: 32, Answered: 64 } as const;
 export const BellAction = { Follow: 1, Listen: 2, Watch: 3, Trace: 4, Read: 5, Long: 6, Quick: 7,
-    Beds: 8, Gate: 9, HangBeds: 10, HangGate: 11,
+    Beds: 8, Gate: 9, HangBeds: 10, HangGate: 11, Call: 12, Answer: 13,
 } as const;
 export type BellState = {
     bellClues: number;
@@ -36,19 +36,23 @@ const paired = Clue.Knock | Clue.Stone | Clue.Bird;
 const traced = paired | Clue.Traced;
 const mapped = traced | Clue.Map;
 export const echoed = mapped | Clue.Reply;
+const answered = echoed | Clue.Answered;
 const { Beds, Gate, HangBeds, HangGate } = BellAction;
 export const bellSites = [
     { id: 1, key: "beds", propose: Beds, confirm: HangBeds, zone: Zone.Farm,
-        tile: [FARM_CHANNEL[0] - 1, FARM_CHANNEL[1]], name: "the beds", warning: "Iona can move the seedlings" },
+        tile: [FARM_CHANNEL[0] - 1, FARM_CHANNEL[1]], name: "the beds", warning: "Iona can move the seedlings",
+        keeper: "Iona", message: "The seedlings are high and dry.", reply: { zone: Zone.Farm, tile: FARM_CHANNEL, name: "the garden" } },
     { id: 2, key: "gate", propose: Gate, confirm: HangGate, zone: Zone.Farm,
-        tile: FARM_GATE, name: "the farm gate", warning: "Nessa can warn travelers" },
+        tile: FARM_GATE, name: "the farm gate", warning: "Nessa can warn travelers",
+        keeper: "Nessa", message: "The last cart is across.", reply: { ...regionLandmarks.find(site => site.name === "Ferry lookout")!,
+            name: "Willowbank’s Ferry lookout" } },
 ] as const;
 const history = "At the first long knock, the keepers shut the gates so the creatures could cross. In the flood, the answer never came.";
 
 function giftFor(story: StoryState) {
     return story.form === Form.Reedwake
-        ? { tile: REED_BANK, name: "the reed bank", player: "Reedwake", verb: "Tap", beat: "taps" }
-        : { tile: DRY_BED, name: "the dry bed", player: "Rainmantle", verb: "Drip", beat: "drops" };
+        ? { tile: REED_BANK, name: "the reed bank", player: "Reedwake", verb: "Tap", beat: "taps", sound: "Tap, tap!" }
+        : { tile: DRY_BED, name: "the dry bed", player: "Rainmantle", verb: "Drip", beat: "drops", sound: "Drip, drip!" };
 }
 
 function replyLead(story: StoryState, missed: number): Lead {
@@ -78,10 +82,35 @@ function hangingLead(story: StoryState, proposal: number): Lead {
     return { text: `Two quick ${giftFor(story).beat}! Bellstilt echoes them from the far bank. Who hears the warning first? ${warnings}`, options };
 }
 
+/** The rillkin repeats the last answer at home until someone rings again. */
+export function homeEcho(story: StoryState, { bellClues, callPending }: Pick<BellState, "bellClues" | "callPending">) {
+    if (!callPending && (bellClues & Clue.Answered)) return giftFor(story).sound;
+}
+
+function callLead(story: StoryState, bell: BellState, hung: typeof bellSites[number], slot: number): Lead {
+    if (bell.callPending) {
+        const sender = bell.bellSender === slot + 1;
+        const turn = sender ? "Leave it for a friend or return another visit." : "Send two quick taps.";
+        return {
+            text: `One long knock. ${hung.keeper}: “${hung.message} Is the crossing clear?” Answer from ${hung.reply.name}. ${turn}`,
+            options: sender ? [] : [{ id: BellAction.Answer, label: `Answer ${hung.keeper} with two quick taps`,
+                site: hung.reply, next: { bellClues: answered, callPending: 0, bellSender: 0 } }],
+        };
+    }
+    const echo = homeEcho(story, bell);
+    const line = echo ? `${echo} At Home Farm, ${giftFor(story).player} repeats the reply. ${hung.keeper} heard it.`
+        : `The bell hangs by ${hung.name}. ${hung.warning} first. Leave one long knock for a friend.`;
+    return {
+        text: line,
+        options: [{ id: BellAction.Call, label: "Leave a call", site: hung, next: { callPending: 1, bellSender: slot + 1 } }],
+    };
+}
+
 /** Only reachable combinations may enter through checkpoint or room hydration. */
 export function validBell(stage: number, clues: number, site: number, pending: number) {
-    if (pending !== 0 || (clues && stage !== Stage.Complete)) return false;
-    if (site) return clues === echoed && bellSites.some(choice => choice.id === site);
+    if (clues && stage !== Stage.Complete) return false;
+    if (site) return (clues === echoed || clues === answered) && bellSites.some(choice => choice.id === site) && pending <= 1;
+    if (pending) return false;
     return clues === 0 || (clues <= paired && Boolean(clues & Clue.Knock)) || clues === traced || clues === mapped || clues === echoed;
 }
 
@@ -104,7 +133,7 @@ export function bellLead(story: StoryState, bell: BellState, slot: number): Lead
     }
 
     const hung = bellSites.find(site => site.id === bell.bellSite);
-    if (hung) return { text: `The bell hangs by ${hung.name}. ${hung.warning} first.`, options: [] };
+    if (hung) return callLead(story, bell, hung, slot);
     if (clues === echoed) return hangingLead(story, bell.bellProposal);
     if (clues === mapped) return replyLead(story, bell.missedReply);
     if (clues === traced) return {

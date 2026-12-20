@@ -74,6 +74,29 @@ test("a guest can propose from away, but a stale or distant confirmation cannot 
     } finally { room.close(); }
 });
 
+test("an open gate call persists until answered from the lookout, not the garden", async () => {
+    const pending = { ...complete, bellClues: echoed, bellSite: 2, callPending: 1 };
+    const wrong = await openRoom({ ...pending, resume: { zone: Zone.Farm, x: 4, z: 5 } }, true);
+    try {
+        wrong.tick();
+        wrong.player().chooseAppearance(0);
+        wrong.player().bellAction(A.Answer);
+        wrong.player().bellAction(A.Call);
+        wrong.tick();
+        expect(wrong.player().snapshot()).toMatchObject({ bellSite: 2, callPending: 1 });
+        expect(wrong.writes).toEqual([]);
+    } finally { wrong.close(); }
+    const room = await openRoom({ ...pending, resume: { zone: Zone.Willowbank, x: 10, z: 8 } }, true);
+    try {
+        room.tick();
+        room.player().chooseAppearance(0);
+        room.player().bellAction(A.Answer);
+        room.tick();
+        expect(room.player().snapshot()).toMatchObject({ bellClues: echoed | Clue.Answered, callPending: 0 });
+        expect(JSON.parse(room.writes.at(-1)!)).toMatchObject({ bellSite: 2, callPending: 0 });
+    } finally { room.close(); }
+});
+
 test("a legacy farm records a previously discovered bellstone only from its bank and restores the handoff", async () => {
     const valid = (...args: number[]) => validateFarmIntent({ kind: "operation", values: [Action.Bell, ...args] });
     expect(valid(A.Listen)).toBe(true);

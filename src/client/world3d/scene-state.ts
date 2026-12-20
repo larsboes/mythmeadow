@@ -27,6 +27,7 @@ export type SceneState = {
     decor: number[];
     showcaseSlot?: number;
     bellSite: number;
+    homeEcho?: string;
     collectedForage: number;
     pickups: number;
     felled: FelledTree[];

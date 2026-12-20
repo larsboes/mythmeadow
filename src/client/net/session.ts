@@ -1,4 +1,5 @@
 import type { Plugin } from "@dylanebert/shallot/app";
+import { homeEcho } from "../../domain/bell";
 import { readWardrobe, type Wardrobe } from "../../domain/characters";
 import { homesteadIntent } from "../../domain/homestead-save";
 import { isPersonalProgress } from "../../domain/personal-save";
@@ -159,7 +160,7 @@ export async function connectFarmSession(options: {
                     players: snapshot.players, localSlot: snapshot.ownSlot, inReach: snapshot.canReachCrop,
                     story: snapshot.story, marker: activeMarker, zone: snapshot.zone,
                     discovered: snapshot.discovered, garden: snapshot.garden, decor: snapshot.decor, showcaseSlot: snapshot.showcase?.slot,
-                    bellSite: snapshot.bellSite,
+                    bellSite: snapshot.bellSite, homeEcho: homeEcho(snapshot.story, snapshot),
                     forage: snapshot.collectedForage, town: snapshot.town, time: atmo.time, weather: atmo.weather,
                     market: snapshot.market, ferry: snapshot.ferry,
                     access: valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.roster),

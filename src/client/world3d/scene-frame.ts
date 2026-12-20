@@ -20,6 +20,7 @@ export type SceneFrame = {
     decor: readonly number[];
     showcaseSlot?: number;
     bellSite: number;
+    homeEcho?: string;
     forage: number;
     town: TownFlags;
     time: ValleyTime;
@@ -64,6 +65,7 @@ export function applySceneFrame(state: SceneState, frame: SceneFrame) {
     state.marker = frame.marker;
     state.showcaseSlot = frame.showcaseSlot;
     state.bellSite = frame.bellSite;
+    state.homeEcho = frame.homeEcho;
     state.view = frame.view;
     state.ownSlot = frame.localSlot;
     state.canReachCrop = frame.inReach;

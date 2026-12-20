@@ -19,7 +19,7 @@ import type { PropName } from "./prop-shapes";
 
 /** The game state that decides which pieces stand in a district. */
 export type LiveView = Pick<SceneState,
-    "zone" | "marker" | "garden" | "decor" | "showcaseSlot" | "bellSite" | "collectedForage" | "pickups" | "felled" | "town" | "timeMode" | "weatherMode" | "story" | "view" | "market" | "ferry" | "avatars">;
+    "zone" | "marker" | "garden" | "decor" | "showcaseSlot" | "bellSite" | "homeEcho" | "collectedForage" | "pickups" | "felled" | "town" | "timeMode" | "weatherMode" | "story" | "view" | "market" | "ferry" | "avatars">;
 
 export type LiveMesh = `prop:${PropName}` | `creature:${string}` | `villager:${Villager}`;
 /** `bob` floats a find up and down. `wander` walks a creature around its tile with small hops. */
@@ -171,7 +171,8 @@ function farmPieces(view: LiveView, add: Add, villager: (role: Villager, tile: T
         : story.stage === Stage.Complete ? DRY_BED : rillkinBank(story) ?? FARM_CHANNEL;
     // The creature stands beside its tile's prop, not inside it.
     add("story-creature", `creature:${storyForms[story.form] ?? "rillkin"}`, [home[0] + 0.32, home[1] + 0.18],
-        { yaw: FACING, scale: story.form === Form.Rillkin ? RILLKIN_SCALE : CREATURE_SCALE, motion: "bob" });
+        { yaw: FACING, scale: story.form === Form.Rillkin ? RILLKIN_SCALE : CREATURE_SCALE, motion: "bob",
+            label: view.homeEcho, labelHeight: 0.9 });
 }
 
 /**

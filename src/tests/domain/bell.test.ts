@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { atBellSite, BellAction as A, bellLead, bellSites, Clue, type BellState } from "../../domain/bell";
+import { atBellSite, BellAction as A, bellLead, bellSites, Clue, homeEcho, type BellState } from "../../domain/bell";
 import { homesteadIntent, isHomesteadProgress } from "../../domain/homestead-save";
 import { Zone } from "../../domain/map";
 import { Channel, DRY_BED, FARM_CHANNEL, Form, REED_BANK, Stage } from "../../domain/story";
@@ -81,6 +81,22 @@ test.each(bellSites)("show the consequence of $name before an irreversible confi
     const hung = choose(proposed, site.confirm);
     expect(hung).toMatchObject({ bellSite: site.id, bellProposal: 0 });
     expect(lead(hung).options.some(option => option.id === other.propose)).toBe(false);
+});
+
+test.each(bellSites)("one open call by $name waits for another player or visit", site => {
+    const hung = choose(choose(reply, site.propose), site.confirm);
+    expect(homeEcho(story, hung)).toBeUndefined();
+    const waiting = choose(hung, A.Call);
+    expect(lead(waiting).options).toEqual([]);
+    const answer = lead(waiting, 1);
+    expect(answer.options.map(option => option.id)).toEqual([A.Answer]);
+    expect(answer.options[0]?.site).toEqual(site.reply);
+    expect(answer.text).toContain(site.reply.name);
+    const done = choose(waiting, A.Answer, 1);
+    expect(done).toEqual(choose({ ...waiting, bellSender: 0 }, A.Answer));
+    expect(homeEcho(story, done)).toBe("Tap, tap!");
+    expect(homeEcho({ ...story, form: Form.Rainmantle }, done)).toBe("Drip, drip!");
+    expect(homeEcho(story, choose(done, A.Call))).toBeUndefined();
 });
 
 test("bell progress has an atomic, bounded tail after the legacy fields", () => {
