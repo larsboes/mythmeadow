@@ -1,20 +1,23 @@
 import { Result } from "../../domain/progression";
-import { canStartBook, lessonBook, schoolDoor } from "../../domain/school";
+import { canStartBook, lessonBook, schoolDoor, writtenLessons } from "../../domain/school";
 import { Stage } from "../../domain/story";
 import type { ValleyPosition } from "../../domain/valley-map";
 import type { FarmClient, FarmSnapshot } from "../../game/schema";
-import { buttonList, type ButtonItem } from "../ui/keyed-list";
+import { buttonList, textList, type ButtonItem } from "../ui/keyed-list";
 import { statusText } from "../ui/status";
 
 /** Keep shared tips in Quest after the trainer leaves Companions. */
 export function mountSchool(panel: HTMLDetailsElement, walkTo: (target: ValleyPosition) => void) {
     const root = panel.querySelector<HTMLElement>("#school-quest")!;
     const announce = statusText(root.querySelector("p")!);
+    const pages = textList(root.querySelector("ul")!);
     const buttons = buttonList(root.querySelector(".actions")!, () => panel.querySelector("summary")!);
     return function update(snapshot: FarmSnapshot, client: FarmClient, own?: ValleyPosition) {
         root.hidden = snapshot.story.stage !== Stage.Complete;
         if (root.hidden) return;
         const actions: ButtonItem[] = [];
+        const written = writtenLessons(snapshot.lessons);
+        pages(written.map(({ id, tip, venue }) => ({ key: id, label: `${venue.name}: ${tip}` })));
         if (!snapshot.lessons) {
             announce("Iona: “How does a little Mosskip stand its ground against a lunge?” Start a lesson book with her at Home Farm.");
             if (own && snapshot.training.result !== Result.Active) {
@@ -25,13 +28,12 @@ export function mountSchool(panel: HTMLDetailsElement, walkTo: (target: ValleyPo
             buttons(actions);
             return;
         }
-        const { venue, bit, tip } = lessonBook[0]!;
-        const [x, z] = venue.tile;
-        if (snapshot.training.result === Result.Idle) {
+        for (const { guided, venue, bit } of lessonBook) {
+            if (!guided || snapshot.lessons & bit || snapshot.training.result !== Result.Idle) continue;
+            const [x, z] = venue.tile;
             actions.push({ key: venue.mode, label: `Walk to ${venue.name}`, onClick: () => walkTo({ zone: venue.zone, x, z }) });
         }
-        announce(snapshot.lessons & bit ? `${venue.name}: ${tip}` :
-            "Enter Reed Ring in Companions. Keep choosing Brace until Dewfin lunges.");
+        announce("Enter a ring in Companions. Keep choosing Brace until the rival lunges. Each ring teaches one lesson, win or lose.");
         buttons(actions);
     };
 }

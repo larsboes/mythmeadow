@@ -80,9 +80,19 @@ test("a guest’s Reed Ring lesson stays in Quest after Continue clears the bout
         await click(page, "Start the lesson book");
         await expect(page.locator(".world-label").filter({ hasText: "Lesson book" })).toBeVisible();
         await join(page, guest);
+        await open(page);
         const reed = lessonBook[0]!;
+        const lantern = lessonBook[1]!;
         await practice(guest, reed, 3);
-        for (const seat of [page, guest]) await expect(quest(seat)).toContainText(reed.tip);
+        for (const seat of [page, guest]) {
+            await expect(quest(seat)).toBeVisible();
+            await expect(quest(seat)).toContainText(reed.tip);
+        }
+        await practice(page, lantern, 2);
+        for (const seat of [page, guest]) {
+            await expect(quest(seat)).toContainText(lantern.tip);
+            await expect(quest(seat).locator("li")).toHaveCount(2);
+        }
     } finally {
         await friend.close();
         await farm.close();

@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
+import { districtArena } from "../../domain/district-arenas";
+import { regions } from "../../domain/map";
 import { decodeHomestead, homesteadIntent, isHomesteadProgress, saveHomestead } from "../../domain/homestead-save";
 import { applyTraining, Result, trainingDefaults, TrainingAction as A } from "../../domain/progression";
-import { canStartBook, firstPage, lessonBook, resolvedLesson, schoolDoor } from "../../domain/school";
+import { canStartBook, firstPage, lessonBook, resolvedLesson, schoolDoor, writtenLessons } from "../../domain/school";
 import { Stage } from "../../domain/story";
 
 const reed = lessonBook[0]!;
@@ -27,6 +29,25 @@ test("only a real braced lunge at Reed Ring writes Dewfin’s lesson, even in de
     const tired = { ...lunge, stamina: 1, roster: { ...trainer.roster, entries: [{ species: 0, xp: 1000, shiny: false }] } };
     expect(applyTraining(tired, A.Brace, -1)!.result).toBe(Result.Lost);
     expect(brace(tired)).toEqual(reed);
+});
+
+test("every ring has one stable lesson ID, including both Glowmoth venues", () => {
+    expect(lessonBook.map(({ id, venue }) => [id, venue.mode])).toEqual([[1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8]]);
+    const rings = regions.flatMap((_, zone) => districtArena(zone) ?? []);
+    expect(new Set(lessonBook.map(({ venue }) => venue))).toEqual(new Set(rings));
+    let pages = firstPage;
+    for (const lesson of lessonBook) {
+        const ring = applyTraining(trainer, A.DistrictArena, -1, lesson.venue.mode)!;
+        const turn = lesson.venue.rule === "legendary" ? lesson.venue.phases[0].chargeEvery : lesson.venue.rule === "signal" ? 2 : 3;
+        let before = ring;
+        for (let i = 1; i <= turn; i++) {
+            const after = applyTraining(before, A.Brace, -1)!;
+            expect(resolvedLesson(Stage.Complete, before, A.Brace, after)).toEqual(i === turn ? lesson : undefined);
+            before = after;
+        }
+        pages |= lesson.bit;
+        expect(writtenLessons(pages)).toHaveLength(lesson.id);
+    }
 });
 
 test("only Iona at home can open the book, once, after the gift", () => {

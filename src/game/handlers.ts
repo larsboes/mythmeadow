@@ -81,7 +81,7 @@ export function applyFarmIntent(world: World, seat: number, tick: number, operat
                 const lesson = resolvedLesson(world.get(plot, Story)!.stage, training, action!, next);
                 if (lesson) {
                     const { lessons } = world.get(plot, School)!;
-                    if (lessons) world.storage(School).lessons.set(plot, lessons | lesson.bit);
+                    if (lessons && !(lessons & lesson.bit)) world.storage(School).lessons.set(plot, lessons | lesson.bit);
                 }
                 if (commitTraining(world, seat, plot, training, next) && zone === Zone.Willowbank) {
                     const market = world.get(plot, Trail)!.market;
