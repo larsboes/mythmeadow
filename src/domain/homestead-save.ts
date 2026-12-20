@@ -1,3 +1,4 @@
+import { validSupper } from "./supper";
 import { validBell } from "./bell";
 import { Ferry } from "./ferry-quest";
 import { isPickupMask } from "./pickups";
@@ -16,6 +17,8 @@ type Homestead = {
     bellClues?: number;
     bellSite?: number;
     callPending?: number;
+    supper?: number;
+    supperSpot?: number;
     /** Opened overworld pickups, one bit per `PICKUPS` entry. */
     pickups?: number;
     story: StoryState;
@@ -30,7 +33,7 @@ export const homesteadFields = [
     "p0", "p1", "p2", "p3", "p4", "d0", "d1", "d2", "d3",
     "bistro", "atelier", "greenhouse", "pavilion", "discovered", "collectedForage",
     "market", "stage", "channel", "form", "experience", "proposal", "harvested",
-    "ferry", "pickups", "cottage", "bellClues", "bellSite", "callPending",
+    "ferry", "pickups", "cottage", "bellClues", "bellSite", "callPending", "supper", "supperSpot",
 ] as const;
 
 type HomesteadField = (typeof homesteadFields)[number];
@@ -43,9 +46,9 @@ export function decodeHomestead(values: readonly number[]): Partial<Record<Homes
 
 export function saveHomestead(state: Omit<Homestead, "version">): Homestead {
     const { garden, decor, town, discovered, collectedForage, market, ferry, pickups, story, harvested } = state;
-    const { bellClues, bellSite, callPending } = state;
+    const { bellClues, bellSite, callPending, supper, supperSpot } = state;
     return { version: 2, garden, decor, town, discovered, collectedForage, market, ferry, pickups, story, harvested,
-        bellClues, bellSite, callPending };
+        bellClues, bellSite, callPending, supper, supperSpot };
 }
 
 const isSaveWord = (value: unknown): value is number =>
@@ -59,8 +62,10 @@ export function isHomesteadProgress(values: readonly number[]): boolean {
     }
     if (values.length === 15) return true;
     const [market, stage, channel, form, experience, proposal, harvested, ferry = 0, pickups = 0, cottage = 0,
-        clues = 0, site = 0, pending = 0] = values.slice(15);
-    return (values.length <= 25 || values.length === 28) &&
+        clues = 0, site = 0, pending = 0, supper = 0, supperSpot = 0] = values.slice(15);
+    const story = { stage: stage!, channel: channel!, form: form!, experience: experience!, proposal: proposal! };
+    return (values.length <= 25 || values.length === 28 || values.length === 30) &&
+        validSupper({ story, market: market!, ferry, supper, supperSpot }) &&
         ferry <= Ferry.Ridge && isPickupMask(pickups) && cottage <= 1 && validBell(stage!, clues, site, pending) &&
         market! <= Market.Open && stage! <= Stage.Complete &&
         channel! <= Channel.Farm && form! <= Form.Rainmantle && experience! <= 3 &&
@@ -84,8 +89,11 @@ export function homesteadIntent(value: unknown): number[] | undefined {
         save.collectedForage, save.market, stage, channel, form, experience, proposal, Number(save.harvested)];
     const bell = [save.bellClues, save.bellSite, save.callPending];
     if (bell.some(word => word !== undefined) && !bell.every(isSaveWord)) return;
-    // Keep the previous short encodings until the first knock.
-    const tail = bell.some(Boolean) ? [ferry ?? 0, pickups ?? 0, cottage ?? 0, ...bell]
+    const supper = [save.supper, save.supperSpot];
+    if (supper.some(word => word !== undefined) && !supper.every(isSaveWord)) return;
+    // A supper may precede the first knock. Pad the bell slots without starting it.
+    const tail = supper.some(Boolean) ? [ferry ?? 0, pickups ?? 0, cottage ?? 0, ...bell.map(word => word ?? 0), ...supper]
+        : bell.some(Boolean) ? [ferry ?? 0, pickups ?? 0, cottage ?? 0, ...bell]
         : cottage ? [ferry ?? 0, pickups ?? 0, cottage]
         : pickups ? [ferry ?? 0, pickups]
         : ferry !== undefined ? [ferry] : [];

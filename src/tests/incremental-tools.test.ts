@@ -32,7 +32,7 @@ test("site checks follow build inputs without pulling browser game tests into pr
     expect(shared).toContain("test:e2e");
 });
 
-test.each(["src/domain/bell.ts", "scripts/shot-spot.ts"])("%s selects the full save and co-op browser checks", path => {
+test.each(["src/domain/bell.ts", "src/domain/supper.ts", "scripts/shot-spot.ts"])("%s selects the full save and co-op browser checks", path => {
     expect(join(changedGates([path], "main"))).toContain("test:e2e");
 });
 

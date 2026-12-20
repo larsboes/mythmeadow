@@ -19,6 +19,7 @@
  *   --dewfin          Seed a water companion to capture Shellbank.
  *   --roster          Seed two Mosskip and capture the roster and field cards.
  *   --breeding        Breed at the cottage path; capture the egg and a hybrid portrait sheet.
+ *   --supper            Seed a saved bowl and an invitation by the farm path with --at.
  *   --bell <beds|gate>   Hang the answering bell in the --at save.
  *   --showcase        Place and mark a Warm Lantern on Home Farm, then step west. Works with --at.
  *   --dish-boost      Cook and serve a tart at the first requested district (or Home Farm if none).
@@ -89,6 +90,8 @@ const walkText = option("walk");
 const holds = walkText === undefined ? undefined : parseHolds(walkText);
 const atText = option("at");
 const spot = atText === undefined ? undefined : parseSpot(atText);
+const supper = flag("supper");
+if (supper && !spot) throw new Error("--supper needs an --at tile.");
 const bellKey = option("bell");
 const bell = bellSites.find(site => site.key === bellKey);
 if (bellKey !== undefined && (!bell || !spot)) throw new Error("--bell needs beds or gate and an --at tile.");
@@ -226,7 +229,7 @@ try {
     if (profile) url.searchParams.set("profile3d", "1");
     if (solo) url.searchParams.set("solo", "1");
     if (quality) url.searchParams.set("quality", quality);
-    if (spot) await seedSpot(farm.databasePath, page, spot, bell?.id);
+    if (spot) await seedSpot(farm.databasePath, page, spot, bell?.id, supper);
     await page.goto(url.href);
     if (spot) {
         await page.getByRole("button", { name: /^Continue/ }).click();

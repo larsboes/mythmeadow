@@ -1,10 +1,11 @@
 import { GardenStage, gardenGrowth, gardenSeed, gardenValue } from "../domain/garden";
 import { encodeDecor, gardenPlotNear, isNearCrop, markDecor } from "../domain/map";
 import { Channel, Form, Stage, StoryAction, storyChoices } from "../domain/story";
+import { supperHarvest } from "../domain/supper";
 import { seedCount } from "../domain/valley-items";
 import { worldEventBonus } from "../domain/valley-events";
 import { changeSeeds, PLOT_KEYS } from "./garden-state";
-import { Action, Avatar, DECOR_KEYS, DecorState, GardenPlots, Inventory, PlayerStats, Plot, Showcase, Story, TownState } from "./schema";
+import { Action, Avatar, DECOR_KEYS, DecorState, GardenPlots, Inventory, PlayerStats, Plot, Showcase, Story, Supper, TownState } from "./schema";
 import { grantPath, type ValleyContext, type ValleyHandler } from "./valley-context";
 
 // `toolUse` is `tick * 4 + tool` (1 plant, 2 water, 3 harvest or chop) for client animation.
@@ -35,6 +36,9 @@ export const farmHandlers: Partial<Record<number, ValleyHandler>> = {
         world.storage(GardenPlots)[key].set(plot, 0);
         world.storage(Avatar).toolUse.set(seat, tick * 4 + 3);
         world.storage(Inventory).crops.set(seat, inventory.crops + yieldAmount);
+        const { supper } = world.get(plot, Supper)!;
+        const next = supperHarvest(supper);
+        if (next !== supper) world.storage(Supper).supper.set(plot, next);
         grantPath(world, seat, "steward", 3, 12);
     },
     [Action.PlaceDecor]: ({ world, plot, dx, x, z }) => {

@@ -67,6 +67,14 @@ After the rillkin uses its gift, open **Quest** and follow the knock at Home Far
 
 Anyone can propose a bell site. **Hang the bell** makes the choice permanent. Choose **Leave a call** there. With the bell by the beds, answer Iona from the garden. With it by the gate, answer Nessa from Willowbank’s Ferry lookout. The call waits for a friend or your next visit. The rillkin repeats the reply at home until someone rings again.
 
+## A place for Iona
+
+After the rillkin uses its gift, reopen Willowbank market. In **Quest**, take Iona’s wish from the cottage to Ellis Vale at the **Delivery board**. Harvest a garden crop while a friend checks the lit route. Mosskip can gather extra seeds. If neither route is lit, finish **The Ferry Light** first. Find Nessa by the creek or Alder on the ridge.
+
+Cook Herb & Fish Chowder in **Town & Bonds**. At the court, choose **Save a bowl** on the board. Confirming gives up one dish instead of serving it. A friend can collect the reply on a later visit and read it with Iona.
+
+At Home Farm, propose your tile in **Quest**. To suggest a nearby Garden Bench, choose **Show off** in **Tools** first. Anyone at the spot can confirm it permanently. Come back to add a Moonberry Tart, even after the heart fades.
+
 ## Explore the valley
 
 Follow the south farm path to **Willowbank**, then walk through **Lantern Reach** to **Mistwood Market**. You can leave a district anywhere its ground continues into the next one; thicket walls and crags close the rest of each border. Open **Valley map** to see each district's terrain, friends' live positions, and pings, or to walk there. You can keep tabbing through the map while friends move, join or ping a district. On touch screens, **Close map** stays visible as you scroll. Inspect a landmark to unlock fast travel. The Reedwake ending opens a second farm crossing: walk east from the reed ford to reach Willowbank, and west from where you arrive to return. The ridge route between the farm orchard and Mistwood works the same way.

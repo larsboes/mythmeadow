@@ -43,6 +43,7 @@ export function mountFarmScene(
         weatherMode: "clear",
         market: 0,
         ferry: 0,
+        supper: 0, supperSpot: 0, supperProposal: 0,
         bellSite: 0,
         view: "preview",
         canReachCrop: false,

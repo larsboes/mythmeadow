@@ -1,3 +1,4 @@
+import { validSupperAction } from "../domain/supper";
 import { BellAction } from "../domain/bell";
 import { HOME_WARDROBE, isCharacter, isWardrobe } from "../domain/characters";
 import { ROSTER_CAP } from "../domain/creature-roster";
@@ -36,6 +37,7 @@ export function validateFarmIntent(record: { kind: string; text?: string; values
         return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < CHARM_SLOTS;
     }
     if (Object.values(TrainingAction).some((id) => id === action)) return record.values.length === 1;
+    if (action === Action.Supper) return validSupperAction(dx!, record.values.slice(2));
     if (action === Action.Bell) return record.values.length === 2 && Object.values(BellAction).some(id => id === dx);
     if (action === Action.Ferry) return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! <= 4;
     if (action === Action.Travel || action === Action.Ping) {

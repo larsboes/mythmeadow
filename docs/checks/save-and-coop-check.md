@@ -1,6 +1,6 @@
 ---
 paths: >-
-  src/game/** src/domain/{*save*,characters,tailoring,zone,map,regions/*,species,progression,story,bell}.ts scripts/shot-spot.ts
+  src/game/** src/domain/{*save*,characters,tailoring,zone,map,regions/*,species,progression,story,bell,supper}.ts scripts/shot-spot.ts
   src/client/{storage,net}/** src/client/*session*.ts src/server/{*save*,*storage*,*room*,*sqlite*}.ts
   src/tests/{game,server}/** src/tests/domain/*save*.ts e2e/{*save*,*coop*,*handoff*,*room*,cohost.e2e,farm-server}.ts
   src/client/views/{wardrobe*,lookbook,named-looks,boutique*}.ts e2e/{wardrobe,dressing-room,go-online,outfit-links}.e2e.ts
@@ -15,6 +15,7 @@ Trace a real older fixture through [saves](../room-architecture.md#saves), [inte
 - Append to `Zone`, `regionLandmarks` and `FORAGE_SPOTS`. Never reorder existing indices. Grow a district east or south. Move neighboring origins without changing their local coordinates. Derive gates from existing progress.
 - Preserve the order of [wardrobe slots and choices](../../src/domain/characters.ts). Check defaults for old saves, named looks, cloud restore, shop permissions, replicated styles and sprite cache keys. Reject invalid indices without mutating the equipped look.
 - Check [the bell handoff](../../e2e/bell.e2e.ts) after **Continue** and **Go online**. The [shot fixture](../../scripts/shot-spot.ts) also writes the homestead tail. With `--at` and `--bell beds` or `--bell gate`, check the confirmed resume tile and the labeled post.
+- Check [A place for Iona](../../e2e/supper.e2e.ts) with two cooks, after Continue and through Go online. Use `--supper` with `--at` to see the saved bowl in Willowbank or the invitation at Home Farm.
 - Verify who may import a checkpoint before and after the original seat leaves. Temporary rooms must not write durable checkpoints. Test guest rejection and owner success, not just the happy path.
 
 The [co-host check](../../e2e/cohost.e2e.ts) runs against a snapshot of a live disposable database. It cannot verify the deployed backup system. Use the [hosting checklist](../hosting.md#verify-before-sharing) on the chosen host.
