@@ -1,7 +1,7 @@
 import { Ferry, ferryCrossings, ferrySites } from "../../domain/ferry-quest";
 import { gardenGrowth, gardenSeed, GardenStage } from "../../domain/garden";
 import { felledIn } from "../../domain/grove";
-import { COTTAGE, CROP_TILE, FORAGE_SPOTS, GARDEN_PLOTS, homeFarm, placedDecor, regionLandmarks, SEEDS, TOWN_BUILDINGS, type Tile, Zone } from "../../domain/map";
+import { COTTAGE, CROP_TILE, decodeDecor, FORAGE_SPOTS, GARDEN_PLOTS, homeFarm, regionLandmarks, SEEDS, TOWN_BUILDINGS, type Tile, Zone } from "../../domain/map";
 import { PICKUPS } from "../../domain/pickups";
 import { activeWildSpawns } from "../../domain/progression";
 import { species } from "../../domain/species";
@@ -141,7 +141,7 @@ function farmPieces(view: LiveView, add: Add, villager: (role: Villager, tile: T
         add(`plot:${index}`, `prop:${mesh}`, tile);
     });
     view.decor.forEach((encoded, index) => {
-        const item = placedDecor(encoded);
+        const item = decodeDecor(encoded);
         if (!item) return;
         add(`decor:${index}`, `prop:decor-${item.kind as 0 | 1 | 2 | 3}`, item.tile);
         if (view.showcaseSlot === index) {

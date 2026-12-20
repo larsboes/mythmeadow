@@ -10,6 +10,10 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 - After a district arena loss, Companions shows the final turn, the rival’s damage and whether it lunged.
 - Open **Companions → Field cards** to see where to find each species in your roster and ping its district for friends.
 
+### Fixed
+
+- New furnishings stay on the tile where you place them anywhere on Home Farm, including after a reload and for friends who join.
+
 ## [0.4.3] - 2026-12-19
 
 ### Added
