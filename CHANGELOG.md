@@ -8,7 +8,6 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 - Start **The cottage school** with Iona after the rillkin’s gift. Brace against a lunge in a district ring to leave a lesson in Quest, win or lose.
 - Compare two lessons and pin one at the cottage. A returning friend can try it with any companion and leave a pupil’s note in the Valley journal.
-
 - After the market reopens, follow **A place for Iona** in Quest. Grow a crop, check the Ferry Light and save a bowl together at the Delivery board.
 - Bring the keeper’s reply home and choose a supper spot. Friends can add a Moonberry Tart even after a Garden Bench’s **Show off** heart fades.
 
