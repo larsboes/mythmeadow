@@ -1,6 +1,6 @@
 # Chapter two
 
-What would bring friends back to the same farm: a bell that nobody answers, a place at supper or a lesson to teach? These are three proposals for one chapter. The owner chooses the arc.
+Chapter two follows the rillkin’s gift with [three arcs](https://github.com/larsboes/mythmeadow/issues/119): The answering bell, A place for Iona and The cottage school, in that order.
 
 ## Where chapter 1 leaves players
 
@@ -17,11 +17,9 @@ The group [confirms one channel](../../../src/game/farm-handlers.ts#L72-L83) at 
 5. Choose who gets the first warning next time. Hang the bell by the beds so Iona can move the seedlings, or by the farm gate so Nessa can warn travelers.
 6. Leave a call for a friend. On the next visit they can answer Iona from the garden or Nessa from Willowbank’s Ferry lookout. The rillkin repeats their reply at home.
 
-**New.** Pair two observations in either order. Describe each sound in Quest so nobody has to hear or time a reply. Keep the last call open until someone answers. Reuse the same places and cast. A hanging bell: needs art (frozen until #32). Use a labeled marker for the first playtest.
+**Built:** [Play The answering bell](../../playing.md#the-answering-bell). [Quest](../../../src/client/views/story-view.ts) offers it beside the existing leads. The [room](../../../src/game/world-handlers.ts) checks each listener’s position even at previously discovered landmarks. The [rules and journal](../../../src/domain/bell.ts) pair the observations in either order. Tracing the map and reading its key are separate actions so two friends can share the reading. Neither requires simultaneous input.
 
-**First slice.** Unit-test that two different calls reveal the shrine clue, even at [previously discovered landmarks](../../../src/domain/map.ts#L127-L132). The room checks each listener’s district and tile. Quest shows both lines. In one browser test, a guest records the second call and both players see the shrine lead.
-
-**Save and replication.** Share `bellClues` (bellstone, Bellstilt, map and correct reply bits), `bellSite` (unset, beds or gate) and `callPending`. Derive the journal and reply site from them.
+The [labeled post](../../../src/client/world3d/live.ts) uses existing shapes while art is frozen. The [homestead](../../room-architecture.md#saves) distinguishes a bell that has never rung from one that received a reply. The [live handoff](../../room-architecture.md#replication) distinguishes listeners without saving an identity. A friend can answer right away. A solo player can take the other part on a later visit. [Browser flows](../../../e2e/bell.e2e.ts) cover both sites and both forms.
 
 ## A place for Iona
 
@@ -57,9 +55,9 @@ The group [confirms one channel](../../../src/game/farm-handlers.ts#L72-L83) at 
 
 ## What carries over
 
-Offer the chosen story alongside existing Quest leads once the farm reaches `Stage.Complete`. Add no `Stage` values. [Reed access](../../../src/domain/valley-map.ts#L19-L26) and [Iona’s welcome](../../../src/domain/iona.ts#L33-L37) depend on that exact stage. Leave `Channel` and `Form` intact. Read gates through `valleyAccess`.
+Offer each story alongside existing Quest leads once the farm reaches `Stage.Complete`. Add no `Stage` values. [Reed access](../../../src/domain/valley-map.ts#L19-L26) and [Iona’s welcome](../../../src/domain/iona.ts#L33-L37) depend on that exact stage. Leave `Channel` and `Form` intact. Read gates through `valleyAccess`.
 
-Append only the chosen fields to [homesteadFields](../../../src/domain/homestead-save.ts#L21-L31). Validate the new tail and read it as zero (not started) on older saves. Append the shared component to the schema and include it in [farm rules and snapshots](../../room-architecture.md#replication). No new personal fields or indices for districts, landmarks, forage, wardrobe or species.
+Append each arc’s fields to [homesteadFields](../../../src/domain/homestead-save.ts#L29-L34). Validate the new tail and read it as zero (not started) on older saves. Append the shared component to the schema and include it in [farm rules and snapshots](../../room-architecture.md#replication). No new personal fields or indices for districts, landmarks, forage, wardrobe or species.
 
 Let anyone present propose a choice. Replicate the proposal only in the live room. Show the consequences before someone confirms. One player can do both jobs, even across visits. Record the outcome and what’s still waiting in the journal. Use [authored lines](waking-valley.md#adaptive-story) so no clue depends on an optional aside.
 
@@ -71,4 +69,4 @@ Let anyone present propose a choice. Replicate the proposal only in the live roo
 | A place for Iona | A reply to carry and a supper to host | M | Friends may spend a dish when they meant to serve it. |
 | The cottage school | A friend’s lesson to try in a real bout | L | A strong companion can finish a bout before the player sees a lunge. |
 
-**Recommendation: The answering bell.** It follows the water even if nobody has visited the market. A friend who missed the first night can be the one who works out why the gates closed. To test [what brings the group back](waking-valley.md#what-brings-the-group-back), leave one call unanswered. Can a friend who joins later find the other end and answer without directions?
+**Playtest the bell.** To test [what brings the group back](waking-valley.md#what-brings-the-group-back), leave one call unanswered. Can a friend who joins later find the other end and answer without directions?

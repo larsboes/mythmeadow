@@ -32,17 +32,17 @@ const posts = [
 ];
 const shrine = regionLandmarks.find(({ name }) => name === "The shuttered shrine")!;
 const paired = Clue.Knock | Clue.Stone | Clue.Bird;
-
 const traced = paired | Clue.Traced;
 const mapped = traced | Clue.Map;
+/** Completed shrine and correct rhythm, before a site is chosen. */
 export const echoed = mapped | Clue.Reply;
 const answered = echoed | Clue.Answered;
-const { Beds, Gate, HangBeds, HangGate } = BellAction;
+/** Saved site IDs also select the answering keeper and the destination of every future call. */
 export const bellSites = [
-    { id: 1, key: "beds", propose: Beds, confirm: HangBeds, zone: Zone.Farm,
+    { id: 1, key: "beds", propose: BellAction.Beds, confirm: BellAction.HangBeds, zone: Zone.Farm,
         tile: [FARM_CHANNEL[0] - 1, FARM_CHANNEL[1]], name: "the beds", warning: "Iona can move the seedlings",
         keeper: "Iona", message: "The seedlings are high and dry.", reply: { zone: Zone.Farm, tile: FARM_CHANNEL, name: "the garden" } },
-    { id: 2, key: "gate", propose: Gate, confirm: HangGate, zone: Zone.Farm,
+    { id: 2, key: "gate", propose: BellAction.Gate, confirm: BellAction.HangGate, zone: Zone.Farm,
         tile: FARM_GATE, name: "the farm gate", warning: "Nessa can warn travelers",
         keeper: "Nessa", message: "The last cart is across.", reply: { ...regionLandmarks.find(site => site.name === "Ferry lookout")!,
             name: "Willowbank’s Ferry lookout" } },
@@ -90,7 +90,7 @@ export function homeEcho(story: StoryState, { bellClues, callPending }: Pick<Bel
 function callLead(story: StoryState, bell: BellState, hung: typeof bellSites[number], slot: number): Lead {
     if (bell.callPending) {
         const sender = bell.bellSender === slot + 1;
-        const turn = sender ? "Leave it for a friend or return another visit." : "Send two quick taps.";
+        const turn = sender ? "Leave it for a friend or come back on another visit." : "Send two quick taps.";
         return {
             text: `One long knock. ${hung.keeper}: “${hung.message} Is the crossing clear?” Answer from ${hung.reply.name}. ${turn}`,
             options: sender ? [] : [{ id: BellAction.Answer, label: `Answer ${hung.keeper} with two quick taps`,
@@ -114,8 +114,40 @@ export function validBell(stage: number, clues: number, site: number, pending: n
     return clues === 0 || (clues <= paired && Boolean(clues & Clue.Knock)) || clues === traced || clues === mapped || clues === echoed;
 }
 
+/** Stand on the destination or one cardinal step away, in the same district. */
 export function atBellSite({ zone, x, z }: ValleyPosition, site: Site) {
     return zone === site.zone && distance(x, z, site.tile) <= 1;
+}
+
+function knockSite(story: StoryState) {
+    return story.channel === Channel.Clearing
+        ? { zone: Zone.Farm, tile: REED_BANK, name: "the reed bank" }
+        : { zone: Zone.Farm, tile: FARM_CHANNEL, name: "the farm beds" };
+}
+
+/** Keep both sounds and the unfinished job readable even after the lead moves on. */
+export function bellJournal(story: StoryState, { bellClues: clues, bellSite, callPending }: Pick<BellState, "bellClues" | "bellSite" | "callPending">) {
+    if (story.stage !== Stage.Complete) return [];
+    const site = knockSite(story);
+    const entries = [`The answering bell. One long knock from ${site.name} at Home Farm.`];
+    if (!clues) return [...entries, "Follow the knock where we sent the water."];
+    for (const post of posts) {
+        entries.push(clues & post.bit ? `${post.site.name}: ${post.note}` : post.lead);
+    }
+    if (clues === paired) entries.push("Meet at the shuttered shrine in Lantern Reach to trace the creek map.");
+    if (clues === traced) entries.push("We traced the creek map. The worn key still waits at the shuttered shrine.");
+    if (!(clues & Clue.Map)) return entries;
+    entries.push(history);
+    const gift = giftFor(story);
+    if (!(clues & Clue.Reply)) return [...entries, `Try a reply with ${gift.player} at ${gift.name}.`];
+    entries.push(`Bellstilt echoed ${gift.player}’s two quick ${gift.beat}.`);
+    const hung = bellSites.find(site => site.id === bellSite);
+    if (!hung) return [...entries, "Choose who hears the warning first. Hang the bell by the beds or the farm gate."];
+    entries.push(`We hung the bell by ${hung.name}. ${hung.warning} first.`);
+    if (clues & Clue.Answered) entries.push(`${hung.keeper} heard the answer. ${gift.player} repeated it at home: ${gift.sound}`);
+    if (callPending) entries.push(`One long knock still waits. Answer ${hung.keeper} from ${hung.reply.name}.`);
+    else if (!(clues & Clue.Answered)) entries.push("Leave a call for a friend.");
+    return entries;
 }
 
 /** Quest and the room derive the same offers, independent of landmark discovery. */
@@ -123,11 +155,9 @@ export function bellLead(story: StoryState, bell: BellState, slot: number): Lead
     if (story.stage !== Stage.Complete) return;
     const { bellClues: clues, bellSender } = bell;
     if (!clues) {
-        const clearing = story.channel === Channel.Clearing;
-        const name = clearing ? "the reed bank" : "the farm beds";
-        const site = { zone: Zone.Farm, tile: clearing ? REED_BANK : FARM_CHANNEL, name };
+        const site = knockSite(story);
         return {
-            text: `One long knock from ${name} at Home Farm. Follow the water you sent there.`,
+            text: `One long knock from ${site.name} at Home Farm. Follow the water you sent there.`,
             options: [{ id: BellAction.Follow, label: "Follow the knock", site, next: { bellClues: Clue.Knock } }],
         };
     }

@@ -1,4 +1,4 @@
-import { atBellSite, bellLead } from "../../domain/bell";
+import { atBellSite, bellJournal, bellLead } from "../../domain/bell";
 import { Ferry, ferryDialogue, ferryObjective, ferryOptions } from "../../domain/ferry-quest";
 import { ionaWelcome } from "../../domain/iona";
 import { regionLandmarks, Zone } from "../../domain/map";
@@ -133,17 +133,19 @@ export function mountStoryView(root: HTMLDetailsElement, navigation: {
                     actions.push({ key: id, label, onClick: () => client.bellAction(id) });
                 } else if (!actions.some(action => action.key === site.name)) {
                     const { zone, tile: [x, z] } = site;
-                    actions.push({ key: site.name, label: `Walk to ${site.name}`, onClick: () => navigation.walkTo({ zone, x, z }) });
+                    actions.push({ key: site.name, label: `Walk to ${site.name.replace(/^The /, "the ")}`, onClick: () => navigation.walkTo({ zone, x, z }) });
                 }
             }
         }
         updateBell(actions);
 
-        const journalKey = `${snapshot.story.stage}:${snapshot.story.channel}:${snapshot.story.form}:${snapshot.ferry}:${snapshot.discovered}`;
+        const journalKey = [snapshot.story.stage, snapshot.story.channel, snapshot.story.form, snapshot.ferry, snapshot.discovered,
+            snapshot.bellClues, snapshot.bellSite, snapshot.callPending].join(":");
         if (journalKey === lastJournal) return beat.marker;
         lastJournal = journalKey;
         const log = [
             ...journalEntries(snapshot.story),
+            ...bellJournal(snapshot.story, snapshot),
             ...(snapshot.ferry > Ferry.Waiting ? [`The Ferry Light. ${ferryDialogue(snapshot.ferry).objective}`] : []),
             ...regionLandmarks.flatMap(({ name, detail }, index) =>
                 snapshot.discovered & (1 << index) ? [`${name}. ${detail}`] : []),

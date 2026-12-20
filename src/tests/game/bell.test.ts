@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { BellAction as A, Clue, echoed } from "../../domain/bell";
+import { BellAction as A, bellJournal, Clue, echoed } from "../../domain/bell";
 import { regionLandmarks, Zone } from "../../domain/map";
 import { Channel, Form, Stage } from "../../domain/story";
 import { Action } from "../../game/schema";
@@ -93,7 +93,14 @@ test("an open gate call persists until answered from the lookout, not the garden
         room.player().bellAction(A.Answer);
         room.tick();
         expect(room.player().snapshot()).toMatchObject({ bellClues: echoed | Clue.Answered, callPending: 0 });
-        expect(JSON.parse(room.writes.at(-1)!)).toMatchObject({ bellSite: 2, callPending: 0 });
+        const saved = JSON.parse(room.writes.at(-1)!);
+        expect(saved).toMatchObject({ bellSite: 2, callPending: 0 });
+        const later = await openRoom(saved, true);
+        try {
+            later.tick();
+            const state = later.player().snapshot()!;
+            expect(bellJournal(state.story, state).at(-1)).toContain("Nessa heard the answer");
+        } finally { later.close(); }
     } finally { room.close(); }
 });
 

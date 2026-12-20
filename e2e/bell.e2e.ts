@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { Clue, echoed } from "../src/domain/bell";
+import { bellSites, Clue, echoed } from "../src/domain/bell";
 import { FARM_GATE, regionLandmarks, Zone } from "../src/domain/map";
 import { Channel, Form, Stage } from "../src/domain/story";
 import { personalFixture } from "../src/tests/fixtures/personal";
@@ -53,7 +53,7 @@ test("friends pair two calls at known landmarks and answer Iona after Continue",
         const guest = await friend.newPage();
         await throttlePage(guest);
         await join(page, guest);
-        await click(page, "Walk to The bellstone");
+        await click(page, "Walk to the bellstone");
         await click(guest, "Walk to Bellstilt");
         await click(page, "Listen at the bellstone");
         await expect(bell(guest)).toContainText("One long knock as the water rises");
@@ -62,7 +62,7 @@ test("friends pair two calls at known landmarks and answer Iona after Continue",
         for (const seat of [page, guest]) {
             await expect(bell(seat)).toContainText(/One long knock.*Two quick taps.*shuttered shrine/);
         }
-        for (const seat of [page, guest]) await click(seat, "Walk to The shuttered shrine");
+        for (const seat of [page, guest]) await click(seat, "Walk to the shuttered shrine");
         await expect(bell(page).getByRole("button", { name: "Trace the creek map" })).toBeVisible({ timeout: 40_000 });
         await click(guest, "Trace the creek map");
         await expect(bell(page)).toContainText("One line runs from the bellstone");
@@ -81,10 +81,14 @@ test("friends pair two calls at known landmarks and answer Iona after Continue",
         await click(page, "Propose the beds");
         await expect(bell(guest)).toContainText("Iona can move the seedlings first");
         await click(page, "Walk to the beds");
+        const [x, z] = bellSites.find(site => site.key === "beds")!.tile;
+        const beds = { zone: Zone.Farm, x, z };
+        await waitForTile(page, beds, 8000);
         await click(page, "Hang the bell by the beds");
         await expect(bell(guest)).toContainText("The bell hangs by the beds");
         await expect(page.locator(".world-label").filter({ hasText: "Answering bell" })).toBeVisible();
         await click(page, "Leave a call");
+        await expect(bell(page)).toContainText("Leave it for a friend");
         await expect(bell(guest)).toContainText("Answer from the garden");
         await expect(bell(page).getByRole("button")).toHaveCount(0);
 
@@ -93,10 +97,18 @@ test("friends pair two calls at known landmarks and answer Iona after Continue",
         await farm.restart();
         await page.goto(farm.url);
         await page.getByRole("button", { name: /^Continue/ }).click();
+        await waitForTile(page, beds, 8000);
         await quest(page);
         await expect(bell(page)).toContainText("Answer from the garden");
         await join(page, guest);
+        const journal = page.locator("#journal-entries");
+        await page.locator("#journal > summary").click();
+        await expect(journal).toBeVisible();
+        await expect(journal).toContainText(/One long knock as the water rises.*Two quick taps.*keepers shut the gates/);
+        await expect(journal).toContainText("One long knock still waits. Answer Iona from the garden.");
         await click(guest, "Answer Iona with two quick taps");
+        await expect(journal).toContainText("Iona heard the answer. Reedwake repeated it at home: Tap, tap!");
+        await expect(journal).not.toContainText("still waits");
         for (const seat of [page, guest]) {
             await expect(bell(seat)).toContainText("Reedwake repeats the reply");
         }
@@ -104,6 +116,7 @@ test("friends pair two calls at known landmarks and answer Iona after Continue",
         await click(page, "Leave a call");
         await expect(bell(guest)).toContainText("Answer from the garden");
         await expect(page.locator(".world-label").filter({ hasText: "Tap, tap!" })).toHaveCount(0);
+        await expect(journal).toContainText("One long knock still waits.");
     } finally {
         await friend.close();
         await farm.close();

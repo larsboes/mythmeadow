@@ -22,7 +22,7 @@ The first friends playtest ran on v0.3.2 ([#80](https://github.com/larsboes/myth
 | [Men's art pass](men-art-pass.md) | Work on Jun, Ren or Rowan |
 | [Women's art pass](women-art-pass.md) | Work on Mira, Kit, Mei or Linnea, or on a salon cut |
 | [The Waking Valley](design/waking-valley.md) | Write story, places or creatures |
-| [Chapter two](design/chapter-two.md) | Choose which story brings friends back after the rillkin uses its gift |
+| [Chapter two](design/chapter-two.md) | Follow the three arcs after the rillkin uses its gift |
 | [Feature ideas](design/feature-ideas.md) | Propose a feature; each idea names its player problem |
 | [System expansions](design/system-expansions.md) | Plan deeper breeding, legendaries, profiles, shiny boosts or dishes |
 | [3D world plan](design/world-3d.md) | Work on the Shallot 3D world, its generators or the cutover |

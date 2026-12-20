@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { atBellSite, BellAction as A, bellLead, bellSites, Clue, homeEcho, type BellState } from "../../domain/bell";
+import { atBellSite, BellAction as A, bellJournal, bellLead, bellSites, Clue, homeEcho, type BellState } from "../../domain/bell";
 import { homesteadIntent, isHomesteadProgress } from "../../domain/homestead-save";
 import { Zone } from "../../domain/map";
 import { Channel, DRY_BED, FARM_CHANNEL, Form, REED_BANK, Stage } from "../../domain/story";
@@ -97,6 +97,26 @@ test.each(bellSites)("one open call by $name waits for another player or visit",
     expect(homeEcho(story, done)).toBe("Tap, tap!");
     expect(homeEcho({ ...story, form: Form.Rainmantle }, done)).toBe("Drip, drip!");
     expect(homeEcho(story, choose(done, A.Call))).toBeUndefined();
+});
+
+test("the journal records both sounds, the flood and every unfinished job without recording a proposal", () => {
+    const journal = (state: BellState) => bellJournal(story, state).join(" ");
+    expect(bellJournal({ ...story, stage: Stage.Evolved }, start)).toEqual([]);
+    expect(journal(start)).toContain("Follow the knock");
+    expect(journal(choose(choose(start, A.Follow), A.Watch))).toMatch(/Listen at Willowbank.*Two quick taps/);
+    expect(journal(paired)).toContain("trace the creek map");
+    expect(journal(choose(paired, A.Trace))).toContain("worn key still waits");
+    expect(journal(mapped)).toMatch(/In the flood.*Try a reply with Reedwake/);
+    const proposed = choose(reply, A.Gate);
+    expect(journal(proposed)).toBe(journal(reply));
+    const hung = choose(proposed, A.HangGate);
+    expect(journal(hung)).toContain("Leave a call");
+    const waiting = choose(hung, A.Call);
+    expect(journal(waiting)).toMatch(/farm gate.*Answer Nessa from Willowbank’s Ferry lookout/);
+    const done = choose(waiting, A.Answer, 1);
+    expect(journal(done)).toMatch(/One long knock as the water rises.*Two quick taps.*Nessa heard the answer/);
+    expect(journal(done)).not.toContain("still waits");
+    expect(journal(choose(done, A.Call))).toMatch(/Nessa heard the answer.*still waits/);
 });
 
 test("bell progress has an atomic, bounded tail after the legacy fields", () => {
