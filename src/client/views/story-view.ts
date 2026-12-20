@@ -129,7 +129,7 @@ export function mountStoryView(root: HTMLDetailsElement, navigation: {
         const actions: ButtonItem[] = [];
         if (bell && own && snapshot.training.result !== Result.Active) {
             for (const { id, label, site } of bell.options) {
-                if (atBellSite(own, site)) {
+                if (!site || atBellSite(own, site)) {
                     actions.push({ key: id, label, onClick: () => client.bellAction(id) });
                 } else if (!actions.some(action => action.key === site.name)) {
                     const { zone, tile: [x, z] } = site;

@@ -42,7 +42,7 @@ const worldHandlers: Partial<Record<number, ValleyHandler>> = {
         const player = world.get(seat, Avatar)!;
         const bell = world.get(plot, Bell)!;
         const offer = bellLead(story, bell, player.slot)?.options.find(option => option.id === dx);
-        if (offer && atBellSite(player, offer.site)) world.add(plot, Bell, { ...bell, ...offer.next });
+        if (offer && (!offer.site || atBellSite(player, offer.site))) world.add(plot, Bell, { ...bell, ...offer.next });
     },
     [Action.Ferry]: ({ world, seat, plot, x, z, zone, dx, inventory }) => {
         const stage = world.get(plot, Trail)!.ferry;

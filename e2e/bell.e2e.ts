@@ -67,6 +67,15 @@ test("friends pair the two calls on a farm that already knows the shrine", async
         await expect(bell(guest)).toContainText("Bellstilt stays still");
         await click(page, "Tap two quick beats");
         await expect(bell(guest)).toContainText("Bellstilt echoes");
+        await expect(bell(page)).toContainText(/Iona can move the seedlings.*Nessa can warn travelers/);
+        await click(guest, "Propose the farm gate");
+        await expect(bell(page)).toContainText("Nessa can warn travelers first");
+        await click(page, "Propose the beds");
+        await expect(bell(guest)).toContainText("Iona can move the seedlings first");
+        await click(page, "Walk to the beds");
+        await click(page, "Hang the bell by the beds");
+        await expect(bell(guest)).toContainText("The bell hangs by the beds");
+        await expect(page.locator(".world-label").filter({ hasText: "Answering bell" })).toBeVisible();
     } finally {
         await friend.close();
         await farm.close();

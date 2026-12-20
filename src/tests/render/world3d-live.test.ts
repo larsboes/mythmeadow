@@ -11,6 +11,7 @@ import { trailhead } from "../../domain/valley-gates";
 import { districtTile, districts } from "../../domain/valley-map";
 import { creatures } from "../../client/render/creature-models";
 import { SHAPE_TRIANGLES } from "../../client/world3d/detail-shapes";
+import { bellSites } from "../../domain/bell";
 import { liveBudget, livePieces, type LiveView } from "../../client/world3d/live";
 import { propShapes, type PropName } from "../../client/world3d/prop-shapes";
 import { ShapeBuilder } from "../../client/world3d/shape-builder";
@@ -21,7 +22,7 @@ function view(overrides: Partial<LiveView> = {}): LiveView {
     return {
         zone: Zone.Farm, garden: GARDEN_PLOTS.map(() => 0), decor: [0, 0, 0, 0], collectedForage: 0, pickups: 0, felled: [],
         town: { bistro: 0, atelier: 0, greenhouse: 0, pavilion: 0 }, timeMode: "day", weatherMode: "clear",
-        story: { stage: Stage.Arrival, channel: 0, form: 0, experience: 0, proposal: 0 }, view: "ready", market: 0, ferry: 0,
+        story: { stage: Stage.Arrival, channel: 0, form: 0, experience: 0, proposal: 0 }, view: "ready", market: 0, ferry: 0, bellSite: 0,
         avatars: new Map(), ...overrides,
     };
 }
@@ -54,6 +55,20 @@ describe("world3d live pieces", () => {
             { mesh: "prop:decor-1", x: 0.5, z: 4.5 },
             { mesh: "prop:decor-2", x: 5.5, z: 6.5 },
         ]);
+    });
+
+    test.each(bellSites)("the bell by $name stands off the walking center and keeps the quest marker", ({ id, tile }) => {
+        const state = view({ bellSite: id, marker: [3, 4] });
+        const pieces = livePieces(state, Zone.Farm);
+        const bells = pieces.filter(piece => piece.mesh === "prop:bell-post");
+        expect(bells).toHaveLength(1);
+        const bell = bells[0]!;
+        expect(bell.label).toBe("Answering bell");
+        expect([Math.floor(bell.x), Math.floor(bell.z)]).toEqual([...tile]);
+        expect(bell.x - tile[0]).toBeLessThan(0.25);
+        expect(meshes(Zone.Farm, state)).toContain("prop:marker");
+        expect(meshes(Zone.Farm)).not.toContain("prop:bell-post");
+        expect(meshes(Zone.Willowbank, state)).not.toContain("prop:bell-post");
     });
 
     test("the showcase floats over only its furnishing without replacing the quest marker or blocking the path", () => {

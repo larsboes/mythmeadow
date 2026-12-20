@@ -1,10 +1,12 @@
-import { regionLandmarks, Zone, type Tile } from "./map";
+import { FARM_GATE, regionLandmarks, Zone, type Tile } from "./map";
 import { species } from "./species";
 import { Channel, distance, DRY_BED, FARM_CHANNEL, Form, REED_BANK, Stage, type StoryState } from "./story";
 import type { ValleyPosition } from "./valley-map";
 
 export const Clue = { Knock: 1, Stone: 2, Bird: 4, Traced: 8, Map: 16, Reply: 32 } as const;
-export const BellAction = { Follow: 1, Listen: 2, Watch: 3, Trace: 4, Read: 5, Long: 6, Quick: 7 } as const;
+export const BellAction = { Follow: 1, Listen: 2, Watch: 3, Trace: 4, Read: 5, Long: 6, Quick: 7,
+    Beds: 8, Gate: 9, HangBeds: 10, HangGate: 11,
+} as const;
 export type BellState = {
     bellClues: number;
     bellSite: number;
@@ -12,10 +14,11 @@ export type BellState = {
     /** Slot plus one of the player handing off this turn. Never saved. */
     bellSender: number;
     missedReply: number;
+    bellProposal: number;
 };
 
 type Site = { zone: number; tile: Tile; name: string };
-type Option = { id: number; label: string; site: Site; next: Partial<BellState> };
+type Option = { id: number; label: string; site?: Site; next: Partial<BellState> };
 type Lead = { text: string; options: Option[] };
 
 const bellstilt = species.find(({ key }) => key === "bellstilt")!;
@@ -32,7 +35,14 @@ const paired = Clue.Knock | Clue.Stone | Clue.Bird;
 
 const traced = paired | Clue.Traced;
 const mapped = traced | Clue.Map;
-const echoed = mapped | Clue.Reply;
+export const echoed = mapped | Clue.Reply;
+const { Beds, Gate, HangBeds, HangGate } = BellAction;
+export const bellSites = [
+    { id: 1, key: "beds", propose: Beds, confirm: HangBeds, zone: Zone.Farm,
+        tile: [FARM_CHANNEL[0] - 1, FARM_CHANNEL[1]], name: "the beds", warning: "Iona can move the seedlings" },
+    { id: 2, key: "gate", propose: Gate, confirm: HangGate, zone: Zone.Farm,
+        tile: FARM_GATE, name: "the farm gate", warning: "Nessa can warn travelers" },
+] as const;
 const history = "At the first long knock, the keepers shut the gates so the creatures could cross. In the flood, the answer never came.";
 
 function giftFor(story: StoryState) {
@@ -54,10 +64,25 @@ function replyLead(story: StoryState, missed: number): Lead {
     };
 }
 
+function hangingLead(story: StoryState, proposal: number): Lead {
+    const chosen = bellSites.find(site => site.id === proposal);
+    const options: Option[] = bellSites.filter(site => site !== chosen).map(site => ({
+        id: site.propose, label: `Propose ${site.name}`, next: { bellProposal: site.id },
+    }));
+    if (chosen) {
+        options.unshift({ id: chosen.confirm, label: `Hang the bell by ${chosen.name}`, site: chosen,
+            next: { bellSite: chosen.id, bellProposal: 0 } });
+        return { text: `Proposed: ${chosen.name}. ${chosen.warning} first. Hang the bell there to make it final.`, options };
+    }
+    const warnings = bellSites.map(site => `By ${site.name}, ${site.warning}.`).join(" ");
+    return { text: `Two quick ${giftFor(story).beat}! Bellstilt echoes them from the far bank. Who hears the warning first? ${warnings}`, options };
+}
+
 /** Only reachable combinations may enter through checkpoint or room hydration. */
 export function validBell(stage: number, clues: number, site: number, pending: number) {
-    return site === 0 && pending === 0 && (clues === 0 ||
-        stage === Stage.Complete && ((clues <= paired && Boolean(clues & Clue.Knock)) || clues === traced || clues === mapped || clues === echoed));
+    if (pending !== 0 || (clues && stage !== Stage.Complete)) return false;
+    if (site) return clues === echoed && bellSites.some(choice => choice.id === site);
+    return clues === 0 || (clues <= paired && Boolean(clues & Clue.Knock)) || clues === traced || clues === mapped || clues === echoed;
 }
 
 export function atBellSite({ zone, x, z }: ValleyPosition, site: Site) {
@@ -78,7 +103,9 @@ export function bellLead(story: StoryState, bell: BellState, slot: number): Lead
         };
     }
 
-    if (clues === echoed) return { text: `Two quick ${giftFor(story).beat}! Bellstilt echoes them from the far bank.`, options: [] };
+    const hung = bellSites.find(site => site.id === bell.bellSite);
+    if (hung) return { text: `The bell hangs by ${hung.name}. ${hung.warning} first.`, options: [] };
+    if (clues === echoed) return hangingLead(story, bell.bellProposal);
     if (clues === mapped) return replyLead(story, bell.missedReply);
     if (clues === traced) return {
         text: "Water fills the worn grooves. One line runs from the bellstone to a pair of footprints. Read the key together.",

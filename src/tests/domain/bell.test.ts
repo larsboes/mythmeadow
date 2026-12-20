@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test";
-import { atBellSite, BellAction as A, bellLead, Clue, type BellState } from "../../domain/bell";
+import { atBellSite, BellAction as A, bellLead, bellSites, Clue, type BellState } from "../../domain/bell";
 import { homesteadIntent, isHomesteadProgress } from "../../domain/homestead-save";
 import { Zone } from "../../domain/map";
 import { Channel, DRY_BED, FARM_CHANNEL, Form, REED_BANK, Stage } from "../../domain/story";
 import { routeTo, valleyAccess } from "../../domain/valley-map";
 
 const story = { stage: Stage.Complete, channel: Channel.Farm, form: Form.Reedwake, proposal: 0, experience: 1 };
-const start = { bellClues: 0, bellSite: 0, callPending: 0, bellSender: 0, missedReply: 0 };
+const start = { bellClues: 0, bellSite: 0, callPending: 0, bellSender: 0, missedReply: 0, bellProposal: 0 };
 const lead = (bell: BellState, slot = 0) => bellLead(story, bell, slot)!;
 const choose = (bell: BellState, id: number, slot = 0) => {
     const option = lead(bell, slot).options.find(option => option.id === id)!;
@@ -15,13 +15,14 @@ const choose = (bell: BellState, id: number, slot = 0) => {
 
 test("the knock follows the channel, not the gift, and waits for chapter one", () => {
     expect(bellLead({ ...story, stage: Stage.Evolved }, start, 0)).toBeUndefined();
-    expect(lead(start).options[0]!.site.tile).toEqual(FARM_CHANNEL);
-    expect(bellLead({ ...story, channel: Channel.Clearing }, start, 0)!.options[0]!.site.tile).toEqual(REED_BANK);
+    expect(lead(start).options[0]!.site!.tile).toEqual(FARM_CHANNEL);
+    expect(bellLead({ ...story, channel: Channel.Clearing }, start, 0)!.options[0]!.site!.tile).toEqual(REED_BANK);
 });
 
 test.each([[A.Watch, A.Listen], [A.Listen, A.Watch]] as const)("pair post %i with %i across seats or visits", (first, second) => {
     const knock = choose(start, A.Follow);
     for (const { site } of lead(knock).options) {
+        if (!site) throw new Error("Missing listening post");
         const { zone, tile: [x, z] } = site;
         expect(atBellSite({ zone, x, z }, site)).toBe(true);
         expect(atBellSite({ zone: Zone.Farm, x, z }, site)).toBe(false);
@@ -58,13 +59,28 @@ test.each([
 ])("$verb the reply at the gift, not the channel, and retry freely", ({ form, tile, verb }) => {
     const play = (state: BellState) => bellLead({ ...story, form }, state, 0)!;
     const attempt = play(mapped).options.find(option => option.id === A.Long)!;
-    expect(attempt.site.tile).toEqual(tile);
+    expect(attempt.site!.tile).toEqual(tile);
     expect(attempt.label).toContain(verb);
     const missed = { ...mapped, ...attempt.next };
     expect(missed.bellClues).toBe(mapped.bellClues);
     expect(play(missed).text).toContain("Bellstilt stays still");
     const retry = play(missed).options.find(option => option.id === A.Quick)!;
     expect(play({ ...missed, ...retry.next }).text).toContain("Bellstilt echoes");
+});
+
+const reply = choose(mapped, A.Quick);
+
+test.each(bellSites)("show the consequence of $name before an irreversible confirmation", site => {
+    expect(lead(reply).text).toContain(site.warning);
+    const proposed = choose(reply, site.propose, 1);
+    expect(lead(proposed).text).toContain(site.warning);
+    expect(proposed.bellSite).toBe(0);
+    const other = bellSites.find(alternative => alternative.id !== site.id)!;
+    const changed = choose(proposed, other.propose);
+    expect(lead(changed).options.map(option => option.id)).not.toContain(site.confirm);
+    const hung = choose(proposed, site.confirm);
+    expect(hung).toMatchObject({ bellSite: site.id, bellProposal: 0 });
+    expect(lead(hung).options.some(option => option.id === other.propose)).toBe(false);
 });
 
 test("bell progress has an atomic, bounded tail after the legacy fields", () => {

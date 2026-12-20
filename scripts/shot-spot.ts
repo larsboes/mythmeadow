@@ -1,5 +1,6 @@
 import { Database } from "bun:sqlite";
 import type { Page } from "@playwright/test";
+import { echoed } from "../src/domain/bell";
 import { accountKeyStorage } from "../src/domain/cloud-save";
 import { Ferry } from "../src/domain/ferry-quest";
 import { saveHomestead } from "../src/domain/homestead-save";
@@ -26,13 +27,14 @@ export function parseSpot(text: string): ValleyPosition {
  * Seed a finished homestead that resumes at `spot`, owned by a fresh account key in this page.
  * Every story route, ferry and biome gate is open, so the room's restore route check passes.
  */
-export async function seedSpot(databasePath: string, page: Page, spot: ValleyPosition) {
+export async function seedSpot(databasePath: string, page: Page, spot: ValleyPosition, bellSite = 0) {
     const key = `home:${crypto.randomUUID()}`;
     const homestead = saveHomestead({
         garden: [0, 0, 0, 0, 0], decor: [0, 0, 0, 0], town: { bistro: 0, atelier: 0, greenhouse: 0, pavilion: 1 },
         discovered: 2 ** districts.length - 1, collectedForage: 0, market: Market.Open, ferry: Ferry.Ridge,
         story: { stage: Stage.Complete, channel: Channel.Farm, form: Form.Reedwake, experience: 3, proposal: Channel.Farm },
         harvested: true,
+        ...(bellSite ? { bellClues: echoed, bellSite, callPending: 0 } : {}),
     });
     {
         using db = new Database(databasePath);

@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
-import { BellAction as A, Clue } from "../../domain/bell";
+import { BellAction as A, Clue, echoed } from "../../domain/bell";
 import { regionLandmarks, Zone } from "../../domain/map";
 import { Channel, Form, Stage } from "../../domain/story";
 import { Action } from "../../game/schema";
 import { validateFarmIntent } from "../../game/validation";
-import { openRoom, worldSave } from "./checkpoint-fixture";
+import { home, openRoom, worldSave } from "./checkpoint-fixture";
 
 const complete = { ...worldSave, discovered: 2 ** regionLandmarks.length - 1,
     story: { stage: Stage.Complete, channel: Channel.Farm, form: Form.Rainmantle, experience: 2, proposal: Channel.Farm } };
@@ -42,6 +42,35 @@ test("Rainmantle answers only at the dry bed and misses stay in the room", async
         room.tick();
         expect(owner.snapshot()).toMatchObject({ bellClues: bellClues | Clue.Reply, missedReply: 0 });
         expect(JSON.parse(room.writes.at(-1)!)).not.toHaveProperty("missedReply");
+    } finally { room.close(); }
+});
+
+test("a guest can propose from away, but a stale or distant confirmation cannot hang a bell", async () => {
+    const room = await openRoom({ ...complete, resume: home, bellClues: echoed, bellSite: 0, callPending: 0 }, true);
+    try {
+        const guest = await room.join();
+        room.tick();
+        const owner = room.player();
+        owner.chooseAppearance(0);
+        guest().chooseAppearance(1);
+        guest().bellAction(A.Gate);
+        room.tick();
+        expect(owner.snapshot()?.bellProposal).toBe(2);
+        owner.bellAction(A.HangGate);
+        room.tick();
+        expect(owner.snapshot()?.bellSite).toBe(0);
+        owner.bellAction(A.Beds);
+        room.tick();
+        owner.bellAction(A.HangGate);
+        room.tick();
+        expect(guest().snapshot()).toMatchObject({ bellSite: 0, bellProposal: 1 });
+        expect(room.writes).toEqual([]);
+        owner.bellAction(A.HangBeds);
+        room.tick();
+        expect(guest().snapshot()).toMatchObject({ bellSite: 1, bellProposal: 0 });
+        const saved = JSON.parse(room.writes.at(-1)!);
+        expect(saved).toMatchObject({ bellSite: 1 });
+        expect(saved).not.toHaveProperty("bellProposal");
     } finally { room.close(); }
 });
 
