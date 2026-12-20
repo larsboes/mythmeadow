@@ -19,7 +19,7 @@
  *   --dewfin          Seed a water companion to capture Shellbank.
  *   --roster          Seed two Mosskip and capture the roster and field cards.
  *   --breeding        Breed at the cottage path; capture the egg and a hybrid portrait sheet.
- *   --showcase        Place and mark a Warm Lantern on a new farm, then step aside.
+ *   --showcase        Place and mark a Warm Lantern on Home Farm, then step west. Works with --at.
  *   --dish-boost      Cook and serve a tart at the first requested district (or Home Farm if none).
  *   --cpu             Sample isolated Chromium process CPU during 3D idle, --walk and each district crossing
  *                     with the 4 s after arrival.
@@ -102,7 +102,7 @@ if (rain && timeText !== undefined) throw new Error("Choose --rain or --time.");
 const phase = timeText === undefined ? undefined : times.indexOf(timeText as ValleyTime);
 if (phase === -1) throw new Error(`--time needs one of ${times.join(", ")}; got "${timeText}".`);
 if (!(dpr > 0)) throw new Error("--dpr needs a positive number.");
-if (spot && showcase) throw new Error("--showcase starts at the new farm spawn. Drop --at.");
+if (spot && showcase && spot.zone !== Zone.Farm) throw new Error("--showcase needs a Home Farm tile.");
 if (spot && (dewfin || dishBoost || captureRoster || breeding)) throw new Error("--at seeds its own save; drop the roster and dish options.");
 const stops = args.map((name) => {
     const zone = districts.findIndex((district) => district.name === name);
@@ -161,7 +161,7 @@ async function capture(page: Page, name: string, zone: number, serve = false) {
         await boost.waitFor({ state: "visible" });
         console.log(`Confirmed active HUD boosts: ${await boost.count()} (${await boost.textContent()})`);
     }
-    if (showcase && name === "farm") {
+    if (showcase && (name === "farm" || name === "at")) {
         await expect(lanternMarker(page)).toBeInViewport();
         console.log(`Confirmed showcase markers: ${await lanternMarker(page).count()}`);
     }
@@ -228,6 +228,7 @@ try {
         const tile = `${spot.zone}:${spot.x}:${spot.z}`;
         await page.locator("#place-name").and(page.locator(`[data-tile="${tile}"]`)).waitFor();
         console.log(`Confirmed resume: ${districts[spot.zone]!.name} (${spot.x}, ${spot.z})`);
+        if (showcase) await showLantern(page, [spot.x, spot.z]);
         await capture(page, "at", spot.zone);
     } else {
         await page.getByRole("button", { name: /^Enter the Valley/ }).click();
