@@ -5,7 +5,7 @@ import { dishCount } from "../../domain/dishes";
 import { decodeHomestead, homesteadFields, homesteadIntent, saveHomestead } from "../../domain/homestead-save";
 import { decodePersonal, isPersonalProgress, personalBaseLength, personalFields, restoreDishBag } from "../../domain/personal-save";
 import { legendaryVenues } from "../../domain/legendary";
-import { STARBLOOM_SEED } from "../../domain/map";
+import { decodeDecor, encodeDecor, STARBLOOM_SEED } from "../../domain/map";
 import { species } from "../../domain/species";
 import { addPacked, POUCH_CAP, seedCount } from "../../domain/valley-items";
 import { legacyPersonal, personalFixture } from "../fixtures/personal";
@@ -127,6 +127,19 @@ test("legacy tarts migrate to slot zero, and resaving zeroes the retired counter
     expect(isPersonalProgress(resaved)).toBe(true);
     expect(resaved[1]).toBe(0);
     expect(restoreDishBag(decodePersonal(resaved))).toBe(restocked);
+});
+
+test("version 2 preserves mixed decimal and byte-packed furnishings in the same slots", () => {
+    const save = saveHomestead({
+        garden: [0, 0, 0, 0, 0], decor: [134, 204, encodeDecor(0, 10, 4)!, encodeDecor(3, 5, 15)!],
+        town: { bistro: 0, atelier: 0, greenhouse: 0, pavilion: 0 }, discovered: 0, collectedForage: 0, market: 0,
+        story: { stage: 0, channel: 0, form: 0, experience: 0, proposal: 0 }, harvested: false,
+    });
+    expect(save.version).toBe(2);
+    const { d0, d1, d2, d3 } = decodeHomestead(homesteadIntent(save)!);
+    expect([d0, d1, d2, d3]).toEqual([134, 204, 0x010a04, 0x04050f]);
+    expect(decodeDecor(d1!)).toMatchObject({ name: "Garden Bench", tile: [0, 4] });
+    expect(decodeDecor(d2!)).toMatchObject({ name: "Warm Lantern", tile: [10, 4] });
 });
 
 test("homestead fields match the order homesteadIntent emits", () => {

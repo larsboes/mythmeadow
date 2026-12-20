@@ -2,7 +2,7 @@ import { HOME_WARDROBE, isCharacter, isWardrobe } from "../domain/characters";
 import { ROSTER_CAP } from "../domain/creature-roster";
 import { DISHES } from "../domain/dishes";
 import { isHomesteadProgress } from "../domain/homestead-save";
-import { DECOR_ITEMS, GARDEN_PLOTS, placedDecor, SEEDS, TOWN_BUILDINGS, VALLEY_NPCS } from "../domain/map";
+import { decodeDecor, DECOR_ITEMS, GARDEN_PLOTS, SEEDS, TOWN_BUILDINGS, VALLEY_NPCS } from "../domain/map";
 import { isLegendarySpecies } from "../domain/legendary";
 import { isPersonalProgress } from "../domain/personal-save";
 import { species, TrainingAction } from "../domain/progression";
@@ -70,7 +70,7 @@ export function validateFarmIntent(record: { kind: string; text?: string; values
         return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < GARDEN_PLOTS.length;
     }
     if (action === Action.ShowDecor) {
-        return record.values.length === 3 && Number.isInteger(dx) && dx! >= 0 && dx! < DECOR_KEYS.length && !!placedDecor(dz!);
+        return record.values.length === 3 && Number.isInteger(dx) && dx! >= 0 && dx! < DECOR_KEYS.length && !!decodeDecor(dz!);
     }
     if (action === Action.PlaceDecor) return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < DECOR_ITEMS.length;
     return (action === Action.Move || action === Action.Run) && record.values.length === 3 &&

@@ -3,7 +3,7 @@ import { createApp } from "@dylanebert/shallot/app";
 import { Time } from "@dylanebert/shallot/ecs";
 import { local } from "@dylanebert/shallot/multiplayer";
 import { farm, FarmSession } from "../../game/farm";
-import { homeFarm, Zone } from "../../domain/map";
+import { encodeDecor, homeFarm, Zone } from "../../domain/map";
 import { routeTo } from "../../domain/valley-map";
 import { dishCount } from "../../domain/dishes";
 import { applyTraining, catchOdds, companionName, Result, species, TrainingAction as A, trainingDefaults, typeMultiplier } from "../../domain/progression";
@@ -47,7 +47,7 @@ test("farmers can plant, water, harvest, forage, fish, and place decor", async (
         expect(snap().crops).toBe(1);
         player.placeDecor(0);
         tick();
-        expect(snap().decor[0]).toBe(144);
+        expect(snap().decor[0]).toBe(encodeDecor(0, 4, 4)!);
         player.sellCrop();
         tick();
         expect(snap().crops).toBe(0);
