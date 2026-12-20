@@ -1,11 +1,11 @@
 import { nearBreedingSpot } from "../../domain/breeding";
-import { HOME_WARDROBE, readWardrobe, type Wardrobe } from "../../domain/characters";
+import { characters, HOME_WARDROBE, readWardrobe, type Wardrobe } from "../../domain/characters";
 import { fittedWardrobe } from "../render/avatar/avatar-cast";
 import { dishEffect } from "../../domain/dishes";
 import { nearbyArena } from "../../domain/district-arenas";
 import { trailheadHint } from "../../domain/valley-gates";
 import {
-    DECOR_ITEMS, landmarkNear, regionLandmarks, styleShops, type Tile, VALLEY_NPCS, Zone,
+    DECOR_ITEMS, landmarkNear, placedDecor, regionLandmarks, styleShops, type Tile, VALLEY_NPCS, Zone,
 } from "../../domain/map";
 import { Result, wildNear } from "../../domain/progression";
 import { CATCH_CHARMS } from "../../domain/valley-items";
@@ -15,6 +15,7 @@ import type { FarmClient, FarmSnapshot } from "../../game/schema";
 import { playChime } from "../audio";
 import { setDisclosureOpen } from "../ui/disclosure";
 import { badge, btn, el, setSelectOptions, setText } from "../ui/dom";
+import { buttonList } from "../ui/keyed-list";
 import { mountDialog } from "../ui/modal";
 import { statusText } from "../ui/status";
 import { mountBondVisit } from "./bond-visit-view";
@@ -62,7 +63,7 @@ export function mountHudView(options: {
     const regionBanner = root.querySelector<HTMLElement>("#region-banner")!;
     const showRegion = mountRegionBanner(regionBanner);
     const trailSign = el("div", { className: "region-banner trail-sign" });
-    const showTrailSign = statusText(trailSign);
+    const showLocalHint = statusText(trailSign);
     regionBanner.after(trailSign);
     const updateProgress = mountValleyProgress(root);
     const explore = root.querySelector<HTMLButtonElement>("#explore")!;
@@ -92,11 +93,13 @@ export function mountHudView(options: {
 
     setSelectOptions(decorSelect, DECOR_ITEMS.map((item) => `${item.name} (${item.price}c)`));
     const craftCharm = btn("Craft Honey Bell", () => {}, { disabled: true, title: CATCH_CHARMS[1].note });
-    root.querySelector<HTMLElement>("#tool-crafts")!.append(craftCharm);
+    const crafts = root.querySelector<HTMLElement>("#tool-crafts")!;
+    crafts.append(craftCharm);
     const companions = root.querySelector<HTMLElement>("#companions")!;
     const companionPanel = root.querySelector<HTMLDetailsElement>("#companion-panel")!;
     const companionTitle = companionPanel.querySelector("summary")!;
     const toolsPanel = root.querySelector<HTMLDetailsElement>("#tools-panel")!;
+    const showPieces = buttonList(crafts, () => toolsPanel.querySelector("summary")!);
     const updateBoard = mountDeliveryBoard(root);
     const quest = mountStoryView(root.querySelector<HTMLDetailsElement>("#chapter")!, {
         openMap: map.open,
@@ -230,7 +233,10 @@ export function mountHudView(options: {
             setText(plot, nextPlot);
             announceWalk(walkFeedback);
             const access = valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.roster);
-            showTrailSign(own ? trailheadHint(own, access) : "");
+            const mark = !onTrail && snapshot.showcase;
+            const piece = mark && placedDecor(snapshot.decor[mark.slot]!);
+            showLocalHint(mark && piece ? `${characters[mark.appearance]!.name} wants to show you the ${piece.name}.`
+                : own ? trailheadHint(own, access) : "");
             explore.hidden = landmark === -1;
             if (landmark >= 0) setText(explore, `Inspect ${regionLandmarks[landmark]!.name}`);
             if (inventory.value !== String(snapshot.crops)) inventory.value = String(snapshot.crops);
@@ -240,6 +246,13 @@ export function mountHudView(options: {
             updateFieldActions(snapshot, client, onTrail);
             decorSelect.hidden = onTrail;
             placeDecor.hidden = onTrail;
+            showPieces(onTrail ? [] : snapshot.decor.flatMap((word, slot) => {
+                const item = placedDecor(word);
+                return item ? [{
+                    key: slot, label: `Show off ${item.name} · ${item.tile.join(", ")}`,
+                    onClick: () => client.showDecor(slot, word),
+                }] : [];
+            }));
 
             fishAction.hidden = !snapshot.nearWater;
             sellCrop.disabled = snapshot.crops <= 0;

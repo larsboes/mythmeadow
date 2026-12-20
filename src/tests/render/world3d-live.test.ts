@@ -34,7 +34,7 @@ describe("world3d live pieces", () => {
 
     test("every district stays inside the budget with unique keys", () => {
         const full = view({
-            garden: GARDEN_PLOTS.map((_, index) => gardenValue(index % SEEDS.length, GardenStage.Ripe)), decor: [123, 234, 345, 456],
+            garden: GARDEN_PLOTS.map((_, index) => gardenValue(index % SEEDS.length, GardenStage.Ripe)), decor: [123, 234, 345, 456], showcaseSlot: 0,
             town: { bistro: 1, atelier: 1, greenhouse: 1, pavilion: 1, cottage: 1 }, weatherMode: "rain",
         });
         for (const zone of districts.keys()) {
@@ -42,6 +42,19 @@ describe("world3d live pieces", () => {
             expect(pieces.length, districts[zone]!.name).toBeLessThan(liveBudget);
             expect(new Set(pieces.map(({ key }) => key)).size).toBe(pieces.length);
         }
+    });
+
+    test("the showcase floats over only its furnishing without replacing the quest marker or blocking the path", () => {
+        const state = view({ decor: [134, 244, 0, 0], showcaseSlot: 1, marker: [3, 4] });
+        const pieces = livePieces(state, Zone.Farm);
+        const bench = pieces.find(piece => piece.mesh === "prop:decor-1")!;
+        expect(pieces.filter(piece => piece.mesh === "prop:showcase")).toMatchObject([
+            { x: bench.x, z: bench.z, motion: "bob", label: "Garden Bench" },
+        ]);
+        expect(districts[Zone.Farm]!.isWalkable(4, 4)).toBe(true);
+        expect(pieces.some(piece => piece.mesh === "prop:marker")).toBe(true);
+        expect(meshes(Zone.Farm, { ...state, showcaseSlot: 2 })).not.toContain("prop:showcase");
+        expect(meshes(Zone.Willowbank, state)).not.toContain("prop:showcase");
     });
 
     test("the delivery board stays off walkable ground even when the night stalls open", () => {
@@ -58,7 +71,7 @@ describe("world3d live pieces", () => {
     });
 
     test("every piece names a mesh that exists", () => {
-        const full = view({ garden: GARDEN_PLOTS.map((_, index) => gardenValue(index % SEEDS.length, GardenStage.Ripe)), decor: [123, 234, 345, 456] });
+        const full = view({ garden: GARDEN_PLOTS.map((_, index) => gardenValue(index % SEEDS.length, GardenStage.Ripe)), decor: [123, 234, 345, 456], showcaseSlot: 0 });
         for (const zone of districts.keys()) {
             for (const { mesh } of livePieces(full, zone)) {
                 const [kind, id] = mesh.split(":") as [string, string];

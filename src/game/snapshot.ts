@@ -7,8 +7,8 @@ import { TICKS_PER_SECOND, valleyAtmosphere } from "../domain/valley-events";
 import { readEggProgress } from "./breeding";
 import { readGarden } from "./garden-state";
 import {
-    Avatar, Bonds, DecorState, DishBoost, ForageState,
-    Grove, Inventory, IonaAside, MoveIn, PlayerStats, Plot, Story, TownState, Trail, Waypoint,
+    Avatar, Bonds, DECOR_KEYS, DecorState, DishBoost, ForageState,
+    Grove, Inventory, IonaAside, MoveIn, PlayerStats, Plot, Showcase, Story, TownState, Trail, Waypoint,
     type FarmSnapshot,
 } from "./schema";
 import { readTraining } from "./creature-state";
@@ -67,7 +67,8 @@ export function buildFarmSnapshot(world: World, tick: number): FarmSnapshot | un
         discovered: trail.discovered,
         collectedForage,
         garden: readGarden(world, plot),
-        decor: [dc.d0, dc.d1, dc.d2, dc.d3],
+        decor: DECOR_KEYS.map(key => dc[key]),
+        showcase: world.get(plot, Showcase),
         town: { bistro: town.bistro, atelier: town.atelier, greenhouse: town.greenhouse, pavilion: town.pavilion, cottage: town.cottage },
         moveInProposer: (world.get(plot, MoveIn)?.proposer ?? 0) - 1,
         stats: { rankXp: stats.rankXp, steward: stats.steward, tactician: stats.tactician, explorer: stats.explorer, patron: stats.patron },

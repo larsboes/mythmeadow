@@ -158,7 +158,7 @@ export async function connectFarmSession(options: {
                     view: snapshot.harvested ? "harvested" : "ready",
                     players: snapshot.players, localSlot: snapshot.ownSlot, inReach: snapshot.canReachCrop,
                     story: snapshot.story, marker: activeMarker, zone: snapshot.zone,
-                    discovered: snapshot.discovered, garden: snapshot.garden, decor: snapshot.decor,
+                    discovered: snapshot.discovered, garden: snapshot.garden, decor: snapshot.decor, showcaseSlot: snapshot.showcase?.slot,
                     forage: snapshot.collectedForage, town: snapshot.town, time: atmo.time, weather: atmo.weather,
                     market: snapshot.market, ferry: snapshot.ferry,
                     access: valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.roster),

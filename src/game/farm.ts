@@ -10,7 +10,7 @@ import { applyFarmIntent, buildFarmSnapshot, validateFarmIntent } from "./handle
 import {
     Action, Avatar, Bonds, CreatureTraining, DecorState, DishBoost, EncounterWins, FarmSession, ForageState,
     GardenPlots, Grove, Incubation, Inventory, IonaAside, LegendaryRecord, MoveClock, MoveIn, PlayerStats, Plot, Restore, Roster,
-    schema, slots, Story, TownState, Trail, Waypoint, type FarmSnapshot, type PlayerPosition,
+    schema, Showcase, slots, Story, TownState, Trail, Waypoint, type FarmSnapshot, type PlayerPosition,
 } from "./schema";
 
 export { FarmSession, type PlayerPosition };
@@ -48,6 +48,8 @@ export const farm: Game = {
         const tick = world.time.fixedTick;
         const clock = Math.floor(tick / TICKS_PER_SECOND) * TICKS_PER_SECOND;
         if (world.get(plot, Trail)!.clock !== clock) world.storage(Trail).clock.set(plot, clock);
+        const showcase = world.get(plot, Showcase);
+        if (showcase && tick >= showcase.until) world.remove(plot, Showcase);
         // Publish expiry to the owner even when it falls between shared clock updates.
         const boost = world.get(seat, DishBoost)!;
         if (boost.kind && tick >= boost.endTick) world.add(seat, DishBoost, { kind: 0, endTick: 0 });
@@ -76,7 +78,7 @@ export const farm: Game = {
         const publicSeat = [Avatar, Waypoint];
         const ownSeat = [...publicSeat, Inventory, CreatureTraining, Roster, EncounterWins, PlayerStats, Bonds, DishBoost, Incubation, LegendaryRecord, MoveClock];
         return [
-            new Map([[seat, [Plot, Story, IonaAside, Trail, GardenPlots, ForageState, DecorState, TownState, MoveIn, Grove]]]),
+            new Map([[seat, [Plot, Story, IonaAside, Trail, GardenPlots, ForageState, DecorState, TownState, MoveIn, Grove, Showcase]]]),
             ...slots.map((owner) => new Map([[seat, owner === slot ? ownSeat : publicSeat]])),
         ];
     },
@@ -152,6 +154,7 @@ export const farm: Game = {
             openPickup() { send([Action.OpenPickup]); },
             craftCharm(tier) { send([Action.CraftCharm, tier]); },
             placeDecor(decorType) { send([Action.PlaceDecor, decorType]); },
+            showDecor(slot, word) { send([Action.ShowDecor, slot, word]); },
             feedCompanion() { send([Action.FeedCompanion]); },
             sellCrop() { send([Action.SellCrop]); },
             fulfillRequest() { send([Action.FulfillRequest]); },

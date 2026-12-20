@@ -2,7 +2,7 @@ import { HOME_WARDROBE, isCharacter, isWardrobe } from "../domain/characters";
 import { ROSTER_CAP } from "../domain/creature-roster";
 import { DISHES } from "../domain/dishes";
 import { isHomesteadProgress } from "../domain/homestead-save";
-import { DECOR_ITEMS, GARDEN_PLOTS, SEEDS, TOWN_BUILDINGS, VALLEY_NPCS } from "../domain/map";
+import { DECOR_ITEMS, GARDEN_PLOTS, placedDecor, SEEDS, TOWN_BUILDINGS, VALLEY_NPCS } from "../domain/map";
 import { isLegendarySpecies } from "../domain/legendary";
 import { isPersonalProgress } from "../domain/personal-save";
 import { species, TrainingAction } from "../domain/progression";
@@ -11,7 +11,7 @@ import { CHARM_SLOTS } from "../domain/valley-items";
 import { districts } from "../domain/valley-map";
 import { willowMomentCount } from "../domain/willowbank-visits";
 import { isCheckpointPayload, readCheckpointPayload } from "./checkpoint";
-import { Action } from "./schema";
+import { Action, DECOR_KEYS } from "./schema";
 
 const rosterSlot = (slot: number | undefined) => slot !== undefined && Number.isInteger(slot) && slot >= 0 && slot < ROSTER_CAP;
 
@@ -68,6 +68,9 @@ export function validateFarmIntent(record: { kind: string; text?: string; values
     }
     if (action === Action.Water || action === Action.HarvestPlot) {
         return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < GARDEN_PLOTS.length;
+    }
+    if (action === Action.ShowDecor) {
+        return record.values.length === 3 && Number.isInteger(dx) && dx! >= 0 && dx! < DECOR_KEYS.length && !!placedDecor(dz!);
     }
     if (action === Action.PlaceDecor) return record.values.length === 2 && Number.isInteger(dx) && dx! >= 0 && dx! < DECOR_ITEMS.length;
     return (action === Action.Move || action === Action.Run) && record.values.length === 3 &&

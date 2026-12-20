@@ -1,13 +1,11 @@
 import { GardenStage, gardenGrowth, gardenSeed, gardenValue } from "../domain/garden";
-import { gardenPlotNear, isNearCrop } from "../domain/map";
+import { decorWord, gardenPlotNear, isNearCrop, markDecor } from "../domain/map";
 import { Channel, Form, Stage, StoryAction, storyChoices } from "../domain/story";
 import { seedCount } from "../domain/valley-items";
 import { worldEventBonus } from "../domain/valley-events";
 import { changeSeeds, PLOT_KEYS } from "./garden-state";
-import { Action, Avatar, DecorState, GardenPlots, Inventory, PlayerStats, Plot, Story, TownState } from "./schema";
+import { Action, Avatar, DECOR_KEYS, DecorState, GardenPlots, Inventory, PlayerStats, Plot, Showcase, Story, TownState } from "./schema";
 import { grantPath, type ValleyContext, type ValleyHandler } from "./valley-context";
-
-const DECOR_KEYS = ["d0", "d1", "d2", "d3"] as const;
 
 // `toolUse` is `tick * 4 + tool` (1 plant, 2 water, 3 harvest or chop) for client animation.
 const ripe = (value: number) => gardenGrowth(value) === GardenStage.Ripe;
@@ -41,8 +39,16 @@ export const farmHandlers: Partial<Record<number, ValleyHandler>> = {
     },
     [Action.PlaceDecor]: ({ world, plot, dx, x, z }) => {
         const decor = world.get(plot, DecorState)!;
-        const free = DECOR_KEYS.find((k) => decor[k] === 0) ?? "d0";
-        world.storage(DecorState)[free].set(plot, (dx + 1) * 100 + x * 10 + z);
+        const free = DECOR_KEYS.find((k) => decor[k] === 0) ?? DECOR_KEYS[0];
+        const mark = world.get(plot, Showcase);
+        if (mark && DECOR_KEYS[mark.slot] === free) world.remove(plot, Showcase);
+        world.storage(DecorState)[free].set(plot, decorWord(dx, x, z));
+    },
+    [Action.ShowDecor]: ({ world, seat, plot, tick, dx: slot, dz: word }) => {
+        const key = DECOR_KEYS[slot];
+        if (!key) return;
+        const mark = markDecor(slot, world.get(plot, DecorState)![key], word, world.get(seat, Avatar)!.appearance, tick);
+        if (mark) world.add(plot, Showcase, mark);
     },
     [Action.Harvest]: ({ world, seat, plot, tick, x, z }) => {
         if (!isNearCrop(x, z) || world.get(plot, Plot)!.harvested) return;

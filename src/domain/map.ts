@@ -2,6 +2,7 @@ import type { StyleShop } from "./characters";
 import type { GladeFeature } from "./meadow-gen";
 import { regions } from "./regions";
 import { willowParcels } from "./willowbank";
+import { TICKS_PER_SECOND } from "./valley-events";
 import { Zone } from "./zone";
 import { COAST_BEACON, COAST_SAMPHIRE } from "./regions/coast";
 import { CROP_TILE } from "./regions/home-farm";
@@ -185,6 +186,28 @@ export const DECOR_ITEMS = [
     { name: "Flower Planter", price: 25 },
     { name: "Stone Arch", price: 60 },
 ] as const;
+
+/** Preserve the original homestead word: furnishing type followed by the two coordinate digits. */
+export function decorWord(kind: number, x: number, z: number) {
+    return (kind + 1) * 100 + x * 10 + z;
+}
+
+export const SHOWCASE_TICKS = TICKS_PER_SECOND * 60 * 10;
+
+/** Decode a placed furnishing exactly as stored in the homestead. Empty or unknown pieces have no marker. */
+export function placedDecor(word: number) {
+    const kind = Math.floor(word / 100) - 1;
+    const item = DECOR_ITEMS[kind];
+    if (!item || !Number.isInteger(word)) return;
+    const tile: Tile = [Math.floor((word % 100) / 10), word % 10];
+    return { kind, name: item.name, tile };
+}
+
+/** A slot can be reused between selection and confirmation. Never mark its replacement by mistake. */
+export function markDecor(slot: number, current: number, selected: number, appearance: number, tick: number) {
+    if (current !== selected || !placedDecor(current)) return;
+    return { slot, appearance, until: tick + SHOWCASE_TICKS };
+}
 
 export const FISH_CATCHES = [
     { name: "Creek Minnow", crowns: 12 },

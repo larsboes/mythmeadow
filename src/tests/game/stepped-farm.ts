@@ -15,7 +15,7 @@ export async function steppedFarm(seed: number) {
     try {
         await advance();
         const players = worlds.map(world => world.resource(FarmSession).client!);
-        return { worlds, players, advance, dispose: () => session.dispose() };
+        return { server: session.server.world, worlds, players, advance, dispose: () => session.dispose() };
     } catch (error) {
         await session.dispose();
         throw error;
