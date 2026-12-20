@@ -61,6 +61,12 @@ The farmhouse and the story’s rillkin belong to the whole room. The journal re
 
 After either ending, open **Quest** for the next step toward Willowbank. The south farm path works for both endings; Reedwake’s crossing is an extra route. Near Mosskip on Willowbank’s north path, open **Companions** and choose **Befriend Mosskip** if your roster is empty. With a companion, choose **Practice match**. Strike, and brace when the rival is about to lunge. Your selected move keeps keyboard focus while it remains available. At the end of the match, focus moves to **Continue**. The companion and its XP are yours; the practice win counts toward the market for everyone in the room.
 
+## The answering bell
+
+After the rillkin uses its gift, open **Quest** and follow the knock at Home Farm. The market can wait. Use **Walk to** for either listening post. A friend can take the other post, or you can return with **Continue**. The **Valley journal** keeps both sounds in words. Read the shrine key and try a reply at home. No timing or audio is needed.
+
+Anyone can propose a bell site. **Hang the bell** makes the choice permanent. Choose **Leave a call** there. With the bell by the beds, answer Iona from the garden. With it by the gate, answer Nessa from Willowbank’s Ferry lookout. The call waits for a friend or your next visit. The rillkin repeats the reply at home until someone rings again.
+
 ## Explore the valley
 
 Follow the south farm path to **Willowbank**, then walk through **Lantern Reach** to **Mistwood Market**. You can leave a district anywhere its ground continues into the next one; thicket walls and crags close the rest of each border. Open **Valley map** to see each district's terrain, friends' live positions, and pings, or to walk there. You can keep tabbing through the map while friends move, join or ping a district. On touch screens, **Close map** stays visible as you scroll. Inspect a landmark to unlock fast travel. The Reedwake ending opens a second farm crossing: walk east from the reed ford to reach Willowbank, and west from where you arrive to return. The ridge route between the farm orchard and Mistwood works the same way.

@@ -1,3 +1,4 @@
+import { bellSites } from "../../domain/bell";
 import { Ferry, ferryCrossings, ferrySites } from "../../domain/ferry-quest";
 import { gardenGrowth, gardenSeed, GardenStage } from "../../domain/garden";
 import { felledIn } from "../../domain/grove";
@@ -18,7 +19,7 @@ import type { PropName } from "./prop-shapes";
 
 /** The game state that decides which pieces stand in a district. */
 export type LiveView = Pick<SceneState,
-    "zone" | "marker" | "garden" | "decor" | "showcaseSlot" | "collectedForage" | "pickups" | "felled" | "town" | "timeMode" | "weatherMode" | "story" | "view" | "market" | "ferry" | "avatars">;
+    "zone" | "marker" | "garden" | "decor" | "showcaseSlot" | "bellSite" | "homeEcho" | "collectedForage" | "pickups" | "felled" | "town" | "timeMode" | "weatherMode" | "story" | "view" | "market" | "ferry" | "avatars">;
 
 export type LiveMesh = `prop:${PropName}` | `creature:${string}` | `villager:${Villager}`;
 /** `bob` floats a find up and down. `wander` walks a creature around its tile with small hops. */
@@ -30,6 +31,8 @@ export type LivePiece = {
     readonly key: string;
     readonly mesh: LiveMesh;
     readonly label?: string;
+    readonly labelHeight?: number;
+    readonly labelOffset?: number;
     /** World position of the foot point. The ground gives the height. */
     readonly x: number;
     readonly z: number;
@@ -40,7 +43,7 @@ export type LivePiece = {
     readonly phase: number;
 };
 
-type Placement = Partial<Pick<LivePiece, "yaw" | "scale" | "motion" | "phase" | "label">>;
+type Placement = Partial<Pick<LivePiece, "yaw" | "scale" | "motion" | "phase" | "label" | "labelHeight" | "labelOffset">>;
 type Add = (key: string, mesh: LiveMesh, tile: Tile, placement?: Placement) => void;
 
 /** The most live pieces one district may show. The unit test checks every district against it. */
@@ -145,7 +148,7 @@ function farmPieces(view: LiveView, add: Add, villager: (role: Villager, tile: T
         if (!item) return;
         add(`decor:${index}`, `prop:decor-${item.kind as 0 | 1 | 2 | 3}`, item.tile);
         if (view.showcaseSlot === index) {
-            add(`showcase:${encoded}`, "prop:showcase", item.tile, { motion: "bob", yaw: FACING, label: item.name });
+            add(`showcase:${encoded}`, "prop:showcase", item.tile, { motion: "bob", yaw: FACING, label: item.name, labelOffset: 26 });
         }
     });
     if (view.view !== "harvested") add("golden-crop", "prop:golden-crop", CROP_TILE);
@@ -155,6 +158,11 @@ function farmPieces(view: LiveView, add: Add, villager: (role: Villager, tile: T
     add("offering-stone", story.stage === Stage.Waiting ? "prop:offering-stone-fed" : "prop:offering-stone", OFFERING_STONE);
     add("sluice", "prop:sluice", SLUICE);
     storyMarks(story, add);
+    const bell = bellSites.find(site => site.id === view.bellSite);
+    if (bell) {
+        const [x, z] = bell.tile;
+        add("bell", "prop:bell-post", [x - 0.39, z + 0.25], { yaw: FACING, label: "Answering bell", labelHeight: 1.25 });
+    }
     if (story.stage < Stage.Offering) return;
     const skittish = story.stage < Stage.Sluice && [...view.avatars.values()].some((track) => distance(track.x, track.z, OFFERING_STONE) <= 1);
     const home = story.stage < Stage.Sluice ? (skittish ? SLUICE : OFFERING_STONE)
@@ -163,7 +171,8 @@ function farmPieces(view: LiveView, add: Add, villager: (role: Villager, tile: T
         : story.stage === Stage.Complete ? DRY_BED : rillkinBank(story) ?? FARM_CHANNEL;
     // The creature stands beside its tile's prop, not inside it.
     add("story-creature", `creature:${storyForms[story.form] ?? "rillkin"}`, [home[0] + 0.32, home[1] + 0.18],
-        { yaw: FACING, scale: story.form === Form.Rillkin ? RILLKIN_SCALE : CREATURE_SCALE, motion: "bob" });
+        { yaw: FACING, scale: story.form === Form.Rillkin ? RILLKIN_SCALE : CREATURE_SCALE, motion: "bob",
+            label: view.homeEcho, labelHeight: 0.9 });
 }
 
 /**
@@ -192,7 +201,7 @@ function storyMarks(story: StoryState, add: Add) {
 
 const emptyView: LiveView = {
     zone: -1, garden: GARDEN_PLOTS.map(() => 0), decor: [], collectedForage: 0, pickups: 0, felled: [], town: { bistro: 1, atelier: 1, greenhouse: 1, pavilion: 1, cottage: 1 },
-    timeMode: "day", weatherMode: "rain", story: { stage: 0, channel: 0, form: 0, experience: 0, proposal: 0 }, view: "ready", market: 0, ferry: 0, avatars: new Map(),
+    timeMode: "day", weatherMode: "rain", story: { stage: 0, channel: 0, form: 0, experience: 0, proposal: 0 }, view: "ready", market: 0, ferry: 0, bellSite: 0, avatars: new Map(),
 };
 
 /**

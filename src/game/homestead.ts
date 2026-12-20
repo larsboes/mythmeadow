@@ -7,7 +7,7 @@ import { CheckpointLoader, isCheckpointPayload, readCheckpointPayload } from "./
 import { writeRoster } from "./creature-state";
 import { PLOT_KEYS, readGarden } from "./garden-state";
 import {
-    Avatar, Bonds, CreatureTraining, DECOR_KEYS, DecorState, ForageState, GardenPlots,
+    Avatar, Bell, Bonds, CreatureTraining, DECOR_KEYS, DecorState, ForageState, GardenPlots,
     Grove, Inventory, LegendaryRecord, PlayerStats, Plot, Restore, Showcase, Story, TownState, Trail,
 } from "./schema";
 
@@ -20,6 +20,7 @@ export function readHomestead(world: World, plot: number) {
     const decor = world.get(plot, DecorState)!;
     const { discovered, market, ferry } = world.get(plot, Trail)!;
     return saveHomestead({
+        ...world.get(plot, Bell)!,
         garden: readGarden(world, plot),
         decor: DECOR_KEYS.map(key => decor[key]),
         town: world.get(plot, TownState)!,
@@ -36,6 +37,8 @@ export function readHomestead(world: World, plot: number) {
 /** Restore a validated `homesteadIntent` array. Legacy saves carry only the garden, decor, town, and trail. */
 function restoreHomestead(world: World, plot: number, values: number[]) {
     const saved = decodeHomestead(values);
+    world.add(plot, Bell, { bellClues: saved.bellClues ?? 0, bellSite: saved.bellSite ?? 0,
+        callPending: saved.callPending ?? 0, bellSender: 0, missedReply: 0, bellProposal: 0 });
     const gpStore = world.storage(GardenPlots);
     for (const key of PLOT_KEYS) gpStore[key].set(plot, saved[key]!);
     if (world.has(plot, Showcase)) world.remove(plot, Showcase);

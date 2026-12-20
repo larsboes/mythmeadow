@@ -148,10 +148,12 @@ test("homestead fields match the order homesteadIntent emits", () => {
         town: { bistro: 1, atelier: 0, greenhouse: 1, pavilion: 0, cottage: 1 },
         discovered: 10, collectedForage: 11, market: 12, ferry: 2, pickups: 1,
         story: { stage: 3, channel: 2, form: 1, experience: 40, proposal: 0 },
-        harvested: true,
+        harvested: true, bellClues: 3, bellSite: 0, callPending: 0,
     });
     const values = homesteadIntent(save)!;
     expect(values).toHaveLength(homesteadFields.length);
+    expect(homesteadFields.slice(25)).toEqual(["bellClues", "bellSite", "callPending"]);
+    expect(values.slice(25)).toEqual([3, 0, 0]);
     expect(decodeHomestead(values)).toMatchObject({
         p0: 1, p4: 5, d3: 9, bistro: 1, cottage: 1, discovered: 10, collectedForage: 11,
         market: 12, stage: 3, experience: 40, harvested: 1, ferry: 2, pickups: 1,

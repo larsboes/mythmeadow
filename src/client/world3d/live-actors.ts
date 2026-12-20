@@ -139,5 +139,5 @@ export function createLiveActors(kit: SceneKit, looks: AvatarLooks) {
 }
 
 function samePlace(a: LivePiece, b: LivePiece) {
-    return a.x === b.x && a.z === b.z && a.yaw === b.yaw && a.scale === b.scale && a.motion === b.motion;
+    return a.x === b.x && a.z === b.z && a.yaw === b.yaw && a.scale === b.scale && a.motion === b.motion && a.label === b.label;
 }

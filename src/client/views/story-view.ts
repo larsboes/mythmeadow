@@ -1,3 +1,4 @@
+import { atBellSite, bellJournal, bellLead } from "../../domain/bell";
 import { Ferry, ferryDialogue, ferryObjective, ferryOptions } from "../../domain/ferry-quest";
 import { ionaWelcome } from "../../domain/iona";
 import { regionLandmarks, Zone } from "../../domain/map";
@@ -9,7 +10,7 @@ import { hasFerryLead, valleyGuidance } from "../../domain/valley-guidance";
 import type { FarmClient, FarmSnapshot, PlayerPosition } from "../../game/schema";
 import { btn, setText } from "../ui/dom";
 import { retainFocus } from "../ui/focus";
-import { buttonList, checkList, textList } from "../ui/keyed-list";
+import { buttonList, checkList, textList, type ButtonItem } from "../ui/keyed-list";
 import { statusText } from "../ui/status";
 
 /** Own the quest disclosure and only regenerate journal entries when story facts change. */
@@ -27,6 +28,9 @@ export function mountStoryView(root: HTMLDetailsElement, navigation: {
     dialoguePortrait.style.setProperty("--portrait-atlas", `url("${portraitAtlas}")`);
     const summary = root.querySelector<HTMLElement>(":scope > summary")!;
     const fallback = () => summary;
+    const bellQuest = root.querySelector<HTMLElement>("#bell-quest")!;
+    const announceBell = statusText(root.querySelector<HTMLElement>("#bell-lead")!);
+    const updateBell = buttonList(root.querySelector<HTMLElement>("#bell-actions")!, fallback);
     const updateFerry = buttonList(root.querySelector<HTMLElement>("#ferry-actions")!, fallback);
     const updateChoices = buttonList(root.querySelector<HTMLElement>("#story-actions")!, fallback);
     const ionaAside = root.querySelector<HTMLElement>("#iona-aside")!;
@@ -119,11 +123,29 @@ export function mountStoryView(root: HTMLDetailsElement, navigation: {
             }
         }, fallback);
 
-        const journalKey = `${snapshot.story.stage}:${snapshot.story.channel}:${snapshot.story.form}:${snapshot.ferry}:${snapshot.discovered}`;
+        const bell = bellLead(snapshot.story, snapshot, snapshot.ownSlot);
+        bellQuest.hidden = !bell;
+        announceBell(bell?.text ?? "");
+        const actions: ButtonItem[] = [];
+        if (bell && own && snapshot.training.result !== Result.Active) {
+            for (const { id, label, site } of bell.options) {
+                if (!site || atBellSite(own, site)) {
+                    actions.push({ key: id, label, onClick: () => client.bellAction(id) });
+                } else if (!actions.some(action => action.key === site.name)) {
+                    const { zone, tile: [x, z] } = site;
+                    actions.push({ key: site.name, label: `Walk to ${site.name.replace(/^The /, "the ")}`, onClick: () => navigation.walkTo({ zone, x, z }) });
+                }
+            }
+        }
+        updateBell(actions);
+
+        const journalKey = [snapshot.story.stage, snapshot.story.channel, snapshot.story.form, snapshot.ferry, snapshot.discovered,
+            snapshot.bellClues, snapshot.bellSite, snapshot.callPending].join(":");
         if (journalKey === lastJournal) return beat.marker;
         lastJournal = journalKey;
         const log = [
             ...journalEntries(snapshot.story),
+            ...bellJournal(snapshot.story, snapshot),
             ...(snapshot.ferry > Ferry.Waiting ? [`The Ferry Light. ${ferryDialogue(snapshot.ferry).objective}`] : []),
             ...regionLandmarks.flatMap(({ name, detail }, index) =>
                 snapshot.discovered & (1 << index) ? [`${name}. ${detail}`] : []),

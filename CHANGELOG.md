@@ -4,6 +4,11 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Added
+
+- After the rillkin uses its gift, open **Quest** for **The answering bell**. Pair two clues, read the shrine key and try a rhythm at home. The journal keeps every sound in words.
+- Hang the bell by the beds or the farm gate. Leave a call for a friend to answer on a later visit.
+
 ### Fixed
 
 - When you reconnect, expired **Show off** hearts and map pings no longer reappear. Weather and tree regrowth reflect the current farm time.

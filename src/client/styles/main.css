@@ -195,7 +195,7 @@ header > .actions > [data-play-setting]:hover { box-shadow: inset 0 0 0 1px var(
 #dialogue-portrait[data-portrait="nessa"] { background-position: 100% 0; }
 #dialogue-portrait[data-portrait="alder"] { background-position: 0 100%; }
 #dialogue-portrait[data-portrait="nessa-lit"] { background-position: 100% 100%; }
-#ferry-actions:not(:empty) { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .4rem; }
+:is(#ferry-actions, #bell-actions):not(:empty) { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .4rem; }
 #story-actions { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .65rem; }
 #journal { margin-top: .75rem; }
 #journal summary { cursor: pointer; }
