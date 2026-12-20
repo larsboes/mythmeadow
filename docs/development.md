@@ -136,6 +136,19 @@ second device.
 
 To reproduce renderer CPU pressure locally, run `CI=1 E2E_CPU_THROTTLE=2.5 bun run test:e2e`. `E2E_CPU_THROTTLE` is a Chromium renderer slowdown multiplier; unset it to run at normal speed. It does not throttle the Bun room server or reproduce the runner's shared CPU and graphics environment. Run it before pushing movement, room-tick or renderer-scheduling changes. CI does not run the throttled suite. On 2026-12-15 the full suite passed at 2.5× (59 tests, 8.1 min), and the coast-stairs sprint-reversal test passed at 3× and 4×.
 
+### Check room lifecycles with tla-ts
+
+The [Bun tests](../src/tests/models/lifecycle.test.ts) replay selected action sequences without invoking tla-ts. The optional [delivery](../src/tests/models/delivery.tla.ts) and [showcase](../src/tests/models/showcase.tla.ts) models explore action orders within their bounds. Neither CI nor Doctor runs the model checker.
+
+Run one model at a time:
+
+```sh
+MYTHMEADOW_TEST_PROFILE=quiet nice -n 19 npx tla@0.0.22 src/tests/models/delivery.tla.ts -workers 1 -noTE -frame
+MYTHMEADOW_TEST_PROFILE=quiet nice -n 19 npx tla@0.0.22 src/tests/models/showcase.tla.ts -workers 1 -noTE -frame
+```
+
+Check the frame for the expected actions and invariants. The models copy the rules that exceed the checker’s heap on import. Compare those copies with the source lines in each model before interpreting a result. Replay any violation in a disposable room. The showcase model reports the known [reconnect expiry case](room-architecture.md#replication).
+
 ## Rooms and saves
 
 See [Room architecture](room-architecture.md) for intents, replication, solo hosting, and save rules.
