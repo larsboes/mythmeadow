@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
 import { districtArena, nearbyArena } from "../../domain/district-arenas";
 import { regions, Zone } from "../../domain/map";
-import { applyTraining, Result, rivalWillCharge, species, TrainingAction as A, trainingDefaults } from "../../domain/progression";
+import {
+    applyTraining, arenaRematchNote, Result, rivalWillCharge, species, TrainingAction as A, trainingDefaults,
+} from "../../domain/progression";
 import { districts, routeTo } from "../../domain/valley-map";
 
 const team = { ...trainingDefaults, roster: { activeSlot: 0, entries: [{ species: 0, xp: 10, shiny: false }] } };
@@ -36,6 +38,33 @@ test("venue rules change bracing, the lunge schedule and tactics without replaci
     const ordinary = applyTraining(team, A.Arena, -1, wood.opponent)!;
     const briar = applyTraining(team, A.DistrictArena, -1, wood.mode)!;
     expect(applyTraining(briar, A.Tactic, -1)!.lastDamage).toBeGreaterThan(applyTraining(ordinary, A.Tactic, -1)!.lastDamage);
+});
+
+test("the rematch note reports the resolved reply, including damage reduced by Brace", () => {
+    const court = applyTraining(team, A.DistrictArena, -1, districtArena(Zone.Mistwood)!.mode)!;
+    const finish = (turn: number) => applyTraining({ ...court, stamina: 1, turn }, A.Brace, -1)!;
+    expect(arenaRematchNote(finish(1))).toBe("Turn 2: Bramblefox’s reply dealt 1 damage.");
+    expect(arenaRematchNote(finish(2))).toBe("Turn 3: Bramblefox’s lunge dealt 4 damage.");
+});
+
+test("the closing lunge follows the venue and legendary phase", () => {
+    for (const [zone, phase] of [[Zone.LanternReach, 0], [Zone.BriarwoodVale, 1]] as const) {
+        const bout = applyTraining(team, A.DistrictArena, -1, districtArena(zone)!.mode)!;
+        const loss = applyTraining({ ...bout, phase, turn: 1, stamina: 1 }, A.Strike, -1)!;
+        expect(arenaRematchNote(loss)).toContain("lunge");
+    }
+});
+
+test("only district arena losses get a rematch note", () => {
+    const court = applyTraining(team, A.DistrictArena, -1, districtArena(Zone.Mistwood)!.mode)!;
+    expect(arenaRematchNote(court)).toBeUndefined();
+    expect(arenaRematchNote(applyTraining({ ...court, rivalStamina: 1 }, A.Strike, -1)!)).toBeUndefined();
+    for (const action of [A.Challenge, A.Arena]) {
+        const bout = applyTraining(team, action, 0, 0)!;
+        const loss = applyTraining({ ...bout, stamina: 1 }, A.Strike, -1)!;
+        expect(loss.result).toBe(Result.Lost);
+        expect(arenaRematchNote(loss)).toBeUndefined();
+    }
 });
 
 test("Cloudwatch Tarn's weather edge changes strike power only at the tarn", () => {

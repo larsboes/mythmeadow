@@ -17,7 +17,7 @@
  *   --dressing        Open the dressing room from Menu after the last stop. Writes <prefix>-dressing_looks.png
  *                     and <prefix>-dressing_clothing.png. Pair it with --narrow for the phone layout.
  *   --dewfin          Seed a water companion to capture Shellbank.
- *   --roster          Seed two Mosskip and capture the Companions panel.
+ *   --roster          Seed two Mosskip and capture the roster and field cards.
  *   --breeding        Breed at the cottage path; capture the egg and a hybrid portrait sheet.
  *   --showcase        Place and mark a Warm Lantern on a new farm, then step aside.
  *   --dish-boost      Cook and serve a tart at the first requested district (or Home Farm if none).
@@ -270,6 +270,12 @@ try {
         console.log(`Confirmed Mosskip roster entries: ${count}`, await mosskipRows.allTextContents());
         await page.screenshot({ path: file("roster") });
         console.log(file("roster"));
+        await panel.getByRole("button", { name: "Field cards" }).click();
+        const cards = panel.locator(".specimen-cards li").filter({ hasText: "Mosskip" });
+        await expect(cards).toHaveCount(1);
+        await cards.scrollIntoViewIfNeeded();
+        await page.screenshot({ path: file("cards"), fullPage: narrow });
+        console.log(file("cards"), await cards.allTextContents());
     }
     if (panels) await capturePanels(page, file);
     if (dressing) await captureDressing(page, file, settle);

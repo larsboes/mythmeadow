@@ -7,6 +7,8 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 ### Added
 
 - Choose **Show off** in Tools to put a temporary heart above a furnishing. Friends arriving at Home Farm see who marked it.
+- After a district arena loss, Companions shows the final turn, the rival’s damage and whether it lunged.
+- Open **Companions → Field cards** to see where to find each species in your roster and ping its district for friends.
 
 ## [0.4.3] - 2026-12-19
 

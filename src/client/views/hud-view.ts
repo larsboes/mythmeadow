@@ -26,6 +26,7 @@ import { createRewardFeed, type LootTone } from "./hud-rewards";
 import { mountValleyMap } from "./map-view";
 import { mountRegionBanner } from "./region-banner";
 import { mountShinyOdds } from "./shiny-odds-view";
+import { mountSpecimenCards } from "./specimen-cards";
 import { mountStoryView } from "./story-view";
 import { mountTraining } from "./training-view";
 import { mountValleyProgress } from "./valley-progress-view";
@@ -108,6 +109,8 @@ export function mountHudView(options: {
         walkTo: options.onWalkTo,
     });
     const renderTraining = mountTraining(companions.querySelector<HTMLElement>("#companion-training")!, companionTitle);
+    const onPing = (zone: number) => getClient()?.ping(zone);
+    const updateCards = mountSpecimenCards(companions, onPing);
     const updateShinyOdds = mountShinyOdds(companions);
     const updateFieldActions = mountFieldActions({ seedSelect, gardenAction, forageAction, craftCharm });
     const newRewardFeed = () => createRewardFeed({
@@ -132,6 +135,7 @@ export function mountHudView(options: {
             rewardFeed = newRewardFeed();
             valleyHub.enterRoom();
             renderTraining();
+            updateCards();
             dishBoostLine.hidden = true;
             field.hidden = false;
             quest.enterRoom();
@@ -199,7 +203,7 @@ export function mountHudView(options: {
                 else updateMap = mountValleyMap(mapDistricts, snapshot, {
                     onTravel: (zone) => { options.onWalkTo(); getClient()?.travel(zone); },
                     onWalkTo: (pos) => options.onWalkTo(pos),
-                    onPing: (zone) => getClient()?.ping(zone),
+                    onPing,
                     onClose: map.close,
                 });
             }
@@ -289,6 +293,7 @@ export function mountHudView(options: {
                     egg: snapshot.egg,
                     breed: (first, second) => client.breed(first, second),
                 });
+            updateCards(snapshot);
             updateShinyOdds(snapshot);
             companionPanel.hidden = false;
             setText(companionTitle, snapshot.training.result === Result.Active ? "Practice" : arena?.name ?? (wild >= 0 ? "Wild creature" : "Companions"));

@@ -1,6 +1,6 @@
 import { countBits } from "../../domain/bits";
 import { FORAGE_SPOTS, regionLandmarks } from "../../domain/map";
-import { species } from "../../domain/progression";
+import { species, specimenCards } from "../../domain/progression";
 import { Form, Stage } from "../../domain/story";
 import type { FarmSnapshot } from "../../game/schema";
 import { el, setText } from "../ui/dom";
@@ -23,7 +23,7 @@ export function mountValleyProgress(root: HTMLElement) {
         }
         const landmarks = countBits(snapshot.discovered);
         const forage = countBits(snapshot.collectedForage);
-        const companions = new Set(snapshot.training.roster.entries.map(({ species }) => species)).size;
+        const companions = specimenCards(snapshot.training.roster).length;
         setText(stats, `Landmarks ${landmarks}/${regionLandmarks.length} · Forage ${forage}/${FORAGE_SPOTS.length} · Species ${companions}/${species.length}`);
         const chapterDone = snapshot.story.stage === Stage.Complete;
         keepsake.hidden = !chapterDone;

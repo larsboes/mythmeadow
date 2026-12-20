@@ -109,6 +109,21 @@ export const regionLandmarks = [
         detail: "A cairn of sea-bleached timber still holds the ash of the last signal fire." },
 ];
 
+/** Closest landmark in the district, with registry order breaking distance ties. */
+export function nearestLandmark(zone: number, [x, z]: Tile) {
+    let nearest: number | undefined;
+    let distance = Infinity;
+    regionLandmarks.forEach((landmark, index) => {
+        if (landmark.zone !== zone) return;
+        const gap = Math.hypot(x - landmark.tile[0], z - landmark.tile[1]);
+        if (gap < distance) {
+            nearest = index;
+            distance = gap;
+        }
+    });
+    if (nearest !== undefined) return { index: nearest, name: regionLandmarks[nearest]!.name };
+}
+
 export function landmarkNear(zone: number, x: number, z: number, discovered: number) {
     return regionLandmarks.findIndex((landmark, index) =>
         landmark.zone === zone && !(discovered & (1 << index)) &&
