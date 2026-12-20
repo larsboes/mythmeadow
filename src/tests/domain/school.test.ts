@@ -1,0 +1,47 @@
+import { expect, test } from "bun:test";
+import { decodeHomestead, homesteadIntent, isHomesteadProgress, saveHomestead } from "../../domain/homestead-save";
+import { applyTraining, Result, trainingDefaults, TrainingAction as A } from "../../domain/progression";
+import { lessonBook, resolvedLesson } from "../../domain/school";
+import { Stage } from "../../domain/story";
+
+const reed = lessonBook[0]!;
+const trainer = { ...trainingDefaults, roster: { entries: [{ species: 0, xp: 0, shiny: false }], activeSlot: 0 } };
+
+test("only a real braced lunge at Reed Ring writes Dewfin’s lesson, even in defeat", () => {
+    const { opponent, mode } = reed.venue;
+    const ring = applyTraining(trainer, A.DistrictArena, -1, mode)!;
+    const wild = applyTraining(trainer, A.Challenge, opponent)!;
+    const spar = applyTraining(trainer, A.Arena, -1, opponent)!;
+    const brace = (state: typeof ring, stage: number = Stage.Complete) =>
+        resolvedLesson(stage, state, A.Brace, applyTraining(state, A.Brace, -1)!);
+    for (const other of [wild, spar]) {
+        expect(other.opponent).toBe(ring.opponent);
+        expect(brace({ ...other, turn: 2 })).toBeUndefined();
+    }
+    const lunge = { ...ring, turn: 2 };
+    expect(brace(ring)).toBeUndefined();
+    expect(brace(lunge, Stage.Evolved)).toBeUndefined();
+    expect(brace(lunge)).toEqual(reed);
+    expect(brace({ ...lunge, rivalStatus: 1, rivalStamina: 3 })).toBeUndefined();
+    expect(resolvedLesson(Stage.Complete, lunge, A.Strike, applyTraining(lunge, A.Strike, -1)!)).toBeUndefined();
+    const tired = { ...lunge, stamina: 1, roster: { ...trainer.roster, entries: [{ species: 0, xp: 1000, shiny: false }] } };
+    expect(applyTraining(tired, A.Brace, -1)!.result).toBe(Result.Lost);
+    expect(brace(tired)).toEqual(reed);
+});
+
+test("school pages pad earlier tails and reject missing words and impossible chapters", () => {
+    const old = saveHomestead({ garden: [0,0,0,0,0], decor: [0,0,0,0],
+        town: { bistro: 0, atelier: 0, greenhouse: 0, pavilion: 0 }, discovered: 0, collectedForage: 0, market: 0,
+        story: { stage: Stage.Complete, channel: 1, form: 1, experience: 1, proposal: 1 }, harvested: true });
+    expect(isHomesteadProgress(homesteadIntent(old)!)).toBe(true);
+    const school = { lessons: reed.bit, practiced: 0, pinnedLesson: 0 };
+    const save = saveHomestead({ ...old, ...school });
+    const values = homesteadIntent(save)!;
+    expect(isHomesteadProgress(values)).toBe(true);
+    expect(decodeHomestead(values)).toMatchObject({ bellClues: 0, supper: 0, ...school });
+    for (const field of Object.keys(school)) expect(homesteadIntent({ ...save, [field]: undefined })).toBeUndefined();
+    for (const end of [-1, -2]) expect(isHomesteadProgress(values.slice(0, end))).toBe(false);
+    for (const bad of [{ lessons: 0xffffffff }, { practiced: 1 }, { pinnedLesson: 99 }, { story: { ...old.story, stage: Stage.Bond } }]) {
+        expect(isHomesteadProgress(homesteadIntent({ ...save, ...bad })!)).toBe(false);
+    }
+});

@@ -1,0 +1,86 @@
+import type { Page } from "@playwright/test";
+import { Channel, Form, Stage } from "../src/domain/story";
+import { lessonBook } from "../src/domain/school";
+import { personalFixture } from "../src/tests/fixtures/personal";
+import { expect, test, throttlePage } from "./browser-test";
+import { chooseCharacter } from "./cast";
+import { startFarmServer } from "./farm-server";
+import { captureInvite, copyInvite } from "./invite";
+import { waitForTile } from "./map-route";
+
+const oldFarm = {
+    version: 2, garden: [0, 0, 0, 0, 0], decor: [0, 0, 0, 0],
+    town: { bistro: 0, atelier: 0, greenhouse: 0, pavilion: 0 },
+    discovered: 0, collectedForage: 0, market: 0, harvested: true,
+    story: { stage: Stage.Complete, channel: Channel.Farm, form: Form.Rainmantle, experience: 2, proposal: Channel.Farm },
+};
+const quest = (page: Page) => page.locator("#school-quest");
+const click = (page: Page, name: string) => quest(page).getByRole("button", { name, exact: true }).click({ timeout: 40_000 });
+async function open(page: Page, id = "chapter") {
+    const panel = page.locator(`#${id}`);
+    await expect(panel).toBeVisible({ timeout: 40_000 });
+    if (!await panel.evaluate((el: HTMLDetailsElement) => el.open)) await panel.locator(":scope > summary").click();
+}
+
+async function join(page: Page, guest: Page) {
+    await guest.goto(await copyInvite(page));
+    await guest.getByRole("button", { name: /^Choose your character to join/ }).click();
+    await chooseCharacter(guest, "Jun");
+    await guest.getByRole("button", { name: "Join farm" }).click();
+    await open(guest);
+}
+
+async function practice(page: Page, lesson: typeof lessonBook[number], turn: number) {
+    const { zone, tile: [x, z], name } = lesson.venue;
+    await click(page, `Walk to ${name}`);
+    await waitForTile(page, { zone, x, z }, 40_000);
+    await open(page, "companion-panel");
+    const panel = page.locator("#companion-panel");
+    const move = (label: string) => panel.getByRole("button", { name: label, exact: true }).click();
+    const notice = panel.locator("#companion-training > [role='status']");
+    await move(`Enter ${name}`);
+    for (let i = 1; i < turn; i++) {
+        await move("Brace");
+        await expect(notice).toContainText(`Turn ${i} ·`);
+    }
+    await expect(notice).toContainText("is about to lunge");
+    await move("Brace");
+    await expect(notice).toContainText(`Turn ${turn} ·`);
+    const strike = panel.getByRole("button", { name: "Strike", exact: true });
+    const done = panel.getByRole("button", { name: "Continue", exact: true });
+    for (let i = turn + 1; i <= 12 && !await done.isVisible(); i++) {
+        await strike.click();
+        await expect(notice).toContainText(new RegExp(`Turn ${i} ·|won|insight XP`));
+    }
+    await done.click();
+    await expect(panel.getByRole("button", { name: `Enter ${name}` })).toBeVisible();
+    await open(page);
+}
+
+test("a guest’s Reed Ring lesson stays in Quest after Continue clears the bout", async ({ page, browser }) => {
+    test.setTimeout(120_000);
+    const farm = await startFarmServer();
+    const friend = await browser.newContext();
+    try {
+        const guest = await friend.newPage();
+        await throttlePage(guest);
+        for (const seat of [page, guest]) {
+            await seat.addInitScript(profile => {
+                if (!localStorage.getItem("mythmeadow:profile")) localStorage.setItem("mythmeadow:profile", JSON.stringify(profile));
+            }, { homestead: oldFarm, personal: personalFixture({ roster: { activeSlot: 0, entries: [
+                { species: 0, xp: 0, shiny: false },
+            ] } }) });
+        }
+        await captureInvite(page);
+        await page.goto(farm.url);
+        await page.getByRole("button", { name: /^Continue/ }).click();
+        await open(page);
+        await join(page, guest);
+        const reed = lessonBook[0]!;
+        await practice(guest, reed, 3);
+        for (const seat of [page, guest]) await expect(quest(seat)).toContainText(reed.tip);
+    } finally {
+        await friend.close();
+        await farm.close();
+    }
+});

@@ -7,7 +7,7 @@ import { TICKS_PER_SECOND, valleyAtmosphere } from "../domain/valley-events";
 import { readEggProgress } from "./breeding";
 import { readGarden } from "./garden-state";
 import {
-    Avatar, Bell, Supper, Bonds, DECOR_KEYS, DecorState, DishBoost, ForageState,
+    Avatar, Bell, Supper, School, Bonds, DECOR_KEYS, DecorState, DishBoost, ForageState,
     Grove, Inventory, IonaAside, MoveIn, PlayerStats, Plot, Showcase, Story, TownState, Trail, Waypoint,
     type FarmSnapshot,
 } from "./schema";
@@ -36,6 +36,7 @@ export function buildFarmSnapshot(world: World, tick: number): FarmSnapshot | un
     return {
         ...world.get(plot, Bell)!,
         ...world.get(plot, Supper)!,
+        ...world.get(plot, School)!,
         market: trail.market,
         cropVolunteer: trail.cropVolunteer - 1,
         ferry: trail.ferry,

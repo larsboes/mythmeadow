@@ -7,7 +7,7 @@ import { CheckpointLoader, isCheckpointPayload, readCheckpointPayload } from "./
 import { writeRoster } from "./creature-state";
 import { PLOT_KEYS, readGarden } from "./garden-state";
 import {
-    Avatar, Bell, Supper, Bonds, CreatureTraining, DECOR_KEYS, DecorState, ForageState, GardenPlots,
+    Avatar, Bell, Supper, School, Bonds, CreatureTraining, DECOR_KEYS, DecorState, ForageState, GardenPlots,
     Grove, Inventory, LegendaryRecord, PlayerStats, Plot, Restore, Showcase, Story, TownState, Trail,
 } from "./schema";
 
@@ -22,6 +22,7 @@ export function readHomestead(world: World, plot: number) {
     return saveHomestead({
         ...world.get(plot, Bell)!,
         ...world.get(plot, Supper)!,
+        ...world.get(plot, School)!,
         garden: readGarden(world, plot),
         decor: DECOR_KEYS.map(key => decor[key]),
         town: world.get(plot, TownState)!,
@@ -38,6 +39,7 @@ export function readHomestead(world: World, plot: number) {
 /** Restore a validated `homesteadIntent` array. Legacy saves carry only the garden, decor, town, and trail. */
 function restoreHomestead(world: World, plot: number, values: number[]) {
     const saved = decodeHomestead(values);
+    world.add(plot, School, { lessons: saved.lessons ?? 0, practiced: saved.practiced ?? 0, pinnedLesson: saved.pinnedLesson ?? 0 });
     world.add(plot, Supper, { supper: saved.supper ?? 0, supperSpot: saved.supperSpot ?? 0, supperProposal: 0 });
     world.add(plot, Bell, { bellClues: saved.bellClues ?? 0, bellSite: saved.bellSite ?? 0,
         callPending: saved.callPending ?? 0, bellSender: 0, missedReply: 0, bellProposal: 0 });

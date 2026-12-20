@@ -1,4 +1,5 @@
 import { component, text, u32 } from "@dylanebert/shallot/ecs";
+import type { SchoolState } from "../domain/school";
 import type { SupperState } from "../domain/supper";
 import type { BellState } from "../domain/bell";
 import type { EggProgress } from "../domain/breeding";
@@ -81,9 +82,11 @@ export const Bell = component("AnsweringBell", { bellClues: u32, bellSite: u32, 
 export const slots = SPAWN_TILES.map((_, slot) => slot);
 export const Supper = component("Supper", { supper: u32, supperSpot: u32, supperProposal: u32 });
 
+export const School = component("CottageSchool", { lessons: u32, practiced: u32, pinnedLesson: u32 });
+
 export const schema = [
     Plot, Avatar, Inventory, Story, IonaAside, Trail, CreatureTraining, Roster, EncounterWins,
-    GardenPlots, ForageState, DecorState, TownState, PlayerStats, Bonds, Waypoint, Grove, DishBoost, Incubation, LegendaryRecord, MoveClock, MoveIn, Showcase, Bell, Supper,
+    GardenPlots, ForageState, DecorState, TownState, PlayerStats, Bonds, Waypoint, Grove, DishBoost, Incubation, LegendaryRecord, MoveClock, MoveIn, Showcase, Bell, Supper, School,
 ];
 
 export const Action = {
@@ -106,7 +109,7 @@ export type PlayerPosition = {
     activeCompanion: number; companionShiny: number; running: number; toolUse: number;
 } & Wardrobe;
 
-export type FarmSnapshot = BellState & SupperState & {
+export type FarmSnapshot = BellState & SupperState & SchoolState & {
     harvested: boolean;
     /** Another host reopened this homestead, so this room no longer saves. */
     superseded: boolean;
