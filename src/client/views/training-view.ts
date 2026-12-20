@@ -3,7 +3,7 @@ import { boostedCatchOdds, type ActiveDishBoost } from "../../domain/dishes";
 import { venueForMode, type DistrictArena } from "../../domain/district-arenas";
 import { canClaimLegendary, isLegendarySpecies } from "../../domain/legendary";
 import {
-    canBefriend, catchOdds, companionName, partnerCapacity, Result, rivalCapacity,
+    arenaRematchNote, canBefriend, catchOdds, companionName, partnerCapacity, Result, rivalCapacity,
     rivalWillCharge, sparringOpponent, species, TrainingAction, typeMultiplier, type Training,
 } from "../../domain/progression";
 import { CATCH_CHARMS, getPacked } from "../../domain/valley-items";
@@ -159,6 +159,8 @@ export function mountTraining(panel: HTMLElement, summary: HTMLElement) {
                 `${displayName} won${state.rewardXp ? ` and earned ${state.rewardXp} XP` : ""}.` +
                     (canBefriend(state, state.opponent) ? ` ${wild.name} will now join you if invited.` : "") :
                 `${displayName} gained +${state.rewardXp} insight XP. No Crowns lost—ready to rematch anytime!`;
+            const note = arenaRematchNote(state);
+            if (note) message += ` ${note}`;
             add("Continue", TrainingAction.Leave);
         } else if (rival >= 0) {
             const wild = species[rival]!;
