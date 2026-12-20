@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test";
+import { createApp } from "@dylanebert/shallot/app";
+import { Time, type World } from "@dylanebert/shallot/ecs";
+import { local } from "@dylanebert/shallot/multiplayer";
 import { Zone } from "../../domain/map";
+import { farm, FarmSession } from "../../game/farm";
 import { Action, Showcase } from "../../game/schema";
 import { validateFarmIntent } from "../../game/validation";
 import { home, legacySave, openRoom, worldSave } from "./checkpoint-fixture";
@@ -78,6 +82,54 @@ test("both clients lose the marker on room expiry, not the furnishing", async ()
             expect(player.snapshot()?.decor[0]).toBe(134);
         }
     } finally { await session.dispose(); }
+});
+
+// #116: Held seats skip onSend, so the first resume frame still contains the expired marker.
+test.todo("a showcase expires while the last seat is held for reconnect", async () => {
+    let server!: World;
+    const host = await local({ ...farm, onCreate(world) {
+        server = world;
+        farm.onCreate?.(world);
+    } }, { rooms: true, seed: 31, faults: { minDelay: 0, maxDelay: 0, loss: 0, duplication: 0 } });
+    const room = host.create()!;
+    const seat = await host.join(room.code, room.creator);
+    const app = await createApp({ defaults: false, plugins: [seat.plugin] });
+    try {
+        const step = (ticks: number) => {
+            for (let i = 0; i < ticks; i++) {
+                host.pump(Time.FIXED_DT);
+                app.world.step(Time.FIXED_DT);
+                app.world.resource(FarmSession).client!.update();
+            }
+        };
+        step(16);
+        const player = app.world.resource(FarmSession).client!;
+        player.chooseAppearance(0);
+        player.placeDecor(0);
+        player.showDecor(0, 134);
+        step(16);
+        const until = player.snapshot()!.showcase!.until;
+        step(until - server.time.fixedTick - 1);
+        expect(server.time.fixedTick).toBe(until - 1);
+        expect([...server.query([Showcase])]).toHaveLength(1);
+        const beforeCut = player.snapshot()!;
+        seat.cut();
+        host.pump(Time.FIXED_DT);
+        expect(server.time.fixedTick).toBe(until);
+        const atDeadline = [...server.query([Showcase])].length;
+        expect(seat.resume()).toBe(true);
+        // Deliver the resume frame before the next server tick can run onSend.
+        host.pump(0);
+        app.world.step(Time.FIXED_DT);
+        player.update();
+        const snapshot = player.snapshot()!;
+        expect(snapshot).not.toBe(beforeCut);
+        expect(snapshot.selected).toBe(true);
+        expect(server.time.fixedTick).toBe(until);
+        step(16);
+        expect(player.snapshot()!.showcase).toBeUndefined();
+        expect({ atDeadline, resumed: snapshot.showcase }).toEqual({ atDeadline: 0, resumed: undefined });
+    } finally { app.dispose(); host.dispose(); }
 });
 
 test("only Home Farm can mark a piece and overwriting it clears the marker", async () => {
