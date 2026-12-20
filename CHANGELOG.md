@@ -4,6 +4,8 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-20
+
 ### Added
 
 - Choose **Show off** in Tools to put a temporary heart above a furnishing. Friends arriving at Home Farm see who marked it.
@@ -157,7 +159,8 @@ First friends playtest, released under the name Fablefurrow.
 - Storybook (2.5D) and Retro 2D (beta) views.
 - Docker Compose and Linux hosting with a private server image.
 
-[Unreleased]: https://github.com/larsboes/mythmeadow/compare/v0.4.3...HEAD
+[Unreleased]: https://github.com/larsboes/mythmeadow/compare/v0.4.4...HEAD
+[0.4.4]: https://github.com/larsboes/mythmeadow/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/larsboes/mythmeadow/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/larsboes/mythmeadow/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/larsboes/mythmeadow/compare/v0.4.0...v0.4.1
