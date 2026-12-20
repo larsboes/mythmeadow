@@ -4,6 +4,7 @@ import { ionaWelcome } from "../../domain/iona";
 import { regionLandmarks, Zone } from "../../domain/map";
 import { Result } from "../../domain/progression";
 import { journalEntries, Stage, storyBeat, storyChoices } from "../../domain/story";
+import { supperJournal } from "../../domain/supper";
 import { Market } from "../../domain/valley-events";
 import type { ValleyPosition } from "../../domain/valley-map";
 import { hasFerryLead, valleyGuidance } from "../../domain/valley-guidance";
@@ -143,12 +144,13 @@ export function mountStoryView(root: HTMLDetailsElement, navigation: {
         updateSupper(snapshot, client, own);
 
         const journalKey = [snapshot.story.stage, snapshot.story.channel, snapshot.story.form, snapshot.ferry, snapshot.discovered,
-            snapshot.bellClues, snapshot.bellSite, snapshot.callPending].join(":");
+            snapshot.bellClues, snapshot.bellSite, snapshot.callPending, snapshot.market, snapshot.supper, snapshot.supperSpot].join(":");
         if (journalKey === lastJournal) return beat.marker;
         lastJournal = journalKey;
         const log = [
             ...journalEntries(snapshot.story),
             ...bellJournal(snapshot.story, snapshot),
+            ...supperJournal(snapshot),
             ...(snapshot.ferry > Ferry.Waiting ? [`The Ferry Light. ${ferryDialogue(snapshot.ferry).objective}`] : []),
             ...regionLandmarks.flatMap(({ name, detail }, index) =>
                 snapshot.discovered & (1 << index) ? [`${name}. ${detail}`] : []),

@@ -3,7 +3,7 @@ import { Ferry, ferryCrossings, ferrySites } from "../../domain/ferry-quest";
 import { decodeHomestead, homesteadIntent, isHomesteadProgress } from "../../domain/homestead-save";
 import { Zone } from "../../domain/map";
 import { Channel, Form, Stage } from "../../domain/story";
-import { SupperAction as A, SupperStep as S, supperHarvest, supperLead, validSupper, takeSupperAction } from "../../domain/supper";
+import { SupperAction as A, SupperStep as S, supperHarvest, supperJournal, supperLead, validSupper, takeSupperAction } from "../../domain/supper";
 import { Market } from "../../domain/valley-events";
 import { addPacked } from "../../domain/valley-items";
 import { courtApproach } from "../../domain/willowbank";
@@ -55,6 +55,19 @@ test.each([
         expect(supperHarvest(state.supper)).toBe(S.Ready);
         expect(supperLead(state)?.text).toContain(guest.name);
     }
+});
+
+test.each([[Ferry.Creek, "Nessa"], [Ferry.Ridge, "Alder"]] as const)("a reply follows route %i from the court to Iona", (ferry, keeper) => {
+    const state = { ...ready, ferry, supper: Number(S.Bowl) };
+    const home = { zone: Zone.Farm, x: 2, z: 4 };
+    expect(supperJournal(state).at(-1)).toContain(`Collect ${keeper}’s reply`);
+    expect(takeSupperAction(state, home, bag, A.Collect)).toBeUndefined();
+    expect(takeSupperAction(state, home, bag, A.Read)).toBeUndefined();
+    state.supper = takeSupperAction(state, court, bag, A.Collect)!.supper;
+    expect(supperJournal(state).at(-1)).toContain("Read it with Iona");
+    expect(takeSupperAction(state, court, bag, A.Read)).toBeUndefined();
+    state.supper = takeSupperAction(state, home, bag, A.Read)!.supper;
+    expect(supperJournal(state).join(" ")).toMatch(/saved a bowl.*read the reply.*closer to the farm/);
 });
 
 test("supper pads an absent bell and rejects incomplete or impossible tails", () => {

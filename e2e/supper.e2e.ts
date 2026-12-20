@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { Ferry } from "../src/domain/ferry-quest";
+import { courtApproach } from "../src/domain/willowbank";
 import { Zone } from "../src/domain/map";
 import { species } from "../src/domain/species";
 import { SupperStep, supperSeeds } from "../src/domain/supper";
@@ -59,6 +60,55 @@ async function cook(page: Page, name: string) {
     await page.locator("#close-valley-hub").click();
 }
 
+async function join(page: Page, guest: Page) {
+    await guest.goto(await copyInvite(page));
+    await guest.getByRole("button", { name: /^Choose your character to join/ }).click();
+    await chooseCharacter(guest, "Jun");
+    await guest.getByRole("button", { name: "Join farm" }).click();
+}
+
+async function readReply(page: Page, keeper: string) {
+    await open(page, "delivery-board");
+    await board(page).getByRole("button", { name: `Collect ${keeper}’s reply` }).click();
+    await open(page);
+    await click(page, "Walk to Iona");
+    await click(page, "Read the reply with Iona");
+    await expect(quest(page)).toContainText("Next time, could we eat a little closer to the farm?");
+}
+
+test("Alder’s ridge reply comes home after Go online", async ({ page }) => {
+    test.setTimeout(120_000);
+    const farm = await startFarmServer();
+    try {
+        await page.addInitScript(profile => localStorage.setItem("mythmeadow:profile", JSON.stringify(profile)), {
+            homestead: { ...oldFarm, ferry: Ferry.Ridge, supper: SupperStep.Harvested, supperSpot: 0 },
+            personal: personalFixture({ crops: 1 }),
+        });
+        await page.goto(`${farm.url}?solo=1`);
+        await page.getByRole("button", { name: /^Continue/ }).click();
+        await open(page);
+        await click(page, "Walk to the ridge light");
+        await click(page, "Check the light");
+        await click(page, "Walk to Alder");
+        await click(page, "Ask Alder about supper");
+        await expect(quest(page)).toContainText("One more cart");
+        await cook(page, "Herb & Fish Chowder");
+        await open(page);
+        await click(page, "Walk to the Delivery board");
+        await open(page, "delivery-board");
+        await board(page).getByRole("button", { name: "Save a bowl" }).click();
+        await board(page).getByRole("button", { name: "Confirm: Save a bowl" }).click();
+        await expect(board(page)).toContainText("Collect Alder’s reply");
+        await open(page, "game-menu");
+        await page.getByRole("button", { name: "Go online", exact: true }).click();
+        await expect(page.locator("#room-code")).toHaveText(/^Room code: [A-Z0-9]+$/);
+        await waitForTile(page, { zone: Zone.Willowbank, x: courtApproach[0], z: courtApproach[1] }, 8000);
+        await expect(page.locator(".world-label").filter({ hasText: "Iona’s bowl" })).toBeVisible();
+        await readReply(page, "Alder");
+        await expect(quest(page)).toContainText("halfway up the ridge");
+    } finally { await farm.close(); }
+});
+
 test("an unlit route waits for The Ferry Light", async ({ page }) => {
     const farm = await startFarmServer();
     try {
@@ -94,10 +144,7 @@ test("two cooks offer chowder at once and only one gives up a bowl", async ({ pa
         await open(page);
         await click(page, "Walk to Iona");
         await click(page, "Take Iona’s wish");
-        await guest.goto(await copyInvite(page));
-        await guest.getByRole("button", { name: /^Choose your character to join/ }).click();
-        await chooseCharacter(guest, "Jun");
-        await guest.getByRole("button", { name: "Join farm" }).click();
+        await join(page, guest);
         for (const seat of [page, guest]) {
             await open(seat);
             await click(seat, "Walk to the Delivery board");
@@ -139,6 +186,23 @@ test("two cooks offer chowder at once and only one gives up a bowl", async ({ pa
             await expect(quest(seat)).toContainText("Iona’s ribbon");
         }
         await expect.poll(async () => (await Promise.all(cooks.map(dishBag))).sort()).toEqual([0, bowl]);
+        const bags = await Promise.all(cooks.map(dishBag));
+        await guest.goto("about:blank");
+        await page.goto("about:blank");
+        await farm.restart();
+        await page.goto(farm.url);
+        await page.getByRole("button", { name: /^Continue/ }).click();
+        await waitForTile(page, { zone: Zone.Willowbank, x: courtApproach[0], z: courtApproach[1] }, 8000);
+        await join(page, guest);
+        await open(guest);
+        await expect(quest(guest)).toContainText("Collect Nessa’s reply");
+        expect(await Promise.all(cooks.map(dishBag))).toEqual(bags);
+        await click(guest, "Walk to the Delivery board");
+        await readReply(guest, "Nessa");
+        await open(page);
+        await expect(quest(page)).toContainText("ribbon from the river");
+        await open(page, "journal");
+        await expect(page.locator("#journal-entries")).toContainText("We read the reply with Iona at home.");
     } finally {
         await friend.close();
         await farm.close();
