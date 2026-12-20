@@ -38,7 +38,7 @@ export function readHomestead(world: World, plot: number) {
 function restoreHomestead(world: World, plot: number, values: number[]) {
     const saved = decodeHomestead(values);
     world.add(plot, Bell, { bellClues: saved.bellClues ?? 0, bellSite: saved.bellSite ?? 0,
-        callPending: saved.callPending ?? 0, bellSender: 0 });
+        callPending: saved.callPending ?? 0, bellSender: 0, missedReply: 0 });
     const gpStore = world.storage(GardenPlots);
     for (const key of PLOT_KEYS) gpStore[key].set(plot, saved[key]!);
     if (world.has(plot, Showcase)) world.remove(plot, Showcase);

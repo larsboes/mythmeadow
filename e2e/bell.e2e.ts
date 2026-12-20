@@ -62,6 +62,11 @@ test("friends pair the two calls on a farm that already knows the shrine", async
         for (const seat of [page, guest]) {
             await expect(bell(seat)).toContainText(/keepers shut the gates.*creatures could cross.*answer never came/);
         }
+        await click(page, "Walk to the reed bank");
+        await click(page, "Tap one long beat");
+        await expect(bell(guest)).toContainText("Bellstilt stays still");
+        await click(page, "Tap two quick beats");
+        await expect(bell(guest)).toContainText("Bellstilt echoes");
     } finally {
         await friend.close();
         await farm.close();

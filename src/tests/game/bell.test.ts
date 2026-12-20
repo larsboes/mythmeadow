@@ -22,6 +22,29 @@ test("even with both notes the map can only be traced and read at the shrine", a
     } finally { room.close(); }
 });
 
+test("Rainmantle answers only at the dry bed and misses stay in the room", async () => {
+    const bellClues = Clue.Knock | Clue.Stone | Clue.Bird | Clue.Traced | Clue.Map;
+    const room = await openRoom({ ...complete, bellClues, bellSite: 0, callPending: 0,
+        resume: { zone: Zone.Farm, x: 4, z: 4 } }, true);
+    try {
+        room.tick();
+        const owner = room.player();
+        owner.chooseAppearance(0);
+        owner.bellAction(A.Quick);
+        room.tick();
+        expect(owner.snapshot()?.bellClues).toBe(bellClues);
+        owner.move(0, 1);
+        room.tick();
+        owner.bellAction(A.Long);
+        room.tick();
+        expect(owner.snapshot()?.missedReply).toBe(1);
+        owner.bellAction(A.Quick);
+        room.tick();
+        expect(owner.snapshot()).toMatchObject({ bellClues: bellClues | Clue.Reply, missedReply: 0 });
+        expect(JSON.parse(room.writes.at(-1)!)).not.toHaveProperty("missedReply");
+    } finally { room.close(); }
+});
+
 test("a legacy farm records a previously discovered bellstone only from its bank and restores the handoff", async () => {
     const valid = (...args: number[]) => validateFarmIntent({ kind: "operation", values: [Action.Bell, ...args] });
     expect(valid(A.Listen)).toBe(true);

@@ -2,11 +2,11 @@ import { expect, test } from "bun:test";
 import { atBellSite, BellAction as A, bellLead, Clue, type BellState } from "../../domain/bell";
 import { homesteadIntent, isHomesteadProgress } from "../../domain/homestead-save";
 import { Zone } from "../../domain/map";
-import { Channel, FARM_CHANNEL, Form, REED_BANK, Stage } from "../../domain/story";
+import { Channel, DRY_BED, FARM_CHANNEL, Form, REED_BANK, Stage } from "../../domain/story";
 import { routeTo, valleyAccess } from "../../domain/valley-map";
 
 const story = { stage: Stage.Complete, channel: Channel.Farm, form: Form.Reedwake, proposal: 0, experience: 1 };
-const start = { bellClues: 0, bellSite: 0, callPending: 0, bellSender: 0 };
+const start = { bellClues: 0, bellSite: 0, callPending: 0, bellSender: 0, missedReply: 0 };
 const lead = (bell: BellState, slot = 0) => bellLead(story, bell, slot)!;
 const choose = (bell: BellState, id: number, slot = 0) => {
     const option = lead(bell, slot).options.find(option => option.id === id)!;
@@ -50,6 +50,21 @@ test("the worn key takes both notes and a tracing at the shrine", () => {
     expect(lead(mapped).text).toContain("In the flood, the answer never came");
     expect(isHomesteadProgress([...Array<number>(16).fill(0), Stage.Complete, ...Array<number>(8).fill(0),
         paired.bellClues | Clue.Map, 0, 0])).toBe(false);
+});
+
+test.each([
+    { form: Form.Reedwake, tile: REED_BANK, verb: "Tap" },
+    { form: Form.Rainmantle, tile: DRY_BED, verb: "Drip" },
+])("$verb the reply at the gift, not the channel, and retry freely", ({ form, tile, verb }) => {
+    const play = (state: BellState) => bellLead({ ...story, form }, state, 0)!;
+    const attempt = play(mapped).options.find(option => option.id === A.Long)!;
+    expect(attempt.site.tile).toEqual(tile);
+    expect(attempt.label).toContain(verb);
+    const missed = { ...mapped, ...attempt.next };
+    expect(missed.bellClues).toBe(mapped.bellClues);
+    expect(play(missed).text).toContain("Bellstilt stays still");
+    const retry = play(missed).options.find(option => option.id === A.Quick)!;
+    expect(play({ ...missed, ...retry.next }).text).toContain("Bellstilt echoes");
 });
 
 test("bell progress has an atomic, bounded tail after the legacy fields", () => {

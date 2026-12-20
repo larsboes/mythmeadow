@@ -1,16 +1,17 @@
 import { regionLandmarks, Zone, type Tile } from "./map";
 import { species } from "./species";
-import { Channel, distance, FARM_CHANNEL, REED_BANK, Stage, type StoryState } from "./story";
+import { Channel, distance, DRY_BED, FARM_CHANNEL, Form, REED_BANK, Stage, type StoryState } from "./story";
 import type { ValleyPosition } from "./valley-map";
 
-export const Clue = { Knock: 1, Stone: 2, Bird: 4, Traced: 8, Map: 16 } as const;
-export const BellAction = { Follow: 1, Listen: 2, Watch: 3, Trace: 4, Read: 5 } as const;
+export const Clue = { Knock: 1, Stone: 2, Bird: 4, Traced: 8, Map: 16, Reply: 32 } as const;
+export const BellAction = { Follow: 1, Listen: 2, Watch: 3, Trace: 4, Read: 5, Long: 6, Quick: 7 } as const;
 export type BellState = {
     bellClues: number;
     bellSite: number;
     callPending: number;
     /** Slot plus one of the player handing off this turn. Never saved. */
     bellSender: number;
+    missedReply: number;
 };
 
 type Site = { zone: number; tile: Tile; name: string };
@@ -31,12 +32,32 @@ const paired = Clue.Knock | Clue.Stone | Clue.Bird;
 
 const traced = paired | Clue.Traced;
 const mapped = traced | Clue.Map;
+const echoed = mapped | Clue.Reply;
 const history = "At the first long knock, the keepers shut the gates so the creatures could cross. In the flood, the answer never came.";
+
+function giftFor(story: StoryState) {
+    return story.form === Form.Reedwake
+        ? { tile: REED_BANK, name: "the reed bank", player: "Reedwake", verb: "Tap", beat: "taps" }
+        : { tile: DRY_BED, name: "the dry bed", player: "Rainmantle", verb: "Drip", beat: "drops" };
+}
+
+function replyLead(story: StoryState, missed: number): Lead {
+    const gift = giftFor(story);
+    const site = { ...gift, zone: Zone.Farm };
+    const hint = missed ? "One long knock. Bellstilt stays still. Think of the last tracks on dry ground." : history;
+    return {
+        text: `${hint} What should ${gift.player} play at ${gift.name} back home?`,
+        options: [
+            { id: BellAction.Long, label: `${gift.verb} one long beat`, site, next: { missedReply: 1 } },
+            { id: BellAction.Quick, label: `${gift.verb} two quick beats`, site, next: { bellClues: echoed, missedReply: 0 } },
+        ],
+    };
+}
 
 /** Only reachable combinations may enter through checkpoint or room hydration. */
 export function validBell(stage: number, clues: number, site: number, pending: number) {
     return site === 0 && pending === 0 && (clues === 0 ||
-        stage === Stage.Complete && ((clues <= paired && Boolean(clues & Clue.Knock)) || clues === traced || clues === mapped));
+        stage === Stage.Complete && ((clues <= paired && Boolean(clues & Clue.Knock)) || clues === traced || clues === mapped || clues === echoed));
 }
 
 export function atBellSite({ zone, x, z }: ValleyPosition, site: Site) {
@@ -57,7 +78,8 @@ export function bellLead(story: StoryState, bell: BellState, slot: number): Lead
         };
     }
 
-    if (clues === mapped) return { text: history, options: [] };
+    if (clues === echoed) return { text: `Two quick ${giftFor(story).beat}! Bellstilt echoes them from the far bank.`, options: [] };
+    if (clues === mapped) return replyLead(story, bell.missedReply);
     if (clues === traced) return {
         text: "Water fills the worn grooves. One line runs from the bellstone to a pair of footprints. Read the key together.",
         options: [{ id: BellAction.Read, label: "Read the worn key", site: shrine, next: { bellClues: mapped } }],

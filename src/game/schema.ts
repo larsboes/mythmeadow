@@ -75,7 +75,7 @@ export const MoveClock = component("FarmMoveClock", { nextTick: u32, cooldownRej
 /** Optional farm marker. Capture the character, since a departing player's slot can be reused. */
 export const Showcase = component("FarmShowcase", { slot: u32, appearance: u32, until: u32 });
 
-export const Bell = component("AnsweringBell", { bellClues: u32, bellSite: u32, callPending: u32, bellSender: u32 });
+export const Bell = component("AnsweringBell", { bellClues: u32, bellSite: u32, callPending: u32, bellSender: u32, missedReply: u32 });
 
 export const slots = SPAWN_TILES.map((_, slot) => slot);
 export const schema = [
