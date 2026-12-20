@@ -177,7 +177,7 @@ export function decorWord(kind: number, x: number, z: number) {
     return (kind + 1) * 100 + x * 10 + z;
 }
 
-export const SHOWCASE_TICKS = 30 * TICKS_PER_SECOND;
+export const SHOWCASE_TICKS = TICKS_PER_SECOND * 60 * 10;
 
 /** Decode a placed furnishing exactly as stored in the homestead. Empty or unknown pieces have no marker. */
 export function placedDecor(word: number) {
