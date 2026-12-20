@@ -31,11 +31,11 @@ The [labeled post](../../../src/client/world3d/live.ts) uses existing shapes whi
 4. Ellis saves Iona a seat. A returning friend can collect Nessa’s or Alder’s reply at the board and read it with Iona at home. “Next time, could we eat a little closer to the farm?”
 5. Pick a spot for the next supper at Home Farm. Use [Show off](../../playing.md#co-op-and-saves) on a Garden Bench if there’s one nearby. Let friends add a Moonberry Tart to the invitation even after the heart fades.
 
-**New.** Give the board a separate supper request. A contribution spends a cooked dish instead of [serving it for a personal boost](../../../src/game/town-handlers.ts#L103-L111). No new places or characters. A laid table: needs art (frozen until #32). Start with an invitation at the chosen tile.
+**Built:** [Play A place for Iona](../../playing.md#a-place-for-iona). [Quest and the board](../../../src/client/views/supper-view.ts) share [authored offers and journal entries](../../../src/domain/supper.ts). Ellis takes the wish at the board so his [changing shop position](../../../src/domain/valley-map.ts) does not limit the invitation to one time of day.
 
-**First slice.** Unit-test one bowl per open invitation. The room checks the court and the sender’s dish bag before it takes the bowl. Show **Save a bowl** on the board and the reply in Quest. In one browser test, two cooks offer chowder together. Both see one reply and only one bag loses a bowl.
+A [garden harvest](../../../src/game/farm-handlers.ts) counts in either order with checking the light and finding its keeper. Mosskip helps but is optional: [a full roster prevents befriending](../../../src/domain/progression.ts). The [kitchen](../../../src/game/town-handlers.ts) counts cooked dishes, not their ingredients or growers. Any cook can confirm a contribution from their own bag. [Browser flows](../../../e2e/supper.e2e.ts) cover both routes and two cooks racing to save one bowl.
 
-**Save and replication.** Share `supper` (invited, guest found, bowl saved, reply delivered, tart added) and `supperSpot` (optional farm tile). Keep bags private. Save neither a guest’s name nor the temporary showcase heart.
+[Shared progress](../../room-architecture.md#saves) keeps collection separate from reading. The next supper uses a [labeled invitation](../../../src/client/world3d/live.ts) instead of a laid table while art is frozen. The [room test](../../../src/tests/game/supper.test.ts) adds tart after the heart expires.
 
 ## The cottage school
 

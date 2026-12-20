@@ -70,6 +70,18 @@ test.each([[Ferry.Creek, "Nessa"], [Ferry.Ridge, "Alder"]] as const)("a reply fo
     expect(supperJournal(state).join(" ")).toMatch(/saved a bowl.*read the reply.*closer to the farm/);
 });
 
+test("the journal separates completed jobs from what still waits", () => {
+    const journal = (supper: number) => supperJournal({ ...ready, supper }).join(" ");
+    expect(journal(S.Wish)).toContain("Tell Ellis Vale");
+    expect(journal(S.Invited)).toMatch(/harvest any crop.*Check the creek light/);
+    expect(journal(S.Harvested)).toMatch(/brought in a crop.*Check the creek light/);
+    expect(journal(S.Checked)).toMatch(/checked the creek light.*harvest any crop.*Ask Nessa/);
+    expect(journal(S.Guest)).toMatch(/Nessa was still at work.*harvest any crop/);
+    expect(journal(S.Ready)).toMatch(/Nessa was still at work.*Save a bowl/);
+    expect(journal(S.Collected)).toMatch(/picked up Nessa’s reply.*Read it with Iona/);
+    expect(journal(S.Read)).toContain("Choose a supper spot");
+});
+
 test("a proposal is local, replaceable and not a journal outcome", () => {
     const home = { zone: Zone.Farm, x: 3, z: 4 };
     const spot = supperWord(3, 4), other = supperWord(4, 4);

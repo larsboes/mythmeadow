@@ -1,6 +1,5 @@
 import { dishCount, DISHES } from "../../domain/dishes";
-import { SPAWN_TILES, Zone } from "../../domain/map";
-import { gardenApproach } from "../../domain/valley-guidance";
+import { GARDEN_PLOTS, SPAWN_TILES, Zone } from "../../domain/map";
 import { Result } from "../../domain/progression";
 import { atSupperSite, supperLead, supperSeeds, SupperStep } from "../../domain/supper";
 import type { ValleyPosition } from "../../domain/valley-map";
@@ -28,7 +27,7 @@ export function mountSupper(panel: HTMLDetailsElement, walkTo?: (target: ValleyP
         if (walkTo && own && !busy && lead?.grow) {
             const farm = (x: number, z: number) => () => walkTo({ zone: Zone.Farm, x, z });
             actions.push({ key: "seeds", label: "Walk to wild seeds", onClick: farm(...supperSeeds) },
-                { key: "garden", label: "Walk to the supper garden", onClick: farm(...gardenApproach) });
+                { key: "garden", label: "Walk to the supper garden", onClick: farm(...GARDEN_PLOTS[0]!) });
         }
         if (walkTo && own && !busy && snapshot.supper === SupperStep.Read && !snapshot.supperProposal && own.zone !== Zone.Farm) {
             const [x, z] = SPAWN_TILES[0];
@@ -46,7 +45,11 @@ export function mountSupper(panel: HTMLDetailsElement, walkTo?: (target: ValleyP
                 }
                 continue;
             }
-            if (Boolean(site.board) === Boolean(walkTo)) continue;
+            if (site.board && walkTo) {
+                text += " Open the Delivery board here.";
+                continue;
+            }
+            if (!site.board && !walkTo) continue;
             const onClick = () => client.supperAction(id, spot);
             if (dish === undefined) {
                 actions.push({ key: spot ? `${id}:${spot}` : id, label, onClick });

@@ -6,6 +6,9 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ### Added
 
+- After the market reopens, follow **A place for Iona** in Quest. Grow a crop, check the Ferry Light and save a bowl together at the Delivery board.
+- Bring the keeper’s reply home and choose a supper spot. Friends can add a Moonberry Tart even after a Garden Bench’s **Show off** heart fades.
+
 - After the rillkin uses its gift, open **Quest** for **The answering bell**. Pair two clues, read the shrine key and try a rhythm at home. The journal keeps every sound in words.
 - Hang the bell by the beds or the farm gate. Leave a call for a friend to answer on a later visit.
 

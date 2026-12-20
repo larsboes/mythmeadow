@@ -1,10 +1,9 @@
 import type { Page } from "@playwright/test";
 import { Ferry } from "../src/domain/ferry-quest";
 import { courtApproach } from "../src/domain/willowbank";
-import { Zone } from "../src/domain/map";
+import { GARDEN_PLOTS, Zone } from "../src/domain/map";
 import { species } from "../src/domain/species";
 import { SupperStep, supperSeeds } from "../src/domain/supper";
-import { gardenApproach } from "../src/domain/valley-guidance";
 import { waitForTile } from "./map-route";
 import { decodePersonal } from "../src/domain/personal-save";
 import { Channel, Form, Stage } from "../src/domain/story";
@@ -44,7 +43,7 @@ async function grow(page: Page) {
     await expect(seeds.locator("option[value='2']")).toHaveText("Tea Leaf (2)");
     await open(page);
     await click(page, "Walk to the supper garden");
-    await waitForTile(page, { zone: Zone.Farm, x: gardenApproach[0], z: gardenApproach[1] }, 8000);
+    await waitForTile(page, { zone: Zone.Farm, x: GARDEN_PLOTS[0]![0], z: GARDEN_PLOTS[0]![1] }, 8000);
     await open(page, "tools-panel");
     await seeds.selectOption("2");
     for (const name of ["Plant plot", "Water plot", "Harvest plot"]) await page.getByRole("button", { name }).click();
@@ -92,6 +91,8 @@ test("Alder’s ridge reply comes home after Go online", async ({ page }) => {
         await click(page, "Walk to Alder");
         await click(page, "Ask Alder about supper");
         await expect(quest(page)).toContainText("One more cart");
+        await open(page, "journal");
+        await expect(page.locator("#journal-entries")).toContainText(/checked the ridge light.*Alder.*Save a bowl/);
         await cook(page, "Herb & Fish Chowder");
         await open(page);
         await click(page, "Walk to the Delivery board");
@@ -201,6 +202,8 @@ test("two cooks offer chowder at once and only one gives up a bowl", async ({ pa
         await join(page, guest);
         await open(guest);
         await expect(quest(guest)).toContainText("Collect Nessa’s reply");
+        await open(guest, "journal");
+        await expect(guest.locator("#journal-entries")).toContainText(/Ellis kept a seat.*Collect Nessa’s reply/);
         expect(await Promise.all(cooks.map(dishBag))).toEqual(bags);
         await click(guest, "Walk to the Delivery board");
         await readReply(guest, "Nessa");

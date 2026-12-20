@@ -43,7 +43,7 @@ type Site = { zone: number; tile: Tile; approach?: Tile; name: string; board?: b
 type Offer = { id: number; label: string; site: Site; next: number; dish?: number; spot?: number };
 type Lead = { text: string; offers: Offer[]; grow?: boolean };
 
-/** A wild patch west of the cottage path, within reach of the garden. */
+/** A wild patch west of the cottage path. */
 export const supperSeeds = [0, 6] as const;
 const cottage = { zone: Zone.Farm, tile: IONA, approach: [IONA[0], IONA[1] + 1], name: "Iona" } as const;
 const board = { zone: Zone.Willowbank, tile: marketSquare, approach: courtApproach, name: "the Delivery board", board: true };
@@ -79,7 +79,7 @@ function preparations(supper: number, route: ReturnType<typeof litRoute>): Lead 
     const grow = supperHarvest(supper) !== supper;
     const lines = ["Ellis Vale invites you to supper."];
     const offers: Offer[] = [];
-    if (grow) lines.push("Mosskip finds extra seeds in wild plants. Use Tools to plant, water and harvest any crop at Home Farm.");
+    if (grow) lines.push("Gather wild seeds with Mosskip for extra stock. Use Tools to plant, water and harvest any crop at Home Farm.");
     else lines.push("The grower brought in a crop.");
     if (!route) lines.push("Finish The Ferry Light first to see which way is safe.");
     else if (supper < SupperStep.Checked) {
@@ -145,7 +145,8 @@ export function supperLead(state: Progress, pos?: ValleyPosition, marked?: numbe
         offers: [{ id: SupperAction.Invite, label: "Tell Ellis Vale", site: board, next: SupperStep.Invited }],
     };
     if (supper < SupperStep.Bowl) return preparations(supper, litRoute(state));
-    const route = litRoute(state)!;
+    const route = litRoute(state);
+    if (!route) return;
     const keeper = route.guest.name;
     if (supper === SupperStep.Bowl) return {
         text: `Ellis: “One bowl, one seat. I’ve tied Iona’s ribbon to the chair.” Collect ${keeper}’s reply at the Delivery board.`,
@@ -173,15 +174,15 @@ export function supperJournal(state: Progress) {
     const lead = supperLead({ ...state, supperProposal: 0 });
     if (!lead) return [];
     const { supper } = state;
-    const notes = ["A place for Iona. Iona would like a seat at Willowbank’s market court."];
-    if (supper >= SupperStep.Wish) notes.push("We took Iona’s wish from the cottage.");
-    if (supper >= SupperStep.Bowl) {
-        const route = litRoute(state)!;
-        notes.push(`We harvested a crop and checked ${route.signal.name}. ${route.guest.name} was still at work.`,
-            "We saved a bowl of Herb & Fish Chowder. Ellis kept a seat for Iona.");
-    }
+    const notes = [supper ? "A place for Iona. She asked for a seat in Willowbank’s market court." : "A place for Iona."];
+    const route = litRoute(state);
+    if (supper >= SupperStep.Bowl) notes.push("Ellis invited us to supper. We harvested a crop at Home Farm.");
+    if (route && supper >= SupperStep.Checked) notes.push(`We checked ${route.signal.name}.`);
+    if (route && supper >= SupperStep.Guest) notes.push(`${route.guest.name} was still at work at ${route.where}.`);
+    if (supper >= SupperStep.Bowl) notes.push("We saved a bowl of Herb & Fish Chowder. Ellis kept a seat for Iona.");
+    if (route && supper >= SupperStep.Collected) notes.push(`We picked up ${route.guest.name}’s reply at the board.`);
     if (supper >= SupperStep.Read) notes.push("We read the reply with Iona at home.");
-    if (supper >= SupperStep.Hosted) notes.push(readTogether(litRoute(state)!));
+    if (route && supper >= SupperStep.Hosted) notes.push(readTogether(route));
     return [...notes, lead.text];
 }
 
