@@ -3,6 +3,7 @@ import { decodeDecor, encodeDecor, Zone } from "../../domain/map";
 import { Action, Showcase } from "../../game/schema";
 import { validateFarmIntent } from "../../game/validation";
 import { home, legacySave, openRoom, openStoredRoom, worldSave } from "./checkpoint-fixture";
+import { reconnectFarm } from "./reconnect-farm";
 import { steppedFarm } from "./stepped-farm";
 
 test("show off accepts only a slot and a placed decor word, never an author or deadline", () => {
@@ -111,6 +112,30 @@ test("both clients lose the marker on room expiry, not the furnishing", async ()
             expect(player.snapshot()?.decor[0]).toBe(word);
         }
     } finally { await session.dispose(); }
+});
+
+test("a showcase expires while the last seat is held for reconnect", async () => {
+    const room = await reconnectFarm();
+    try {
+        const { server, player, step, holdAt } = room;
+        player.chooseAppearance(0);
+        player.placeDecor(0);
+        step(16);
+        const word = player.snapshot()!.decor[0]!;
+        player.showDecor(0, word);
+        step(16);
+        const until = player.snapshot()!.showcase!.until;
+        step(until - server.time.fixedTick - 1);
+        expect([...server.query([Showcase])]).toHaveLength(1);
+        expect(player.snapshot()!.showcase?.until).toBe(until);
+        const resume = holdAt(until);
+        const atDeadline = [...server.query([Showcase])].length;
+        const snapshot = resume();
+        expect(snapshot.decor[0]).toBe(word);
+        step(16);
+        expect(player.snapshot()!.showcase).toBeUndefined();
+        expect({ atDeadline, resumed: snapshot.showcase }).toEqual({ atDeadline: 0, resumed: undefined });
+    } finally { room.close(); }
 });
 
 test("only Home Farm can mark a piece and overwriting it clears the marker", async () => {

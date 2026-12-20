@@ -4,6 +4,10 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Fixed
+
+- When you reconnect, expired **Show off** hearts and map pings no longer reappear. Weather and tree regrowth reflect the current farm time.
+
 ## [0.4.4] - 2026-12-20
 
 ### Added
