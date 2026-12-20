@@ -5,6 +5,7 @@ import { accountKeyStorage } from "../src/domain/cloud-save";
 import { Ferry } from "../src/domain/ferry-quest";
 import { saveHomestead } from "../src/domain/homestead-save";
 import { dewfinIndex } from "../src/domain/offshore";
+import { firstPage, lessonBook } from "../src/domain/school";
 import { species } from "../src/domain/species";
 import { Channel, Form, Stage } from "../src/domain/story";
 import { SupperStep, supperWord } from "../src/domain/supper";
@@ -28,13 +29,14 @@ export function parseSpot(text: string): ValleyPosition {
  * Seed a finished homestead that resumes at `spot`, owned by a fresh account key in this page.
  * Every story route, ferry and biome gate is open, so the room's restore route check passes.
  */
-export async function seedSpot(databasePath: string, page: Page, spot: ValleyPosition, bellSite = 0, supper = false) {
+export async function seedSpot(databasePath: string, page: Page, spot: ValleyPosition, bellSite = 0, supper = false, school = false) {
     const key = `home:${crypto.randomUUID()}`;
     const homestead = saveHomestead({
         garden: [0, 0, 0, 0, 0], decor: [0, 0, 0, 0], town: { bistro: 0, atelier: 0, greenhouse: 0, pavilion: 1 },
         discovered: 2 ** districts.length - 1, collectedForage: 0, market: Market.Open, ferry: Ferry.Ridge,
         story: { stage: Stage.Complete, channel: Channel.Farm, form: Form.Reedwake, experience: 3, proposal: Channel.Farm },
         harvested: true,
+        ...(school ? { lessons: firstPage | lessonBook[0]!.bit | lessonBook[1]!.bit, practiced: 0, pinnedLesson: lessonBook[0]!.id } : {}),
         ...(supper ? { supper: SupperStep.Hosted, supperSpot: supperWord(3, 5) } : {}),
         ...(bellSite ? { bellClues: echoed, bellSite, callPending: 0 } : {}),
     });

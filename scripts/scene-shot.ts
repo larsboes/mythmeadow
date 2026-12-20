@@ -19,6 +19,7 @@
  *   --dewfin          Seed a water companion to capture Shellbank.
  *   --roster          Seed two Mosskip and capture the roster and field cards.
  *   --breeding        Breed at the cottage path; capture the egg and a hybrid portrait sheet.
+ *   --school            Seed the book and capture Quest with Reed Ring pinned. Requires --at.
  *   --supper            Seed a saved bowl and an invitation by the farm path with --at.
  *   --bell <beds|gate>   Hang the answering bell in the --at save.
  *   --showcase        Place and mark a Warm Lantern on Home Farm, then step west. Works with --at.
@@ -90,6 +91,8 @@ const walkText = option("walk");
 const holds = walkText === undefined ? undefined : parseHolds(walkText);
 const atText = option("at");
 const spot = atText === undefined ? undefined : parseSpot(atText);
+const school = flag("school");
+if (school && !spot) throw new Error("--school needs an --at tile.");
 const supper = flag("supper");
 if (supper && !spot) throw new Error("--supper needs an --at tile.");
 const bellKey = option("bell");
@@ -229,7 +232,7 @@ try {
     if (profile) url.searchParams.set("profile3d", "1");
     if (solo) url.searchParams.set("solo", "1");
     if (quality) url.searchParams.set("quality", quality);
-    if (spot) await seedSpot(farm.databasePath, page, spot, bell?.id, supper);
+    if (spot) await seedSpot(farm.databasePath, page, spot, bell?.id, supper, school);
     await page.goto(url.href);
     if (spot) {
         await page.getByRole("button", { name: /^Continue/ }).click();
@@ -238,6 +241,18 @@ try {
         console.log(`Confirmed resume: ${districts[spot.zone]!.name} (${spot.x}, ${spot.z})`);
         if (showcase) await showLantern(page, [spot.x, spot.z]);
         await capture(page, "at", spot.zone);
+        if (school) {
+            if (spot.zone === Zone.Farm) await expect(page.locator(".world-label").filter({ hasText: "Lesson book" })).toBeInViewport();
+            await page.locator("#chapter > summary").click();
+            const book = page.locator("#school-quest");
+            await expect(book).toContainText("Pinned: Reed Ring");
+            await book.evaluate(node => node.scrollIntoView({ block: "start" }));
+            await page.waitForTimeout(settle);
+            await expect(book.locator("li").first()).toBeInViewport();
+            await page.screenshot({ path: file("school") });
+            console.log("Confirmed lesson pages:", await book.locator("li").count(), file("school"));
+            await page.locator("#chapter > summary").click();
+        }
     } else {
         await page.getByRole("button", { name: /^Enter the Valley/ }).click();
         await page.getByRole("button", { name: "Create farm", exact: true }).click();

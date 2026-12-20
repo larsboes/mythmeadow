@@ -47,11 +47,9 @@ A [garden harvest](../../../src/game/farm-handlers.ts) counts in either order wi
 4. Pin that lesson at the cottage. Try it with any companion. A breeder can bring a [Siltwhorl](../../../src/domain/breeding.ts#L14-L20) hatched from eligible [Mosskip and Dewfin parents](../../../src/domain/species.ts#L39-L50), but nobody needs an egg.
 5. A returning friend takes the lesson to the matching ring. Brace against a lunge there to add a pupil’s note beside the teacher’s. The other lesson stays in the book for the next outing.
 
-**New.** Turn a real bout into an authored tip for the next player. Keep fights individual. Reuse the cottage, rings and cast. An open book beside the path: needs art (frozen until #32). Start with a Quest entry.
+**Built:** [Play The cottage school](../../playing.md#the-cottage-school). Iona’s question opens the [labeled book](../../../src/client/world3d/live.ts) beside the cottage path. [Quest](../../../src/client/views/school-view.ts) offers walks to the first two rings. Choosing Brace from the start lets even a strong companion wait for the written warning. The [room](../../../src/game/handlers.ts) checks the resolved reply, not the outcome of the bout.
 
-**First slice.** Unit-test that bracing against a lunge at Reed Ring earns its lesson, unlike a wild bout against the same species. The room checks the [resolved turn](../../../src/domain/progression.ts#L270-L311). Show the tip in Quest. In one browser test, a guest earns it and the host can read it after **Continue** clears the bout.
-
-**Save and replication.** Share `lessons` and `practiced` (one bit per lesson) and `pinnedLesson` (unset or lesson ID). Append lesson IDs in a new table keyed by arena mode. Never infer past lessons from [opponent wins](../direction.md#open-questions). Keep turns, XP and eggs private.
+The [book and journal](../../../src/domain/school.ts) cover every district ring. Any two pages allow a comparison. The [live proposal](../../room-architecture.md#replication) needs confirmation on the cottage path. A trainer [cannot repeat a legendary victory](../../../src/domain/progression.ts), so the group can change the pin without losing a lesson or pupil’s note. The [browser flows](../../../e2e/school.e2e.ts) follow both trainers through Continue and carry the book from solo play to an online room.
 
 ## What carries over
 

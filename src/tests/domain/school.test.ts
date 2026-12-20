@@ -1,9 +1,13 @@
 import { expect, test } from "bun:test";
+import { TRAINING_XP_CAP } from "../../domain/creature-roster";
 import { districtArena } from "../../domain/district-arenas";
 import { regions } from "../../domain/map";
 import { decodeHomestead, homesteadIntent, isHomesteadProgress, saveHomestead } from "../../domain/homestead-save";
 import { applyTraining, Result, trainingDefaults, TrainingAction as A } from "../../domain/progression";
-import { bookSite, canStartBook, chooseLesson, firstPage, lessonBook, recordLesson, resolvedLesson, schoolDoor, validSchool, writtenLessons } from "../../domain/school";
+import {
+    bookSite, canStartBook, chooseLesson, firstPage, lessonBook, recordLesson, resolvedLesson,
+    schoolDoor, schoolJournal, schoolLead, validSchool, writtenLessons,
+} from "../../domain/school";
 import { Stage } from "../../domain/story";
 
 const reed = lessonBook[0]!;
@@ -26,7 +30,7 @@ test("only a real braced lunge at Reed Ring writes Dewfin’s lesson, even in de
     expect(brace(lunge)).toEqual(reed);
     expect(brace({ ...lunge, rivalStatus: 1, rivalStamina: 3 })).toBeUndefined();
     expect(resolvedLesson(Stage.Complete, lunge, A.Strike, applyTraining(lunge, A.Strike, -1)!)).toBeUndefined();
-    const tired = { ...lunge, stamina: 1, roster: { ...trainer.roster, entries: [{ species: 0, xp: 1000, shiny: false }] } };
+    const tired = { ...lunge, stamina: 1, roster: { ...trainer.roster, entries: [{ species: 0, xp: TRAINING_XP_CAP, shiny: false }] } };
     expect(applyTraining(tired, A.Brace, -1)!.result).toBe(Result.Lost);
     expect(brace(tired)).toEqual(reed);
 });
@@ -93,8 +97,33 @@ test("practice follows the pin, survives a new choice and never replaces an earl
     }
 });
 
+test("the journal names what waits and ignores live proposals and private access", () => {
+    const story = { stage: Stage.Complete, channel: 1, form: 1, experience: 1, proposal: 1 };
+    const start = { lessons: 0, practiced: 0, pinnedLesson: 0, lessonProposal: 0, story,
+        training: trainer, market: 0, ferry: 0, town: { pavilion: 0 } };
+    expect(schoolJournal(Stage.Evolved, start)).toEqual([]);
+    expect(schoolJournal(Stage.Complete, start).at(-1)).toContain("Mosskip");
+    const one = { ...start, lessons: firstPage | reed.bit };
+    expect(schoolLead(one).walks).toEqual([lessonBook[1]!]);
+    expect(schoolJournal(Stage.Complete, one).at(-1)).toContain("second page");
+    const boss = lessonBook.find(({ venue }) => venue.rule === "legendary")!;
+    const two = { ...one, lessons: one.lessons | boss.bit };
+    const proposal = { ...two, lessonProposal: boss.id };
+    expect(schoolLead(proposal).text).toContain("Proposed");
+    expect(schoolJournal(Stage.Complete, proposal)).toEqual(schoolJournal(Stage.Complete, two));
+    const pinned = { ...two, pinnedLesson: boss.id };
+    expect(schoolLead(pinned).text).toContain("open the way");
+    expect(schoolLead(pinned).walks).toEqual([]);
+    const won = { ...pinned, training: { ...trainer, legendary: { defeated: 1, caught: 0 } } };
+    expect(schoolLead(won).text).toContain("another pupil");
+    expect(schoolJournal(Stage.Complete, won)).toEqual(schoolJournal(Stage.Complete, pinned));
+    const log = schoolJournal(Stage.Complete, { ...pinned, practiced: boss.bit });
+    expect(log.join(" ")).toContain(boss.pupil);
+    expect(log.at(-1)).toContain("Still waiting for a pupil: Reed Ring");
+});
+
 test("school pages pad earlier tails and reject missing words and impossible chapters", () => {
-    const old = saveHomestead({ garden: [0,0,0,0,0], decor: [0,0,0,0],
+    const old = saveHomestead({ garden: [0, 0, 0, 0, 0], decor: [0, 0, 0, 0],
         town: { bistro: 0, atelier: 0, greenhouse: 0, pavilion: 0 }, discovered: 0, collectedForage: 0, market: 0,
         story: { stage: Stage.Complete, channel: 1, form: 1, experience: 1, proposal: 1 }, harvested: true });
     expect(isHomesteadProgress(homesteadIntent(old)!)).toBe(true);

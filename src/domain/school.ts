@@ -1,9 +1,10 @@
 import { nearBreedingSpot } from "./breeding";
 import { venueForMode } from "./district-arenas";
 import { rivalWillCharge, TrainingAction, type Training } from "./progression";
-import { distance, IONA, Stage } from "./story";
+import { distance, IONA, Stage, type StoryState } from "./story";
 import { SPAWN_TILES, Zone } from "./map";
-import type { ValleyPosition } from "./valley-map";
+import { gateInfo } from "./valley-gates";
+import { valleyAccess, type ValleyPosition } from "./valley-map";
 
 /** Iona writes the question on page zero. The other bits belong to ring lessons. */
 export const firstPage = 1;
@@ -22,7 +23,7 @@ export type SchoolState = Progress & { lessonProposal: number };
 /** Append only. One-based IDs are also the bit positions in both masks. */
 export const lessonBook = [
     { mode: 2, guided: true, tip: "Brace as Dewfin lunges. You recover up to 3 stamina before it hits.",
-        pupil: "I had enough breath left for one more strike." },
+        pupil: "I felt the creek carry some of the weight." },
     { mode: 3, guided: true, tip: "Glowmoth lunges every other turn here. Brace on the second turn, a turn sooner than at Reed Ring.",
         pupil: "I counted to two instead of three. My little partner stood firm." },
     { mode: 4, tip: "Brace against Bramblefox’s lunge. A tactic hits harder under the brambles on your next turn.",
@@ -73,6 +74,70 @@ export function recordLesson(state: SchoolState, lesson: typeof lessonBook[numbe
 export function lessonLine(lesson: typeof lessonBook[number], practiced: number) {
     const note = practiced & lesson.bit ? ` Pupil’s note: “${lesson.pupil}”` : "";
     return `${lesson.venue.name}: ${lesson.tip}${note}`;
+}
+
+const question = "Iona: “How does a little Mosskip stand its ground against a lunge?”";
+const practice = "At a ring, open its panel and enter. Choose Brace from the first turn and again when you read “about to lunge”. Win or lose, the lesson stays.";
+
+/** The farm's next step never depends on which pupil is reading. */
+function nextPage({ lessons, practiced, pinnedLesson }: Progress) {
+    if (!lessons) return `${question} Start a lesson book with her at Home Farm.`;
+    const pinned = lessonById(pinnedLesson);
+    if (pinned) {
+        const title = `Pinned: ${pinned.venue.name}.`;
+        if (!(practiced & pinned.bit)) return `${title} Enter that ring. Brace when you read “about to lunge” to add a pupil’s note. Bring any companion, even a hatched Siltwhorl. No egg needed.`;
+        const waiting = writtenLessons(lessons).filter(page => !(practiced & page.bit));
+        const more = waiting.length ? `Still waiting for a pupil: ${waiting.map(page => page.venue.name).join(", ")}.`
+            : lessons === lessonBits ? "Every page has a pupil’s note." : "Try another ring on the Valley map for a new page.";
+        return `${title} A pupil left a note. ${more}`;
+    }
+    const written = writtenLessons(lessons);
+    if (written.length >= 2) return "Compare the pages. Which lesson would you teach first? Propose one, then pin it at the cottage.";
+    const rings = lessonBook.filter(page => page.guided && !(lessons & page.bit)).map(page => page.venue.name);
+    const lead = written.length ? "A different ring will give us a second page." : "Take a ring each, or visit both yourself.";
+    return `${lead} Try ${rings.join(" or ")}. ${practice}`;
+}
+
+/** Keep live proposals and personal battle state out of the saved story. */
+export function schoolJournal(stage: number, state: Progress) {
+    if (stage !== Stage.Complete) return [];
+    const notes = state.lessons ? ["We opened a lesson book on the cottage path. " + question] : [];
+    for (const page of writtenLessons(state.lessons)) notes.push(lessonLine(page, state.practiced));
+    return [...notes, `The cottage school. ${nextPage(state)}`];
+}
+
+type Reader = SchoolState & {
+    story: StoryState; market: number; ferry: number; town: { pavilion: number };
+    training: Pick<Training, "roster" | "legendary">;
+};
+
+/** A reader who cannot enter a pinned ring can still suggest another page. */
+function entryHint({ training, story, market, ferry, town }: Reader, { venue }: typeof lessonBook[number]) {
+    if (!training.roster.entries.length) return "Befriend a companion first. Mosskip waits by Willowbank’s north path.";
+    if (venue.pavilion && !town.pavilion) return "Build the Battle Pavilion in Town & Bonds first.";
+    if (venue.rule !== "legendary") return;
+    if (training.legendary.defeated & venue.bit) return "You’ve already won this legendary bout. Ask another pupil or change the pin.";
+    if (!valleyAccess(story, market, ferry, training.roster)[venue.gate]) {
+        return `Bring ${gateInfo[venue.gate].ability} to open the way, or propose another lesson.`;
+    }
+}
+
+/** Quest shows the current pin until the group confirms a replacement. */
+export function schoolLead(state: Reader) {
+    const { lessons, practiced, pinnedLesson, lessonProposal } = state;
+    const pinned = lessonById(pinnedLesson);
+    const proposal = lessonById(lessonProposal);
+    let text = nextPage(state);
+    if (proposal) {
+        const effect = practiced & proposal.bit ? "This page already has a pupil’s note." : "The next pupil will practice there.";
+        text = `Proposed: ${proposal.venue.name}. ${effect} Confirm at the cottage. Every page stays in the book.`;
+        if (pinned) text += ` Still pinned: ${pinned.venue.name}.`;
+    }
+    const targets = lessonBook.filter(page => pinned ? page === pinned && !(practiced & page.bit)
+        : lessons && page.guided && !(lessons & page.bit));
+    const hint = targets[0] && entryHint(state, targets[0]);
+    if (hint) text += " " + hint;
+    return { text, proposal, pinned, walks: hint ? [] : targets };
 }
 
 /** Only an actual reply counts. A burn can finish the rival before the predicted lunge. */

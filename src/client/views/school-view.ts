@@ -1,5 +1,6 @@
+import { nearbyArena } from "../../domain/district-arenas";
 import { Result } from "../../domain/progression";
-import { atBook, bookSite, canStartBook, lessonBook, lessonById, lessonLine, schoolDoor, writtenLessons } from "../../domain/school";
+import { atBook, bookSite, canStartBook, lessonLine, schoolDoor, schoolLead, writtenLessons } from "../../domain/school";
 import { Stage } from "../../domain/story";
 import type { ValleyPosition } from "../../domain/valley-map";
 import type { FarmClient, FarmSnapshot } from "../../game/schema";
@@ -18,8 +19,14 @@ export function mountSchool(panel: HTMLDetailsElement, walkTo: (target: ValleyPo
         const actions: ButtonItem[] = [];
         const written = writtenLessons(snapshot.lessons);
         pages(written.map(lesson => ({ key: lesson.id, label: lessonLine(lesson, snapshot.practiced) })));
+        const { text, pinned, proposal, walks } = schoolLead(snapshot);
+        const busy = snapshot.training.result !== Result.Idle;
+        const here = own && nearbyArena(own);
+        const local = walks.find(({ venue }) => venue === here);
+        const prompt = busy ? " Finish the bout or choose Continue in the training panel."
+            : local ? ` Open ${local.venue.name} here and choose Enter ${local.venue.name}.` : "";
+        announce(text + prompt);
         if (!snapshot.lessons) {
-            announce("Iona: “How does a little Mosskip stand its ground against a lunge?” Start a lesson book with her at Home Farm.");
             if (own && snapshot.training.result !== Result.Active) {
                 actions.push(canStartBook(snapshot.story.stage, snapshot.lessons, own)
                     ? { key: "start", label: "Start the lesson book", onClick: () => client.startBook() }
@@ -28,15 +35,7 @@ export function mountSchool(panel: HTMLDetailsElement, walkTo: (target: ValleyPo
             buttons(actions);
             return;
         }
-        const pinned = lessonById(snapshot.pinnedLesson);
-        const proposal = lessonById(snapshot.lessonProposal);
-        const lead = proposal ? `Proposed: ${proposal.venue.name}. Confirm at the cottage to send the next pupil there. Every page stays in the book.`
-            : pinned && snapshot.practiced & pinned.bit ? `Pinned: ${pinned.venue.name}. A pupil left a note. Choose another page for the next outing.`
-            : pinned ? `Pinned: ${pinned.venue.name}. Brace against a lunge there to add a pupil’s note. Bring any companion, even a hatched Siltwhorl. No egg needed.`
-            : written.length >= 2 ? "Compare the pages. Which lesson would you teach first?"
-            : "Enter a ring in Companions. Keep choosing Brace until the rival lunges. Each ring teaches one lesson, win or lose.";
-        announce(lead);
-        if (!own || snapshot.training.result !== Result.Idle) {
+        if (!own || busy) {
             buttons([]);
             return;
         }
@@ -50,8 +49,8 @@ export function mountSchool(panel: HTMLDetailsElement, walkTo: (target: ValleyPo
                 actions.push({ key: `propose:${id}`, label: `Propose ${venue.name}`, onClick: () => client.proposeLesson(id) });
             }
         }
-        for (const { guided, venue, bit } of lessonBook) {
-            if (pinned ? bit !== pinned.bit || snapshot.practiced & bit : !guided || snapshot.lessons & bit) continue;
+        for (const { venue } of walks) {
+            if (venue === here) continue;
             const [x, z] = venue.tile;
             actions.push({ key: venue.mode, label: `Walk to ${venue.name}`, onClick: () => walkTo({ zone: venue.zone, x, z }) });
         }

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { Channel, Form, Stage } from "../src/domain/story";
-import { lessonBook } from "../src/domain/school";
+import { bookSite, firstPage, lessonBook } from "../src/domain/school";
 import { personalFixture } from "../src/tests/fixtures/personal";
 import { expect, test, throttlePage } from "./browser-test";
 import { chooseCharacter } from "./cast";
@@ -34,6 +34,7 @@ async function practice(page: Page, lesson: typeof lessonBook[number], turn: num
     const { zone, tile: [x, z], name } = lesson.venue;
     await click(page, `Walk to ${name}`);
     await waitForTile(page, { zone, x, z }, 40_000);
+    await expect(quest(page)).toContainText(`Open ${name} here`);
     await open(page, "companion-panel");
     const panel = page.locator("#companion-panel");
     const move = (label: string) => panel.getByRole("button", { name: label, exact: true }).click();
@@ -56,6 +57,31 @@ async function practice(page: Page, lesson: typeof lessonBook[number], turn: num
     await expect(panel.getByRole("button", { name: `Enter ${name}` })).toBeVisible();
     await open(page);
 }
+
+test("Go online keeps a practiced page and leaves the other waiting at the cottage", async ({ page }) => {
+    const farm = await startFarmServer();
+    try {
+        const reed = lessonBook[0]!;
+        const lantern = lessonBook[1]!;
+        await page.addInitScript(homestead => localStorage.setItem("mythmeadow:profile", JSON.stringify({ homestead })),
+            { ...oldFarm, lessons: firstPage | reed.bit | lantern.bit, practiced: reed.bit, pinnedLesson: reed.id });
+        await page.goto(`${farm.url}?solo=1`);
+        await page.getByRole("button", { name: /^Continue/ }).click();
+        await open(page);
+        await expect(quest(page)).toContainText(reed.pupil);
+        await open(page, "game-menu");
+        await page.getByRole("button", { name: "Go online", exact: true }).click();
+        await expect(page.locator("#room-code")).toHaveText(/^Room code: [A-Z0-9]+$/);
+        await waitForTile(page, bookSite, 8000);
+        await open(page);
+        await expect(quest(page)).toContainText(reed.pupil);
+        await expect(quest(page)).toContainText("Still waiting for a pupil: Lantern Steps");
+        await click(page, "Propose Lantern Steps");
+        await click(page, "Pin Lantern Steps");
+        await expect(quest(page)).toContainText("Befriend a companion first");
+        await expect(quest(page)).toContainText(reed.pupil);
+    } finally { await farm.close(); }
+});
 
 test("a guest’s Reed Ring lesson stays in Quest after Continue clears the bout", async ({ page, browser }) => {
     test.setTimeout(180_000);
@@ -93,8 +119,13 @@ test("a guest’s Reed Ring lesson stays in Quest after Continue clears the bout
             await expect(quest(seat)).toContainText(lantern.tip);
             await expect(quest(seat).locator("li")).toHaveCount(2);
         }
+        await expect(quest(page)).toContainText("Compare the pages");
+        await open(page, "journal");
+        const journal = page.locator("#journal-entries");
+        await expect(journal).toContainText("Compare the pages");
         await click(guest, "Propose Lantern Steps");
         await expect(quest(page)).toContainText("Every page stays");
+        await expect(journal).not.toContainText("Proposed: Lantern Steps");
         await click(page, "Walk to the lesson book");
         await click(page, "Pin Lantern Steps");
         await expect(quest(guest)).toContainText("Pinned: Lantern Steps");
@@ -108,8 +139,12 @@ test("a guest’s Reed Ring lesson stays in Quest after Continue clears the bout
         await expect(quest(page)).toContainText("Pinned: Lantern Steps");
         await join(page, guest);
         await open(page);
+        await open(page, "journal");
+        await expect(journal).toContainText("Pinned: Lantern Steps");
         await expect(quest(guest)).not.toContainText("Pupil’s note");
         await practice(guest, lantern, 2);
+        await expect(journal).toContainText(lantern.pupil);
+        await expect(journal).toContainText("Still waiting for a pupil: Reed Ring");
         for (const seat of [page, guest]) {
             await expect(quest(seat).locator("li").filter({ hasText: lantern.tip })).toContainText(lantern.pupil);
             await expect(quest(seat).locator("li").filter({ hasText: reed.tip })).not.toContainText("Pupil’s note");

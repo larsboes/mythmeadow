@@ -1,5 +1,8 @@
 import { expect, test } from "bun:test";
 import { TrainingAction as A } from "../../domain/progression";
+import { species } from "../../domain/species";
+import { SupperStep } from "../../domain/supper";
+import { Market } from "../../domain/valley-events";
 import { personalFixture } from "../fixtures/personal";
 import { firstPage, lessonBook } from "../../domain/school";
 import { Channel, Form, Stage } from "../../domain/story";
@@ -20,7 +23,7 @@ test("a legacy farm opens without lessons and cannot import a page as an action"
         expect(valid(action, reed.id)).toBe(true);
         for (const args of [[], [0], [1.5], [99], [1, 2]]) expect(valid(action, ...args)).toBe(false);
     }
-    const room = await openRoom(farm, true);
+    const room = await openRoom({ ...farm, market: Market.Open, supper: SupperStep.Invited, supperSpot: 0 }, true);
     try {
         room.tick();
         const owner = room.player();
@@ -28,7 +31,7 @@ test("a legacy farm opens without lessons and cannot import a page as an action"
         owner.startBook(); // The arrival tile is too far from Iona.
         owner.proposeLesson(reed.id);
         room.tick();
-        expect(owner.snapshot()).toMatchObject({ lessons: 0, practiced: 0, pinnedLesson: 0, lessonProposal: 0 });
+        expect(owner.snapshot()).toMatchObject({ supper: SupperStep.Invited, lessons: 0, practiced: 0, pinnedLesson: 0, lessonProposal: 0 });
     } finally { room.close(); }
 });
 
@@ -39,7 +42,8 @@ test("a pupil’s lunge is shared and saved, but the bout and the pupil’s rost
         const guest = await room.join();
         room.tick();
         const owner = room.player();
-        owner.loadProfile(personalFixture({ roster: { activeSlot: 0, entries: [{ species: 0, xp: 0, shiny: false }] } }));
+        const siltwhorl = species.findIndex(creature => creature.key === "siltwhorl");
+        owner.loadProfile(personalFixture({ roster: { activeSlot: 0, entries: [{ species: siltwhorl, xp: 0, shiny: false }] } }));
         owner.chooseAppearance(0);
         guest().chooseAppearance(1);
         owner.train(A.DistrictArena);
