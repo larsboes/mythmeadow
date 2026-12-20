@@ -4,6 +4,8 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-20
+
 ### Added
 
 - After the market reopens, follow **A place for Iona** in Quest. Grow a crop, check the Ferry Light and save a bowl together at the Delivery board.
@@ -171,7 +173,8 @@ First friends playtest, released under the name Fablefurrow.
 - Storybook (2.5D) and Retro 2D (beta) views.
 - Docker Compose and Linux hosting with a private server image.
 
-[Unreleased]: https://github.com/larsboes/mythmeadow/compare/v0.4.4...HEAD
+[Unreleased]: https://github.com/larsboes/mythmeadow/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/larsboes/mythmeadow/compare/v0.4.4...v0.5.0
 [0.4.4]: https://github.com/larsboes/mythmeadow/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/larsboes/mythmeadow/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/larsboes/mythmeadow/compare/v0.4.1...v0.4.2
