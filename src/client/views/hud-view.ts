@@ -5,7 +5,7 @@ import { dishEffect } from "../../domain/dishes";
 import { nearbyArena } from "../../domain/district-arenas";
 import { trailheadHint } from "../../domain/valley-gates";
 import {
-    DECOR_ITEMS, landmarkNear, placedDecor, regionLandmarks, styleShops, type Tile, VALLEY_NPCS, Zone,
+    decodeDecor, DECOR_ITEMS, landmarkNear, regionLandmarks, styleShops, type Tile, VALLEY_NPCS, Zone,
 } from "../../domain/map";
 import { Result, wildNear } from "../../domain/progression";
 import { CATCH_CHARMS } from "../../domain/valley-items";
@@ -234,7 +234,7 @@ export function mountHudView(options: {
             announceWalk(walkFeedback);
             const access = valleyAccess(snapshot.story, snapshot.market, snapshot.ferry, snapshot.training.roster);
             const mark = !onTrail && snapshot.showcase;
-            const piece = mark && placedDecor(snapshot.decor[mark.slot]!);
+            const piece = mark && decodeDecor(snapshot.decor[mark.slot]!);
             showLocalHint(mark && piece ? `${characters[mark.appearance]!.name} wants to show you the ${piece.name}.`
                 : own ? trailheadHint(own, access) : "");
             explore.hidden = landmark === -1;
@@ -247,7 +247,7 @@ export function mountHudView(options: {
             decorSelect.hidden = onTrail;
             placeDecor.hidden = onTrail;
             showPieces(onTrail ? [] : snapshot.decor.flatMap((word, slot) => {
-                const item = placedDecor(word);
+                const item = decodeDecor(word);
                 return item ? [{
                     key: slot, label: `Show off ${item.name} · ${item.tile.join(", ")}`,
                     onClick: () => client.showDecor(slot, word),

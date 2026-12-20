@@ -5,7 +5,7 @@ import { willowParcels } from "./willowbank";
 import { TICKS_PER_SECOND } from "./valley-events";
 import { Zone } from "./zone";
 import { COAST_BEACON, COAST_SAMPHIRE } from "./regions/coast";
-import { CROP_TILE } from "./regions/home-farm";
+import { CROP_TILE, homeFarm } from "./regions/home-farm";
 import { SHELLBANK_FORAGE } from "./regions/shellbank";
 
 export type Tile = readonly [x: number, z: number];
@@ -180,6 +180,7 @@ export const FORAGE_SPOTS = [
     { zone: Zone.Shellbank, tile: SHELLBANK_FORAGE, name: "Pearl Oyster", crowns: 45, gate: "wake" },
 ] as const;
 
+/** Saved by index. Append new furnishings without moving existing ones. */
 export const DECOR_ITEMS = [
     { name: "Warm Lantern", price: 30 },
     { name: "Garden Bench", price: 45 },
@@ -187,25 +188,37 @@ export const DECOR_ITEMS = [
     { name: "Stone Arch", price: 60 },
 ] as const;
 
-/** Preserve the original homestead word: furnishing type followed by the two coordinate digits. */
-export function decorWord(kind: number, x: number, z: number) {
-    return (kind + 1) * 100 + x * 10 + z;
+// One byte per coordinate keeps the format independent of farm growth. The one-based
+// item starts at bit 16, above every legacy word (below 1000). Zero stays empty.
+const decorRadix = 256;
+const legacyDecorCount = 4; // Later additions must not make old overflow words visible.
+
+/** Pack a furnishing at the avatar's Home Farm tile, or reject an invalid placement. */
+export function encodeDecor(kind: number, x: number, z: number) {
+    if (!DECOR_ITEMS[kind] || !homeFarm.terrain.inside(x, z)) return;
+    return ((kind + 1) * decorRadix + x) * decorRadix + z;
+}
+
+/** Read a homestead slot. Empty or unknown pieces have no prop or marker. */
+export function decodeDecor(word: number) {
+    if (!Number.isInteger(word) || word <= 0) return;
+    // Keep the old decimal reading, even when coordinates carried into another digit.
+    // Multiple placements wrote the same word, so the original tile is lost.
+    const legacy = word < decorRadix ** 2;
+    const radix = legacy ? 10 : decorRadix;
+    const kind = Math.floor(word / (radix ** 2)) - 1;
+    if (legacy && kind >= legacyDecorCount) return;
+    const item = DECOR_ITEMS[kind];
+    const tile: Tile = [Math.floor(word / radix) % radix, word % radix];
+    if (!item || !homeFarm.terrain.inside(...tile)) return;
+    return { kind, name: item.name, tile };
 }
 
 export const SHOWCASE_TICKS = TICKS_PER_SECOND * 60 * 10;
 
-/** Decode a placed furnishing exactly as stored in the homestead. Empty or unknown pieces have no marker. */
-export function placedDecor(word: number) {
-    const kind = Math.floor(word / 100) - 1;
-    const item = DECOR_ITEMS[kind];
-    if (!item || !Number.isInteger(word)) return;
-    const tile: Tile = [Math.floor((word % 100) / 10), word % 10];
-    return { kind, name: item.name, tile };
-}
-
 /** A slot can be reused between selection and confirmation. Never mark its replacement by mistake. */
 export function markDecor(slot: number, current: number, selected: number, appearance: number, tick: number) {
-    if (current !== selected || !placedDecor(current)) return;
+    if (current !== selected || !decodeDecor(current)) return;
     return { slot, appearance, until: tick + SHOWCASE_TICKS };
 }
 

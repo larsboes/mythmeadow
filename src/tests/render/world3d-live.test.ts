@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { gardenValue, GardenStage } from "../../domain/garden";
+import { decodeHomestead, homesteadIntent } from "../../domain/homestead-save";
 import { landmarkForms } from "../../client/world3d/landmark-shapes";
 import { FORAGE_SPOTS, GARDEN_PLOTS, regionLandmarks, SEEDS, TOWN_BUILDINGS, Zone } from "../../domain/map";
 import { PICKUPS } from "../../domain/pickups";
@@ -42,6 +43,17 @@ describe("world3d live pieces", () => {
             expect(pieces.length, districts[zone]!.name).toBeLessThan(liveBudget);
             expect(new Set(pieces.map(({ key }) => key)).size).toBe(pieces.length);
         }
+    });
+
+    test("a legacy homestead draws the saved props, not guesses about their original tiles", () => {
+        const legacy = [0, 0, 0, 0, 0, 134, 204, 356, 785, 0, 0, 0, 0, 0, 0];
+        const { d0, d1, d2, d3 } = decodeHomestead(homesteadIntent(legacy)!);
+        const pieces = livePieces(view({ decor: [d0!, d1!, d2!, d3!] }), Zone.Farm);
+        expect(pieces.filter(piece => piece.mesh.startsWith("prop:decor-"))).toMatchObject([
+            { mesh: "prop:decor-0", x: 3.5, z: 4.5 },
+            { mesh: "prop:decor-1", x: 0.5, z: 4.5 },
+            { mesh: "prop:decor-2", x: 5.5, z: 6.5 },
+        ]);
     });
 
     test("the showcase floats over only its furnishing without replacing the quest marker or blocking the path", () => {

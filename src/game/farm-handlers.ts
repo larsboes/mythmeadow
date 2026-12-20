@@ -1,5 +1,5 @@
 import { GardenStage, gardenGrowth, gardenSeed, gardenValue } from "../domain/garden";
-import { decorWord, gardenPlotNear, isNearCrop, markDecor } from "../domain/map";
+import { encodeDecor, gardenPlotNear, isNearCrop, markDecor } from "../domain/map";
 import { Channel, Form, Stage, StoryAction, storyChoices } from "../domain/story";
 import { seedCount } from "../domain/valley-items";
 import { worldEventBonus } from "../domain/valley-events";
@@ -38,11 +38,13 @@ export const farmHandlers: Partial<Record<number, ValleyHandler>> = {
         grantPath(world, seat, "steward", 3, 12);
     },
     [Action.PlaceDecor]: ({ world, plot, dx, x, z }) => {
+        const word = encodeDecor(dx, x, z);
+        if (word === undefined) return;
         const decor = world.get(plot, DecorState)!;
         const free = DECOR_KEYS.find((k) => decor[k] === 0) ?? DECOR_KEYS[0];
         const mark = world.get(plot, Showcase);
         if (mark && DECOR_KEYS[mark.slot] === free) world.remove(plot, Showcase);
-        world.storage(DecorState)[free].set(plot, decorWord(dx, x, z));
+        world.storage(DecorState)[free].set(plot, word);
     },
     [Action.ShowDecor]: ({ world, seat, plot, tick, dx: slot, dz: word }) => {
         const key = DECOR_KEYS[slot];
