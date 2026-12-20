@@ -1,0 +1,50 @@
+import { expect, test } from "bun:test";
+import { BellAction as A, Clue } from "../../domain/bell";
+import { regionLandmarks, Zone } from "../../domain/map";
+import { Channel, Form, Stage } from "../../domain/story";
+import { Action } from "../../game/schema";
+import { validateFarmIntent } from "../../game/validation";
+import { openRoom, worldSave } from "./checkpoint-fixture";
+
+const complete = { ...worldSave, discovered: 2 ** regionLandmarks.length - 1,
+    story: { stage: Stage.Complete, channel: Channel.Farm, form: Form.Rainmantle, experience: 2, proposal: Channel.Farm } };
+
+test("a legacy farm records a previously discovered bellstone only from its bank and restores the handoff", async () => {
+    const valid = (...args: number[]) => validateFarmIntent({ kind: "operation", values: [Action.Bell, ...args] });
+    expect(valid(A.Listen)).toBe(true);
+    for (const args of [[], [0], [999], [A.Listen, 0]]) expect(valid(...args)).toBe(false);
+    const record = { ...complete, resume: { zone: Zone.Farm, x: 4, z: 4 } };
+    const room = await openRoom(record, true);
+    let saved: string;
+    try {
+        const guest = await room.join();
+        room.tick();
+        const owner = room.player();
+        expect(owner.snapshot()).toMatchObject({ bellClues: 0, bellSite: 0, callPending: 0 });
+        owner.chooseAppearance(0);
+        guest().chooseAppearance(1);
+        owner.bellAction(A.Follow);
+        owner.bellAction(A.Listen);
+        room.tick();
+        expect(guest().snapshot()?.bellClues).toBe(Clue.Knock);
+        owner.travel(Zone.Willowbank);
+        room.tick();
+        owner.bellAction(A.Listen);
+        room.tick();
+        expect(owner.snapshot()?.bellClues).toBe(Clue.Knock);
+        for (let i = 0; i < 10; i++) {
+            owner.move(0, 1);
+            room.tick();
+        }
+        owner.bellAction(A.Listen);
+        room.tick();
+        expect(guest().snapshot()).toMatchObject({ bellClues: Clue.Knock | Clue.Stone, bellSender: 1, discovered: complete.discovered });
+        saved = room.writes.at(-1)!;
+        expect(JSON.parse(saved)).not.toHaveProperty("bellSender");
+    } finally { room.close(); }
+    const later = await openRoom(JSON.parse(saved), true);
+    try {
+        later.tick();
+        expect(later.player().snapshot()).toMatchObject({ bellClues: Clue.Knock | Clue.Stone, bellSender: 0 });
+    } finally { later.close(); }
+});

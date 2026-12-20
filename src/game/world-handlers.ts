@@ -1,4 +1,5 @@
 import type { World } from "@dylanebert/shallot/ecs";
+import { atBellSite, bellLead } from "../domain/bell";
 import { HOME_WARDROBE, shopFields, lookFields } from "../domain/characters";
 import { advanceFerry, Ferry, ferryOptions } from "../domain/ferry-quest";
 import { landmarkNear, regionLandmarks, RIVER_DYE_TERRACES, styleShops, Zone } from "../domain/map";
@@ -7,7 +8,7 @@ import { Market, valleyAtmosphere } from "../domain/valley-events";
 import { canTravel, districts, stepLength, valleyAccess, valleyShopNear, valleyStep } from "../domain/valley-map";
 import { applyStoryAction, farmHandlers } from "./farm-handlers";
 import { gatherHandlers } from "./gather-handlers";
-import { Action, Avatar, MOVE_INTERVAL, MoveClock, RUN_INTERVAL, Story, Trail, Waypoint } from "./schema";
+import { Action, Avatar, Bell, MOVE_INTERVAL, MoveClock, RUN_INTERVAL, Story, Trail, Waypoint } from "./schema";
 import { townHandlers } from "./town-handlers";
 import { grantPath, valleyContext, type ValleyHandler } from "./valley-context";
 
@@ -37,6 +38,12 @@ const move: ValleyHandler = ({ world, seat, plot, tick, requestId, action, x, z,
 };
 
 const worldHandlers: Partial<Record<number, ValleyHandler>> = {
+    [Action.Bell]: ({ world, seat, plot, story, dx }) => {
+        const player = world.get(seat, Avatar)!;
+        const bell = world.get(plot, Bell)!;
+        const offer = bellLead(story, bell, player.slot)?.options.find(option => option.id === dx);
+        if (offer && atBellSite(player, offer.site)) world.add(plot, Bell, { ...bell, ...offer.next });
+    },
     [Action.Ferry]: ({ world, seat, plot, x, z, zone, dx, inventory }) => {
         const stage = world.get(plot, Trail)!.ferry;
         if (!inventory.selected || !ferryOptions(stage, { zone, x, z }).some((option) => option.action === dx)) return;

@@ -9,7 +9,7 @@ import { TICKS_PER_SECOND } from "../domain/valley-events";
 import { hatchEggs } from "./breeding";
 import { applyFarmIntent, buildFarmSnapshot, validateFarmIntent } from "./handlers";
 import {
-    Action, Avatar, Bonds, CreatureTraining, DecorState, DishBoost, EncounterWins, FarmSession, ForageState,
+    Action, Avatar, Bell, Bonds, CreatureTraining, DecorState, DishBoost, EncounterWins, FarmSession, ForageState,
     GardenPlots, Grove, Incubation, Inventory, IonaAside, LegendaryRecord, MoveClock, MoveIn, PlayerStats, Plot, Restore, Roster,
     schema, Showcase, slots, Story, TownState, Trail, Waypoint, type FarmSnapshot, type PlayerPosition,
 } from "./schema";
@@ -54,6 +54,7 @@ export const farm: Game = {
         const plot = world.create();
         world.add(plot, Plot);
         world.add(plot, Story);
+        world.add(plot, Bell);
         world.add(plot, Trail);
         world.add(plot, GardenPlots);
         world.add(plot, ForageState);
@@ -87,7 +88,7 @@ export const farm: Game = {
         const publicSeat = [Avatar, Waypoint];
         const ownSeat = [...publicSeat, Inventory, CreatureTraining, Roster, EncounterWins, PlayerStats, Bonds, DishBoost, Incubation, LegendaryRecord, MoveClock];
         return [
-            new Map([[seat, [Plot, Story, IonaAside, Trail, GardenPlots, ForageState, DecorState, TownState, MoveIn, Grove, Showcase]]]),
+            new Map([[seat, [Plot, Story, IonaAside, Trail, GardenPlots, ForageState, DecorState, TownState, MoveIn, Grove, Showcase, Bell]]]),
             ...slots.map((owner) => new Map([[seat, owner === slot ? ownSeat : publicSeat]])),
         ];
     },
@@ -97,7 +98,9 @@ export const farm: Game = {
     onLeave(world, seat) {
         const [plot] = world.query([Plot, Story]);
         if (plot === undefined) return;
-        if (world.get(plot, Trail)!.cropVolunteer === world.get(seat, Avatar)!.slot + 1) {
+        const leaving = world.get(seat, Avatar)!.slot + 1;
+        if (world.get(plot, Bell)!.bellSender === leaving) world.storage(Bell).bellSender.set(plot, 0);
+        if (world.get(plot, Trail)!.cropVolunteer === leaving) {
             world.storage(Trail).cropVolunteer.set(plot, 0);
         }
         const inventory = world.get(seat, Inventory);
@@ -172,6 +175,7 @@ export const farm: Game = {
             giftNpc(npcIdx) { send([Action.GiftNpc, npcIdx]); },
             choosePartner(npcIdx) { send([Action.ChoosePartner, npcIdx]); },
             bondMoment(id) { send([Action.BondMoment, id]); },
+            bellAction(action) { send([Action.Bell, action]); },
             ferryAction(action) { send([Action.Ferry, action]); },
             donate() { send([Action.Donate]); },
             volunteerCrops(volunteer) { send([Action.VolunteerCrops, Number(volunteer)]); },

@@ -1,0 +1,61 @@
+import type { Page } from "@playwright/test";
+import { regionLandmarks } from "../src/domain/map";
+import { Channel, Form, Stage } from "../src/domain/story";
+import { expect, test, throttlePage } from "./browser-test";
+import { chooseCharacter } from "./cast";
+import { startFarmServer } from "./farm-server";
+import { captureInvite, copyInvite } from "./invite";
+
+const bell = (page: Page) => page.locator("#bell-quest");
+const click = (page: Page, name: string) => bell(page).getByRole("button", { name, exact: true }).click({ timeout: 40_000 });
+async function quest(page: Page) {
+    const panel = page.locator("#chapter");
+    await expect(panel).toBeVisible();
+    if (!await panel.evaluate((el: HTMLDetailsElement) => el.open)) await panel.locator("summary").first().click();
+}
+
+test("friends pair the two calls on a farm that already knows the shrine", async ({ page, browser }) => {
+    test.setTimeout(180_000);
+    const farm = await startFarmServer();
+    const friend = await browser.newContext();
+    try {
+        const homestead = {
+            version: 2, garden: [0, 0, 0, 0, 0], decor: [0, 0, 0, 0],
+            town: { bistro: 0, atelier: 0, greenhouse: 0, pavilion: 0 },
+            discovered: 2 ** regionLandmarks.length - 1, collectedForage: 0, market: 0, harvested: true,
+            story: { stage: Stage.Complete, channel: Channel.Farm, form: Form.Reedwake, experience: 1, proposal: Channel.Farm },
+        };
+        await captureInvite(page);
+        await page.addInitScript(value => {
+            if (!localStorage.getItem("mythmeadow:profile")) localStorage.setItem("mythmeadow:profile", JSON.stringify({ homestead: value }));
+        }, homestead);
+        await page.goto(farm.url);
+        await page.getByRole("button", { name: /^Continue/ }).click();
+        await quest(page);
+        await expect(bell(page)).toContainText("One long knock from the farm beds");
+        await expect(page.locator("#market-status")).toContainText("Willowbank");
+        await click(page, "Walk to the farm beds");
+        await click(page, "Follow the knock");
+        await expect(bell(page)).toContainText("There used to be an answer");
+        const guest = await friend.newPage();
+        await throttlePage(guest);
+        await guest.goto(await copyInvite(page));
+        await guest.getByRole("button", { name: /^Choose your character to join/ }).click();
+        await chooseCharacter(guest, "Jun");
+        await guest.getByRole("button", { name: "Join farm" }).click();
+        await quest(guest);
+        await quest(page);
+        await click(page, "Walk to The bellstone");
+        await click(guest, "Walk to Bellstilt");
+        await click(page, "Listen at the bellstone");
+        await expect(bell(guest)).toContainText("One long knock as the water rises");
+        await expect(bell(page)).toContainText("Ask a friend");
+        await click(guest, "Watch Bellstilt");
+        for (const seat of [page, guest]) {
+            await expect(bell(seat)).toContainText(/One long knock.*Two quick taps.*shuttered shrine/);
+        }
+    } finally {
+        await friend.close();
+        await farm.close();
+    }
+});

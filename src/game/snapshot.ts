@@ -7,7 +7,7 @@ import { TICKS_PER_SECOND, valleyAtmosphere } from "../domain/valley-events";
 import { readEggProgress } from "./breeding";
 import { readGarden } from "./garden-state";
 import {
-    Avatar, Bonds, DECOR_KEYS, DecorState, DishBoost, ForageState,
+    Avatar, Bell, Bonds, DECOR_KEYS, DecorState, DishBoost, ForageState,
     Grove, Inventory, IonaAside, MoveIn, PlayerStats, Plot, Showcase, Story, TownState, Trail, Waypoint,
     type FarmSnapshot,
 } from "./schema";
@@ -34,6 +34,7 @@ export function buildFarmSnapshot(world: World, tick: number): FarmSnapshot | un
     const atmosphere = valleyAtmosphere(trail.clock);
     const felled = activeFelled(GROVE_KEYS.map((k) => grove[k]), Math.floor(trail.clock / TICKS_PER_SECOND));
     return {
+        ...world.get(plot, Bell)!,
         market: trail.market,
         cropVolunteer: trail.cropVolunteer - 1,
         ferry: trail.ferry,
