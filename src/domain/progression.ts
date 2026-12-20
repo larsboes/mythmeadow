@@ -4,8 +4,8 @@ import {
 } from "./creature-roster";
 import { boostedCatchOdds, boostedTrainingXp, type ActiveDishBoost } from "./dishes";
 import { venueForMode, weatherEdges } from "./district-arenas";
-import { canClaimLegendary, emptyLegendaryProgress, isLegendarySpecies, type LegendaryProgress } from "./legendary";
-import { type Tile, Zone } from "./map";
+import { canClaimLegendary, emptyLegendaryProgress, isLegendarySpecies, legendaryVenues, type LegendaryProgress } from "./legendary";
+import { nearestLandmark, regions, type Tile, Zone } from "./map";
 import { isWildSpecies, species, type Affinity } from "./species";
 import type { ValleyTime, ValleyWeather } from "./valley-events";
 
@@ -64,6 +64,21 @@ const tacticStatus: Readonly<Record<Affinity, number>> = { Meadow: 2, Water: 2, 
 /** The individual who fought receives the reward, including on a successful catch. */
 export function xpFor(state: Training) {
     return activeCreature(state.roster)?.xp ?? 0;
+}
+
+// Profiles keep no catch tile. The permanent spawn is a reliable lead even after a bonus sighting.
+const cards = species.map(({ name, zone: spawn, tile }, id) => {
+    const ring = legendaryVenues.find(({ opponent }) => opponent === id);
+    const zone = spawn ?? ring?.zone ?? Zone.Farm;
+    const landmark = tile && nearestLandmark(zone, tile);
+    const place = tile ? landmark?.name : ring?.name ?? "Cottage path";
+    return { id, name, zone, district: regions[zone]!.name, place, landmark: landmark?.index };
+});
+
+/** Valley progress counts each roster species once, in order of discovery. */
+export function specimenCards(roster: CreatureRoster) {
+    const ids = new Set(roster.entries.map(({ species }) => species));
+    return Array.from(ids, (id) => cards[id]!);
 }
 
 type BonusWildSpawn = {

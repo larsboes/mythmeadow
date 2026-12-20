@@ -4,6 +4,10 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Added
+
+- Open **Companions → Field cards** to see where to find each species in your roster and ping its district for friends.
+
 ## [0.4.3] - 2026-12-19
 
 ### Added
