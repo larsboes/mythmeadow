@@ -9,6 +9,19 @@ import { openRoom, worldSave } from "./checkpoint-fixture";
 const complete = { ...worldSave, discovered: 2 ** regionLandmarks.length - 1,
     story: { stage: Stage.Complete, channel: Channel.Farm, form: Form.Rainmantle, experience: 2, proposal: Channel.Farm } };
 
+test("even with both notes the map can only be traced and read at the shrine", async () => {
+    const bellClues = Clue.Knock | Clue.Stone | Clue.Bird;
+    const room = await openRoom({ ...complete, bellClues, bellSite: 0, callPending: 0 }, true);
+    try {
+        room.tick();
+        room.player().chooseAppearance(0);
+        room.player().bellAction(A.Trace);
+        room.player().bellAction(A.Read);
+        room.tick();
+        expect(room.player().snapshot()?.bellClues).toBe(bellClues);
+    } finally { room.close(); }
+});
+
 test("a legacy farm records a previously discovered bellstone only from its bank and restores the handoff", async () => {
     const valid = (...args: number[]) => validateFarmIntent({ kind: "operation", values: [Action.Bell, ...args] });
     expect(valid(A.Listen)).toBe(true);
@@ -25,6 +38,7 @@ test("a legacy farm records a previously discovered bellstone only from its bank
         guest().chooseAppearance(1);
         owner.bellAction(A.Follow);
         owner.bellAction(A.Listen);
+        owner.bellAction(A.Read);
         room.tick();
         expect(guest().snapshot()?.bellClues).toBe(Clue.Knock);
         owner.travel(Zone.Willowbank);

@@ -3,8 +3,8 @@ import { species } from "./species";
 import { Channel, distance, FARM_CHANNEL, REED_BANK, Stage, type StoryState } from "./story";
 import type { ValleyPosition } from "./valley-map";
 
-export const Clue = { Knock: 1, Stone: 2, Bird: 4 } as const;
-export const BellAction = { Follow: 1, Listen: 2, Watch: 3 } as const;
+export const Clue = { Knock: 1, Stone: 2, Bird: 4, Traced: 8, Map: 16 } as const;
+export const BellAction = { Follow: 1, Listen: 2, Watch: 3, Trace: 4, Read: 5 } as const;
 export type BellState = {
     bellClues: number;
     bellSite: number;
@@ -26,12 +26,17 @@ const posts = [
         site: { zone: bellstilt.zone!, tile: bellstilt.tile!, name: bellstilt.name },
         lead: "Watch Bellstilt on the west bank in Lantern Reach.", note: "Two quick taps as the last tracks reach dry ground." },
 ];
+const shrine = regionLandmarks.find(({ name }) => name === "The shuttered shrine")!;
 const paired = Clue.Knock | Clue.Stone | Clue.Bird;
+
+const traced = paired | Clue.Traced;
+const mapped = traced | Clue.Map;
+const history = "At the first long knock, the keepers shut the gates so the creatures could cross. In the flood, the answer never came.";
 
 /** Only reachable combinations may enter through checkpoint or room hydration. */
 export function validBell(stage: number, clues: number, site: number, pending: number) {
     return site === 0 && pending === 0 && (clues === 0 ||
-        stage === Stage.Complete && clues <= paired && Boolean(clues & Clue.Knock));
+        stage === Stage.Complete && ((clues <= paired && Boolean(clues & Clue.Knock)) || clues === traced || clues === mapped));
 }
 
 export function atBellSite({ zone, x, z }: ValleyPosition, site: Site) {
@@ -52,10 +57,15 @@ export function bellLead(story: StoryState, bell: BellState, slot: number): Lead
         };
     }
 
+    if (clues === mapped) return { text: history, options: [] };
+    if (clues === traced) return {
+        text: "Water fills the worn grooves. One line runs from the bellstone to a pair of footprints. Read the key together.",
+        options: [{ id: BellAction.Read, label: "Read the worn key", site: shrine, next: { bellClues: mapped } }],
+    };
     const notes = posts.filter(post => clues & post.bit).map(post => post.note);
     if (clues === paired) return {
         text: [...notes, "Meet at the shuttered shrine in Lantern Reach. Look for the key to the creek map."].join(" "),
-        options: [],
+        options: [{ id: BellAction.Trace, label: "Trace the creek map", site: shrine, next: { bellClues: traced } }],
     };
     const waiting = posts.filter(post => !(clues & post.bit));
     const handedOff = bellSender === slot + 1;

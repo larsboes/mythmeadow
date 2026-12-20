@@ -54,6 +54,14 @@ test("friends pair the two calls on a farm that already knows the shrine", async
         for (const seat of [page, guest]) {
             await expect(bell(seat)).toContainText(/One long knock.*Two quick taps.*shuttered shrine/);
         }
+        for (const seat of [page, guest]) await click(seat, "Walk to The shuttered shrine");
+        await expect(bell(page).getByRole("button", { name: "Trace the creek map" })).toBeVisible({ timeout: 40_000 });
+        await click(guest, "Trace the creek map");
+        await expect(bell(page)).toContainText("One line runs from the bellstone");
+        await click(page, "Read the worn key");
+        for (const seat of [page, guest]) {
+            await expect(bell(seat)).toContainText(/keepers shut the gates.*creatures could cross.*answer never came/);
+        }
     } finally {
         await friend.close();
         await farm.close();

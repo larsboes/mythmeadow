@@ -37,6 +37,21 @@ test.each([[A.Watch, A.Listen], [A.Listen, A.Watch]] as const)("pair post %i wit
     expect(lead(paired).text).toMatch(/One long knock.*Two quick taps.*shuttered shrine/);
 });
 
+const paired = choose(choose(choose(start, A.Follow), A.Listen), A.Watch, 1);
+const mapped = choose(choose(paired, A.Trace), A.Read, 1);
+
+test("the worn key takes both notes and a tracing at the shrine", () => {
+    expect(lead(paired).options.map(option => option.id)).toEqual([A.Trace]);
+    const traced = choose(paired, A.Trace);
+    const read = lead(traced, 1).options[0]!;
+    expect(read.site).toMatchObject({ zone: Zone.LanternReach, name: "The shuttered shrine" });
+    expect(choose(traced, A.Read)).toEqual(mapped);
+    expect(lead(mapped).text).toContain("shut the gates so the creatures could cross");
+    expect(lead(mapped).text).toContain("In the flood, the answer never came");
+    expect(isHomesteadProgress([...Array<number>(16).fill(0), Stage.Complete, ...Array<number>(8).fill(0),
+        paired.bellClues | Clue.Map, 0, 0])).toBe(false);
+});
+
 test("bell progress has an atomic, bounded tail after the legacy fields", () => {
     const old = { version: 2, garden: [0, 0, 0, 0, 0], decor: [0, 0, 0, 0],
         town: { bistro: 0, atelier: 0, greenhouse: 0, pavilion: 0, cottage: 1 },
