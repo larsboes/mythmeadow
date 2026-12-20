@@ -3,7 +3,7 @@ import { districtArena } from "../../domain/district-arenas";
 import { regions } from "../../domain/map";
 import { decodeHomestead, homesteadIntent, isHomesteadProgress, saveHomestead } from "../../domain/homestead-save";
 import { applyTraining, Result, trainingDefaults, TrainingAction as A } from "../../domain/progression";
-import { bookSite, canStartBook, chooseLesson, firstPage, lessonBook, resolvedLesson, schoolDoor, validSchool, writtenLessons } from "../../domain/school";
+import { bookSite, canStartBook, chooseLesson, firstPage, lessonBook, recordLesson, resolvedLesson, schoolDoor, validSchool, writtenLessons } from "../../domain/school";
 import { Stage } from "../../domain/story";
 
 const reed = lessonBook[0]!;
@@ -71,6 +71,26 @@ test("two different pages can be compared from afar but only the proposed one ca
     const pinned = chooseLesson(proposal, bookSite, reed.id, true)!;
     expect(pinned).toEqual({ ...two, pinnedLesson: reed.id });
     expect(validSchool(Stage.Complete, pinned)).toBe(true);
+});
+
+test("practice follows the pin, survives a new choice and never replaces an earlier page", () => {
+    const lantern = lessonBook[1]!;
+    const start = { lessons: 0, practiced: 0, pinnedLesson: 0, lessonProposal: 0 };
+    expect(recordLesson(start, reed)).toBeUndefined();
+    const first = recordLesson({ ...start, lessons: firstPage }, lantern)!;
+    const two = recordLesson(first, reed)!;
+    expect(recordLesson(two, reed)).toBeUndefined();
+    const pinned = { ...two, pinnedLesson: reed.id };
+    expect(recordLesson(pinned, lantern)).toBeUndefined();
+    const practiced = recordLesson(pinned, reed)!;
+    expect(practiced).toEqual({ ...pinned, practiced: reed.bit });
+    expect(recordLesson(practiced, reed)).toBeUndefined();
+    const other = chooseLesson({ ...practiced, lessonProposal: lantern.id }, bookSite, lantern.id, true)!;
+    expect(recordLesson(other, lantern)).toMatchObject({ lessons: two.lessons, practiced: reed.bit | lantern.bit });
+    expect(validSchool(Stage.Complete, other)).toBe(true);
+    for (const invalid of [{ practiced: firstPage }, { practiced: lessonBook[2]!.bit }, { pinnedLesson: 0 }]) {
+        expect(validSchool(Stage.Complete, { ...practiced, ...invalid })).toBe(false);
+    }
 });
 
 test("school pages pad earlier tails and reject missing words and impossible chapters", () => {

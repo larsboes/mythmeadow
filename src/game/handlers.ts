@@ -1,5 +1,5 @@
 import type { World } from "@dylanebert/shallot/ecs";
-import { resolvedLesson } from "../domain/school";
+import { recordLesson, resolvedLesson } from "../domain/school";
 import { rollShiny } from "../domain/breeding";
 import { grantCreatureXp } from "../domain/creature-roster";
 import { activeBoost } from "../domain/dishes";
@@ -80,8 +80,8 @@ export function applyFarmIntent(world: World, seat: number, tick: number, operat
             if (next) {
                 const lesson = resolvedLesson(world.get(plot, Story)!.stage, training, action!, next);
                 if (lesson) {
-                    const { lessons } = world.get(plot, School)!;
-                    if (lessons && !(lessons & lesson.bit)) world.storage(School).lessons.set(plot, lessons | lesson.bit);
+                    const update = recordLesson(world.get(plot, School)!, lesson);
+                    if (update) world.add(plot, School, update);
                 }
                 if (commitTraining(world, seat, plot, training, next) && zone === Zone.Willowbank) {
                     const market = world.get(plot, Trail)!.market;

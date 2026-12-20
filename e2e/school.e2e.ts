@@ -58,7 +58,7 @@ async function practice(page: Page, lesson: typeof lessonBook[number], turn: num
 }
 
 test("a guest’s Reed Ring lesson stays in Quest after Continue clears the bout", async ({ page, browser }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const farm = await startFarmServer();
     const friend = await browser.newContext();
     try {
@@ -93,12 +93,27 @@ test("a guest’s Reed Ring lesson stays in Quest after Continue clears the bout
             await expect(quest(seat)).toContainText(lantern.tip);
             await expect(quest(seat).locator("li")).toHaveCount(2);
         }
-        await click(guest, "Propose Reed Ring");
+        await click(guest, "Propose Lantern Steps");
         await expect(quest(page)).toContainText("Every page stays");
         await click(page, "Walk to the lesson book");
-        await click(page, "Pin Reed Ring");
-        await expect(quest(guest)).toContainText("Pinned: Reed Ring");
+        await click(page, "Pin Lantern Steps");
+        await expect(quest(guest)).toContainText("Pinned: Lantern Steps");
         await expect(quest(guest)).toContainText("No egg needed");
+        await guest.goto("about:blank");
+        await page.goto("about:blank");
+        await farm.restart();
+        await page.goto(farm.url);
+        await page.getByRole("button", { name: /^Continue/ }).click();
+        await open(page);
+        await expect(quest(page)).toContainText("Pinned: Lantern Steps");
+        await join(page, guest);
+        await open(page);
+        await expect(quest(guest)).not.toContainText("Pupil’s note");
+        await practice(guest, lantern, 2);
+        for (const seat of [page, guest]) {
+            await expect(quest(seat).locator("li").filter({ hasText: lantern.tip })).toContainText(lantern.pupil);
+            await expect(quest(seat).locator("li").filter({ hasText: reed.tip })).not.toContainText("Pupil’s note");
+        }
     } finally {
         await friend.close();
         await farm.close();

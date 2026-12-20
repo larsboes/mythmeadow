@@ -21,13 +21,20 @@ export type SchoolState = Progress & { lessonProposal: number };
 
 /** Append only. One-based IDs are also the bit positions in both masks. */
 export const lessonBook = [
-    { mode: 2, guided: true, tip: "Brace as Dewfin lunges. You recover up to 3 stamina before it hits." },
-    { mode: 3, guided: true, tip: "Glowmoth lunges every other turn here. Brace on the second turn, a turn sooner than at Reed Ring." },
-    { mode: 4, tip: "Brace against Bramblefox’s lunge. A tactic hits harder under the brambles on your next turn." },
-    { mode: 5, tip: "When the crown comes loose, Graftcairn lunges more often. Watch for the warning and Brace." },
-    { mode: 6, tip: "The hotter the pivot gets, the shorter the wait between lunges. Brace at the warning in each phase." },
-    { mode: 7, tip: "The tide cups lunge together. Brace more often once the spring chorus begins." },
-    { mode: 8, tip: "The sky changes the force of a strike, but Glowmoth still lunges every third turn. Brace then." },
+    { mode: 2, guided: true, tip: "Brace as Dewfin lunges. You recover up to 3 stamina before it hits.",
+        pupil: "I had enough breath left for one more strike." },
+    { mode: 3, guided: true, tip: "Glowmoth lunges every other turn here. Brace on the second turn, a turn sooner than at Reed Ring.",
+        pupil: "I counted to two instead of three. My little partner stood firm." },
+    { mode: 4, tip: "Brace against Bramblefox’s lunge. A tactic hits harder under the brambles on your next turn.",
+        pupil: "We ducked into the brambles and came out with a trick of our own." },
+    { mode: 5, tip: "When the crown comes loose, Graftcairn lunges more often. Watch for the warning and Brace.",
+        pupil: "The crown slipped. We planted our feet again just in time." },
+    { mode: 6, tip: "The hotter the pivot gets, the shorter the wait between lunges. Brace at the warning in each phase.",
+        pupil: "We watched the pivot turn white and braced for the next swing." },
+    { mode: 7, tip: "The tide cups lunge together. Brace more often once the spring chorus begins.",
+        pupil: "When the cups rose together, we held our ground." },
+    { mode: 8, tip: "The sky changes the force of a strike, but Glowmoth still lunges every third turn. Brace then.",
+        pupil: "I watched Glowmoth instead of the clouds. We were ready on three." },
 ].map(({ mode, ...page }, index) => ({ ...page, venue: venueForMode(mode)!, id: index + 1, bit: 1 << (index + 1) }));
 
 export const writtenLessons = (lessons: number) => lessonBook.filter(({ bit }) => lessons & bit);
@@ -47,9 +54,25 @@ const lessonBits = lessonBook.reduce((mask, lesson) => mask | lesson.bit, firstP
 /** Validate the whole school tail, including the chapter gate. */
 export function validSchool(stage: number, { lessons, practiced, pinnedLesson }: Progress) {
     if (!lessons) return !practiced && !pinnedLesson;
-    if (stage !== Stage.Complete || !(lessons & firstPage) || (lessons & lessonBits) !== lessons || practiced) return false;
+    if (stage !== Stage.Complete || !(lessons & firstPage) || (lessons & lessonBits) !== lessons) return false;
+    if (!pinnedLesson) return !practiced;
     const written = writtenLessons(lessons);
-    return !pinnedLesson || written.length >= 2 && written.some(lesson => lesson.id === pinnedLesson);
+    return written.length >= 2 && written.some(lesson => lesson.id === pinnedLesson) &&
+        !(practiced & firstPage) && (practiced & lessons) === practiced;
+}
+
+/** A new ring writes a page. Only the pinned ring takes a pupil’s note. */
+export function recordLesson(state: SchoolState, lesson: typeof lessonBook[number]) {
+    if (!state.lessons) return;
+    if (!(state.lessons & lesson.bit)) return { ...state, lessons: state.lessons | lesson.bit };
+    if (lesson.id === state.pinnedLesson && !(state.practiced & lesson.bit)) {
+        return { ...state, practiced: state.practiced | lesson.bit };
+    }
+}
+
+export function lessonLine(lesson: typeof lessonBook[number], practiced: number) {
+    const note = practiced & lesson.bit ? ` Pupil’s note: “${lesson.pupil}”` : "";
+    return `${lesson.venue.name}: ${lesson.tip}${note}`;
 }
 
 /** Only an actual reply counts. A burn can finish the rival before the predicted lunge. */

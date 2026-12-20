@@ -1,4 +1,6 @@
 import { expect, test } from "bun:test";
+import { TrainingAction as A } from "../../domain/progression";
+import { personalFixture } from "../fixtures/personal";
 import { firstPage, lessonBook } from "../../domain/school";
 import { Channel, Form, Stage } from "../../domain/story";
 import { Action } from "../../game/schema";
@@ -27,6 +29,36 @@ test("a legacy farm opens without lessons and cannot import a page as an action"
         owner.proposeLesson(reed.id);
         room.tick();
         expect(owner.snapshot()).toMatchObject({ lessons: 0, practiced: 0, pinnedLesson: 0, lessonProposal: 0 });
+    } finally { room.close(); }
+});
+
+test("a pupil’s lunge is shared and saved, but the bout and the pupil’s roster are private", async () => {
+    const { zone, tile: [x, z] } = reed.venue;
+    const room = await openRoom({ ...farm, ...pages, pinnedLesson: reed.id, resume: { zone, x, z } }, true);
+    try {
+        const guest = await room.join();
+        room.tick();
+        const owner = room.player();
+        owner.loadProfile(personalFixture({ roster: { activeSlot: 0, entries: [{ species: 0, xp: 0, shiny: false }] } }));
+        owner.chooseAppearance(0);
+        guest().chooseAppearance(1);
+        owner.train(A.DistrictArena);
+        owner.train(A.Brace);
+        owner.train(A.Brace);
+        room.tick();
+        expect(owner.snapshot()?.training.turn).toBe(2);
+        expect(guest().snapshot()?.practiced).toBe(0);
+        owner.train(A.Brace);
+        room.tick();
+        expect(owner.snapshot()?.training.turn).toBe(3);
+        expect(guest().snapshot()).toMatchObject({ practiced: reed.bit, lessons: pages.lessons,
+            training: { turn: 0, roster: { entries: [] } } });
+        const later = await openRoom(JSON.parse(room.writes.at(-1)!), true);
+        try {
+            later.tick();
+            expect(later.player().snapshot()).toMatchObject({ lessons: pages.lessons, practiced: reed.bit, pinnedLesson: reed.id,
+                training: { turn: 0 } });
+        } finally { later.close(); }
     } finally { room.close(); }
 });
 

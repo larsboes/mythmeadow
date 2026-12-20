@@ -1,5 +1,5 @@
 import { Result } from "../../domain/progression";
-import { atBook, bookSite, canStartBook, lessonBook, lessonById, schoolDoor, writtenLessons } from "../../domain/school";
+import { atBook, bookSite, canStartBook, lessonBook, lessonById, lessonLine, schoolDoor, writtenLessons } from "../../domain/school";
 import { Stage } from "../../domain/story";
 import type { ValleyPosition } from "../../domain/valley-map";
 import type { FarmClient, FarmSnapshot } from "../../game/schema";
@@ -17,7 +17,7 @@ export function mountSchool(panel: HTMLDetailsElement, walkTo: (target: ValleyPo
         if (root.hidden) return;
         const actions: ButtonItem[] = [];
         const written = writtenLessons(snapshot.lessons);
-        pages(written.map(({ id, tip, venue }) => ({ key: id, label: `${venue.name}: ${tip}` })));
+        pages(written.map(lesson => ({ key: lesson.id, label: lessonLine(lesson, snapshot.practiced) })));
         if (!snapshot.lessons) {
             announce("Iona: “How does a little Mosskip stand its ground against a lunge?” Start a lesson book with her at Home Farm.");
             if (own && snapshot.training.result !== Result.Active) {
@@ -31,7 +31,8 @@ export function mountSchool(panel: HTMLDetailsElement, walkTo: (target: ValleyPo
         const pinned = lessonById(snapshot.pinnedLesson);
         const proposal = lessonById(snapshot.lessonProposal);
         const lead = proposal ? `Proposed: ${proposal.venue.name}. Confirm at the cottage to send the next pupil there. Every page stays in the book.`
-            : pinned ? `Pinned: ${pinned.venue.name}. Bring any companion, even a hatched Siltwhorl. No egg needed.`
+            : pinned && snapshot.practiced & pinned.bit ? `Pinned: ${pinned.venue.name}. A pupil left a note. Choose another page for the next outing.`
+            : pinned ? `Pinned: ${pinned.venue.name}. Brace against a lunge there to add a pupil’s note. Bring any companion, even a hatched Siltwhorl. No egg needed.`
             : written.length >= 2 ? "Compare the pages. Which lesson would you teach first?"
             : "Enter a ring in Companions. Keep choosing Brace until the rival lunges. Each ring teaches one lesson, win or lose.";
         announce(lead);
@@ -50,7 +51,7 @@ export function mountSchool(panel: HTMLDetailsElement, walkTo: (target: ValleyPo
             }
         }
         for (const { guided, venue, bit } of lessonBook) {
-            if (!guided || snapshot.lessons & bit) continue;
+            if (pinned ? bit !== pinned.bit || snapshot.practiced & bit : !guided || snapshot.lessons & bit) continue;
             const [x, z] = venue.tile;
             actions.push({ key: venue.mode, label: `Walk to ${venue.name}`, onClick: () => walkTo({ zone: venue.zone, x, z }) });
         }
