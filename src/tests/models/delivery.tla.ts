@@ -8,14 +8,14 @@ let market = 0;
 let cropVolunteer = 0;
 let promisedBy = -1;
 
-// src/game/farm.ts:58-62. Joining after a leave can reuse any gap.
+// src/game/farm.ts:66-71. Joining after a leave can reuse any gap.
 export const join = (player: Player) => {
     if (slots[player] !== -1) return;
     const free = [0, 1, 2].find(slot => !slots.includes(slot));
     if (free !== undefined) slots[player] = free;
 };
 
-// src/game/farm.ts:88-93. Shallot despawns the avatar after onLeave.
+// src/game/farm.ts:97-102. Shallot despawns the avatar after onLeave.
 export const leave = (player: Player) => {
     const slot = slots[player];
     if (slot === -1) return;

@@ -147,7 +147,7 @@ MYTHMEADOW_TEST_PROFILE=quiet nice -n 19 npx tla@0.0.22 src/tests/models/deliver
 MYTHMEADOW_TEST_PROFILE=quiet nice -n 19 npx tla@0.0.22 src/tests/models/showcase.tla.ts -workers 1 -noTE -frame
 ```
 
-Check the frame for the expected actions and invariants. The models copy the rules that exceed the checker’s heap on import. Compare those copies with the source lines in each model before interpreting a result. Replay any violation in a disposable room. The showcase model reports the known [reconnect expiry case](room-architecture.md#replication).
+Check the frame for the expected actions and invariants. The models copy the rules that exceed the checker’s heap on import. Compare those copies with the source lines in each model before interpreting a result. Replay any violation in a disposable room. The showcase model checks `goneAtDeadline` both with a live connection and with [every seat held for reconnect](room-architecture.md#replication).
 
 ## Rooms and saves
 

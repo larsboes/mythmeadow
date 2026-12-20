@@ -1,3 +1,4 @@
+import type { World } from "@dylanebert/shallot/ecs";
 import { type Game, IntentSender, Replicate, ReplicationReceiver, type ReplicatedRows } from "@dylanebert/shallot/multiplayer";
 import { readWardrobe, lookFields } from "../domain/characters";
 import { cleanIonaLine, ionaMemory, type IonaWriter } from "../domain/iona";
@@ -23,12 +24,32 @@ function sameReplicatedRows(previous: ReplicatedRows | undefined, next: Replicat
     return true;
 }
 
+// Held seats skip onSend. Resume records the current world before another tick can run.
+function updateRoomClock(world: World) {
+    const tick = world.time.fixedTick;
+    const [plot] = world.query([Trail]);
+    if (plot === undefined) return;
+    const clock = Math.floor(tick / TICKS_PER_SECOND) * TICKS_PER_SECOND;
+    if (world.get(plot, Trail)!.clock !== clock) world.storage(Trail).clock.set(plot, clock);
+    const showcase = world.get(plot, Showcase);
+    if (showcase && tick >= showcase.until) world.remove(plot, Showcase);
+
+    // Seat deadlines can fall between shared clock updates.
+    for (const seat of world.query([Waypoint, DishBoost])) {
+        const { until } = world.get(seat, Waypoint)!;
+        if (until && tick >= until) world.storage(Waypoint).until.set(seat, 0);
+        const boost = world.get(seat, DishBoost)!;
+        if (boost.kind && tick >= boost.endTick) world.add(seat, DishBoost, { kind: 0, endTick: 0 });
+    }
+}
+
 export const farm: Game = {
     plugins: [{ name: "Farm", components: [...schema, Restore] }],
     schema,
     maxClients: slots.length,
     reconnectMs: 10_000,
     onCreate(world) {
+        world.addSystem({ name: "RoomClock", group: "fixed", update: updateRoomClock });
         world.addSystem({ name: "HatchEggs", group: "fixed", update: hatchEggs });
         const plot = world.create();
         world.add(plot, Plot);
@@ -41,18 +62,6 @@ export const farm: Game = {
         world.add(plot, MoveIn);
         world.add(plot, Grove);
         world.add(plot, Replicate);
-    },
-    onSend(world, seat) {
-        const [plot] = world.query([Trail]);
-        if (plot === undefined) return;
-        const tick = world.time.fixedTick;
-        const clock = Math.floor(tick / TICKS_PER_SECOND) * TICKS_PER_SECOND;
-        if (world.get(plot, Trail)!.clock !== clock) world.storage(Trail).clock.set(plot, clock);
-        const showcase = world.get(plot, Showcase);
-        if (showcase && tick >= showcase.until) world.remove(plot, Showcase);
-        // Publish expiry to the owner even when it falls between shared clock updates.
-        const boost = world.get(seat, DishBoost)!;
-        if (boost.kind && tick >= boost.endTick) world.add(seat, DishBoost, { kind: 0, endTick: 0 });
     },
     onJoin(world, seat) {
         const occupied = new Set(Array.from(world.query([Avatar]), (eid) => world.get(eid, Avatar)!.slot));
@@ -188,8 +197,7 @@ const DialogueAttempt = { create: () => ({ stage: -1 }) };
 export function withIonaDialogue(write: IonaWriter): Game {
     return {
         ...farm,
-        onSend(world, ...args) {
-            farm.onSend?.(world, ...args);
+        onSend(world) {
             const [plot] = world.query([Plot, Story]);
             if (plot === undefined) return;
             const story = world.get(plot, Story)!;

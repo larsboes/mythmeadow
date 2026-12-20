@@ -12,6 +12,7 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ### Fixed
 
+- When you reconnect, expired **Show off** hearts and map pings no longer reappear. Weather and tree regrowth reflect the current farm time.
 - New furnishings stay on the tile where you place them anywhere on Home Farm, including after a reload and for friends who join.
 
 ## [0.4.3] - 2026-12-19
