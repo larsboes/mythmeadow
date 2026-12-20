@@ -7,6 +7,12 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 ### Added
 
 - After a district arena loss, Companions shows the final turn, the rival’s damage and whether it lunged.
+- Open **Companions → Field cards** to see where to find each species in your roster and ping its district for friends.
+
+## [0.4.3] - 2026-12-19
+
+### Added
+
 - Willowbank’s delivery board shows what the market still needs. Volunteer to bring both crops and friends can see your name in Quest.
 - A sign in Clover Hollow tells you whether you have the Bramblefox needed to cross the briar gap in Briarwood Vale.
 
@@ -146,7 +152,8 @@ First friends playtest, released under the name Fablefurrow.
 - Storybook (2.5D) and Retro 2D (beta) views.
 - Docker Compose and Linux hosting with a private server image.
 
-[Unreleased]: https://github.com/larsboes/mythmeadow/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/larsboes/mythmeadow/compare/v0.4.3...HEAD
+[0.4.3]: https://github.com/larsboes/mythmeadow/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/larsboes/mythmeadow/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/larsboes/mythmeadow/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/larsboes/mythmeadow/compare/v0.3.2...v0.4.0

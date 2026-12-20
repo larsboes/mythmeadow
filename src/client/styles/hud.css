@@ -102,6 +102,23 @@
 .tool-group + .tool-group { padding-block-start: .5rem; border-block-start: 1px solid var(--edge); }
 
 /* Companions: rows read as cards with the name first, facts as tags and the level as a bar. */
+.specimen-toggle { margin-block-end: .5rem; background: var(--parchment-deep); }
+.specimen-toggle::after { content: ""; display: inline-block; margin-inline-start: .65em; border: solid currentColor;
+    border-width: 0 2px 2px 0; inline-size: .45em; block-size: .45em; rotate: -45deg; }
+.specimen-toggle[aria-expanded="true"]::after { rotate: 45deg; vertical-align: .15em; }
+.specimen-cards { display: grid; gap: .4rem; margin: 0 0 .65rem; padding: 0; }
+.specimen-cards li {
+    display: grid; grid-template-columns: 4rem 1fr; gap: .2rem .65rem; padding: .5rem;
+    background: var(--paper); border: 1px solid var(--edge); border-radius: var(--radius-control);
+}
+.specimen-cards canvas { background: transparent; }
+.specimen-cards li > canvas { grid-row: span 2; align-self: center; }
+.specimen-cards strong { font: 700 1.05rem/1.2 var(--font-display); }
+.specimen-cards button { display: grid; text-align: start; background: var(--gold-wash); }
+.specimen-cards button:hover { background: var(--gold); }
+.specimen-cards button canvas { grid-row: span 2; inline-size: 2rem; margin-inline-end: .5rem; align-self: center; }
+.specimen-cards button:has(canvas) { grid-template-columns: auto 1fr; }
+.specimen-cards small { font-size: .78rem; font-weight: 500; }
 #companions .list-row {
     display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .3rem .6rem;
     padding: .5rem .65rem; border-radius: 10px; color: var(--ink);

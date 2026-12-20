@@ -11,7 +11,7 @@
 
 The [current focus](docs/project/README.md#current-focus) names the active milestone. These rules override the broader checks below while it holds.
 
-1. Pick work from the [World milestone](https://github.com/larsboes/mythmeadow/milestone/2). Put other findings in [#8](https://github.com/larsboes/mythmeadow/issues/8).
+1. Pick work from the [Features milestone](https://github.com/larsboes/mythmeadow/milestone/3). Put other findings in [#8](https://github.com/larsboes/mythmeadow/issues/8).
 2. Ship vertical slices. Write the rule in [domain](src/domain) with a unit test. Wire the room and client. Add or extend one browser flow. A slice is done when it plays in `bun run dev` and its browser test passes.
 3. Run `bun run quick` while editing. Run `bun run doctor` once before the push.
 4. For a UI or scene change, take one wide and one `--narrow` `bun run shot` of the changed place. Do the full visual guide only when the change targets layout or scenery.
