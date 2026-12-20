@@ -11,6 +11,7 @@ import type { FarmClient, FarmSnapshot, PlayerPosition } from "../../game/schema
 import { btn, setText } from "../ui/dom";
 import { retainFocus } from "../ui/focus";
 import { buttonList, checkList, textList, type ButtonItem } from "../ui/keyed-list";
+import { mountSupper } from "./supper-view";
 import { statusText } from "../ui/status";
 
 /** Own the quest disclosure and only regenerate journal entries when story facts change. */
@@ -28,6 +29,7 @@ export function mountStoryView(root: HTMLDetailsElement, navigation: {
     dialoguePortrait.style.setProperty("--portrait-atlas", `url("${portraitAtlas}")`);
     const summary = root.querySelector<HTMLElement>(":scope > summary")!;
     const fallback = () => summary;
+    const updateSupper = mountSupper(root, navigation.walkTo);
     const bellQuest = root.querySelector<HTMLElement>("#bell-quest")!;
     const announceBell = statusText(root.querySelector<HTMLElement>("#bell-lead")!);
     const updateBell = buttonList(root.querySelector<HTMLElement>("#bell-actions")!, fallback);
@@ -138,6 +140,7 @@ export function mountStoryView(root: HTMLDetailsElement, navigation: {
             }
         }
         updateBell(actions);
+        updateSupper(snapshot, client, own);
 
         const journalKey = [snapshot.story.stage, snapshot.story.channel, snapshot.story.form, snapshot.ferry, snapshot.discovered,
             snapshot.bellClues, snapshot.bellSite, snapshot.callPending].join(":");

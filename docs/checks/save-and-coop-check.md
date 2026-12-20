@@ -1,6 +1,6 @@
 ---
 paths: >-
-  src/game/** src/domain/{*save*,characters,tailoring,zone,map,regions/*,species,progression,story,bell}.ts scripts/shot-spot.ts
+  src/game/** src/domain/{*save*,characters,tailoring,zone,map,regions/*,species,progression,story,bell,supper}.ts scripts/shot-spot.ts
   src/client/{storage,net}/** src/client/*session*.ts src/server/{*save*,*storage*,*room*,*sqlite*}.ts
   src/tests/{game,server}/** src/tests/domain/*save*.ts e2e/{*save*,*coop*,*handoff*,*room*,cohost.e2e,farm-server}.ts
   src/client/views/{wardrobe*,lookbook,named-looks,boutique*}.ts e2e/{wardrobe,dressing-room,go-online,outfit-links}.e2e.ts

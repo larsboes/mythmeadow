@@ -7,11 +7,13 @@ import type { FarmClient, FarmSnapshot, PlayerPosition } from "../../game/schema
 import { setDisclosureOpen } from "../ui/disclosure";
 import { retainFocus } from "../ui/focus";
 import { buttonList, checkList, syncButton } from "../ui/keyed-list";
+import { mountSupper } from "./supper-view";
 import { statusText } from "../ui/status";
 
 /** Keep the court board and the travelling Quest notice on the same confirmed room state. */
 export function mountDeliveryBoard(root: HTMLElement) {
     const board = root.querySelector<HTMLDetailsElement>("#delivery-board")!;
+    const updateSupper = mountSupper(board);
     const summary = board.querySelector("summary")!;
     const quest = root.querySelector<HTMLElement>("#chapter > summary")!;
     const notice = root.querySelector<HTMLElement>("#quest-delivery")!;
@@ -40,6 +42,7 @@ export function mountDeliveryBoard(root: HTMLElement) {
             return;
         }
         board.hidden = false;
+        updateSupper(snapshot, client, own);
         announceBoard(message || (pending ? "Who can bring two crops?" : "The crops are here."));
         steps(marketChecklist(market));
         const mine = cropVolunteer === ownSlot;

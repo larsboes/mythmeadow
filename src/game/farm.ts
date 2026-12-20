@@ -9,7 +9,7 @@ import { TICKS_PER_SECOND } from "../domain/valley-events";
 import { hatchEggs } from "./breeding";
 import { applyFarmIntent, buildFarmSnapshot, validateFarmIntent } from "./handlers";
 import {
-    Action, Avatar, Bell, Bonds, CreatureTraining, DecorState, DishBoost, EncounterWins, FarmSession, ForageState,
+    Action, Avatar, Bell, Supper, Bonds, CreatureTraining, DecorState, DishBoost, EncounterWins, FarmSession, ForageState,
     GardenPlots, Grove, Incubation, Inventory, IonaAside, LegendaryRecord, MoveClock, MoveIn, PlayerStats, Plot, Restore, Roster,
     schema, Showcase, slots, Story, TownState, Trail, Waypoint, type FarmSnapshot, type PlayerPosition,
 } from "./schema";
@@ -55,6 +55,7 @@ export const farm: Game = {
         world.add(plot, Plot);
         world.add(plot, Story);
         world.add(plot, Bell);
+        world.add(plot, Supper);
         world.add(plot, Trail);
         world.add(plot, GardenPlots);
         world.add(plot, ForageState);
@@ -88,7 +89,7 @@ export const farm: Game = {
         const publicSeat = [Avatar, Waypoint];
         const ownSeat = [...publicSeat, Inventory, CreatureTraining, Roster, EncounterWins, PlayerStats, Bonds, DishBoost, Incubation, LegendaryRecord, MoveClock];
         return [
-            new Map([[seat, [Plot, Story, IonaAside, Trail, GardenPlots, ForageState, DecorState, TownState, MoveIn, Grove, Showcase, Bell]]]),
+            new Map([[seat, [Plot, Story, IonaAside, Trail, GardenPlots, ForageState, DecorState, TownState, MoveIn, Grove, Showcase, Bell, Supper]]]),
             ...slots.map((owner) => new Map([[seat, owner === slot ? ownSeat : publicSeat]])),
         ];
     },
@@ -175,6 +176,7 @@ export const farm: Game = {
             giftNpc(npcIdx) { send([Action.GiftNpc, npcIdx]); },
             choosePartner(npcIdx) { send([Action.ChoosePartner, npcIdx]); },
             bondMoment(id) { send([Action.BondMoment, id]); },
+            supperAction(action) { send([Action.Supper, action]); },
             bellAction(action) { send([Action.Bell, action]); },
             ferryAction(action) { send([Action.Ferry, action]); },
             donate() { send([Action.Donate]); },

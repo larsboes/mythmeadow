@@ -1,4 +1,5 @@
 import type { World } from "@dylanebert/shallot/ecs";
+import { takeSupperAction } from "../domain/supper";
 import { atBellSite, bellLead } from "../domain/bell";
 import { HOME_WARDROBE, shopFields, lookFields } from "../domain/characters";
 import { advanceFerry, Ferry, ferryOptions } from "../domain/ferry-quest";
@@ -8,7 +9,7 @@ import { Market, valleyAtmosphere } from "../domain/valley-events";
 import { canTravel, districts, stepLength, valleyAccess, valleyShopNear, valleyStep } from "../domain/valley-map";
 import { applyStoryAction, farmHandlers } from "./farm-handlers";
 import { gatherHandlers } from "./gather-handlers";
-import { Action, Avatar, Bell, MOVE_INTERVAL, MoveClock, RUN_INTERVAL, Story, Trail, Waypoint } from "./schema";
+import { Action, Avatar, Bell, Inventory, Supper, MOVE_INTERVAL, MoveClock, RUN_INTERVAL, Story, Trail, Waypoint } from "./schema";
 import { townHandlers } from "./town-handlers";
 import { grantPath, valleyContext, type ValleyHandler } from "./valley-context";
 
@@ -38,6 +39,15 @@ const move: ValleyHandler = ({ world, seat, plot, tick, requestId, action, x, z,
 };
 
 const worldHandlers: Partial<Record<number, ValleyHandler>> = {
+    [Action.Supper]: (ctx) => {
+        const { world, seat, plot, story, inventory, dx } = ctx;
+        const { market, ferry } = world.get(plot, Trail)!;
+        const state = { ...world.get(plot, Supper)!, story, market, ferry };
+        const next = takeSupperAction(state, ctx, inventory.dishBag, dx);
+        if (!next) return;
+        world.storage(Supper).supper.set(plot, next.supper);
+        if (next.dishBag !== inventory.dishBag) world.storage(Inventory).dishBag.set(seat, next.dishBag);
+    },
     [Action.Bell]: ({ world, seat, plot, story, dx }) => {
         const player = world.get(seat, Avatar)!;
         const bell = world.get(plot, Bell)!;
