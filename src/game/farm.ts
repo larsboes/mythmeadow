@@ -177,6 +177,7 @@ export const farm: Game = {
             giftNpc(npcIdx) { send([Action.GiftNpc, npcIdx]); },
             choosePartner(npcIdx) { send([Action.ChoosePartner, npcIdx]); },
             bondMoment(id) { send([Action.BondMoment, id]); },
+            startBook() { send([Action.StartBook]); },
             supperAction(action, spot) { send(spot === undefined ? [Action.Supper, action] : [Action.Supper, action, spot]); },
             bellAction(action) { send([Action.Bell, action]); },
             ferryAction(action) { send([Action.Ferry, action]); },

@@ -94,7 +94,7 @@ export const Action = {
     Plant: 25, Water: 26, HarvestPlot: 27, Forage: 28, Fish: 29, PlaceDecor: 30, FeedCompanion: 31, SellCrop: 32,
     FulfillRequest: 33, BuildTown: 37, GiftNpc: 38, ChoosePartner: 39, BattleSnack: 40,
     Cook: 42, ServeDish: 43, LoadProfile: 44, LoadHomestead: 45, Donate: 46, Travel: 47, Ping: 48, Run: 49, Ferry: 50, BondMoment: 51,
-    OpenPickup: 53, CraftCharm: 55, ChopTree: 56, Breed: 57, DeclineMoveIn: 59, VolunteerCrops: 60, ShowDecor: 61, Bell: 62, Supper: 63,
+    OpenPickup: 53, CraftCharm: 55, ChopTree: 56, Breed: 57, DeclineMoveIn: 59, VolunteerCrops: 60, ShowDecor: 61, Bell: 62, Supper: 63, StartBook: 64,
 } as const;
 
 /** Room ticks between straight walking and running steps. A diagonal waits `stepLength` times as long. */
@@ -185,6 +185,7 @@ export type FarmClient = {
     ferryAction(action: number): void;
     bellAction(action: number): void;
     supperAction(action: number, spot?: number): void;
+    startBook(): void;
     travel(zone: number): void;
     ping(zone: number): void;
     storyAction(id: number): void;

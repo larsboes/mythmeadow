@@ -75,6 +75,10 @@ test("a guest’s Reed Ring lesson stays in Quest after Continue clears the bout
         await page.goto(farm.url);
         await page.getByRole("button", { name: /^Continue/ }).click();
         await open(page);
+        await expect(quest(page)).toContainText("little Mosskip");
+        await click(page, "Walk to Iona’s cottage");
+        await click(page, "Start the lesson book");
+        await expect(page.locator(".world-label").filter({ hasText: "Lesson book" })).toBeVisible();
         await join(page, guest);
         const reed = lessonBook[0]!;
         await practice(guest, reed, 3);

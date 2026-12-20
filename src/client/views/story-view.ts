@@ -144,7 +144,7 @@ export function mountStoryView(root: HTMLDetailsElement, navigation: {
         }
         updateBell(actions);
         updateSupper(snapshot, client, own);
-        updateSchool(snapshot);
+        updateSchool(snapshot, client, own);
 
         const journalKey = [snapshot.story.stage, snapshot.story.channel, snapshot.story.form, snapshot.ferry, snapshot.discovered,
             snapshot.bellClues, snapshot.bellSite, snapshot.callPending, snapshot.market, snapshot.supper, snapshot.supperSpot].join(":");

@@ -19,6 +19,7 @@ export type SceneFrame = {
     garden: readonly number[];
     decor: readonly number[];
     showcaseSlot?: number;
+    lessons: number;
     supper: number;
     supperSpot: number;
     supperProposal: number;
@@ -67,6 +68,7 @@ export function applySceneFrame(state: SceneState, frame: SceneFrame) {
     if (!sameStory(state.story, frame.story)) state.story = frame.story;
     state.marker = frame.marker;
     state.showcaseSlot = frame.showcaseSlot;
+    state.lessons = frame.lessons;
     state.supper = frame.supper;
     state.supperSpot = frame.supperSpot;
     state.supperProposal = frame.supperProposal;

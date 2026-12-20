@@ -1,4 +1,5 @@
 import type { World } from "@dylanebert/shallot/ecs";
+import { canStartBook, firstPage } from "../domain/school";
 import { takeSupperAction } from "../domain/supper";
 import { atBellSite, bellLead } from "../domain/bell";
 import { HOME_WARDROBE, shopFields, lookFields } from "../domain/characters";
@@ -9,7 +10,7 @@ import { Market, valleyAtmosphere } from "../domain/valley-events";
 import { canTravel, districts, stepLength, valleyAccess, valleyShopNear, valleyStep } from "../domain/valley-map";
 import { applyStoryAction, farmHandlers } from "./farm-handlers";
 import { gatherHandlers } from "./gather-handlers";
-import { Action, Avatar, Bell, DECOR_KEYS, DecorState, Inventory, Showcase, Supper, MOVE_INTERVAL, MoveClock, RUN_INTERVAL, Story, Trail, Waypoint } from "./schema";
+import { Action, Avatar, Bell, DECOR_KEYS, DecorState, Inventory, Showcase, Supper, School, MOVE_INTERVAL, MoveClock, RUN_INTERVAL, Story, Trail, Waypoint } from "./schema";
 import { townHandlers } from "./town-handlers";
 import { grantPath, valleyContext, type ValleyHandler } from "./valley-context";
 
@@ -39,6 +40,10 @@ const move: ValleyHandler = ({ world, seat, plot, tick, requestId, action, x, z,
 };
 
 const worldHandlers: Partial<Record<number, ValleyHandler>> = {
+    [Action.StartBook]: (ctx) => {
+        const { world, plot, story } = ctx;
+        if (canStartBook(story.stage, world.get(plot, School)!.lessons, ctx)) world.storage(School).lessons.set(plot, firstPage);
+    },
     [Action.Supper]: (ctx) => {
         const { world, seat, plot, story, inventory, dx } = ctx;
         const { market, ferry } = world.get(plot, Trail)!;
