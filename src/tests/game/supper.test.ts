@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { Ferry } from "../../domain/ferry-quest";
 import { Zone } from "../../domain/map";
 import { Channel, Form, Stage } from "../../domain/story";
 import { SupperAction as A, SupperStep as S } from "../../domain/supper";
@@ -36,7 +37,7 @@ test("a bell-era save starts supper at zero and the wish survives a restart", as
 });
 
 test("the room charges only one local cook, never a remote guest or the wrong bag", async () => {
-    const room = await openRoom({ ...farm, resume: court, supper: S.Invited, supperSpot: 0 }, true);
+    const room = await openRoom({ ...farm, resume: court, ferry: Ferry.Creek, supper: S.Ready, supperSpot: 0 }, true);
     try {
         const guest = await room.join();
         room.tick();
@@ -48,7 +49,7 @@ test("the room charges only one local cook, never a remote guest or the wrong ba
         guest().supperAction(A.Bowl);
         owner.supperAction(A.Bowl);
         room.tick();
-        expect(owner.snapshot()).toMatchObject({ supper: S.Invited, dishBag: 1 });
+        expect(owner.snapshot()).toMatchObject({ supper: S.Ready, dishBag: 1 });
         owner.cook(1);
         owner.supperAction(A.Bowl);
         owner.supperAction(A.Bowl);

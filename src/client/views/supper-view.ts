@@ -1,6 +1,8 @@
 import { dishCount, DISHES } from "../../domain/dishes";
+import { Zone } from "../../domain/map";
+import { gardenApproach } from "../../domain/valley-guidance";
 import { Result } from "../../domain/progression";
-import { atSupperSite, supperLead } from "../../domain/supper";
+import { atSupperSite, supperLead, supperSeeds } from "../../domain/supper";
 import type { ValleyPosition } from "../../domain/valley-map";
 import type { FarmClient, FarmSnapshot, PlayerPosition } from "../../game/schema";
 import { buttonList, type ButtonItem } from "../ui/keyed-list";
@@ -22,6 +24,11 @@ export function mountSupper(panel: HTMLDetailsElement, walkTo?: (target: ValleyP
         const actions: ButtonItem[] = [];
         let text = lead?.text ?? "";
         let pending = false;
+        if (walkTo && own && !busy && lead?.grow) {
+            const farm = (x: number, z: number) => () => walkTo({ zone: Zone.Farm, x, z });
+            actions.push({ key: "seeds", label: "Walk to wild seeds", onClick: farm(...supperSeeds) },
+                { key: "garden", label: "Walk to the supper garden", onClick: farm(...gardenApproach) });
+        }
         const review = (id?: number) => {
             confirming = id;
             update(snapshot, client, own);

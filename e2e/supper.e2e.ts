@@ -1,4 +1,10 @@
 import type { Page } from "@playwright/test";
+import { Ferry } from "../src/domain/ferry-quest";
+import { Zone } from "../src/domain/map";
+import { species } from "../src/domain/species";
+import { SupperStep, supperSeeds } from "../src/domain/supper";
+import { gardenApproach } from "../src/domain/valley-guidance";
+import { waitForTile } from "./map-route";
 import { decodePersonal } from "../src/domain/personal-save";
 import { Channel, Form, Stage } from "../src/domain/story";
 import { Market } from "../src/domain/valley-events";
@@ -28,6 +34,44 @@ async function dishBag(page: Page) {
     return decodePersonal(personal).dishBag;
 }
 
+async function grow(page: Page) {
+    await click(page, "Walk to wild seeds");
+    await waitForTile(page, { zone: Zone.Farm, x: supperSeeds[0], z: supperSeeds[1] }, 40_000);
+    await open(page, "tools-panel");
+    await page.getByRole("button", { name: "Gather Tea Leaf & Starbloom seeds" }).click();
+    const seeds = page.getByLabel("Seed type");
+    await expect(seeds.locator("option[value='2']")).toHaveText("Tea Leaf (2)");
+    await open(page);
+    await click(page, "Walk to the supper garden");
+    await waitForTile(page, { zone: Zone.Farm, x: gardenApproach[0], z: gardenApproach[1] }, 8000);
+    await open(page, "tools-panel");
+    await seeds.selectOption("2");
+    for (const name of ["Plant plot", "Water plot", "Harvest plot"]) await page.getByRole("button", { name }).click();
+    await expect(page.locator("#inventory")).toHaveText("1");
+}
+
+async function cook(page: Page, name: string) {
+    await open(page, "game-menu");
+    await page.getByRole("button", { name: "Town & Bonds", exact: true }).click();
+    const row = page.locator("#hub-kitchen .list-row").filter({ hasText: name });
+    await row.getByRole("button", { name: /^Cook/ }).click();
+    await expect(row).toContainText("×1");
+    await page.locator("#close-valley-hub").click();
+}
+
+test("an unlit route waits for The Ferry Light", async ({ page }) => {
+    const farm = await startFarmServer();
+    try {
+        await page.addInitScript(homestead => localStorage.setItem("mythmeadow:profile", JSON.stringify({ homestead })),
+            { ...oldFarm, supper: SupperStep.Invited, supperSpot: 0 });
+        await page.goto(farm.url);
+        await page.getByRole("button", { name: /^Continue/ }).click();
+        await open(page);
+        await expect(quest(page)).toContainText("Finish The Ferry Light first");
+        await expect(page.getByRole("button", { name: "Walk to Nessa" })).toBeVisible();
+    } finally { await farm.close(); }
+});
+
 test("two cooks offer chowder at once and only one gives up a bowl", async ({ page, browser }) => {
     test.setTimeout(180_000);
     const farm = await startFarmServer();
@@ -39,7 +83,10 @@ test("two cooks offer chowder at once and only one gives up a bowl", async ({ pa
         for (const seat of [page, guest]) {
             await seat.addInitScript(profile => {
                 if (!localStorage.getItem("mythmeadow:profile")) localStorage.setItem("mythmeadow:profile", JSON.stringify(profile));
-            }, { homestead: oldFarm, personal: personalFixture({ dishBag: bowl }) });
+            }, { homestead: { ...oldFarm, ferry: Ferry.Creek }, personal: seat === guest ? personalFixture({ dishBag: bowl })
+                : personalFixture({ roster: { activeSlot: 0, entries: [
+                    { species: species.findIndex(s => s.key === "mosskip"), xp: 0, shiny: false },
+                ] } }) });
         }
         await captureInvite(page);
         await page.goto(farm.url);
@@ -57,7 +104,21 @@ test("two cooks offer chowder at once and only one gives up a bowl", async ({ pa
         }
         await open(page, "delivery-board");
         await board(page).getByRole("button", { name: "Tell Ellis Vale" }).click();
-        await open(guest, "delivery-board");
+        await open(guest);
+        await click(guest, "Walk to the creek light");
+        await open(page);
+        await grow(page);
+        await click(guest, "Check the light");
+        await click(guest, "Walk to Nessa");
+        await click(guest, "Ask Nessa about supper");
+        await open(page);
+        await expect(quest(page)).toContainText("last boat");
+        await cook(page, "Herb & Fish Chowder");
+        for (const seat of [page, guest]) {
+            await open(seat);
+            await click(seat, "Walk to the Delivery board");
+            await open(seat, "delivery-board");
+        }
         for (const seat of [page, guest]) {
             await board(seat).getByRole("button", { name: "Save a bowl" }).click();
             await expect(board(seat)).toContainText("won’t get a serving boost or crowns");

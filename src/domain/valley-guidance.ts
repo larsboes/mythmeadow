@@ -20,7 +20,7 @@ const walk = (label: string, zone: number, [x, z]: Tile): GuideAction => ({
     kind: "walk", label, target: { zone, x, z },
 });
 const [gardenX, gardenZ] = GARDEN_PLOTS[0]!;
-const gardenApproach = [gardenX - 1, gardenZ] as const;
+export const gardenApproach = [gardenX - 1, gardenZ] as const;
 
 type GuideState = Parameters<typeof willowbankGuidance>[0] & {
     ferry: number;

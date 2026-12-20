@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test";
+import { Ferry, ferryCrossings, ferrySites } from "../../domain/ferry-quest";
 import { decodeHomestead, homesteadIntent, isHomesteadProgress } from "../../domain/homestead-save";
 import { Zone } from "../../domain/map";
 import { Channel, Form, Stage } from "../../domain/story";
-import { SupperAction as A, SupperStep as S, supperLead, takeSupperAction } from "../../domain/supper";
+import { SupperAction as A, SupperStep as S, supperHarvest, supperLead, validSupper, takeSupperAction } from "../../domain/supper";
 import { Market } from "../../domain/valley-events";
 import { addPacked } from "../../domain/valley-items";
 import { courtApproach } from "../../domain/willowbank";
@@ -11,6 +12,7 @@ const story = { stage: Stage.Complete, channel: Channel.Farm, form: Form.Rainman
 const start = { story, market: Market.Open, ferry: 0, supper: 0, supperSpot: 0 };
 const court = { zone: Zone.Willowbank, x: courtApproach[0], z: courtApproach[1] };
 const invited = { ...start, supper: S.Invited };
+const ready = { ...start, ferry: Ferry.Creek, supper: S.Ready };
 const bag = addPacked(0, 1, 2);
 
 test("only the reopened market offers Iona’s wish after the gift", () => {
@@ -23,11 +25,36 @@ test("only the reopened market offers Iona’s wish after the gift", () => {
 
 test("one bowl per open invitation, only at the court and never a different dish", () => {
     expect(takeSupperAction(start, court, bag, A.Bowl)).toBeUndefined();
-    expect(takeSupperAction(invited, { ...court, zone: Zone.Farm }, bag, A.Bowl)).toBeUndefined();
-    expect(takeSupperAction(invited, court, 1, A.Bowl)).toBeUndefined();
-    const next = takeSupperAction(invited, court, bag, A.Bowl)!;
+    expect(takeSupperAction(invited, court, bag, A.Bowl)).toBeUndefined();
+    expect(takeSupperAction(ready, { ...court, zone: Zone.Farm }, bag, A.Bowl)).toBeUndefined();
+    expect(takeSupperAction(ready, court, 1, A.Bowl)).toBeUndefined();
+    const next = takeSupperAction(ready, court, bag, A.Bowl)!;
     expect(next).toMatchObject({ supper: S.Bowl, dishBag: addPacked(0, 1, 1) });
-    expect(takeSupperAction({ ...invited, ...next }, court, bag, A.Bowl)).toBeUndefined();
+    expect(takeSupperAction({ ...ready, ...next }, court, bag, A.Bowl)).toBeUndefined();
+});
+
+test.each([
+    { ferry: Ferry.Creek, zone: Zone.LanternReach, signal: ferryCrossings.creek.from, guest: ferrySites.nessa },
+    { ferry: Ferry.Ridge, zone: Zone.Willowbank, signal: ferryCrossings.ridge.from, guest: ferrySites.alder },
+])("harvest before or after checking ferry $ferry and finding the keeper", ({ ferry, zone, signal, guest }) => {
+    const light = { zone, x: signal[0], z: signal[1] };
+    const worker = { zone: guest.zone, x: guest.tile[0], z: guest.tile[1] };
+    expect(supperLead(invited)?.text).toContain("Finish The Ferry Light first");
+    expect(takeSupperAction(invited, light, bag, A.Check)).toBeUndefined();
+    expect(validSupper({ ...invited, supper: S.Checked })).toBe(false);
+    for (const harvestAt of [0, 1, 2]) {
+        let state = { ...invited, ferry, supper: Number(S.Invited) };
+        if (harvestAt === 0) state.supper = supperHarvest(state.supper);
+        expect(takeSupperAction(state, worker, bag, A.Check)).toBeUndefined();
+        state.supper = takeSupperAction(state, light, bag, A.Check)!.supper;
+        if (harvestAt === 1) state.supper = supperHarvest(state.supper);
+        expect(takeSupperAction(state, light, bag, A.Ask)).toBeUndefined();
+        state.supper = takeSupperAction(state, worker, bag, A.Ask)!.supper;
+        if (harvestAt === 2) state.supper = supperHarvest(state.supper);
+        expect(state.supper).toBe(S.Ready);
+        expect(supperHarvest(state.supper)).toBe(S.Ready);
+        expect(supperLead(state)?.text).toContain(guest.name);
+    }
 });
 
 test("supper pads an absent bell and rejects incomplete or impossible tails", () => {
