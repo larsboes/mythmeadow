@@ -9,7 +9,7 @@ import { Market, valleyAtmosphere } from "../domain/valley-events";
 import { canTravel, districts, stepLength, valleyAccess, valleyShopNear, valleyStep } from "../domain/valley-map";
 import { applyStoryAction, farmHandlers } from "./farm-handlers";
 import { gatherHandlers } from "./gather-handlers";
-import { Action, Avatar, Bell, Inventory, Supper, MOVE_INTERVAL, MoveClock, RUN_INTERVAL, Story, Trail, Waypoint } from "./schema";
+import { Action, Avatar, Bell, DECOR_KEYS, DecorState, Inventory, Showcase, Supper, MOVE_INTERVAL, MoveClock, RUN_INTERVAL, Story, Trail, Waypoint } from "./schema";
 import { townHandlers } from "./town-handlers";
 import { grantPath, valleyContext, type ValleyHandler } from "./valley-context";
 
@@ -43,10 +43,13 @@ const worldHandlers: Partial<Record<number, ValleyHandler>> = {
         const { world, seat, plot, story, inventory, dx } = ctx;
         const { market, ferry } = world.get(plot, Trail)!;
         const state = { ...world.get(plot, Supper)!, story, market, ferry };
-        const next = takeSupperAction(state, ctx, inventory.dishBag, dx);
+        const mark = world.get(plot, Showcase);
+        const word = mark && world.get(plot, DecorState)![DECOR_KEYS[mark.slot]!];
+        const next = takeSupperAction(state, ctx, inventory.dishBag, dx, ctx.dz, word);
         if (!next) return;
-        world.storage(Supper).supper.set(plot, next.supper);
-        if (next.dishBag !== inventory.dishBag) world.storage(Inventory).dishBag.set(seat, next.dishBag);
+        const { dishBag, ...supper } = next;
+        world.add(plot, Supper, supper);
+        if (dishBag !== inventory.dishBag) world.storage(Inventory).dishBag.set(seat, dishBag);
     },
     [Action.Bell]: ({ world, seat, plot, story, dx }) => {
         const player = world.get(seat, Avatar)!;

@@ -6,7 +6,7 @@ import { FORAGE_SPOTS, GARDEN_PLOTS, regionLandmarks, SEEDS, TOWN_BUILDINGS, Zon
 import { PICKUPS } from "../../domain/pickups";
 import { activeWildSpawns } from "../../domain/progression";
 import { Channel, Form, Stage } from "../../domain/story";
-import { SupperStep } from "../../domain/supper";
+import { SupperStep, supperWord } from "../../domain/supper";
 import { Market } from "../../domain/valley-events";
 import { trailhead } from "../../domain/valley-gates";
 import { districtTile, districts } from "../../domain/valley-map";
@@ -23,7 +23,7 @@ function view(overrides: Partial<LiveView> = {}): LiveView {
     return {
         zone: Zone.Farm, garden: GARDEN_PLOTS.map(() => 0), decor: [0, 0, 0, 0], collectedForage: 0, pickups: 0, felled: [],
         town: { bistro: 0, atelier: 0, greenhouse: 0, pavilion: 0 }, timeMode: "day", weatherMode: "clear",
-        story: { stage: Stage.Arrival, channel: 0, form: 0, experience: 0, proposal: 0 }, view: "ready", market: 0, ferry: 0, bellSite: 0, supper: 0, supperSpot: 0,
+        story: { stage: Stage.Arrival, channel: 0, form: 0, experience: 0, proposal: 0 }, view: "ready", market: 0, ferry: 0, bellSite: 0, supper: 0, supperSpot: 0, supperProposal: 0,
         avatars: new Map(), ...overrides,
     };
 }
@@ -83,6 +83,16 @@ describe("world3d live pieces", () => {
         expect(pieces.some(piece => piece.mesh === "prop:marker")).toBe(true);
         expect(meshes(Zone.Farm, { ...state, showcaseSlot: 2 })).not.toContain("prop:showcase");
         expect(meshes(Zone.Willowbank, state)).not.toContain("prop:showcase");
+    });
+
+    test("the invitation stays on its tile after the heart is gone", () => {
+        const supperSpot = supperWord(3, 4);
+        for (const [supper, label] of [[SupperStep.Hosted, "Supper invitation"], [SupperStep.Tart, "Supper · Moonberry Tart"]] as const) {
+            const pieces = livePieces(view({ supperSpot, supper, decor: [234, 0, 0, 0] }), Zone.Farm);
+            const marker = pieces.find(p => p.label === label)!;
+            expect([Math.floor(marker.x), Math.floor(marker.z)]).toEqual([3, 4]);
+            expect(pieces.some(p => p.mesh === "prop:showcase")).toBe(false);
+        }
     });
 
     test("a single labeled bowl joins the court day and night only after Ellis saves a seat", () => {

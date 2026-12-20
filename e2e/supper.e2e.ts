@@ -106,6 +106,11 @@ test("Alder’s ridge reply comes home after Go online", async ({ page }) => {
         await expect(page.locator(".world-label").filter({ hasText: "Iona’s bowl" })).toBeVisible();
         await readReply(page, "Alder");
         await expect(quest(page)).toContainText("halfway up the ridge");
+        await click(page, "Propose this tile");
+        await expect(quest(page)).toContainText("for good");
+        await click(page, "Confirm supper spot");
+        await expect(quest(page)).toContainText("Cook a Moonberry Tart");
+        await expect(page.locator(".world-label").filter({ hasText: "Supper invitation" })).toBeVisible();
     } finally { await farm.close(); }
 });
 
@@ -133,7 +138,7 @@ test("two cooks offer chowder at once and only one gives up a bowl", async ({ pa
         for (const seat of [page, guest]) {
             await seat.addInitScript(profile => {
                 if (!localStorage.getItem("mythmeadow:profile")) localStorage.setItem("mythmeadow:profile", JSON.stringify(profile));
-            }, { homestead: { ...oldFarm, ferry: Ferry.Creek }, personal: seat === guest ? personalFixture({ dishBag: bowl })
+            }, { homestead: { ...oldFarm, ferry: Ferry.Creek }, personal: seat === guest ? personalFixture({ dishBag: bowl, crops: 1 })
                 : personalFixture({ roster: { activeSlot: 0, entries: [
                     { species: species.findIndex(s => s.key === "mosskip"), xp: 0, shiny: false },
                 ] } }) });
@@ -202,7 +207,32 @@ test("two cooks offer chowder at once and only one gives up a bowl", async ({ pa
         await open(page);
         await expect(quest(page)).toContainText("ribbon from the river");
         await open(page, "journal");
-        await expect(page.locator("#journal-entries")).toContainText("We read the reply with Iona at home.");
+        const journal = page.locator("#journal-entries");
+        await expect(journal).toContainText("We read the reply with Iona at home.");
+        await open(guest, "tools-panel");
+        await guest.getByLabel("Farm decor").selectOption("1");
+        await guest.getByRole("button", { name: "Place decor" }).click();
+        await guest.getByRole("button", { name: /^Show off Garden Bench/ }).click();
+        await open(guest);
+        await click(guest, "Propose the Garden Bench");
+        await expect(quest(page)).toContainText("Proposed: Home Farm");
+        await click(page, "Walk to the supper spot");
+        await click(page, "Confirm supper spot");
+        await expect(journal).toContainText("Cook a Moonberry Tart");
+        await cook(guest, "Moonberry Tart");
+        await open(guest);
+        await click(guest, "Add a Moonberry Tart");
+        await expect(quest(guest)).toContainText("won’t get a serving boost or crowns");
+        await click(guest, "Keep it");
+        expect(await dishBag(guest)).toBe(bags[1]! + 1);
+        await click(guest, "Add a Moonberry Tart");
+        await click(guest, "Confirm: Add a Moonberry Tart");
+        await expect(journal).toContainText("Moonberry Tart for everyone");
+        for (const seat of cooks) {
+            await expect(quest(seat)).toContainText("Moonberry Tart for everyone");
+            await expect(seat.locator(".world-label").filter({ hasText: "Supper · Moonberry Tart" })).toBeVisible();
+        }
+        await expect.poll(() => dishBag(guest)).toBe(bags[1]);
     } finally {
         await friend.close();
         await farm.close();

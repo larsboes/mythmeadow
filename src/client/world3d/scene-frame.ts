@@ -21,6 +21,7 @@ export type SceneFrame = {
     showcaseSlot?: number;
     supper: number;
     supperSpot: number;
+    supperProposal: number;
     bellSite: number;
     homeEcho?: string;
     forage: number;
@@ -68,6 +69,7 @@ export function applySceneFrame(state: SceneState, frame: SceneFrame) {
     state.showcaseSlot = frame.showcaseSlot;
     state.supper = frame.supper;
     state.supperSpot = frame.supperSpot;
+    state.supperProposal = frame.supperProposal;
     state.bellSite = frame.bellSite;
     state.homeEcho = frame.homeEcho;
     state.view = frame.view;

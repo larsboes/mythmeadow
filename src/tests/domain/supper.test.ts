@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import { Ferry, ferryCrossings, ferrySites } from "../../domain/ferry-quest";
 import { decodeHomestead, homesteadIntent, isHomesteadProgress } from "../../domain/homestead-save";
-import { Zone } from "../../domain/map";
+import { encodeDecor, Zone } from "../../domain/map";
 import { Channel, Form, Stage } from "../../domain/story";
-import { SupperAction as A, SupperStep as S, supperHarvest, supperJournal, supperLead, validSupper, takeSupperAction } from "../../domain/supper";
+import { SupperAction as A, SupperStep as S, supperHarvest, supperJournal, supperLead, supperWord, validSupper, validSupperSpot, takeSupperAction } from "../../domain/supper";
 import { Market } from "../../domain/valley-events";
 import { addPacked } from "../../domain/valley-items";
 import { courtApproach } from "../../domain/willowbank";
@@ -68,6 +68,35 @@ test.each([[Ferry.Creek, "Nessa"], [Ferry.Ridge, "Alder"]] as const)("a reply fo
     expect(takeSupperAction(state, court, bag, A.Read)).toBeUndefined();
     state.supper = takeSupperAction(state, home, bag, A.Read)!.supper;
     expect(supperJournal(state).join(" ")).toMatch(/saved a bowl.*read the reply.*closer to the farm/);
+});
+
+test("a proposal is local, replaceable and not a journal outcome", () => {
+    const home = { zone: Zone.Farm, x: 3, z: 4 };
+    const spot = supperWord(3, 4), other = supperWord(4, 4);
+    const state = { ...ready, supper: S.Read };
+    for (const word of [0, -1, 0.5, 0xffffffff, supperWord(2, 3), supperWord(8, 6), supperWord(36, 0)]) {
+        expect(validSupperSpot(word)).toBe(false);
+    }
+    expect(takeSupperAction(state, court, 0, A.Propose, spot)).toBeUndefined();
+    expect(takeSupperAction(state, home, 0, A.Propose, other, encodeDecor(0, 4, 4))).toBeUndefined();
+    const proposal = takeSupperAction(state, home, 0, A.Propose, other, encodeDecor(1, 4, 4))!;
+    expect(proposal.supperProposal).toBe(other);
+    const pending = { ...state, ...proposal };
+    expect(supperJournal(pending)).toEqual(supperJournal(state));
+    expect(takeSupperAction(pending, home, 0, A.Confirm, spot)).toBeUndefined();
+    expect(takeSupperAction(pending, court, 0, A.Confirm, other)).toBeUndefined();
+    const replacing = takeSupperAction(pending, home, 0, A.Propose, spot)!;
+    const hosted = takeSupperAction({ ...pending, ...replacing }, home, 0, A.Confirm, spot)!;
+    expect(hosted).toMatchObject({ supper: S.Hosted, supperSpot: spot, supperProposal: 0 });
+    const party = { ...state, ...hosted };
+    expect(validSupper(party)).toBe(true);
+    expect(validSupper({ ...party, supperSpot: 0 })).toBe(false);
+    expect(takeSupperAction(party, home, bag, A.Tart)).toBeUndefined();
+    expect(takeSupperAction(party, court, 1, A.Tart)).toBeUndefined();
+    const tart = takeSupperAction(party, home, 2, A.Tart)!;
+    expect(tart).toMatchObject({ supper: S.Tart, supperSpot: spot, dishBag: 1 });
+    expect(takeSupperAction({ ...party, ...tart }, home, 1, A.Tart)).toBeUndefined();
+    expect(supperJournal({ ...party, ...tart }).at(-1)).toContain("Moonberry Tart for everyone");
 });
 
 test("supper pads an absent bell and rejects incomplete or impossible tails", () => {

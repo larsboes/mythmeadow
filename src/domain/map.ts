@@ -183,7 +183,7 @@ export const FORAGE_SPOTS = [
 /** Saved by index. Append new furnishings without moving existing ones. */
 export const DECOR_ITEMS = [
     { name: "Warm Lantern", price: 30 },
-    { name: "Garden Bench", price: 45 },
+    { name: "Garden Bench", price: 45, seat: true },
     { name: "Flower Planter", price: 25 },
     { name: "Stone Arch", price: 60 },
 ] as const;

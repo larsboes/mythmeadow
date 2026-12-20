@@ -79,7 +79,7 @@ export const Showcase = component("FarmShowcase", { slot: u32, appearance: u32, 
 export const Bell = component("AnsweringBell", { bellClues: u32, bellSite: u32, callPending: u32, bellSender: u32, missedReply: u32, bellProposal: u32 });
 
 export const slots = SPAWN_TILES.map((_, slot) => slot);
-export const Supper = component("Supper", { supper: u32, supperSpot: u32 });
+export const Supper = component("Supper", { supper: u32, supperSpot: u32, supperProposal: u32 });
 
 export const schema = [
     Plot, Avatar, Inventory, Story, IonaAside, Trail, CreatureTraining, Roster, EncounterWins,
@@ -181,7 +181,7 @@ export type FarmClient = {
     volunteerCrops(volunteer: boolean): void;
     ferryAction(action: number): void;
     bellAction(action: number): void;
-    supperAction(action: number): void;
+    supperAction(action: number, spot?: number): void;
     travel(zone: number): void;
     ping(zone: number): void;
     storyAction(id: number): void;

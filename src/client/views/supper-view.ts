@@ -1,8 +1,8 @@
 import { dishCount, DISHES } from "../../domain/dishes";
-import { Zone } from "../../domain/map";
+import { SPAWN_TILES, Zone } from "../../domain/map";
 import { gardenApproach } from "../../domain/valley-guidance";
 import { Result } from "../../domain/progression";
-import { atSupperSite, supperLead, supperSeeds } from "../../domain/supper";
+import { atSupperSite, supperLead, supperSeeds, SupperStep } from "../../domain/supper";
 import type { ValleyPosition } from "../../domain/valley-map";
 import type { FarmClient, FarmSnapshot, PlayerPosition } from "../../game/schema";
 import { buttonList, type ButtonItem } from "../ui/keyed-list";
@@ -18,7 +18,8 @@ export function mountSupper(panel: HTMLDetailsElement, walkTo?: (target: ValleyP
     panel.addEventListener("toggle", () => { if (!panel.open) reset?.(); });
 
     return function update(snapshot: FarmSnapshot, client: FarmClient, own?: PlayerPosition) {
-        const lead = supperLead(snapshot);
+        const mark = snapshot.showcase;
+        const lead = supperLead(snapshot, own, mark && snapshot.decor[mark.slot]);
         const busy = snapshot.training.result === Result.Active;
         const offers = lead && own && !busy ? lead.offers : [];
         const actions: ButtonItem[] = [];
@@ -29,11 +30,15 @@ export function mountSupper(panel: HTMLDetailsElement, walkTo?: (target: ValleyP
             actions.push({ key: "seeds", label: "Walk to wild seeds", onClick: farm(...supperSeeds) },
                 { key: "garden", label: "Walk to the supper garden", onClick: farm(...gardenApproach) });
         }
+        if (walkTo && own && !busy && snapshot.supper === SupperStep.Read && !snapshot.supperProposal && own.zone !== Zone.Farm) {
+            const [x, z] = SPAWN_TILES[0];
+            actions.push({ key: "home", label: "Walk home for supper", onClick: () => walkTo({ zone: Zone.Farm, x, z }) });
+        }
         const review = (id?: number) => {
             confirming = id;
             update(snapshot, client, own);
         };
-        for (const { id, label, site, dish } of offers) {
+        for (const { id, label, site, dish, spot } of offers) {
             if (!atSupperSite(own!, site)) {
                 if (walkTo) {
                     const [x, z] = site.approach ?? site.tile;
@@ -42,9 +47,9 @@ export function mountSupper(panel: HTMLDetailsElement, walkTo?: (target: ValleyP
                 continue;
             }
             if (Boolean(site.board) === Boolean(walkTo)) continue;
-            const onClick = () => client.supperAction(id);
+            const onClick = () => client.supperAction(id, spot);
             if (dish === undefined) {
-                actions.push({ key: id, label, onClick });
+                actions.push({ key: spot ? `${id}:${spot}` : id, label, onClick });
                 continue;
             }
             const count = dishCount(snapshot.dishBag, dish);

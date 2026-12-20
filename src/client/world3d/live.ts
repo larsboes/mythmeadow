@@ -7,7 +7,7 @@ import { PICKUPS } from "../../domain/pickups";
 import { activeWildSpawns } from "../../domain/progression";
 import { species } from "../../domain/species";
 import { Channel, CROSSING, distance, DRY_BED, FARM_CHANNEL, Form, IONA, OFFERING_STONE, REED_BANK, SLUICE, Stage, type StoryState, TRACKS } from "../../domain/story";
-import { SupperStep } from "../../domain/supper";
+import { SupperStep, supperTile } from "../../domain/supper";
 import { Market } from "../../domain/valley-events";
 import { trailhead } from "../../domain/valley-gates";
 import { districts, shopTile, worldTile } from "../../domain/valley-map";
@@ -20,7 +20,7 @@ import type { PropName } from "./prop-shapes";
 
 /** The game state that decides which pieces stand in a district. */
 export type LiveView = Pick<SceneState,
-    "zone" | "marker" | "garden" | "decor" | "showcaseSlot" | "supper" | "supperSpot" | "bellSite" | "homeEcho" | "collectedForage" | "pickups" | "felled" | "town" | "timeMode" | "weatherMode" | "story" | "view" | "market" | "ferry" | "avatars">;
+    "zone" | "marker" | "garden" | "decor" | "showcaseSlot" | "supper" | "supperSpot" | "supperProposal" | "bellSite" | "homeEcho" | "collectedForage" | "pickups" | "felled" | "town" | "timeMode" | "weatherMode" | "story" | "view" | "market" | "ferry" | "avatars">;
 
 export type LiveMesh = `prop:${PropName}` | `creature:${string}` | `villager:${Villager}`;
 /** `bob` floats a find up and down. `wander` walks a creature around its tile with small hops. */
@@ -99,7 +99,7 @@ export function livePieces(view: LiveView, zone: number): LivePiece[] {
         const [boardX, boardZ] = nightStalls[0];
         add("delivery-board", "prop:delivery-board", [boardX, boardZ + 0.42]);
         if (view.supper >= SupperStep.Bowl) {
-            add("bowl", "prop:supper-bowl", [boardX - 0.58, boardZ + 0.4], { label: "Iona’s bowl", labelHeight: 0.72 });
+            add("bowl", "prop:supper-bowl", [boardX - 1.4, boardZ + 0.46], { label: "Iona’s bowl", labelHeight: 0.72 });
         }
         if (phase && view.market === Market.Open) for (const [index, tile] of nightStalls.entries()) add(`stall:${index}`, "prop:stall", tile, { yaw: Math.PI / 2 });
         for (const [index, role] of (["ellis", "vera"] as const).entries()) villager(role, shopTile(index, view.market, phase)!);
@@ -155,6 +155,12 @@ function farmPieces(view: LiveView, add: Add, villager: (role: Villager, tile: T
             add(`showcase:${encoded}`, "prop:showcase", item.tile, { motion: "bob", yaw: FACING, label: item.name, labelOffset: 26 });
         }
     });
+    const spot = view.supperSpot || view.supperProposal;
+    if (spot) {
+        const [x, z] = supperTile(spot);
+        const label = !view.supperSpot ? "Proposed supper" : view.supper === SupperStep.Tart ? "Supper · Moonberry Tart" : "Supper invitation";
+        add("supper", "prop:invitation", [x + 0.35, z + 0.32], { yaw: FACING, label, labelHeight: 0.78 });
+    }
     if (view.view !== "harvested") add("golden-crop", "prop:golden-crop", CROP_TILE);
     const { story } = view;
     if (!story) return;
@@ -205,7 +211,7 @@ function storyMarks(story: StoryState, add: Add) {
 
 const emptyView: LiveView = {
     zone: -1, garden: GARDEN_PLOTS.map(() => 0), decor: [], collectedForage: 0, pickups: 0, felled: [], town: { bistro: 1, atelier: 1, greenhouse: 1, pavilion: 1, cottage: 1 },
-    timeMode: "day", weatherMode: "rain", story: { stage: 0, channel: 0, form: 0, experience: 0, proposal: 0 }, view: "ready", market: 0, ferry: 0, supper: 0, supperSpot: 0, bellSite: 0, avatars: new Map(),
+    timeMode: "day", weatherMode: "rain", story: { stage: 0, channel: 0, form: 0, experience: 0, proposal: 0 }, view: "ready", market: 0, ferry: 0, supper: 0, supperSpot: 0, supperProposal: 0, bellSite: 0, avatars: new Map(),
 };
 
 /**

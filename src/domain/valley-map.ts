@@ -136,10 +136,13 @@ function standable(position: ValleyPosition, access: ValleyAccess) {
 
 const farmProps: readonly Tile[] = [IONA, OFFERING_STONE, SLUICE];
 
+/** Story props occupy their tile even when the terrain below them is walkable. */
+export const farmPropAt = (x: number, z: number) => farmProps.some(([tx, tz]) => x === tx && z === tz);
+
 function walkable({ zone, x, z }: ValleyPosition, access: ValleyAccess) {
     if (zone === Zone.Farm) {
         if (access.reed && x === CROSSING[0] && z === CROSSING[1]) return true;
-        if (farmProps.some(([tx, tz]) => x === tx && z === tz)) return false;
+        if (farmPropAt(x, z)) return false;
     }
     const region = districts[zone];
     if (!region) return false;
