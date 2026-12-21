@@ -1,13 +1,10 @@
 import { expect, test } from "./browser-test";
-import { EGG_TICKS } from "../src/domain/breeding";
-import { TICKS_PER_SECOND } from "../src/domain/valley-events";
 import { speciesId } from "../src/tests/fixtures/breeding";
 import { personalFixture } from "../src/tests/fixtures/personal";
 import { startFarmServer } from "./farm-server";
 
-const hatchMs = 1000 * EGG_TICKS / TICKS_PER_SECOND;
-
-test("breed on the cottage path, Continue with the egg, and see it hatch into the roster", async ({ page }) => {
+// The room test in src/tests/game/breeding.test.ts carries the egg through Continue and hatches it.
+test("the companion panel breeds two trained companions on the cottage path and shows the egg's countdown", async ({ page }) => {
     const farm = await startFarmServer();
     try {
         const personal = personalFixture({ roster: { activeSlot: 0, entries: ["mosskip", "dewfin"].map((key) => ({
@@ -34,17 +31,6 @@ test("breed on the cottage path, Continue with the egg, and see it hatch into th
         await expect(egg).toBeVisible();
         await expect(breeding.getByText(/^Hatches in \d+s$/)).toBeVisible();
         await expect(rows).toHaveCount(2);
-
-        await farm.restart();
-        await page.reload();
-        await page.getByRole("button", { name: /^Continue/ }).click();
-        await panel.locator("summary").click();
-        await expect(egg).toBeVisible();
-        await expect(breeding.getByText(/^Hatches in \d+s$/)).toBeVisible();
-        await expect(rows.nth(2).locator(".list-row-label")).toHaveText("Siltwhorl #3", { timeout: hatchMs + 8_000 });
-        await expect(rows.nth(2).locator(".list-row-tags .tag")).toContainText(["Lv. 1", "0 XP"]);
-        await expect(egg).toHaveCount(0);
-        await expect(rows).toHaveCount(3);
     } finally {
         await farm.close();
     }

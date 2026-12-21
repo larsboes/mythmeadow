@@ -2,6 +2,9 @@ import { expect, test } from "bun:test";
 import { createApp } from "@dylanebert/shallot/app";
 import { Time, type World } from "@dylanebert/shallot/ecs";
 import { local } from "@dylanebert/shallot/multiplayer";
+import { createProgressSaver } from "../../client/net/progress";
+import type { SavedProfile } from "../../client/storage/profile";
+import { companionParts } from "../../client/views/companion-label";
 import { EGG_TICKS } from "../../domain/breeding";
 import { ROSTER_CAP } from "../../domain/creature-roster";
 import { Result, TrainingAction } from "../../domain/progression";
@@ -144,5 +147,41 @@ test("a restored egg counts only its remaining ticks and a full roster holds it 
         step();
         expect(client.snapshot()!.egg).toBeUndefined();
         expect(client.snapshot()!.training.roster.entries).toEqual([...parents, { species: speciesId("siltwhorl"), xp: 0, shiny: true }]);
+    });
+});
+
+test("an egg bred on the cottage path survives Continue and hatches into the roster", async () => {
+    // The browser keeps personal progress through the same saver; a fresh room stands in for the restart.
+    const profile: SavedProfile = {};
+    await withRoom(({ world, seat, client, step }) => {
+        client.loadProfile(personalFixture({ roster }));
+        step();
+        client.breed(1, 0);
+        step();
+        expect(client.snapshot()!.egg?.parents).toEqual([parents[1]!.species, parents[0]!.species]);
+        expect(readRoster(world, seat)).toEqual(roster);
+        step(EGG_TICKS / 4);
+        const snapshot = client.snapshot()!;
+        const own = snapshot.players.find(({ slot }) => slot === snapshot.ownSlot)!;
+        createProgressSaver("homestead", profile, () => {}, () => {})(snapshot, own);
+    });
+    expect(profile.personal).toBeDefined();
+
+    await withRoom(({ world, seat, client, step }) => {
+        client.loadProfile(profile.personal!);
+        step();
+        const egg = client.snapshot()!.egg!;
+        expect(egg.parents).toEqual([parents[1]!.species, parents[0]!.species]);
+        expect(egg.ticksLeft).toBeGreaterThan(0);
+        expect(egg.ticksLeft).toBeLessThanOrEqual(EGG_TICKS * 3 / 4);
+        expect(readRoster(world, seat)).toEqual(roster);
+        step(egg.ticksLeft + 20);
+        expect(client.snapshot()!.egg).toBeUndefined();
+        const entries = client.snapshot()!.training.roster.entries;
+        expect(entries.slice(0, 2)).toEqual(parents);
+        expect(entries[2]).toMatchObject({ species: speciesId("siltwhorl"), xp: 0 });
+        const { name, tags } = companionParts(entries[2]!, 2);
+        expect(name).toBe("Siltwhorl #3");
+        expect(tags.slice(0, 2)).toEqual(["Lv. 1", "0 XP"]);
     });
 });
