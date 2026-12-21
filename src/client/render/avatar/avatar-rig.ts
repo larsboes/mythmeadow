@@ -33,17 +33,44 @@ function deform(point: Vec3, joint: Joint, weight: number, normal?: Vec3, rigid 
     return blend(normal ?? point, rotated, weight);
 }
 
+/**
+ * Bend bands of the rig, from the rest joints: each `[from, to, pivot]` blends the lower limb's flex
+ * in over `from..to` around `pivot`. `coatFold` is the height where a coat's lower front starts to swing.
+ * The modular skeleton (scripts/avatar-parts) places its knee and elbow joints at these pivots.
+ */
+export function rigBands({ hip, knee, elbow }: RigJoints) {
+    return {
+        knees: [knee - .26, knee + .22, knee + .10] as const,
+        elbows: [elbow - .43, elbow + .05, elbow - .07] as const,
+        coatFold: hip + .12,
+    };
+}
+
+/** How far a rest point follows its leg and its arm, by binding. Only one of the two is nonzero on a fitted piece. */
+export function limbWeights([x, y]: Vec3, binding: RigMesh["binding"], { hip, knee, shoulder, elbow }: RigJoints) {
+    // Legacy looks blend across the midline for skirt seams. Narrow the blend below the knee.
+    const split = smooth(.02, .05, Math.abs(x));
+    const sideWeight = split + (smooth(.02, .14, Math.abs(x)) - split) * smooth(knee - .25, knee + .10, y);
+    // A separate trouser leg has no skirt seam. Its whole cross-section must
+    // follow the knee until the two legs meet at the hip.
+    const legMask = binding === "leg" ? 1 - (1 - sideWeight) * smooth(hip - .32, hip, y) : sideWeight;
+    const leg = !binding || binding === "leg" ?
+        (1 - smooth(hip - .34, hip + .12, y)) * legMask : Number(binding === "boot");
+    const armMask = binding ? Number(binding === "arm") :
+        smooth(.30, .48, Math.abs(x)) * smooth(elbow - .54, elbow - .14, y);
+    return { leg, arm: armMask * (1 - smooth(shoulder - .15, shoulder + .15, y)) };
+}
+
 /** Share one pose deformation between the fitted mesh and its contact points. */
 export function avatarPoseTransform(pose: RigPose, joints = standardJoints): (point: Vec3, normal?: Vec3, binding?: RigMesh["binding"]) => Vec3 {
     if (pose === "rest") return (point, normal) => normal ?? point;
-    const { hip, knee, shoulder, elbow } = joints;
+    const { hip, knee, shoulder } = joints;
     const running = pose.startsWith("run");
     const stance = pose === "poised" || pose === "heroic";
     const phase = stance ? 0 : Number(pose.slice(-1)) / gaitFrames.length;
     // The heel swings on a radius from the hip to the ground.
     const left = strideAt(phase, -1, running, hip - .05), right = strideAt(phase, 1, running, hip - .05);
-    const knees = [knee - .26, knee + .22, knee + .10] as const;
-    const elbows = [elbow - .43, elbow + .05, elbow - .07] as const;
+    const { knees, elbows, coatFold } = rigBands(joints);
     // Share the thigh angle across each leg, the garment and its fittings.
     const leftPitch = stance ? -.045 : left.pitch + left.knee * .5;
     const rightPitch = stance ? .045 : right.pitch + right.knee * .5;
@@ -54,7 +81,6 @@ export function avatarPoseTransform(pose: RigPose, joints = standardJoints): (po
     const strideWidth = stance ? 0 : Math.abs(left.pitch);
     const leadingKnee = -returning.knee * smooth(.05, -.47, returning.pitch);
     // The short coat rides over the rising thigh, then settles as the boot lands.
-    const coatFold = hip + .12;
     const coatPitch = (stride: typeof left) => stance ? 0 : stride.knee * smooth(.48, 0, stride.pitch) * .5;
     const leftCoat = coatPitch(left), rightCoat = coatPitch(right);
     const swing = stance ? 0 : (running ? .085 : .038) * Math.sin(phase * 2 * Math.PI - .7);
@@ -101,17 +127,7 @@ export function avatarPoseTransform(pose: RigPose, joints = standardJoints): (po
             const fall = (running ? .066 : 0) + swing * Math.max(-1, Math.min(1, x / .15));
             return blend(normal ?? point, rotatePitch(normal ?? point, fall, normal ? 0 : shoulder), weight);
         }
-        // Legacy looks blend across the midline for skirt seams. Narrow the blend below the knee.
-        const split = smooth(.02, .05, Math.abs(x));
-        const sideWeight = split + (smooth(.02, .14, Math.abs(x)) - split) * smooth(knee - .25, knee + .10, y);
-        // A separate trouser leg has no skirt seam. Its whole cross-section must
-        // follow the knee until the two legs meet at the hip.
-        const legMask = binding === "leg" ? 1 - (1 - sideWeight) * smooth(hip - .32, hip, y) : sideWeight;
-        const legWeight = !binding || binding === "leg" ?
-            (1 - smooth(hip - .34, hip + .12, y)) * legMask : Number(binding === "boot");
-        const armMask = binding ? Number(binding === "arm") :
-            smooth(.30, .48, Math.abs(x)) * smooth(elbow - .54, elbow - .14, y);
-        const armWeight = armMask * (1 - smooth(shoulder - .15, shoulder + .15, y));
+        const { leg: legWeight, arm: armWeight } = limbWeights(point, binding, joints);
         if (legWeight) {
             // The fitted knee bends back (+Z is forward); compensate at the hip on the swing
             // so the thigh leads the boot. Keep the legacy silhouettes' baked gait unchanged.

@@ -22,7 +22,7 @@ import {
 } from "./avatar-inputs";
 
 /** Keep the Blender source and manifest for inspection. Never write into a released signature. */
-async function blender(script: string, ...args: string[]) {
+export async function blender(script: string, ...args: string[]) {
     const process = Bun.spawn(["blender", "-b", "--factory-startup", "--offline-mode", "--disable-autoexec",
         "--python-exit-code", "1", "--python", `scripts/${script}`, "--", ...args], {
         stdout: "inherit", stderr: "inherit",
