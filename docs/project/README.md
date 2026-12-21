@@ -6,12 +6,13 @@ These notes hold direction, plans and release readiness. What the game does toda
 
 ## Current focus
 
-The first friends playtest ran on v0.3.2 ([#80](https://github.com/larsboes/mythmeadow/issues/80)). v0.4.0 removed every 2D fallback. The [World milestone](https://github.com/larsboes/mythmeadow/milestone/2) shipped in v0.4.1. The [Features milestone](https://github.com/larsboes/mythmeadow/milestone/3) is next: one playable slice per idea in the [feature ideas](design/feature-ideas.md). [Working mode](../../AGENTS.md#working-mode) sets the working rules.
+The World and Features milestones are done, and [chapter two](design/chapter-two.md) is built. The second friends playtest is on 2026-12-27 ([#80](https://github.com/larsboes/mythmeadow/issues/80)). The active milestone is [Lean pipeline](https://github.com/larsboes/mythmeadow/milestone/4): cheaper checks and modular characters, in the order of [#128](https://github.com/larsboes/mythmeadow/issues/128). [Working mode](../../AGENTS.md#working-mode) sets the working rules.
 
 - **3D world.** The 3D world is the only world view. The [3D world plan](design/world-3d.md) lists what each phase still misses.
-- **Characters.** Art is frozen until the modular garment work in [#32](https://github.com/larsboes/mythmeadow/issues/32) starts. Add no looks and do not rebuild the cast. Fix only a defect a player sees in play. The [men’s](men-art-pass.md) and [women’s](women-art-pass.md) art passes record the current designs.
+- **Checks.** Story and quest flows move from browser tests to room-level Bun tests. About 15 browser smoke flows stay ([#98](https://github.com/larsboes/mythmeadow/issues/98)). Remove a browser flow only after a room test covers it.
+- **Characters.** Garments become checked-in `.glb` assets on one rig per body, with structure checks only. The Blender build leaves `quick` and `doctor` ([#32](https://github.com/larsboes/mythmeadow/issues/32)). Art is frozen until that work starts after the playtest. Add no looks and do not rebuild the cast. Fix only a defect a player sees in play. The [men’s](men-art-pass.md) and [women’s](women-art-pass.md) art passes record the current designs.
 - **Walking.** Clean Chromium walks meet the frame budget ([#29](https://github.com/larsboes/mythmeadow/issues/29)). Performance work resumes only from a real-device report taken with the [walking comparison](playtest.md#walking-comparison).
-- **Systems wait.** Breeding, legendaries, profiles, shiny boosts and dishes ship thin. Their [expansions](design/system-expansions.md) come after the Features milestone.
+- **Systems wait.** Breeding, legendaries, profiles, shiny boosts and dishes ship thin. Their [expansions](design/system-expansions.md) come after the Lean pipeline milestone.
 
 ## Notes
 
@@ -23,11 +24,11 @@ The first friends playtest ran on v0.3.2 ([#80](https://github.com/larsboes/myth
 | [Women's art pass](women-art-pass.md) | Work on Mira, Kit, Mei or Linnea, or on a salon cut |
 | [The Waking Valley](design/waking-valley.md) | Write story, places or creatures |
 | [Chapter two](design/chapter-two.md) | Follow the three arcs after the rillkin uses its gift |
-| [Feature ideas](design/feature-ideas.md) | Propose a feature; each idea names its player problem |
+| [Feature ideas](design/feature-ideas.md) | Propose a feature; each idea names its player problem. Every listed idea is built |
 | [System expansions](design/system-expansions.md) | Plan deeper breeding, legendaries, profiles, shiny boosts or dishes |
 | [3D world plan](design/world-3d.md) | Work on the Shallot 3D world, its generators or the cutover |
 | [Check cost](design/check-cost.md) | Change the local checks, doctor, the browser test launch or a CI workflow, or need the CPU cost of a gate |
-| [Mesh storage study](design/mesh-storage.md) | Change how fitted looks are stored, sent or decoded, or speed up `build:avatar --check` |
+| [Mesh storage study](design/mesh-storage.md) | Change how today's per-look meshes are stored or decoded. [#32](https://github.com/larsboes/mythmeadow/issues/32) replaces them with garment assets |
 | [Browser and engine plan](design/engine-plan.md) | Question the engine choice (historical commands and pins) |
 | [Release readiness](release/readiness.md) | Prepare the public release: name, art, container image, field guide and hosting |
 | [Dependency notices](release/dependency-notices.md) | Check a package licence or a container notice |
