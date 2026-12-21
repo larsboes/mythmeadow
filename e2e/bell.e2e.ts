@@ -33,92 +33,50 @@ async function join(page: Page, guest: Page) {
     await quest(page);
 }
 
-test("friends pair two calls at known landmarks and answer Iona after Continue", async ({ page, browser }) => {
-    test.setTimeout(180_000);
+// The room test in src/tests/game/bell-journey.test.ts plays both friends from the knock through the shrine, the reply,
+// the proposals, a restart and the answer; these keep the bell's buttons and world labels at Home Farm.
+test("the bell hangs by the beds from Quest with its label, then takes a call", async ({ page }) => {
     const farm = await startFarmServer();
-    const friend = await browser.newContext();
     try {
-        await captureInvite(page);
         await page.addInitScript(value => {
             if (!localStorage.getItem("mythmeadow:profile")) localStorage.setItem("mythmeadow:profile", JSON.stringify({ homestead: value }));
-        }, oldFarm);
+        }, { ...oldFarm, bellClues: echoed, bellSite: 0, callPending: 0 });
         await page.goto(farm.url);
         await page.getByRole("button", { name: /^Continue/ }).click();
         await quest(page);
-        await expect(bell(page)).toContainText("One long knock from the farm beds");
-        await expect(page.locator("#market-status")).toContainText("Willowbank");
-        await click(page, "Walk to the farm beds");
-        await click(page, "Follow the knock");
-        await expect(bell(page)).toContainText("There used to be an answer");
-        const guest = await friend.newPage();
-        await throttlePage(guest);
-        await join(page, guest);
-        await click(page, "Walk to the bellstone");
-        await click(guest, "Walk to Bellstilt");
-        await click(page, "Listen at the bellstone");
-        await expect(bell(guest)).toContainText("One long knock as the water rises");
-        await expect(bell(page)).toContainText("Ask a friend");
-        await click(guest, "Watch Bellstilt");
-        for (const seat of [page, guest]) {
-            await expect(bell(seat)).toContainText(/One long knock.*Two quick taps.*shuttered shrine/);
-        }
-        for (const seat of [page, guest]) await click(seat, "Walk to the shuttered shrine");
-        await expect(bell(page).getByRole("button", { name: "Trace the creek map" })).toBeVisible({ timeout: 40_000 });
-        await click(guest, "Trace the creek map");
-        await expect(bell(page)).toContainText("One line runs from the bellstone");
-        await click(page, "Read the worn key");
-        for (const seat of [page, guest]) {
-            await expect(bell(seat)).toContainText(/keepers shut the gates.*creatures could cross.*answer never came/);
-        }
-        await click(page, "Walk to the reed bank");
-        await click(page, "Tap one long beat");
-        await expect(bell(guest)).toContainText("Bellstilt stays still");
-        await click(page, "Tap two quick beats");
-        await expect(bell(guest)).toContainText("Bellstilt echoes");
         await expect(bell(page)).toContainText(/Iona can move the seedlings.*Nessa can warn travelers/);
-        await click(guest, "Propose the farm gate");
-        await expect(bell(page)).toContainText("Nessa can warn travelers first");
         await click(page, "Propose the beds");
-        await expect(bell(guest)).toContainText("Iona can move the seedlings first");
-        await click(page, "Walk to the beds");
+        await expect(bell(page)).toContainText("Iona can move the seedlings first");
+        // The spawn is one step from the beds, close enough to hang the bell without walking.
         const [x, z] = bellSites.find(site => site.key === "beds")!.tile;
-        const beds = { zone: Zone.Farm, x, z };
-        await waitForTile(page, beds, 8000);
+        await waitForTile(page, { zone: Zone.Farm, x, z: z - 1 }, 8000);
         await click(page, "Hang the bell by the beds");
-        await expect(bell(guest)).toContainText("The bell hangs by the beds");
+        await expect(bell(page)).toContainText("The bell hangs by the beds");
         await expect(page.locator(".world-label").filter({ hasText: "Answering bell" })).toBeVisible();
         await click(page, "Leave a call");
         await expect(bell(page)).toContainText("Leave it for a friend");
-        await expect(bell(guest)).toContainText("Answer from the garden");
         await expect(bell(page).getByRole("button")).toHaveCount(0);
+    } finally {
+        await farm.close();
+    }
+});
 
-        await guest.goto("about:blank");
-        await page.goto("about:blank");
-        await farm.restart();
+test("an answered call echoes at home until someone leaves the next one", async ({ page }) => {
+    const farm = await startFarmServer();
+    try {
+        await page.addInitScript(value => {
+            if (!localStorage.getItem("mythmeadow:profile")) localStorage.setItem("mythmeadow:profile", JSON.stringify({ homestead: value }));
+        }, { ...oldFarm, bellClues: echoed | Clue.Answered, bellSite: 1, callPending: 0 });
         await page.goto(farm.url);
         await page.getByRole("button", { name: /^Continue/ }).click();
-        await waitForTile(page, beds, 8000);
         await quest(page);
-        await expect(bell(page)).toContainText("Answer from the garden");
-        await join(page, guest);
-        const journal = page.locator("#journal-entries");
-        await page.locator("#journal > summary").click();
-        await expect(journal).toBeVisible();
-        await expect(journal).toContainText(/One long knock as the water rises.*Two quick taps.*keepers shut the gates/);
-        await expect(journal).toContainText("One long knock still waits. Answer Iona from the garden.");
-        await click(guest, "Answer Iona with two quick taps");
-        await expect(journal).toContainText("Iona heard the answer. Reedwake repeated it at home: Tap, tap!");
-        await expect(journal).not.toContainText("still waits");
-        for (const seat of [page, guest]) {
-            await expect(bell(seat)).toContainText("Reedwake repeats the reply");
-        }
-        await expect(page.locator(".world-label").filter({ hasText: "Tap, tap!" })).toBeVisible();
+        await expect(bell(page)).toContainText("Reedwake repeats the reply");
+        const echo = page.locator(".world-label").filter({ hasText: "Tap, tap!" });
+        await expect(echo).toBeVisible();
         await click(page, "Leave a call");
-        await expect(bell(guest)).toContainText("Answer from the garden");
-        await expect(page.locator(".world-label").filter({ hasText: "Tap, tap!" })).toHaveCount(0);
-        await expect(journal).toContainText("One long knock still waits.");
+        await expect(bell(page)).toContainText("Leave it for a friend");
+        await expect(echo).toHaveCount(0);
     } finally {
-        await friend.close();
         await farm.close();
     }
 });
