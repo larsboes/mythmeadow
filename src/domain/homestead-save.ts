@@ -93,20 +93,23 @@ export function homesteadIntent(value: unknown): number[] | undefined {
         (cottage !== undefined && !isSaveWord(cottage))) return;
     const base = [...save.garden, ...save.decor, bistro, atelier, greenhouse, pavilion, save.discovered,
         save.collectedForage, save.market, stage, channel, form, experience, proposal, Number(save.harvested)];
-    const bell = [save.bellClues, save.bellSite, save.callPending];
-    if (bell.some(word => word !== undefined) && !bell.every(isSaveWord)) return;
-    const supper = [save.supper, save.supperSpot];
-    if (supper.some(word => word !== undefined) && !supper.every(isSaveWord)) return;
-    const school = [save.lessons, save.practiced, save.pinnedLesson];
-    if (school.some(word => word !== undefined) && !school.every(isSaveWord)) return;
-    // Arcs can start in any order. Pad earlier slots without starting those stories.
-    const arcs = [ferry ?? 0, pickups ?? 0, cottage ?? 0, ...bell.map(word => word ?? 0)];
-    const tail = school.some(Boolean) ? [...arcs, ...supper.map(word => word ?? 0), ...school]
-        : supper.some(Boolean) ? [...arcs, ...supper]
-        : bell.some(Boolean) ? [ferry ?? 0, pickups ?? 0, cottage ?? 0, ...bell]
-        : cottage ? [ferry ?? 0, pickups ?? 0, cottage]
-        : pickups ? [ferry ?? 0, pickups]
-        : ferry !== undefined ? [ferry] : [];
+    // A story arc saves all of its words or none of them.
+    const stories = [
+        [save.bellClues, save.bellSite, save.callPending],
+        [save.supper, save.supperSpot],
+        [save.lessons, save.practiced, save.pinnedLesson],
+    ];
+    if (stories.some(words => words.some(word => word !== undefined) && !words.every(isSaveWord))) return;
+    // Arcs in `homesteadFields` order. They can start in any order, so the tail stops after the last
+    // started arc and pads earlier slots with zero without starting those stories.
+    const arcs = [
+        { words: [ferry], started: ferry !== undefined },
+        { words: [pickups], started: Boolean(pickups) },
+        { words: [cottage], started: Boolean(cottage) },
+        ...stories.map(words => ({ words, started: words.some(Boolean) })),
+    ];
+    const saved = arcs.slice(0, arcs.findLastIndex(arc => arc.started) + 1);
+    const tail = saved.flatMap(arc => arc.words.map(word => word ?? 0));
     const entries = [...base, ...tail];
     return numberArray(entries, base.length + tail.length) ? entries : undefined;
 }
