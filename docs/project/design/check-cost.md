@@ -2,6 +2,8 @@
 
 The functional browser suite now uses 447 CPU seconds on two workers instead of 1,177 on one, doctor skips a gate that passed on the same file contents, and each CI job runs only when its inputs change. This note records the measurements of 2026-12-17, what changed and what is still open.
 
+**Direction:** story and quest flows move to room-level Bun tests, and about 15 browser smoke flows stay ([#98](https://github.com/larsboes/mythmeadow/issues/98)).
+
 **Status:** steps 1, 2, 3, 5, 6 and 7 are implemented. Steps 6 and 7 have unit tests; their effect on wall time is not measured yet (see [Not measured](#not-measured)). Step 1 is not tested on GitHub: no job has started since 2026-12-17. Until CI runs again, `bun run doctor` is the only gate. Step 4 was reviewed and not changed. Two [open questions](../direction.md#open-questions) remain: the functional tests in the 3D world and the first-play budgets on the GPU.
 
 ## Where the CPU went
