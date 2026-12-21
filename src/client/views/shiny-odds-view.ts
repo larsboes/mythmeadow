@@ -8,7 +8,8 @@ const { garden, path } = SHINY_BOOSTS;
 const sources = [["catch", "Catch"], ["hatch", "Hatch"]] as const;
 type OddsSnapshot = Pick<FarmSnapshot, "garden" | "stats">;
 
-function formatShinyOdds({ garden: plots, stats }: OddsSnapshot) {
+/** The four lines the Shiny odds panel shows for a confirmed snapshot. */
+export function formatShinyOdds({ garden: plots, stats }: OddsSnapshot) {
     const { mature, pathBonus, total } = shinyBoost(plots, stats);
     const odds = sources.map(([source, label]) =>
         `${label} 1 in ${Math.round(1 / shinyOdds(source, total))}`).join(" · ");
