@@ -11,7 +11,14 @@ type Direction = keyof typeof directions;
 export type CardinalKey = Extract<Direction, `arrow${string}`>;
 
 // One walking cooldown plus room for an animation frame, not a queue of future steps.
-const tapBufferMs = manualStepInterval(false) + 35;
+export const tapBufferMs = manualStepInterval(false) + 35;
+
+/**
+ * True when a released tap of `ageMs` is stale, given that the frame that just ended took `frameMs` on the
+ * wall clock. A slow or stalled frame keeps the tap through two such frames, so a quick reversal survives it.
+ * Frames under `tapBufferMs / 2` (about 11 fps) keep the fixed buffer.
+ */
+export const tapExpired = (ageMs: number, frameMs: number) => ageMs >= tapBufferMs && ageMs > 2 * frameMs;
 
 type Hold = { key: Direction; source: string };
 type Tap = Hold & { running: boolean; pressedAt: number; retriedAt?: number };
@@ -35,6 +42,7 @@ export function createMovementIntent() {
     const held: Hold[] = [];
     let tap: Tap | undefined;
     let latestPress: Tap | undefined;
+    let frameMs = 0;
 
     function release(source: string, canceled = false) {
         const index = held.findIndex((hold) => hold.source === source);
@@ -53,7 +61,7 @@ export function createMovementIntent() {
             const active = held.at(-1);
             // Only released taps expire. A held key still sends its first step after a stalled frame;
             // keep the original timestamp until that step consumes the press.
-            if (tap && tap !== active && now - (tap.retriedAt ?? tap.pressedAt) >= tapBufferMs) tap = undefined;
+            if (tap && tap !== active && tapExpired(now - (tap.retriedAt ?? tap.pressedAt), frameMs)) tap = undefined;
             const hold = tap ?? active;
             if (!hold) return;
             const main = directions[hold.key];
@@ -81,6 +89,11 @@ export function createMovementIntent() {
                 return true;
             };
         },
+        /**
+         * Record how long the frame that just ended took on the wall clock. Call it once per frame, before that
+         * frame's `step`. rAF timestamps hide a main-thread stall, so measure with `performance.now()`.
+         */
+        frame(durationMs: number) { frameMs = durationMs; },
         discardTap() { tap = latestPress = undefined; },
         clear() { tap = latestPress = undefined; held.length = 0; },
     };
