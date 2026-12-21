@@ -10,7 +10,7 @@ The World and Features milestones are done, and [chapter two](design/chapter-two
 
 - **3D world.** The 3D world is the only world view. The [3D world plan](design/world-3d.md) lists what each phase still misses.
 - **Checks.** Story and quest flows move from browser tests to room-level Bun tests. About 15 browser smoke flows stay ([#98](https://github.com/larsboes/mythmeadow/issues/98)). Remove a browser flow only after a room test covers it.
-- **Characters.** Garments become checked-in `.glb` assets on one rig per body, with structure checks only. The Blender build leaves `quick` and `doctor` ([#32](https://github.com/larsboes/mythmeadow/issues/32)). Art is frozen until that work starts after the playtest. Add no looks and do not rebuild the cast. Fix only a defect a player sees in play. The [men’s](men-art-pass.md) and [women’s](women-art-pass.md) art passes record the current designs.
+- **Characters.** Garments become checked-in `.glb` assets on one rig per body, with structure checks only. The Blender build leaves `quick` and `doctor` ([#32](https://github.com/larsboes/mythmeadow/issues/32)). The [design note](design/modular-characters.md) defines a prototype, which stays on a branch until after the playtest. Until then the shipped art is frozen. Add no looks and do not rebuild the cast. Fix only a defect a player sees in play. The [men’s](men-art-pass.md) and [women’s](women-art-pass.md) art passes record the current designs.
 - **Walking.** Clean Chromium walks meet the frame budget ([#29](https://github.com/larsboes/mythmeadow/issues/29)). Performance work resumes only from a real-device report taken with the [walking comparison](playtest.md#walking-comparison).
 - **Systems wait.** Breeding, legendaries, profiles, shiny boosts and dishes ship thin. Their [expansions](design/system-expansions.md) come after the Lean pipeline milestone.
 
@@ -28,6 +28,7 @@ The World and Features milestones are done, and [chapter two](design/chapter-two
 | [System expansions](design/system-expansions.md) | Plan deeper breeding, legendaries, profiles, shiny boosts or dishes |
 | [3D world plan](design/world-3d.md) | Work on the Shallot 3D world, its generators or the cutover |
 | [Check cost](design/check-cost.md) | Change the local checks, doctor, the browser test launch or a CI workflow, or need the CPU cost of a gate |
+| [Modular characters](design/modular-characters.md) | Work on character meshes, garments, the rig or generated villagers |
 | [Mesh storage study](design/mesh-storage.md) | Change how today's per-look meshes are stored or decoded. [#32](https://github.com/larsboes/mythmeadow/issues/32) replaces them with garment assets |
 | [Browser and engine plan](design/engine-plan.md) | Question the engine choice (historical commands and pins) |
 | [Release readiness](release/readiness.md) | Prepare the public release: name, art, container image, field guide and hosting |
