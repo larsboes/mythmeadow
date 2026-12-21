@@ -102,6 +102,7 @@ export function mountMovementInput(
         },
         consumeTap: intent.consumeTap,
         discardTap: intent.discardTap,
+        frame: intent.frame,
         clear,
         /** Buffer only the latest direction during admission. A failed join must not seed a retry. */
         setJoining(value: boolean) {

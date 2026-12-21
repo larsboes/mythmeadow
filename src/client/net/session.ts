@@ -90,6 +90,8 @@ export async function connectFarmSession(options: {
     };
     if (admissionError) rejectReady?.(admissionError);
     let previousFrame: number | undefined;
+    /** Wall-clock start of the previous frame; the tap buffer needs stalls that rAF timestamps hide. */
+    let previousFrameStarted: number | undefined;
     let lastUiAt = -Infinity;
     let lastHudSnapshot: FarmSnapshot | undefined;
     let lastHudContext = -1;
@@ -116,6 +118,9 @@ export async function connectFarmSession(options: {
         const started = sessionProfile ? performance.now() : 0;
         joined.world.step(previousFrame === undefined ? 0 : (now - previousFrame) / 1000);
         previousFrame = now;
+        const frameStarted = performance.now();
+        options.movementInput.frame(previousFrameStarted === undefined ? 0 : frameStarted - previousFrameStarted);
+        previousFrameStarted = frameStarted;
         const session = getClient();
         session?.update();
         const snapshot = session?.snapshot();
