@@ -2,7 +2,7 @@
 
 A character is assembled at runtime from a body, a head, hair and separate garments. Any offered mix fits. The characters keep the look they have today. [#32](https://github.com/larsboes/mythmeadow/issues/32) tracks the work.
 
-**Status:** design. Nothing here is built. The prototype decides whether the plan goes ahead.
+**Status:** prototype on branch `feat/modular-prototype`. Step 1 of [the prototype](#prototype) passes. The prototype decides whether the plan goes ahead.
 
 ## What stays
 
@@ -49,6 +49,15 @@ Build it on a branch. It does not merge before the friends playtest ([#80](https
 5. `bun run check` passes, and no Blender run is part of it.
 
 If condition 1 or 2 fails, record what failed here before trying another approach.
+
+### Findings
+
+**Parts export (step 1).** `bun scripts/export-avatar-parts.ts mira-wayfarer` generates Wayfarer in Blender and writes each named part as a skinned `.glb` under `avatar-review/parts/mira-wayfarer/glb/`. The [part exporter](../../../scripts/character/export_parts.py) calls the evaluation and quantization of the [joined export](../../../scripts/export-avatar-mesh.py), so no geometry code is duplicated. The command reads every file back, joins the parts of each piece in manifest order and compares the result with the committed `mira-wayfarer.mesh`. On 2026-12-22 all 15 parts rebuilt all 11 committed pieces byte for byte, including the pearl comb's `hairTrim` range. A swapped part order fails the comparison. Shallot's `parseGltf` (`@dylanebert/shallot/gltf`) decodes each file with one skin of 12 joints.
+
+- **Skeleton.** The [skeleton](../../../scripts/avatar-parts/skeleton.ts) has a root, a spine, thigh and shin, upper arm and forearm per side, and two hair joints. Each joint sits at the pivot of the formula rig, and the weights call the rig's own `limbWeights` and `rigBands` in [avatar-rig.ts](../../../src/client/render/avatar/avatar-rig.ts). Body, arm, leg and boot weights reproduce the formula's bands. The hair joints blend the side-dependent swing of `waves` linearly. Skirt and bag weights are provisional: their formulas move points by stride terms that no fixed weight reproduces. Step 2 compares them.
+- **Format.** Positions are float, which holds the 16-bit fixed point exactly. Normals are normalized bytes under `KHR_mesh_quantization`. Dye masks travel as the custom attribute `_DYE`, which Shallot's loader does not read. Wayfarer's five body parts take 1,353,048 bytes as `.glb`, about 51 bytes per vertex with its triangles. The same piece decodes to about 30 bytes per vertex today, before the `.mesh` compression. Step 5 measures memory, not file size.
+- **No body under the clothes.** Wayfarer's skin covers the head, neck and neckline (`Complexion`, y 2.47 to 3.08), the arms and the legs up to y 1.79 under the skirt. No torso or hip skin exists under the bolero and skirt. The base body has to come from a new source, and the head part carries this outfit's neckline.
+- **Part sizes.** The 15 parts hold 56,096 vertices in total. The largest are the festival updo (10,665), the complexion (8,377), the bolero (7,209) and the boater (6,216).
 
 ## Known risks
 
