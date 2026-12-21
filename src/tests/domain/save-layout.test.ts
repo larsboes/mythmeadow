@@ -161,3 +161,24 @@ test("homestead fields match the order homesteadIntent emits", () => {
     });
     expect(decodeHomestead(values.slice(0, 15)).market).toBeUndefined();
 });
+
+test("the homestead tail stops after the last started arc and pads earlier arcs", () => {
+    const base = {
+        garden: [0, 0, 0, 0, 0], decor: [0, 0, 0, 0], town: { bistro: 0, atelier: 0, greenhouse: 0, pavilion: 0 },
+        discovered: 0, collectedForage: 0, market: 0,
+        story: { stage: 0, channel: 0, form: 0, experience: 0, proposal: 0 }, harvested: false,
+    };
+    const tail = (extra: Partial<Parameters<typeof saveHomestead>[0]>) => homesteadIntent(saveHomestead({ ...base, ...extra }))?.slice(22);
+    expect(tail({})).toEqual([]);
+    expect(tail({ ferry: 0 })).toEqual([0]);
+    expect(tail({ pickups: 1 })).toEqual([0, 1]);
+    expect(tail({ town: { ...base.town, cottage: 1 } })).toEqual([0, 0, 1]);
+    expect(tail({ bellClues: 1, bellSite: 0, callPending: 0 })).toEqual([0, 0, 0, 1, 0, 0]);
+    expect(tail({ ferry: 2, bellClues: 0, bellSite: 0, callPending: 0 })).toEqual([2]);
+    expect(tail({ supper: 1, supperSpot: 0 })).toEqual([0, 0, 0, 0, 0, 0, 1, 0]);
+    expect(tail({ lessons: 1, practiced: 0, pinnedLesson: 0 })).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0]);
+    expect(tail({ pickups: 1, supper: 2, supperSpot: 1 })).toEqual([0, 1, 0, 0, 0, 0, 2, 1]);
+    expect(tail({ bellClues: 1 })).toBeUndefined();
+    expect(tail({ supper: 1, supperSpot: 0.5 })).toBeUndefined();
+    expect(tail({ lessons: 1, practiced: 0 })).toBeUndefined();
+});
