@@ -6,7 +6,9 @@
  * joint reproduces it exactly. The skirt's formula is a sum of six translations, which needs more than
  * the four joints a glTF vertex holds: each skirt vertex keeps its three strongest terms.
  */
-import { limbWeights, rigBands, rigPose, type RigJoints, type RigMesh, type RigPose } from "../../src/client/render/avatar/avatar-rig";
+import { bindings, limbWeights, rigBands, rigPose, type RigJoints, type RigMesh, type RigPose } from "../../src/client/render/avatar/avatar-rig";
+import { positionScale, type PackedPart } from "../../src/client/render/avatar/avatar-glb";
+import type { Study } from "../../src/client/render/avatar/avatar-cast";
 import { garmentScale, jointNames, type JointName } from "../../src/client/render/avatar/avatar-skeleton";
 import { gaitFrames } from "../../src/client/render/avatar/avatar-gait";
 import { smooth, type Vec3 } from "../../src/client/render/mesh";
@@ -116,4 +118,26 @@ export function packInfluence(weights: Influence): { joints: [number, number, nu
     const out = [0, 0, 0, 0] as [number, number, number, number];
     ranked.forEach(([name], i) => { joints[i] = jointNames.indexOf(name as JointName); out[i] = bytes[i]!; });
     return { joints, weights: out };
+}
+
+/** The rig binding of a piece: a standard motion group by name, otherwise the cast row's piece table. */
+export function pieceBinding(study: Study, piece: string): RigMesh["binding"] {
+    if ((bindings as readonly string[]).includes(piece) || piece === "skirt") return piece as RigMesh["binding"];
+    const spec = (study.pieces as Record<string, { binding: RigMesh["binding"] }>)[piece];
+    if (!spec) throw new Error(`${study.key}: piece ${piece} has no binding in the cast table`);
+    return spec.binding;
+}
+
+/** JOINTS_0 and WEIGHTS_0 of a packed part at its rest positions. */
+export function weigh(part: PackedPart, binding: RigMesh["binding"], joints: RigJoints) {
+    const influence = influences(joints);
+    const n = part.projection.length;
+    const indices = new Uint8Array(4 * n), weights = new Uint8Array(4 * n);
+    for (let i = 0; i < n; i++) {
+        const point = [0, 1, 2].map(a => part.positions[3 * i + a]! / positionScale) as [number, number, number];
+        const packed = packInfluence(influence(point, binding));
+        indices.set(packed.joints, 4 * i);
+        weights.set(packed.weights, 4 * i);
+    }
+    return { joints: indices, weights };
 }

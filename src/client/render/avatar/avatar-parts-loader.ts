@@ -1,44 +1,47 @@
 /**
- * Assemble a fitted look from its skinned part files (#32 prototype, dev only; see avatar-parts-switch.ts).
+ * Assemble a fitted look from part files (#32 prototype, dev only; see avatar-parts-switch.ts).
  *
- * The parts of each piece join in manifest order into the same packed bytes as the committed `.mesh`,
- * so the look decodes exactly as today's and every later step (tailoring, dyes, shoes) runs unchanged.
- * Each decoded piece also carries its parts' joints and weights for `poseKit`.
+ * The look's own parts come from `avatar-review/parts/<look>/` (scripts/export-avatar-parts.ts). When its pattern
+ * has garment files in `avatar-review/modular/<pattern>/` (scripts/build-avatar-garments.ts), each garment is
+ * fitted to the wearer instead. The parts join into today's pieces, so tailoring, dyes and shoes run unchanged,
+ * and each decoded piece carries its joints and weights for `poseKit`.
  */
-import { concatBytes, packParts, readPartGlb } from "./avatar-glb";
+import { readPartGlb } from "./avatar-glb";
+import { assemble, fitGarment, type PartRecord } from "./avatar-garments";
 import { decodeLook } from "./avatar-mesh-codec";
-import type { MeshModule } from "./avatar-cast";
+import { castStudy, type MeshModule } from "./avatar-cast";
 import type { FittedMesh } from "./avatar-study";
 
-type PartRecord = { slug: string; piece: string; hairTrim: boolean; triangles: number };
+/** Fetch JSON, or undefined when the dev server has no such file (it answers with its index page). */
+async function json<T>(url: string): Promise<T | undefined> {
+    const response = await fetch(url);
+    if (!response.ok || !response.headers.get("content-type")?.includes("json")) return undefined;
+    return await response.json() as T;
+}
 
-/** The part files of a look, or undefined when the look has no export under avatar-review/. */
+async function bytes(url: string) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+    return new Uint8Array(await response.arrayBuffer());
+}
+
+/** The look assembled from its part files, or undefined when the look has no export under avatar-review/. */
 export async function loadPartsLook(key: string, module: MeshModule): Promise<FittedMesh[] | undefined> {
-    const base = `/avatar-review/parts/${key}/`;
-    const listing = await fetch(`${base}parts/parts.json`);
-    // The dev server answers a missing file with its index page, so check the type as well as the status.
-    if (!listing.ok || !listing.headers.get("content-type")?.includes("json")) return undefined;
-    const { parts: records } = await listing.json() as { parts: PartRecord[] };
-    const files = await Promise.all(records.map(async ({ slug }) => {
-        const response = await fetch(`${base}glb/${slug}.glb`);
-        if (!response.ok) throw new Error(`Part ${slug}: HTTP ${response.status}`);
-        return readPartGlb(new Uint8Array(await response.arrayBuffer()));
-    }));
-    const byPiece = (piece: string) => files.filter((_, i) => records[i]!.piece === piece);
-    const packed = Object.fromEntries(module.pieces.map(piece => [piece, packParts(byPiece(piece))]));
+    const listing = await json<{ parts: PartRecord[] }>(`/avatar-review/parts/${key}/parts/parts.json`);
+    if (!listing) return undefined;
+    const records = listing.parts;
+    const parts = new Map(await Promise.all(records.map(async ({ slug }) =>
+        [slug, readPartGlb(await bytes(`/avatar-review/parts/${key}/glb/${slug}.glb`))] as const)));
+    const study = castStudy(key as Parameters<typeof castStudy>[0])!;
+    const pattern = "pattern" in study ? study.pattern : study.key;
+    const catalog = await json<{ garments: { slug: string }[] }>(`/avatar-review/modular/${pattern}/garments.json`);
+    const owner = castStudy(pattern)!.recipe.shape;
+    const garments = new Map(await Promise.all((catalog?.garments ?? []).filter(g => parts.has(g.slug)).map(async ({ slug }) =>
+        [slug, fitGarment(await bytes(`/avatar-review/modular/${pattern}/garments/${slug}.glb`),
+            study.character.toLowerCase(), study.recipe.shape, owner)] as const)));
+    const { packed, skins, hairTrim, fits } = assemble(module.pieces, records, parts, garments);
     const kit = decodeLook(packed);
-    // Ties in the body leave with the outfit hair: their triangle ranges follow the joined order.
-    let triangles = 0;
-    const trim: [number, number][] = [];
-    for (const record of records.filter(r => r.piece === "body")) {
-        if (record.hairTrim) trim.push([triangles, triangles + record.triangles]);
-        triangles += record.triangles;
-    }
-    if (trim.length) kit[0]!.hairTrim = trim;
-    return kit.map(part => {
-        const parts = byPiece(part.panel ?? part.binding!);
-        const joints = concatBytes(parts.map(p => p.joints)), weights = concatBytes(parts.map(p => p.weights));
-        if (weights.length !== 4 * part.vertices.length / 3) throw new Error(`${key}: weights do not match ${part.panel ?? part.binding}`);
-        return { ...part, joints, weights };
-    });
+    if (hairTrim.length) kit[0]!.hairTrim = hairTrim;
+    if (garments.size) console.info(`${key}: garments fitted from ${pattern}: ${JSON.stringify(fits)}`);
+    return kit.map(part => ({ ...part, ...skins[part.panel ?? part.binding!]! }));
 }

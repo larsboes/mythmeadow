@@ -190,38 +190,50 @@ export function partAttributes(part: SkinnedPackedPart): Record<string, Attribut
 
 type Json = {
     nodes: { name: string }[];
-    accessors: { bufferView: number; count: number }[];
+    accessors: { bufferView: number; count: number; componentType: number; type: keyof typeof components }[];
     bufferViews: { byteOffset: number; byteLength: number; byteStride?: number }[];
     meshes: { primitives: { attributes: Record<string, number>; indices: number }[] }[];
+    extras?: Record<string, unknown>;
 };
 
-/** Read a part written with {@link partAttributes} back to its packed streams, joints and weights. */
-export function readPartGlb(file: Uint8Array): SkinnedPackedPart {
+const componentBytes: Record<number, number> = { [FLOAT]: 4, [BYTE]: 1, [UBYTE]: 1, [USHORT]: 2, 5122: 2, [UINT]: 4 };
+
+/** The streams of a glb written by {@link writeGlb}: each attribute's tightly packed element bytes, by name. */
+export function readGlb(file: Uint8Array) {
     const dv = new DataView(file.buffer, file.byteOffset, file.byteLength);
     const jsonLength = dv.getUint32(12, true);
     const json = JSON.parse(new TextDecoder().decode(file.subarray(20, 20 + jsonLength))) as Json;
     const bin = file.subarray(20 + jsonLength + 8);
-    const elements = (accessor: number, width: number) => {
-        const { bufferView, count } = json.accessors[accessor]!;
+    const elements = (index: number) => {
+        const { bufferView, count, componentType, type } = json.accessors[index]!;
+        const width = componentBytes[componentType]! * components[type];
         const { byteOffset, byteLength, byteStride } = json.bufferViews[bufferView]!;
         const source = bin.subarray(byteOffset, byteOffset + byteLength);
+        // Copy into a fresh buffer, so typed views of any width start aligned.
         if (!byteStride || byteStride === width) return new Uint8Array(source);
         const out = new Uint8Array(count * width);
         for (let i = 0; i < count; i++) out.set(source.subarray(i * byteStride, i * byteStride + width), i * width);
         return out;
     };
     const { attributes, indices } = json.meshes[0]!.primitives[0]!;
-    const floats = new Float32Array(elements(attributes.POSITION!, 12).buffer);
+    const streams = new Map(Object.entries(attributes).map(([name, index]) => [name, elements(index)]));
+    return { name: json.nodes[0]!.name, extras: json.extras ?? {}, streams, indices: new Uint16Array(elements(indices).buffer) };
+}
+
+/** Read a part written with {@link partAttributes} back to its packed streams, joints and weights. */
+export function readPartGlb(file: Uint8Array): SkinnedPackedPart {
+    const { name, streams, indices } = readGlb(file);
+    const stream = (key: string) => streams.get(key)!;
     return {
-        name: json.nodes[0]!.name,
-        positions: Int16Array.from(floats, v => Math.round(v * positionScale)),
-        normals: new Int8Array(elements(attributes.NORMAL!, 3).buffer),
-        colors: elements(attributes.COLOR_0!, 3),
-        dyes: elements(attributes._DYE!, 3),
-        faces: new Uint16Array(elements(indices, 2).buffer),
-        projection: elements(attributes._PROJECTION!, 1),
-        uvs: new Uint16Array(elements(attributes.TEXCOORD_0!, 4).buffer),
-        joints: elements(attributes.JOINTS_0!, 4),
-        weights: elements(attributes.WEIGHTS_0!, 4),
+        name,
+        positions: Int16Array.from(new Float32Array(stream("POSITION").buffer), v => Math.round(v * positionScale)),
+        normals: new Int8Array(stream("NORMAL").buffer),
+        colors: stream("COLOR_0"),
+        dyes: stream("_DYE"),
+        faces: indices,
+        projection: stream("_PROJECTION"),
+        uvs: new Uint16Array(stream("TEXCOORD_0").buffer),
+        joints: stream("JOINTS_0"),
+        weights: stream("WEIGHTS_0"),
     };
 }
