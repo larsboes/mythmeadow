@@ -16,8 +16,8 @@ import { lookRequest, savedControls } from "./avatar-inputs";
 import { castStudy, type MeshModule, type Study } from "../src/client/render/avatar/avatar-cast";
 import { decodeMeshFile } from "../src/client/render/avatar/avatar-mesh-file";
 import { bindings, type RigMesh } from "../src/client/render/avatar/avatar-rig";
-import { packParts, readGlb, readPacked, writeGlb, positionScale, type PackedPart } from "./avatar-parts/glb";
-import { influence, jointNames, packInfluence, skeleton } from "./avatar-parts/skeleton";
+import { packParts, partAttributes, positionScale, readPacked, readPartGlb, writeGlb, type PackedPart } from "../src/client/render/avatar/avatar-glb";
+import { influences, jointNames, packInfluence, skeleton } from "./avatar-parts/skeleton";
 
 type PartRecord = { name: string; slug: string; piece: string; role: string; hairTrim: boolean; vertices: number; triangles: number };
 
@@ -43,10 +43,11 @@ async function exportParts(study: Study, dir: string) {
 function skin(study: Study, record: PartRecord, part: PackedPart) {
     const binding = bindingOf(study, record.piece);
     const n = part.projection.length;
+    const influence = influences(study.recipe.joints);
     const joints = new Uint8Array(4 * n), weights = new Uint8Array(4 * n);
     for (let i = 0; i < n; i++) {
         const point = [0, 1, 2].map(a => part.positions[3 * i + a]! / positionScale) as [number, number, number];
-        const packed = packInfluence(influence(point, binding, study.recipe.joints));
+        const packed = packInfluence(influence(point, binding));
         joints.set(packed.joints, 4 * i);
         weights.set(packed.weights, 4 * i);
     }
@@ -57,10 +58,10 @@ function skin(study: Study, record: PartRecord, part: PackedPart) {
 async function verify(study: Study, records: readonly PartRecord[], dir: string) {
     const module: MeshModule = await study.load();
     const committed = await decodeMeshFile(await Bun.file(new URL(module.meshUrl).pathname).bytes());
-    const back = new Map<string, ReturnType<typeof readGlb>>();
+    const back = new Map<string, ReturnType<typeof readPartGlb>>();
     for (const record of records) {
         const file = await Bun.file(join(dir, "glb", `${record.slug}.glb`)).bytes();
-        const part = readGlb(file);
+        const part = readPartGlb(file);
         // Shallot must decode the same file with one skin over the shared skeleton.
         const { json, bin } = parseGlb(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength));
         const scene = parseGltf(json, bin ? [bin] : []);
@@ -117,7 +118,8 @@ async function main() {
     for (const record of manifest.parts) {
         const part = readPacked(await Bun.file(join(dir, "parts", `${record.slug}.part`)).bytes());
         const skinned = skin(study, record, part);
-        const glb = writeGlb(skinned, joints, { look: key, piece: record.piece, binding: skinned.binding, role: record.role, hairTrim: record.hairTrim, rigJoints: study.recipe.joints });
+        const glb = writeGlb({ name: record.slug, attributes: partAttributes(skinned), indices: skinned.faces,
+            extras: { look: key, piece: record.piece, binding: skinned.binding, role: record.role, hairTrim: record.hairTrim, rigJoints: study.recipe.joints } }, joints);
         await Bun.write(join(dir, "glb", `${record.slug}.glb`), glb);
         rows.push(`${record.slug.padEnd(32)} ${record.piece.padEnd(9)} ${String(skinned.binding).padEnd(6)} ${String(record.vertices).padStart(6)} ${String(record.triangles).padStart(6)} ${String(glb.length).padStart(8)}`);
     }
