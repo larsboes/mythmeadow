@@ -79,6 +79,32 @@ Arm and leg offsets come from the knee and elbow bands: skinning blends position
 - **Shots.** `bun run shot --base <dev server> --solo --param character=mira [--param parts=1] [--narrow] --dressing` captured today and the parts version on 2026-12-22, wide and narrow, under `avatar-review/modular-shots/`. In the dressing room the preview is identical to the pixel. In the world, no pixel of Mira differs at rest; only animated scenery differs. The GPU look registered about 0.7 s after arrival, before the capture at 2.5 s. In the poised and heroic poses, about 2,900 scattered pixels differ on the skirt and arm edges, by at most 64 of 255 on one channel.
 - **Walking.** Crops of the world while walking and running show the same strides for both versions. Walk and run frames beyond today's four are free on the GPU but not enabled, to keep today's look.
 
+**One garment for two figures (step 4).** `bun scripts/export-avatar-parts.ts mira-wayfarer --neutral` generates Wayfarer with the figure settings at zero through [generate_parts.py](../../../scripts/character/generate_parts.py), which leaves generate.py and the recorded inputs unchanged. [avatar-figure.ts](../../../src/client/render/avatar/avatar-figure.ts) ports `shape_figure` from [figure.py](../../../scripts/character/figure.py). `bun scripts/compare-avatar-figure.ts mira-wayfarer <wearer look>` fits the neutral garments to a wearer and compares them with that wearer's look today. On 2026-12-22, fitted to Mira and to today's `jun-in-mira-wayfarer`:
+
+| | Mira | Jun |
+|---|---|---|
+| Garment positions, max / p99, % of height | 0.006 / 0.004 | 0.006 / 0.005 |
+| Garment normals, max / p99, Jacobian of the field | 19.8° / 5.7° | 16.3° / 12.5° |
+| Garment paint, max / p99, out of 255 | 113 / 45 | 116 / 81 |
+
+- **Shape fits, finish does not.** The field reproduces garment geometry to quantization. Paint and normals do not follow: the generator bakes figure-dependent light into vertex color (`bust_light`, `shade_seams`), and Blender's normals come from the shaped mesh. A neutral finish would change today's look, Mira's included.
+- **Figure-dependent topology.** `Day braid and pearls` has 2,477 vertices on Mira, 2,475 at the neutral figure and on Jun: its beads follow the shaped edge. Such a part can take the field, but not a finish baked for another figure.
+- **Skin follows the outfit.** `Complexion` carries the neckline of the top it was built with: Jun's head has 7,896 vertices under the Scout's high collar and 8,387 under Wayfarer's open collar. Bare legs take the stance row by row, so a single shift does not fit them (0.2 % of the height off for Jun).
+
+### Base body
+
+No look has torso or hip skin. Every skin part in the generator is listed in [Findings](#findings): head and neck (`Complexion`), arms, and leg variants (thighs, bare legs, calves, ankles). Options:
+
+1. **A base-body generator.** Torso, hips and thighs as skin lofts at the neutral figure, with hidden zones per garment. It needs new art and an owner review. It is the only option that allows an outfit to show the midriff.
+2. **No base body yet.** Each character owns its skin parts: a head per collar style (open, high, plain), arms, and bare legs per bottom. Garments cover the torso as they do today. Every outfit in today's cast covers the torso, so no offered combination shows a hole there; the combination check below confirms it per pair.
+3. **A torso offset from the innermost garments.** Automatic, but its shape follows whatever garment it came from, and a hole check still decides.
+
+**Recommendation:** option 2 for the conversion, because it keeps today's look and needs no new art. Option 1 follows when an outfit needs bare skin between top and bottom.
+
+### Finish per figure
+
+**Recommendation, adopted for the prototype:** a garment file holds its geometry once, at the neutral figure, with the joint weights. It also holds one finish per character figure: vertex paint and normals, baked offline from that character wearing the garment. Assembly applies the field for the wearer, then the wearer's finish. Sliders move vertices without repainting, as today. A part with figure-dependent topology keeps the neutral finish and is listed as differing. A new character figure rebakes the finishes of every garment offline. Skin parts stay per character, as in option 2.
+
 ## Conversion
 
 Every character converts to the modular version once pass conditions 2 to 5 hold. Today's look stays.

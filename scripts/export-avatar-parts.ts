@@ -2,10 +2,12 @@
  * Export each named Blender part of one fitted look as a skinned .glb, then prove that the parts,
  * joined at rest, rebuild the committed look byte for byte (#32 modular prototype, step 1).
  *
- *   bun scripts/export-avatar-parts.ts [look] [--out dir] [--reuse]
+ *   bun scripts/export-avatar-parts.ts [look] [--out dir] [--reuse] [--neutral]
  *
  * Writes to `avatar-review/parts/<look>/` by default and never touches runtime assets. `--reuse` skips
- * Blender and reads the part files of an earlier run.
+ * Blender and reads the part files of an earlier run. `--neutral` generates the garments at the neutral figure with
+ * character/generate_parts.py, writes to `avatar-review/parts/<look>-neutral/` and records the shaped parts in
+ * `parts/shaped.json`. It skips the byte comparison: scripts/compare-avatar-figure.ts compares those parts.
  */
 import { mkdir, readdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -30,14 +32,15 @@ function bindingOf(study: Study, piece: string): RigMesh["binding"] {
 }
 
 /** Generate the look in Blender and write one packed file per named part. */
-async function exportParts(study: Study, dir: string) {
+async function exportParts(study: Study, dir: string, neutral: boolean) {
     const look = join(dir, study.key);
     await mkdir(look, { recursive: true });
     for (const [file, body] of Object.entries(lookRequest(study, await savedControls(study.key)))) {
         await Bun.write(join(look, `${file}.json`), JSON.stringify(body));
     }
-    await blender("character/generate.py", look);
+    await blender(neutral ? "character/generate_parts.py" : "character/generate.py", look);
     await blender("character/export_parts.py", join(look, "look.blend"), join(look, "look.json"), join(dir, "parts"));
+    if (neutral) await Bun.write(join(dir, "parts", "shaped.json"), Bun.file(join(look, "shaped.json")));
 }
 
 function skin(study: Study, record: PartRecord, part: PackedPart) {
@@ -98,17 +101,18 @@ async function verify(study: Study, records: readonly PartRecord[], dir: string)
 async function main() {
     const { values, positionals } = parseArgs({
         args: Bun.argv.slice(2), allowPositionals: true,
-        options: { out: { type: "string" }, reuse: { type: "boolean", default: false }, help: { type: "boolean", default: false } },
+        options: { out: { type: "string" }, reuse: { type: "boolean", default: false }, neutral: { type: "boolean", default: false },
+            help: { type: "boolean", default: false } },
     });
     if (values.help) {
-        console.log("bun scripts/export-avatar-parts.ts [look] [--out dir] [--reuse]");
+        console.log("bun scripts/export-avatar-parts.ts [look] [--out dir] [--reuse] [--neutral]");
         return;
     }
     const key = positionals[0] ?? "mira-wayfarer";
     const study = castStudy(key as Parameters<typeof castStudy>[0]);
     if (!study) throw new Error(`Unknown look ${key}`);
-    const dir = values.out ?? join("avatar-review", "parts", key);
-    if (!values.reuse) await exportParts(study, dir);
+    const dir = values.out ?? join("avatar-review", "parts", values.neutral ? `${key}-neutral` : key);
+    if (!values.reuse) await exportParts(study, dir, values.neutral);
     const manifest = await Bun.file(join(dir, "parts", "parts.json")).json() as { look: string; parts: PartRecord[] };
     if (manifest.look !== key) throw new Error(`${dir} holds ${manifest.look}, not ${key}`);
     await mkdir(join(dir, "glb"), { recursive: true });
@@ -126,6 +130,10 @@ async function main() {
     console.log(`${"part".padEnd(32)} ${"piece".padEnd(9)} ${"bind".padEnd(6)} ${"verts".padStart(6)} ${"tris".padStart(6)} ${"bytes".padStart(8)}`);
     console.log(rows.join("\n"));
     const { pieces, failures } = await verify(study, manifest.parts, dir);
+    if (values.neutral) {
+        console.log(`${key}: ${manifest.parts.length} neutral parts in ${dir}; ${failures.length} of ${pieces} pieces differ from today's figure, as expected.`);
+        return;
+    }
     if (failures.length) {
         console.error(`${key}: ${failures.length} of ${pieces} pieces differ at rest: ${failures.join("; ")}`);
         process.exit(1);
