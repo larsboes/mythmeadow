@@ -2,7 +2,7 @@
 
 A character is assembled at runtime from a body, a head, hair and separate garments. Any offered mix fits. The characters keep the look they have today. [#32](https://github.com/larsboes/mythmeadow/issues/32) tracks the work.
 
-**Status:** prototype on branch `feat/modular-prototype`. Mira's Wayfarer is assembled from parts and skinned on the GPU. It waits for the owner's judgment of pass condition 1 before the rest of the set. The prototype decides whether the plan goes ahead.
+**Status:** prototype on branch `feat/modular-prototype`. Mira's Wayfarer is assembled from parts and skinned on the GPU. Pass condition 1 is met. The whole cast converts next, as [Conversion](#conversion) describes.
 
 ## What stays
 
@@ -78,6 +78,21 @@ Arm and leg offsets come from the knee and elbow bands: skinning blends position
 
 - **Shots.** `bun run shot --base <dev server> --solo --param character=mira [--param parts=1] [--narrow] --dressing` captured today and the parts version on 2026-12-22, wide and narrow, under `avatar-review/modular-shots/`. In the dressing room the preview is identical to the pixel. In the world, no pixel of Mira differs at rest; only animated scenery differs. The GPU look registered about 0.7 s after arrival, before the capture at 2.5 s. In the poised and heroic poses, about 2,900 scattered pixels differ on the skirt and arm edges, by at most 64 of 255 on one channel.
 - **Walking.** Crops of the world while walking and running show the same strides for both versions. Walk and run frames beyond today's four are free on the GPU but not enabled, to keep today's look.
+
+## Conversion
+
+Every character converts to the modular version once pass conditions 2 to 5 hold. Today's look stays.
+
+- **Slices.** Convert one character or garment family at a time. Compare each converted look with today's and list every look that differs.
+- **Players keep today's path.** The dev-only `?parts=1` switch stays until the owner has judged the whole cast side by side. The old pipeline stays until then too.
+- **Long skirts and coats keep the formula.** A piece whose motion needs more than four joint influences carries no skin weights, and `poseKit` poses it with today's formula rig. Shallot stays unextended and the prototype adds no morph targets.
+- **Stable names.** Joint names in [avatar-skeleton.ts](../../../src/client/render/avatar/avatar-skeleton.ts) and the slot names in [Assembly](#assembly) do not change once parts ship. Append new joints; never rename or reorder one, because the files store joint indices.
+
+## Later: physics
+
+**Proposal**, for a phase after the conversion. Nothing here is built.
+
+Skirts, coats, hair and the bag get spring joints on the same skeleton. Each spring joint hangs from an animated joint (hip, spine, head or the bag joint), follows it with a damped spring and stays inside an angle limit. The skirt and coat joints would replace the formula pieces that the conversion keeps. Gait frames keep driving the animated joints, so springs only add follow-through. The open questions are the cost per seat on phones and how a spring settles when a seat stops.
 
 ## Known risks
 
