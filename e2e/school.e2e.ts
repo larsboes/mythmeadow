@@ -2,10 +2,8 @@ import type { Page } from "@playwright/test";
 import { Channel, Form, Stage } from "../src/domain/story";
 import { bookSite, firstPage, lessonBook } from "../src/domain/school";
 import { personalFixture } from "../src/tests/fixtures/personal";
-import { expect, test, throttlePage } from "./browser-test";
-import { chooseCharacter } from "./cast";
+import { expect, test } from "./browser-test";
 import { startFarmServer } from "./farm-server";
-import { captureInvite, copyInvite } from "./invite";
 import { waitForTile } from "./map-route";
 
 const oldFarm = {
@@ -20,14 +18,6 @@ async function open(page: Page, id = "chapter") {
     const panel = page.locator(`#${id}`);
     await expect(panel).toBeVisible({ timeout: 40_000 });
     if (!await panel.evaluate((el: HTMLDetailsElement) => el.open)) await panel.locator(":scope > summary").click();
-}
-
-async function join(page: Page, guest: Page) {
-    await guest.goto(await copyInvite(page));
-    await guest.getByRole("button", { name: /^Choose your character to join/ }).click();
-    await chooseCharacter(guest, "Jun");
-    await guest.getByRole("button", { name: "Join farm" }).click();
-    await open(guest);
 }
 
 async function practice(page: Page, lesson: typeof lessonBook[number], turn: number) {
@@ -83,21 +73,17 @@ test("Go online keeps a practiced page and leaves the other waiting at the cotta
     } finally { await farm.close(); }
 });
 
-test("a guest’s Reed Ring lesson stays in Quest after Continue clears the bout", async ({ page, browser }) => {
+// The room test in src/tests/game/school-journey.test.ts plays both readers through two pages, the proposal, the pin,
+// a restart and the pupil's note; this keeps the lesson book's label and one bout through the battle panel.
+test("the lesson book opens at the cottage and a braced lunge at Reed Ring writes its page", async ({ page }) => {
     test.setTimeout(180_000);
     const farm = await startFarmServer();
-    const friend = await browser.newContext();
     try {
-        const guest = await friend.newPage();
-        await throttlePage(guest);
-        for (const seat of [page, guest]) {
-            await seat.addInitScript(profile => {
-                if (!localStorage.getItem("mythmeadow:profile")) localStorage.setItem("mythmeadow:profile", JSON.stringify(profile));
-            }, { homestead: oldFarm, personal: personalFixture({ roster: { activeSlot: 0, entries: [
-                { species: 0, xp: 0, shiny: false },
-            ] } }) });
-        }
-        await captureInvite(page);
+        await page.addInitScript(profile => {
+            if (!localStorage.getItem("mythmeadow:profile")) localStorage.setItem("mythmeadow:profile", JSON.stringify(profile));
+        }, { homestead: oldFarm, personal: personalFixture({ roster: { activeSlot: 0, entries: [
+            { species: 0, xp: 0, shiny: false },
+        ] } }) });
         await page.goto(farm.url);
         await page.getByRole("button", { name: /^Continue/ }).click();
         await open(page);
@@ -105,52 +91,13 @@ test("a guest’s Reed Ring lesson stays in Quest after Continue clears the bout
         await click(page, "Walk to Iona’s cottage");
         await click(page, "Start the lesson book");
         await expect(page.locator(".world-label").filter({ hasText: "Lesson book" })).toBeVisible();
-        await join(page, guest);
         await open(page);
         const reed = lessonBook[0]!;
-        const lantern = lessonBook[1]!;
-        await practice(guest, reed, 3);
-        for (const seat of [page, guest]) {
-            await expect(quest(seat)).toBeVisible();
-            await expect(quest(seat)).toContainText(reed.tip);
-        }
-        await practice(page, lantern, 2);
-        for (const seat of [page, guest]) {
-            await expect(quest(seat)).toContainText(lantern.tip);
-            await expect(quest(seat).locator("li")).toHaveCount(2);
-        }
-        await expect(quest(page)).toContainText("Compare the pages");
-        await open(page, "journal");
-        const journal = page.locator("#journal-entries");
-        await expect(journal).toContainText("Compare the pages");
-        await click(guest, "Propose Lantern Steps");
-        await expect(quest(page)).toContainText("Every page stays");
-        await expect(journal).not.toContainText("Proposed: Lantern Steps");
-        await click(page, "Walk to the lesson book");
-        await click(page, "Pin Lantern Steps");
-        await expect(quest(guest)).toContainText("Pinned: Lantern Steps");
-        await expect(quest(guest)).toContainText("No egg needed");
-        await guest.goto("about:blank");
-        await page.goto("about:blank");
-        await farm.restart();
-        await page.goto(farm.url);
-        await page.getByRole("button", { name: /^Continue/ }).click();
-        await open(page);
-        await expect(quest(page)).toContainText("Pinned: Lantern Steps");
-        await join(page, guest);
-        await open(page);
-        await open(page, "journal");
-        await expect(journal).toContainText("Pinned: Lantern Steps");
-        await expect(quest(guest)).not.toContainText("Pupil’s note");
-        await practice(guest, lantern, 2);
-        await expect(journal).toContainText(lantern.pupil);
-        await expect(journal).toContainText("Still waiting for a pupil: Reed Ring");
-        for (const seat of [page, guest]) {
-            await expect(quest(seat).locator("li").filter({ hasText: lantern.tip })).toContainText(lantern.pupil);
-            await expect(quest(seat).locator("li").filter({ hasText: reed.tip })).not.toContainText("Pupil’s note");
-        }
+        await practice(page, reed, 3);
+        await expect(quest(page)).toBeVisible();
+        await expect(quest(page)).toContainText(reed.tip);
+        await expect(quest(page).locator("li")).toHaveCount(1);
     } finally {
-        await friend.close();
         await farm.close();
     }
 });

@@ -11,6 +11,10 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 - After the market reopens, follow **A place for Iona** in Quest. Grow a crop, check the Ferry Light and save a bowl together at the Delivery board.
 - Bring the keeper’s reply home and choose a supper spot. Friends can add a Moonberry Tart even after a Garden Bench’s **Show off** heart fades.
 
+### Changed
+
+- The game opens faster. The map no longer holds up the first screen.
+
 ## [0.5.0] - 2026-12-20
 
 ### Added

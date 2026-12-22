@@ -54,26 +54,43 @@ function meadowNoise(seed: number, x: number, z: number) {
     return (a * (1 - ux) + b * ux) * (1 - uz) + (c * (1 - ux) + d * ux) * uz;
 }
 
+const directions = [[-1, 0], [1, 0], [0, -1], [0, 1]] as const;
+
+/** Each tile's legal steps before scenery, as one bit per direction. Reachability runs after every placement. */
+function openSteps(
+    size: number,
+    passable: (x: number, z: number) => boolean,
+    canStep: (fromX: number, fromZ: number, toX: number, toZ: number) => boolean,
+) {
+    const ground = Uint8Array.from({ length: size * size }, (_, i) => Number(passable(i % size, Math.floor(i / size))));
+    return Uint8Array.from(ground, (_, i) => {
+        const x = i % size, z = Math.floor(i / size);
+        return directions.reduce((steps, [dx, dz], bit) => {
+            const nx = x + dx, nz = z + dz;
+            const open = nx >= 0 && nz >= 0 && nx < size && nz < size && ground[nx + nz * size] && canStep(x, z, nx, nz);
+            return open ? steps | 1 << bit : steps;
+        }, 0);
+    });
+}
+
 function allTargetsReachable(
     size: number,
     arrival: Tile,
     targets: readonly Tile[],
-    passable: (x: number, z: number) => boolean,
-    canStep: (fromX: number, fromZ: number, toX: number, toZ: number) => boolean,
+    steps: Uint8Array,
+    occupied: ReadonlySet<number>,
 ) {
     const visited = new Uint8Array(size * size);
+    // Occupied tiles start as visited, so the walk never enters them.
+    for (const key of occupied) visited[key] = 2;
     const queue: number[] = [arrival[0] + arrival[1] * size];
     visited[queue[0]!] = 1;
-    let head = 0;
-    while (head < queue.length) {
-        const idx = queue[head++]!;
-        const x = idx % size;
-        const z = Math.floor(idx / size);
-        for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
-            const nx = x + dx, nz = z + dz;
-            if (nx < 0 || nz < 0 || nx >= size || nz >= size) continue;
-            const next = nx + nz * size;
-            if (visited[next] || !passable(nx, nz) || !canStep(x, z, nx, nz)) continue;
+    for (let head = 0; head < queue.length; head++) {
+        const idx = queue[head]!;
+        for (let bit = 0; bit < directions.length; bit++) {
+            if (!(steps[idx]! & 1 << bit)) continue;
+            const next = idx + directions[bit]![0] + directions[bit]![1] * size;
+            if (visited[next]) continue;
             visited[next] = 1;
             queue.push(next);
         }
@@ -121,8 +138,7 @@ export function generateMeadowFoliage(config: MeadowConfig): {
     }
 
     const occupied = new Set<number>();
-    const passable = (x: number, z: number) =>
-        !isWater(x, z) && !isBlocked?.(x, z) && !occupied.has(x + z * size);
+    const steps = openSteps(size, (x, z) => !isWater(x, z) && !isBlocked?.(x, z), canStep);
 
     const features: GladeFeature[] = [];
     const solidFeatures: Tile[] = [];
@@ -137,7 +153,7 @@ export function generateMeadowFoliage(config: MeadowConfig): {
             if (features.some(({ tile: [fx, fz] }) => Math.hypot(fx - x, fz - z) < 3.6)) continue;
             const key = x + z * size;
             occupied.add(key);
-            if (!allTargetsReachable(size, arrival, targets, passable, canStep)) {
+            if (!allTargetsReachable(size, arrival, targets, steps, occupied)) {
                 occupied.delete(key);
                 continue;
             }
@@ -159,7 +175,7 @@ export function generateMeadowFoliage(config: MeadowConfig): {
         if (trees.some(([tx, tz]) => Math.hypot(tx - px, tz - pz) < minTreeSpacing)) return false;
         if (solidFeatures.some(([hx, hz]) => Math.hypot(hx + .5 - px, hz + .5 - pz) < 1.8)) return false;
         occupied.add(key);
-        if (!allTargetsReachable(size, arrival, targets, passable, canStep)) {
+        if (!allTargetsReachable(size, arrival, targets, steps, occupied)) {
             occupied.delete(key);
             return false;
         }
@@ -195,7 +211,7 @@ export function generateMeadowFoliage(config: MeadowConfig): {
             if (trees.some(([tx, tz]) => Math.hypot(tx - px, tz - pz) < 1.6)) continue;
             if (bushes.some(([bx, bz]) => Math.hypot(bx - px, bz - pz) < 1.8)) continue;
             occupied.add(key);
-            if (!allTargetsReachable(size, arrival, targets, passable, canStep)) {
+            if (!allTargetsReachable(size, arrival, targets, steps, occupied)) {
                 occupied.delete(key);
                 continue;
             }
@@ -221,7 +237,7 @@ export function generateMeadowFoliage(config: MeadowConfig): {
             const solid = kind === "pond" || kind === "boulder" || kind === "log" || kind === "stump";
             if (solid) {
                 occupied.add(key);
-                if (!allTargetsReachable(size, arrival, targets, passable, canStep)) {
+                if (!allTargetsReachable(size, arrival, targets, steps, occupied)) {
                     occupied.delete(key);
                     continue;
                 }
