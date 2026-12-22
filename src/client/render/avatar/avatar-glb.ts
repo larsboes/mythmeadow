@@ -220,9 +220,12 @@ export function readGlb(file: Uint8Array) {
     return { name: json.nodes[0]!.name, extras: json.extras ?? {}, streams, indices: new Uint16Array(elements(indices).buffer) };
 }
 
-/** Read a part written with {@link partAttributes} back to its packed streams, joints and weights. */
-export function readPartGlb(file: Uint8Array): SkinnedPackedPart {
-    const { name, streams, indices } = readGlb(file);
+/**
+ * Read a part written with {@link partAttributes} back to its packed streams, joints and weights. `formula` marks a
+ * part that keeps the formula rig: its weights are root weights only.
+ */
+export function readPartGlb(file: Uint8Array): SkinnedPackedPart & { formula: boolean } {
+    const { name, streams, indices, extras } = readGlb(file);
     const stream = (key: string) => streams.get(key)!;
     return {
         name,
@@ -235,5 +238,6 @@ export function readPartGlb(file: Uint8Array): SkinnedPackedPart {
         uvs: new Uint16Array(stream("TEXCOORD_0").buffer),
         joints: stream("JOINTS_0"),
         weights: stream("WEIGHTS_0"),
+        formula: extras.formula === true,
     };
 }

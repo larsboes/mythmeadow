@@ -113,7 +113,7 @@ async function main() {
         const part = readPacked(await Bun.file(join(dir, "parts", `${record.slug}.part`)).bytes());
         const skinned = skin(study, record, part);
         const glb = writeGlb({ name: record.slug, attributes: partAttributes(skinned), indices: skinned.faces,
-            extras: { look: key, piece: record.piece, binding: skinned.binding, role: record.role, hairTrim: record.hairTrim, rigJoints: study.recipe.joints } }, joints);
+            extras: { look: key, piece: record.piece, binding: skinned.binding, role: record.role, hairTrim: record.hairTrim, formula: skinned.formula, rigJoints: study.recipe.joints } }, joints);
         await Bun.write(join(dir, "glb", `${record.slug}.glb`), glb);
         rows.push(`${record.slug.padEnd(32)} ${record.piece.padEnd(9)} ${String(skinned.binding).padEnd(6)} ${String(record.vertices).padStart(6)} ${String(record.triangles).padStart(6)} ${String(glb.length).padStart(8)}`);
     }

@@ -4,7 +4,7 @@
  * The look's own parts come from `avatar-review/parts/<look>/` (scripts/export-avatar-parts.ts). When its pattern
  * has garment files in `avatar-review/modular/<pattern>/` (scripts/build-avatar-garments.ts), each garment is
  * fitted to the wearer instead. The parts join into today's pieces, so tailoring, dyes and shoes run unchanged,
- * and each decoded piece carries its joints and weights for `poseKit`.
+ * and each decoded piece carries its joints and weights for `poseKit`, except those whose part files keep the formula rig.
  */
 import { readPartGlb } from "./avatar-glb";
 import { assemble, fitGarment, type PartRecord } from "./avatar-garments";
@@ -39,9 +39,12 @@ export async function loadPartsLook(key: string, module: MeshModule): Promise<Fi
     const garments = new Map(await Promise.all((catalog?.garments ?? []).filter(g => parts.has(g.slug)).map(async ({ slug }) =>
         [slug, fitGarment(await bytes(`/avatar-review/modular/${pattern}/garments/${slug}.glb`),
             study.character.toLowerCase(), study.recipe.shape, owner)] as const)));
-    const { packed, skins, hairTrim, fits } = assemble(module.pieces, records, parts, garments);
+    const { packed, skins, formula, hairTrim, fits } = assemble(module.pieces, records, parts, garments);
     const kit = decodeLook(packed);
     if (hairTrim.length) kit[0]!.hairTrim = hairTrim;
     if (garments.size) console.info(`${key}: garments fitted from ${pattern}: ${JSON.stringify(fits)}`);
-    return kit.map(part => ({ ...part, ...skins[part.panel ?? part.binding!]! }));
+    return kit.map(part => {
+        const piece = part.panel ?? part.binding!;
+        return formula.has(piece) ? part : { ...part, ...skins[piece]! };
+    });
 }

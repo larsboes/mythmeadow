@@ -57,7 +57,9 @@ export function createAvatarLooks(kit: SceneKit, detail: boolean) {
         const shape = avatarShape(rest, scale, dyes, wash);
         if (!look.poses.has("rest")) add("rest", shape);
         if (!look.walks) return;
-        if (partsSwitch && parts.some(part => "weights" in part)) {
+        // One skinned mesh needs every part skinned: a part that keeps the formula rig keeps the frames below.
+        const skinned = !parts.some(part => !("weights" in part));
+        if (partsSwitch && skinned) {
             if (look.skinning) return;
             look.skinning = true;
             const frames = ["rest", ...avatarGaitFrames.map(frame => gaitPose("walk", frame))] as const;

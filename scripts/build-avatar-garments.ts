@@ -88,7 +88,8 @@ async function main() {
         const base = own && typeof ownFinish === "string" ? "owner" : "neutral";
         const part = base === "owner" ? own! : neutral.packed.get(record.slug)!;
         const rigBinding = pieceBinding(study, record.piece);
-        const attributes = partAttributes({ ...part, name: record.slug, ...weigh(part, rigBinding, study.recipe.joints) });
+        const weighed = weigh(part, rigBinding, study.recipe.joints);
+        const attributes = partAttributes({ ...part, name: record.slug, ...weighed });
         const finishes: Record<string, string> = {};
         const cells: string[] = [];
         for (const wearer of wearers) {
@@ -114,10 +115,11 @@ async function main() {
         }
         const file = writeGlb({ name: record.slug, attributes, indices: part.faces, extras: {
             look, piece: record.piece, binding: rigBinding, field: fieldBinding, role: record.role, base, owner: owner.character, finishes,
+            formula: weighed.formula,
         } }, bones);
         await Bun.write(join(out, "garments", `${record.slug}.glb`), file);
         manifest.push({ slug: record.slug, name: record.name, piece: record.piece, binding: rigBinding, field: fieldBinding, base,
-            vertices: part.projection.length, bytes: file.length, finishes });
+            formula: weighed.formula, vertices: part.projection.length, bytes: file.length, finishes });
         console.log(`${record.slug.padEnd(32)} ${String(part.projection.length).padStart(6)} ${cells.join(" ")}`);
     }
     await Bun.write(join(out, "garments.json"), JSON.stringify({ look, owner: owner.character, garments: manifest }, null, 2) + "\n");

@@ -17,6 +17,9 @@ export { jointNames, skeleton } from "../../src/client/render/avatar/avatar-skel
 
 type Influence = Partial<Record<JointName, number>>;
 
+/** Bindings that always keep the formula rig: a coat follows both legs and the lean with more than four joints. */
+const formulaBindings: ReadonlySet<string> = new Set(["coat"]);
+
 /** Split a limb weight between its upper and lower joint across the formula rig's bend band. */
 function limb(upper: JointName, lower: JointName, weight: number, band: readonly [number, number, number], y: number, rigid = false): Influence {
     const upperShare = rigid ? 0 : smooth(band[0], band[1], y);
@@ -45,7 +48,7 @@ function skirtReach(joints: RigJoints) {
  * has its own translating joint, so a weight of `coefficient / garmentScale` applies it exactly. A
  * vertex keeps its three largest expected terms. The turned normals stay out: a translating joint cannot turn them.
  */
-function skirt([x, y, z]: Vec3, { hip, knee }: RigJoints, reach: ReturnType<typeof skirtReach>): Influence {
+function skirtTerms([x, y, z]: Vec3, { hip, knee }: RigJoints, reach: ReturnType<typeof skirtReach>) {
     const drop = smooth(hip + .16, hip - .29, y);
     const face = smooth(-.12, .12, z) * 2 - 1;
     const span = Math.max(0, hip - .34 - y) * Math.max(-1, Math.min(1, z / .28));
@@ -57,12 +60,31 @@ function skirt([x, y, z]: Vec3, { hip, knee }: RigJoints, reach: ReturnType<type
         ["skirt.knee", drop * smooth(hip - .26, knee + .09, y) * smooth(0, .24, z), reach.knee],
         [`skirt.lift.${x < 0 ? "L" : "R"}.${face >= 0 ? "front" : "back"}`, drop * smooth(0, .15, Math.abs(x)) * Math.abs(face), reach.lift],
     ];
-    const kept = terms.filter(([, c]) => c > 0).sort((a, b) => b[1] * b[2] - a[1] * a[2]).slice(0, 3);
+    return terms.filter(([, c]) => c > 0).sort((a, b) => b[1] * b[2] - a[1] * a[2]);
+}
+
+function skirt(point: Vec3, joints: RigJoints, reach: ReturnType<typeof skirtReach>): Influence {
+    const kept = skirtTerms(point, joints, reach).slice(0, 3);
     const weights: Influence = {};
     for (const [name, c] of kept) weights[name] = c / garmentScale;
     const total = kept.reduce((sum, [, c]) => sum + c / garmentScale, 0);
-    if (total > 1) throw new Error(`skirt weights ${total} exceed one at ${[x, y, z]}`);
+    if (total > 1) throw new Error(`skirt weights ${total} exceed one at ${point}`);
     return { root: 1 - total, ...weights };
+}
+
+/**
+ * The largest offset, in model units over the look's frames, that a skirt vertex of this part loses by keeping
+ * three terms. Zero for every other binding.
+ */
+export function droppedSkirtOffset(part: PackedPart, binding: RigMesh["binding"], joints: RigJoints) {
+    if (binding !== "skirt") return 0;
+    const reach = skirtReach(joints);
+    let most = 0;
+    for (let i = 0; i < part.projection.length; i++) {
+        const point = [0, 1, 2].map(a => part.positions[3 * i + a]! / positionScale) as [number, number, number];
+        for (const [, c, r] of skirtTerms(point, joints, reach).slice(3)) most = Math.max(most, c * r);
+    }
+    return most;
 }
 
 /** The running lean in the formula rig bends the torso between the coat fold and the neck. */
@@ -87,7 +109,7 @@ export function influence(point: Vec3, binding: RigMesh["binding"], joints: RigJ
     const { knees, elbows } = rigBands(joints);
     const side = x < 0 ? "L" : "R";
     if (binding === "skirt") return skirt(point, joints, reach);
-    if (binding === "coat") throw new Error("A coat needs its own joints; not in the prototype set");
+    if (formulaBindings.has(binding!)) return { root: 1 };
     if (binding === "bag" && y < hip + .24) {
         const weight = smooth(hip + .24, hip + .14, y);
         return { root: 1 - weight, bag: weight };
@@ -128,9 +150,24 @@ export function pieceBinding(study: Study, piece: string): RigMesh["binding"] {
     return spec.binding;
 }
 
-/** JOINTS_0 and WEIGHTS_0 of a packed part at its rest positions. */
+/**
+ * The most a skirt part may lose by keeping three terms, in model units: 0.3 % of the rest height. Wayfarer's
+ * petal wrap loses 0.0042 and the owner judged it the same as today. Chic's travel skirt loses 0.095.
+ */
+const skirtLossLimit = .01;
+
+/** Whether a part keeps the formula rig: its motion needs more than the four joints a glTF vertex holds. */
+export function keepsFormula(part: PackedPart, binding: RigMesh["binding"], joints: RigJoints) {
+    return formulaBindings.has(binding!) || droppedSkirtOffset(part, binding, joints) > skirtLossLimit;
+}
+
+/**
+ * JOINTS_0 and WEIGHTS_0 of a packed part at its rest positions. A part that keeps the formula rig carries root
+ * weights and `formula`, which its file records so assembly leaves its piece to `poseKit`'s formula.
+ */
 export function weigh(part: PackedPart, binding: RigMesh["binding"], joints: RigJoints) {
-    const influence = influences(joints);
+    const formula = keepsFormula(part, binding, joints);
+    const influence = formula ? () => ({ root: 1 }) : influences(joints);
     const n = part.projection.length;
     const indices = new Uint8Array(4 * n), weights = new Uint8Array(4 * n);
     for (let i = 0; i < n; i++) {
@@ -139,5 +176,5 @@ export function weigh(part: PackedPart, binding: RigMesh["binding"], joints: Rig
         indices.set(packed.joints, 4 * i);
         weights.set(packed.weights, 4 * i);
     }
-    return { joints: indices, weights };
+    return { joints: indices, weights, formula };
 }

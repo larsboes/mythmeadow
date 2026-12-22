@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { parseGlb, parseGltf } from "@dylanebert/shallot/gltf";
 import { packParts, partAttributes, readPacked, readPartGlb, writeGlb, type PackedPart } from "../client/render/avatar/avatar-glb";
-import { influence, influences, jointNames, packInfluence, skeleton } from "../../scripts/avatar-parts/skeleton";
+import { influence, influences, jointNames, packInfluence, skeleton, weigh } from "../../scripts/avatar-parts/skeleton";
 import { gaitFrames, gaitPose } from "../client/render/avatar/avatar-gait";
 import { poseAvatar, rigBands, standardJoints, type RigMesh, type RigPose } from "../client/render/avatar/avatar-rig";
 import { skinParts } from "../client/render/avatar/avatar-skeleton";
@@ -44,6 +44,19 @@ describe("modular skeleton", () => {
         const lock = influence([0, shoulder - .4, 0], "waves", standardJoints);
         expect(lock["hair.L"]).toBeCloseTo(.5);
         expect(lock["hair.R"]).toBeCloseTo(.5);
+    });
+
+    test("a skirt that would lose a skirt term keeps the formula rig with root weights, as a coat does", () => {
+        // Wayfarer's hem sits near hip - 0.3; a long hem at hip - 0.6 needs more skirt terms than four joints hold.
+        const at = (y: number, z: number) => ({ ...triangle(0), positions: Int16Array.from([.2, y, z, -.2, y, z, 0, y, -z], v => Math.round(v * 8192)) });
+        const short = weigh(at(hip - .28, .2), "skirt", standardJoints);
+        expect(short.formula).toBe(false);
+        expect(short.joints.some(j => j > 0)).toBe(true);
+        const long = weigh(at(hip - .6, .2), "skirt", standardJoints);
+        expect(long.formula).toBe(true);
+        expect([...long.joints].every(j => j === 0)).toBe(true);
+        expect(weigh(at(hip - .28, .2), "coat", standardJoints).formula).toBe(true);
+        expect(weigh(at(hip - .6, .2), "leg", standardJoints).formula).toBe(false);
     });
 
     test("packs at most four weights that sum to 255", () => {

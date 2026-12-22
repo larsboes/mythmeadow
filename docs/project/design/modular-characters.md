@@ -2,7 +2,7 @@
 
 A character is assembled at runtime from a body, a head, hair and separate garments. Any offered mix fits. The characters keep the look they have today. [#32](https://github.com/larsboes/mythmeadow/issues/32) tracks the work.
 
-**Status:** prototype on branch `feat/modular-prototype`. Mira's Wayfarer is assembled from parts and skinned on the GPU. Pass condition 1 is met. The whole cast converts next, as [Conversion](#conversion) describes.
+**Status:** prototype on branch `feat/modular-prototype`. Mira's Wayfarer is assembled from parts and skinned on the GPU. Pass condition 1 is met. Condition 2 fails in 16 of 64 combinations of the set (see [Combination check](#combination-check)), so the cast does not convert yet. The owner decides whether that zone needs a fix.
 
 ## What stays
 
@@ -105,13 +105,51 @@ No look has torso or hip skin. Every skin part in the generator is listed in [Fi
 
 **Recommendation, adopted for the prototype:** a garment file holds its geometry once, at the neutral figure, with the joint weights. It also holds one finish per character figure: vertex paint and normals, baked offline from that character wearing the garment. Assembly applies the field for the wearer, then the wearer's finish. Sliders move vertices without repainting, as today. A part with figure-dependent topology keeps the neutral finish and is listed as differing. A new character figure rebakes the finishes of every garment offline. Skin parts stay per character, as in option 2.
 
+### Combination check
+
+`bun scripts/check-avatar-combinations.ts` assembles every combination of the set: Mira or Jun, either hairstyle, the Wayfarer or Scout top, the Wayfarer or Scout bottom, sneakers or boots, with or without Chic's coat and sleeves. Garments come from the [garment files](../../../scripts/build-avatar-garments.ts), fitted to the wearer. Skin parts come from today's build of the wearer in the top's look, so the neck matches the collar. Hair moves between head scales by inverting and reapplying `Part.fit_head`. Each combination is tailored to the five slider fits and skinned in all 19 frames.
+
+- **Clearance.** Today's [clearance check](../../../scripts/character/check_fit.py) runs on each combination: moving pairs such as skirt and legs, and sleeve seams. Any error fails the combination.
+- **Skin showing through.** [check_parts.py](../../../scripts/character/check_parts.py) counts skin vertices within 0.03 of a garment and more than 0.002 outside it. It skips skin next to a garment's open edges (collars, cuffs, rims and hems) and skin under any other garment, such as a thigh beside the pouch but under the skirt. The count fails only above the same wearer in that garment's whole look: Wayfarer, Scout, or Chic for the coat. Hair on the other character's head has no such baseline and needs visual review.
+- **Hidden zones.** `hideCovered` in [avatar-garments.ts](../../../src/client/render/avatar/avatar-garments.ts) drops the skin a garment covers. Boots hide leg skin below the shaft top. A leg triangle that crosses the top keeps its place, and its corners below the top rise to it: the bare-leg rings are coarse, and an untouched lower corner at y 0.55 showed through the shaft, 0.12 under its 0.668 top.
+
+**Results.** On 2026-12-22, 48 of the 64 combinations passed. No combination had a clearance error. The 16 failures are every combination of a Wayfarer top with the coat. In each, the complexion shows through the trench sleeves at up to 35 vertices in the wide fit's first run frame. The same wearer in today's whole Chic look shows 31 (Mira) or 33 (Jun) there. All of them lie at the base of the neck in front of the sleeve caps, at y 2.44 to 2.49 and |x| 0.105 to 0.13, on both sides, in today's Chic as well. Flat renders of that frame, `avatar-review/modular/review/neck-<combination>.png`, show the zone under the coat collar, with no skin visible in either. The 16 combinations of another character's hair are listed for visual review. Four distinct heads were rendered with that hair, and none showed scalp through it. Before the coat baseline was measured, it was set to zero, and every coat combination failed on the sleeves. Today's Chic shows 77 (Mira) and 108 (Jun) arm vertices against its own sleeves, the same counts as the combinations.
+
+With its long skirt skinned, Chic failed the clearance check: the skirt crossed the leg in a run frame, for Mira and for Jun. That led to the formula rule in [Conversion](#conversion). With the skirt on the formula, neither Chic baseline has a clearance error.
+
+### Mesh memory (step 5)
+
+Shallot's mesh mirror (`src/core/mesh/mesh.ts` in `@dylanebert/shallot`) stores 32 bytes per vertex (main 16, color 8, depth and shadow position 8) and 4 per index. A glTF skin adds a 32-byte `VertexDeformation` per vertex and a 25-joint palette per seat. Today a walking look registers five meshes: rest and four walk frames. The skinned path registers the rest mesh and one skinned mesh. On 2026-12-22, from the parts `avatarModel` hands the world for each look's default wardrobe:
+
+| Look | Vertices | Triangles | Rest + 4 walk | Rest + skinned |
+| --- | ---: | ---: | ---: | ---: |
+| mira-wayfarer | 49,880 | 83,861 | 13,012,460 B | 6,801,144 B (52.3 %) |
+| jun-scout | 43,881 | 68,013 | 11,101,740 B | 5,844,888 B (52.6 %) |
+| mira-chic | 61,647 | 104,964 | 16,161,360 B | unchanged: its skirt and coat keep the formula |
+
+`bun run shot --base <dev server> --solo --buffers` on the farm, twice each, on 2026-12-22. Mira's Wayfarer is the walking player:
+
+| Run | TypeGPU host buffers | Geometry | Other | Backing incl. external strings |
+| --- | ---: | ---: | ---: | ---: |
+| Today, 1 | 29.5 MiB | 7.3 MiB | 14.5 MiB | 69.8 MiB |
+| Today, 2 | 29.5 MiB | 7.3 MiB | 9.8 MiB | 71.5 MiB |
+| `--param parts=1`, 1 | 23.5 MiB | 7.7 MiB | 15.7 MiB | 69.3 MiB |
+| `--param parts=1`, 2 | 23.5 MiB | 7.7 MiB | 17.1 MiB | 69.3 MiB |
+
+The TypeGPU host copies fall by 6.0 MiB in both runs, as computed: 13.01 MB less 6.80 MB is 5.9 MiB. "Other" varies by 4.7 MiB between today's two runs, so it shows no effect. Condition 4 holds for looks whose pieces all skin. It does not hold for a look with a long skirt or a coat, which keeps today's five meshes.
+
+### Reproducing today's meshes
+
+Every look's recorded inputs match its sources. With Blender 5.3.1, `jun-in-mira-chic`, `mira-wayfarer`, `jun-in-mira-wayfarer`, `jun-scout` and `mira-in-jun-scout` rebuild byte for byte. `mira-chic` rebuilds every position, normal and face, but one paint channel in its body and one in its trench differ by 1/255. A full `bun run build:avatar --check` lists every look that drifts this way. Run it before converting the cast.
+
 ## Conversion
 
 Every character converts to the modular version once pass conditions 2 to 5 hold. Today's look stays.
 
 - **Slices.** Convert one character or garment family at a time. Compare each converted look with today's and list every look that differs.
 - **Players keep today's path.** The dev-only `?parts=1` switch stays until the owner has judged the whole cast side by side. The old pipeline stays until then too.
-- **Long skirts and coats keep the formula.** A piece whose motion needs more than four joint influences carries no skin weights, and `poseKit` poses it with today's formula rig. Shallot stays unextended and the prototype adds no morph targets.
+- **Long skirts and coats keep the formula.** A part whose motion needs more than four joint influences carries root weights and a `formula` flag in its file, and assembly leaves its piece to today's formula rig in `poseKit`. [The weights](../../../scripts/avatar-parts/skeleton.ts) decide: coats always, and a skirt part when keeping three skirt terms would lose more than 0.01 (0.3 % of the rest height) in some frame. Wayfarer's petal wrap loses 0.0042 and stays skinned; Chic's travel skirt and turned edge lose 0.095. Shallot stays unextended and the prototype adds no morph targets.
+- **One skinned mesh needs every piece skinned.** A look with a formula piece keeps today's rest and walk meshes in the world, so only looks without long skirts or coats save the walk meshes.
 - **Stable names.** Joint names in [avatar-skeleton.ts](../../../src/client/render/avatar/avatar-skeleton.ts) and the slot names in [Assembly](#assembly) do not change once parts ship. Append new joints; never rename or reorder one, because the files store joint indices.
 
 ## Later: physics
