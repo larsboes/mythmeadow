@@ -1,5 +1,6 @@
 import { motion as reducedMotion } from "../../motion";
-import { poseAvatar, type RigMesh, type RigPose } from "./avatar-rig";
+import type { RigMesh, RigPose } from "./avatar-rig";
+import { poseKit } from "./avatar-skeleton";
 import { hasSignatureMesh, loadSignatureMesh } from "./avatar-signatures";
 import { fitHeight } from "./avatar-tailoring";
 import { avatarModel } from "./avatar-models";
@@ -55,7 +56,7 @@ export function mountAvatarPreview(
             const ctx = fallback.getContext("2d");
             const texture = projection && readAvatarTexturePixels(projection);
             if (ctx) {
-                faces ??= avatarFaces(poseAvatar(model, pose, joints));
+                faces ??= avatarFaces(poseKit(model, pose, joints));
                 paintFaces(ctx, faces, view, texture ? { texture } : undefined);
             }
         }
@@ -107,7 +108,7 @@ export function mountAvatarPreview(
     const poseTilt = () => pose === "poised" ? .02 : pose === "heroic" ? .12 : bodyView.tilt;
     const uploadPose = () => {
         faces = undefined;
-        graphics?.upload(poseAvatar(model, pose, joints));
+        graphics?.upload(poseKit(model, pose, joints));
     };
     // The square canvas can extend beyond a tall mirror. Keep both shoes and shoulders in view.
     let aspect = 1;

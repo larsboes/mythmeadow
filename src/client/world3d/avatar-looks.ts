@@ -3,6 +3,9 @@ import type { Wardrobe } from "../../domain/characters";
 import { gaitPose } from "../render/avatar/avatar-gait";
 import { avatarModel } from "../render/avatar/avatar-models";
 import { poseAvatar, type RigMesh, type RigPose } from "../render/avatar/avatar-rig";
+import { poseKit } from "../render/avatar/avatar-skeleton";
+import { partsSwitch } from "../render/avatar/avatar-parts-switch";
+import type { SkinnedLook } from "./avatar-skinned";
 import { loadLookTexture, readAvatarTexturePixels } from "../render/avatar/avatar-projection";
 import { loadLookMeshes, rigJoints, signatureDyes, signatureFor, type SignatureMeshes } from "../render/avatar/avatar-signatures";
 import { avatarShape, modelHeight, posedAvatarShape, type ColoredShape } from "./avatar-meshes";
@@ -20,6 +23,9 @@ export const avatarGaitFrames = [0, 2, 4, 6] as const;
 export type LookMeshes = {
     readonly poses: Map<RigPose, MeshHandle>;
     walks?: true;
+    /** Dev-only modular prototype (`?parts=1`): one GPU-skinned mesh replaces the walk frames. */
+    skinned?: SkinnedLook;
+    skinning?: true;
     /** Settles when the sources reach the build queue or fail to load. */
     loading?: Promise<void>;
 };
@@ -51,11 +57,24 @@ export function createAvatarLooks(kit: SceneKit, detail: boolean) {
         const shape = avatarShape(rest, scale, dyes, wash);
         if (!look.poses.has("rest")) add("rest", shape);
         if (!look.walks) return;
+        if (partsSwitch && parts.some(part => "weights" in part)) {
+            if (look.skinning) return;
+            look.skinning = true;
+            const frames = ["rest", ...avatarGaitFrames.map(frame => gaitPose("walk", frame))] as const;
+            void import("./avatar-skinned")
+                .then(({ skinnedLook }) => skinnedLook(kit.world, parts, joints, scale, dyes, wash, frames))
+                .then(skinned => {
+                    look.skinned = skinned;
+                    console.info(`${signature}: GPU-skinned look, ${skinned.vertices} vertices, ${frames.length} rig frames`);
+                })
+                .catch((error: unknown) => console.warn("Skinned avatar unavailable:", error));
+            return;
+        }
         // The queue alone owns the paint and rig. The last walk step releases both.
         const { color } = shape;
         for (const frame of avatarGaitFrames) {
             const pose = gaitPose("walk", frame);
-            pending.push(() => add(pose, posedAvatarShape(poseAvatar(parts, pose, joints), scale, color)));
+            pending.push(() => add(pose, posedAvatarShape(poseKit(parts, pose, joints), scale, color)));
         }
     }
 

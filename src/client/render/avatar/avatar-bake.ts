@@ -2,7 +2,8 @@ import { lookFields, type Wardrobe } from "../../../domain/characters";
 import { avatarModel } from "./avatar-models";
 import type { RasterContext } from "../sprite-pixels";
 import { avatarFaces, avatarRasterProjection, paintFaces, type View } from "./avatar-raster";
-import { avatarPoseTransform, poseAvatar, type RigPose, type RigMesh, type RigJoints } from "./avatar-rig";
+import { avatarPoseTransform, type RigPose, type RigMesh, type RigJoints } from "./avatar-rig";
+import { poseKit } from "./avatar-skeleton";
 import { gaitFrames, gaitPose } from "./avatar-gait";
 import { faceTexture } from "./avatar-face";
 import { faceSource, loadSignatureMesh, rigJoints, signatureFor, spriteFrame, type SignatureName } from "./avatar-signatures";
@@ -87,7 +88,7 @@ export async function bakeAvatarSprite(
     const texture = outfit && portrait ? model.faceAtlas ??= faceTexture(outfit, portrait) : outfit;
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     const view = spriteView(signature, job.direction);
-    const posed = poseAvatar(model.parts, job.pose, model.joints);
+    const posed = poseKit(model.parts, job.pose, model.joints);
     paintFaces(ctx, avatarFaces(posed), view, texture && { texture }, { outline: true, supersample: 2, sharpen: true });
     return spriteContacts(model, posed, job.pose, view, ctx.canvas.width, ctx.canvas.height);
 }
