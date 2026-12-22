@@ -61,29 +61,47 @@ export function limbWeights([x, y]: Vec3, binding: RigMesh["binding"], { hip, kn
     return { leg, arm: armMask * (1 - smooth(shoulder - .15, shoulder + .15, y)) };
 }
 
-/** Share one pose deformation between the fitted mesh and its contact points. */
-export function avatarPoseTransform(pose: RigPose, joints = standardJoints): (point: Vec3, normal?: Vec3, binding?: RigMesh["binding"]) => Vec3 {
-    if (pose === "rest") return (point, normal) => normal ?? point;
-    const { hip, knee, shoulder } = joints;
+/**
+ * The pose scalars of one non-rest frame: stride per side, thigh pitch, garment terms and the hair swing.
+ * The formula rig below and the modular skeleton (avatar-skeleton.ts) both read them.
+ */
+export function rigPose(pose: Exclude<RigPose, "rest">, { hip }: RigJoints) {
     const running = pose.startsWith("run");
     const stance = pose === "poised" || pose === "heroic";
     const phase = stance ? 0 : Number(pose.slice(-1)) / gaitFrames.length;
     // The heel swings on a radius from the hip to the ground.
     const left = strideAt(phase, -1, running, hip - .05), right = strideAt(phase, 1, running, hip - .05);
-    const { knees, elbows, coatFold } = rigBands(joints);
     // Share the thigh angle across each leg, the garment and its fittings.
     const leftPitch = stance ? -.045 : left.pitch + left.knee * .5;
     const rightPitch = stance ? .045 : right.pitch + right.knee * .5;
-    const flare = Math.max(Math.abs(leftPitch), Math.abs(rightPitch)) * .144;
     // The hem only needs extra room while the flexed calf trails the hips.
     const returning = left.knee < right.knee ? left : right;
-    const recovery = -returning.knee * smooth(-.25, .48, returning.pitch);
-    const strideWidth = stance ? 0 : Math.abs(left.pitch);
-    const leadingKnee = -returning.knee * smooth(.05, -.47, returning.pitch);
     // The short coat rides over the rising thigh, then settles as the boot lands.
     const coatPitch = (stride: typeof left) => stance ? 0 : stride.knee * smooth(.48, 0, stride.pitch) * .5;
-    const leftCoat = coatPitch(left), rightCoat = coatPitch(right);
-    const swing = stance ? 0 : (running ? .085 : .038) * Math.sin(phase * 2 * Math.PI - .7);
+    return {
+        running, stance, heroic: pose === "heroic", left, right, leftPitch, rightPitch,
+        flare: Math.max(Math.abs(leftPitch), Math.abs(rightPitch)) * .144,
+        recovery: -returning.knee * smooth(-.25, .48, returning.pitch),
+        strideWidth: stance ? 0 : Math.abs(left.pitch),
+        leadingKnee: -returning.knee * smooth(.05, -.47, returning.pitch),
+        leftCoat: coatPitch(left), rightCoat: coatPitch(right),
+        swing: stance ? 0 : (running ? .085 : .038) * Math.sin(phase * 2 * Math.PI - .7),
+    };
+}
+
+/** Arm pitch at the shoulder and fitted elbow flex for one side of a pose. */
+export function armPose({ stance, heroic, running }: ReturnType<typeof rigPose>, stride: ReturnType<typeof strideAt>, side: number) {
+    const curl = stance ? .15 : (running ? .42 : .17) + Math.max(0, -stride.armDrive) * .38;
+    return { angle: stance ? (heroic ? .44 : .22) * side : -stride.armDrive * .70, curl };
+}
+
+/** Share one pose deformation between the fitted mesh and its contact points. */
+export function avatarPoseTransform(pose: RigPose, joints = standardJoints): (point: Vec3, normal?: Vec3, binding?: RigMesh["binding"]) => Vec3 {
+    if (pose === "rest") return (point, normal) => normal ?? point;
+    const { hip, knee, shoulder } = joints;
+    const { knees, elbows, coatFold } = rigBands(joints);
+    const frame = rigPose(pose, joints);
+    const { running, stance, left, right, leftPitch, rightPitch, flare, recovery, strideWidth, leadingKnee, leftCoat, rightCoat, swing } = frame;
     return (point, normal, binding) => {
         const [x, y] = point;
         const side = x < 0 ? -1 : 1;
@@ -138,9 +156,8 @@ export function avatarPoseTransform(pose: RigPose, joints = standardJoints): (po
             return stance || normal ? leg : [leg[0], leg[1] + stride.lift * legWeight, leg[2]];
         }
         if (armWeight) {
-            const curl = stance ? .15 : (running ? .42 : .17) + Math.max(0, -stride.armDrive) * .38;
-            return deform(point, { y: shoulder, angle: stance ? (pose === "heroic" ? .44 : .22) * side : -stride.armDrive * .70,
-                flex: binding ? -curl : curl, bend: elbows }, armWeight, normal);
+            const { angle, curl } = armPose(frame, stride, side);
+            return deform(point, { y: shoulder, angle, flex: binding ? -curl : curl, bend: elbows }, armWeight, normal);
         }
         if (y >= coatFold && y < shoulder + .14 && running) {
             return deform(point, { y: hip + .15, angle: .07, flex: 0, bend: knees },
