@@ -30,6 +30,7 @@ import { createWeather } from "./weather";
 import { createSmoke } from "./smoke";
 import { TiltShift, TiltShiftPlugin } from "./tilt-shift";
 import { FlowPlugin } from "./flow-material";
+import { partsSwitch } from "../render/avatar/avatar-parts-switch";
 
 /** A villager shows a name this many tiles from the player, and a badge floats this far above a head. */
 const VILLAGER_NAME_RANGE = 3, LABEL_GAP = 0.12;
@@ -300,6 +301,8 @@ export async function mountWorld3d(
     // The game shows its own entry screens, so Shallot's loading overlay stays hidden.
     const loading = { show() {}, update() {} };
     const plugins = [scenePlugin];
+    // Dev-only modular prototype (#32): skinned avatars need Shallot's glTF plugin.
+    if (partsSwitch) plugins.push((await import("@dylanebert/shallot/gltf")).GltfPlugin);
     if (new URLSearchParams(location.search).has("profile3d")) {
         const { profileCanvas } = await import("./profile");
         plugins.push(profileCanvas(canvas));

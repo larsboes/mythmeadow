@@ -2,7 +2,7 @@
 
 A character is assembled at runtime from a body, a head, hair and separate garments. Any offered mix fits. The characters keep the look they have today. [#32](https://github.com/larsboes/mythmeadow/issues/32) tracks the work.
 
-**Status:** design. Nothing here is built. The prototype decides whether the plan goes ahead.
+**Status:** prototype on branch `feat/modular-prototype`. Mira's Wayfarer is assembled from parts and skinned on the GPU. Pass condition 1 is met. Condition 2 fails in 16 of 64 combinations of the set (see [Combination check](#combination-check)), so the cast does not convert yet. The owner decides whether that zone needs a fix.
 
 ## What stays
 
@@ -50,6 +50,114 @@ Build it on a branch. It does not merge before the friends playtest ([#80](https
 
 If condition 1 or 2 fails, record what failed here before trying another approach.
 
+### Findings
+
+**Parts export (step 1).** `bun scripts/export-avatar-parts.ts mira-wayfarer` generates Wayfarer in Blender and writes each named part as a skinned `.glb` under `avatar-review/parts/mira-wayfarer/glb/`. The [part exporter](../../../scripts/character/export_parts.py) calls the evaluation and quantization of the [joined export](../../../scripts/export-avatar-mesh.py), so no geometry code is duplicated. The command reads every file back, joins the parts of each piece in manifest order and compares the result with the committed `mira-wayfarer.mesh`. On 2026-12-22 all 15 parts rebuilt all 11 committed pieces byte for byte, including the pearl comb's `hairTrim` range. A swapped part order fails the comparison. Shallot's `parseGltf` (`@dylanebert/shallot/gltf`) decodes each file with one skin of 12 joints.
+
+- **Skeleton.** The [skeleton](../../../src/client/render/avatar/avatar-skeleton.ts) has a root, a spine, thigh and shin, upper arm and forearm per side, two hair joints, a bag joint and twelve skirt joints. Limb joints sit at the pivots of the formula rig. Each frame's joint pose comes from the same `rigPose` scalars as the formula in [avatar-rig.ts](../../../src/client/render/avatar/avatar-rig.ts). The [weights](../../../scripts/avatar-parts/skeleton.ts) call the rig's own `limbWeights` and `rigBands`.
+- **Skirt joints.** The formula skirt moves each point by a sum of seven terms, each a stride value times a function of the point. One translating joint per term reproduces a term exactly. A glTF vertex holds four joints, and Shallot reads only `JOINTS_0`, so each skirt vertex keeps its three strongest terms next to the root. Translating joints cannot turn normals, so the skirt's shading differs by up to 10°.
+- **Format.** Positions are float, which holds the 16-bit fixed point exactly. Normals are normalized bytes under `KHR_mesh_quantization`. Dye masks travel as the custom attribute `_DYE`, which Shallot's loader does not read. Wayfarer's five body parts take 1,353,048 bytes as `.glb`, about 51 bytes per vertex with its triangles. The same piece decodes to about 30 bytes per vertex today, before the `.mesh` compression. Step 5 measures memory, not file size.
+- **No body under the clothes.** Wayfarer's skin covers the head, neck and neckline (`Complexion`, y 2.47 to 3.08), the arms and the legs up to y 1.79 under the skirt. No torso or hip skin exists under the bolero and skirt. The base body has to come from a new source, and the head part carries this outfit's neckline.
+- **Part sizes.** The 15 parts hold 56,096 vertices in total. The largest are the festival updo (10,665), the complexion (8,377), the bolero (7,209) and the boater (6,216).
+
+**Skinning against the formula rig (step 2).** `bun scripts/compare-avatar-skin.ts mira-wayfarer` poses every piece both ways in the poised, heroic, eight walk and eight run frames. On 2026-12-22 the largest vertex offsets, in percent of the 3.24-unit rest height, were:
+
+| Pieces | Stance | Walk | Run | Normals |
+|---|---|---|---|---|
+| Body, blouse, clasp, hat, boot, sleeves, bag | 0.004 | 0.007 | 0.008 | 0.0° |
+| Arm | 0.013 | 0.059 | 0.227 | 1.3° |
+| Leg | 0.001 | 0.162 | 0.386 | 2.0° |
+| Skirt and stitches | 0.003 | 0.077 | 0.121 | 10.2° |
+
+Arm and leg offsets come from the knee and elbow bands: skinning blends positions where the formula turns part of the way. `--clearance` ran the [Blender clearance check](../../../scripts/character/check_fit.py) on both rigs across the five slider fits: 1,330 checks over 95 poses, no contacts and no detached sleeves on either. For the slider fits, the check weights each tailored piece at its tailored rest shape, not with the file's weights.
+
+- **Long skirts fail.** Wayfarer's hem ends 0.3 above the knee band. At 0.5 to 0.6 below the hip, a front or back vertex needs five skirt terms. Keeping three leaves offsets of 0.9 % (back) and 2.5 % (front) of the height in a run (unit tests in [avatar-parts.test.ts](../../../src/tests/avatar-parts.test.ts)). Long skirts and coats need a second set of four joints (`JOINTS_1`, which Shallot does not read), morph targets, or the formula.
+- **The GPU clip matches.** A unit test evaluates the clip with Shallot's `evaluateGltfAnimation`, composes the joints and applies the file's inverse binds. It reproduces CPU skinning for leg, arm, skirt, bag, hair and body vertices in all 19 frames.
+
+**Mira assembled (step 3).** On `bun run dev`, `?parts=1` ([the switch](../../../src/client/render/avatar/avatar-parts-switch.ts)) assembles a look from `avatar-review/parts/<look>/` when that export exists. The [loader](../../../src/client/render/avatar/avatar-parts-loader.ts) joins the parts into today's pieces, so tailoring, dyes and shoes run unchanged. The dressing room skins on the CPU. In the world, [one GPU-skinned instance](../../../src/client/world3d/avatar-skinned.ts) per seat replaces the four walk meshes. It uses the same frames as today: rest and walk frames 0, 2, 4 and 6. A production build drops the loader, the GPU module and the glTF plugin. About 2 KB of unused skeleton code stays in the main chunk.
+
+- **Shots.** `bun run shot --base <dev server> --solo --param character=mira [--param parts=1] [--narrow] --dressing` captured today and the parts version on 2026-12-22, wide and narrow, under `avatar-review/modular-shots/`. In the dressing room the preview is identical to the pixel. In the world, no pixel of Mira differs at rest; only animated scenery differs. The GPU look registered about 0.7 s after arrival, before the capture at 2.5 s. In the poised and heroic poses, about 2,900 scattered pixels differ on the skirt and arm edges, by at most 64 of 255 on one channel.
+- **Walking.** Crops of the world while walking and running show the same strides for both versions. Walk and run frames beyond today's four are free on the GPU but not enabled, to keep today's look.
+
+**One garment for two figures (step 4).** `bun scripts/export-avatar-parts.ts mira-wayfarer --neutral` generates Wayfarer with the figure settings at zero through [generate_parts.py](../../../scripts/character/generate_parts.py), which leaves generate.py and the recorded inputs unchanged. [avatar-figure.ts](../../../src/client/render/avatar/avatar-figure.ts) ports `shape_figure` from [figure.py](../../../scripts/character/figure.py). `bun scripts/compare-avatar-figure.ts mira-wayfarer <wearer look>` fits the neutral garments to a wearer and compares them with that wearer's look today. On 2026-12-22, fitted to Mira and to today's `jun-in-mira-wayfarer`:
+
+| | Mira | Jun |
+|---|---|---|
+| Garment positions, max / p99, % of height | 0.006 / 0.004 | 0.006 / 0.005 |
+| Garment normals, max / p99, Jacobian of the field | 19.8° / 5.7° | 16.3° / 12.5° |
+| Garment paint, max / p99, out of 255 | 113 / 45 | 116 / 81 |
+
+- **Shape fits, finish does not.** The field reproduces garment geometry to quantization. Paint and normals do not follow: the generator bakes figure-dependent light into vertex color (`bust_light`, `shade_seams`), and Blender's normals come from the shaped mesh. A neutral finish would change today's look, Mira's included.
+- **Figure-dependent topology.** `Day braid and pearls` has 2,477 vertices on Mira, 2,475 at the neutral figure and on Jun: its beads follow the shaped edge. Such a part can take the field, but not a finish baked for another figure.
+- **Skin follows the outfit.** `Complexion` carries the neckline of the top it was built with: Jun's head has 7,896 vertices under the Scout's high collar and 8,387 under Wayfarer's open collar. Bare legs take the stance row by row, so a single shift does not fit them (0.2 % of the height off for Jun).
+
+### Base body
+
+No look has torso or hip skin. Every skin part in the generator is listed in [Findings](#findings): head and neck (`Complexion`), arms, and leg variants (thighs, bare legs, calves, ankles). Options:
+
+1. **A base-body generator.** Torso, hips and thighs as skin lofts at the neutral figure, with hidden zones per garment. It needs new art and an owner review. It is the only option that allows an outfit to show the midriff.
+2. **No base body yet.** Each character owns its skin parts: a head per collar style (open, high, plain), arms, and bare legs per bottom. Garments cover the torso as they do today. Every outfit in today's cast covers the torso, so no offered combination shows a hole there; the combination check below confirms it per pair.
+3. **A torso offset from the innermost garments.** Automatic, but its shape follows whatever garment it came from, and a hole check still decides.
+
+**Recommendation:** option 2 for the conversion, because it keeps today's look and needs no new art. Option 1 follows when an outfit needs bare skin between top and bottom.
+
+### Finish per figure
+
+**Recommendation, adopted for the prototype:** a garment file holds its geometry once, at the neutral figure, with the joint weights. It also holds one finish per character figure: vertex paint and normals, baked offline from that character wearing the garment. Assembly applies the field for the wearer, then the wearer's finish. Sliders move vertices without repainting, as today. A part with figure-dependent topology keeps the neutral finish and is listed as differing. A new character figure rebakes the finishes of every garment offline. Skin parts stay per character, as in option 2.
+
+### Combination check
+
+`bun scripts/check-avatar-combinations.ts` assembles every combination of the set: Mira or Jun, either hairstyle, the Wayfarer or Scout top, the Wayfarer or Scout bottom, sneakers or boots, with or without Chic's coat and sleeves. Garments come from the [garment files](../../../scripts/build-avatar-garments.ts), fitted to the wearer. Skin parts come from today's build of the wearer in the top's look, so the neck matches the collar. Hair moves between head scales by inverting and reapplying `Part.fit_head`. Each combination is tailored to the five slider fits and skinned in all 19 frames.
+
+- **Clearance.** Today's [clearance check](../../../scripts/character/check_fit.py) runs on each combination: moving pairs such as skirt and legs, and sleeve seams. Any error fails the combination.
+- **Skin showing through.** [check_parts.py](../../../scripts/character/check_parts.py) counts skin vertices within 0.03 of a garment and more than 0.002 outside it. It skips skin next to a garment's open edges (collars, cuffs, rims and hems) and skin under any other garment, such as a thigh beside the pouch but under the skirt. The count fails only above the same wearer in that garment's whole look: Wayfarer, Scout, or Chic for the coat. Hair on the other character's head has no such baseline and needs visual review.
+- **Hidden zones.** `hideCovered` in [avatar-garments.ts](../../../src/client/render/avatar/avatar-garments.ts) drops the skin a garment covers. Boots hide leg skin below the shaft top. A leg triangle that crosses the top keeps its place, and its corners below the top rise to it: the bare-leg rings are coarse, and an untouched lower corner at y 0.55 showed through the shaft, 0.12 under its 0.668 top.
+
+**Results.** On 2026-12-22, 48 of the 64 combinations passed. No combination had a clearance error. The 16 failures are every combination of a Wayfarer top with the coat. In each, the complexion shows through the trench sleeves at up to 35 vertices in the wide fit's first run frame. The same wearer in today's whole Chic look shows 31 (Mira) or 33 (Jun) there. All of them lie at the base of the neck in front of the sleeve caps, at y 2.44 to 2.49 and |x| 0.105 to 0.13, on both sides, in today's Chic as well. Flat renders of that frame, `avatar-review/modular/review/neck-<combination>.png`, show the zone under the coat collar, with no skin visible in either. The 16 combinations of another character's hair are listed for visual review. Four distinct heads were rendered with that hair, and none showed scalp through it. Before the coat baseline was measured, it was set to zero, and every coat combination failed on the sleeves. Today's Chic shows 77 (Mira) and 108 (Jun) arm vertices against its own sleeves, the same counts as the combinations.
+
+With its long skirt skinned, Chic failed the clearance check: the skirt crossed the leg in a run frame, for Mira and for Jun. That led to the formula rule in [Conversion](#conversion). With the skirt on the formula, neither Chic baseline has a clearance error.
+
+### Mesh memory (step 5)
+
+Shallot's mesh mirror (`src/core/mesh/mesh.ts` in `@dylanebert/shallot`) stores 32 bytes per vertex (main 16, color 8, depth and shadow position 8) and 4 per index. A glTF skin adds a 32-byte `VertexDeformation` per vertex and a 25-joint palette per seat. Today a walking look registers five meshes: rest and four walk frames. The skinned path registers the rest mesh and one skinned mesh. On 2026-12-22, from the parts `avatarModel` hands the world for each look's default wardrobe:
+
+| Look | Vertices | Triangles | Rest + 4 walk | Rest + skinned |
+| --- | ---: | ---: | ---: | ---: |
+| mira-wayfarer | 49,880 | 83,861 | 13,012,460 B | 6,801,144 B (52.3 %) |
+| jun-scout | 43,881 | 68,013 | 11,101,740 B | 5,844,888 B (52.6 %) |
+| mira-chic | 61,647 | 104,964 | 16,161,360 B | unchanged: its skirt and coat keep the formula |
+
+`bun run shot --base <dev server> --solo --buffers` on the farm, twice each, on 2026-12-22. Mira's Wayfarer is the walking player:
+
+| Run | TypeGPU host buffers | Geometry | Other | Backing incl. external strings |
+| --- | ---: | ---: | ---: | ---: |
+| Today, 1 | 29.5 MiB | 7.3 MiB | 14.5 MiB | 69.8 MiB |
+| Today, 2 | 29.5 MiB | 7.3 MiB | 9.8 MiB | 71.5 MiB |
+| `--param parts=1`, 1 | 23.5 MiB | 7.7 MiB | 15.7 MiB | 69.3 MiB |
+| `--param parts=1`, 2 | 23.5 MiB | 7.7 MiB | 17.1 MiB | 69.3 MiB |
+
+The TypeGPU host copies fall by 6.0 MiB in both runs, as computed: 13.01 MB less 6.80 MB is 5.9 MiB. "Other" varies by 4.7 MiB between today's two runs, so it shows no effect. Condition 4 holds for looks whose pieces all skin. It does not hold for a look with a long skirt or a coat, which keeps today's five meshes.
+
+### Reproducing today's meshes
+
+Every look's recorded inputs match its sources. With Blender 5.3.1, `jun-in-mira-chic`, `mira-wayfarer`, `jun-in-mira-wayfarer`, `jun-scout` and `mira-in-jun-scout` rebuild byte for byte. `mira-chic` rebuilds every position, normal and face, but one paint channel in its body and one in its trench differ by 1/255. A full `bun run build:avatar --check` lists every look that drifts this way. Run it before converting the cast.
+
+## Conversion
+
+Every character converts to the modular version once pass conditions 2 to 5 hold. Today's look stays.
+
+- **Slices.** Convert one character or garment family at a time. Compare each converted look with today's and list every look that differs.
+- **Players keep today's path.** The dev-only `?parts=1` switch stays until the owner has judged the whole cast side by side. The old pipeline stays until then too.
+- **Long skirts and coats keep the formula.** A part whose motion needs more than four joint influences carries root weights and a `formula` flag in its file, and assembly leaves its piece to today's formula rig in `poseKit`. [The weights](../../../scripts/avatar-parts/skeleton.ts) decide: coats always, and a skirt part when keeping three skirt terms would lose more than 0.01 (0.3 % of the rest height) in some frame. Wayfarer's petal wrap loses 0.0042 and stays skinned; Chic's travel skirt and turned edge lose 0.095. Shallot stays unextended and the prototype adds no morph targets.
+- **One skinned mesh needs every piece skinned.** A look with a formula piece keeps today's rest and walk meshes in the world, so only looks without long skirts or coats save the walk meshes.
+- **Stable names.** Joint names in [avatar-skeleton.ts](../../../src/client/render/avatar/avatar-skeleton.ts) and the slot names in [Assembly](#assembly) do not change once parts ship. Append new joints; never rename or reorder one, because the files store joint indices.
+
+## Later: physics
+
+**Proposal**, for a phase after the conversion. Nothing here is built.
+
+Skirts, coats, hair and the bag get spring joints on the same skeleton. Each spring joint hangs from an animated joint (hip, spine, head or the bag joint), follows it with a damped spring and stays inside an angle limit. The skirt and coat joints would replace the formula pieces that the conversion keeps. Gait frames keep driving the animated joints, so springs only add follow-through. The open questions are the cost per seat on phones and how a spring settles when a seat stops.
+
 ## Known risks
 
 - **Seam shading.** `shade_seams` in the generator bakes shadows between the parts of one outfit. Separate garments lose the shadows that depend on their neighbors.
@@ -60,4 +168,4 @@ If condition 1 or 2 fails, record what failed here before trying another approac
 ## Open questions
 
 - The vertex budget per slot. Measure the prototype's parts first.
-- Whether Shallot's skinned material can take per-vertex dye masks, or whether dyes stay baked at assembly.
+- Whether Shallot's skinned material should take per-vertex dye masks. The prototype bakes dyes and the detail wash into vertex color at assembly, as today's walk meshes do. A dye change then rebuilds one skinned mesh.

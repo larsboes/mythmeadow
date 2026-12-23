@@ -6,6 +6,7 @@ import type { RigPose } from "../render/avatar/avatar-rig";
 import { avatarHeading, avatarLift, avatarPosition, avatarStrideActive, avatarStridePhase, type AvatarTrack } from "./avatar-motion";
 import { LEVEL_HEIGHT } from "./scene-state";
 import { avatarGaitFrames, type AvatarLooks, type LookMeshes } from "./avatar-looks";
+import type { SkinnedLook } from "./avatar-skinned";
 import { creatureMesh } from "./creature-meshes";
 import { GARDEN_PLOTS, Zone } from "../../domain/map";
 import { BED_TOP, DECK_TOP } from "./detail";
@@ -108,6 +109,7 @@ export function createAvatarActors(kit: SceneKit, looks: AvatarLooks) {
     const facings = new Map<number, { yaw: number; at: number }>();
     /** Per seat: the feet and yaw last written to its entity. A seat at rest needs no new write. */
     const drawn = new Map<number, readonly [number, number, number, number]>();
+    const seats = new Map<number, ReturnType<SkinnedLook["spawn"]>>();
     const transforms = kit.world.storage(Transform);
     const instances = kit.world.storage(MeshInstance);
 
@@ -116,7 +118,7 @@ export function createAvatarActors(kit: SceneKit, looks: AvatarLooks) {
         const frame = gaitFrame(avatarStridePhase(track, x, z, now));
         const nearest = avatarGaitFrames.reduce((best, f) => Math.abs(f - frame) < Math.abs(best - frame) ? f : best);
         const pose = gaitPose("walk", nearest);
-        return look.poses.has(pose) ? pose : "rest";
+        return (look.skinned ? look.skinned.frames.includes(pose) : look.poses.has(pose)) ? pose : "rest";
     }
 
     /** Place one seat. Returns the world position of its feet. */
@@ -133,6 +135,10 @@ export function createAvatarActors(kit: SceneKit, looks: AvatarLooks) {
             outfits.set(slot, outfit);
         }
         const { look } = outfit;
+        if (look.skinned) {
+            placeSkinned(slot, look.skinned, feet, yaw, poseFor(look, track, x, z, now, still));
+            return feet;
+        }
         const mesh = look.poses.get(poseFor(look, track, x, z, now, still));
         let eid = actors.get(slot);
         if (mesh === undefined) return feet;
@@ -151,6 +157,22 @@ export function createAvatarActors(kit: SceneKit, looks: AvatarLooks) {
         transforms.translation.set(eid, ...feet);
         transforms.rotation.set(eid, ...eulerToQuat(0, yaw, 0));
         return feet;
+    }
+
+    /** Dev-only modular prototype: a seat with a skinned look draws its own posed instance instead of a prebuilt mesh. */
+    function placeSkinned(slot: number, look: SkinnedLook, feet: readonly [number, number, number], yaw: number, pose: RigPose) {
+        const eid = actors.get(slot);
+        if (eid !== undefined) {
+            kit.world.destroy(eid);
+            actors.delete(slot);
+        }
+        let seat = seats.get(slot);
+        if (seat?.look !== look) {
+            seat?.destroy();
+            seat = look.spawn();
+            seats.set(slot, seat);
+        }
+        seat.place(feet, yaw, pose);
     }
 
     /** Ease the seat's facing toward its walking direction, so turns and diagonals read smoothly. */
@@ -203,9 +225,14 @@ export function createAvatarActors(kit: SceneKit, looks: AvatarLooks) {
             actors.delete(slot);
         }
         for (const slot of companions.keys()) if (!present.has(slot)) dismiss(slot);
+        for (const [slot, seat] of seats) {
+            if (present.has(slot)) continue;
+            seat.destroy();
+            seats.delete(slot);
+        }
     }
 
     /** Whether the seat's look is built and drawn. */
-    const shows = (slot: number) => actors.has(slot);
+    const shows = (slot: number) => actors.has(slot) || seats.has(slot);
     return { place, finish, shows };
 }

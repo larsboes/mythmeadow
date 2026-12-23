@@ -32,6 +32,9 @@
  *   --buffers         Profile CPU ArrayBuffer owners after each arrival. Heap snapshots distort frame timings.
  *   --quality <tier>  Draw the phone or the desktop tier of `quality.ts`, whatever the device.
  *   --dpr <n>         Device pixel ratio (default 1). Use 2 for HiDPI captures such as README images.
+ *   --base <url>      Use a running `bun run dev` server instead of a disposable production server. Requires
+ *                     --solo, so no save touches its room server. Dev-only switches such as `parts=1` need it.
+ *   --param <k=v>     Add a page query parameter, such as character=mira or parts=1. Repeat it for several.
  *   --narrow          Capture an upright touch phone (`narrowPhone`, 390×844) instead of a 1280×800 desktop.
  *   --rain            Wait for rain on the room clock instead of --time. Check motion and capture a still view too.
  *   --time <phase>    Wait for day, golden, dusk or starlight before each capture. One phase lasts 60 s of room
@@ -101,6 +104,14 @@ if (bellKey !== undefined && (!bell || !spot)) throw new Error("--bell needs bed
 const profile = flag("profile3d");
 const solo = flag("solo");
 if (solo && spot) throw new Error("--at seeds a server save. Use --solo with a new farm.");
+const base = option("base");
+if (base && !solo) throw new Error("--base needs --solo: a shot must not write saves to a dev server.");
+const params: [string, string][] = [];
+for (let param = option("param"); param !== undefined; param = option("param")) {
+    const [key, value = ""] = param.split("=", 2);
+    if (!key) throw new Error("--param takes key=value.");
+    params.push([key, value]);
+}
 const cpu = flag("cpu") || profile;
 if (cpu && buffers) throw new Error("Run --cpu or --profile3d without --buffers. Heap snapshots pause the game.");
 const quality = option("quality");
@@ -198,7 +209,7 @@ async function capture(page: Page, name: string, zone: number, serve = false) {
 
 // Frame and CPU samples need the host alone. A plain capture shares it and keeps the caller's priority.
 startJob(cpu || holds ? "timing" : "background", { nice: false });
-const farm = await startFarmServer();
+const farm = base ? { url: base, databasePath: "", close: async () => {} } : await startFarmServer();
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 try {
     browser = await chromium.launch(browserLaunch.world3d);
@@ -232,6 +243,7 @@ try {
     if (profile) url.searchParams.set("profile3d", "1");
     if (solo) url.searchParams.set("solo", "1");
     if (quality) url.searchParams.set("quality", quality);
+    for (const [key, value] of params) url.searchParams.set(key, value);
     if (spot) await seedSpot(farm.databasePath, page, spot, bell?.id, supper, school);
     await page.goto(url.href);
     if (spot) {
@@ -254,8 +266,12 @@ try {
             await page.locator("#chapter > summary").click();
         }
     } else {
-        await page.getByRole("button", { name: /^Enter the Valley/ }).click();
-        await page.getByRole("button", { name: "Create farm", exact: true }).click();
+        // A `character` link opens the picker directly; otherwise enter from the title page.
+        const enter = page.getByRole("button", { name: /^Enter the Valley/ });
+        const create = page.getByRole("button", { name: "Create farm", exact: true });
+        await enter.or(create).first().waitFor();
+        if (await enter.isVisible()) await enter.click();
+        await create.click();
         await page.locator("#place-name").filter({ hasText: "Home Farm" }).waitFor();
         if (showcase) await showLantern(page);
         await capture(page, "farm", Zone.Farm, dishBoost && !stops.length);

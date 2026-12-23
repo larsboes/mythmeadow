@@ -15,14 +15,14 @@ import { encodeMeshFile, readPackedPieces } from "./avatar-mesh-encoder";
 import { cast, castStudy, fittedLook, type MeshModule, type Study } from "../src/client/render/avatar/avatar-cast";
 import type { FittedMesh } from "../src/client/render/avatar/avatar-study";
 import { faceCount, vertexCount } from "../src/client/render/mesh";
-import { bindings, poseAvatar, type RigPose } from "../src/client/render/avatar/avatar-rig";
+import { bindings, poseAvatar, type RigJoints, type RigPose } from "../src/client/render/avatar/avatar-rig";
 import {
     changedLooks, lookOutputs, lookRequest, outputDigest, readControls, readInputs, rebuiltSince, recordLook, savedControls, writeInputs,
     type Controls, type InputRecord,
 } from "./avatar-inputs";
 
 /** Keep the Blender source and manifest for inspection. Never write into a released signature. */
-async function blender(script: string, ...args: string[]) {
+export async function blender(script: string, ...args: string[]) {
     const process = Bun.spawn(["blender", "-b", "--factory-startup", "--offline-mode", "--disable-autoexec",
         "--python-exit-code", "1", "--python", `scripts/${script}`, "--", ...args], {
         stdout: "inherit", stderr: "inherit",
@@ -104,8 +104,11 @@ export function hasClearancePair({ kit, study }: PoseFit) {
         part.binding === "waves" || part.binding === "bag");
 }
 
+/** A rig that poses fitted parts. The default is the game's formula rig. */
+export type Poser = (parts: FittedMesh[], pose: RigPose, joints: RigJoints) => FittedMesh[];
+
 /** Pose the verified export with the actual game rig, then check triangle intersections in Blender. */
-export async function checkFit(dir: string, { study, kit: parts, style: base }: PoseFit) {
+export async function checkFit(dir: string, { study, kit: parts, style: base }: PoseFit, pose: Poser = poseAvatar) {
     const sleeveAnchor = anchor(study);
     // Keep both leg options, even when only one is visible.
     const kit = parts.filter(({ binding, panel }) => binding !== "body" || (panel ?? binding) === sleeveAnchor);
@@ -132,9 +135,9 @@ export async function checkFit(dir: string, { study, kit: parts, style: base }: 
         const style = { ...base, ...fit };
         const groups = tailorFigure(study, kit, style);
         const pivots = fitJoints(joints, style);
-        for (const pose of poses) {
-            const sample = label + "-" + pose;
-            const posed = poseAvatar(groups, pose, pivots);
+        for (const rigPose of poses) {
+            const sample = label + "-" + rigPose;
+            const posed = pose(groups, rigPose, pivots);
             const vertices = new Float32Array(posed.reduce((sum, mesh) => sum + mesh.vertices.length, 0));
             let at = 0;
             for (const mesh of posed) {
