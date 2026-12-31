@@ -1,6 +1,6 @@
 /**
- * Run the Playwright suite in two phases: functional tests on parallel workers, then the
- * first-play timing budgets alone, so no other worker loads the CPU while they measure.
+ * Run the Playwright suite in phases: functional tests on parallel workers, then the tests tagged `@crowd`
+ * and the first-play timing budgets, each alone, so no other worker shares the CPU with them.
  * Arguments pass through. `--project`, `--workers` and interactive modes run as given in one phase.
  */
 import { join } from "node:path";
@@ -48,11 +48,11 @@ export function phases(args: readonly string[], discover = selectedProjects): st
     }
     const selected = rest.length ? discover(rest) : undefined;
     const runs: string[][] = [];
-    for (const [project, workers] of [["functional", functionalWorkers], ["first-play", 1]] as const) {
+    for (const [project, workers] of [["functional", functionalWorkers], ["crowd", 1], ["first-play", 1]] as const) {
         if (selected && !selected.has(project)) continue;
         runs.push([...rest, "--project", project, "--workers", String(workers), "--output", join(output, project)]);
     }
-    if (!runs.length && !rest.includes("--pass-with-no-tests")) throw new Error("No tests found in either browser project.");
+    if (!runs.length && !rest.includes("--pass-with-no-tests")) throw new Error("No tests found in any browser project.");
     return runs;
 }
 

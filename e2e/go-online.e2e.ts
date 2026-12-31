@@ -1,7 +1,7 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { characters, defaultWardrobe, encodeWardrobe } from "../src/domain/characters";
 import { isNearCrop, SPAWN_TILES, Zone } from "../src/domain/map";
-import { expect, roomTraffic, test, throttlePage } from "./browser-test";
+import { expect, roomTraffic, slowFrames, test, throttlePage } from "./browser-test";
 import { startFarmServer } from "./farm-server";
 import { waitForTile } from "./map-route";
 
@@ -24,7 +24,7 @@ async function submitCode(page: Page, code: string) {
     await page.getByRole("button", { name: "Join by code" }).click();
 }
 
-test("a solo owner goes online without reloading, five friends join by code, and a seventh is refused", async ({ page, browser }, info) => {
+test("a solo owner goes online without reloading, five friends join by code, and a seventh is refused", { tag: "@crowd" }, async ({ page, browser }, info) => {
     // Seven full game pages: 8 s on a fast Mac, 42–48 s on CI's shared vCPUs (2026-11-28), right at
     // the 45 s default. Slow triples the limit; the assertions are unchanged.
     test.slow();
@@ -61,6 +61,8 @@ test("a solo owner goes online without reloading, five friends join by code, and
             guests.push(context);
             const friend = await context.newPage();
             await throttlePage(friend);
+            // Six farms at full frame rate would leave the seventh page waiting for the GPU process.
+            if (SPAWN_TILES[seat]) await slowFrames(friend);
             await friend.addInitScript(({ appearance, style }) => {
                 localStorage.setItem("mythmeadow:wardrobe", JSON.stringify({ appearance, style }));
             }, { appearance: seat % characters.length, style: encodeWardrobe(defaultWardrobe) });
@@ -78,6 +80,8 @@ test("a solo owner goes online without reloading, five friends join by code, and
                 continue;
             }
             await waitForTile(friend, { zone: Zone.Farm, x: spawn[0], z: spawn[1] }, 8000);
+            // The next page loads only after this one has built its 3D world. Builds share one GPU process.
+            await expect(friend.locator(".farm-render")).toHaveAttribute("data-world", "3d");
             farmers.push(friend);
             if (seat === 1) {
                 await friend.getByRole("button", { name: "Valley map", exact: true }).click();

@@ -191,18 +191,19 @@ test("status lists running bun and Playwright checks but not shells that mention
     expect(runningChecks(ps).map(line => line.split(" ")[0])).toEqual(["101", "102", "105"]);
 });
 
-test("the browser suite runs functional tests in parallel, then first-play budgets alone, each with its own output", () => {
+test("the browser suite runs functional tests in parallel, then crowd tests and first-play budgets alone, each with its own output", () => {
     expect(phases(["--output", "out"])).toEqual([
         ["--project", "functional", "--workers", String(functionalWorkers), "--output", "out/functional"],
+        ["--project", "crowd", "--workers", "1", "--output", "out/crowd"],
         ["--project", "first-play", "--workers", "1", "--output", "out/first-play"],
     ]);
     expect(phases(["--project", "functional", "--workers", "1"])).toEqual([["--project", "functional", "--workers", "1"]]);
-    expect(phases(["--output=x"])[1]).toContain("x/first-play");
+    expect(phases(["--output=x"])[2]).toContain("x/first-play");
 });
 
-test("browser filters skip only empty projects and fail if neither has any matches", () => {
+test("browser filters skip only empty projects and fail if none has any matches", () => {
     const filter = ["-g", "a title", "--output=x"];
-    for (const project of ["functional", "first-play"]) {
+    for (const project of ["functional", "crowd", "first-play"]) {
         const runs = phases(filter, args => {
             expect(args).toEqual(["-g", "a title"]);
             return new Set([project]);
