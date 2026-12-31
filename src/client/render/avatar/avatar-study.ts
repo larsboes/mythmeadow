@@ -20,9 +20,10 @@ export const accessoryFitting = (index: number) => fittings.accessory?.[index];
 // bare heads, ankle boots and the independent bag and skirt controls.
 const market = styleCollections.find(set => set.id === "market-promenade")!;
 const { clothes, hair } = market;
+const boater = wardrobe.headwear.indexOf("Boater & shades");
 const summer: Partial<Record<WardrobeField, readonly number[]>> = {
     top: [clothes.top], hairStyle: [hair.hairStyle], trousers: [clothes.trousers], bottom: [1],
-    footwear: [1, clothes.footwear], headwear: [1, clothes.headwear], accessory: [clothes.accessory], bag: [1],
+    footwear: [1, clothes.footwear], headwear: [1, boater], accessory: [clothes.accessory], bag: [1],
 };
 
 function supported(field: WardrobeField, value: number, promenade: boolean) {
@@ -101,7 +102,7 @@ export function excursion({ label }: { label: typeof wardrobe.top[number] }) {
 /** Preserve dyes, fit and an equipped boater. Never add a paid hat when choosing a cut. */
 export function travelCut(row: typeof travelLooks[number]) {
     const accepts = (field: WardrobeField, value: number) => signatureField(field, value) ||
-        fittings[field]?.[value] !== undefined || (field === "headwear" && (value === 1 || value === clothes.headwear));
+        fittings[field]?.[value] !== undefined || (field === "headwear" && (value === 1 || value === boater));
     const fits = (style: Wardrobe) => travelLook(style) === row &&
         wardrobeFields.every(field => field === "top" || accepts(field, style[field]));
     function dress(style: Wardrobe) {
@@ -179,7 +180,7 @@ export const summerPieces = {
     waves: { binding: "waves", wear: style => style.hairStyle === hair.hairStyle },
     stocking: { binding: "leg", wear: style => style.footwear !== clothes.footwear },
     shaft: { binding: "leg", wear: style => style.footwear === clothes.footwear },
-    hat: { binding: "body", wear: style => style.headwear === clothes.headwear },
+    hat: { binding: "body", wear: style => style.headwear === boater },
     bag: { binding: "bag", wear: style => style.accessory === clothes.accessory || style.bag === 1 },
 } satisfies Record<string, { binding: RigMesh["binding"]; wear: (style: Wardrobe) => boolean }>;
 

@@ -15,7 +15,7 @@ The [current focus](docs/project/README.md#current-focus) names the active miles
 2. Ship vertical slices. Write the rule in [domain](src/domain) with a unit test. Wire the room and client. Add or extend one browser flow. A slice is done when it plays in `bun run dev` and its browser test passes.
 3. Run `bun run quick` while editing. Run `bun run doctor` once before the push.
 4. For a UI or scene change, take one wide and one `--narrow` `bun run shot` of the changed place. Do the full visual guide only when the change targets layout or scenery.
-5. Character art is [frozen](docs/project/README.md#current-focus) until [#32](https://github.com/larsboes/mythmeadow/issues/32) starts. Do not add looks or rebuild the cast. Fix only a defect a player sees in play.
+5. Character art is [frozen](docs/project/README.md#current-focus) until [#1](https://github.com/larsboes/mythmeadow/issues/1) converts the cast. Do not add looks or rebuild the cast. Fix only a defect a player sees in play.
 6. Do not profile or optimize without a reproducible report from a real device, recorded by the [walking comparison](docs/project/playtest.md#walking-comparison).
 7. End each session with one comment on the issue you worked on: what a player can do now that they could not before.
 
@@ -83,4 +83,4 @@ The [health checks](docs/development.md#project-health) supplement [CI](docs/dev
 - Use tables and shared loops for variants. Reuse typed storage and JSON helpers, mesh math, projection, sprite caches and [drawingCanvas](src/client/render/canvas.ts). Accept a root when mounting views. No top-level DOM queries or inline `style.cssText`. Use [shared UI](src/client/ui) and [CSS](src/client/styles).
 - Finish callers, tests, cleanup and docs together. Preserve unrelated comments. Document new public APIs and explain non-obvious invariants. Remove obsolete code, unused exports and debug logs.
 - Name the constant or command instead of copying a derived value. Write docs by the [documentation rules](CONTRIBUTING.md#write-documentation). Keep active work in GitHub issues, not in this guide. Close an issue when its work ships.
-- Before a handoff, check `git diff --check` and rerun `bun run status`. Report what changed, proof, unverified work, parallel edits and the next action. Use explicit paths for staging and commits. Follow [contribution rules](CONTRIBUTING.md#make-a-change). Never push, merge, publish or deploy without approval.
+- Before a handoff, check `git diff --check` and rerun `bun run status`. Report what changed, proof, unverified work, parallel edits and the next action. Use explicit paths for staging and commits. Follow [contribution rules](CONTRIBUTING.md#make-a-change). Push your branch, open a pull request and merge it yourself once its checks pass and it has no conflict. Leave the pull requests of other sessions to them. Never publish or deploy without approval.

@@ -1,6 +1,6 @@
 # Chapter two
 
-Chapter two follows the rillkin’s gift with [three arcs](https://github.com/larsboes/mythmeadow/issues/119): The answering bell, A place for Iona and The cottage school, in that order. All three are built.
+Chapter two follows the rillkin’s gift with three arcs: The answering bell, A place for Iona and The cottage school, in that order. All three are built.
 
 ## Where chapter 1 leaves players
 

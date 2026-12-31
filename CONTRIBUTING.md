@@ -1,6 +1,6 @@
 # Contributing to Mythmeadow
 
-Mythmeadow's code is under the [MPL-2.0](LICENSE) and its art under [CC BY-NC-SA 4.0](LICENSE-ART.md). By contributing, you agree to license your contribution under the license of the files you change. You keep your copyright; no CLA is needed. Read [AGENTS.md](AGENTS.md) before you change code. It holds the layer boundaries, the clean-code rules, and the verification each kind of change needs. This file covers the workflow around them.
+Mythmeadow's code is under the [MPL-2.0](LICENSE) and its art under [CC BY-NC-SA 4.0](LICENSE-ART.md). By contributing, you agree to license your contribution under the license of the files you change. New files under `art/` and `docs/images/` are CC BY-NC-SA 4.0. All other new files are MPL-2.0. You keep your copyright; no CLA is needed. Read [AGENTS.md](AGENTS.md) before you change code. It holds the layer boundaries, the clean-code rules, and the verification each kind of change needs. This file covers the workflow around them.
 
 ## Set up
 
@@ -14,8 +14,8 @@ bun run dev
 
 ## Pick up work
 
-- Run `bun run status` before picking up work. It lists the open [issues](https://github.com/larsboes/mythmeadow/issues); those labeled `now` come first. Accepted work sits in the [Next milestone](https://github.com/larsboes/mythmeadow/milestone/1). Check other sessions’ changes before choosing files.
-- Small known gaps go to the standing issue [#8](https://github.com/larsboes/mythmeadow/issues/8). Open a new issue only for work that spans several sessions or waits on a decision. Use the **Feature** template. The **Bug** template is for players and outside reporters; fix a bug you find yourself, or add it to #8.
+- Run `bun run status` before picking up work. It lists the open [issues](https://github.com/larsboes/mythmeadow/issues); those labeled `now` come first. Accepted work sits in the [Lean pipeline milestone](https://github.com/larsboes/mythmeadow/milestone/1). Check other sessions’ changes before choosing files.
+- Open an issue only for work that spans several sessions or waits on a decision. Use the **Feature** template. The **Bug** template is for players and outside reporters. Fix a bug you find yourself.
 
 ## Make a change
 
@@ -44,7 +44,7 @@ Docs hold the current state. Everything in `docs/` ships with the public reposit
 - Cite a source for each claim: a repository path with a line or heading, or an upstream URL.
 - Name local-only evidence (`avatar-review/`, `/tmp`) as plain text, not as a link. The [repository rules test](src/tests/repo-rules.test.ts) checks every link in `docs/`.
 - Keep personal data, local paths, real player saves and screenshots of them out of the repository.
-- Keep the names of other games and their characters out of every file. The [release name check](docs/releases.md#publish-the-public-repository) enforces it.
+- Keep the names of other games and their characters out of every file. The [release rules](docs/releases.md#what-may-ship) cover it.
 
 ## Security and conduct
 

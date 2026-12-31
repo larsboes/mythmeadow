@@ -1,6 +1,6 @@
-# First friends playtest
+# Play checks
 
-Use desktop for the first remote session and repeat the critical controls on physical iPhone and Android before widening access. Record the build you want to test. Start a fresh save on a disposable [server](../hosting.md) and follow the [playing guide](../playing.md). Use a separate browser profile for the guest. The full route is Chapter One, Willowbank market, Ferry Light, Battle Pavilion, and Moss Court.
+Manual checks for a session with friends, for walking and for the wardrobe. Use desktop first and repeat the critical controls on physical iPhone and Android before widening access. Record the build you want to test. Start a fresh save on a disposable [server](../hosting.md) and follow the [playing guide](../playing.md). Use a separate browser profile for the guest. The full route is Chapter One, Willowbank market, Ferry Light, Battle Pavilion, and Moss Court.
 
 | Check | Pass |
 | --- | --- |
@@ -22,7 +22,7 @@ Pickup is confirmed by the awarded item or crop and its disappearance for both p
 1. On the affected browser, start at Home Farm. Record the build, browser version and input method, and whether the [3D world](../../README.md#views) started. For a physical phone, use a trusted HTTPS test site. A plain HTTP LAN session can exercise touch controls but does not establish that WebGPU works.
 2. Take one step. Hold south along the path into Willowbank, then walk back. Repeat the route after the first crossing. Note the direction, the nearest landmark and whether the hitch repeats. Record any reload or lost input.
 3. Repeat in a clean browser profile. Change one variable at a time. If you have Web Inspector, look for `.farm-render[data-world="3d"]` before reporting a 3D result.
-4. For 3D, record frame intervals across the crossing. If available, record the browser process’s memory before the walk and after the return. Mark missing readings as unmeasured. Do not substitute desktop measurements. Report reproducible steps in [#29](https://github.com/larsboes/mythmeadow/issues/29) without invite URLs or save data.
+4. For 3D, record frame intervals across the crossing. If available, record the browser process’s memory before the walk and after the return. Mark missing readings as unmeasured. Do not substitute desktop measurements. Report reproducible steps in a [new issue](https://github.com/larsboes/mythmeadow/issues/new/choose) without invite URLs or save data.
 
 ## Wardrobe review
 

@@ -1,4 +1,4 @@
-"""Count skin vertices that show through a cover in posed samples (#32 modular combination check), offline.
+"""Count skin vertices that show through a cover in posed samples (#1 modular combination check), offline.
 
 Run inside Blender: `check_parts.py <directory>`. The directory holds `parts.json` with each group's name, vertex
 count and triangles, the pairs to test as [skin, cover], and the sample names; and `<sample>.bin` with the float32

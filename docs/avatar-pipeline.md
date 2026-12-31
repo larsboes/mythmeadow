@@ -159,7 +159,7 @@ bun run review:avatar --motion mira --set top=0      # Creek Guide
 bun run review:avatar --motion mira --set top=6 hairStyle=0  # Summer Promenade with its original hair
 bun run review:avatar --motion mira --set top=6 hairStyle=2  # Same dress with salon waves
 bun run review:avatar --motion mira --set top=6 hairStyle=0 headwear=2 bag=1
-bun run review:avatar --motion mira market-promenade # saved rose outfit and tall boots
+bun run review:avatar --motion mira market-promenade # green outfit and tall boots
 bun run review:avatar --motion mira --set top=6 hairStyle=0 ornament=1 ornamentDye=2 hem=2
 bun run dev                                          # interactive review
 ```

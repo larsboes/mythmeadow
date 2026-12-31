@@ -1,5 +1,5 @@
 /**
- * Fit a garment file to its wearer and assemble a look from parts (#32 modular prototype).
+ * Fit a garment file to its wearer and assemble a look from parts (#1 modular prototype).
  *
  * A garment file (scripts/build-avatar-garments.ts) holds the neutral geometry with skin weights and, per wearer,
  * a finish: `_<CHARACTER>_OFFSET`, `_NORMAL` and `_COLOR`. Fitting applies the figure field for the wearer, then

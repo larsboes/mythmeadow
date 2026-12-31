@@ -1,6 +1,6 @@
 /**
  * Fit neutral garment parts to a wearer with the figure field, then compare them with that wearer's look today
- * (#32 modular prototype, pass condition 3).
+ * (#1 modular prototype, pass condition 3).
  *
  *   bun scripts/compare-avatar-figure.ts <garment look> <wearer look>
  *

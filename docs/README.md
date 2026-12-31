@@ -27,6 +27,6 @@ All Mythmeadow documentation lives in this folder. Start with the group that mat
 
 | Document | Read when you |
 | --- | --- |
-| [First friends playtest](project/playtest.md) | Check the first chapter, co-op, walking and the wardrobe on a disposable farm |
+| [Play checks](project/playtest.md) | Check the first chapter, co-op, walking and the wardrobe on a disposable farm |
 | [Project notes](project/README.md) | Need the current focus, project direction, design notes or release readiness |
 | [GitHub issues](https://github.com/larsboes/mythmeadow/issues) | Look for the next piece of work |

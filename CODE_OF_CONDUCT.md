@@ -6,4 +6,4 @@ In short: be kind and patient, give and accept direct feedback about the work, a
 
 ## Report a problem
 
-Send the maintainer a private message through GitHub. Reports stay confidential. The maintainer decides on the response, from a private note to a permanent ban, as the Covenant's enforcement guidelines describe.
+Write to the maintainer at the email address in the commits on `main`. Reports stay confidential. The maintainer decides on the response, from a private note to a permanent ban, as the Covenant's enforcement guidelines describe.

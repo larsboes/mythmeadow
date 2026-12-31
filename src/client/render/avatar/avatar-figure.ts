@@ -1,5 +1,5 @@
 /**
- * The figure field of the modular characters (#32): one garment, many figures.
+ * The figure field of the modular characters (#1): one garment, many figures.
  *
  * A port of `shape_figure` in scripts/character/figure.py. Garments export at the neutral figure, and assembly
  * moves every vertex of a shaped part by this field with the wearer's settings. The field is a function of the

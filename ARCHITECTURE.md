@@ -160,12 +160,11 @@ flowchart LR
     Src --> Quick["bun run quick<br/>affected unit tests"]
     Src --> Doctor["bun run doctor<br/>gates from the diff"]
     Exe --> Release["GitHub release<br/>release-bundles.yml"]
-    Image --> Registry["Image registry<br/>publish-image.yml"]
 ```
 
 - **Tests.** Bun tests in [src/tests](src/tests) cover rules and integration. Playwright flows in [e2e](e2e) cover the browser. `bun run doctor` picks the gates from the Git diff ([project health](docs/development.md#project-health)).
 - **Bundle.** [bundle-game.ts](scripts/bundle-game.ts) compiles the server and the built page into one executable per platform ([standalone bundle](docs/development.md#run-a-standalone-bundle)).
-- **CI.** [check.yml](.github/workflows/check.yml) runs types, lint and unit tests. The other [workflows](.github/workflows) build release bundles and the server image.
+- **CI.** [check.yml](.github/workflows/check.yml) runs types, lint and unit tests. The other [workflows](.github/workflows) build release bundles, test the server image and scan for secrets.
 - **Field guide.** The static website in [site](site) is a separate Svelte app ([site checks](docs/checks/site.md)).
 
 ## Repository map

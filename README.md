@@ -47,16 +47,9 @@ Friends join over HTTPS, because browsers offer WebGPU only on HTTPS or localhos
 
 Run `bun run bundle` once. Stop the dev server, then double-click **Mythmeadow.command** in the project folder. Keep the Terminal window open while you play. Press **Control-C** there to stop the server. The launcher uses the [same address and database](docs/development.md#run-a-standalone-bundle) as local development. Rebuild when you want to play newer code.
 
-### Play a release build
+### Build one executable
 
-Each [release](https://github.com/larsboes/mythmeadow/releases) has one executable per platform: Linux x64 and arm64, macOS on Apple silicon and Windows x64. It holds the game, the room server and the browser files, so you need no Bun, Git or checkout. While the repository is private, only people with access can download it. Download the one for your computer, check it against `SHA256SUMS`, and start it from the folder where your saves should go:
-
-```sh
-chmod +x mythmeadow-vX.Y.Z-darwin-arm64       # macOS and Linux only
-./mythmeadow-vX.Y.Z-darwin-arm64              # serve behind HTTPS for friends
-```
-
-Open <http://127.0.0.1:3010>. The executables are not signed: macOS asks you to allow the app in **System Settings → Privacy & Security**, and Windows SmartScreen asks you to confirm. To build the executable from a checkout instead, run `bun run bundle` and start `./dist/mythmeadow` ([standalone bundle](docs/development.md#run-a-standalone-bundle)).
+`bun run bundle` puts the game, the room server and the browser files into `./dist/mythmeadow`. It runs without Bun or a checkout. Start it from the folder where your saves should go, then open <http://127.0.0.1:3010> ([standalone bundle](docs/development.md#run-a-standalone-bundle)). Releases do not include executables yet ([why](docs/project/release/readiness.md#executables)).
 
 ## Project status
 
@@ -96,10 +89,10 @@ If the plan lists `site check`, install the [site dependencies](docs/checks/site
 - [Playing guide](docs/playing.md): Chapters, co-op, outfits, and saves.
 - [Development](docs/development.md): Running the server, test setup, rendering, and benchmarks.
 - [Architecture](ARCHITECTURE.md): How the room, the 3D world and the art pipeline fit together.
-- [Issues](https://github.com/larsboes/mythmeadow/issues) and the [Next milestone](https://github.com/larsboes/mythmeadow/milestone/1): What's next.
+- [Issues](https://github.com/larsboes/mythmeadow/issues) and the [Lean pipeline milestone](https://github.com/larsboes/mythmeadow/milestone/1): What's next.
 - [CHANGELOG.md](CHANGELOG.md): What changed in each release.
 - [CONTRIBUTING.md](CONTRIBUTING.md): Branches, checks, and pull requests.
-- [Project notes](docs/project/README.md): Current focus, design direction, playtest plan, and release clearance.
+- [Project notes](docs/project/README.md): Current focus, design direction, play checks and release readiness.
 - [SECURITY.md](SECURITY.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): Reporting vulnerabilities and conduct problems.
 
 ## License

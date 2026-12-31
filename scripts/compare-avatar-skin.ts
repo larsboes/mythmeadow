@@ -1,5 +1,5 @@
 /**
- * Compare the skinned parts of a look with today's formula rig in every rig frame (#32 prototype, step 2).
+ * Compare the skinned parts of a look with today's formula rig in every rig frame (#1 prototype, step 2).
  *
  *   bun scripts/compare-avatar-skin.ts [look] [--clearance]
  *

@@ -1,29 +1,29 @@
 # Release readiness
 
-Mythmeadow goes public as this repository with its history, pushed to a new GitHub repository. The items below must be closed first. [Publish the public repository](../../releases.md#publish-the-public-repository) owns the steps, and [Before a public release](../../releases.md#before-a-public-release) owns the licences and the gates.
+This note holds what is still open for distribution beyond the public source: the name, the container image and the field guide. [What may ship](../../releases.md#what-may-ship) owns the licences and the rules.
 
-The public tree keeps the developer tooling: scripts, tests, the e2e suite, avatar tooling, the [verification guides](../../checks) and all of `docs/`. Build artifacts stay out of the repository. A public game URL distributes the browser assets even while the repository is private.
+The public tree keeps the developer tooling: scripts, tests, the e2e suite, avatar tooling, the [verification guides](../../checks) and all of `docs/`. Build artifacts stay out of the repository. A public game URL distributes the browser assets too.
 
 ## Name
 
-Mythmeadow is a working title, not a cleared mark. Professional clearance in Nice classes 9 (game software) and 41 (online game services) is open, and so is a domain.
+Mythmeadow is published as a working title, not a cleared mark. A later rename stays possible. Professional clearance in Nice classes 9 (game software) and 41 (online game services) is open, and so is a domain.
 
 - A TMview "contains" search on 2026-12-15, all offices and classes, found no record for MYTHMEADOW, MYTHMEAD or MEADOWMYTH. The near mark MYTHIC MEADOW MATCH (USPTO, class 9) is terminated. TMview is not an official register and has no legal effect. Phonetic and similar-mark searches and WIPO Madrid Monitor are not checked. [TMview](https://www.tmdn.org/tmview/) · [USPTO clearance guidance](https://www.uspto.gov/trademarks/search/comprehensive-clearance-search-similar-trademarks)
 - A `whois` check on 2026-12-15 showed `mythmeadow.game`, `mythmeadow.io` and `mythmeadow.de` free. `mythmeadow.com` belongs to another party. No domain is registered for the project.
 
 ## Art
 
-- Mira's fitted Autumn mesh descends from a screenshot of unknown origin. Its illustration and projection left the tree with the illustrated runtime. The Ferry Light portrait atlas has no recorded source. Replace them from documented inputs before the release. Base Mira's reference inputs are unverified.
-- The history keeps superseded binaries of both Mira chains and a removed root mesh. Remove them in the history rewrite or clear them as well.
-- The source turnarounds carry C2PA manifests that name the image generator. [NOTICE.md](../../../NOTICE.md) records how the art was made.
+A review of the generation logs on 2026-12-03 settled the inputs of the generated art:
 
-## Issue links
+- **Mira's Autumn outfit.** The only reference image was a screenshot of the game's own dressing-room preview of Mira.
+- **Base turnarounds and dialogue portraits.** Text-only prompts, no reference image.
+- **Contributors.** All files come from the copyright holder.
 
-Links in the tree point at issues, pull requests and the milestone of `larsboes/mythmeadow`. They break when the issues move to the new repository. Rewrite them after the transfer and run the [repository rules test](../../../src/tests/repo-rules.test.ts).
+[Prompts.md](../../../art/characters/archive/illustrated/Prompts.md) keeps the prompts. The source turnarounds carry C2PA manifests that name the image generator. [NOTICE.md](../../../NOTICE.md) records how the art was made.
 
 ## Container image
 
-Decide these before a public release includes the server image. A browser and source release does not need them. Preparing the corresponding source and any relinking materials for Bun is still open.
+Decide these before a release includes a prebuilt server image. The source and an image that a host builds do not need them. Preparing the corresponding source and any relinking materials for Bun is still open.
 
 **Optional peers.** The image installs Playwright through Shallot's optional peer. It brings dashboard logos with separate rights and a Codicons font without its attribution. Two Shallot fixtures reference Cesium trademark terms that the package does not include. Shallot's AgX source and a few sample images also need clearance. [Dependency files in the assembled image](dependency-notices.md#dependency-files-in-the-assembled-image--2026-12-03)
 
@@ -49,9 +49,13 @@ Decide these before a public release includes the server image. A browser and so
 
 **Bun's own libraries.** Bun bundles its own zstd and zlib-ng, so a Debian update leaves them in place. [Compression libraries bundled into Bun](dependency-notices.md#compression-libraries-bundled-into-bun--2026-12-03)
 
+## Executables
+
+Do not attach executables to a public release yet. `bun run bundle` compiles the game into Bun, which statically links LGPL libraries (JavaScriptCore/WebKit and TinyCC) and about 25 others ([Bun's list](https://github.com/oven-sh/bun/blob/bun-v1.4.5/LICENSE.md)). A downloaded file must come with their licence texts, a source link and a way to relink. The [release bundles workflow](../../../.github/workflows/release-bundles.yml) uploads none of that. Add a notice file to `bun run bundle` and the workflow first. An executable that a player builds from the source stays on their own machine and needs nothing.
+
 ## Field guide
 
-The [field guide](../../checks/site.md) builds locally. [#34](https://github.com/larsboes/mythmeadow/issues/34) tracks publication on [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages). Publication needs the public repository, release clearance and maintainer approval.
+The [field guide](../../checks/site.md) builds locally. [#3](https://github.com/larsboes/mythmeadow/issues/3) tracks publication on [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages). Publication needs maintainer approval.
 
 - Keep the game and site builds independent.
 - Test deep links and images under the [project base path](https://svelte.dev/docs/kit/adapter-static), `/mythmeadow`.
@@ -64,4 +68,4 @@ Follow [HTTPS for remote players](../../hosting.md#https-for-remote-players) and
 
 ## Licences
 
-The code licence, the art licence and the name reservation are in [Before a public release](../../releases.md#before-a-public-release). [Dependency notices](dependency-notices.md) records the licence of every locked package. The game server publishes the third-party notices for the browser build ([NOTICE.md](../../../NOTICE.md)).
+The code licence, the art licence and the name reservation are in [What may ship](../../releases.md#what-may-ship). [Dependency notices](dependency-notices.md) records the licence of every locked package. The game server publishes the third-party notices for the browser build ([NOTICE.md](../../../NOTICE.md)).

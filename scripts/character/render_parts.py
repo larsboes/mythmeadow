@@ -1,4 +1,4 @@
-"""Render a posed combination for visual review (#32 modular combination check), offline.
+"""Render a posed combination for visual review (#1 modular combination check), offline.
 
 Run inside Blender: `render_parts.py <combination directory> <sample> <output.png>`. Reads the directory's `parts.json`
 and `<sample>.bin` (scripts/check-avatar-combinations.ts) and renders the head from the front, the side and the back

@@ -1,5 +1,5 @@
 /**
- * One GPU-skinned mesh per look for the modular prototype (#32, dev only behind `?parts=1`).
+ * One GPU-skinned mesh per look for the modular prototype (#1, dev only behind `?parts=1`).
  *
  * The look's rest pose is painted exactly like today's prebuilt meshes (`avatarShape`: dyes, detail
  * wash, face orientation), then written as an in-memory glTF over the shared skeleton and loaded with

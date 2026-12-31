@@ -1,5 +1,5 @@
 /**
- * The shared skeleton of the modular characters (#32 prototype) and its pose per rig frame.
+ * The shared skeleton of the modular characters (#1 prototype) and its pose per rig frame.
  *
  * Joints pitch about the X axis like the formula rig in avatar-rig.ts, so every joint needs only a rest
  * height. A frame's joint pose comes from the same `rigPose` scalars as the formula. `skinParts` applies

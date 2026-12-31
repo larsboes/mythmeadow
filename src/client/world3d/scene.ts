@@ -301,7 +301,7 @@ export async function mountWorld3d(
     // The game shows its own entry screens, so Shallot's loading overlay stays hidden.
     const loading = { show() {}, update() {} };
     const plugins = [scenePlugin];
-    // Dev-only modular prototype (#32): skinned avatars need Shallot's glTF plugin.
+    // Dev-only modular prototype (#1): skinned avatars need Shallot's glTF plugin.
     if (partsSwitch) plugins.push((await import("@dylanebert/shallot/gltf")).GltfPlugin);
     if (new URLSearchParams(location.search).has("profile3d")) {
         const { profileCanvas } = await import("./profile");

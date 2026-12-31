@@ -1,5 +1,5 @@
 /**
- * Assemble looks from their part and garment files and compare them with today's committed meshes (#32).
+ * Assemble looks from their part and garment files and compare them with today's committed meshes (#1).
  *
  *   bun scripts/compare-avatar-assembly.ts <look>...
  *
