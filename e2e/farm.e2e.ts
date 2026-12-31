@@ -1,5 +1,7 @@
+import { Database } from "bun:sqlite";
 import type { Page } from "@playwright/test";
 import { expect, roomTraffic, test as base, throttlePage } from "./browser-test";
+import { accountKeyStorage } from "../src/domain/cloud-save";
 import { addCreature, emptyRoster } from "../src/domain/creature-roster";
 import { FARM_GATE, regionLandmarks } from "../src/domain/map";
 import { dewfinIndex } from "../src/domain/offshore";
@@ -8,13 +10,15 @@ import { personalFixture } from "../src/tests/fixtures/personal";
 import { worldSave } from "../src/tests/game/checkpoint-fixture";
 import { species } from "../src/domain/progression";
 import { Channel, Form, Stage } from "../src/domain/story";
-import { districts } from "../src/domain/valley-map";
+import { districts, type ValleyPosition } from "../src/domain/valley-map";
 import { Zone } from "../src/domain/zone";
+import { hashAccountKey } from "../src/server/cloud-api";
 import { startFarmServer } from "./farm-server";
 import { captureInvite, copyInvite } from "./invite";
 import { holdUntil, reachDistrict, selectDistrict, waitForTile } from "./map-route";
 
-const test = base.extend<{ farm: Awaited<ReturnType<typeof startFarmServer>> }>({
+type Farm = Awaited<ReturnType<typeof startFarmServer>>;
+const test = base.extend<{ farm: Farm }>({
     farm: async ({}, use) => {
         const farm = await startFarmServer();
         try {
@@ -50,6 +54,27 @@ async function enterFarm(page: Page, action: "Create farm" | "Join farm") {
     await page.getByRole("button", { name: action, exact: true }).click();
     await expect(location(page)).toHaveText("Home Farm");
     await expect(location(page)).toBeVisible();
+}
+
+/**
+ * Continue an owned farm at a saved tile, with every landmark found. The record goes straight into the server's
+ * database, as an earlier session would have left it.
+ */
+async function continueAt(page: Page, farm: Farm, resume: ValleyPosition, { personal, query = "" }: { personal?: number[]; query?: string } = {}) {
+    const key = `home:${crypto.randomUUID()}`;
+    {
+        using db = new Database(farm.databasePath);
+        db.run("INSERT INTO homesteads (owner, data, revision) VALUES (?, ?, 1)",
+            [hashAccountKey(key), JSON.stringify({ ...worldSave, discovered: 2 ** regionLandmarks.length - 1, resume })]);
+    }
+    await page.addInitScript(({ storage, key, personal }) => {
+        if (localStorage.getItem(storage)) return;
+        localStorage.setItem(storage, key);
+        localStorage.setItem("mythmeadow:profile", JSON.stringify({ hasHomestead: true, personal }));
+    }, { storage: accountKeyStorage, key, personal });
+    await page.goto(`${farm.url}${query}`);
+    await page.getByRole("button", { name: /^Continue/ }).click();
+    await waitForTile(page, resume, 8000);
 }
 
 async function walkToCrop(page: Page) {
@@ -245,10 +270,12 @@ test.describe("touch play", () => {
     });
 });
 
+// The room test in src/tests/game/sprint-routes.test.ts walks to each district and sprints the same holds with the real
+// step sender; this keeps the keys, the frames and the preview window. Every landmark is found, so the map travels at once.
 test("sprint holds and reversals confirm across the coast border, stairs, and bridge", async ({ page, farm }, info) => {
     test.setTimeout(100_000);
-    await page.goto(`${farm.url}?perf=1`);
-    await enterFarm(page, "Create farm");
+    const [x, z] = districts[Zone.Coast]!.arrival;
+    await continueAt(page, farm, { zone: Zone.Coast, x, z }, { query: "?perf=1" });
     await page.emulateMedia({ reducedMotion: "no-preference" });
     const routes = [
         [Zone.Coast, "saltmarrow-stairs", [
