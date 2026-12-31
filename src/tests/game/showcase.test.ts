@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { characters } from "../../domain/characters";
 import { decodeDecor, encodeDecor, Zone } from "../../domain/map";
 import { Action, Showcase } from "../../game/schema";
 import { validateFarmIntent } from "../../game/validation";
@@ -43,6 +44,45 @@ test("a lantern at (10, 4) reaches a guest and survives reopening the homestead"
         expect(decodeDecor(snapshot.decor[0]!)).toEqual(lantern);
         expect(snapshot.showcase).toBeUndefined();
     } finally { reopened.close(); }
+});
+
+test("a guest finds Mira's lantern on arrival and moves the shared heart to Jun's bench", async () => {
+    const room = await openRoom(undefined, true);
+    try {
+        room.tick();
+        const owner = room.player();
+        const named = (name: string) => characters.findIndex((character) => character.name === name);
+        owner.chooseAppearance(named("Mira"));
+        room.tick();
+        owner.placeDecor(0);
+        room.tick();
+        owner.showDecor(0, owner.snapshot()!.decor[0]!);
+        owner.move(-1, 0);
+        room.tick();
+        const join = await room.join();
+        room.tick();
+        const guest = join();
+        /** The author's name and the furnishing's, as the hint on each seat reads them. */
+        const hint = (client: typeof owner) => {
+            const { showcase, decor } = client.snapshot()!;
+            return showcase && [characters[showcase.appearance]!.name, decodeDecor(decor[showcase.slot]!)!.name];
+        };
+        for (const seat of [owner, guest]) expect(hint(seat)).toEqual(["Mira", "Warm Lantern"]);
+
+        guest.chooseAppearance(named("Jun"));
+        room.tick();
+        guest.placeDecor(1);
+        room.tick();
+        // Placing a second piece marks nothing by itself.
+        for (const seat of [owner, guest]) expect(hint(seat)).toEqual(["Mira", "Warm Lantern"]);
+        const bench = guest.snapshot()!.decor.findIndex((word) => word && decodeDecor(word)!.name === "Garden Bench");
+        guest.showDecor(bench, guest.snapshot()!.decor[bench]!);
+        room.tick();
+        for (const seat of [owner, guest]) {
+            expect(hint(seat)).toEqual(["Jun", "Garden Bench"]);
+            expect(seat.snapshot()!.decor.flatMap((word) => word ? [decodeDecor(word)!.name] : [])).toEqual(["Warm Lantern", "Garden Bench"]);
+        }
+    } finally { room.close(); }
 });
 
 test("a guest can replace a legacy furnishing's marker without changing the checkpoint", async () => {
