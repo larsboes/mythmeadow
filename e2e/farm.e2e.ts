@@ -334,26 +334,8 @@ test("the four saved seed types display distinct mature silhouettes", async ({ p
     await page.screenshot({ path: info.outputPath("mature-crops.png") });
 });
 
-test("Continue restores the confirmed district and harvest after the server restarts", async ({ page, farm }) => {
-    await page.goto(farm.url);
-    await enterFarm(page, "Create farm");
-    await walkToCrop(page);
-    await harvest(page).click();
-    await expect(crops(page)).toHaveText("1");
-
-    await reachDistrict(page, Zone.Willowbank, 20_000);
-    const arrival = `${Zone.Willowbank}:${districts[Zone.Willowbank]!.arrival.join(":")}`;
-
-    // Disconnect cleanly without clearing the browser's saved profile.
-    await page.goto("about:blank");
-    await farm.restart();
-    await page.goto(farm.url);
-    await page.getByRole("button", { name: /^Continue/ }).click();
-    await expect(location(page)).toHaveText("Willowbank");
-    await expect(location(page)).toHaveAttribute("data-tile", arrival);
-    await expect(crops(page)).toHaveText("1");
-});
-
+// The room test in src/tests/game/harvest-journey.test.ts continues in Willowbank with the crop in the bag; this keeps the
+// room in the tab, its record in browser storage and the write on the way out.
 test("solo play hosts the room in the tab and Continue restores it without a room socket", async ({ page, farm }) => {
     const sockets: string[] = [];
     page.on("websocket", (socket) => { if (new URL(socket.url()).pathname === "/game") sockets.push(socket.url()); });
@@ -365,13 +347,15 @@ test("solo play hosts the room in the tab and Continue restores it without a roo
     await walkToCrop(page);
     await harvest(page).click();
     await expect(crops(page)).toHaveText("1");
-    await reachDistrict(page, Zone.Willowbank, 20_000);
+    await expect(harvest(page)).toBeHidden();
+    await page.keyboard.press("ArrowLeft");
+    await waitForTile(page, { zone: Zone.Farm, x: 4, z: 5 }, 2500);
 
     // pagehide leaves the local seat, which writes the final checkpoint to this browser.
     await page.goto("about:blank");
     await page.goto(`${farm.url}?solo=1`);
     await page.getByRole("button", { name: /^Continue/ }).click();
-    await expect(location(page)).toHaveText("Willowbank");
+    await waitForTile(page, { zone: Zone.Farm, x: 4, z: 5 }, 8000);
     await expect(crops(page)).toHaveText("1");
     expect(sockets).toEqual([]);
 });
