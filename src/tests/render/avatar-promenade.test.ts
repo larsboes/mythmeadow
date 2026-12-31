@@ -49,7 +49,8 @@ test("a braid replaces the waves, tall boots replace stockings and accessories n
     expect(leg(market)).toHaveLength(2);
     expect(leg(market)[0]!.vertices).toBe(leg(simple)[0]!.vertices);
     expect(leg(market)[1]!.vertices).not.toBe(leg(simple)[1]!.vertices);
-    expect(fitted(market)).toHaveLength(waves.length + 2);
+    expect(fitted(market)).toHaveLength(waves.length + 1);
+    expect(fitted({ ...market, headwear: 2 })).toHaveLength(waves.length + 2);
     expect(fitted({ ...market, bag: 1 }).filter(piece => piece.binding === "bag")).toHaveLength(1);
     expect(fitted({ ...simple, bag: 1 })).toHaveLength(waves.length + 1);
     expect(fitted({ ...simple, headwear: 2 })).toHaveLength(waves.length + 1);

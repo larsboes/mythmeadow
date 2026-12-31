@@ -4,6 +4,10 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Changed
+
+- **Market Promenade** now has a forest green skirt and no hat. A look you saved earlier keeps its colors and hat. The boater is still in the Boutique.
+
 ## [0.6.0] - 2026-12-22
 
 ### Added

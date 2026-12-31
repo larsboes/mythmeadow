@@ -168,7 +168,7 @@ export const styleCollections = [
         hair: { hairStyle: 4 } },
     { id: "market-tailoring", name: "Market Tailoring", clothes: { top: 5, coat: 4, trousers: 3, footwear: 1, headwear: 1, accessory: 2 },
         hair: { hairStyle: 1 } },
-    { id: "market-promenade", name: "Market Promenade", clothes: { top: 6, coat: 7, trousers: 2, footwear: 3, headwear: 2, accessory: 3 },
+    { id: "market-promenade", name: "Market Promenade", clothes: { top: 6, coat: 10, trousers: 2, footwear: 3, headwear: 1, accessory: 3 },
         hair: { hairStyle: 2 } },
     { id: "leger", name: "Wool & Cashmere", clothes: { top: 7, coat: 3, trousers: 3, footwear: 4, headwear: 3, accessory: 4 },
         hair: { hairStyle: 3 } },
@@ -229,7 +229,7 @@ export const boutiquePrices: Partial<Record<WardrobeField, Record<number, { pric
         4: { price: 50, tag: "Knitwear" },
     },
     headwear: {
-        2: { price: 55, tag: "Market Promenade" },
+        2: { price: 55, tag: "Country" },
         3: { price: 40, tag: "Knitwear" },
         4: { price: 35, tag: "Estate" },
         5: { price: 65, tag: "Town Tailoring" },
