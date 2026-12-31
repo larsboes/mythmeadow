@@ -1,5 +1,7 @@
+import { Database } from "bun:sqlite";
 import type { Page } from "@playwright/test";
 import { expect, roomTraffic, test as base, throttlePage } from "./browser-test";
+import { accountKeyStorage } from "../src/domain/cloud-save";
 import { addCreature, emptyRoster } from "../src/domain/creature-roster";
 import { FARM_GATE, regionLandmarks } from "../src/domain/map";
 import { dewfinIndex } from "../src/domain/offshore";
@@ -8,13 +10,15 @@ import { personalFixture } from "../src/tests/fixtures/personal";
 import { worldSave } from "../src/tests/game/checkpoint-fixture";
 import { species } from "../src/domain/progression";
 import { Channel, Form, Stage } from "../src/domain/story";
-import { districts } from "../src/domain/valley-map";
+import { districts, type ValleyPosition } from "../src/domain/valley-map";
 import { Zone } from "../src/domain/zone";
+import { hashAccountKey } from "../src/server/cloud-api";
 import { startFarmServer } from "./farm-server";
 import { captureInvite, copyInvite } from "./invite";
 import { holdUntil, reachDistrict, selectDistrict, waitForTile } from "./map-route";
 
-const test = base.extend<{ farm: Awaited<ReturnType<typeof startFarmServer>> }>({
+type Farm = Awaited<ReturnType<typeof startFarmServer>>;
+const test = base.extend<{ farm: Farm }>({
     farm: async ({}, use) => {
         const farm = await startFarmServer();
         try {
@@ -50,6 +54,27 @@ async function enterFarm(page: Page, action: "Create farm" | "Join farm") {
     await page.getByRole("button", { name: action, exact: true }).click();
     await expect(location(page)).toHaveText("Home Farm");
     await expect(location(page)).toBeVisible();
+}
+
+/**
+ * Continue an owned farm at a saved tile, with every landmark found. The record goes straight into the server's
+ * database, as an earlier session would have left it.
+ */
+async function continueAt(page: Page, farm: Farm, resume: ValleyPosition, { personal, query = "" }: { personal?: number[]; query?: string } = {}) {
+    const key = `home:${crypto.randomUUID()}`;
+    {
+        using db = new Database(farm.databasePath);
+        db.run("INSERT INTO homesteads (owner, data, revision) VALUES (?, ?, 1)",
+            [hashAccountKey(key), JSON.stringify({ ...worldSave, discovered: 2 ** regionLandmarks.length - 1, resume })]);
+    }
+    await page.addInitScript(({ storage, key, personal }) => {
+        if (localStorage.getItem(storage)) return;
+        localStorage.setItem(storage, key);
+        localStorage.setItem("mythmeadow:profile", JSON.stringify({ hasHomestead: true, personal }));
+    }, { storage: accountKeyStorage, key, personal });
+    await page.goto(`${farm.url}${query}`);
+    await page.getByRole("button", { name: /^Continue/ }).click();
+    await waitForTile(page, resume, 8000);
 }
 
 async function walkToCrop(page: Page) {
@@ -245,10 +270,12 @@ test.describe("touch play", () => {
     });
 });
 
+// The room test in src/tests/game/sprint-routes.test.ts walks to each district and sprints the same holds with the real
+// step sender; this keeps the keys, the frames and the preview window. Every landmark is found, so the map travels at once.
 test("sprint holds and reversals confirm across the coast border, stairs, and bridge", async ({ page, farm }, info) => {
     test.setTimeout(100_000);
-    await page.goto(`${farm.url}?perf=1`);
-    await enterFarm(page, "Create farm");
+    const [x, z] = districts[Zone.Coast]!.arrival;
+    await continueAt(page, farm, { zone: Zone.Coast, x, z }, { query: "?perf=1" });
     await page.emulateMedia({ reducedMotion: "no-preference" });
     const routes = [
         [Zone.Coast, "saltmarrow-stairs", [
@@ -307,26 +334,8 @@ test("the four saved seed types display distinct mature silhouettes", async ({ p
     await page.screenshot({ path: info.outputPath("mature-crops.png") });
 });
 
-test("Continue restores the confirmed district and harvest after the server restarts", async ({ page, farm }) => {
-    await page.goto(farm.url);
-    await enterFarm(page, "Create farm");
-    await walkToCrop(page);
-    await harvest(page).click();
-    await expect(crops(page)).toHaveText("1");
-
-    await reachDistrict(page, Zone.Willowbank, 20_000);
-    const arrival = `${Zone.Willowbank}:${districts[Zone.Willowbank]!.arrival.join(":")}`;
-
-    // Disconnect cleanly without clearing the browser's saved profile.
-    await page.goto("about:blank");
-    await farm.restart();
-    await page.goto(farm.url);
-    await page.getByRole("button", { name: /^Continue/ }).click();
-    await expect(location(page)).toHaveText("Willowbank");
-    await expect(location(page)).toHaveAttribute("data-tile", arrival);
-    await expect(crops(page)).toHaveText("1");
-});
-
+// The room test in src/tests/game/harvest-journey.test.ts continues in Willowbank with the crop in the bag; this keeps the
+// room in the tab, its record in browser storage and the write on the way out.
 test("solo play hosts the room in the tab and Continue restores it without a room socket", async ({ page, farm }) => {
     const sockets: string[] = [];
     page.on("websocket", (socket) => { if (new URL(socket.url()).pathname === "/game") sockets.push(socket.url()); });
@@ -338,13 +347,15 @@ test("solo play hosts the room in the tab and Continue restores it without a roo
     await walkToCrop(page);
     await harvest(page).click();
     await expect(crops(page)).toHaveText("1");
-    await reachDistrict(page, Zone.Willowbank, 20_000);
+    await expect(harvest(page)).toBeHidden();
+    await page.keyboard.press("ArrowLeft");
+    await waitForTile(page, { zone: Zone.Farm, x: 4, z: 5 }, 2500);
 
     // pagehide leaves the local seat, which writes the final checkpoint to this browser.
     await page.goto("about:blank");
     await page.goto(`${farm.url}?solo=1`);
     await page.getByRole("button", { name: /^Continue/ }).click();
-    await expect(location(page)).toHaveText("Willowbank");
+    await waitForTile(page, { zone: Zone.Farm, x: 4, z: 5 }, 8000);
     await expect(crops(page)).toHaveText("1");
     expect(sockets).toEqual([]);
 });
@@ -364,17 +375,14 @@ test("a farm opens on this device when the room server cannot reserve a room", a
 
 const bramblefox = species.findIndex(({ key }) => key === "bramblefox");
 
-// The verdict for each roster is a unit check in src/tests/domain/terrain.test.ts; this keeps the sign's place on screen.
+// The room test in src/tests/game/trail-sign.test.ts walks to the post and reads it for two rosters; this keeps the sign's
+// place on screen.
 test("the Clover Hollow trail sign appears beside the post and leaves with you", async ({ page, farm }) => {
-    const personal = personalFixture({ roster: addCreature(starterRoster, bramblefox, false)! }); // Mosskip stays active.
-    await page.addInitScript((personal) => localStorage.setItem("mythmeadow:profile", JSON.stringify({ personal })), personal);
-    await page.goto(farm.url);
-    await enterFarm(page, "Create farm");
     const zone = Zone.CloverHollow;
-    await reachDistrict(page, zone);
+    const personal = personalFixture({ roster: addCreature(starterRoster, bramblefox, false)! }); // Mosskip stays active.
+    await continueAt(page, farm, { zone, x: 14, z: 26 }, { personal });
     const sign = page.getByRole("status").filter({ hasText: "Briarwood Vale" });
     await expect(sign).toHaveCount(0);
-    await holdUntil(page, "ArrowLeft", { zone, x: 14, z: 12 });
     await holdUntil(page, "ArrowDown", { zone, x: 14, z: 30 });
     await expect(sign).toHaveText("Briarwood Vale · Bramblefox opens the briar gap. You have one.");
     await expect(sign).toBeVisible();
@@ -406,20 +414,13 @@ test("the valley map distinguishes a gate unlocked by an owned companion from lo
     await expect(map.getByRole("button", { name: "Sail there" })).toBeDisabled();
 });
 
-// The room test in src/tests/game/shellbank-journey.test.ts sails both ways and continues at the jetty.
+// The room test in src/tests/game/shellbank-journey.test.ts sails both ways, forages and continues at the jetty; this keeps
+// the map buttons, the walking hint, the ride and Continue after a real server restart.
 test("the jetty names the companion Shellbank needs, then Dewfin steers there to forage", async ({ page, farm }, info) => {
     const jetty = { zone: Zone.Coast, x: SALTMARROW_JETTY[0], z: SALTMARROW_JETTY[1] };
     const water = { ...jetty, z: jetty.z + 1 };
-    // Every landmark is found, so the map can travel straight to the coast.
-    const homestead = { ...worldSave, discovered: 2 ** regionLandmarks.length - 1 };
-    await page.addInitScript((profile) => {
-        const key = "mythmeadow:profile";
-        if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(profile));
-    }, { homestead, personal: personalFixture({ roster: starterRoster }) });
-    await page.goto(farm.url);
-    await page.getByRole("button", { name: /^Continue/ }).click();
-    await waitForTile(page, { zone: Zone.Farm, x: 3, z: 4 }, 8000);
-    await reachDistrict(page, Zone.Coast, 8000);
+    // On the map's path, four steps before the jetty.
+    await continueAt(page, farm, { zone: Zone.Coast, x: 6, z: 17 }, { personal: personalFixture({ roster: starterRoster }) });
     await page.getByRole("button", { name: "Valley map", exact: true }).click();
     const map = await selectDistrict(page, "Saltmarrow Coast");
     await map.getByRole("button", { name: "Walk to jetty" }).click();
@@ -440,6 +441,7 @@ test("the jetty names the companion Shellbank needs, then Dewfin steers there to
     await page.reload();
     await page.getByRole("button", { name: /^Continue/ }).click();
     await waitForTile(page, jetty, 8000);
+    await expect(location(page)).toHaveText("Saltmarrow Coast");
     await holdUntil(page, "ArrowDown", water);
     await page.keyboard.press("ArrowLeft");
     await expect(location(page)).toHaveAttribute("data-tile", `${water.zone}:${water.x}:${water.z}`);
@@ -455,6 +457,8 @@ test("the jetty names the companion Shellbank needs, then Dewfin steers there to
     await expect(oyster).toBeHidden();
 });
 
+// The room test in src/tests/game/harvest-journey.test.ts owns the crop rule. This flow stays because it is the short one
+// that keeps two browsers in one farm: the copied invite, a live change on the guest's screen and both worlds drawn.
 test("an invited guest sees the owner harvest the shared crop without receiving it", async ({ page, farm, browser }) => {
     await captureInvite(page);
     await page.goto(farm.url);

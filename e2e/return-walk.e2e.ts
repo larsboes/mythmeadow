@@ -11,11 +11,13 @@ test("a warmed 3D walk reuses the district terrain meshes in both directions", a
     try {
         const walk = await traceReturns(page);
         await measureFirstPlay(page, farm.url, "skip");
-        const legs = await walk({ legs: 4, sprint: false });
+        // One way back to warm up, then one leg each way. The unit test in src/tests/render/world3d-view.test.ts
+        // proves the terrain cache; this proves it with the real mesh worker, scene and held keys.
+        const legs = await walk({ legs: 3, sprint: false });
         // The first leg includes the first play, which meshes and dresses the districts around the farm.
         expect(legs[0]?.jobs.length, "the trace must see the first district work").toBeGreaterThan(0);
-        // Allow both directions to warm before asserting that no district terrain is meshed again. A district
-        // that re-enters the walking reach is dressed again by design: `residency.ts` releases its entities.
+        // The first play walked down and the first return walked up, so both directions are warm before asserting
+        // that no district terrain is meshed again. A district that re-enters the walking reach is dressed again by design: `residency.ts` releases its entities.
         for (const leg of legs.slice(-2)) {
             expect(leg.frames, "the held walk must draw frames").toBeGreaterThan(0);
             expect(leg.jobs.filter(job => job.endsWith(":mesh")), leg.tile).toEqual([]);
