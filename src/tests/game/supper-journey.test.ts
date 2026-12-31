@@ -13,7 +13,7 @@ import { routeTo, valleyAccess, type ValleyPosition } from "../../domain/valley-
 import { courtApproach } from "../../domain/willowbank";
 import type { FarmClient } from "../../game/schema";
 import { personalFixture } from "../fixtures/personal";
-import { openRoom, worldSave } from "./checkpoint-fixture";
+import { goOnline, openRoom, worldSave } from "./checkpoint-fixture";
 
 const farm = { ...worldSave, market: Market.Open, ferry: Ferry.Creek, bellClues: 1, bellSite: 0, callPending: 0,
     story: { stage: Stage.Complete, channel: Channel.Farm, form: Form.Rainmantle, experience: 2, proposal: Channel.Farm } };
@@ -22,6 +22,8 @@ const cottage = site(Zone.Farm, [IONA[0], IONA[1] + 1]);
 const court = site(Zone.Willowbank, courtApproach);
 const creekLight = site(Zone.LanternReach, ferryCrossings.creek.from);
 const nessa = site(ferrySites.nessa.zone, ferrySites.nessa.tile);
+const ridgeLight = site(Zone.Willowbank, ferryCrossings.ridge.from);
+const alder = site(ferrySites.alder.zone, ferrySites.alder.tile);
 const tart = DISHES.findIndex(({ name }) => name === "Moonberry Tart");
 const chowder = DISHES.findIndex(({ name }) => name === "Herb & Fish Chowder");
 const bowl = addPacked(0, chowder, 1);
@@ -159,4 +161,44 @@ test("two cooks offer chowder at once and only one gives up a bowl, then the rep
         expect(guest.snap().dishBag).toBe(bags[1]);
         expect(owner.journal()).toContain("Moonberry Tart for everyone");
     } finally { later.close(); }
+});
+
+test("Alder’s ridge reply comes home after Go online", async () => {
+    const solo = await openRoom({ ...farm, ferry: Ferry.Ridge, supper: S.Harvested, supperSpot: 0 }, true);
+    let online: Room;
+    try {
+        solo.tick();
+        const owner = seat(solo, solo.player);
+        owner.act((player) => player.loadProfile(personalFixture({ crops: 1, wood: 2 })));
+        owner.act((player) => player.chooseAppearance(0));
+        owner.go(ridgeLight);
+        owner.act((player) => player.supperAction(A.Check));
+        owner.go(alder);
+        owner.act((player) => player.supperAction(A.Ask));
+        expect(owner.lead()).toContain("One more cart");
+        expect(owner.journal()).toMatch(/checked the ridge light.*Alder.*Save a bowl/);
+        owner.act((player) => player.cook(chowder));
+        expect(owner.snap().dishBag).toBe(bowl);
+        owner.go(court);
+        owner.act((player) => player.supperAction(A.Bowl));
+        expect(owner.snap()).toMatchObject({ supper: S.Bowl, dishBag: 0 });
+        online = await goOnline(solo);
+    } finally { solo.close(); }
+
+    try {
+        const owner = seat(online, online.player);
+        expect(owner.at()).toEqual(court);
+        expect(owner.snap()).toMatchObject({ supper: S.Bowl, crops: 0, dishBag: 0, wood: 2 });
+        expect(owner.lead()).toContain("Collect Alder’s reply");
+        owner.act((player) => player.supperAction(A.Collect));
+        owner.go(cottage);
+        owner.act((player) => player.supperAction(A.Read));
+        expect(owner.lead()).toMatch(/halfway up the ridge.*closer to the farm/);
+        const spot = supperWord(cottage.x, cottage.z);
+        owner.act((player) => player.supperAction(A.Propose, spot));
+        expect(owner.lead()).toContain("for good");
+        owner.act((player) => player.supperAction(A.Confirm, spot));
+        expect(owner.lead()).toContain("Cook a Moonberry Tart");
+        expect(JSON.parse(online.writes.at(-1)!)).toMatchObject({ supper: S.Hosted, supperSpot: spot });
+    } finally { online.close(); }
 });

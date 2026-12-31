@@ -1,9 +1,12 @@
 import { createApp } from "@dylanebert/shallot/app";
 import { Time } from "@dylanebert/shallot/ecs";
 import { local, type Game } from "@dylanebert/shallot/multiplayer";
+import { createProgressSaver } from "../../client/net/progress";
+import type { SavedProfile } from "../../client/storage/profile";
 import { saveHomestead } from "../../domain/homestead-save";
 import { SPAWN_TILES, TRAIL_GATE, Zone } from "../../domain/map";
 import { Stage } from "../../domain/story";
+import { checkpointPayload, readStoredCheckpoint } from "../../game/checkpoint";
 import { farm, FarmSession } from "../../game/farm";
 import { withHomesteadPersistence } from "../../game/persistence";
 
@@ -71,4 +74,18 @@ export async function openStoredRoom(record: { saved: string | null }, owner: bo
     };
     return { player, position, join, tick, writes, claims: () => claims,
         close() { for (const app of apps) app.dispose(); host.dispose(); } };
+}
+
+/** Hand a solo room to an empty server room with the intents, in the order, that **Go online** sends them. */
+export async function goOnline(solo: Awaited<ReturnType<typeof openRoom>>) {
+    const profile: SavedProfile = {};
+    createProgressSaver("homestead", profile, () => {}, () => {})(solo.player().snapshot()!, solo.position());
+    const checkpoint = checkpointPayload(readStoredCheckpoint(solo.writes.at(-1) ?? null)!)!;
+    const room = await openRoom(undefined, true);
+    room.tick();
+    room.player().loadProfile(profile.personal!);
+    room.player().loadHomestead(checkpoint);
+    room.player().chooseAppearance(0);
+    room.tick();
+    return room;
 }

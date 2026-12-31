@@ -14,8 +14,8 @@ Trace a real older fixture through [saves](../room-architecture.md#saves), [inte
 
 - Append to `Zone`, `regionLandmarks` and `FORAGE_SPOTS`. Never reorder existing indices. Grow a district east or south. Move neighboring origins without changing their local coordinates. Derive gates from existing progress.
 - Preserve the order of [wardrobe slots and choices](../../src/domain/characters.ts). Check defaults for old saves, named looks, cloud restore, shop permissions, replicated styles and sprite cache keys. Reject invalid indices without mutating the equipped look.
-- Check [the bell handoff](../../e2e/bell.e2e.ts) after **Continue** and **Go online**. The [shot fixture](../../scripts/shot-spot.ts) also writes the homestead tail. With `--at` and `--bell beds` or `--bell gate`, check the confirmed resume tile and the labeled post.
-- Check [A place for Iona](../../e2e/supper.e2e.ts) with two cooks, after Continue and through Go online. Use `--supper` with `--at` to see the saved bowl in Willowbank or the invitation at Home Farm.
+- Check [the bell handoff](../../src/tests/game/bell-journey.test.ts) after **Continue** and **Go online**, and [its buttons and labels](../../e2e/bell.e2e.ts). The [shot fixture](../../scripts/shot-spot.ts) also writes the homestead tail. With `--at` and `--bell beds` or `--bell gate`, check the confirmed resume tile and the labeled post.
+- Check [A place for Iona](../../src/tests/game/supper-journey.test.ts) with two cooks, after Continue and through Go online, and [its board and labels](../../e2e/supper.e2e.ts). Use `--supper` with `--at` to see the saved bowl in Willowbank or the invitation at Home Farm.
 - Check [The cottage school](../../e2e/school.e2e.ts) after a guest’s bout, Continue and Go online. Use `--school` with `--at` for the book at Home Farm and the tip at Reed Ring.
 - Verify who may import a checkpoint before and after the original seat leaves. Temporary rooms must not write durable checkpoints. Test guest rejection and owner success, not just the happy path.
 
