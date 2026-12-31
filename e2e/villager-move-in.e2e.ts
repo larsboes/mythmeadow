@@ -1,57 +1,30 @@
-import type { Page } from "@playwright/test";
-import { expect, test, throttlePage } from "./browser-test";
+import { expect, test } from "./browser-test";
+import { TOWN_BUILDINGS } from "../src/domain/map";
+import { personalFixture } from "../src/tests/fixtures/personal";
 import { startFarmServer } from "./farm-server";
 
-const location = (page: Page) => page.locator("#place-name");
+const cottage = TOWN_BUILDINGS.find((building) => "moveIn" in building)!;
 
-async function enterFarm(page: Page, action: "Create farm" | "Join farm") {
-    const picker = action === "Join farm" ? /^Choose your character to join/ : /^Enter the Valley/;
-    await page.getByRole("button", { name: picker }).click();
-    await page.getByRole("button", { name: action, exact: true }).click();
-    await expect(location(page)).toHaveText("Home Farm");
-}
-
-async function openTown(page: Page) {
-    const menu = page.locator("#game-menu");
-    if (!await menu.evaluate((el) => (el as HTMLDetailsElement).open)) await page.locator("#game-menu > summary").click();
-    await page.getByRole("button", { name: "Town & Bonds", exact: true }).click();
-    return page.locator("#valley-hub");
-}
-
-test("a guest proposes Nessa's move-in and the farm owner confirms or declines it", async ({ page, browser }, info) => {
-    test.slow();
+// The room test in src/tests/game/villager-move-in.test.ts reads this row on both seats while a guest proposes and the
+// owner declines, then confirms; this keeps the drawn row and its button in Town & Bonds.
+test("the farm owner builds Nessa's move-in from Town & Bonds", async ({ page }) => {
     const farm = await startFarmServer();
     try {
-        await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", {
-            value: { writeText: async (value: string) => sessionStorage.setItem("test:invite", value) },
-        }));
+        await page.addInitScript((personal) => localStorage.setItem("mythmeadow:profile", JSON.stringify({ personal })),
+            personalFixture({ wood: cottage.wood }));
         await page.goto(farm.url);
-        await enterFarm(page, "Create farm");
+        await page.getByRole("button", { name: /^Enter the Valley/ }).click();
+        await page.getByRole("button", { name: "Create farm", exact: true }).click();
+        await expect(page.locator("#place-name")).toHaveText("Home Farm");
+        const crowns = page.locator("#field-crowns");
+        const before = Number(await crowns.innerText());
         await page.locator("#game-menu > summary").click();
-        await page.getByRole("button", { name: "Copy invite", exact: true }).click();
-        const invite = await (await page.waitForFunction(() => sessionStorage.getItem("test:invite"))).jsonValue();
-        if (!invite) throw new Error("Copy invite did not supply a URL.");
-
-        const guestContext = await browser.newContext({ reducedMotion: "reduce" });
-        try {
-            const guest = await guestContext.newPage();
-            await throttlePage(guest);
-            await guest.goto(invite);
-            await enterFarm(guest, "Join farm");
-
-            const guestTown = await openTown(guest);
-            await guestTown.getByRole("button", { name: "Propose Nessa's move-in" }).click();
-            await expect(guestTown.getByRole("button", { name: "Proposed · the owner decides" })).toBeDisabled();
-
-            const ownerTown = await openTown(page);
-            await expect(ownerTown.locator("#hub-town")).toContainText("proposed Nessa's move-in.");
-            await expect(ownerTown.getByRole("button", { name: /^Confirm \(/ })).toBeVisible();
-            await ownerTown.locator("#hub-town").screenshot({ path: info.outputPath("move-in-owner.png") });
-            await ownerTown.getByRole("button", { name: "Decline", exact: true }).click();
-            await expect(guestTown.getByRole("button", { name: "Propose Nessa's move-in" })).toBeEnabled();
-        } finally {
-            await guestContext.close();
-        }
+        await page.getByRole("button", { name: "Town & Bonds", exact: true }).click();
+        const row = page.locator("#hub-town .list-row").filter({ hasText: cottage.name });
+        await row.getByRole("button", { name: `Build (${cottage.price}c + ${cottage.wood}w)`, exact: true }).click();
+        await expect(row.getByRole("button", { name: "Built ✓", exact: true })).toBeDisabled();
+        await page.locator("#close-valley-hub").click();
+        await expect(crowns).toHaveText(String(before - cottage.price));
     } finally {
         await farm.close();
     }
