@@ -161,6 +161,23 @@ test("a cached crossing defers scenery and plans at most one district per frame"
     }
 });
 
+test("walking back and forth meshes each district once", async () => {
+    const requests = spyOn(InstantMesher.prototype, "postMessage");
+    const residency = createDistrictResidency(recordingKit().kit);
+    try {
+        // Each crossing releases the district behind it, so every return needs its terrain again.
+        for (const zone of [Zone.Farm, Zone.Willowbank, Zone.Farm, Zone.Willowbank, Zone.Farm]) {
+            residency.follow(zone, -1);
+            await Promise.resolve();
+            expect([...residency.zones()]).toEqual([zone]);
+        }
+        expect(requests.mock.calls.map(([job]) => job.zone)).toEqual([Zone.Farm, Zone.Willowbank]);
+    } finally {
+        requests.mockRestore();
+        residency.dispose();
+    }
+});
+
 test("only the floor below the valley skips the sun shadow pass", async () => {
     const { spawned, receiversOnly, residency } = await dressed(Zone.Farm);
     expect(receiversOnly.size).toBe(1);
