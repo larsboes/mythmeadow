@@ -2,11 +2,14 @@ import { expect, test } from "bun:test";
 import { createApp } from "@dylanebert/shallot/app";
 import { Time } from "@dylanebert/shallot/ecs";
 import { local, type ClientId, type Connection } from "@dylanebert/shallot/multiplayer";
+import { townRows } from "../../client/views/town-rows";
 import { TOWN_BUILDINGS } from "../../domain/map";
 import { farm, FarmSession } from "../../game/farm";
 import { applyFarmIntent } from "../../game/handlers";
 import { readHomestead } from "../../game/homestead";
 import { Action, Avatar, Inventory, MoveIn, Plot, Story, TownState, type FarmClient } from "../../game/schema";
+import { personalFixture } from "../fixtures/personal";
+import { openRoom, worldSave } from "./checkpoint-fixture";
 
 const transport: Connection = { send() {}, close() {}, receive: () => [] };
 const cottage = TOWN_BUILDINGS.findIndex(building => "moveIn" in building);
@@ -112,4 +115,62 @@ test("both clients see a guest's proposal and the owner's decision", async () =>
         for (const app of apps) app.dispose();
         host.dispose();
     }
+});
+
+test("Town & Bonds lets a guest propose and the owner decline, then confirm and keep the move-in", async () => {
+    const session = await openRoom(worldSave, true);
+    let saved: unknown;
+    const spent: number[] = [];
+    try {
+        const guestClient = await session.join();
+        session.tick();
+        /** The move-in row as one seat reads it, and its buttons bound the way the panel binds them. */
+        const town = (client: () => FarmClient) => {
+            const row = () => townRows(client().snapshot()!, 600, {
+                buildTown: (idx, price) => { spent.push(price); client().buildTown(idx); },
+                proposeMoveIn: (idx) => client().buildTown(idx),
+                declineMoveIn: () => client().declineMoveIn(),
+            })[cottage]!;
+            return {
+                detail: () => row().detail,
+                buttons: () => row().actions.map(({ label, disabled }) => [label, Boolean(disabled)]),
+                press(label: string) {
+                    const action = row().actions.find((entry) => entry.label === label);
+                    expect(action?.disabled ?? !action, label).toBe(false);
+                    (action!.onClick as () => void)();
+                    session.tick();
+                },
+            };
+        };
+        session.player().loadProfile(personalFixture({ wood: 10 }));
+        session.player().chooseAppearance(0);
+        guestClient().chooseAppearance(1);
+        session.tick();
+        const owner = town(session.player), guest = town(guestClient);
+        const { price, wood } = TOWN_BUILDINGS[cottage]!;
+        const cost = `(${price}c + ${wood}w)`;
+        expect(owner.buttons()).toEqual([[`Build ${cost}`, false]]);
+
+        guest.press("Propose Nessa's move-in");
+        expect(guest.buttons()).toEqual([["Proposed · the owner decides", true]]);
+        expect(owner.detail()).toContain("Jun proposed Nessa's move-in.");
+        expect(owner.buttons()).toEqual([[`Confirm ${cost}`, false], ["Decline", false]]);
+        owner.press("Decline");
+        expect(guest.buttons()).toEqual([["Propose Nessa's move-in", false]]);
+        expect(owner.detail()).not.toContain("proposed");
+        expect(spent).toEqual([]);
+
+        guest.press("Propose Nessa's move-in");
+        owner.press(`Confirm ${cost}`);
+        for (const seat of [owner, guest]) expect(seat.buttons()).toEqual([["Built ✓", true]]);
+        expect(spent).toEqual([price]);
+        expect(session.player().snapshot()!.wood).toBe(10 - wood);
+        saved = JSON.parse(session.writes.at(-1)!);
+    } finally { session.close(); }
+
+    const later = await openRoom(saved, true);
+    try {
+        later.tick();
+        expect(later.player().snapshot()).toMatchObject({ town: { cottage: 1 }, moveInProposer: -1 });
+    } finally { later.close(); }
 });

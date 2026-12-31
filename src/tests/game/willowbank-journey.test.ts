@@ -5,9 +5,10 @@ import { companionParts } from "../../client/views/companion-label";
 import { DISHES } from "../../domain/dishes";
 import { districtArena } from "../../domain/district-arenas";
 import { Ferry, FerryAction, ferrySites } from "../../domain/ferry-quest";
-import { GARDEN_PLOTS, RIVER_DYE_TERRACES, TOWN_BUILDINGS, Zone } from "../../domain/map";
-import { Result, TrainingAction as T } from "../../domain/progression";
-import { Channel, Form, Stage } from "../../domain/story";
+import { GARDEN_PLOTS, RIVER_DYE_TERRACES, TOWN_BUILDINGS, TRAIL_GATE, Zone } from "../../domain/map";
+import { Result, specimenCards, TrainingAction as T, wildNear } from "../../domain/progression";
+import { species } from "../../domain/species";
+import { Channel, Form, Stage, storyBeat, storyChoices } from "../../domain/story";
 import { Market } from "../../domain/valley-events";
 import { valleyGuidance } from "../../domain/valley-guidance";
 import { routeTo, valleyAccess, type ValleyPosition } from "../../domain/valley-map";
@@ -27,6 +28,8 @@ const pavilion = TOWN_BUILDINGS.findIndex(({ id }) => id === "pavilion");
 const chowder = DISHES.findIndex(({ name }) => name === "Herb & Fish Chowder");
 const restored = /Willowbank (market restored|night market is open)/;
 
+const mosskip = species.find(({ key }) => key === "mosskip")!;
+
 type Room = Awaited<ReturnType<typeof openRoom>>;
 
 /** Drive one seat through the room the way the browser does, confirming every step on the room. */
@@ -35,8 +38,17 @@ function seat(room: Room, client: () => FarmClient) {
     const own = () => snap().players.find(({ slot }) => slot === snap().ownSlot)!;
     const at = (): ValleyPosition => ({ zone: own().zone, x: own().x, z: own().z });
     const act = (send: (player: FarmClient) => void) => { send(client()); room.tick(); };
+    const wild = () => wildNear(snap().zone, at().x, at().z, snap().atmosphere.weather, snap().atmosphere.time);
     return {
         snap, at, act,
+        guide: () => valleyGuidance(snap(), wild(), at()),
+        beat: () => storyBeat(snap().story, snap().crops > 0, snap().harvested),
+        /** Press a story choice by the label Quest shows, which must be offered and enabled on this tile. */
+        choose(label: string) {
+            const choice = storyChoices(snap().story, at().x, at().z, snap().crops).find((entry) => entry.label === label);
+            expect(choice, label).toMatchObject({ enabled: true });
+            act((player) => player.storyAction(choice!.id));
+        },
         guidance: () => valleyGuidance(snap(), -1, at())?.text ?? "",
         steps: () => marketChecklist(snap().market).map(({ label, done }) => [label, done]),
         go(target: ValleyPosition) {
@@ -158,5 +170,60 @@ test("Rainmantle leads through the shared market, the Ferry Light, and Moss Cour
         owner.fight([T.Leave, T.DistrictArena, T.Signature, T.Strike, T.Strike, T.Strike]);
         expect(owner.snap().training).toMatchObject({ result: Result.Won, arenaMode: mossCourt.mode });
         expect(owner.guidance()).toContain("You won at Moss Court");
+    } finally { later.close(); }
+});
+
+test("Reedwake’s fresh chapter points to Willowbank and Mosskip, whose card pings the district", async () => {
+    const room = await openRoom(undefined, true);
+    let checkpoint: unknown;
+    try {
+        room.tick();
+        const owner = seat(room, room.player);
+        owner.act((player) => player.chooseAppearance(0));
+        /** Play one story choice from its tile. Quest keeps to the chapter and offers no lead beyond it. */
+        const play = (x: number, z: number, ...labels: string[]) => {
+            owner.go(farmTile(x, z));
+            for (const label of labels) {
+                expect(owner.guide(), label).toBeUndefined();
+                owner.choose(label);
+            }
+        };
+        play(2, 4, "Talk to Iona");
+        play(5, 4, "Examine tracks");
+        owner.go(farmTile(6, 4));
+        owner.act((player) => player.harvest());
+        play(5, 2, "Leave the golden crop");
+        expect(owner.beat().objective).toBe("Everyone step back from the flat stone.");
+        play(7, 4, "Water the clearing", "Confirm channel");
+        play(2, 4, "Rest until morning");
+        play(7, 4, "Inspect the new channel", "Practice wading", "Evolve into Reedwake", "Lay a reed crossing");
+        expect(owner.beat()).toMatchObject({ objective: "Chapter complete", line: expect.stringContaining("Reedwake made a crossing") });
+        checkpoint = JSON.parse(room.writes.at(-1)!);
+    } finally { room.close(); }
+
+    // The finished chapter still leads south after Continue.
+    const later = await openRoom(checkpoint, true);
+    try {
+        later.tick();
+        const owner = seat(later, later.player);
+        owner.act((player) => player.chooseAppearance(0));
+        expect(owner.at()).toEqual(farmTile(7, 4));
+        expect(owner.guide()).toMatchObject({ action: { kind: "map" },
+            text: expect.stringContaining("Follow the south farm path to Willowbank") });
+
+        const [x, z] = mosskip.tile!;
+        owner.go(site(Zone.Willowbank, TRAIL_GATE));
+        expect(owner.guide()?.action).toEqual({ kind: "walk", label: "Walk to Mosskip", target: { zone: Zone.Willowbank, x, z } });
+        owner.go(site(Zone.Willowbank, mosskip.tile!));
+        expect(owner.guide()).toMatchObject({ action: { kind: "companions" },
+            text: expect.stringContaining("Befriend Mosskip in Companions") });
+
+        const cards = () => specimenCards(owner.snap().training.roster);
+        expect(cards()).toEqual([]);
+        owner.act((player) => player.train(T.Befriend));
+        expect(cards()).toMatchObject([{ name: "Mosskip", district: "Willowbank", place: "The flood marker" }]);
+        expect(owner.snap().waypoints).toEqual([]);
+        owner.act((player) => player.ping(cards()[0]!.zone));
+        expect(owner.snap().waypoints).toEqual([{ slot: owner.snap().ownSlot, zone: Zone.Willowbank }]);
     } finally { later.close(); }
 });

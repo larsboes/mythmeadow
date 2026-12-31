@@ -1,16 +1,21 @@
 import { expect, test } from "bun:test";
 import { createApp } from "@dylanebert/shallot/app";
 import type { ClientId, Connection } from "@dylanebert/shallot/multiplayer";
+import { createProgressSaver } from "../../client/net/progress";
+import type { SavedProfile } from "../../client/storage/profile";
 import { levelFor, ROSTER_CAP, TRAINING_XP_CAP } from "../../domain/creature-roster";
 import { emptyLegendaryProgress, legendaryVenues } from "../../domain/legendary";
 import { SPAWN_TILES, Zone } from "../../domain/map";
 import { Result, TrainingAction as A } from "../../domain/progression";
+import { gateHint } from "../../domain/valley-gates";
+import { gateAhead, routeTo, valleyAccess, type ValleyPosition } from "../../domain/valley-map";
 import { CreatureRandom, nextCreatureRoll } from "../../game/creature-random";
 import { readTraining, writeRoster } from "../../game/creature-state";
 import { farm } from "../../game/farm";
 import { Action, Avatar, Incubation, Inventory, LegendaryRecord } from "../../game/schema";
 import { speciesId } from "../fixtures/breeding";
 import { legacyPersonal, personalFixture } from "../fixtures/personal";
+import { graftCircle, openRoom, worldSave } from "./checkpoint-fixture";
 
 const transport: Connection = { send() {}, close() {}, receive: () => [] };
 const cases = legendaryVenues.map((venue, i) => ({ venue, name: venue.name,
@@ -137,4 +142,83 @@ test.each(cases)("$name requires its venue, advances every phase, and records on
     } finally {
         app.dispose();
     }
+});
+
+test("Bramblefox opens the walk to Graft Circle, where both phases fall and the catch survives Continue", async () => {
+    const venue = legendaryVenues.find(({ name }) => name === "Graft Circle")!;
+    const xp = Array.from({ length: TRAINING_XP_CAP + 1 }, (_, i) => i).find((i) => levelFor(i) === venue.recommendedLevel)!;
+    const [cindernewt, bramblefox] = ["cindernewt", "bramblefox"].map((key) => ({ species: speciesId(key), xp, shiny: false }));
+    const profile: SavedProfile = {};
+    /** Continue on the farm with this personal save, the way the browser hydrates its owner. */
+    async function enter(saved: unknown, personal: number[]) {
+        const room = await openRoom(saved, true);
+        const act = (send: (client: ReturnType<typeof room.player>) => void) => { send(room.player()); room.tick(); };
+        const snap = () => room.player().snapshot()!;
+        const at = (): ValleyPosition => { const { zone, x, z } = room.position(); return { zone, x, z }; };
+        room.tick();
+        act((client) => client.loadProfile(personal));
+        act((client) => client.chooseAppearance(0));
+        return {
+            snap, at, act, close: room.close,
+            training: () => snap().training,
+            access: () => valleyAccess(snap().story, snap().market, snap().ferry, snap().training.roster),
+            checkpoint: () => {
+                createProgressSaver("homestead", profile, () => {}, () => {})(snap(), room.position());
+                return JSON.parse(room.writes.at(-1)!) as unknown;
+            },
+        };
+    }
+
+    // Without Bramblefox no route reaches the ring, and the briar says who opens it.
+    const locked = await enter(worldSave, personalFixture({ roster: { entries: [cindernewt!], activeSlot: 0 } }));
+    let briar: { tile: ValleyPosition; step: readonly [number, number] };
+    try {
+        expect(routeTo(locked.at(), graftCircle, locked.access())).toBeUndefined();
+        const open = { ...locked.access(), briar: true };
+        for (const [dx, dz] of routeTo(locked.at(), graftCircle, open)!) {
+            const from = locked.at();
+            locked.act((client) => client.move(dx, dz));
+            if (locked.at().zone !== from.zone || locked.at().x !== from.x || locked.at().z !== from.z) continue;
+            briar = { tile: from, step: [dx, dz] };
+            break;
+        }
+        expect(gateHint(gateAhead(briar!.tile, ...briar!.step, locked.access())!)).toContain("Requires Bramblefox");
+    } finally { locked.close(); }
+
+    let saved: unknown;
+    const trainer = await enter(worldSave, personalFixture({ roster: { entries: [cindernewt!, bramblefox!], activeSlot: 0 } }));
+    try {
+        const route = routeTo(trainer.at(), graftCircle, trainer.access());
+        expect(route, "route through the briar").toBeDefined();
+        for (const [dx, dz] of route!) trainer.act((client) => client.move(dx, dz));
+        expect(trainer.at()).toEqual(graftCircle);
+        trainer.act((client) => client.train(A.DistrictArena));
+        expect(trainer.training()).toMatchObject({ result: Result.Active, opponent: venue.opponent, phase: 0, rivalStamina: 27 });
+        trainer.act((client) => client.train(A.Strike));
+        expect(trainer.training().phase).toBe(0);
+        expect(trainer.training().rivalStamina).toBeLessThan(27);
+        trainer.act((client) => client.train(A.Strike));
+        expect(trainer.training()).toMatchObject({ result: Result.Active, phase: 1, rivalStamina: 35 });
+        trainer.act((client) => client.train(A.Strike));
+        expect(trainer.training().rivalStamina).toBeLessThan(35);
+        trainer.act((client) => client.train(A.Strike));
+        expect(trainer.training()).toMatchObject({ result: Result.Won, legendary: { defeated: venue.bit, caught: 0 } });
+        trainer.act((client) => client.train(A.ClaimLegendary));
+        expect(trainer.training()).toMatchObject({ caughtTotal: 1, legendary: { defeated: venue.bit, caught: venue.bit } });
+        expect(trainer.training().roster.entries.map(({ species }) => species))
+            .toEqual([cindernewt!.species, bramblefox!.species, venue.opponent]);
+        trainer.act((client) => client.train(A.Leave));
+        saved = trainer.checkpoint();
+    } finally { trainer.close(); }
+
+    // Continue starts at the ring with the legendary in the roster, and neither the bout nor the catch repeats.
+    const returned = await enter(saved, profile.personal!);
+    try {
+        expect(returned.at()).toEqual(graftCircle);
+        const before = returned.training();
+        expect(before.roster.entries.map(({ species }) => species)).toEqual([cindernewt!.species, bramblefox!.species, venue.opponent]);
+        returned.act((client) => client.train(A.DistrictArena));
+        returned.act((client) => client.train(A.ClaimLegendary));
+        expect(returned.training()).toEqual(before);
+    } finally { returned.close(); }
 });

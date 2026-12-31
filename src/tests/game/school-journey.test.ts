@@ -7,7 +7,7 @@ import { Channel, Form, Stage } from "../../domain/story";
 import { routeTo, valleyAccess, type ValleyPosition } from "../../domain/valley-map";
 import type { FarmClient } from "../../game/schema";
 import { personalFixture } from "../fixtures/personal";
-import { openRoom, worldSave } from "./checkpoint-fixture";
+import { goOnline, home, openRoom, worldSave } from "./checkpoint-fixture";
 
 const farm = { ...worldSave, discovered: 0,
     story: { stage: Stage.Complete, channel: Channel.Farm, form: Form.Rainmantle, experience: 2, proposal: Channel.Farm } };
@@ -114,4 +114,42 @@ test("a guest’s Reed Ring lesson stays in Quest after Continue clears the bout
             expect(reader.pages()[0]).not.toContain("Pupil’s note");
         }
     } finally { later.close(); }
+});
+
+test("Go online keeps a practiced page and leaves the other waiting at the cottage", async () => {
+    const solo = await openRoom({ ...farm, lessons: firstPage | reed.bit | lantern.bit, practiced: 0, pinnedLesson: reed.id }, true);
+    let online: Room;
+    try {
+        solo.tick();
+        const owner = seat(solo, solo.player);
+        owner.act((player) => player.loadProfile(pupil));
+        owner.act((player) => player.chooseAppearance(0));
+        owner.practice(reed, 3);
+        expect(owner.pages()).toEqual([lessonLine(reed, reed.bit), lessonLine(lantern, 0)]);
+        owner.go(home);
+        online = await goOnline(solo);
+    } finally { solo.close(); }
+
+    try {
+        const guestClient = await online.join();
+        online.tick();
+        const owner = seat(online, online.player), guest = seat(online, guestClient);
+        guest.act((player) => player.chooseAppearance(1));
+        for (const reader of [owner, guest]) {
+            expect(reader.pages()).toEqual([lessonLine(reed, reed.bit), lessonLine(lantern, 0)]);
+            expect(reader.lead()).toContain("Still waiting for a pupil: Lantern Steps");
+        }
+        // The owner arrives beside the book, so the next page can be pinned without a step.
+        expect(online.position()).toMatchObject(home);
+        owner.act((player) => player.proposeLesson(lantern.id));
+        owner.act((player) => player.pinLesson(lantern.id));
+        for (const reader of [owner, guest]) {
+            expect(reader.lead()).toContain("Pinned: Lantern Steps");
+            expect(reader.pages()[0]).toContain(reed.pupil);
+        }
+        // Only the reader without a companion is sent to find one. The owner's Mosskip came along.
+        expect(guest.lead()).toContain("Befriend a companion first");
+        expect(owner.lead()).not.toContain("Befriend a companion first");
+        expect(JSON.parse(online.writes.at(-1)!)).toMatchObject({ practiced: reed.bit, pinnedLesson: lantern.id });
+    } finally { online.close(); }
 });

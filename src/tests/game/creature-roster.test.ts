@@ -2,6 +2,9 @@ import { expect, test } from "bun:test";
 import { createApp } from "@dylanebert/shallot/app";
 import { Time, type World } from "@dylanebert/shallot/ecs";
 import { local } from "@dylanebert/shallot/multiplayer";
+import { createProgressSaver } from "../../client/net/progress";
+import type { SavedProfile } from "../../client/storage/profile";
+import { companionParts } from "../../client/views/companion-label";
 import { emptyRoster, ROSTER_CAP } from "../../domain/creature-roster";
 import { Result, TrainingAction as A } from "../../domain/progression";
 import { species } from "../../domain/species";
@@ -10,6 +13,7 @@ import { CreatureRandom } from "../../game/creature-random";
 import { farm, FarmSession } from "../../game/farm";
 import { Avatar, CreatureTraining, EncounterWins, Roster, type FarmClient } from "../../game/schema";
 import { legacyPersonal, personalFixture } from "../fixtures/personal";
+import { openRoom, worldSave } from "./checkpoint-fixture";
 
 const mosskip = species.findIndex(({ key }) => key === "mosskip");
 const [x, z] = species[mosskip]!.tile!;
@@ -149,4 +153,35 @@ test("a full roster cannot consume a Catch Charm or append a creature", async ()
         expect(owner.snapshot()!.charmBag).toBe(charmBag);
         expect(owner.snapshot()!.training).toEqual(before.training);
     });
+});
+
+test("Continue restores two Mosskip with their own XP and the selected companion", async () => {
+    const entries = [{ species: mosskip, xp: 24, shiny: false }, { species: mosskip, xp: 0, shiny: true }];
+    const profile: SavedProfile = {};
+    let saved: unknown;
+    const room = await openRoom(worldSave, true);
+    try {
+        room.tick();
+        room.player().loadProfile(personalFixture({ caughtTotal: 2, roster: { activeSlot: 0, entries } }));
+        room.player().chooseAppearance(0);
+        room.tick();
+        room.player().train(A.Switch, 1);
+        room.tick();
+        createProgressSaver("homestead", profile, () => {}, () => {})(room.player().snapshot()!, room.position());
+        saved = JSON.parse(room.writes.at(-1)!);
+    } finally { room.close(); }
+
+    const later = await openRoom(saved, true);
+    try {
+        later.tick();
+        later.player().loadProfile(profile.personal!);
+        later.player().chooseAppearance(0);
+        later.tick();
+        const { roster, caughtTotal } = later.player().snapshot()!.training;
+        expect({ roster, caughtTotal }).toEqual({ roster: { activeSlot: 1, entries }, caughtTotal: 2 });
+        expect(roster.entries.map(companionParts)).toEqual([
+            { name: "Mosskip #1", tags: ["Lv. 3", "24 XP"] }, { name: "Mosskip #2", tags: ["Lv. 1", "0 XP", "Shiny"] },
+        ]);
+        expect(later.position()).toMatchObject({ activeCompanion: mosskip + 1, companionShiny: 1 });
+    } finally { later.close(); }
 });

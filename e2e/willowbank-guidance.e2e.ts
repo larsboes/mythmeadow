@@ -19,10 +19,10 @@ const companions = (page: Page) => page.locator("#companion-panel");
 const trainingNotice = (page: Page) => companions(page).locator("#companion-training > [role='status']");
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const mosskip = tile(Zone.Willowbank, species.find(({ key }) => key === "mosskip")!.tile!);
-/** A farm whose first chapter ended on the Rainmantle branch, ready for the Willowbank handoff. */
+/** A farm one gift away from ending the first chapter on the Rainmantle branch. */
 const rainmantleChapter = saveHomestead({ garden: [0, 0, 0, 0, 0], decor: [0, 0, 0, 0],
     town: { bistro: 0, atelier: 0, greenhouse: 0, pavilion: 0 }, discovered: 0, collectedForage: 0, market: 0, ferry: 0,
-    story: { stage: Stage.Complete, channel: Channel.Farm, form: Form.Rainmantle, experience: 2, proposal: Channel.Farm }, harvested: true });
+    story: { stage: Stage.Evolved, channel: Channel.Farm, form: Form.Rainmantle, experience: 2, proposal: Channel.Farm }, harvested: true });
 const roadDirections = { "-1,0": "ArrowLeft", "1,0": "ArrowRight", "0,-1": "ArrowUp", "0,1": "ArrowDown" } as const;
 
 async function open(panel: ReturnType<typeof quest>) {
@@ -52,44 +52,6 @@ async function walk(page: Page, target: ValleyPosition) {
     }
 }
 
-async function startChapter(page: Page, url: string) {
-    await page.goto(url);
-    await page.getByRole("button", { name: /^Enter the Valley/ }).click();
-    await button(page, "Create farm").click();
-    await waitForTile(page, farmTile(3, 4), 8000);
-    await open(quest(page));
-}
-
-async function finishChapter(page: Page, reedwake: boolean) {
-    await expect(guidance(page)).toBeHidden();
-    await walk(page, farmTile(2, 4));
-    await button(page, "Talk to Iona").click();
-    await walk(page, farmTile(5, 4));
-    await button(page, "Examine tracks").click();
-    await walk(page, farmTile(6, 4));
-    await button(page, "Harvest").click();
-    await walk(page, farmTile(5, 2));
-    await open(quest(page));
-    await button(page, "Leave the golden crop").click();
-    await expect(objective(page)).toHaveText("Everyone step back from the flat stone.");
-    await walk(page, farmTile(7, 4));
-    await button(page, reedwake ? "Water the clearing" : "Water the farm").click();
-    await button(page, "Confirm channel").click();
-    await walk(page, farmTile(2, 4));
-    await button(page, "Rest until morning").click();
-    await walk(page, farmTile(reedwake ? 6 : 4, 4));
-    if (reedwake) await walk(page, farmTile(7, 4));
-    await button(page, "Inspect the new channel").click();
-    await button(page, reedwake ? "Practice wading" : "Practice carrying water").click();
-    await button(page, reedwake ? "Evolve into Reedwake" : "Evolve into Rainmantle").click();
-    if (!reedwake) await walk(page, farmTile(4, 5));
-    await expect(guidance(page)).toBeHidden();
-    await button(page, reedwake ? "Lay a reed crossing" : "Water the dry bed").click();
-    await expect(objective(page)).toHaveText("Chapter complete");
-    await expect(quest(page).locator("#dialogue")).toContainText(reedwake ? "Reedwake made a crossing" : "Rainmantle watered the far beds");
-    await expect(guidance(page)).toContainText("Follow the south farm path to Willowbank");
-}
-
 async function departForWillowbank(page: Page) {
     await open(quest(page));
     await button(page, "Open Valley map").click();
@@ -107,35 +69,10 @@ async function meetMosskip(page: Page) {
     await expect(button(page, "Befriend Mosskip")).toBeEnabled();
 }
 
-test("Reedwake’s fresh chapter points to Willowbank and Mosskip", async ({ page }, info) => {
-    const farm = await startFarmServer();
-    try {
-        await startChapter(page, farm.url);
-        await finishChapter(page, true);
-        await page.screenshot({ path: info.outputPath("reedwake-handoff.png") });
-        await departForWillowbank(page);
-        await meetMosskip(page);
-        const cards = button(page, "Field cards");
-        await expect(cards).toBeHidden();
-        await button(page, "Befriend Mosskip").click();
-        await cards.click();
-        const card = companions(page).getByRole("listitem").filter({ hasText: "Mosskip" });
-        await expect(card).toContainText("Willowbank");
-        await expect(card).toContainText("The flood marker");
-        await expect(card.locator("canvas")).toHaveCount(2);
-        await card.getByRole("button", { name: /Ping Willowbank/ }).click();
-        await expect(card).toContainText("Willowbank pinged");
-        await button(page, "Valley map").click();
-        const map = await selectDistrict(page, "Willowbank");
-        await expect(map.locator(".valley-map-detail")).toContainText("Ping: you");
-    } finally {
-        await farm.close();
-    }
-});
-
-// The room test in src/tests/game/willowbank-journey.test.ts plays the shared market, Continue, the Ferry Light
-// and Moss Court; this keeps the keyboard-driven practice match and the court board.
-test("Rainmantle’s practice match plays from the keyboard and the court board lists the market tasks", async ({ page }, info) => {
+// The room tests in src/tests/game/willowbank-journey.test.ts play the whole first chapter to its handoff and Mosskip’s
+// field card, then the shared market, Continue, the Ferry Light and Moss Court; this keeps the last story button, the
+// panels it hands off to, the keyboard-driven practice match, the drawn field card and the court board.
+test("Rainmantle’s gift hands off to Willowbank, where a practice match plays from the keyboard", async ({ page }, info) => {
     test.setTimeout(180_000);
     const farm = await startFarmServer();
     try {
@@ -145,13 +82,19 @@ test("Rainmantle’s practice match plays from the keyboard and the court board 
         await page.goto(farm.url);
         await page.getByRole("button", { name: /^Continue/ }).click();
         await waitForTile(page, farmTile(3, 4), 8000);
+        await walk(page, farmTile(4, 5));
         await open(quest(page));
+        await expect(guidance(page)).toBeHidden();
+        await button(page, "Water the dry bed").click();
         await expect(objective(page)).toHaveText("Chapter complete");
+        await expect(quest(page).locator("#dialogue")).toContainText("Rainmantle watered the far beds");
         await expect(guidance(page)).toContainText("Follow the south farm path to Willowbank");
 
         await departForWillowbank(page);
         await meetMosskip(page);
         const training = companions(page);
+        const cards = button(page, "Field cards");
+        await expect(cards).toBeHidden();
         const notice = trainingNotice(page);
         const liveNotice = await notice.elementHandle();
         await button(page, "Befriend Mosskip").focus();
@@ -197,6 +140,18 @@ test("Rainmantle’s practice match plays from the keyboard and the court board 
         expect(await liveNotice.evaluate((element) => element.isConnected)).toBe(true);
         await page.keyboard.press("Enter");
         await expect(practice).toBeFocused();
+
+        await cards.click();
+        const card = training.getByRole("listitem").filter({ hasText: "Mosskip" }).filter({ hasText: "The flood marker" });
+        await expect(card.locator("canvas")).toHaveCount(2);
+        await card.getByRole("button", { name: /Ping Willowbank/ }).click();
+        await expect(card).toContainText("Willowbank pinged");
+        await button(page, "Valley map").click();
+        const map = await selectDistrict(page, "Willowbank");
+        await expect(map.locator(".valley-map-detail")).toContainText("Ping: you");
+        await page.keyboard.press("Escape");
+        await expect(map).toBeHidden();
+
         await open(quest(page));
         const step = (seat: Page, text: string) => guidance(seat).locator(".quest-steps li").filter({ hasText: text });
         await expect(guidance(page)).toBeVisible();

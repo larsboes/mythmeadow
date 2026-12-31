@@ -1,10 +1,14 @@
 import { expect, test } from "bun:test";
 import { createApp } from "@dylanebert/shallot/app";
 import type { ClientId, Connection } from "@dylanebert/shallot/multiplayer";
+import { openRoom, worldSave } from "./checkpoint-fixture";
 import { steppedFarm } from "./stepped-farm";
+import { createProgressSaver } from "../../client/net/progress";
+import type { SavedProfile } from "../../client/storage/profile";
 import { addCreature, emptyRoster } from "../../domain/creature-roster";
 import { dishCount, dishServingCrowns, DISHES } from "../../domain/dishes";
 import { FORAGE_SPOTS } from "../../domain/map";
+import { personalBaseLength } from "../../domain/personal-save";
 import { battleDefaults, Result, TrainingAction, xpFor } from "../../domain/progression";
 import { addPacked } from "../../domain/valley-items";
 import { readRoster, readTraining, writeRoster } from "../../game/creature-state";
@@ -145,4 +149,53 @@ test("an old profile loads its tart, and only the serving guest receives its tim
     } finally {
         await session.dispose();
     }
+});
+
+test("legacy and newly cooked dishes survive Continue but an active boost does not", async () => {
+    const [tart, chowder] = DISHES;
+    const legacy = Array<number>(personalBaseLength).fill(0);
+    legacy[0] = 2 * chowder.crops;
+    legacy[1] = 3;
+    const profile: SavedProfile = {};
+    const counts = (bag: number) => [dishCount(bag, 0), dishCount(bag, 1)];
+    let saved: unknown;
+    const room = await openRoom(worldSave, true);
+    try {
+        const { player, tick } = room;
+        const snap = () => player().snapshot()!;
+        tick();
+        player().loadProfile(legacy);
+        player().chooseAppearance(0);
+        tick();
+        expect(snap().crops).toBe(legacy[0]);
+        expect(counts(snap().dishBag)).toEqual([3, 0]);
+        for (const cooked of [1, 2]) {
+            player().cook(1);
+            tick();
+            expect(counts(snap().dishBag)).toEqual([3, cooked]);
+        }
+        expect(snap().crops).toBe(0);
+        player().serveDish(1);
+        tick();
+        expect(counts(snap().dishBag)).toEqual([3, 1]);
+        expect(snap().dishBoost?.dish.name).toBe(chowder.name);
+        createProgressSaver("homestead", profile, () => {}, () => {})(snap(), room.position());
+        saved = JSON.parse(room.writes.at(-1)!);
+    } finally { room.close(); }
+
+    const later = await openRoom(saved, true);
+    try {
+        later.tick();
+        later.player().loadProfile(profile.personal!);
+        later.player().chooseAppearance(0);
+        later.tick();
+        const snapshot = later.player().snapshot()!;
+        expect(counts(snapshot.dishBag)).toEqual([3, 1]);
+        expect(snapshot.dishBoost).toBeUndefined();
+        // A saved tart still serves after Continue.
+        later.player().serveDish(0);
+        later.tick();
+        expect(counts(later.player().snapshot()!.dishBag)).toEqual([2, 1]);
+        expect(later.player().snapshot()!.dishBoost?.dish.name).toBe(tart.name);
+    } finally { later.close(); }
 });
