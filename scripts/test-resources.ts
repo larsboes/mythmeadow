@@ -17,7 +17,8 @@ export function testResources(requested = process.env.MYTHMEADOW_TEST_PROFILE ??
     // Load averages lag behind completed jobs. Back off under pressure without serializing an idle host.
     const share = load >= cores * .75 ? 4 : 2;
     const limit = profile === "quiet" ? 2 : mac ? 4 : 6;
-    const units = Math.max(1, Math.min(limit, Math.floor(cores / share)));
+    // Round up: a CPU quota can leave an odd count, such as 7 of 12 threads in the homelab sandbox.
+    const units = Math.max(1, Math.min(limit, Math.ceil(cores / share)));
     // Two browser workers once four units are free. The Mac draws the functional tests on the GPU, so a second
     // worker costs about one core (docs/project/design/check-cost.md). `quiet` and a loaded host keep one.
     return { profile, units, browsers: units >= 4 ? 2 : 1 };

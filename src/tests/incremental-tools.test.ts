@@ -99,6 +99,8 @@ test("resource profiles leave headroom and back off under load without disabling
     expect(testResources("auto", 12, 0, true, false)).toEqual({ profile: "auto", units: 4, browsers: 2 });
     expect(testResources("auto", 12, 10, true, false)).toEqual({ profile: "auto", units: 3, browsers: 1 });
     expect(testResources("auto", 12, 13, false, false)).toEqual({ profile: "auto", units: 3, browsers: 1 });
+    expect(testResources("auto", 7, 0, false, false)).toEqual({ profile: "auto", units: 4, browsers: 2 });
+    expect(testResources("auto", 7, 6, false, false)).toEqual({ profile: "auto", units: 2, browsers: 1 });
     expect(testResources("quiet", 12, 0, true, false)).toEqual({ profile: "quiet", units: 2, browsers: 1 });
     expect(testResources("auto", 12, 0, true, true)).toEqual({ profile: "quiet", units: 2, browsers: 1 });
     expect(testResources("unrestricted", 12, 14, true, true)).toEqual({ profile: "unrestricted", units: 12, browsers: 3 });

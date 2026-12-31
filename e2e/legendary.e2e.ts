@@ -19,8 +19,8 @@ async function createFarm(page: Page, url: string, personal: number[]) {
     await page.getByRole("button", { name: "Create farm", exact: true }).click();
 }
 
-test("reach a legendary ring, win the phases, and Continue before and after the catch", async ({ page }, info) => {
-    test.setTimeout(90_000);
+// The room test in src/tests/game/legendary.test.ts continues between the win and the catch, and after it.
+test("reach a legendary ring, win the phases and catch the legendary", async ({ page }, info) => {
     await page.setViewportSize({ width: 1280, height: 1000 });
     const farm = await startFarmServer();
     try {
@@ -30,22 +30,13 @@ test("reach a legendary ring, win the phases, and Continue before and after the 
         const entries = ["cindernewt", "bramblefox"].map((key) => ({ species: speciesId(key), xp, shiny: false }));
         await createFarm(page, farm.url, personalFixture({ roster: { entries, activeSlot: 0 } }));
         const panel = page.locator("#companion-panel");
-        const open = async () => { if (await panel.getAttribute("open") === null) await panel.locator("summary").click(); };
-        const reach = async () => {
-            await page.getByRole("button", { name: "Valley map", exact: true }).click();
-            const map = await selectDistrict(page, districts[venue.zone]!.name);
-            await expect(map.locator(".map-arena-pin.is-legendary")).toHaveCount(legendaryVenues.length);
-            await expect(map.locator(".map-arena-pin").and(map.locator(`[title="${venue.name}"]`))).toHaveCount(1);
-            await map.getByRole("button", { name: `Walk to ${venue.name}`, exact: true }).click();
-            await waitForTile(page, { zone: venue.zone, x: venue.tile[0], z: venue.tile[1] }, 25_000);
-            await open();
-        };
-        const resume = async () => {
-            await page.reload();
-            await page.getByRole("button", { name: /^Continue/ }).click();
-            await expect(page.locator("#place-name")).toBeVisible();
-        };
-        await reach();
+        await page.getByRole("button", { name: "Valley map", exact: true }).click();
+        const map = await selectDistrict(page, districts[venue.zone]!.name);
+        await expect(map.locator(".map-arena-pin.is-legendary")).toHaveCount(legendaryVenues.length);
+        await expect(map.locator(".map-arena-pin").and(map.locator(`[title="${venue.name}"]`))).toHaveCount(1);
+        await map.getByRole("button", { name: `Walk to ${venue.name}`, exact: true }).click();
+        await waitForTile(page, { zone: venue.zone, x: venue.tile[0], z: venue.tile[1] }, 25_000);
+        await panel.locator("summary").click();
         const enter = panel.getByRole("button", { name: `Enter ${venue.name}`, exact: true });
         const claim = panel.getByRole("button", { name: `Catch ${name}`, exact: true });
         const strike = panel.getByRole("button", { name: "Strike", exact: true });
@@ -73,16 +64,11 @@ test("reach a legendary ring, win the phases, and Continue before and after the 
         await strike.click();
         await expect(claim).toBeEnabled();
         await expect(breeding).toBeVisible();
-        await resume();
-        await reach();
         await expect(enter).toHaveCount(0);
         await claim.click();
         const caught = panel.locator(".training-party .list-row").filter({ hasText: name });
         await expect(caught).toHaveCount(1);
         await expect(claim).toHaveCount(0);
-        await resume();
-        await open();
-        await expect(caught).toHaveCount(1);
     } finally {
         await farm.close();
     }
