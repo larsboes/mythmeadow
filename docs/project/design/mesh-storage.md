@@ -2,7 +2,7 @@
 
 A measurement study of how the fitted looks in `art/characters/meshes/` are stored, sent and decoded, what they cost in Git, and where one `build:avatar --check` spends its time. Nothing in the pipeline changed. Measured on 2026-12-16 on a 12-core Apple Silicon Mac, Blender 5.3.1, meshoptimizer 1.3.0. A long Blender check ran in parallel, so every timing lists the load average (`uptime`) that was current when it ran.
 
-**Status:** [#32](https://github.com/larsboes/mythmeadow/issues/32) replaces per-look meshes with garment `.glb` assets and removes them from the check loop. Until then, this note describes the current format.
+**Status:** [#1](https://github.com/larsboes/mythmeadow/issues/1) replaces per-look meshes with garment `.glb` assets and removes them from the check loop. Until then, this note describes the current format.
 
 - Recommendation 1, the batched seam color write, is in `surface.py` since issue #57. All 252 looks reproduce their bytes with it on Blender 5.3.1.
 - Recommendation 2 is done in issue #58: fitted looks are [mesh files](../../avatar-pipeline.md#fitted-mesh-files) in the `mo-seq` format described here. Recommendation 4 is decided: the wearer-in-outfit combinations stay committed in Git in that format, without LFS or CI artifacts.

@@ -1,8 +1,8 @@
 # Modular characters
 
-A character is assembled at runtime from a body, a head, hair and separate garments. Any offered mix fits. The characters keep the look they have today. [#32](https://github.com/larsboes/mythmeadow/issues/32) tracks the work.
+A character is assembled at runtime from a body, a head, hair and separate garments. Any offered mix fits. The characters keep the look they have today. [#1](https://github.com/larsboes/mythmeadow/issues/1) tracks the work.
 
-**Status:** prototype on branch `feat/modular-prototype`. Mira's Wayfarer is assembled from parts and skinned on the GPU. Pass condition 1 is met. Condition 2 fails in 16 of 64 combinations of the set (see [Combination check](#combination-check)), so the cast does not convert yet. The owner decides whether that zone needs a fix.
+**Status:** prototype on `main`, behind the dev-only `?parts=1` switch. Mira's Wayfarer is assembled from parts and skinned on the GPU. Pass condition 1 is met. Condition 2 fails in 16 of 64 combinations of the set (see [Combination check](#combination-check)), so the cast does not convert yet. The owner decides whether that zone needs a fix.
 
 ## What stays
 
@@ -36,7 +36,7 @@ A seed and a style pick the items, dyes and slider values from the same tables t
 
 ## Prototype
 
-Build it on a branch. It does not merge before the friends playtest ([#80](https://github.com/larsboes/mythmeadow/issues/80)).
+It stays behind the dev-only `?parts=1` switch until the cast converts.
 
 **Set:** the base body, Mira's and Jun's heads, two hair styles, two tops, two bottoms, one pair of shoes and one coat. Export them from existing looks.
 

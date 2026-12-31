@@ -15,7 +15,7 @@ The [current focus](docs/project/README.md#current-focus) names the active miles
 2. Ship vertical slices. Write the rule in [domain](src/domain) with a unit test. Wire the room and client. Add or extend one browser flow. A slice is done when it plays in `bun run dev` and its browser test passes.
 3. Run `bun run quick` while editing. Run `bun run doctor` once before the push.
 4. For a UI or scene change, take one wide and one `--narrow` `bun run shot` of the changed place. Do the full visual guide only when the change targets layout or scenery.
-5. Character art is [frozen](docs/project/README.md#current-focus) until [#32](https://github.com/larsboes/mythmeadow/issues/32) starts. Do not add looks or rebuild the cast. Fix only a defect a player sees in play.
+5. Character art is [frozen](docs/project/README.md#current-focus) until [#1](https://github.com/larsboes/mythmeadow/issues/1) converts the cast. Do not add looks or rebuild the cast. Fix only a defect a player sees in play.
 6. Do not profile or optimize without a reproducible report from a real device, recorded by the [walking comparison](docs/project/playtest.md#walking-comparison).
 7. End each session with one comment on the issue you worked on: what a player can do now that they could not before.
 

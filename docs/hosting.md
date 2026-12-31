@@ -13,7 +13,7 @@ For friends on other networks, set up [HTTPS](#https-for-remote-players) after s
 
 ## Docker Compose
 
-Clone the private repository with your usual GitHub access. To deploy a particular release, check out its tag before building. In the checkout:
+Clone the repository. To deploy a particular release, check out its tag before building. In the checkout:
 
 ```sh
 docker compose up -d --build --wait
@@ -21,20 +21,9 @@ docker compose up -d --build --wait
 
 Open <http://127.0.0.1:3010> on the host, or proxy it over HTTPS. Compose publishes the port on loopback only. If it’s taken, set `MYTHMEADOW_HOST_PORT` for Compose and point your proxy to that port. Use `docker compose logs game` if startup fails. The `saves` volume is independent of the container. Keep the same Compose project name and **do not use `docker compose down --volumes` on a server with saves**.
 
-### Pull a private release image
-
-If a release has a prebuilt image, the host needs Docker and pull access to the private GitHub Container Registry package, but no source checkout or Bun. Put that release’s `compose.yaml` in a directory named `mythmeadow`. Sign in using [GitHub’s registry instructions](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry) and a Docker credential helper. Set the image to the exact tag listed in the release notes:
-
-```sh
-export MYTHMEADOW_IMAGE=ghcr.io/larsboes/mythmeadow:v0.2.0
-docker compose pull game && docker compose up -d --no-build --wait
-```
-
-The published image is for Linux amd64. On ARM, build a native image from the checkout instead of forcing amd64 emulation; the startup build needs WebAssembly SIMD. Use the same working directory or explicit Compose project name on updates so your saves volume stays attached.
-
 ## Linux installer
 
-On a Linux host running systemd, install Git, [Bun](https://bun.com/docs/installation), `curl`, and `sudo`. The minimum Bun version is `engines.bun` in [`package.json`](../package.json). Run as the normal login user with access to the private repo:
+On a Linux host running systemd, install Git, [Bun](https://bun.com/docs/installation), `curl`, and `sudo`. The minimum Bun version is `engines.bun` in [`package.json`](../package.json). Run as the normal login user:
 
 ```sh
 sudo install -d -o "$(id -un)" -m 0755 /opt/mythmeadow

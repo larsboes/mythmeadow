@@ -49,7 +49,7 @@ Run `bun run bundle` once. Stop the dev server, then double-click **Mythmeadow.c
 
 ### Play a release build
 
-Each [release](https://github.com/larsboes/mythmeadow/releases) has one executable per platform: Linux x64 and arm64, macOS on Apple silicon and Windows x64. It holds the game, the room server and the browser files, so you need no Bun, Git or checkout. While the repository is private, only people with access can download it. Download the one for your computer, check it against `SHA256SUMS`, and start it from the folder where your saves should go:
+Each [release](https://github.com/larsboes/mythmeadow/releases) has one executable per platform: Linux x64 and arm64, macOS on Apple silicon and Windows x64. It holds the game, the room server and the browser files, so you need no Bun, Git or checkout. Download the one for your computer, check it against `SHA256SUMS`, and start it from the folder where your saves should go:
 
 ```sh
 chmod +x mythmeadow-vX.Y.Z-darwin-arm64       # macOS and Linux only
@@ -96,10 +96,10 @@ If the plan lists `site check`, install the [site dependencies](docs/checks/site
 - [Playing guide](docs/playing.md): Chapters, co-op, outfits, and saves.
 - [Development](docs/development.md): Running the server, test setup, rendering, and benchmarks.
 - [Architecture](ARCHITECTURE.md): How the room, the 3D world and the art pipeline fit together.
-- [Issues](https://github.com/larsboes/mythmeadow/issues) and the [Next milestone](https://github.com/larsboes/mythmeadow/milestone/1): What's next.
+- [Issues](https://github.com/larsboes/mythmeadow/issues) and the [Lean pipeline milestone](https://github.com/larsboes/mythmeadow/milestone/1): What's next.
 - [CHANGELOG.md](CHANGELOG.md): What changed in each release.
 - [CONTRIBUTING.md](CONTRIBUTING.md): Branches, checks, and pull requests.
-- [Project notes](docs/project/README.md): Current focus, design direction, playtest plan, and release clearance.
+- [Project notes](docs/project/README.md): Current focus, design direction, play checks and release readiness.
 - [SECURITY.md](SECURITY.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): Reporting vulnerabilities and conduct problems.
 
 ## License
