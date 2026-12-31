@@ -433,20 +433,13 @@ test("the valley map distinguishes a gate unlocked by an owned companion from lo
     await expect(map.getByRole("button", { name: "Sail there" })).toBeDisabled();
 });
 
-// The room test in src/tests/game/shellbank-journey.test.ts sails both ways and continues at the jetty.
+// The room test in src/tests/game/shellbank-journey.test.ts sails both ways, forages and continues at the jetty; this keeps
+// the map buttons, the walking hint, the ride and Continue after a real server restart.
 test("the jetty names the companion Shellbank needs, then Dewfin steers there to forage", async ({ page, farm }, info) => {
     const jetty = { zone: Zone.Coast, x: SALTMARROW_JETTY[0], z: SALTMARROW_JETTY[1] };
     const water = { ...jetty, z: jetty.z + 1 };
-    // Every landmark is found, so the map can travel straight to the coast.
-    const homestead = { ...worldSave, discovered: 2 ** regionLandmarks.length - 1 };
-    await page.addInitScript((profile) => {
-        const key = "mythmeadow:profile";
-        if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(profile));
-    }, { homestead, personal: personalFixture({ roster: starterRoster }) });
-    await page.goto(farm.url);
-    await page.getByRole("button", { name: /^Continue/ }).click();
-    await waitForTile(page, { zone: Zone.Farm, x: 3, z: 4 }, 8000);
-    await reachDistrict(page, Zone.Coast, 8000);
+    // On the map's path, four steps before the jetty.
+    await continueAt(page, farm, { zone: Zone.Coast, x: 6, z: 17 }, { personal: personalFixture({ roster: starterRoster }) });
     await page.getByRole("button", { name: "Valley map", exact: true }).click();
     const map = await selectDistrict(page, "Saltmarrow Coast");
     await map.getByRole("button", { name: "Walk to jetty" }).click();
@@ -467,6 +460,7 @@ test("the jetty names the companion Shellbank needs, then Dewfin steers there to
     await page.reload();
     await page.getByRole("button", { name: /^Continue/ }).click();
     await waitForTile(page, jetty, 8000);
+    await expect(location(page)).toHaveText("Saltmarrow Coast");
     await holdUntil(page, "ArrowDown", water);
     await page.keyboard.press("ArrowLeft");
     await expect(location(page)).toHaveAttribute("data-tile", `${water.zone}:${water.x}:${water.z}`);
