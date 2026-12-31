@@ -391,17 +391,14 @@ test("a farm opens on this device when the room server cannot reserve a room", a
 
 const bramblefox = species.findIndex(({ key }) => key === "bramblefox");
 
-// The verdict for each roster is a unit check in src/tests/domain/terrain.test.ts; this keeps the sign's place on screen.
+// The room test in src/tests/game/trail-sign.test.ts walks to the post and reads it for two rosters; this keeps the sign's
+// place on screen.
 test("the Clover Hollow trail sign appears beside the post and leaves with you", async ({ page, farm }) => {
-    const personal = personalFixture({ roster: addCreature(starterRoster, bramblefox, false)! }); // Mosskip stays active.
-    await page.addInitScript((personal) => localStorage.setItem("mythmeadow:profile", JSON.stringify({ personal })), personal);
-    await page.goto(farm.url);
-    await enterFarm(page, "Create farm");
     const zone = Zone.CloverHollow;
-    await reachDistrict(page, zone);
+    const personal = personalFixture({ roster: addCreature(starterRoster, bramblefox, false)! }); // Mosskip stays active.
+    await continueAt(page, farm, { zone, x: 14, z: 26 }, { personal });
     const sign = page.getByRole("status").filter({ hasText: "Briarwood Vale" });
     await expect(sign).toHaveCount(0);
-    await holdUntil(page, "ArrowLeft", { zone, x: 14, z: 12 });
     await holdUntil(page, "ArrowDown", { zone, x: 14, z: 30 });
     await expect(sign).toHaveText("Briarwood Vale · Bramblefox opens the briar gap. You have one.");
     await expect(sign).toBeVisible();
