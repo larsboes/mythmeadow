@@ -23,7 +23,7 @@ A review of the generation logs on 2026-12-03 settled the inputs of the generate
 
 ## Container image
 
-Decide these before a release includes a prebuilt server image. The source, the executables and an image that a host builds do not need them. Preparing the corresponding source and any relinking materials for Bun is still open.
+Decide these before a release includes a prebuilt server image. The source and an image that a host builds do not need them. Preparing the corresponding source and any relinking materials for Bun is still open.
 
 **Optional peers.** The image installs Playwright through Shallot's optional peer. It brings dashboard logos with separate rights and a Codicons font without its attribution. Two Shallot fixtures reference Cesium trademark terms that the package does not include. Shallot's AgX source and a few sample images also need clearance. [Dependency files in the assembled image](dependency-notices.md#dependency-files-in-the-assembled-image--2026-12-03)
 
@@ -48,6 +48,10 @@ Decide these before a release includes a prebuilt server image. The source, the 
 | Wait for a refreshed official Bun image | Keep the current image for local tests. Check the new digest and its installed packages when it arrives. |
 
 **Bun's own libraries.** Bun bundles its own zstd and zlib-ng, so a Debian update leaves them in place. [Compression libraries bundled into Bun](dependency-notices.md#compression-libraries-bundled-into-bun--2026-12-03)
+
+## Executables
+
+Do not attach executables to a public release yet. `bun run bundle` compiles the game into Bun, which statically links LGPL libraries (JavaScriptCore/WebKit and TinyCC) and about 25 others ([Bun's list](https://github.com/oven-sh/bun/blob/bun-v1.4.5/LICENSE.md)). A downloaded file must come with their licence texts, a source link and a way to relink. The [release bundles workflow](../../../.github/workflows/release-bundles.yml) uploads none of that. Add a notice file to `bun run bundle` and the workflow first. An executable that a player builds from the source stays on their own machine and needs nothing.
 
 ## Field guide
 

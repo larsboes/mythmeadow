@@ -47,16 +47,9 @@ Friends join over HTTPS, because browsers offer WebGPU only on HTTPS or localhos
 
 Run `bun run bundle` once. Stop the dev server, then double-click **Mythmeadow.command** in the project folder. Keep the Terminal window open while you play. Press **Control-C** there to stop the server. The launcher uses the [same address and database](docs/development.md#run-a-standalone-bundle) as local development. Rebuild when you want to play newer code.
 
-### Play a release build
+### Build one executable
 
-Each [release](https://github.com/larsboes/mythmeadow/releases) has one executable per platform: Linux x64 and arm64, macOS on Apple silicon and Windows x64. It holds the game, the room server and the browser files, so you need no Bun, Git or checkout. Download the one for your computer, check it against `SHA256SUMS`, and start it from the folder where your saves should go:
-
-```sh
-chmod +x mythmeadow-vX.Y.Z-darwin-arm64       # macOS and Linux only
-./mythmeadow-vX.Y.Z-darwin-arm64              # serve behind HTTPS for friends
-```
-
-Open <http://127.0.0.1:3010>. The executables are not signed: macOS asks you to allow the app in **System Settings → Privacy & Security**, and Windows SmartScreen asks you to confirm. To build the executable from a checkout instead, run `bun run bundle` and start `./dist/mythmeadow` ([standalone bundle](docs/development.md#run-a-standalone-bundle)).
+`bun run bundle` puts the game, the room server and the browser files into `./dist/mythmeadow`. It runs without Bun or a checkout. Start it from the folder where your saves should go, then open <http://127.0.0.1:3010> ([standalone bundle](docs/development.md#run-a-standalone-bundle)). Releases do not include executables yet ([why](docs/project/release/readiness.md#executables)).
 
 ## Project status
 

@@ -1,6 +1,6 @@
 # Contributing to Mythmeadow
 
-Mythmeadow's code is under the [MPL-2.0](LICENSE) and its art under [CC BY-NC-SA 4.0](LICENSE-ART.md). By contributing, you agree to license your contribution under the license of the files you change. You keep your copyright; no CLA is needed. Read [AGENTS.md](AGENTS.md) before you change code. It holds the layer boundaries, the clean-code rules, and the verification each kind of change needs. This file covers the workflow around them.
+Mythmeadow's code is under the [MPL-2.0](LICENSE) and its art under [CC BY-NC-SA 4.0](LICENSE-ART.md). By contributing, you agree to license your contribution under the license of the files you change. New files under `art/` and `docs/images/` are CC BY-NC-SA 4.0. All other new files are MPL-2.0. You keep your copyright; no CLA is needed. Read [AGENTS.md](AGENTS.md) before you change code. It holds the layer boundaries, the clean-code rules, and the verification each kind of change needs. This file covers the workflow around them.
 
 ## Set up
 

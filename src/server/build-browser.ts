@@ -9,21 +9,35 @@ const root = resolve(import.meta.dirname, "../..");
 /** The page path of the notices for third-party code in the browser build. */
 export const noticesPath = "/third-party-notices.md";
 
+const shallot = "node_modules/@dylanebert/shallot";
+
 /**
- * Notices for shipped code that Vite's licence report does not list: Vite's own preload helpers,
- * Rolldown's runtime, Box3D inside Shallot's physics, and the Rust libraries in its kernels.
+ * Notices for shipped code that Vite's licence report does not list. The report reads one licence file per
+ * package, so it misses Vite's own preload helpers, Rolldown's runtime and everything Shallot embeds.
  */
-const supplements: readonly { title: string; file: string; part?: (text: string) => string }[] = [
-    { title: "vite (module preload helpers)", file: "node_modules/vite/LICENSE.md",
+const supplements: readonly { title: string; files: readonly string[]; part?: (text: string) => string }[] = [
+    { title: "vite (module preload helpers)", files: ["node_modules/vite/LICENSE.md"],
         part: (text) => text.split("\n# Licenses of bundled dependencies")[0]!.replace(/^# Vite core license\n/, "") },
-    { title: "rolldown (runtime helpers)", file: "node_modules/rolldown/LICENSE" },
-    { title: "Box3D (in Shallot's physics kernels)", file: "node_modules/@dylanebert/shallot/LICENSE-BOX3D" },
-    { title: "Rust libraries (in Shallot's physics kernels)", file: "src/server/notices/rust-physics-kernels.md" },
+    { title: "rolldown (runtime helpers)", files: ["node_modules/rolldown/LICENSE"] },
+    { title: "Bevy (rendering code in Shallot), copyright Bevy contributors", files: [`${shallot}/src/core/rendering/bevy-LICENSE-MIT`] },
+    { title: "AgX (tone mapping table in Shallot)", files: [`${shallot}/src/core/rendering/agx-LICENSE-MIT`] },
+    { title: "Tony McMapface (tone mapping table in Shallot)", files: [`${shallot}/src/core/rendering/tony-LICENSE-MIT`] },
+    { title: "Inter (font in Shallot)", files: [`${shallot}/src/extras/text/Inter-OFL.txt`] },
+    { title: "MikkTSpace (in Shallot's mesh kernel)", files: [`${shallot}/crates/mikktspace/licenses/LICENSE-ZLIB`] },
+    { title: "meshoptimizer (in Shallot's glTF kernel)", files: [
+        `${shallot}/crates/gltf/licenses/LICENSE-meshoptimizer`, `${shallot}/crates/gltf/licenses/LICENSE-meshoptimizer-rs`] },
+    { title: "Draco (in Shallot's glTF decoder)", files: [
+        `${shallot}/crates/draco/licenses/Draco.txt`, `${shallot}/crates/draco/licenses/Draco-AUTHORS.txt`] },
+    { title: "Basis Universal (in Shallot's texture decoder)", files: [
+        `${shallot}/crates/basisu/licenses/NOTICE-basis-universal`, `${shallot}/crates/basisu/licenses/LICENSE-basis-universal`] },
+    { title: "Zstandard (in Shallot's texture decoder)", files: [`${shallot}/crates/basisu/licenses/LICENSE-zstd`] },
+    { title: "Box3D (in Shallot's physics kernels)", files: [`${shallot}/LICENSE-BOX3D`] },
+    { title: "Rust libraries (in Shallot's WebAssembly kernels)", files: ["src/server/notices/rust-physics-kernels.md"] },
 ];
 
 function supplementText() {
-    return supplements.map(({ title, file, part }) => {
-        const text = readFileSync(resolve(root, file), "utf8");
+    return supplements.map(({ title, files, part }) => {
+        const text = files.map(file => readFileSync(resolve(root, file), "utf8").trim()).join("\n\n");
         return `## ${title}\n\n${(part ? part(text) : text).trim()}\n`;
     }).join("\n");
 }

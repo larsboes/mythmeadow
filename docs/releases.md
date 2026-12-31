@@ -1,6 +1,6 @@
 # Release a friends build
 
-A release is a tested Git tag deployed to a stable HTTPS game URL. **Send players the game URL or a farm invite, not the GitHub release.** Hosts can download the game executables from the release. See [hosting](hosting.md) for the host’s install, backup, and upgrade options.
+A release is a tested Git tag deployed to a stable HTTPS game URL. **Send players the game URL or a farm invite, not the GitHub release.** See [hosting](hosting.md) for the host’s install, backup, and upgrade options.
 
 1. Review what will ship, including art and data. Keep local databases, environment files, and screenshots out of the release. From a clean checkout of the intended commit, install the lockfile and run the checks:
 
@@ -22,7 +22,7 @@ A release is a tested Git tag deployed to a stable HTTPS game URL. **Send player
    ```
 
    Add known issues to the notes. Don’t move an existing release tag; cut a new one for fixes.
-4. Attach the game executables: run the [release bundles workflow](../.github/workflows/release-bundles.yml) against the tag, for example `gh workflow run release-bundles.yml --ref "$tag"`. It runs the checks, builds one executable each for Linux x64 and arm64, macOS on Apple silicon and Windows x64, starts the Linux one, and uploads them with `SHA256SUMS`. Before you share a platform, start its executable on that platform once; CI starts only the Linux one.
+4. Skip this step for a public release until [the executables have their notices](project/release/readiness.md#executables). Attach the game executables: run the [release bundles workflow](../.github/workflows/release-bundles.yml) against the tag, for example `gh workflow run release-bundles.yml --ref "$tag"`. It runs the checks, builds one executable each for Linux x64 and arm64, macOS on Apple silicon and Windows x64, starts the Linux one, and uploads them with `SHA256SUMS`. Before you share a platform, start its executable on that platform once; CI starts only the Linux one.
 5. Deploy the tagged checkout and run the [HTTPS and save checks](hosting.md#verify-before-sharing) before publishing the release notes or inviting the group.
 
 ## Versions and tags
