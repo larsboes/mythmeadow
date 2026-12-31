@@ -1,4 +1,4 @@
-"""Export each named part of a generated look as its own packed mesh, offline (modular prototype, #32).
+"""Export each named part of a generated look as its own packed mesh, offline (modular prototype, #1).
 
 Run inside Blender after generate.py: `export_parts.py <look.blend> <look.json> <output dir>`.
 Every part goes through the same evaluation and quantization as export-avatar-mesh.py, so the parts of one

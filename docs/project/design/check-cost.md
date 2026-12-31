@@ -84,7 +84,6 @@ Step durations from `gh run view <id> --json jobs` for four successful runs on 2
 | Types and Bun tests | `typecheck`, `lint`, `bun test` | 109, 126, 138, 162 |
 | Deployment smoke test | `deploy/smoke-compose.sh` | 32, 33, 34, 94 |
 
-- The repository is private, so each job bills whole minutes.
 - Of 59 pushes to `main` since 2026-12-14, the head commit of 21 changed only notes, and the head commit of 8 changed a deployment input. This counts head commits only, so it is an approximation. All 59 ran all three jobs.
 
 ## What changed
@@ -108,7 +107,7 @@ A gate's key combines its command, that state, the Bun version and platform, the
 
 Doctor also orders gates by the last recorded duration of the same command. The fixed `stageMinutes` table remains as the estimate for a gate with no recorded pass.
 
-Kept apart on purpose: the `quick` and `scan:changed` checkpoints of commit `e1f48df`. They select work from the last local pass, so integration checks never rely on them. A receipt records a full gate that doctor itself ran. The portrait check keeps its own stamp, because it must also work when someone runs it directly.
+Kept apart on purpose: the `quick` and `scan:changed` checkpoints. They select work from the last local pass, so integration checks never rely on them. A receipt records a full gate that doctor itself ran. The portrait check keeps its own stamp, because it must also work when someone runs it directly.
 
 ### 3. The browser tests draw on the host GPU
 
@@ -149,7 +148,7 @@ Considered and not cut: the browser bundle per gate. The shared build takes abou
 ## Not measured
 
 - CI after the change. GitHub must start jobs first.
-- Why the Mac reached load averages of 34 to 79 on 2026-12-16 ([mesh storage study](mesh-storage.md)). That was before the job lock of commit `b537155`. Raw `bun test`, direct Playwright commands, development servers and agent sessions still run outside the lock.
+- Why the Mac reached load averages of 34 to 79 on 2026-12-16 ([mesh storage study](mesh-storage.md)). That was before the job lock. Raw `bun test`, direct Playwright commands, development servers and agent sessions still run outside the lock.
 - CPU of `bun run dev` while idle, and of the game in a browser tab. The 3D idle cost is not measured either.
 - First-play budgets on Metal.
 - Three or more functional workers.

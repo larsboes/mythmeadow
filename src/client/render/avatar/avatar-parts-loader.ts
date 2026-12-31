@@ -1,5 +1,5 @@
 /**
- * Assemble a fitted look from part files (#32 prototype, dev only; see avatar-parts-switch.ts).
+ * Assemble a fitted look from part files (#1 prototype, dev only; see avatar-parts-switch.ts).
  *
  * The look's own parts come from `avatar-review/parts/<look>/` (scripts/export-avatar-parts.ts). When its pattern
  * has garment files in `avatar-review/modular/<pattern>/` (scripts/build-avatar-garments.ts), each garment is

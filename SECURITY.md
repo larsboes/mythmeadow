@@ -2,10 +2,7 @@
 
 ## Report a vulnerability
 
-Do not open a public issue for a security problem. Report it privately:
-
-- Use **Security → Report a vulnerability** on GitHub when private vulnerability reporting is turned on for this repository.
-- Until then, send the maintainer a private message through GitHub and ask for a private channel. Do not include exploit details in the first message.
+Do not open a public issue for a security problem. Use **Security → Report a vulnerability** on GitHub. Only the maintainer sees the report.
 
 Include the affected commit or release tag, the component (room server, WebSocket, cloud save, homestead save, optional Gemini adapter, container image), the steps to reproduce, and the effect. You get a reply within seven days. This is a hobby project, so fix times vary.
 

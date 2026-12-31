@@ -1,6 +1,6 @@
 /**
  * Export each named Blender part of one fitted look as a skinned .glb, then prove that the parts,
- * joined at rest, rebuild the committed look byte for byte (#32 modular prototype, step 1).
+ * joined at rest, rebuild the committed look byte for byte (#1 modular prototype, step 1).
  *
  *   bun scripts/export-avatar-parts.ts [look] [--out dir] [--reuse] [--neutral | --figure <recipe>]
  *

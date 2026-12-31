@@ -28,7 +28,7 @@ The [cast table](../../src/client/render/avatar/avatar-cast.ts) owns which fitte
 ### Reference and replacement
 
 - [Illustrated Mira](../../art/characters/archive/illustrated/mira-turnaround.png) is the target for proportions and detail. Keep her shaped profile, braid, marigold bow and creek guide's field clothes. Avoid an oversized head and eyes.
-- The illustrated cast on `main` at `5537ef8` is the reference for detail. Preserve the [original sheets](../../art/characters/archive/illustrated/README.md).
+- The illustrated cast is the reference for detail. Preserve the [original sheets](../../art/characters/archive/illustrated/README.md).
 - Characters draw only [fitted Blender looks](../avatar-pipeline.md#review-the-blender-cast). The dressing room offers only the choices the cast covers. A new cast row widens the offer without other code. Use [the status command](../development.md#project-status) for current coverage.
 - Compare a fitted look with its original sheet. Check the face, silhouette, garment movement and saved looks.
 - Generate the models offline. Players do not need Blender.

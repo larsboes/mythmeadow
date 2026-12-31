@@ -33,7 +33,7 @@ type ValleyWorldEvent = {
 
 /**
  * Points a path needs before its world event starts. Each path counts on its own, so a player
- * can run several events at once and is never locked to the dominant path (issue #1).
+ * can run several events at once and is never locked to the dominant path.
  */
 export const WORLD_EVENT_THRESHOLD = 20;
 

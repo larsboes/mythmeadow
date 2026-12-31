@@ -28,7 +28,7 @@ export function mountMovementInput(
     let touchRun = false;
     let notifyPressed: (() => void) | undefined;
     // Movement keys that are physically down. Key repeat never calls `press`, so a key held while the room
-    // opens is pressed again once the player can move (#8: the first key after joining). A dialog still
+    // opens is pressed again once the player can move (the first key after joining). A dialog still
     // cancels a held key for good.
     const down = new Map<string, Parameters<typeof intent.press>[0]>();
     let joining = false;

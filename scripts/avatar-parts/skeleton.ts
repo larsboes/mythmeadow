@@ -1,5 +1,5 @@
 /**
- * Skin weights of a fitted part on the shared skeleton in avatar-skeleton.ts (#32 prototype).
+ * Skin weights of a fitted part on the shared skeleton in avatar-skeleton.ts (#1 prototype).
  *
  * Weights come from the same bands as the formula rig: `limbWeights` for how far a point follows its
  * limb, and `rigBands` for where the lower limb takes over. The bag's formula is a translation, so its

@@ -1,4 +1,4 @@
-"""Generate a look's garments for the modular characters (#32), offline.
+"""Generate a look's garments for the modular characters (#1), offline.
 
 Run inside Blender: `generate_parts.py <output dir> [<figure recipe>]`. The output directory is named after the
 look and may carry generate.py's request files (`pattern.json` for a shared look).

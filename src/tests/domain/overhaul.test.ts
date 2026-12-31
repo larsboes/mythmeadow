@@ -34,7 +34,7 @@ test("old wardrobes and homesteads load alongside versioned saves", () => {
 });
 
 // Four full client apps tick one room. Locally the test runs in about 1.5 s; CI runners took
-// 5.5 s on 2026-12-15 (runs on 9ed6c35 and 0cfa982), past Bun's 5 s default. The timeout
+// 5.5 s on 2026-12-15, past Bun's 5 s default. The timeout
 // only stops a hung test. It is not a budget.
 const FOUR_PLAYER_TIMEOUT_MS = 20_000;
 

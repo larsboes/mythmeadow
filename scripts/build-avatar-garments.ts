@@ -1,5 +1,5 @@
 /**
- * Write one skinned .glb per garment part of a look, with a finish for each wearer (#32 modular prototype).
+ * Write one skinned .glb per garment part of a look, with a finish for each wearer (#1 modular prototype).
  *
  *   bun scripts/build-avatar-garments.ts <look> <recipe>...
  *

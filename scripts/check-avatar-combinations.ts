@@ -1,5 +1,5 @@
 /**
- * Check every combination of the modular prototype set for skin through cloth (#32, pass condition 2).
+ * Check every combination of the modular prototype set for skin through cloth (#1, pass condition 2).
  *
  *   bun scripts/check-avatar-combinations.ts [--only <combination>]
  *

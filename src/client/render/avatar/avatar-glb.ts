@@ -1,5 +1,5 @@
 /**
- * Binary glTF for skinned avatar parts and assembled outfits (#32 prototype).
+ * Binary glTF for skinned avatar parts and assembled outfits (#1 prototype).
  *
  * `writeGlb` writes one skinned primitive over the shared skeleton. Joints sit at their rest heads and
  * the inverse binds undo that offset, so the file's positions are rest-pose model units; a root scale

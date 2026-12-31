@@ -159,7 +159,7 @@ The general rules are in [Stage parallel work](../../development.md#stage-parall
 ### Timing
 
 - **Phases 0–4 add files only.** They run in parallel with the other lanes and conflict only at the mount point.
-- **Phase 3 (actors) needs a stable character interface.** Start it after the characters lane finishes its current pass (#38–#40), or freeze the mesh format for the duration.
+- **Phase 3 (actors) needs a stable character interface.** Start it after the characters lane finishes its current pass, or freeze the mesh format for the duration.
 - **If a renderer is retired later**, before deleting files that other lanes edit:
   1. List the open branches that touch the deleted paths with `git diff --name-only main...<branch>`.
   2. Merge or rebase those branches first.
