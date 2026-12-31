@@ -1,10 +1,11 @@
 import type { Page } from "@playwright/test";
 import { expect, roomTraffic, test as base, throttlePage } from "./browser-test";
 import { addCreature, emptyRoster } from "../src/domain/creature-roster";
-import { FARM_GATE } from "../src/domain/map";
+import { FARM_GATE, regionLandmarks } from "../src/domain/map";
 import { dewfinIndex } from "../src/domain/offshore";
 import { SALTMARROW_JETTY } from "../src/domain/regions/coast";
 import { personalFixture } from "../src/tests/fixtures/personal";
+import { worldSave } from "../src/tests/game/checkpoint-fixture";
 import { species } from "../src/domain/progression";
 import { Channel, Form, Stage } from "../src/domain/story";
 import { districts } from "../src/domain/valley-map";
@@ -362,28 +363,25 @@ test("a farm opens on this device when the room server cannot reserve a room", a
 });
 
 const bramblefox = species.findIndex(({ key }) => key === "bramblefox");
-for (const [ownership, roster, verdict] of [
-    ["with", addCreature(starterRoster, bramblefox, false)!, "You have one."],
-    ["without", starterRoster, "You don’t have one."],
-] as const) {
-    test(`the Clover Hollow trail sign checks your roster ${ownership} a Bramblefox`, async ({ page, farm }) => {
-        const personal = personalFixture({ roster }); // Mosskip follows in both cases.
-        await page.addInitScript((personal) => localStorage.setItem("mythmeadow:profile", JSON.stringify({ personal })), personal);
-        await page.goto(farm.url);
-        await enterFarm(page, "Create farm");
-        const zone = Zone.CloverHollow;
-        await reachDistrict(page, zone);
-        const sign = page.getByRole("status").filter({ hasText: "Briarwood Vale" });
-        await expect(sign).toHaveCount(0);
-        await holdUntil(page, "ArrowLeft", { zone, x: 14, z: 12 });
-        await holdUntil(page, "ArrowDown", { zone, x: 14, z: 30 });
-        await expect(sign).toHaveText(`Briarwood Vale · Bramblefox opens the briar gap. ${verdict}`);
-        await expect(sign).toBeVisible();
-        await expect(sign).toBeInViewport({ ratio: 1 });
-        await holdUntil(page, "ArrowUp", { zone, x: 14, z: 25 });
-        await expect(sign).toHaveCount(0);
-    });
-}
+
+// The verdict for each roster is a unit check in src/tests/domain/terrain.test.ts; this keeps the sign's place on screen.
+test("the Clover Hollow trail sign appears beside the post and leaves with you", async ({ page, farm }) => {
+    const personal = personalFixture({ roster: addCreature(starterRoster, bramblefox, false)! }); // Mosskip stays active.
+    await page.addInitScript((personal) => localStorage.setItem("mythmeadow:profile", JSON.stringify({ personal })), personal);
+    await page.goto(farm.url);
+    await enterFarm(page, "Create farm");
+    const zone = Zone.CloverHollow;
+    await reachDistrict(page, zone);
+    const sign = page.getByRole("status").filter({ hasText: "Briarwood Vale" });
+    await expect(sign).toHaveCount(0);
+    await holdUntil(page, "ArrowLeft", { zone, x: 14, z: 12 });
+    await holdUntil(page, "ArrowDown", { zone, x: 14, z: 30 });
+    await expect(sign).toHaveText("Briarwood Vale · Bramblefox opens the briar gap. You have one.");
+    await expect(sign).toBeVisible();
+    await expect(sign).toBeInViewport({ ratio: 1 });
+    await holdUntil(page, "ArrowUp", { zone, x: 14, z: 25 });
+    await expect(sign).toHaveCount(0);
+});
 
 test("the valley map distinguishes a gate unlocked by an owned companion from locked gates", async ({ page, farm }) => {
     await page.setViewportSize({ width: 390, height: 650 });
@@ -402,27 +400,30 @@ test("the valley map distinguishes a gate unlocked by an owned companion from lo
 
     await selectDistrict(page, "Frostpeak Pass");
     await expect(gates).toHaveText("Frost drift · Locked · Requires Cindernewt");
+
+    await selectDistrict(page, "Shellbank");
+    await expect(gates).toHaveText("Buoy channel · Locked · Requires Dewfin or Tidefin");
+    await expect(map.getByRole("button", { name: "Sail there" })).toBeDisabled();
 });
 
-test("Shellbank requires a water companion and can be steered to and returned from", async ({ page, farm }, info) => {
-    test.setTimeout(65_000);
+// The room test in src/tests/game/shellbank-journey.test.ts sails both ways and continues at the jetty.
+test("the jetty names the companion Shellbank needs, then Dewfin steers there to forage", async ({ page, farm }, info) => {
     const jetty = { zone: Zone.Coast, x: SALTMARROW_JETTY[0], z: SALTMARROW_JETTY[1] };
     const water = { ...jetty, z: jetty.z + 1 };
-    const mapButton = page.getByRole("button", { name: "Valley map", exact: true });
-    async function walkToJetty() {
-        await mapButton.click();
-        const map = await selectDistrict(page, "Saltmarrow Coast");
-        await map.getByRole("button", { name: "Walk to jetty" }).click();
-        await waitForTile(page, jetty, 30_000);
-    }
+    // Every landmark is found, so the map can travel straight to the coast.
+    const homestead = { ...worldSave, discovered: 2 ** regionLandmarks.length - 1 };
+    await page.addInitScript((profile) => {
+        const key = "mythmeadow:profile";
+        if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(profile));
+    }, { homestead, personal: personalFixture({ roster: starterRoster }) });
     await page.goto(farm.url);
-    await enterFarm(page, "Create farm");
-    await mapButton.click();
-    const map = await selectDistrict(page, "Shellbank");
-    await expect(map.getByRole("button", { name: "Sail there" })).toBeDisabled();
-    await expect(map.getByRole("list", { name: "Ability gates" })).toContainText("Dewfin or Tidefin");
-    await map.getByRole("button", { name: "Close map" }).click();
-    await walkToJetty();
+    await page.getByRole("button", { name: /^Continue/ }).click();
+    await waitForTile(page, { zone: Zone.Farm, x: 3, z: 4 }, 8000);
+    await reachDistrict(page, Zone.Coast, 8000);
+    await page.getByRole("button", { name: "Valley map", exact: true }).click();
+    const map = await selectDistrict(page, "Saltmarrow Coast");
+    await map.getByRole("button", { name: "Walk to jetty" }).click();
+    await waitForTile(page, jetty, 20_000);
     await page.keyboard.down("ArrowDown");
     try {
         await expect(page.locator("#walk-feedback")).toContainText("Requires Dewfin or Tidefin");
@@ -439,10 +440,6 @@ test("Shellbank requires a water companion and can be steered to and returned fr
     await page.reload();
     await page.getByRole("button", { name: /^Continue/ }).click();
     await waitForTile(page, jetty, 8000);
-    await mapButton.click();
-    await selectDistrict(page, "Shellbank");
-    await expect(map.getByRole("button", { name: "Sail there" })).toBeEnabled();
-    await map.getByRole("button", { name: "Close map" }).click();
     await holdUntil(page, "ArrowDown", water);
     await page.keyboard.press("ArrowLeft");
     await expect(location(page)).toHaveAttribute("data-tile", `${water.zone}:${water.x}:${water.z}`);
@@ -456,12 +453,6 @@ test("Shellbank requires a water companion and can be steered to and returned fr
     const oyster = page.getByRole("button", { name: "Forage Pearl Oyster" });
     await oyster.click();
     await expect(oyster).toBeHidden();
-    await walkToJetty();
-    await reachDistrict(page, Zone.Shellbank, 15_000);
-    await farm.restart();
-    await page.reload();
-    await page.getByRole("button", { name: /^Continue/ }).click();
-    await waitForTile(page, jetty, 8000);
 });
 
 test("an invited guest sees the owner harvest the shared crop without receiving it", async ({ page, farm, browser }) => {
