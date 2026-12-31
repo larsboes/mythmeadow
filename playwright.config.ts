@@ -11,7 +11,7 @@ export default defineConfig({
     projects: [
         // Each functional test owns a disposable server, port and save directory, so `--workers N` may split files.
         // Timing budgets stay in their own project; run them without other workers.
-        { name: "functional", testIgnore: firstPlayTests, fullyParallel: true, use: { launchOptions: browserLaunch.gpu } },
+        { name: "functional", testIgnore: firstPlayTests, fullyParallel: true, use: { launchOptions: browserLaunch.functional } },
         { name: "first-play", testMatch: firstPlayTests,
             use: { ...firstPlayDisplay, reducedMotion: "no-preference", launchOptions: browserLaunch.gpu } },
     ],
