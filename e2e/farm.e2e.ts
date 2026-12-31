@@ -457,6 +457,8 @@ test("the jetty names the companion Shellbank needs, then Dewfin steers there to
     await expect(oyster).toBeHidden();
 });
 
+// The room test in src/tests/game/harvest-journey.test.ts owns the crop rule. This flow stays because it is the short one
+// that keeps two browsers in one farm: the copied invite, a live change on the guest's screen and both worlds drawn.
 test("an invited guest sees the owner harvest the shared crop without receiving it", async ({ page, farm, browser }) => {
     await captureInvite(page);
     await page.goto(farm.url);

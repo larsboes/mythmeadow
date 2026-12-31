@@ -71,3 +71,35 @@ test("Continue restores a new farm’s district and the harvested crop in the ba
         expect(owner.snap()).toMatchObject({ crops: 1, harvested: false });
     } finally { later.close(); }
 });
+
+test("a guest sees the owner harvest the shared crop without receiving it", async () => {
+    const room = await openRoom(undefined, true);
+    try {
+        const guestClient = await room.join();
+        room.tick();
+        const owner = seat(room, room.player), guest = seat(room, guestClient);
+        owner.act((player) => player.chooseAppearance(0));
+        guest.act((player) => player.chooseAppearance(1));
+        for (const farmer of [guest, owner]) {
+            farmer.go(besideCrop);
+            expect(farmer.offered()).toBe(true);
+        }
+
+        owner.act((player) => player.harvest());
+        expect(owner.snap()).toMatchObject({ crops: 1, harvested: true });
+        expect(guest.snap()).toMatchObject({ crops: 0, harvested: true });
+        expect(guest.offered()).toBe(false);
+        guest.act((player) => player.harvest());
+        expect([owner.snap().crops, guest.snap().crops]).toEqual([1, 0]);
+        expect(guest.snap().atmosphere).toEqual(owner.snap().atmosphere);
+
+        // A friend who joins later finds the crop gone too.
+        const lateClient = await room.join();
+        room.tick();
+        const late = seat(room, lateClient);
+        late.act((player) => player.chooseAppearance(2));
+        late.go(besideCrop);
+        expect(late.offered()).toBe(false);
+        expect(late.snap().crops).toBe(0);
+    } finally { room.close(); }
+});
