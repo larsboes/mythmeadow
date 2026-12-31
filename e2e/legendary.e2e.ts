@@ -1,13 +1,21 @@
 import type { Page } from "@playwright/test";
 import { expect, test, throttlePage } from "./browser-test";
+import { saveHomestead } from "../src/domain/homestead-save";
 import { legendaryBits, legendaryVenues } from "../src/domain/legendary";
 import { levelFor, TRAINING_XP_CAP } from "../src/domain/creature-roster";
+import { regionLandmarks, SPAWN_TILES, Zone } from "../src/domain/map";
 import { species } from "../src/domain/species";
+import { Stage } from "../src/domain/story";
 import { districts } from "../src/domain/valley-map";
 import { speciesId } from "../src/tests/fixtures/breeding";
 import { personalFixture } from "../src/tests/fixtures/personal";
 import { startFarmServer } from "./farm-server";
-import { selectDistrict, waitForTile } from "./map-route";
+import { reachDistrict, selectDistrict, waitForTile } from "./map-route";
+
+/** A farm that has seen every landmark, so the map offers Fast travel. */
+const homestead = saveHomestead({ garden: [0, 0, 0, 0, 0], decor: [0, 0, 0, 0],
+    town: { bistro: 0, atelier: 0, greenhouse: 0, pavilion: 0 }, discovered: 2 ** regionLandmarks.length - 1, collectedForage: 0,
+    market: 0, ferry: 0, story: { stage: Stage.Arrival, channel: 0, form: 0, experience: 0, proposal: 0 }, harvested: false });
 
 async function createFarm(page: Page, url: string, personal: number[]) {
     await page.addInitScript((personal) => {
@@ -19,7 +27,8 @@ async function createFarm(page: Page, url: string, personal: number[]) {
     await page.getByRole("button", { name: "Create farm", exact: true }).click();
 }
 
-// The room test in src/tests/game/legendary.test.ts continues between the win and the catch, and after it.
+// The room tests in src/tests/game/legendary.test.ts walk from Home Farm through the briar to the ring, play every phase
+// and continue between the win and the catch, and after it; this keeps the ring's pins and map button, and the battle panel.
 test("reach a legendary ring, win the phases and catch the legendary", async ({ page }, info) => {
     await page.setViewportSize({ width: 1280, height: 1000 });
     const farm = await startFarmServer();
@@ -28,8 +37,13 @@ test("reach a legendary ring, win the phases and catch the legendary", async ({ 
         const name = species[venue.opponent]!.name;
         const xp = Array.from({ length: TRAINING_XP_CAP + 1 }, (_, i) => i).find((xp) => levelFor(xp) === venue.recommendedLevel)!;
         const entries = ["cindernewt", "bramblefox"].map((key) => ({ species: speciesId(key), xp, shiny: false }));
-        await createFarm(page, farm.url, personalFixture({ roster: { entries, activeSlot: 0 } }));
+        await page.addInitScript((profile) => localStorage.setItem("mythmeadow:profile", JSON.stringify(profile)),
+            { homestead, personal: personalFixture({ roster: { entries, activeSlot: 0 } }) });
+        await page.goto(farm.url);
+        await page.getByRole("button", { name: /^Continue/ }).click();
         const panel = page.locator("#companion-panel");
+        await waitForTile(page, { zone: Zone.Farm, x: SPAWN_TILES[0][0], z: SPAWN_TILES[0][1] }, 8000);
+        await reachDistrict(page, venue.zone, 8000);
         await page.getByRole("button", { name: "Valley map", exact: true }).click();
         const map = await selectDistrict(page, districts[venue.zone]!.name);
         await expect(map.locator(".map-arena-pin.is-legendary")).toHaveCount(legendaryVenues.length);
