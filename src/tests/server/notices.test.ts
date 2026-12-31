@@ -1,35 +1,19 @@
 import { expect, test } from "bun:test";
-import { buildBrowser, noticesPath } from "../../server/build-browser";
+import { filesWithoutNotice, supplementText } from "../../server/build-browser";
 
-/** Every font, decoder and WebAssembly file that may ship, with the heading of its notice. */
-const embedded: readonly [file: RegExp, heading: string][] = [
-    [/^Inter-Regular-.*\.ttf$/, "## Inter "],
-    [/^shallot_audio-.*\.wasm$/, "## Rust libraries "],
-    [/^kernel.*\.wasm-.*\.js$/, "## Box3D "],
-    [/^mikktspace\.wasm-.*\.js$/, "## MikkTSpace "],
-    [/^draco-.*\.js$/, "## Draco "],
-    [/^basisu-.*\.js$/, "## Basis Universal "],
-];
-
-/** The first bytes of Shallot's Tony McMapface table. The minifier removes the notice beside it. */
-const tonyTable = "Hz9+HIsHCFCNBQRYLAMEYJMFBGD7BwhgMwUEaGkH";
-
-test("the browser build publishes a notice for all third-party code and media it ships", async () => {
-    const files = await buildBrowser();
-    const notices = files.get(noticesPath) as string;
-    for (const heading of ["## @dylanebert/shallot ", "## meshoptimizer ", "## typegpu ", "## vite (module preload helpers)",
-        "## rolldown (runtime helpers)", "## Bevy ", "## AgX ", "## MikkTSpace ", "## Zstandard ",
-        "## compiler_builtins", "## hashbrown", "## dlmalloc"]) {
-        expect(notices).toContain(heading);
+// `buildBrowser` applies both to its real output, so every server start, bundle and browser test checks it.
+test("the supplements hold the notices that Vite's licence report omits", () => {
+    const notices = supplementText();
+    for (const text of ["## vite (module preload helpers)", "## rolldown (runtime helpers)", "copyright Bevy contributors",
+        "## AgX ", "Copyright (c) 2023 Tomasz Stachowiak", "SIL OPEN FONT LICENSE", "Morten S. Mikkelsen",
+        "Arseny Kapoulkine", "## Draco ", "Binomial LLC", "## Zstandard ", "## Box3D ", "## compiler_builtins"]) {
+        expect(notices).toContain(text);
     }
-    const names = [...files.keys()].map(path => path.split("/").pop()!);
-    for (const [file, heading] of embedded) {
-        expect(names.some(name => file.test(name)), `${file} ships`).toBe(true);
-        expect(notices).toContain(heading);
-    }
-    const unknown = names.filter(name => /\.(ttf|otf|woff2?|wasm|mp3|ogg|wav)$|\.wasm-|^(draco|basisu)-/.test(name)
-        && !embedded.some(([file]) => file.test(name)));
-    expect(unknown, "add a supplement to build-browser.ts for each").toEqual([]);
-    expect([...files.values()].some(file => typeof file === "string" && file.includes(tonyTable))).toBe(true);
-    expect(notices).toContain("Copyright (c) 2023 Tomasz Stachowiak");
-}, 60_000);
+});
+
+test("a new font, sound or decoder needs a notice", () => {
+    expect(filesWithoutNotice(["/assets/Inter-Regular-a1.ttf", "/assets/draco-b2.js", "/assets/kernel.shared.wasm-c3.js",
+        "/assets/shallot_audio-d4.wasm", "/assets/avatar-meshes-e5.js", "/index.html"])).toEqual([]);
+    expect(filesWithoutNotice(["/assets/Other-f6.woff2", "/assets/codec.wasm-g7.js", "/assets/song-h8.ogg"]))
+        .toEqual(["Other-f6.woff2", "codec.wasm-g7.js", "song-h8.ogg"]);
+});
