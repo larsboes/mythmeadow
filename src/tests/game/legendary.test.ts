@@ -118,6 +118,15 @@ test.each(cases)("$name requires its venue, advances every phase, and records on
         expect(loaded).toMatchObject({ roster: claimed.roster, legendary: claimed.legendary, caughtTotal: claimed.caughtTotal });
         world.add(returning, Avatar, atVenue);
         expect(act(returning, A.ClaimLegendary)).toEqual(loaded);
+
+        // Continue between the win and the catch keeps the claim open, and only at the ring.
+        const later = join(2);
+        expect(act(later, Action.LoadProfile, ...personalFixture(state)).legendary).toEqual({ defeated: venue.bit, caught: 0 });
+        expect(act(later, A.ClaimLegendary).legendary).toEqual({ defeated: venue.bit, caught: 0 });
+        world.add(later, Avatar, atVenue);
+        expect(act(later, A.DistrictArena).result).toBe(Result.Idle);
+        rng.seed = seed;
+        expect(act(later, A.ClaimLegendary)).toMatchObject({ roster: claimed.roster, legendary: claimed.legendary, caughtTotal: claimed.caughtTotal });
         const trained = { ...loaded.roster, entries: loaded.roster.entries.map((entry) => ({ ...entry, xp: TRAINING_XP_CAP })) };
         writeRoster(world, returning, trained);
         const [homeX, homeZ] = SPAWN_TILES[0];
