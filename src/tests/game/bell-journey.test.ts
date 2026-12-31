@@ -1,11 +1,12 @@
 import { expect, test } from "bun:test";
-import { BellAction as A, bellJournal, bellLead, bellSites, homeEcho } from "../../domain/bell";
+import { BellAction as A, bellJournal, bellLead, bellSites, Clue, echoed, homeEcho } from "../../domain/bell";
 import { regionLandmarks, Zone } from "../../domain/map";
 import { species } from "../../domain/species";
-import { Channel, FARM_CHANNEL, Form, REED_BANK, Stage } from "../../domain/story";
+import { Channel, DRY_BED, FARM_CHANNEL, Form, REED_BANK, Stage } from "../../domain/story";
 import { routeTo, valleyAccess, type ValleyPosition } from "../../domain/valley-map";
 import type { FarmClient } from "../../game/schema";
-import { openRoom, worldSave } from "./checkpoint-fixture";
+import { personalFixture } from "../fixtures/personal";
+import { goOnline, openRoom, worldSave } from "./checkpoint-fixture";
 
 const farm = { ...worldSave, discovered: 2 ** regionLandmarks.length - 1,
     story: { stage: Stage.Complete, channel: Channel.Farm, form: Form.Reedwake, experience: 1, proposal: Channel.Farm } };
@@ -14,7 +15,9 @@ const landmark = (name: string) => regionLandmarks.find((site) => site.name === 
 const bellstilt = species.find(({ key }) => key === "bellstilt")!;
 const knock: Site = { zone: Zone.Farm, tile: FARM_CHANNEL };
 const reedBank: Site = { zone: Zone.Farm, tile: REED_BANK };
+const dryBed: Site = { zone: Zone.Farm, tile: DRY_BED };
 const beds = bellSites.find(({ key }) => key === "beds")!;
+const gate = bellSites.find(({ key }) => key === "gate")!;
 
 type Room = Awaited<ReturnType<typeof openRoom>>;
 
@@ -122,4 +125,42 @@ test("friends pair two calls at known landmarks and answer Iona after Continue",
         expect(homeEcho(owner.snap().story, owner.snap())).toBeUndefined();
         expect(owner.journal()).toContain("One long knock still waits.");
     } finally { later.close(); }
+});
+
+test("Go online carries Rainmantle’s gate call to a friend at the lookout", async () => {
+    const solo = await openRoom({ ...farm, bellClues: echoed ^ Clue.Reply, bellSite: 0, callPending: 0,
+        story: { ...farm.story, form: Form.Rainmantle, experience: 2 } }, true);
+    let online: Room;
+    try {
+        solo.tick();
+        const owner = seat(solo, solo.player);
+        owner.act((player) => player.loadProfile(personalFixture({ crops: 3 })));
+        owner.act((player) => player.chooseAppearance(0));
+        owner.go(dryBed);
+        owner.act((player) => player.bellAction(A.Quick));
+        owner.act((player) => player.bellAction(A.Gate));
+        owner.go(gate);
+        owner.act((player) => player.bellAction(A.HangGate));
+        owner.act((player) => player.bellAction(A.Call));
+        expect(owner.lead().text).toContain("Leave it for a friend");
+        online = await goOnline(solo);
+    } finally { solo.close(); }
+
+    try {
+        const guestClient = await online.join();
+        online.tick();
+        const owner = seat(online, online.player), guest = seat(online, guestClient);
+        guest.act((player) => player.chooseAppearance(1));
+        expect(owner.at()).toEqual({ zone: gate.zone, x: gate.tile[0], z: gate.tile[1] });
+        expect(owner.snap()).toMatchObject({ crops: 3, bellSite: gate.id, callPending: 1 });
+        expect(guest.snap().crops).toBe(0);
+        expect(guest.lead().text).toMatch(/Nessa: .*Answer from Willowbank’s Ferry lookout/);
+
+        guest.go(landmark("Ferry lookout"));
+        guest.act((player) => player.bellAction(A.Answer));
+        for (const reader of [owner, guest]) {
+            expect(reader.lead().text).toContain("Drip, drip! At Home Farm, Rainmantle repeats the reply. Nessa heard it.");
+        }
+        expect(JSON.parse(online.writes.at(-1)!)).toMatchObject({ bellClues: echoed | Clue.Answered, callPending: 0 });
+    } finally { online.close(); }
 });

@@ -1,13 +1,10 @@
 import type { Page } from "@playwright/test";
 import { bellSites, Clue, echoed } from "../src/domain/bell";
-import { FARM_GATE, regionLandmarks, Zone } from "../src/domain/map";
+import { regionLandmarks, Zone } from "../src/domain/map";
 import { Channel, Form, Stage } from "../src/domain/story";
-import { personalFixture } from "../src/tests/fixtures/personal";
 import { waitForTile } from "./map-route";
-import { expect, test, throttlePage } from "./browser-test";
-import { chooseCharacter } from "./cast";
+import { expect, test } from "./browser-test";
 import { startFarmServer } from "./farm-server";
-import { captureInvite, copyInvite } from "./invite";
 
 const bell = (page: Page) => page.locator("#bell-quest");
 const click = (page: Page, name: string) => bell(page).getByRole("button", { name, exact: true }).click({ timeout: 40_000 });
@@ -24,17 +21,9 @@ const oldFarm = {
     story: { stage: Stage.Complete, channel: Channel.Farm, form: Form.Reedwake, experience: 1, proposal: Channel.Farm },
 };
 
-async function join(page: Page, guest: Page) {
-    await guest.goto(await copyInvite(page));
-    await guest.getByRole("button", { name: /^Choose your character to join/ }).click();
-    await chooseCharacter(guest, "Jun");
-    await guest.getByRole("button", { name: "Join farm" }).click();
-    await quest(guest);
-    await quest(page);
-}
-
-// The room test in src/tests/game/bell-journey.test.ts plays both friends from the knock through the shrine, the reply,
-// the proposals, a restart and the answer; these keep the bell's buttons and world labels at Home Farm.
+// The room tests in src/tests/game/bell-journey.test.ts play both friends from the knock through the shrine, the reply,
+// the proposals, a restart and the answer, and carry a gate call through Go online; these keep the bell's buttons and
+// world labels at Home Farm.
 test("the bell hangs by the beds from Quest with its label, then takes a call", async ({ page }) => {
     const farm = await startFarmServer();
     try {
@@ -77,49 +66,6 @@ test("an answered call echoes at home until someone leaves the next one", async 
         await expect(bell(page)).toContainText("Leave it for a friend");
         await expect(echo).toHaveCount(0);
     } finally {
-        await farm.close();
-    }
-});
-
-test("Go online carries Rainmantle’s gate call to a friend at the lookout", async ({ page, browser }) => {
-    test.setTimeout(120_000);
-    const farm = await startFarmServer();
-    const friend = await browser.newContext();
-    try {
-        const homestead = { ...oldFarm, bellClues: echoed ^ Clue.Reply, bellSite: 0, callPending: 0,
-            story: { ...oldFarm.story, form: Form.Rainmantle, experience: 2 } };
-        await captureInvite(page);
-        await page.addInitScript(profile => localStorage.setItem("mythmeadow:profile", JSON.stringify(profile)),
-            { homestead, personal: personalFixture({ crops: 3 }) });
-        await page.goto(`${farm.url}?solo=1`);
-        await page.getByRole("button", { name: /^Continue/ }).click();
-        await quest(page);
-        await click(page, "Walk to the dry bed");
-        await click(page, "Drip two quick beats");
-        await click(page, "Propose the farm gate");
-        await click(page, "Walk to the farm gate");
-        const gate = { zone: Zone.Farm, x: FARM_GATE[0], z: FARM_GATE[1] };
-        await waitForTile(page, gate, 40_000);
-        await click(page, "Hang the bell by the farm gate");
-        await click(page, "Leave a call");
-        await expect(bell(page)).toContainText("Nessa");
-        await page.locator("#game-menu > summary").click();
-        await page.getByRole("button", { name: "Go online", exact: true }).click();
-        await expect(page.locator("#room-code")).toHaveText(/^Room code: [A-Z0-9]+$/);
-        await waitForTile(page, gate, 8000);
-        await expect(page.locator("#inventory")).toHaveText("3");
-        await quest(page);
-        const guest = await friend.newPage();
-        await throttlePage(guest);
-        await join(page, guest);
-        await expect(guest.locator("#inventory")).toHaveText("0");
-        await click(guest, "Walk to Willowbank’s Ferry lookout");
-        await click(guest, "Answer Nessa with two quick taps");
-        for (const seat of [page, guest]) {
-            await expect(bell(seat)).toContainText("Drip, drip! At Home Farm, Rainmantle repeats the reply. Nessa heard it.");
-        }
-    } finally {
-        await friend.close();
         await farm.close();
     }
 });

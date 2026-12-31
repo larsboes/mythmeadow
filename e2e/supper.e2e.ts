@@ -2,9 +2,9 @@ import type { Page } from "@playwright/test";
 import { DISHES } from "../src/domain/dishes";
 import { Ferry } from "../src/domain/ferry-quest";
 import { courtApproach } from "../src/domain/willowbank";
-import { Zone } from "../src/domain/map";
+import { regionLandmarks, SPAWN_TILES, Zone } from "../src/domain/map";
 import { SupperStep, supperWord } from "../src/domain/supper";
-import { waitForTile } from "./map-route";
+import { reachDistrict, waitForTile } from "./map-route";
 import { decodePersonal } from "../src/domain/personal-save";
 import { Channel, Form, Stage } from "../src/domain/story";
 import { Market } from "../src/domain/valley-events";
@@ -21,6 +21,8 @@ const oldFarm = {
 };
 /** A Home Farm tile one step south of the spawn. */
 const spot = [3, 5] as const;
+const home = { zone: Zone.Farm, x: SPAWN_TILES[0][0], z: SPAWN_TILES[0][1] };
+const chowder = DISHES.findIndex(({ name }) => name === "Herb & Fish Chowder");
 const tart = DISHES.findIndex(({ name }) => name === "Moonberry Tart");
 const quest = (page: Page) => page.locator("#supper-quest");
 const board = (page: Page) => page.locator("#supper-board");
@@ -44,36 +46,23 @@ async function cook(page: Page, name: string) {
     await page.locator("#close-valley-hub").click();
 }
 
-async function readReply(page: Page, keeper: string) {
-    await open(page, "delivery-board");
-    await board(page).getByRole("button", { name: `Collect ${keeper}’s reply` }).click();
-    await open(page);
-    await click(page, "Walk to Iona");
-    await click(page, "Read the reply with Iona");
-    await expect(quest(page)).toContainText("Next time, could we eat a little closer to the farm?");
-}
-
-test("Alder’s ridge reply comes home after Go online", async ({ page }) => {
-    test.setTimeout(120_000);
+// The room test in src/tests/game/supper-journey.test.ts plays the ridge light, Alder, the reply and the supper spot; this
+// keeps the Delivery board's confirmation and the switch to an online room from outside Home Farm.
+test("a bowl saved at the Delivery board is still there after Go online", async ({ page }) => {
     const farm = await startFarmServer();
     try {
         await page.addInitScript(profile => localStorage.setItem("mythmeadow:profile", JSON.stringify(profile)), {
-            homestead: { ...oldFarm, ferry: Ferry.Ridge, supper: SupperStep.Harvested, supperSpot: 0 },
-            personal: personalFixture({ crops: 1 }),
+            homestead: { ...oldFarm, discovered: 2 ** regionLandmarks.length - 1, ferry: Ferry.Ridge, supper: SupperStep.Ready, supperSpot: 0 },
+            personal: personalFixture({ dishBag: addPacked(0, chowder, 1) }),
         });
         await page.goto(`${farm.url}?solo=1`);
         await page.getByRole("button", { name: /^Continue/ }).click();
-        await open(page);
-        await click(page, "Walk to the ridge light");
-        await click(page, "Check the light");
-        await click(page, "Walk to Alder");
-        await click(page, "Ask Alder about supper");
-        await expect(quest(page)).toContainText("One more cart");
-        await open(page, "journal");
-        await expect(page.locator("#journal-entries")).toContainText(/checked the ridge light.*Alder.*Save a bowl/);
-        await cook(page, "Herb & Fish Chowder");
+        await waitForTile(page, home, 8000);
+        await reachDistrict(page, Zone.Willowbank, 8000);
         await open(page);
         await click(page, "Walk to the Delivery board");
+        const court = { zone: Zone.Willowbank, x: courtApproach[0], z: courtApproach[1] };
+        await waitForTile(page, court, 20_000);
         await open(page, "delivery-board");
         await board(page).getByRole("button", { name: "Save a bowl" }).click();
         await board(page).getByRole("button", { name: "Confirm: Save a bowl" }).click();
@@ -81,15 +70,13 @@ test("Alder’s ridge reply comes home after Go online", async ({ page }) => {
         await open(page, "game-menu");
         await page.getByRole("button", { name: "Go online", exact: true }).click();
         await expect(page.locator("#room-code")).toHaveText(/^Room code: [A-Z0-9]+$/);
-        await waitForTile(page, { zone: Zone.Willowbank, x: courtApproach[0], z: courtApproach[1] }, 8000);
+        await waitForTile(page, court, 8000);
         await expect(page.locator(".world-label").filter({ hasText: "Iona’s bowl" })).toBeVisible();
-        await readReply(page, "Alder");
-        await expect(quest(page)).toContainText("halfway up the ridge");
-        await click(page, "Propose this tile");
-        await expect(quest(page)).toContainText("for good");
-        await click(page, "Confirm supper spot");
-        await expect(quest(page)).toContainText("Cook a Moonberry Tart");
-        await expect(page.locator(".world-label").filter({ hasText: "Supper invitation" })).toBeVisible();
+        await open(page, "delivery-board");
+        await board(page).getByRole("button", { name: "Collect Alder’s reply" }).click();
+        await open(page);
+        await expect(quest(page)).toContainText("Read it with Iona at Home Farm");
+        expect(await dishBag(page)).toBe(0);
     } finally { await farm.close(); }
 });
 
