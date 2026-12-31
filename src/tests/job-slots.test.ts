@@ -136,9 +136,10 @@ test("children share only their own repository's inherited slots, and the wait l
     expect(() => waitMinutes("soon")).toThrow("MYTHMEADOW_SLOT_WAIT");
 });
 
-test("browser phases take one slot for functional tests and every slot when first-play budgets may run", () => {
+test("browser phases take one slot for functional tests and every slot when crowd tests or first-play budgets may run", () => {
     expect(phaseKind(["--project", "functional", "--workers", "2"])).toBe("background");
     expect(phaseKind(["--project=functional"])).toBe("background");
+    expect(phaseKind(["--project", "crowd"])).toBe("timing");
     expect(phaseKind(["--project", "first-play"])).toBe("timing");
     expect(phaseKind(["--project", "functional", "--project", "first-play"])).toBe("timing");
     expect(phaseKind(["--workers", "1"])).toBe("timing");

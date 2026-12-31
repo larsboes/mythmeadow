@@ -29,6 +29,40 @@ export async function throttlePage(page: Page): Promise<void> {
     });
 }
 
+/**
+ * Pause between a page's frames, before navigation. The page still joins, moves and answers like a slow device.
+ * Chromium draws all pages of one browser on one GPU-process thread. On a GTX 1060 with a virtual display, five or six
+ * farms at full frame rate fill it, and the next page waits for its turn. Use this for extra players whose motion no
+ * assertion reads.
+ */
+export async function slowFrames(page: Page, pauseMs = 200): Promise<void> {
+    await page.addInitScript((pause) => {
+        const requestFrame = window.requestAnimationFrame.bind(window);
+        const pending = new Map<number, FrameRequestCallback>();
+        let lastId = 0;
+        let scheduled = false;
+        const runFrame = (now: number) => {
+            scheduled = false;
+            // Copy first: a callback requests its next frame while this loop runs.
+            const due = [...pending.keys()];
+            for (const id of due) {
+                const callback = pending.get(id);
+                pending.delete(id);
+                callback?.(now);
+            }
+        };
+        window.requestAnimationFrame = (callback) => {
+            pending.set(++lastId, callback);
+            if (!scheduled) {
+                scheduled = true;
+                setTimeout(() => requestFrame(runFrame), pause);
+            }
+            return lastId;
+        };
+        window.cancelAnimationFrame = (id) => { pending.delete(id); };
+    }, pauseMs);
+}
+
 /** Apply optional CPU throttling before tests navigate, keeping the CDP session for the page's lifetime. */
 export const test = base.extend({
     page: async ({ page }, use) => {

@@ -2,6 +2,8 @@ import { defineConfig } from "@playwright/test";
 import { browserLaunch } from "./e2e/browser-launch";
 import { firstPlayDisplay } from "./e2e/first-play-display";
 
+/** Tests that open so many game pages that a parallel test beside them runs out of CPU. */
+const crowdTests = /@crowd\b/;
 const firstPlayTests = /[/\\]first-play-(?:budget|smoke)\.e2e\.ts$/;
 
 export default defineConfig({
@@ -11,7 +13,9 @@ export default defineConfig({
     projects: [
         // Each functional test owns a disposable server, port and save directory, so `--workers N` may split files.
         // Timing budgets stay in their own project; run them without other workers.
-        { name: "functional", testIgnore: firstPlayTests, fullyParallel: true, use: { launchOptions: browserLaunch.functional } },
+        { name: "functional", testIgnore: firstPlayTests, grepInvert: crowdTests, fullyParallel: true,
+            use: { launchOptions: browserLaunch.functional } },
+        { name: "crowd", testIgnore: firstPlayTests, grep: crowdTests, use: { launchOptions: browserLaunch.functional } },
         { name: "first-play", testMatch: firstPlayTests,
             use: { ...firstPlayDisplay, reducedMotion: "no-preference", launchOptions: browserLaunch.gpu } },
     ],
