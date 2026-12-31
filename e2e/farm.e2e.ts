@@ -77,6 +77,15 @@ async function continueAt(page: Page, farm: Farm, resume: ValleyPosition, { pers
     await waitForTile(page, resume, 8000);
 }
 
+/** Wait until every zone has its terrain and scenery. Needs `?perf=1`, which records a measure per finished district. */
+async function waitForScenery(page: Page, zones: Iterable<number>) {
+    await page.waitForFunction((zones) => {
+        const dressed = performance.getEntriesByName("mythmeadow:district-dress")
+            .map((entry) => (entry as PerformanceMeasure).detail.district);
+        return zones.every((zone) => dressed.includes(zone));
+    }, [...zones], { timeout: 15_000 });
+}
+
 async function walkToCrop(page: Page) {
     // From either spawn, step onto the crop's row. The crop blocks further eastward movement.
     await page.keyboard.press("ArrowDown");
@@ -272,6 +281,7 @@ test.describe("touch play", () => {
 
 // The room test in src/tests/game/sprint-routes.test.ts walks to each district and sprints the same holds with the real
 // step sender; this keeps the keys, the frames and the preview window. Every landmark is found, so the map travels at once.
+// Fast travel arrives while the scenery is still being built, so each route waits for the districts that it crosses.
 test("sprint holds and reversals confirm across the coast border, stairs, and bridge", async ({ page, farm }, info) => {
     test.setTimeout(100_000);
     const [x, z] = districts[Zone.Coast]!.arrival;
@@ -292,6 +302,7 @@ test("sprint holds and reversals confirm across the coast border, stairs, and br
     ] as const;
     for (const [district, shot, steps] of routes) {
         await reachDistrict(page, district);
+        await waitForScenery(page, new Set([district, ...steps.map(([, zone]) => zone)]));
         const correction = "mythmeadow:movement-preview-correction";
         await page.evaluate((measure) => performance.clearMeasures(measure), correction);
         await page.keyboard.down("Shift");
