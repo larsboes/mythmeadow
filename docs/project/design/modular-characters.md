@@ -2,7 +2,7 @@
 
 A character is assembled at runtime from a body, a head, hair and separate garments. Any offered mix fits. The characters keep the look they have today. [#1](https://github.com/larsboes/mythmeadow/issues/1) tracks the work.
 
-**Status:** prototype on `main`, behind the dev-only `?parts=1` switch. Mira's Wayfarer is assembled from parts and skinned on the GPU. Pass condition 1 is met. Condition 2 fails in 16 of 64 combinations of the set (see [Combination check](#combination-check)), so the cast does not convert yet. The owner decides whether that zone needs a fix.
+**Status:** prototype on `main`, behind the dev-only `?parts=1` switch. Mira's Wayfarer is assembled from parts and skinned on the GPU. Pass condition 1 is met. Condition 2 is met with one accepted exception at the [neck under the coat](#combination-check). The [conversion](#conversion) is next.
 
 ## What stays
 
@@ -113,7 +113,7 @@ No look has torso or hip skin. Every skin part in the generator is listed in [Fi
 - **Skin showing through.** [check_parts.py](../../../scripts/character/check_parts.py) counts skin vertices within 0.03 of a garment and more than 0.002 outside it. It skips skin next to a garment's open edges (collars, cuffs, rims and hems) and skin under any other garment, such as a thigh beside the pouch but under the skirt. The count fails only above the same wearer in that garment's whole look: Wayfarer, Scout, or Chic for the coat. Hair on the other character's head has no such baseline and needs visual review.
 - **Hidden zones.** `hideCovered` in [avatar-garments.ts](../../../src/client/render/avatar/avatar-garments.ts) drops the skin a garment covers. Boots hide leg skin below the shaft top. A leg triangle that crosses the top keeps its place, and its corners below the top rise to it: the bare-leg rings are coarse, and an untouched lower corner at y 0.55 showed through the shaft, 0.12 under its 0.668 top.
 
-**Results.** On 2026-12-22, 48 of the 64 combinations passed. No combination had a clearance error. The 16 failures are every combination of a Wayfarer top with the coat. In each, the complexion shows through the trench sleeves at up to 35 vertices in the wide fit's first run frame. The same wearer in today's whole Chic look shows 31 (Mira) or 33 (Jun) there. All of them lie at the base of the neck in front of the sleeve caps, at y 2.44 to 2.49 and |x| 0.105 to 0.13, on both sides, in today's Chic as well. Flat renders of that frame, `avatar-review/modular/review/neck-<combination>.png`, show the zone under the coat collar, with no skin visible in either. The 16 combinations of another character's hair are listed for visual review. Four distinct heads were rendered with that hair, and none showed scalp through it. Before the coat baseline was measured, it was set to zero, and every coat combination failed on the sleeves. Today's Chic shows 77 (Mira) and 108 (Jun) arm vertices against its own sleeves, the same counts as the combinations.
+**Results.** On 2026-12-22, 48 of the 64 combinations passed. No combination had a clearance error. The 16 failures are every combination of a Wayfarer top with the coat. In each, the complexion shows through the trench sleeves at up to 35 vertices in the wide fit's first run frame. The same wearer in today's whole Chic look shows 31 (Mira) or 33 (Jun) there. All of them lie at the base of the neck in front of the sleeve caps, at y 2.44 to 2.49 and |x| 0.105 to 0.13, on both sides, in today's Chic as well. Flat renders of that frame, `avatar-review/modular/review/neck-<combination>.png`, show the zone under the coat collar, with no skin visible in either. **Accepted:** these 16 combinations count as passed, because no skin is visible and today's Chic has the same zone. The exception covers only the complexion against the trench sleeves in that zone, at up to 35 vertices. Judge the zone again in the side-by-side review of the cast. The 16 combinations of another character's hair are listed for visual review. Four distinct heads were rendered with that hair, and none showed scalp through it. Before the coat baseline was measured, it was set to zero, and every coat combination failed on the sleeves. Today's Chic shows 77 (Mira) and 108 (Jun) arm vertices against its own sleeves, the same counts as the combinations.
 
 With its long skirt skinned, Chic failed the clearance check: the skirt crossed the leg in a run frame, for Mira and for Jun. That led to the formula rule in [Conversion](#conversion). With the skirt on the formula, neither Chic baseline has a clearance error.
 
@@ -140,7 +140,13 @@ The TypeGPU host copies fall by 6.0 MiB in both runs, as computed: 13.01 MB less
 
 ### Reproducing today's meshes
 
-Every look's recorded inputs match its sources. With Blender 5.3.1, `jun-in-mira-chic`, `mira-wayfarer`, `jun-in-mira-wayfarer`, `jun-scout` and `mira-in-jun-scout` rebuild byte for byte. `mira-chic` rebuilds every position, normal and face, but one paint channel in its body and one in its trench differ by 1/255. A full `bun run build:avatar --check` lists every look that drifts this way. Run it before converting the cast.
+Every look's recorded inputs match its sources. With Blender 5.3.1, `jun-in-mira-chic`, `mira-wayfarer`, `jun-in-mira-wayfarer`, `jun-scout` and `mira-in-jun-scout` rebuild byte for byte. `mira-chic` rebuilds every position, normal and face, but one paint channel in its body and one in its trench differ by 1/255. These results are from macOS.
+
+On Linux, a full run on 2027-01-01 with the same Blender version rebuilt 157 of 267 looks byte for byte. In the other 110, every position, normal and face matches. One to seven paint values per look differ, each by 1/255. The cause is not known.
+
+- **The check still fails on them.** `bun run build:avatar --check` stops at the first such look. Run each look with its own `--only` to get them all.
+- **Measure before you judge.** Decode both meshes and compare them. Identical shapes with paint off by at most 1/255 are this drift. Anything else is a change.
+- **Never commit a rebuilt mesh that only drifts.**
 
 ## Conversion
 
