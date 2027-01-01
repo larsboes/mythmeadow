@@ -142,7 +142,7 @@ The TypeGPU host copies fall by 6.0 MiB in both runs, as computed: 13.01 MB less
 
 Every look's recorded inputs match its sources. With Blender 5.3.1, `jun-in-mira-chic`, `mira-wayfarer`, `jun-in-mira-wayfarer`, `jun-scout` and `mira-in-jun-scout` rebuild byte for byte. `mira-chic` rebuilds every position, normal and face, but one paint channel in its body and one in its trench differ by 1/255. These results are from macOS.
 
-On Linux, a full run on 2027-01-01 with the same Blender version rebuilt 151 of 253 looks byte for byte. In the other 102, every position, normal and face matches. One to seven paint values per look differ, each by 1/255. The cause is not known.
+On Linux, a full run on 2027-01-01 with the same Blender version rebuilt 157 of 267 looks byte for byte. In the other 110, every position, normal and face matches. One to seven paint values per look differ, each by 1/255. The cause is not known.
 
 - **The check still fails on them.** `bun run build:avatar --check` stops at the first such look. Run each look with its own `--only` to get them all.
 - **Measure before you judge.** Decode both meshes and compare them. Identical shapes with paint off by at most 1/255 are this drift. Anything else is a change.
