@@ -14,8 +14,9 @@ RUN bun -e 'if (require("./package.json").packageManager !== "bun@" + Bun.versio
     && install -d -m 0700 -o bun -g bun /var/lib/mythmeadow
 
 COPY --chmod=644 index.html tsconfig.json ./
-COPY --chmod=u=rwX,go=rX src ./src
-COPY --chmod=u=rwX,go=rX art ./art
+# Use octal modes. With u=rwX,go=rX, the image built on GitHub's runner could not read /app/src as the runtime user.
+COPY --chmod=755 src ./src
+COPY --chmod=755 art ./art
 
 ENV MYTHMEADOW_DB=/var/lib/mythmeadow/mythmeadow.sqlite
 USER bun
