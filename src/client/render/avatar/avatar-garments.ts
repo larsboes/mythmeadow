@@ -11,6 +11,9 @@ import { concatBytes, packParts, positionScale, readGlb, type PackedPart } from 
 import { figureNormal, figureOf, figurePoint } from "./avatar-figure";
 import type { Vec3 } from "../mesh";
 
+/** Checked-in part files: `garments/<pattern>/` and, for what a look brings itself, `looks/<look>/`. */
+export const partsRoot = "art/characters/parts";
+
 type Shape = Readonly<Record<string, unknown>>;
 /** A part with its file's weights. `formula` marks one that keeps the formula rig (scripts/avatar-parts/skeleton.ts). */
 type Skinned = PackedPart & { joints: Uint8Array; weights: Uint8Array; formula?: boolean };

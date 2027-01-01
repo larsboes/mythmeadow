@@ -1,0 +1,141 @@
+{
+  "look": "mira-chic",
+  "owner": "mira",
+  "garments": [
+    {
+      "slug": "travel-dress",
+      "name": "Travel dress",
+      "piece": "bodice",
+      "binding": "body",
+      "field": "bodice",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 4802,
+      "bytes": 401364,
+      "finishes": {
+        "mira": "baked",
+        "jun": "baked"
+      }
+    },
+    {
+      "slug": "belt-loop",
+      "name": "Belt loop",
+      "piece": "clasp",
+      "binding": "coat",
+      "field": "clasp",
+      "base": "owner",
+      "formula": true,
+      "vertices": 308,
+      "bytes": 20664,
+      "finishes": {
+        "mira": "owner's bake",
+        "jun": "field from the owner"
+      }
+    },
+    {
+      "slug": "travel-skirt",
+      "name": "Travel skirt",
+      "piece": "skirt",
+      "binding": "skirt",
+      "field": "skirt",
+      "base": "neutral",
+      "formula": true,
+      "vertices": 895,
+      "bytes": 80232,
+      "finishes": {
+        "mira": "baked",
+        "jun": "baked"
+      }
+    },
+    {
+      "slug": "turned-edge",
+      "name": "Turned edge",
+      "piece": "stitches",
+      "binding": "skirt",
+      "field": "stitches",
+      "base": "neutral",
+      "formula": true,
+      "vertices": 1196,
+      "bytes": 104884,
+      "finishes": {
+        "mira": "baked",
+        "jun": "baked"
+      }
+    },
+    {
+      "slug": "sand-walking-coat",
+      "name": "Sand walking coat",
+      "piece": "trench",
+      "binding": "coat",
+      "field": "trench",
+      "base": "owner",
+      "formula": true,
+      "vertices": 11060,
+      "bytes": 567984,
+      "finishes": {
+        "mira": "owner's bake",
+        "jun": "field from the owner"
+      }
+    },
+    {
+      "slug": "trench-sleeves",
+      "name": "Trench sleeves",
+      "piece": "sleeves",
+      "binding": "arm",
+      "field": "sleeves",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2336,
+      "bytes": 196672,
+      "finishes": {
+        "mira": "baked",
+        "jun": "baked"
+      }
+    },
+    {
+      "slug": "tights",
+      "name": "Tights",
+      "piece": "leg",
+      "binding": "leg",
+      "field": "leg",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1250,
+      "bytes": 109548,
+      "finishes": {
+        "mira": "baked",
+        "jun": "baked"
+      }
+    },
+    {
+      "slug": "curved-heels",
+      "name": "Curved heels",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2060,
+      "bytes": 174908,
+      "finishes": {
+        "mira": "baked",
+        "jun": "baked"
+      }
+    },
+    {
+      "slug": "ankle-trim",
+      "name": "Ankle trim",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 528,
+      "bytes": 48436,
+      "finishes": {
+        "mira": "baked",
+        "jun": "baked"
+      }
+    }
+  ]
+}

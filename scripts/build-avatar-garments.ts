@@ -3,8 +3,11 @@
  *
  *   bun scripts/build-avatar-garments.ts <look> <recipe>...
  *
- * Reads `avatar-review/parts/<look>-neutral/` and `avatar-review/parts/<look>-as-<recipe>/` for each recipe
- * (scripts/export-avatar-parts.ts `--neutral` and `--figure <recipe>`). Writes `avatar-review/modular/<look>/`.
+ * The owner's recipe is the look's own name. Its finish comes from the committed mesh, so the owner's look stays exact
+ * even where Blender drifts on this platform. That needs the part listing in `avatar-review/parts/<look>/`
+ * (scripts/export-avatar-parts.ts). The neutral figure comes from `avatar-review/parts/<look>-neutral/` (`--neutral`),
+ * every other wearer from `avatar-review/parts/<look>-as-<recipe>/` (`--figure <recipe>`).
+ * Writes `art/characters/parts/garments/<look>/`.
  *
  * A garment is a part that the figure field shapes and that is neither skin nor hair. Its file holds the neutral
  * geometry with skin weights and, per wearer, a finish: the residual offset after the field, the normals and the
@@ -16,14 +19,12 @@
  * difference between the two figures and the owner's paint. Any other part without a finish for a wearer falls back
  * to the field alone, with the neutral paint.
  */
-import { mkdir } from "node:fs/promises";
+import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { partAttributes, positionScale, readPacked, writeGlb, type PackedPart } from "../src/client/render/avatar/avatar-glb";
 import { figureOf, figurePoint } from "../src/client/render/avatar/avatar-figure";
-import { castStudy } from "../src/client/render/avatar/avatar-cast";
+import { committedParts, garmentDir, studyFor, type PartListing } from "./avatar-parts/committed";
 import { pieceBinding, skeleton, weigh } from "./avatar-parts/skeleton";
-
-type PartRecord = { name: string; slug: string; piece: string; role: string; hairTrim: boolean };
 
 /** The finish attribute names of a wearer: `_<CHARACTER>_OFFSET`, `_NORMAL` and `_COLOR`. */
 export function finishNames(character: string) {
@@ -32,7 +33,7 @@ export function finishNames(character: string) {
 }
 
 async function readParts(dir: string) {
-    const { parts } = await Bun.file(join(dir, "parts", "parts.json")).json() as { parts: PartRecord[] };
+    const { parts } = await Bun.file(join(dir, "parts", "parts.json")).json() as PartListing;
     const shaped = await Bun.file(join(dir, "parts", "shaped.json")).json() as { name: string; binding: string }[];
     const packed = new Map(await Promise.all(parts.map(async r =>
         [r.slug, readPacked(await Bun.file(join(dir, "parts", `${r.slug}.part`)).bytes())] as const)));
@@ -64,25 +65,27 @@ function finish(neutral: PackedPart, worn: PackedPart, binding: string, shape: R
 
 async function main() {
     const [look, ...recipes] = Bun.argv.slice(2);
-    const study = look && castStudy(look as Parameters<typeof castStudy>[0]);
-    if (!study || !recipes.length) throw new Error("usage: build-avatar-garments.ts <look> <recipe>...");
+    if (!look || !recipes.length) throw new Error("usage: build-avatar-garments.ts <look> <recipe>...");
+    const study = studyFor(look);
+    const { parts: today } = await Bun.file(join("avatar-review", "parts", look, "parts", "parts.json")).json() as PartListing;
     const neutral = await readParts(join("avatar-review", "parts", `${look}-neutral`));
     const wearers = await Promise.all(recipes.map(async recipe => ({
         recipe, character: recipe.split("-")[0]!,
         shape: (await Bun.file(join("art", "characters", `${recipe}.json`)).json() as { shape: Record<string, unknown> }).shape,
-        parts: await readParts(join("avatar-review", "parts", `${look}-as-${recipe}`)),
+        packed: recipe === look ? await committedParts(study, today)
+            : (await readParts(join("avatar-review", "parts", `${look}-as-${recipe}`))).packed,
     })));
-    const out = join("avatar-review", "modular", look);
-    await mkdir(join(out, "garments"), { recursive: true });
+    const out = garmentDir(look);
     const owner = wearers.find(w => w.recipe === look);
     if (!owner) throw new Error(`List the owner's recipe ${look} among the recipes`);
+    await rm(out, { recursive: true, force: true });
     const garments = neutral.parts.filter(r => neutral.shaped.has(r.name) && r.role !== "skin" && r.role !== "hair" && !r.hairTrim);
     const bones = skeleton(study.recipe.joints);
     const manifest = [];
     console.log(`${"garment".padEnd(32)} ${"verts".padStart(6)} ${recipes.map(r => r.split("-")[0]!.padStart(22)).join(" ")}`);
     for (const record of garments) {
         const fieldBinding = neutral.shaped.get(record.name)!;
-        const own = owner.parts.packed.get(record.slug);
+        const own = owner.packed.get(record.slug);
         const ownFinish = own && finish(neutral.packed.get(record.slug)!, own, fieldBinding, owner.shape);
         // A part whose topology follows the figure keeps the owner's bake as its base.
         const base = own && typeof ownFinish === "string" ? "owner" : "neutral";
@@ -93,7 +96,7 @@ async function main() {
         const finishes: Record<string, string> = {};
         const cells: string[] = [];
         for (const wearer of wearers) {
-            const worn = wearer.parts.packed.get(record.slug);
+            const worn = wearer.packed.get(record.slug);
             if (base === "owner") {
                 const note = wearer === owner ? "owner's bake" : "field from the owner";
                 finishes[wearer.character] = note;
@@ -117,7 +120,7 @@ async function main() {
             look, piece: record.piece, binding: rigBinding, field: fieldBinding, role: record.role, base, owner: owner.character, finishes,
             formula: weighed.formula,
         } }, bones);
-        await Bun.write(join(out, "garments", `${record.slug}.glb`), file);
+        await Bun.write(join(out, `${record.slug}.glb`), file);
         manifest.push({ slug: record.slug, name: record.name, piece: record.piece, binding: rigBinding, field: fieldBinding, base,
             formula: weighed.formula, vertices: part.projection.length, bytes: file.length, finishes });
         console.log(`${record.slug.padEnd(32)} ${String(part.projection.length).padStart(6)} ${cells.join(" ")}`);

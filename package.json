@@ -28,6 +28,7 @@
         "shot": "bun scripts/scene-shot.ts",
         "soak": "bun scripts/scene-shot-soak.ts",
         "build:avatar": "bun scripts/build-avatar.ts",
+        "compare:avatar": "bun scripts/compare-avatar-mesh.ts",
         "optimize:avatar": "bun scripts/optimize-avatar.ts",
         "review:avatar": "bun scripts/avatar-review.ts",
         "review:cast": "bun scripts/cast-review.ts",

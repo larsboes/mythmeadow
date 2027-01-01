@@ -38,6 +38,15 @@ A seed and a style pick the items, dyes and slider values from the same tables t
 
 It stays behind the dev-only `?parts=1` switch until the cast converts.
 
+**Files.** The prototype set is checked in under `art/characters/parts/`, so `?parts=1` needs no Blender. No build, image or release includes these files.
+
+| Folder | Holds | Written by |
+|---|---|---|
+| `garments/<pattern>/` | The garments of `mira-wayfarer`, `jun-scout` and `mira-chic`, with a finish for Mira and for Jun | [build-avatar-garments.ts](../../../scripts/build-avatar-garments.ts) |
+| `looks/<look>/` | Head, hair, arms and bare legs of Mira and Jun in each of the three outfits, and the part order | [build-avatar-looks.ts](../../../scripts/build-avatar-looks.ts) |
+
+The owner's finish and every own part are cut from the committed mesh, not from a rebuild. They therefore carry no [drift](#reproducing-todays-meshes). Chic is checked in whole, because a look loads all its parts or none. Its coat is the only part of the combination set.
+
 **Set:** the base body, Mira's and Jun's heads, two hair styles, two tops, two bottoms, one pair of shoes and one coat. Export them from existing looks.
 
 **Pass conditions:**
@@ -74,7 +83,7 @@ Arm and leg offsets come from the knee and elbow bands: skinning blends position
 - **Long skirts fail.** Wayfarer's hem ends 0.3 above the knee band. At 0.5 to 0.6 below the hip, a front or back vertex needs five skirt terms. Keeping three leaves offsets of 0.9 % (back) and 2.5 % (front) of the height in a run (unit tests in [avatar-parts.test.ts](../../../src/tests/avatar-parts.test.ts)). Long skirts and coats need a second set of four joints (`JOINTS_1`, which Shallot does not read), morph targets, or the formula.
 - **The GPU clip matches.** A unit test evaluates the clip with Shallot's `evaluateGltfAnimation`, composes the joints and applies the file's inverse binds. It reproduces CPU skinning for leg, arm, skirt, bag, hair and body vertices in all 19 frames.
 
-**Mira assembled (step 3).** On `bun run dev`, `?parts=1` ([the switch](../../../src/client/render/avatar/avatar-parts-switch.ts)) assembles a look from `avatar-review/parts/<look>/` when that export exists. The [loader](../../../src/client/render/avatar/avatar-parts-loader.ts) joins the parts into today's pieces, so tailoring, dyes and shoes run unchanged. The dressing room skins on the CPU. In the world, [one GPU-skinned instance](../../../src/client/world3d/avatar-skinned.ts) per seat replaces the four walk meshes. It uses the same frames as today: rest and walk frames 0, 2, 4 and 6. A production build drops the loader, the GPU module and the glTF plugin. About 2 KB of unused skeleton code stays in the main chunk.
+**Mira assembled (step 3).** On `bun run dev`, `?parts=1` ([the switch](../../../src/client/render/avatar/avatar-parts-switch.ts)) assembles a look from its [part files](#prototype) when they exist. Any other look loads today's mesh. The [loader](../../../src/client/render/avatar/avatar-parts-loader.ts) joins the parts into today's pieces, so tailoring, dyes and shoes run unchanged. The dressing room skins on the CPU. In the world, [one GPU-skinned instance](../../../src/client/world3d/avatar-skinned.ts) per seat replaces the four walk meshes. It uses the same frames as today: rest and walk frames 0, 2, 4 and 6. A production build drops the loader, the GPU module and the glTF plugin. About 2 KB of unused skeleton code stays in the main chunk.
 
 - **Shots.** `bun run shot --base <dev server> --solo --param character=mira [--param parts=1] [--narrow] --dressing` captured today and the parts version on 2026-12-22, wide and narrow, under `avatar-review/modular-shots/`. In the dressing room the preview is identical to the pixel. In the world, no pixel of Mira differs at rest; only animated scenery differs. The GPU look registered about 0.7 s after arrival, before the capture at 2.5 s. In the poised and heroic poses, about 2,900 scattered pixels differ on the skirt and arm edges, by at most 64 of 255 on one channel.
 - **Walking.** Crops of the world while walking and running show the same strides for both versions. Walk and run frames beyond today's four are free on the GPU but not enabled, to keep today's look.
@@ -117,6 +126,28 @@ No look has torso or hip skin. Every skin part in the generator is listed in [Fi
 
 With its long skirt skinned, Chic failed the clearance check: the skirt crossed the leg in a run frame, for Mira and for Jun. That led to the formula rule in [Conversion](#conversion). With the skirt on the formula, neither Chic baseline has a clearance error.
 
+### Assembled looks against today's
+
+`bun scripts/compare-avatar-assembly.ts <look>...` assembles the checked-in files as `?parts=1` does and compares each piece with the committed mesh. It needs no Blender. On 2027-01-01:
+
+| Look | Pieces equal byte for byte | Garments that differ |
+|---|---|---|
+| `mira-wayfarer`, `jun-scout`, `mira-chic` | all | none |
+| `jun-in-mira-wayfarer` | 7 of 10 | Paint on the bolero (34/255) and sleeves (5/255). The clasp has two more vertices |
+| `mira-in-jun-scout` | 2 of 9 | Tunic shape (1.2 % of the height) and paint (36/255). Trousers, piping and buttons have other vertex counts. Paint on the collar, sleeves, cuffs and pouch (up to 29/255) |
+| `jun-in-mira-chic` | 5 of 10 | Paint on the coat sleeves (73/255), dress and tights (up to 4/255). The coat and belt loop have other vertex counts |
+
+[A unit test](../../../src/tests/avatar-part-files.test.ts) holds the first row.
+
+Side-by-side captures of the six looks on 2027-01-01, from the front, from the back and in the world:
+
+- **Owners look the same.** Mira in Wayfarer and Chic and Jun in Scout are identical to the pixel in the dressing room. In the world, at most 18 pixels around the character differ, by at most 4 of 255.
+- **Jun in Chic has a visible defect.** The back of the coat shows a dark stain. The coat changes its vertex count with the figure, so its file holds only Mira's paint. The stain is probably the shadow of her loose hair (cause unverified). Today's `jun-in-mira-chic` has a clean back.
+- **Mira in Scout differs slightly.** The trousers show another fold below the pockets, and the back of the tunic is shaded differently.
+- **Jun in Wayfarer** shows no difference at normal size.
+
+**Recommendation, not built:** take the other wearer's finish from their committed look instead of a new bake. A garment with another vertex count then needs its own file for that wearer, which pass condition 3 rules out today. The owner decides between that and accepting the differences.
+
 ### Mesh memory (step 5)
 
 Shallot's mesh mirror (`src/core/mesh/mesh.ts` in `@dylanebert/shallot`) stores 32 bytes per vertex (main 16, color 8, depth and shadow position 8) and 4 per index. A glTF skin adds a 32-byte `VertexDeformation` per vertex and a 25-joint palette per seat. Today a walking look registers five meshes: rest and four walk frames. The skinned path registers the rest mesh and one skinned mesh. On 2026-12-22, from the parts `avatarModel` hands the world for each look's default wardrobe:
@@ -145,7 +176,7 @@ Every look's recorded inputs match its sources. With Blender 5.3.1, `jun-in-mira
 On Linux, a full run on 2027-01-01 with the same Blender version rebuilt 157 of 267 looks byte for byte. In the other 110, every position, normal and face matches. One to seven paint values per look differ, each by 1/255. The cause is not known.
 
 - **The check still fails on them.** `bun run build:avatar --check` stops at the first such look. Run each look with its own `--only` to get them all.
-- **Measure before you judge.** Decode both meshes and compare them. Identical shapes with paint off by at most 1/255 are this drift. Anything else is a change.
+- **Measure before you judge.** `bun run compare:avatar <look>` rebuilds a look and prints the largest difference in shape, normals and paint. It reports `drift` for paint off by at most `driftLimit` with everything else equal. Anything else is a `change` and fails. `--from <build folder>` reads a folder that a failed check kept.
 - **Never commit a rebuilt mesh that only drifts.**
 
 ## Conversion
