@@ -15,7 +15,7 @@ import { Zone } from "../src/domain/zone";
 import { hashAccountKey } from "../src/server/cloud-api";
 import { startFarmServer } from "./farm-server";
 import { captureInvite, copyInvite } from "./invite";
-import { holdUntil, reachDistrict, selectDistrict, waitForTile } from "./map-route";
+import { holdUntil, reachDistrict, selectDistrict, waitForScenery, waitForTile } from "./map-route";
 
 type Farm = Awaited<ReturnType<typeof startFarmServer>>;
 const test = base.extend<{ farm: Farm }>({
@@ -75,15 +75,6 @@ async function continueAt(page: Page, farm: Farm, resume: ValleyPosition, { pers
     await page.goto(`${farm.url}${query}`);
     await page.getByRole("button", { name: /^Continue/ }).click();
     await waitForTile(page, resume, 8000);
-}
-
-/** Wait until every zone has its terrain and scenery. Needs `?perf=1`, which records a measure per finished district. */
-async function waitForScenery(page: Page, zones: Iterable<number>) {
-    await page.waitForFunction((zones) => {
-        const dressed = performance.getEntriesByName("mythmeadow:district-dress")
-            .map((entry) => (entry as PerformanceMeasure).detail.district);
-        return zones.every((zone) => dressed.includes(zone));
-    }, [...zones], { timeout: 15_000 });
 }
 
 async function walkToCrop(page: Page) {

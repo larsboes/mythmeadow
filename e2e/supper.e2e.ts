@@ -4,13 +4,14 @@ import { Ferry } from "../src/domain/ferry-quest";
 import { courtApproach } from "../src/domain/willowbank";
 import { regionLandmarks, SPAWN_TILES, Zone } from "../src/domain/map";
 import { SupperStep, supperWord } from "../src/domain/supper";
-import { reachDistrict, waitForTile } from "./map-route";
+import { reachDistrict, waitForScenery, waitForTile } from "./map-route";
 import { decodePersonal } from "../src/domain/personal-save";
 import { Channel, Form, Stage } from "../src/domain/story";
 import { Market } from "../src/domain/valley-events";
 import { addPacked } from "../src/domain/valley-items";
 import { personalFixture } from "../src/tests/fixtures/personal";
 import { expect, test } from "./browser-test";
+import { surroundingDistricts } from "../src/domain/valley-map";
 import { startFarmServer } from "./farm-server";
 
 const oldFarm = {
@@ -55,10 +56,11 @@ test("a bowl saved at the Delivery board is still there after Go online", async 
             homestead: { ...oldFarm, discovered: 2 ** regionLandmarks.length - 1, ferry: Ferry.Ridge, supper: SupperStep.Ready, supperSpot: 0 },
             personal: personalFixture({ dishBag: addPacked(0, chowder, 1) }),
         });
-        await page.goto(`${farm.url}?solo=1`);
+        await page.goto(`${farm.url}?solo=1&perf=1`);
         await page.getByRole("button", { name: /^Continue/ }).click();
         await waitForTile(page, home, 8000);
         await reachDistrict(page, Zone.Willowbank, 8000);
+        await waitForScenery(page, surroundingDistricts(Zone.Willowbank));
         await open(page);
         await click(page, "Walk to the Delivery board");
         const court = { zone: Zone.Willowbank, x: courtApproach[0], z: courtApproach[1] };

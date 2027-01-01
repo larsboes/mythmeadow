@@ -6,11 +6,11 @@ import { levelFor, TRAINING_XP_CAP } from "../src/domain/creature-roster";
 import { regionLandmarks, SPAWN_TILES, Zone } from "../src/domain/map";
 import { species } from "../src/domain/species";
 import { Stage } from "../src/domain/story";
-import { districts } from "../src/domain/valley-map";
+import { districts, surroundingDistricts } from "../src/domain/valley-map";
 import { speciesId } from "../src/tests/fixtures/breeding";
 import { personalFixture } from "../src/tests/fixtures/personal";
 import { startFarmServer } from "./farm-server";
-import { reachDistrict, selectDistrict, waitForTile } from "./map-route";
+import { reachDistrict, selectDistrict, waitForScenery, waitForTile } from "./map-route";
 
 /** A farm that has seen every landmark, so the map offers Fast travel. */
 const homestead = saveHomestead({ garden: [0, 0, 0, 0, 0], decor: [0, 0, 0, 0],
@@ -39,11 +39,13 @@ test("reach a legendary ring, win the phases and catch the legendary", async ({ 
         const entries = ["cindernewt", "bramblefox"].map((key) => ({ species: speciesId(key), xp, shiny: false }));
         await page.addInitScript((profile) => localStorage.setItem("mythmeadow:profile", JSON.stringify(profile)),
             { homestead, personal: personalFixture({ roster: { entries, activeSlot: 0 } }) });
-        await page.goto(farm.url);
+        await page.goto(`${farm.url}?perf=1`);
         await page.getByRole("button", { name: /^Continue/ }).click();
         const panel = page.locator("#companion-panel");
         await waitForTile(page, { zone: Zone.Farm, x: SPAWN_TILES[0][0], z: SPAWN_TILES[0][1] }, 8000);
         await reachDistrict(page, venue.zone, 8000);
+        // Fast travel arrives while the scenery is still being built. On a busy host the map then misses a click for seconds.
+        await waitForScenery(page, surroundingDistricts(venue.zone));
         await page.getByRole("button", { name: "Valley map", exact: true }).click();
         const map = await selectDistrict(page, districts[venue.zone]!.name);
         await expect(map.locator(".map-arena-pin.is-legendary")).toHaveCount(legendaryVenues.length);
