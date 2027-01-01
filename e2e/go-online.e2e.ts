@@ -220,7 +220,7 @@ test("Go online reports the server's room cap and leaves the solo farm playable"
         await goOnline(page).click();
         const response = await refusal;
         expect(response.status()).toBe(503);
-        expect(await response.text()).toBe("Room limit reached");
+        expect(await response.json()).toEqual({ error: "server-full" });
         await expect(page.locator("#status")).toContainText("Still playing solo. The server is full (room limit reached).");
         await expect(goOnline(page)).toBeEnabled();
         await page.keyboard.press("ArrowDown");
