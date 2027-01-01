@@ -1,6 +1,6 @@
 # Dependency notices
 
-This note is a snapshot of audits up to 2026-12-15. Later versions of the packages and of Shallot ship today, and the 3D view now ships Shallot's Bevy, AgX, Tony McMapface, glTF and font modules. For the current browser build, `/third-party-notices.md` and the `supplements` list in [`build-browser.ts`](../../../src/server/build-browser.ts) are correct. Commit IDs of this project in this note do not resolve in the public history.
+This note is a snapshot of audits up to 2026-12-15. TypeGPU Kit, `@typegpu/color`, `@typegpu/noise` and `wgpu-matrix` are no longer dependencies, because nothing imported them. Later versions of the packages and of Shallot ship today, and the 3D view now ships Shallot's Bevy, AgX, Tony McMapface, glTF and font modules. For the current browser build, `/third-party-notices.md` and the `supplements` list in [`build-browser.ts`](../../../src/server/build-browser.ts) are correct. Commit IDs of this project in this note do not resolve in the public history.
 
 The audit covers all 106 resolved package entries in `bun.lock` at Git blob `86d1e46f378193bad20480dc98a6795631d3370a`. Registry declarations were checked against the exact locked release or fork. The inventory includes optional native bindings and development packages. Actual release contents determine which obligations apply. The hosting changes add a local patch to the same pinned Shallot revision. Package resolutions and declarations from this inventory still apply. [Release readiness](readiness.md)
 
