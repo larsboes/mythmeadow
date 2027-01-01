@@ -12,7 +12,10 @@ import { positionScale, readPartGlb } from "../src/client/render/avatar/avatar-g
 import { assemble, fitGarment } from "../src/client/render/avatar/avatar-garments";
 import { committedPieces, cutParts, garmentDir, ownDir, patternOf, studyFor, type PartListing } from "./avatar-parts/committed";
 
-/** Compare one look. Returns whether each piece is the same as today's, and the garments that differ. */
+/**
+ * Compare one look. Returns whether each piece is the same as today's, the garments that differ, and what the
+ * comparison read: the part records, today's parts and the assembled pieces.
+ */
 export async function compareLook(look: string) {
     const study = studyFor(look);
     const { parts: records } = await Bun.file(join(ownDir(look), "parts.json")).json() as PartListing;
@@ -46,7 +49,7 @@ export async function compareLook(look: string) {
         }
         differing.push(`${slug} (${garment.fit}): offset ${(offset / height * 100).toFixed(3)} % of height, paint ${paint}/255`);
     }
-    return { look, pieces, differing, hairTrim, hairTrimToday: module.hairTrim ?? [] };
+    return { look, pieces, differing, hairTrim, hairTrimToday: module.hairTrim ?? [], names: module.pieces, records, worn, today, packed };
 }
 
 async function main() {

@@ -45,7 +45,7 @@ It stays behind the dev-only `?parts=1` switch until the cast converts.
 | `garments/<pattern>/` | The garments of `mira-wayfarer`, `jun-scout` and `mira-chic`, with a finish for Mira and for Jun | [build-avatar-garments.ts](../../../scripts/build-avatar-garments.ts) |
 | `looks/<look>/` | Head, hair, arms and bare legs of Mira and Jun in each of the three outfits, and the part order | [build-avatar-looks.ts](../../../scripts/build-avatar-looks.ts) |
 
-The owner's finish and every own part are cut from the committed mesh, not from a rebuild. They therefore carry no [drift](#reproducing-todays-meshes). Chic is checked in whole, because a look loads all its parts or none. Its coat is the only part of the combination set.
+Own parts and the owner's finish come from the committed mesh, so they carry no [drift](#reproducing-todays-meshes). A rebuild supplies only the owner's paint where the [hair shadow](#no-hair-shadow-on-garments) is removed. Chic is checked in whole, because a look loads all its parts or none. Its coat is the only part of the combination set.
 
 **Set:** the base body, Mira's and Jun's heads, two hair styles, two tops, two bottoms, one pair of shoes and one coat. Export them from existing looks.
 
@@ -132,21 +132,23 @@ With its long skirt skinned, Chic failed the clearance check: the skirt crossed 
 
 | Look | Pieces equal byte for byte | Garments that differ |
 |---|---|---|
-| `mira-wayfarer`, `jun-scout`, `mira-chic` | all | none |
-| `jun-in-mira-wayfarer` | 7 of 10 | Paint on the bolero (34/255) and sleeves (5/255). The clasp has two more vertices |
+| `mira-wayfarer` | 7 of 11 | Hair shadow only: bolero (up to 71/255), pearls (28/255), boater (16/255) and sleeves (5/255) |
+| `jun-scout` | 6 of 9 | Hair shadow only: bandana (up to 76/255), tunic and piping (2/255) |
+| `mira-chic` | 7 of 10 | Hair shadow only: coat (up to 82/255), coat sleeves (59/255) and dress (3/255) |
+| `jun-in-mira-wayfarer` | 8 of 10 | Paint on the bolero (5/255). The clasp has two more vertices |
 | `mira-in-jun-scout` | 2 of 9 | Tunic shape (1.2 % of the height) and paint (36/255). Trousers, piping and buttons have other vertex counts. Paint on the collar, sleeves, cuffs and pouch (up to 29/255) |
-| `jun-in-mira-chic` | 5 of 10 | Paint on the coat sleeves (73/255), dress and tights (up to 4/255). The coat and belt loop have other vertex counts |
+| `jun-in-mira-chic` | 7 of 10 | Paint on the tights (4/255). The coat and belt loop have other vertex counts |
 
-[A unit test](../../../src/tests/avatar-part-files.test.ts) holds the first row.
+Side-by-side captures of the six looks on 2027-01-01, from the front, from the back and in the world, show one difference at normal size: Mira in Scout has another trouser fold below the pockets. **Accepted:** the small differences of Mira in Scout and Jun in Wayfarer.
 
-Side-by-side captures of the six looks on 2027-01-01, from the front, from the back and in the world:
+### No hair shadow on garments
 
-- **Owners look the same.** Mira in Wayfarer and Chic and Jun in Scout are identical to the pixel in the dressing room. In the world, at most 18 pixels around the character differ, by at most 4 of 255.
-- **Jun in Chic has a visible defect.** The back of the coat shows a dark stain. The coat changes its vertex count with the figure, so its file holds only Mira's paint. The stain is probably the shadow of her loose hair (cause unverified). Today's `jun-in-mira-chic` has a clean back.
-- **Mira in Scout differs slightly.** The trousers show another fold below the pockets, and the back of the tunic is shaded differently.
-- **Jun in Wayfarer** shows no difference at normal size.
+`shade_seams` in [surface.py](../../../scripts/character/surface.py) darkens each vertex by the surfaces within 0.125 units. Hair counts as such a surface in today's looks. A garment file serves every wearer and hairstyle, so that shadow becomes a stain: Mira's loose waves marked the back of the coat on Jun.
 
-**Recommendation, not built:** take the other wearer's finish from their committed look instead of a new bake. A garment with another vertex count then needs its own file for that wearer, which pass condition 3 rules out today. The owner decides between that and accepting the differences.
+**Rule:** garment files are baked without hair as an occluder. [generate_parts.py](../../../scripts/character/generate_parts.py) leaves hair and hair trims out of the bake. It changes the part files only. Today's meshes and [generate.py](../../../scripts/character/generate.py) keep the shadow.
+
+- **The owner's look may differ from today only by the missing hair shadow.** [A unit test](../../../src/tests/avatar-part-files.test.ts) holds this for `mira-wayfarer`, `jun-scout` and `mira-chic`. Shape, normals, dye masks, UVs and triangles are equal. Paint may only get lighter, only on garments, and only within the shadow's reach of hair.
+- **No file per wearer.** Pass condition 3 stands. A garment whose vertex count follows the figure keeps the owner's paint for everyone.
 
 ### Mesh memory (step 5)
 

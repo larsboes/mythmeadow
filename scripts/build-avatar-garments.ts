@@ -3,10 +3,12 @@
  *
  *   bun scripts/build-avatar-garments.ts <look> <recipe>...
  *
- * The owner's recipe is the look's own name. Its finish comes from the committed mesh, so the owner's look stays exact
- * even where Blender drifts on this platform. That needs the part listing in `avatar-review/parts/<look>/`
- * (scripts/export-avatar-parts.ts). The neutral figure comes from `avatar-review/parts/<look>-neutral/` (`--neutral`),
- * every other wearer from `avatar-review/parts/<look>-as-<recipe>/` (`--figure <recipe>`).
+ * Reads three kinds of scripts/export-avatar-parts.ts output: today's look in `avatar-review/parts/<look>/`, the neutral
+ * figure in `<look>-neutral/` (`--neutral`) and every wearer in `<look>-as-<recipe>/` (`--figure <recipe>`). The last
+ * two bake the paint without hair shadows (character/generate_parts.py).
+ *
+ * The owner's recipe is the look's own name. Its finish is the committed mesh, repainted only where the hair shadow
+ * falls (`withoutHairShadow`), so a platform's paint drift stays out.
  * Writes `art/characters/parts/garments/<look>/`.
  *
  * A garment is a part that the figure field shapes and that is neither skin nor hair. Its file holds the neutral
@@ -42,6 +44,19 @@ async function readParts(dir: string) {
 
 const equal = (a: ArrayLike<number>, b: ArrayLike<number>) => a.length === b.length && Array.prototype.every.call(a, (v: number, i: number) => v === b[i]);
 
+/**
+ * Today's committed part without the shadow of the hair. The two rebuilds differ only by that shadow, so a paint value
+ * that they share keeps its committed byte.
+ */
+export function withoutHairShadow(committed: PackedPart, shaded: PackedPart, unshaded: PackedPart): PackedPart {
+    for (const stream of ["positions", "normals", "dyes", "faces", "projection", "uvs"] as const) {
+        if (!equal(committed[stream], shaded[stream]) || !equal(committed[stream], unshaded[stream])) {
+            throw new Error(`The rebuilt ${stream} differ from the committed mesh. Export the parts again.`);
+        }
+    }
+    return { ...committed, colors: committed.colors.map((c, i) => shaded.colors[i] === unshaded.colors[i] ? c : unshaded.colors[i]!) };
+}
+
 /** The residual offsets that take the field-fitted neutral part to the wearer's bake, or why there are none. */
 function finish(neutral: PackedPart, worn: PackedPart, binding: string, shape: Record<string, unknown>) {
     if (neutral.projection.length !== worn.projection.length) return `${neutral.projection.length} → ${worn.projection.length} vertices`;
@@ -72,14 +87,18 @@ async function main() {
     const wearers = await Promise.all(recipes.map(async recipe => ({
         recipe, character: recipe.split("-")[0]!,
         shape: (await Bun.file(join("art", "characters", `${recipe}.json`)).json() as { shape: Record<string, unknown> }).shape,
-        packed: recipe === look ? await committedParts(study, today)
-            : (await readParts(join("avatar-review", "parts", `${look}-as-${recipe}`))).packed,
+        packed: (await readParts(join("avatar-review", "parts", `${look}-as-${recipe}`))).packed,
     })));
-    const out = garmentDir(look);
     const owner = wearers.find(w => w.recipe === look);
     if (!owner) throw new Error(`List the owner's recipe ${look} among the recipes`);
-    await rm(out, { recursive: true, force: true });
     const garments = neutral.parts.filter(r => neutral.shaped.has(r.name) && r.role !== "skin" && r.role !== "hair" && !r.hairTrim);
+    const committed = await committedParts(study, today);
+    for (const { slug } of garments) {
+        const shaded = readPacked(await Bun.file(join("avatar-review", "parts", look, "parts", `${slug}.part`)).bytes());
+        owner.packed.set(slug, withoutHairShadow(committed.get(slug)!, shaded, owner.packed.get(slug)!));
+    }
+    const out = garmentDir(look);
+    await rm(out, { recursive: true, force: true });
     const bones = skeleton(study.recipe.joints);
     const manifest = [];
     console.log(`${"garment".padEnd(32)} ${"verts".padStart(6)} ${recipes.map(r => r.split("-")[0]!.padStart(22)).join(" ")}`);

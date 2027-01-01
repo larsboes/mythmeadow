@@ -9,6 +9,9 @@ look and may carry generate.py's request files (`pattern.json` for a shared look
   settings. Their paint, normals and residual offsets become that wearer's finish. Heads from such a build are
   not used: the portrait follows the look, not the figure.
 
+Hair casts no seam shadow here: a garment outlives the hairstyle it was designed with, and another wearer or cut
+would show that shadow as a stain. Hair itself stays unshaded, because no file takes hair from these builds.
+
 Writes `shaped.json`: the parts that `shape_figure` receives. Heads are never shaped. This driver keeps
 generate.py unchanged, so the recorded inputs of today's looks stay valid.
 """
@@ -42,11 +45,19 @@ def main():
     output = Path(output).resolve()
     shaped = []
     original = generate.shape_figure
+    shade = generate.shade_seams
 
     def record(parts, look):
         shaped.extend({"name": part.name, "binding": part.binding} for part in parts)
         original(parts, look)
 
+    def shade_without_hair(parts, surroundings=()):
+        garments, others = ([part for part in group if part.dye != "hair" and not part.hair_trim]
+                            for group in (parts, surroundings))
+        if garments:
+            shade(garments, others)
+
+    vars(generate)["shade_seams"] = shade_without_hair
     # Wrap the field that generate() calls, so the record lists exactly the parts it shapes.
     vars(generate)["shape_figure"] = record
     body = body_of(figure[0]) if figure else FIGURE
