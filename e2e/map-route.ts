@@ -42,6 +42,15 @@ export async function reachDistrict(page: Page, zone: number, timeout?: number) 
     await waitForTile(page, { zone, x, z }, timeout);
 }
 
+/** Wait until every zone has its terrain and scenery. Needs `?perf=1`, which records a measure per finished district. */
+export async function waitForScenery(page: Page, zones: Iterable<number>) {
+    await page.waitForFunction((zones) => {
+        const dressed = performance.getEntriesByName("mythmeadow:district-dress")
+            .map((entry) => (entry as PerformanceMeasure).detail.district);
+        return zones.every((zone) => dressed.includes(zone));
+    }, [...zones], { timeout: 15_000 });
+}
+
 const tileOf = (page: Page) => page.locator("#place-name").getAttribute("data-tile");
 
 /**

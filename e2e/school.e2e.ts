@@ -4,8 +4,9 @@ import { Channel, Form, Stage } from "../src/domain/story";
 import { bookSite, firstPage, lessonBook } from "../src/domain/school";
 import { personalFixture } from "../src/tests/fixtures/personal";
 import { expect, test } from "./browser-test";
+import { surroundingDistricts } from "../src/domain/valley-map";
 import { startFarmServer } from "./farm-server";
-import { reachDistrict, waitForTile } from "./map-route";
+import { reachDistrict, waitForScenery, waitForTile } from "./map-route";
 
 const oldFarm = {
     version: 2, garden: [0, 0, 0, 0, 0], decor: [0, 0, 0, 0],
@@ -53,7 +54,7 @@ test("the lesson book opens at the cottage and a braced lunge at Reed Ring write
             homestead: { ...oldFarm, discovered: 2 ** regionLandmarks.length - 1 },
             personal: personalFixture({ roster: { activeSlot: 0, entries: [{ species: 0, xp: 0, shiny: false }] } }),
         });
-        await page.goto(farm.url);
+        await page.goto(`${farm.url}?perf=1`);
         await page.getByRole("button", { name: /^Continue/ }).click();
         await open(page);
         await expect(quest(page)).toContainText("little Mosskip");
@@ -63,6 +64,7 @@ test("the lesson book opens at the cottage and a braced lunge at Reed Ring write
 
         const { venue: { zone, tile: [x, z], name }, tip } = lessonBook[0]!;
         await reachDistrict(page, zone, 8000);
+        await waitForScenery(page, surroundingDistricts(zone));
         await open(page);
         await click(page, `Walk to ${name}`);
         await waitForTile(page, { zone, x, z }, 40_000);
