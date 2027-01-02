@@ -1,10 +1,50 @@
 /** Which looks wear which garments, and their checked-in part files and committed meshes (#1). Needs no Blender. */
 import { join } from "node:path";
-import { cast, castStudy, type MeshModule, type Study } from "../../src/client/render/avatar/avatar-cast";
+import { cast, castStudy, type Study } from "../../src/client/render/avatar/avatar-cast";
 import { wearers } from "../../src/client/render/avatar/avatar-shared";
-import { cutParts, partsRoot, type PartRecord } from "../../src/client/render/avatar/avatar-garments";
+import { readPacked, type PackedPart } from "../../src/client/render/avatar/avatar-glb";
+import { partsRoot } from "../../src/client/render/avatar/avatar-garments";
 import { readGarmentFile } from "../../src/client/render/avatar/avatar-garment-file";
-import { decodeMeshFile } from "../../src/client/render/avatar/avatar-mesh-file";
+import { readPieces } from "../../src/client/render/avatar/avatar-mesh-codec";
+import { pieceBinding, weigh } from "./weights";
+
+/** One row of a look's part listing, in the export order of scripts/character/export_parts.py. */
+export type PartRecord = { name: string; slug: string; piece: string; role: string; hairTrim: boolean; vertices: number; triangles: number };
+
+/** Cut today's joined pieces into the listed parts. A piece holds its parts in listing order. */
+export function cutParts(names: readonly string[], packed: readonly Uint8Array[], records: readonly PartRecord[]) {
+    const parts = new Map<string, PackedPart>();
+    names.forEach((piece, i) => {
+        const whole = readPacked(packed[i]!);
+        let v = 0, f = 0;
+        for (const { slug, vertices, triangles } of records.filter(r => r.piece === piece)) {
+            const first = v, end = v + vertices, last = f + 3 * triangles;
+            parts.set(slug, {
+                positions: whole.positions.slice(3 * v, 3 * end), normals: whole.normals.slice(3 * v, 3 * end),
+                colors: whole.colors.slice(3 * v, 3 * end), dyes: whole.dyes.slice(3 * v, 3 * end),
+                faces: whole.faces.slice(f, last).map(index => index - first),
+                projection: whole.projection.slice(v, end), uvs: whole.uvs.slice(2 * v, 2 * end),
+            });
+            v = end;
+            f = last;
+        }
+        if (v !== whole.projection.length || f !== whole.faces.length) {
+            throw new Error(`${piece}: the listing covers ${v} of ${whole.projection.length} vertices. Export the parts again.`);
+        }
+    });
+    return parts;
+}
+
+/**
+ * The parts that a look does not take from its pattern's garments: head, hair, arms and bare legs, with their weights.
+ * They are cuts of today's mesh, so they match it exactly.
+ */
+export function ownParts(study: Study, today: ReadonlyMap<string, PackedPart>, records: readonly PartRecord[], worn: ReadonlySet<string>) {
+    return new Map(records.filter(r => !worn.has(r.slug)).map(({ slug, piece }) => {
+        const part = today.get(slug)!;
+        return [slug, { ...part, ...weigh(part, pieceBinding(study, piece), study.recipe.joints) }] as const;
+    }));
+}
 
 export type PartListing = { look: string; parts: PartRecord[] };
 
@@ -58,10 +98,18 @@ export const readGarment = async (pattern: string, slug: string) =>
 export const garmentSlugs = async (pattern: string) => new Set(
     (await Bun.file(join(garmentDir(pattern), "garments.json")).json() as { garments: { slug: string }[] }).garments.map(g => g.slug));
 
+/** The module beside a committed mesh. */
+export type MeshModule = {
+    pieces: readonly string[]; meshUrl: string;
+    /** Body triangle ranges of fixed hair trims. */
+    hairTrim?: readonly (readonly [number, number])[];
+};
+export const meshModule = (look: string): Promise<MeshModule> => import(`../../art/characters/meshes/${look}.ts`);
+
 /** The packed pieces of a committed look, in the order of its module. */
 export async function committedPieces(study: Study): Promise<{ module: MeshModule; packed: Uint8Array[] }> {
-    const module: MeshModule = await study.load();
-    return { module, packed: await decodeMeshFile(await Bun.file(new URL(module.meshUrl).pathname).bytes()) };
+    const module = await meshModule(study.key), pieces = await readPieces(module);
+    return { module, packed: module.pieces.map(piece => pieces[piece]!) };
 }
 
 /** Every part of a look as its committed mesh stores it. */

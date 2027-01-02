@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { characters, decodeWardrobe, defaultWardrobe, encodeWardrobe, wardrobe } from "../../domain/characters";
 import { readCloudSave } from "../../domain/cloud-save";
 import { castStudy, fittedLook, offeredCast, offeredLook, signatureWardrobe } from "../../client/render/avatar/avatar-cast";
-import { loadLook } from "../../client/render/avatar/avatar-mesh-codec";
+import { loadLook } from "../../client/render/avatar/avatar-look-loader";
 import { blowout, nordicLooks } from "../../client/render/avatar/avatar-nordic";
 import { loadSignatureMesh, signatureFor, signatureParts } from "../../client/render/avatar/avatar-signatures";
 import { v3 } from "./mesh-tuples";

@@ -1,6 +1,6 @@
 import { nordicLooks } from "./avatar-nordic";
 import { wardrobe } from "../../../domain/characters";
-import type { MeshModule, Recipe } from "./avatar-cast";
+import type { LookModule, Recipe } from "./avatar-cast";
 import { excursion, fairePieces, summerPieces, type PieceTable } from "./avatar-study";
 import { borrowed, excursions, travelLooks } from "./avatar-travel";
 
@@ -86,7 +86,7 @@ export function sharedFits(originals: readonly Source[]) {
                 key, character, pattern, label, top, recipe: combine(wearer.recipe, donor.recipe),
                 pieces, scalp: wearer.scalp, outfit: donor.outfit, sleeve: donor.sleeve,
                 fits, dress,
-                load: (): Promise<MeshModule> => import(`../../../../art/characters/meshes/${key}.ts`),
+                load: (): Promise<LookModule> => import(`../../../../art/characters/parts/looks/${key}.ts`),
             };
         });
     });

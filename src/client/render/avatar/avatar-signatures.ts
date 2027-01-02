@@ -3,12 +3,11 @@ import { fitFace } from "./avatar-face";
 import { fitBottom } from "./avatar-bottom";
 import { fitShoes, loadShoes } from "./avatar-shoes";
 import { mapVec3s, rgb, type Vec3 } from "../mesh";
-import { cast, castStudy, fittedLook, fittedWardrobe, signatureWardrobe, type MeshModule, type Study, type StudyName } from "./avatar-cast";
+import { cast, castStudy, fittedLook, fittedWardrobe, signatureWardrobe, type LookModule, type Study, type StudyName } from "./avatar-cast";
 import type { FittedMesh } from "./avatar-study";
 import { fitJoints } from "./avatar-tailoring";
 import { fitOutfitHair, salonFit } from "./avatar-salon";
-import { loadLook } from "./avatar-mesh-codec";
-import { partsSwitch } from "./avatar-parts-switch";
+import { loadLook } from "./avatar-look-loader";
 import type { RigJoints } from "./avatar-rig";
 
 function pigment(channels: number[]): Vec3 {
@@ -21,7 +20,7 @@ function pigment(channels: number[]): Vec3 {
 /** Every drawn look is a fitted cast row. */
 export type SignatureName = StudyName;
 
-type Source = { load: () => Promise<MeshModule>; center: number; zoom: number; base: readonly Vec3[] };
+type Source = { load: () => Promise<LookModule>; center: number; zoom: number; base: readonly Vec3[] };
 
 function source(study: Study): Source {
     const { pigments, portrait } = study.recipe;
@@ -65,20 +64,12 @@ export function hasSignatureMesh(name: SignatureName, style?: Wardrobe) {
     return meshes.has(name) && (!donor || meshes.has(donor));
 }
 
-/** Dev only: assemble the look from its skinned part files when they exist, else load today's file. */
-async function loadParts(name: SignatureName, module: MeshModule): Promise<FittedMesh[]> {
-    const { loadPartsLook } = await import("./avatar-parts-loader");
-    const parts = await loadPartsLook(name, module);
-    if (parts) console.info(`${name}: assembled from skinned parts`);
-    return parts ?? loadLook(module);
-}
-
 function decodeSignature(name: SignatureName): Promise<FittedMesh[]> {
     const loaded = meshes.get(name);
     if (loaded) return Promise.resolve(loaded);
     const existing = pending.get(name);
     if (existing) return existing;
-    const request = Promise.all([signatures[name].load().then(module => partsSwitch ? loadParts(name, module) : loadLook(module)), loadShoes()])
+    const request = Promise.all([signatures[name].load().then(loadLook), loadShoes()])
         .then(([parts]) => parts)
         .finally(() => pending.delete(name));
     pending.set(name, request);

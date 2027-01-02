@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test";
-import * as surveyModule from "../../../art/characters/meshes/kit-survey";
+import * as surveyModule from "../../../art/characters/parts/looks/kit-survey";
 import { joints } from "../../../art/characters/kit-survey.json";
 import { characters, collectionWardrobe, defaultWardrobe, readWardrobe, styleCollections } from "../../domain/characters";
-import { decodeLook, loadLook, readLook } from "../../client/render/avatar/avatar-mesh-codec";
+import { loadLook, readLook } from "../../client/render/avatar/avatar-look-loader";
+import { decodeLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { avatarTextureUrl } from "../../client/render/avatar/avatar-projection";
 import { spriteHeight, spriteView, spriteWidth } from "../../client/render/avatar/avatar-bake";
 import { gaitFrames, gaitPose } from "../../client/render/avatar/avatar-gait";

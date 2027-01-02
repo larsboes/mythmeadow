@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { fittedLook, offeredCast } from "../../client/render/avatar/avatar-cast";
 import { fabricChoices, fabricKit } from "../../client/render/avatar/avatar-fabrics";
-import { loadLook } from "../../client/render/avatar/avatar-mesh-codec";
+import { loadLook } from "../../client/render/avatar/avatar-look-loader";
 import { spriteLook } from "../../client/render/avatar/avatar-bake";
 import { characters, decodeWardrobe, defaultWardrobe, encodeWardrobe, fabricVariants } from "../../domain/characters";
 import { v3 } from "./mesh-tuples";

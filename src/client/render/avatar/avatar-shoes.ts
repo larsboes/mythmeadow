@@ -8,7 +8,7 @@ import type { FittedMesh } from "./avatar-study";
 import { bootLift } from "./avatar-travel";
 import { mapVec3s, smooth, type Vec3 } from "../mesh";
 import { addShoes, shoePair } from "./avatar-separates";
-import { decodeMesh, readLook } from "./avatar-mesh-codec";
+import { decodeMesh, readPieces } from "./avatar-mesh-codec";
 
 type Piece = typeof import("../../../../art/characters/meshes/mira-shoes").pieces[number];
 type Pair = typeof shoeChoices[number]["key"];
@@ -18,7 +18,7 @@ let loaded: Readonly<Record<Piece, Uint8Array>> | undefined;
 
 /** One shared last. Read its file once; decode only the pieces the player selects. */
 export async function loadShoes() {
-    library ??= import("../../../../art/characters/meshes/mira-shoes").then(readLook) as Promise<Record<Piece, Uint8Array>>;
+    library ??= import("../../../../art/characters/meshes/mira-shoes").then(readPieces) as Promise<Record<Piece, Uint8Array>>;
     loaded = await library;
 }
 

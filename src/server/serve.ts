@@ -90,7 +90,7 @@ export async function serveMythmeadow(files: Pick<BrowserFiles, "get">) {
             const type = html ? "text/html; charset=utf-8"
                 : path.endsWith(".css") ? "text/css; charset=utf-8"
                 : path.endsWith(".wasm") ? "application/wasm"
-                : path.endsWith(".mesh") ? "application/octet-stream"
+                : /\.(mesh|garment|part|paint)$/.test(path) ? "application/octet-stream"
                 : path.endsWith(".svg") ? "image/svg+xml"
                 : path.endsWith(".webp") ? "image/webp" : "text/javascript; charset=utf-8";
             const headers = new Headers({

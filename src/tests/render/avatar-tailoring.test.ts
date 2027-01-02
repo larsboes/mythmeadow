@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test";
-import * as fieldModule from "../../../art/characters/meshes/mira-study";
-import * as summerModule from "../../../art/characters/meshes/mira-promenade";
+import * as fieldModule from "../../../art/characters/parts/looks/mira-study";
+import * as summerModule from "../../../art/characters/parts/looks/mira-promenade";
 import { readWardrobe, type Wardrobe } from "../../domain/characters";
 import { fitFields, limit, steps, tailoring } from "../../domain/tailoring";
 import { spriteLook } from "../../client/render/avatar/avatar-bake";
-import { decodeLook, readLook } from "../../client/render/avatar/avatar-mesh-codec";
+import { readLook } from "../../client/render/avatar/avatar-look-loader";
+import { decodeLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { dressMira } from "../../client/render/avatar/avatar-study";
 import { castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
 import { tailorFigure } from "../../client/render/avatar/avatar-tailoring";

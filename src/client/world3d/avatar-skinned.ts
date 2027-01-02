@@ -1,21 +1,20 @@
 /**
- * One GPU-skinned mesh per look for the modular prototype (#1, dev only behind `?parts=1`).
+ * One GPU-skinned mesh per look (#1).
  *
- * The look's rest pose is painted exactly like today's prebuilt meshes (`avatarShape`: dyes, detail
- * wash, face orientation), then written as an in-memory glTF over the shared skeleton and loaded with
+ * The look's rest pose takes the paint of its rest mesh (`avatarShape`: dyes, detail wash, face
+ * orientation) and is written as an in-memory glTF over the shared skeleton and loaded with
  * Shallot's glTF skinning. Each frame of the clip holds the joint pose of one rig frame. A seat spawns
  * its own instance and poses it by frame index, so walking builds no new meshes.
  */
 import { eulerToQuat, type World } from "@dylanebert/shallot";
 import { loadGltfScene, poseGltfScene, spawnGltfScene, type Gltf, type GltfAnimation, type GltfSceneInstance } from "@dylanebert/shallot/gltf";
-import type { AvatarDyes } from "../render/avatar/avatar-signatures";
 import type { RigJoints, RigMesh, RigPose } from "../render/avatar/avatar-rig";
 import { jointPose, skeleton } from "../render/avatar/avatar-skeleton";
 import { writeGlb } from "../render/avatar/avatar-glb";
-import { avatarShape } from "./avatar-meshes";
+import { posedAvatarShape } from "./avatar-meshes";
 import { FLOATS_PER_VERTEX } from "./terrain-mesh";
 
-/** A registered skinned look. `spawn` gives a seat its own instance; callers need no static import of this module. */
+/** A registered skinned look. `spawn` gives a seat its own instance. */
 export type SkinnedLook = {
     readonly gltf: Gltf; readonly animation: GltfAnimation; readonly frames: readonly RigPose[]; readonly vertices: number;
     readonly spawn: () => SkinnedSeat;
@@ -47,10 +46,10 @@ export function gaitClip(joints: RigJoints, frames: readonly RigPose[]): GltfAni
 
 type Weighted = RigMesh & { joints?: Uint8Array; weights?: Uint8Array };
 
-/** Build and register the skinned mesh of one look's rest parts. Parts without weights stay on the root. */
+/** Build and register the skinned mesh of one look's rest parts with the `color` of its rest mesh. Parts without weights stay on the root. */
 export async function skinnedLook(world: World, parts: readonly Weighted[], joints: RigJoints, scale: number,
-    dyes: AvatarDyes | undefined, wash: ImageData | undefined, frames: readonly RigPose[]): Promise<SkinnedLook> {
-    const shape = avatarShape(parts, 1, dyes, wash);
+    color: Float32Array, frames: readonly RigPose[]): Promise<SkinnedLook> {
+    const shape = posedAvatarShape(parts, 1, color);
     const count = shape.vertices.length / FLOATS_PER_VERTEX;
     const positions = new Float32Array(3 * count), normals = new Float32Array(3 * count);
     for (let i = 0; i < count; i++) {

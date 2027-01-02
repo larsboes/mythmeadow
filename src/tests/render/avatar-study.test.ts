@@ -1,13 +1,14 @@
 import { expect, test } from "bun:test";
 import { castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
-import * as encodedModule from "../../../art/characters/meshes/mira-study";
-import * as summerModule from "../../../art/characters/meshes/mira-promenade";
+import * as encodedModule from "../../../art/characters/parts/looks/mira-study";
+import * as summerModule from "../../../art/characters/parts/looks/mira-promenade";
 import { portrait, shape } from "../../../art/characters/mira-study.json";
 import { defaultWardrobe, characters, readWardrobe } from "../../domain/characters";
 import { spriteHeight, spriteView, spriteWidth } from "../../client/render/avatar/avatar-bake";
 import { headings } from "../../client/render/avatar/heading";
 import { gaitFrames, gaitPose } from "../../client/render/avatar/avatar-gait";
-import { decodeLook, decodeMesh, readLook } from "../../client/render/avatar/avatar-mesh-codec";
+import { readLook } from "../../client/render/avatar/avatar-look-loader";
+import { decodeLook, decodeMesh } from "../../client/render/avatar/avatar-mesh-codec";
 import { avatarVertexStride, packAvatarVertices } from "../../client/render/avatar/avatar-vertex-buffer";
 import { avatarTextureUrl } from "../../client/render/avatar/avatar-projection";
 import { avatarFaces, avatarRasterProjection, paintFaces } from "../../client/render/avatar/avatar-raster";

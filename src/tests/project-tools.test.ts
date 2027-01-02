@@ -9,7 +9,7 @@ import { controlLimits, readControls, readInputs } from "../../scripts/avatar-in
 import { lookChecks, lookKey, moduleClosure } from "../../scripts/look-checks";
 import type { PieceTable } from "../client/render/avatar/avatar-study";
 import { bindings } from "../client/render/avatar/avatar-rig";
-import { readLook } from "../client/render/avatar/avatar-mesh-codec";
+import { readLook } from "../client/render/avatar/avatar-look-loader";
 import { gallery } from "../../scripts/cast-gallery";
 import { castPlan } from "../../scripts/cast-review";
 import { changedGates } from "../../scripts/doctor";
@@ -95,8 +95,8 @@ test("the avatar CLI lists the current registry without launching Blender", () =
     expect(cli.stdout.toString()).toContain("--trial");
 });
 
-test("Blender checks sleeve attachments, independent hair, coats and skirts using the intended Studio cut and all leg options", async () => {
-    for (const study of cast) {
+test.each(characters.map(row => row.name))("Blender checks %s’s sleeve attachments, independent hair, coats and skirts using the intended Studio cut and all leg options", async name => {
+    for (const study of cast.filter(row => row.character === name)) {
         const encoded = await readLook(await study.load());
         // Compare with the rig and recipe, not a second invocation of the decoder under test.
         const pieces: PieceTable = study.pieces;

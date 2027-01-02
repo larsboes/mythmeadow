@@ -9,10 +9,11 @@ import { gaitFrames, gaitPose } from "../src/client/render/avatar/avatar-gait";
 import { defaultWardrobe, type Wardrobe } from "../src/domain/characters";
 import { limit, steps } from "../src/domain/tailoring";
 import { fitJoints, tailorFigure } from "../src/client/render/avatar/avatar-tailoring";
-import { decodeLook, readLook, type BoundLook } from "../src/client/render/avatar/avatar-mesh-codec";
+import { decodeLook, readPieces, type BoundLook } from "../src/client/render/avatar/avatar-mesh-codec";
 import { decodeMeshFile } from "../src/client/render/avatar/avatar-mesh-file";
 import { encodeMeshFile, readPackedPieces } from "./avatar-mesh-encoder";
-import { cast, castStudy, fittedLook, type MeshModule, type Study } from "../src/client/render/avatar/avatar-cast";
+import { cast, castStudy, fittedLook, type Study } from "../src/client/render/avatar/avatar-cast";
+import { meshModule, type MeshModule } from "./avatar-parts/committed";
 import type { FittedMesh } from "../src/client/render/avatar/avatar-study";
 import { faceCount, vertexCount } from "../src/client/render/mesh";
 import { bindings, poseAvatar, type RigJoints, type RigPose } from "../src/client/render/avatar/avatar-rig";
@@ -278,8 +279,8 @@ async function checkLook(dir: string, study: Study, mode: Mode, failures: string
     const traces = mode === "fit" ? [] : await buildLook(dir, study, mode, undefined, trace);
     if (mode === "write") return traces;
     // A trial uses this run's quantized output, never the old module in art/characters/meshes.
-    const candidate: MeshModule = mode === "trial" ? await import(resolve(dir, study.key + ".ts")) : await study.load();
-    const fit = candidateFit(study, await readLook(candidate));
+    const candidate: MeshModule = mode === "trial" ? await import(resolve(dir, study.key + ".ts")) : await meshModule(study.key);
+    const fit = candidateFit(study, await readPieces(candidate));
     if (mode === "trial") console.info(`${study.key}: Studio match. Candidate: ${dir}`);
     if (hasClearancePair(fit)) {
         await mkdir(dir, { recursive: true });

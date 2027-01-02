@@ -33,8 +33,8 @@
  *   --quality <tier>  Draw the phone or the desktop tier of `quality.ts`, whatever the device.
  *   --dpr <n>         Device pixel ratio (default 1). Use 2 for HiDPI captures such as README images.
  *   --base <url>      Use a running `bun run dev` server instead of a disposable production server. Requires
- *                     --solo, so no save touches its room server. Dev-only switches such as `parts=1` need it.
- *   --param <k=v>     Add a page query parameter, such as character=mira or parts=1. Repeat it for several.
+ *                     --solo, so no save touches its room server. 
+ *   --param <k=v>     Add a page query parameter, such as character=mira. Repeat it for several.
  *   --narrow          Capture an upright touch phone (`narrowPhone`, 390×844) instead of a 1280×800 desktop.
  *   --rain            Wait for rain on the room clock instead of --time. Check motion and capture a still view too.
  *   --time <phase>    Wait for day, golden, dusk or starlight before each capture. One phase lasts 60 s of room

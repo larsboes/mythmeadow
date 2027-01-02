@@ -4,8 +4,7 @@ import { gaitPose } from "../render/avatar/avatar-gait";
 import { avatarModel } from "../render/avatar/avatar-models";
 import { poseAvatar, type RigMesh, type RigPose } from "../render/avatar/avatar-rig";
 import { poseKit } from "../render/avatar/avatar-skeleton";
-import { partsSwitch } from "../render/avatar/avatar-parts-switch";
-import type { SkinnedLook } from "./avatar-skinned";
+import { skinnedLook, type SkinnedLook } from "./avatar-skinned";
 import { loadLookTexture, readAvatarTexturePixels } from "../render/avatar/avatar-projection";
 import { loadLookMeshes, rigJoints, signatureDyes, signatureFor, type SignatureMeshes } from "../render/avatar/avatar-signatures";
 import { avatarShape, modelHeight, posedAvatarShape, type ColoredShape } from "./avatar-meshes";
@@ -15,15 +14,15 @@ import type { SceneKit } from "./scene-kit";
 export const avatarHeight = 0.9;
 
 /**
- * Walk frames that get a prebuilt mesh. A stride shows the nearest one, and a run reuses the walk.
- * Each posed fitted look is about 50,000 vertices, so every extra frame costs memory on phones.
+ * Walk frames of a look. A stride shows the nearest one, and a run reuses the walk. A skinned look poses them on the
+ * GPU. Any other look gets a prebuilt mesh of about 50,000 vertices for each, so an extra frame costs memory on phones.
  */
 export const avatarGaitFrames = [0, 2, 4, 6] as const;
 
 export type LookMeshes = {
     readonly poses: Map<RigPose, MeshHandle>;
     walks?: true;
-    /** Dev-only modular prototype (`?parts=1`): one GPU-skinned mesh replaces the walk frames. */
+    /** One GPU-skinned mesh that replaces the prebuilt walk frames, when every part carries weights. */
     skinned?: SkinnedLook;
     skinning?: true;
     /** Settles when the sources reach the build queue or fail to load. */
@@ -32,14 +31,17 @@ export type LookMeshes = {
 
 /**
  * Posed meshes per fitted look, shared by players and villagers. A look loads its signature mesh and
- * builds the rest pose. A look that walks queues its walk frames. `buildNext` does one step per call:
- * reading a loaded detail image, building a rest pose, or building one walk frame, so a crossing that
- * brings several villagers into the scene never stacks their work in one frame. Looks stay cached.
- * With `detail`, the look samples its detail image once for all poses. The phone tier skips it.
+ * builds the rest pose. A look that walks queues its skinned mesh, or its walk frames when a part keeps the
+ * formula rig or skinning fails. `buildNext` does one step per call: reading a loaded detail image, building a
+ * rest pose, a skinned mesh or one walk frame, so a crossing that brings several villagers into the scene never
+ * stacks their work in one frame. Looks stay cached. With `detail`, the look samples its detail image once for
+ * all poses. The phone tier skips it.
  */
-export function createAvatarLooks(kit: SceneKit, detail: boolean) {
+export function createAvatarLooks(kit: SceneKit, detail: boolean, skin = skinnedLook) {
     const looks = new Map<string, LookMeshes>();
-    /** Loaded looks waiting for their image read or their rest pose. They go before walk frames. */
+    /** Skinned meshes that the engine is still loading. */
+    let skinning = 0;
+    /** Loaded looks waiting for their image read or their rest pose. They go before walks. */
     const steps: (() => void)[] = [];
     const pending: (() => void)[] = [];
 
@@ -57,27 +59,29 @@ export function createAvatarLooks(kit: SceneKit, detail: boolean) {
         const shape = avatarShape(rest, scale, dyes, wash);
         if (!look.poses.has("rest")) add("rest", shape);
         if (!look.walks) return;
-        // One skinned mesh needs every part skinned: a part that keeps the formula rig keeps the frames below.
-        const skinned = !parts.some(part => !("weights" in part));
-        if (partsSwitch && skinned) {
-            if (look.skinning) return;
-            look.skinning = true;
-            const frames = ["rest", ...avatarGaitFrames.map(frame => gaitPose("walk", frame))] as const;
-            void import("./avatar-skinned")
-                .then(({ skinnedLook }) => skinnedLook(kit.world, parts, joints, scale, dyes, wash, frames))
-                .then(skinned => {
-                    look.skinned = skinned;
-                    console.info(`${signature}: GPU-skinned look, ${skinned.vertices} vertices, ${frames.length} rig frames`);
-                })
-                .catch((error: unknown) => console.warn("Skinned avatar unavailable:", error));
-            return;
-        }
         // The queue alone owns the paint and rig. The last walk step releases both.
         const { color } = shape;
-        for (const frame of avatarGaitFrames) {
-            const pose = gaitPose("walk", frame);
-            pending.push(() => add(pose, posedAvatarShape(poseKit(parts, pose, joints), scale, color)));
-        }
+        const queueFrames = () => {
+            for (const frame of avatarGaitFrames) {
+                const pose = gaitPose("walk", frame);
+                pending.push(() => add(pose, posedAvatarShape(poseKit(parts, pose, joints), scale, color)));
+            }
+        };
+        // One skinned mesh needs every part skinned: a part that keeps the formula rig keeps the frames.
+        if (parts.some(part => !("weights" in part))) return queueFrames();
+        if (look.skinning) return;
+        look.skinning = true;
+        const frames = ["rest", ...avatarGaitFrames.map(frame => gaitPose("walk", frame))] as const;
+        pending.push(() => {
+            skinning++;
+            void skin(kit.world, parts, joints, scale, color, frames)
+                .then(skinned => { look.skinned = skinned; })
+                .catch((error: unknown) => {
+                    console.warn("Skinned avatar unavailable:", error);
+                    queueFrames();
+                })
+                .finally(() => skinning--);
+        });
     }
 
     /** The meshes of one look. They fill in over the next frames. Pass `walks` for a seat that moves. */
@@ -109,7 +113,7 @@ export function createAvatarLooks(kit: SceneKit, detail: boolean) {
         return look;
     }
 
-    /** Do one queued step: an image read, a rest pose, or a walk frame. */
+    /** Do one queued step: an image read, a rest pose, a skinned mesh or a walk frame. */
     function buildNext() {
         const step = steps.shift() ?? pending.shift();
         if (!step) return;
@@ -119,8 +123,8 @@ export function createAvatarLooks(kit: SceneKit, detail: boolean) {
     return {
         lookFor,
         buildNext,
-        /** True when no loaded look waits for a step and no walk frame is queued. */
-        idle: () => !steps.length && !pending.length,
+        /** True when no loaded look waits for a step and no walk is queued or loading. */
+        idle: () => !steps.length && !pending.length && !skinning,
     };
 }
 

@@ -1,5 +1,6 @@
 /**
- * The compressed file of one garment, `art/characters/parts/garments/<pattern>/<slug>.garment` (#1).
+ * The compressed file of one part (#1): a garment in `art/characters/parts/garments/<pattern>/<slug>.garment`, or a
+ * shape of an own part in `art/characters/parts/own/<character>/<slug>.part`.
  *
  * It restores the exact bytes of a glb that `writeGlb` wrote. Each buffer view goes through the meshoptimizer codec of
  * the `.mesh` files. A wearer's normals and paint are stored as their difference from the neutral ones, which is mostly
@@ -42,11 +43,15 @@ export function garmentViews(json: Json): View[] {
 
 const padded = (length: number) => length + (4 - length % 4) % 4;
 
-/** Decode a garment file to its glb. */
+export async function gunzip(file: Uint8Array): Promise<Uint8Array<ArrayBuffer>> {
+    const stream = new Blob([new Uint8Array(file)]).stream().pipeThrough(new DecompressionStream("gzip"));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+/** Decode a part file to its glb. */
 export async function readGarmentFile(file: Uint8Array): Promise<Uint8Array> {
     const codec = await meshopt();
-    const stream = new Blob([new Uint8Array(file)]).stream().pipeThrough(new DecompressionStream("gzip"));
-    const data = new Uint8Array(await new Response(stream).arrayBuffer());
+    const data = await gunzip(file);
     const view = new DataView(data.buffer);
     if (String.fromCharCode(...data.subarray(0, 4)) !== garmentMagic || view.getUint32(4, true) !== garmentVersion) {
         throw new Error("Not a garment file of this version");

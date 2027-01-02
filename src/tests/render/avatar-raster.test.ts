@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { readWardrobe } from "../../domain/characters";
 import { castStudy } from "../../client/render/avatar/avatar-cast";
-import { loadLook } from "../../client/render/avatar/avatar-mesh-codec";
+import { loadLook } from "../../client/render/avatar/avatar-look-loader";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { avatarFaces, paintFaces } from "../../client/render/avatar/avatar-raster";
 import { loadSignatureMesh, signatureFor } from "../../client/render/avatar/avatar-signatures";

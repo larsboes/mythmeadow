@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { blender, checkFit } from "./build-avatar";
 import { decodeMesh } from "../src/client/render/avatar/avatar-mesh-codec";
-import { fitGarment, hideCovered, ownParts } from "../src/client/render/avatar/avatar-garments";
+import { fitGarment, hideCovered } from "../src/client/render/avatar/avatar-garments";
 import { concatBytes, packParts, positionScale, type PackedPart } from "../src/client/render/avatar/avatar-glb";
 import { castStudy, type Study } from "../src/client/render/avatar/avatar-cast";
 import { defaultWardrobe } from "../src/domain/characters";
@@ -27,8 +27,8 @@ import { fitJoints, tailorFigure } from "../src/client/render/avatar/avatar-tail
 import { gaitFrames, gaitPose } from "../src/client/render/avatar/avatar-gait";
 import { bindings, poseAvatar, type RigMesh, type RigPose } from "../src/client/render/avatar/avatar-rig";
 import { skinParts, type SkinnedPart } from "../src/client/render/avatar/avatar-skeleton";
-import { committedParts, readGarment, readListing, studyFor } from "./avatar-parts/committed";
-import { pieceBinding } from "../src/client/render/avatar/avatar-weights";
+import { committedParts, ownParts, readGarment, readListing, studyFor } from "./avatar-parts/committed";
+import { pieceBinding } from "./avatar-parts/weights";
 import { faceCount } from "../src/client/render/mesh";
 import type { FittedMesh } from "../src/client/render/avatar/avatar-study";
 
@@ -51,7 +51,7 @@ const hairs: Record<Character, { build: string; parts: readonly string[] }> = {
     mira: { build: "mira-wayfarer", parts: ["festival-updo", "low-french-twist", "pearl-comb"] },
     jun: { build: "jun-scout", parts: ["scout-hair"] },
 };
-/** The set's coat, from Mira's Chic look. It keeps the formula rig (avatar-weights.ts). */
+/** The set's coat, from Mira's Chic look. It keeps the formula rig (avatar-parts/weights.ts). */
 const coat = { look: "mira-chic", wearing: { mira: "mira-chic", jun: "jun-in-mira-chic" }, parts: ["sand-walking-coat", "trench-sleeves"],
     whole: ["travel-dress", "belt-loop", "travel-skirt", "turned-edge", "sand-walking-coat", "trench-sleeves", "tights", "curved-heels", "ankle-trim"] } as const;
 

@@ -1,5 +1,5 @@
 /**
- * The shared skeleton of the modular characters (#1 prototype) and its pose per rig frame.
+ * The shared skeleton of the modular characters (#1) and its pose per rig frame.
  *
  * Joints pitch about the X axis like the formula rig in avatar-rig.ts, so every joint needs only a rest
  * height. A frame's joint pose comes from the same `rigPose` scalars as the formula. `skinParts` applies
@@ -8,7 +8,6 @@
  */
 import { armPose, poseAvatar, rigBands, rigPose, standardJoints, type RigJoints, type RigMesh, type RigPose } from "./avatar-rig";
 import type { Vec3 } from "../mesh";
-import { partsSwitch } from "./avatar-parts-switch";
 
 /** Joint names in glTF node order. `.L` is the character's left, on negative X. */
 export const jointNames = [
@@ -153,11 +152,9 @@ export function skinParts<T extends SkinnedPart>(parts: readonly T[], pose: RigP
 const skinned = (part: RigMesh): part is SkinnedPart => "weights" in part && "joints" in part;
 
 /**
- * Pose a fitted kit: parts that carry skin weights by skinning, the others by the formula rig. A kit
- * without weights, which is every look outside the `?parts=1` prototype, takes `poseAvatar` unchanged.
+ * Pose a fitted kit: parts that carry skin weights by skinning, the others by the formula rig. Long skirts, coats and
+ * everything that the dressing room adds, such as a salon cut, carry none.
  */
 export function poseKit<T extends RigMesh>(parts: T[], pose: RigPose, joints = standardJoints): T[] {
-    // Outside the dev switch no part has weights. The early return also lets a production build drop skinning.
-    if (!partsSwitch || !parts.some(skinned)) return poseAvatar(parts, pose, joints) as T[];
     return parts.map(part => (skinned(part) ? skinParts([part], pose, joints) : poseAvatar([part], pose, joints))[0] as T);
 }

@@ -8,8 +8,9 @@
  * Run it twice and report both, with `uptime`, because other work on the machine moves the times.
  */
 import { characters, type Wardrobe } from "../src/domain/characters";
-import { castStudy, signatureWardrobe, type MeshModule } from "../src/client/render/avatar/avatar-cast";
-import { decodeLook, readLook } from "../src/client/render/avatar/avatar-mesh-codec";
+import { castStudy, signatureWardrobe } from "../src/client/render/avatar/avatar-cast";
+import { readLook } from "../src/client/render/avatar/avatar-look-loader";
+import { decodeLook } from "../src/client/render/avatar/avatar-mesh-codec";
 import { avatarModel } from "../src/client/render/avatar/avatar-models";
 import { poseAvatar } from "../src/client/render/avatar/avatar-rig";
 import { loadSignatureMesh, rigJoints, signatureDyes, signatureFor } from "../src/client/render/avatar/avatar-signatures";
@@ -47,7 +48,7 @@ function mean(step: () => void) {
 const looks = ["mira-wayfarer", "kit-fjord", "rowan-in-mira-promenade"] as const;
 const rows: string[] = [];
 for (const name of looks) {
-    const module = await castStudy(name)!.load() as MeshModule;
+    const module = await castStudy(name)!.load();
     const packed = await readLook(module);
     const packedBytes = Object.values(packed).reduce((sum, bytes) => sum + bytes.byteLength, 0);
     const [kit, bytes] = await retained(() => decodeLook(packed));

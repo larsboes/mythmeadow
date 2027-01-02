@@ -63,11 +63,14 @@ export function packParts(parts: readonly PackedPart[]): Uint8Array {
     header.setUint32(4, t, true);
     const chunks: Uint8Array[] = [new Uint8Array(header.buffer)];
     for (const key of ["positions", "normals", "colors", "dyes"] as const) for (const p of parts) chunks.push(bytesOf(p[key]));
-    let cursor = 0;
+    // Plain loops here and below: a callback per element took a third of a look's load time.
+    const faces = new Uint16Array(3 * t);
+    let cursor = 0, at = 0;
     for (const p of parts) {
-        chunks.push(bytesOf(p.faces.map(i => i + cursor)));
+        for (let i = 0; i < p.faces.length; i++) faces[at++] = p.faces[i]! + cursor;
         cursor += p.projection.length;
     }
+    chunks.push(bytesOf(faces));
     for (const p of parts) chunks.push(p.projection);
     chunks.push(new TextEncoder().encode(uvTag));
     for (const p of parts) chunks.push(bytesOf(p.uvs));
@@ -198,7 +201,10 @@ type Json = {
 
 const componentBytes: Record<number, number> = { [FLOAT]: 4, [BYTE]: 1, [UBYTE]: 1, [USHORT]: 2, 5122: 2, [UINT]: 4 };
 
-/** The streams of a glb written by {@link writeGlb}: each attribute's tightly packed element bytes, by name. */
+/**
+ * Read a glb written by {@link writeGlb}. `stream` unpacks one attribute to its tightly packed element bytes. A garment
+ * holds the finishes of every wearer, so a reader asks only for the streams it needs.
+ */
 export function readGlb(file: Uint8Array) {
     const dv = new DataView(file.buffer, file.byteOffset, file.byteLength);
     const jsonLength = dv.getUint32(12, true);
@@ -212,12 +218,20 @@ export function readGlb(file: Uint8Array) {
         // Copy into a fresh buffer, so typed views of any width start aligned.
         if (!byteStride || byteStride === width) return new Uint8Array(source);
         const out = new Uint8Array(count * width);
-        for (let i = 0; i < count; i++) out.set(source.subarray(i * byteStride, i * byteStride + width), i * width);
+        for (let from = 0, to = 0; to < out.length; from += byteStride) {
+            for (let b = 0; b < width; b++) out[to++] = source[from + b]!;
+        }
         return out;
     };
     const { attributes, indices } = json.meshes[0]!.primitives[0]!;
-    const streams = new Map(Object.entries(attributes).map(([name, index]) => [name, elements(index)]));
-    return { name: json.nodes[0]!.name, extras: json.extras ?? {}, streams, indices: new Uint16Array(elements(indices).buffer) };
+    return {
+        name: json.nodes[0]!.name, extras: json.extras ?? {}, has: (name: string) => name in attributes,
+        stream: (name: string) => {
+            if (!(name in attributes)) throw new Error(`The glb has no ${name}`);
+            return elements(attributes[name]!);
+        },
+        indices: new Uint16Array(elements(indices).buffer),
+    };
 }
 
 /**
@@ -225,11 +239,12 @@ export function readGlb(file: Uint8Array) {
  * part that keeps the formula rig: its weights are root weights only.
  */
 export function readPartGlb(file: Uint8Array): SkinnedPackedPart & { formula: boolean } {
-    const { name, streams, indices, extras } = readGlb(file);
-    const stream = (key: string) => streams.get(key)!;
+    const { name, stream, indices, extras } = readGlb(file);
+    const points = new Float32Array(stream("POSITION").buffer), positions = new Int16Array(points.length);
+    for (let i = 0; i < points.length; i++) positions[i] = Math.round(points[i]! * positionScale);
     return {
         name,
-        positions: Int16Array.from(new Float32Array(stream("POSITION").buffer), v => Math.round(v * positionScale)),
+        positions,
         normals: new Int8Array(stream("NORMAL").buffer),
         colors: stream("COLOR_0"),
         dyes: stream("_DYE"),

@@ -2,11 +2,13 @@
 import { mkdir, mkdtemp } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { castStudy, type MeshModule, type Study } from "../src/client/render/avatar/avatar-cast";
-import { readLook } from "../src/client/render/avatar/avatar-mesh-codec";
+import { castStudy, type Study } from "../src/client/render/avatar/avatar-cast";
+import { readLook } from "../src/client/render/avatar/avatar-look-loader";
+import { readPieces } from "../src/client/render/avatar/avatar-mesh-codec";
 import { avatarFaces, paintFaces } from "../src/client/render/avatar/avatar-raster";
 import { createTestRasterContext } from "../src/tests/render/raster-fixture";
 import { buildLook, candidateFit, checkFit, hasClearancePair, type PoseFit } from "./build-avatar";
+import type { MeshModule } from "./avatar-parts/committed";
 import { controlLimits, savedControls, type Controls } from "./avatar-inputs";
 import { startJob } from "./test-job";
 import { castPlan } from "./cast-review";
@@ -60,7 +62,7 @@ async function trial(root: string, study: Study, id: string, controls: Controls)
     const dir = join(candidate, study.key);
     await buildLook(dir, study, "trial", controls);
     const module: MeshModule = await import(resolve(dir, study.key + ".ts"));
-    const fit = candidateFit(study, await readLook(module));
+    const fit = candidateFit(study, await readPieces(module));
     await raster(candidate, fit);
     let clearance: Result["clearance"] = "not-covered";
     if (hasClearancePair(fit)) {

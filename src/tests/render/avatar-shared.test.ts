@@ -4,7 +4,7 @@ import { signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { nordicLooks } from "../../client/render/avatar/avatar-nordic";
 import { characters, decodeWardrobe, defaultWardrobe, encodeWardrobe, wardrobe } from "../../domain/characters";
 import { readCloudSave } from "../../domain/cloud-save";
-import { loadLook } from "../../client/render/avatar/avatar-mesh-codec";
+import { loadLook } from "../../client/render/avatar/avatar-look-loader";
 import { v3 } from "./mesh-tuples";
 
 const equivalents = new Map<string, string>([

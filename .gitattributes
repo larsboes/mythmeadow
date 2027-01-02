@@ -5,3 +5,5 @@
 *.webp binary
 *.patch -text -whitespace
 *.mesh binary
+*.paint binary
+*.part binary
