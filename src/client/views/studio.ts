@@ -1,9 +1,10 @@
-import { characters, collectionName, defaultWardrobe, shoeChoice, shoeChoices, styleCollections, wardrobe, type Wardrobe } from "../../domain/characters";
+import { characters, collectionName, defaultWardrobe, outfitBottom, shoeChoice, shoeChoices, styleCollections, takesBottomDye, wardrobe, type Wardrobe } from "../../domain/characters";
 import { fitFields, limit, steps, tailoring, type FitField } from "../../domain/tailoring";
 import { excursionLook, hasBootShaft, excursions, travelLook, travelLooks } from "../render/avatar/avatar-travel";
 import { nordicLooks } from "../render/avatar/avatar-nordic";
 import { offeredCast, sharedCast, type StudyName } from "../render/avatar/avatar-cast";
 import type { PieceTable } from "../render/avatar/avatar-study";
+import { shodLook } from "../render/avatar/avatar-borrowed";
 import { adjustableSleeves } from "../render/avatar/avatar-tailoring";
 import { signatures } from "../render/avatar/avatar-signatures";
 import type { TryOn } from "./wardrobe-preview";
@@ -198,7 +199,8 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
         const skirtDye = active?.outfit === "skirt" && (travel || trip || signature === "mira-promenade" || active.character === "Linnea");
         const panels: PieceTable = active?.pieces ?? {};
         const parts = Object.values(panels);
-        const skirt = style.bottom ? wardrobe.bottom[style.bottom] === "Pleated skirt" : parts.some(part => part.binding === "skirt");
+        const skirt = style.bottom ? wardrobe.bottom[style.bottom] === "Pleated skirt" || !!outfitBottom(style.bottom)?.skirt : parts.some(part => part.binding === "skirt");
+        const shod = active && shodLook(active, style);
         const idle = looks.length === 1 ? lookCopy[looks[0]!.key].copy?.idleHelp : undefined;
         presets.hidden = !looks.length;
         for (const { study, button } of lookButtons) {
@@ -215,7 +217,7 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
         help.hidden = !looks.length || selected === 0;
         setText(help, !signature ? idle ?? `Choose an outfit below to restore ${character.name}’s fitted look.` :
             selected === 1 ? "Adjust hair length and volume here." :
-            style.bottom ? "Use Bottom dye in Clothing to color the separate." :
+            style.bottom ? takesBottomDye(style.bottom) ? "Use Bottom dye in Clothing to color the separate." : "These trousers keep their own color." :
             copy ? copy.activeHelp :
             skirtDye ? "Top dye colors the skirt. Change shoe dye in Clothing." : "Change top and shoe dyes in Clothing.");
         sections.forEach(({ button, entries }, i) => {
@@ -226,7 +228,7 @@ export function mountStudio(style: Wardrobe, onChange: (range?: boolean) => void
                     (field === "buttons" && !("clasp" in panels || "studs" in panels)) ||
                     (field === "trim" && !("sprigs" in panels || !style.bottom && "stitches" in panels)) ||
                     (field === "sleeve" && active && !adjustableSleeves(active, style)) ||
-                    (field === "bootHeight" && !hasBootShaft(style, signature)) ||
+                    (field === "bootHeight" && !hasBootShaft(shod?.style ?? style, shod?.study.key ?? signature)) ||
                     ((field === "ornamentSide" || field === "ornamentDye") && !style.ornament);
                 if (input instanceof HTMLInputElement) {
                     const step = steps[style[field]]!;

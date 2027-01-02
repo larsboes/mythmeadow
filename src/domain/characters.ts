@@ -17,6 +17,25 @@ export const shoeChoices = [
     { key: "lace", label: "Lace-up boots" },
 ] as const;
 
+/**
+ * Bottoms that come from an outfit. `outfit` is its cast row, and each character wears their own fit of it. Only skirt
+ * cloth takes the bottom dye. Append only.
+ */
+export const outfitBottoms = [
+    { label: "Petal wrap", outfit: "mira-wayfarer", skirt: true },
+    { label: "Knife pleats", outfit: "mira-promenade", skirt: true },
+    { label: "Ferry skirt", outfit: "mira-ferry", skirt: true },
+    { label: "Fan skirt", outfit: "mei-gallery", skirt: true },
+    { label: "Fluted skirt", outfit: "mei-faire", skirt: true },
+    { label: "Tweed skirt", outfit: "mei-camellia", skirt: true },
+    { label: "Poppy skirt", outfit: "kit-poppy", skirt: true },
+    { label: "Cargo trousers", outfit: "jun-scout", skirt: false },
+    { label: "Patched trousers", outfit: "rowan-keeper", skirt: false },
+    { label: "Orchard trousers", outfit: "ren-orchard", skirt: false },
+    { label: "Harbour trousers", outfit: "kit-harbour", skirt: false },
+    { label: "Charcoal twill", outfit: "jun-rambler", skirt: false },
+] as const;
+
 export const wardrobe = {
     coat: [
         { name: "Preset", color: "" }, { name: "Burgundy velvet", color: "#78242c" },
@@ -87,7 +106,7 @@ export const wardrobe = {
     ],
     outerwear: ["None", "Creek rain cape", "Orchard shawl", "Ridge mantle"],
     outerDye: fabricDyes,
-    bottom: ["Outfit bottom", "Pleated skirt", "Trail shorts", "Trousers"],
+    bottom: ["Outfit bottom", "Pleated skirt", "Trail shorts", "Trousers", ...outfitBottoms.map(row => row.label)],
     onePiece: ["None", "Floral dress", "Cocktail dress", "Garden overalls"],
     shoeDye: fabricDyes,
     hatDye: fabricDyes,
@@ -97,6 +116,12 @@ export const wardrobe = {
     bag: ["None", "Quilted crossbody", "Trail satchel"],
     brows: ["Signature", "Soft arch", "Straight", "Bold"],
 } as const;
+
+/** The outfit that this bottom comes from, or undefined for a bottom of its own. */
+export const outfitBottom = (index: number) => outfitBottoms.find(row => row.label === wardrobe.bottom[index]);
+
+/** The trousers of an outfit keep their own color. */
+export const takesBottomDye = (index: number) => outfitBottom(index)?.skirt !== false;
 
 export const shoeChoice = (index: number) => shoeChoices.find(choice => choice.label === wardrobe.footwear[index]);
 
@@ -114,6 +139,7 @@ export function chooseWardrobeItem(style: Wardrobe, field: keyof Wardrobe, index
     if (field === "footwear") style.independentShoes = Number(index !== 0);
     if (field === "top" || field === "onePiece" && index) style.fabricVariant = 0;
     if (field === "top" || field === "bottom") style.onePiece = 0;
+    if (field === "bottom" && !takesBottomDye(index)) style.trousers = 0;
     if (!index) return;
     if (field === "onePiece") {
         style.top = 0;

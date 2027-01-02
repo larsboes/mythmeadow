@@ -49,7 +49,7 @@ import renPromenade from "../../../../art/characters/ren-promenade.json";
 import rowanAviator from "../../../../art/characters/rowan-aviator.json";
 import ridge from "../../../../art/characters/rowan-ridge.json";
 import keeper from "../../../../art/characters/rowan-keeper.json";
-import { characters, chooseWardrobeItem, defaultWardrobe, shoeChoice, styleCollections, type Wardrobe } from "../../../domain/characters";
+import { characters, chooseWardrobeItem, defaultWardrobe, shoeChoice, styleCollections, takesBottomDye, type Wardrobe } from "../../../domain/characters";
 import { fitFields } from "../../../domain/tailoring";
 import type { RigJoints } from "./avatar-rig";
 import {
@@ -249,7 +249,7 @@ function withFittings<T extends typeof originals[number] | typeof sharedCast[num
         outfitHair: preset.hairStyle,
         separates, outfitShoes: preset.footwear,
         fits(style: Wardrobe) {
-            if (style.top !== preset.top) return false;
+            if (style.top !== preset.top || style.trousers && !takesBottomDye(style.bottom)) return false;
             const shoes = style.independentShoes || shoeChoice(style.footwear);
             const bottom = separates && style.bottom;
             const layer = separates && (style.outerwear || style.outerDye);

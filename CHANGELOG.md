@@ -4,6 +4,10 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Added
+
+- Mix outfits: wear the skirt or trousers of one outfit with the top of another. Twelve new **Bottoms** are in the wardrobe under **Clothing**, from the **Petal wrap** to **Cargo trousers**. They bring their own shoes until you pick a pair.
+
 ### Changed
 
 - Characters now load as separate garments, hair and heads. In a few borrowed outfits a fold, a stripe or a badge looks slightly different. Mira, Kit, Mei and Linnea wear **Trail Scout**, **Orchard Chore** and **Orchard Keeper** in the cut of the original.

@@ -1,6 +1,9 @@
 import { characters, shoeChoice, wardrobe, type Wardrobe } from "../../../domain/characters";
 import { fitFace } from "./avatar-face";
-import { fitBottom } from "./avatar-bottom";
+import { borrowedBottom, bottomDonor, type BottomDonor } from "./avatar-borrowed";
+import { fitBottom, lower, shownPieces } from "./avatar-bottom";
+import { bottomColor } from "./avatar-separates";
+import { tuckBottom } from "./avatar-tuck";
 import { fitShoes, loadShoes } from "./avatar-shoes";
 import { mapVec3s, rgb, type Vec3 } from "../mesh";
 import { cast, castStudy, fittedLook, fittedWardrobe, signatureWardrobe, type LookModule, type Study, type StudyName } from "./avatar-cast";
@@ -44,7 +47,7 @@ export function spriteFrame(name: SignatureName) {
     return studyOf(name).recipe.sprite;
 }
 
-export type AvatarDyes = { coat: Vec3; skin: Vec3; hair?: Vec3; light: number };
+type AvatarDyes = { coat: Vec3; skin: Vec3; hair?: Vec3; light: number };
 const natural: Vec3 = [1, 1, 1];
 const meshes = new Map<SignatureName, FittedMesh[]>();
 
@@ -59,9 +62,17 @@ export function faceSource(name: SignatureName, style?: Wardrobe) {
     return donor && donor !== name ? donor : undefined;
 }
 
+/** The look that lends its bottom, if the wardrobe borrows one. */
+export const bottomSource = (name: SignatureName, style?: Wardrobe): SignatureName | undefined =>
+    style && bottomDonor(studyOf(name), style)?.study.key;
+
+/** Every look whose files this wardrobe draws: the outfit, the face and the bottom. */
+function sourceNames(name: SignatureName, style?: Wardrobe) {
+    return [...new Set([name, faceSource(name, style), bottomSource(name, style)])].filter(key => key !== undefined);
+}
+
 export function hasSignatureMesh(name: SignatureName, style?: Wardrobe) {
-    const donor = faceSource(name, style);
-    return meshes.has(name) && (!donor || meshes.has(donor));
+    return sourceNames(name, style).every(key => meshes.has(key));
 }
 
 function decodeSignature(name: SignatureName): Promise<FittedMesh[]> {
@@ -78,9 +89,7 @@ function decodeSignature(name: SignatureName): Promise<FittedMesh[]> {
 
 /** Share in-flight decodes, but let a 3D build release its source meshes after the last pose. */
 export async function loadLookMeshes(name: SignatureName, style?: Wardrobe): Promise<SignatureMeshes> {
-    const donor = faceSource(name, style);
-    const names = donor ? [name, donor] : [name];
-    return new Map(await Promise.all(names.map(async key => [key, await decodeSignature(key)] as const)));
+    return new Map(await Promise.all(sourceNames(name, style).map(async key => [key, await decodeSignature(key)] as const)));
 }
 
 /** Retain decoded parts for synchronous wardrobe previews and repeated sprite bakes. */
@@ -150,7 +159,7 @@ export function signatureDyes(name: SignatureName, style: Wardrobe, sources: Sig
 }
 
 /** Preserve ink and compress highlights instead of clipping bright dyes. */
-export function dyePixel(r: number, g: number, b: number, coat: number, hair: number, skin: number, dyes: AvatarDyes): Vec3 {
+function dyePixel(r: number, g: number, b: number, coat: number, hair: number, skin: number, dyes: AvatarDyes): Vec3 {
     const t = (r + 2 * g + b) / (4 * dyes.light);
     const channel = (value: number, i: 0 | 1 | 2) => {
         const gain = dyes.skin[i];
@@ -169,20 +178,40 @@ export function dyePixel(r: number, g: number, b: number, coat: number, hair: nu
 export function signatureParts(name: SignatureName, style: Wardrobe, sources: SignatureMeshes = meshes): FittedMesh[] {
     const kit = sources.get(name);
     if (!kit) throw new Error(`Avatar mesh ${name} must be loaded before building a model.`);
-    const worn = kit.some(part => part.wear) ? kit.filter(part => !part.wear || part.wear(style)) : kit;
+    const worn = shownPieces(kit, style);
     const pair = shoeChoice(style.footwear);
     const study = studyOf(name);
-    const parts = study.separates && style.bottom ? fitBottom(study, worn, style) :
+    const borrowed = bottomDonor(study, style);
+    const parts = borrowed ? worn.filter(part => !lower.has(part.binding)) :
+        study.separates && style.bottom ? fitBottom(study, worn, style) :
         pair || style.independentShoes && style.footwear ? fitShoes(study, worn, pair?.key ?? style) : worn;
     const tint = style.coat || style.hair || style.skin;
     const dyes = tint && signatureDyes(name, style, sources);
     const painted = dyes ? parts.map(mesh => paintPart(mesh, dyes)) : parts;
     const styled = style.independentHair ? salonFit(study, painted, style) : fitOutfitHair(study, painted, style);
+    const figure = (upper: FittedMesh[]) => borrowed ? joinBottom(upper, borrowed, tuckBottom(worn, borrowedLegs(borrowed, style, sources)), style) : upper;
     const donor = faceSource(name, style);
-    if (!donor && !(style.face || style.eyes || style.brows || style.marks)) return styled;
+    if (!donor && !(style.face || style.eyes || style.brows || style.marks)) return figure(styled);
     const face = donor ? sources.get(donor) : kit;
     if (!face) throw new Error("Load the selected face before building a model.");
-    return fitFace(study, kit[0]!, styled, style, donor ? studyOf(donor) : study, face[0]!);
+    return figure(fitFace(study, kit[0]!, styled, style, donor ? studyOf(donor) : study, face[0]!));
+}
+
+function borrowedLegs(donor: BottomDonor, style: Wardrobe, sources: SignatureMeshes) {
+    const { key } = donor.study;
+    const kit = sources.get(key);
+    if (!kit) throw new Error(`Load ${key} before building a model in its bottom.`);
+    return borrowedBottom(donor, kit, style);
+}
+
+/** Add the borrowed bottom in its own dye. Each half reads its detail from its half of the texture that `bottomTexture` stacks. */
+function joinBottom(upper: FittedMesh[], donor: BottomDonor, bottom: FittedMesh[], style: Wardrobe) {
+    const [cloth, , skin] = signatures[donor.study.key].base;
+    const dyes = { coat: palette(style.trousers ? bottomColor(style.trousers) : undefined, cloth!),
+        skin: palette(wardrobe.skin[style.skin]?.color, skin!), light: 1 };
+    const half = (row: 0 | 1, part: FittedMesh): FittedMesh => part.detailUVs ?
+        { ...part, detailUVs: part.detailUVs.map((value, i) => i % 2 && value >= 0 ? (value + row) / 2 : value) } : part;
+    return [...upper.map(part => half(0, part)), ...bottom.map(part => half(1, paintPart(part, dyes)))];
 }
 
 function paintPart(mesh: FittedMesh, dyes: AvatarDyes): FittedMesh {

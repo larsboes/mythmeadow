@@ -2,7 +2,7 @@
 
 A character is assembled at runtime from a head, hair, skin parts and separate garments. Any offered mix fits. [#1](https://github.com/larsboes/mythmeadow/issues/1) tracks the work.
 
-**Status:** every look comes from [part files](#part-files). The per-look meshes are gone, and no check opens Blender. [Mixing garments](#mixing-garments) of different outfits is next.
+**Status:** every look comes from [part files](#part-files). The per-look meshes are gone, and no check opens Blender. A top of one outfit mixes with [a bottom of another](#a-bottom-from-another-outfit).
 
 ## Rules
 
@@ -62,9 +62,30 @@ A base-body generator with torso, hips and thighs follows only when an outfit ne
 
 ## Mixing garments
 
-**Today.** Most outfits accept any hairstyle, any shoes, a separate bottom, an outer layer and their dyes. [avatar-bottom.ts](../../../src/client/render/avatar/avatar-bottom.ts) and [avatar-separates.ts](../../../src/client/render/avatar/avatar-separates.ts) draw those pieces in code. A garment of one outfit cannot yet be worn with a garment of another.
+Most outfits accept any hairstyle, any shoes, a separate bottom, an outer layer and their dyes. The bottoms are of two kinds:
 
-**Next.** Pick one item per slot from the garment files: top, bottom, footwear and outerwear. Keep the head that matches the top's collar. Hide the skin that the garments cover. A garment that clips gets a larger hidden zone or a corrected mesh, never a second mesh per character.
+- **Drawn in code.** [avatar-bottom.ts](../../../src/client/render/avatar/avatar-bottom.ts) and [avatar-separates.ts](../../../src/client/render/avatar/avatar-separates.ts) draw the pleated skirt, shorts and trousers, and the outer layers.
+- **From another outfit.** `outfitBottoms` in [characters.ts](../../../src/domain/characters.ts) lists them. A new one is one row, if every character has a fit of that outfit. Then run `bun run bake:portraits`.
+
+### A bottom from another outfit
+
+[avatar-borrowed.ts](../../../src/client/render/avatar/avatar-borrowed.ts) takes the legs, skirt and shoes from the wearer's own fit of the other outfit. No new art is needed, and bare legs match the wearer.
+
+- **Shoes.** The bottom brings the shoes of its outfit until the player picks a pair.
+- **Dye.** The bottom dye colors skirts. The files carry no dye mask for trousers, so an outfit's trousers keep their color.
+- **Waist.** [avatar-tuck.ts](../../../src/client/render/avatar/avatar-tuck.ts) keeps the bottom inside a tunic, knit or belt that lies outside its own outfit's bottom. A top that is tucked in stays tucked in.
+- **Detail image.** Both outfits use the same image regions. The two images are stacked, and each half of the figure reads its own.
+- **Cost.** A mixed look loads the files of both outfits.
+
+**Left out.** The River Festival skirt needs the sash of its outfit and leaves a gap without it. The cream twill of Cloud Cashmere has the shadow of its knit painted on the waist.
+
+**Motion.** On 2027-01-02, the clearance check ran on eight of these bottoms under Wayfarer and Field Survey, on Mira and Jun. 28 of 32 mixes passed. In the other four, Wayfarer's bag crosses the Ferry or Poppy skirt in 2 to 8 of 95 poses, all with the sliders at a limit. The pleated skirt drawn in code crosses that bag in most poses, also without sliders.
+
+**Open questions**
+
+- Should these bottoms cost Crowns? They are free, like the other bottoms.
+- Should tops with a fixed bottom (`fixedBottoms` in the [cast table](../../../src/client/render/avatar/avatar-cast.ts)) open up too? Their coats and sashes were fitted to one bottom.
+- Should outfits also lend coats and shoes?
 
 ### Combination check
 
