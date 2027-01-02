@@ -1,0 +1,126 @@
+{
+  "look": "mira-wayfarer",
+  "owner": "mira",
+  "garments": [
+    {
+      "slug": "day-bolero",
+      "name": "Day bolero",
+      "piece": "blouse",
+      "binding": "body",
+      "field": "blouse",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 7209,
+      "bytes": 600244,
+      "finishes": {
+        "mira": "baked",
+        "jun": "baked"
+      }
+    },
+    {
+      "slug": "set-in-short-sleeves",
+      "name": "Set-in short sleeves",
+      "piece": "sleeves",
+      "binding": "arm",
+      "field": "sleeves",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2036,
+      "bytes": 173588,
+      "finishes": {
+        "mira": "baked",
+        "jun": "baked"
+      }
+    },
+    {
+      "slug": "petal-wrap",
+      "name": "Petal wrap",
+      "piece": "skirt",
+      "binding": "skirt",
+      "field": "skirt",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1394,
+      "bytes": 121948,
+      "finishes": {
+        "mira": "baked",
+        "jun": "baked"
+      }
+    },
+    {
+      "slug": "twin-river-braid",
+      "name": "Twin river braid",
+      "piece": "stitches",
+      "binding": "skirt",
+      "field": "stitches",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1754,
+      "bytes": 149200,
+      "finishes": {
+        "mira": "baked",
+        "jun": "baked"
+      }
+    },
+    {
+      "slug": "day-braid-and-pearls",
+      "name": "Day braid and pearls",
+      "piece": "clasp",
+      "binding": "body",
+      "field": "clasp",
+      "base": "owner",
+      "formula": false,
+      "vertices": 2477,
+      "bytes": 127244,
+      "finishes": {
+        "mira": "owner's bake",
+        "jun": "field from the owner"
+      }
+    },
+    {
+      "slug": "white-leather-sneakers",
+      "name": "White leather sneakers",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 3368,
+      "bytes": 279148,
+      "finishes": {
+        "mira": "baked",
+        "jun": "baked"
+      }
+    },
+    {
+      "slug": "crossbody-bag",
+      "name": "Crossbody bag",
+      "piece": "bag",
+      "binding": "bag",
+      "field": "bag",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1514,
+      "bytes": 129412,
+      "finishes": {
+        "mira": "baked",
+        "jun": "baked"
+      }
+    },
+    {
+      "slug": "straw-boater-and-folded-shades",
+      "name": "Straw boater and folded shades",
+      "piece": "hat",
+      "binding": "body",
+      "field": "hat",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 6216,
+      "bytes": 516864,
+      "finishes": {
+        "mira": "baked",
+        "jun": "baked"
+      }
+    }
+  ]
+}

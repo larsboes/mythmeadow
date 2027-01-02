@@ -57,6 +57,7 @@ The [health checks](docs/development.md#project-health) supplement [CI](docs/dev
 | One avatar look | `bun run review:avatar <character> [--set field=index]` | [Review a character look](docs/avatar-pipeline.md#review-a-character-look) |
 | Cast gallery | `bun run review:cast [character] [--changed] [--jobs N] [--stills]` | [Cast gallery](docs/avatar-pipeline.md#cast-gallery) |
 | Generate or verify meshes | `bun run build:avatar [--trial \| --check] [--changed \| --only <look>]` | [Art trials and review](docs/checks/avatar-creature-art.md) |
+| Tell a changed mesh from platform drift | `bun run compare:avatar <look>` | [Reproducing today's meshes](docs/project/design/modular-characters.md#reproducing-todays-meshes) |
 | Chooser portraits | `bun run bake:portraits [--check]` | [Art trials and review](docs/checks/avatar-creature-art.md) |
 | Load and walk performance | `bun run bench:first-play` | [Scene profiling](docs/checks/scene-perf-check.md) |
 | Prune old review output | `bun run clean:review [--dry]` | [Stage parallel work](docs/development.md#stage-parallel-work) |

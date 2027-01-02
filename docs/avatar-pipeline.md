@@ -228,7 +228,7 @@ Each part has its own texture coordinates (UVs). The sprite renderer and dressin
 
 Use the [trial workflow](#trial-a-fitted-look) before replacing the runtime mesh. Keep the recipe and generator as the source. Commit the reviewed mesh once, not every iteration.
 
-Run `bun run build:avatar --check` with the same Blender version. On Linux, some looks [drift in paint](project/design/modular-characters.md#reproducing-todays-meshes). It rebuilds in a fresh directory and compares each asset byte for byte. It checks iris colors and the seam behind the head with alternate recipes. It does not export the SVG.
+Run `bun run build:avatar --check` with the same Blender version. On Linux, some looks [drift in paint](project/design/modular-characters.md#reproducing-todays-meshes). `bun run compare:avatar <look>` tells drift from a change. It rebuilds in a fresh directory and compares each asset byte for byte. It checks iris colors and the seam behind the head with alternate recipes. It does not export the SVG.
 
 [Check garment clearance](#diagnose-a-fit-failure) and judge the drape and movement by eye.
 
