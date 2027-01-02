@@ -1,7 +1,7 @@
 /**
  * Fit a garment file to its wearer and assemble a look from parts (#1).
  *
- * A garment file (scripts/build-avatar-garments.ts) holds the neutral geometry with skin weights and, per wearer,
+ * A garment file (scripts/avatar-parts/build-garments.ts) holds the neutral geometry with skin weights and, per wearer,
  * a finish: `_<CHARACTER>_OFFSET`, `_NORMAL` and `_COLOR`. Fitting applies the figure field for the wearer, then
  * the finish. Without a finish, the field alone fits the part, its normals turn with the field and it keeps the
  * neutral paint. A trim whose topology follows the figure is stored as the owner's bake (`base: "owner"`); another

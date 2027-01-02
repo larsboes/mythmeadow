@@ -1,13 +1,9 @@
 import { expect, test } from "bun:test";
-import { readdirSync } from "node:fs";
-import { resolve } from "node:path";
-import { meshModule } from "../../../scripts/avatar-parts/committed";
+import * as shoes from "../../../art/characters/meshes/mira-shoes";
 import { encodeMeshFile } from "../../../scripts/avatar-mesh-encoder";
 import { decodeMeshFile, meshFileMagic, readMeshFile } from "../../client/render/avatar/avatar-mesh-file";
 import { decodeMesh, readPieces } from "../../client/render/avatar/avatar-mesh-codec";
 import { tris } from "./mesh-tuples";
-
-const meshes = resolve(import.meta.dirname, "../../../art/characters/meshes");
 
 /** A packed piece as `pack()` in scripts/export-avatar-mesh.py writes it, with every optional stream. */
 function packedPiece(vertices: number, triangles: [number, number, number][]) {
@@ -46,14 +42,8 @@ test("the mesh file rejects other formats, versions, truncation and pieces witho
     await expect(encodeMeshFile([legacy])).rejects.toThrow("needs projection weights and UVs");
 });
 
-const files = readdirSync(meshes).filter(file => file.endsWith(".mesh"));
-test("the cast has committed mesh files", () => expect(files.length).toBeGreaterThan(250));
-
-test.each([...Map.groupBy(files, file => file.split("-")[0]!)])("every committed mesh file of %s matches its module and re-encodes to the same bytes", async (_, worn) => {
-    for (const file of worn) {
-        const look = file.slice(0, -".mesh".length);
-        const module = await meshModule(look), pieces = await readPieces(module);
-        expect(Object.keys(pieces), look).toEqual([...module.pieces]);
-        expect(Buffer.from(await encodeMeshFile(Object.values(pieces))).equals(await Bun.file(`${meshes}/${file}`).bytes()), look).toBeTrue();
-    }
+test("the shared shoe file matches its module and re-encodes to the same bytes", async () => {
+    const pieces = await readPieces(shoes);
+    expect(Object.keys(pieces)).toEqual([...shoes.pieces]);
+    expect(Buffer.from(await encodeMeshFile(Object.values(pieces))).equals(await Bun.file(new URL(shoes.meshUrl)).bytes())).toBeTrue();
 });

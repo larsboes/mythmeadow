@@ -1,22 +1,24 @@
 /**
- * Check every combination of the modular prototype set for skin through cloth (#1, pass condition 2).
+ * Check every combination of the prototype set for skin through cloth (#1, pass condition 2).
  *
  *   bun scripts/check-avatar-combinations.ts [--only <combination>]
  *
  * Each combination is a wearer, a hairstyle, a top, a bottom, shoes and, optionally, the coat from the set below. Garments come from
  * `art/characters/parts/garments/<look>/` fitted to the wearer; the wearer's skin parts (head and neck for the top's collar,
- * arms, bare legs) and the hairstyles are cut from today's meshes. Each combination is
+ * arms, bare legs) and the hairstyles are the own parts of their looks. Each combination is
  * tailored to the five slider fits of the clearance check and skinned in its 19 frames. Garments hide the skin they
  * cover (`hideCovered`), as assembly does. Blender counts crossings of
  * skin vertices that show outside each garment, and outside the hair on the head (character/check_parts.py).
  *
- * A combination fails when today's clearance check (character/check_fit.py) fails in any frame or fit, or when more
+ * A combination fails when the clearance check (character/check_fit.py) fails in any frame or fit, or when more
  * skin vertices show through a garment than when the same wearer wears that garment's whole look. Hair on the other
  * character's head has no such baseline and is listed for visual review. Writes `avatar-review/modular/combinations/<combination>/` and `report.json`.
  */
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { blender, checkFit } from "./build-avatar";
+import { checkFit } from "./avatar-fit";
+import { blender } from "./blender";
+import { assembleLook } from "../src/client/render/avatar/avatar-look-loader";
 import { decodeMesh } from "../src/client/render/avatar/avatar-mesh-codec";
 import { fitGarment, hideCovered } from "../src/client/render/avatar/avatar-garments";
 import { concatBytes, packParts, positionScale, type PackedPart } from "../src/client/render/avatar/avatar-glb";
@@ -27,7 +29,7 @@ import { fitJoints, tailorFigure } from "../src/client/render/avatar/avatar-tail
 import { gaitFrames, gaitPose } from "../src/client/render/avatar/avatar-gait";
 import { bindings, poseAvatar, type RigMesh, type RigPose } from "../src/client/render/avatar/avatar-rig";
 import { skinParts, type SkinnedPart } from "../src/client/render/avatar/avatar-skeleton";
-import { committedParts, ownParts, readGarment, readListing, studyFor } from "./avatar-parts/committed";
+import { readGarment, studyFor } from "./avatar-parts/cast-files";
 import { pieceBinding } from "./avatar-parts/weights";
 import { faceCount } from "../src/client/render/mesh";
 import type { FittedMesh } from "../src/client/render/avatar/avatar-study";
@@ -63,10 +65,9 @@ type Source = PackedPart & { joints: Uint8Array; weights: Uint8Array; name: stri
 type Part = SkinnedPart & FittedMesh & { name: string; kind: Source["kind"] };
 
 async function ownPart(build: string, slug: string, kind: Source["kind"]): Promise<Source> {
-    const study = studyFor(build);
-    const records = await readListing(build);
-    const { piece } = records.find(p => p.slug === slug)!;
-    const part = ownParts(study, await committedParts(study, records), records, new Set()).get(slug)!;
+    const study = studyFor(build), module = await study.load();
+    const { piece } = module.parts.find(part => part.slug === slug)!;
+    const part = (await assembleLook(module)).parts.get(slug)!;
     return { ...part, name: slug, piece, binding: pieceBinding(study, piece), kind };
 }
 
@@ -119,7 +120,7 @@ async function sources(c: Combination) {
     return parts.map(p => p.kind === "skin" ? hideCovered(p, p.binding!, covers.map(c => ({ ...c, binding: c.binding! }))) : p);
 }
 
-/** The wearer in today's Chic look with their own hair: skin from its export, every garment fitted from the files. */
+/** The wearer in the Chic look with their own hair: skin from its export, every garment fitted from the files. */
 async function chicSources(wearer: Character) {
     const build = coat.wearing[wearer];
     const parts = [await ownPart(build, "complexion", "skin"), await ownPart(build, "arms-and-hands", "skin")];
@@ -130,7 +131,7 @@ async function chicSources(wearer: Character) {
 
 const decoded = (s: Source): Part => ({ ...decodeMesh(packParts([s])), binding: s.binding, ...(s.joints && { joints: s.joints, weights: s.weights }), name: s.name, kind: s.kind }) as Part;
 
-/** Join the parts into pieces, as today's looks store them, for the clearance check. */
+/** Join the parts into pieces, as the looks store them, for the clearance check. */
 function pieceKit(parts: readonly Source[]): FittedMesh[] {
     const core = new Set<string>([...bindings, "skirt"]);
     return [...new Set(parts.map(p => p.piece))].map(piece => {
@@ -190,16 +191,12 @@ async function check(c: Combination, dir: string) {
     study.dress(style);
     let clearance: string[] = [];
     try {
-        await checkFit(join(dir, "clearance"), { study, style, kit: pieceKit(all) }, skinOrFormula);
+        await checkFit(join(dir, "clearance"), { study, style, kit: pieceKit(all) });
     } catch {
         clearance = (await Bun.file(join(dir, "clearance", "clearance.json")).json() as { errors: string[] }).errors;
     }
     return { pokes, clearance };
 }
-
-/** The clearance check's poser: skinned pieces take their weights, the rest the formula rig. */
-const skinOrFormula = (parts: FittedMesh[], rigPose: RigPose, joints: Study["recipe"]["joints"]) =>
-    parts.map(p => ("weights" in p ? skinParts([p as FittedMesh & SkinnedPart], rigPose, joints) : poseAvatar([p], rigPose, joints))[0]!) as FittedMesh[];
 
 /** The look a garment slug belongs to. */
 function lookOf(slug: string): Look | undefined {

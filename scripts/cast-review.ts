@@ -13,7 +13,7 @@ import { lookCopy } from "../src/client/views/studio";
 import { withReview, type ReviewLook } from "./avatar-capture";
 import { wardrobeStatus } from "./status";
 import { gallery } from "./cast-gallery";
-import { lookOutputs } from "./avatar-inputs";
+import { lookFiles } from "./avatar-parts/cast-files";
 import { buildBatch } from "./build-avatar";
 
 type Entry = {
@@ -59,14 +59,14 @@ export type Result = Omit<Entry, "choice"> & { source: "card" | "studio"; error?
 const sharedPaths = [/^src\/client\/(render|views|styles)\//, /^scripts\/avatar-capture\.ts$/,
     /^art\/characters\/meshes\/mira-shoes\.(ts|mesh)$/];
 
-/** Plan entries whose runtime mesh changed against `ref`, including uncommitted edits. */
+/** Plan entries whose runtime files changed against `ref`, including uncommitted edits. */
 export function changedPlan(plan: Entry[], changed: readonly string[]) {
     if (changed.some(path => sharedPaths.some(shared => shared.test(path)))) {
         console.info("Shared renderer or capture code changed. Reviewing every selected look.");
         return plan;
     }
     const files = new Set(changed);
-    return plan.filter(entry => lookOutputs(entry.mesh).some(file => files.has(file)));
+    return plan.filter(entry => lookFiles(entry.mesh).some(file => files.has(file)));
 }
 
 async function review(plan: Entry[], jobs: number, stills: boolean) {
@@ -100,7 +100,7 @@ async function review(plan: Entry[], jobs: number, stills: boolean) {
 
 const usage = `Usage: bun run review:cast [character ...] [--changed [--since ref]] [--jobs N] [--stills]
   character    Review only these characters (default: entire cast).
-  --changed    Review only looks whose runtime mesh differs from --since (default main), plus
+  --changed    Review only looks whose runtime files differ from --since (default main), plus
                uncommitted edits. Shared renderer changes select every look.
   --jobs N     Capture up to N looks at once (default 1). Each look still gets a fresh page.
   --stills     Skip portraits and video. Not a final review.`;

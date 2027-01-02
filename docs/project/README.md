@@ -10,7 +10,7 @@ The World and Features milestones are done, and [chapter two](design/chapter-two
 
 - **3D world.** The 3D world is the only world view. The [3D world plan](design/world-3d.md) lists what each phase still misses.
 - **Checks.** Story and quest flows move from browser tests to room-level Bun tests. About 15 browser smoke flows stay ([#2](https://github.com/larsboes/mythmeadow/issues/2)). Remove a browser flow only after a room test covers it.
-- **Characters.** Garments become checked-in files on one rig per body, with structure checks only. The Blender build leaves `quick` and `doctor` ([#1](https://github.com/larsboes/mythmeadow/issues/1)). Players get every look from part files ([design note](design/modular-characters.md)). The per-look meshes still have to go, and the art is frozen until then. Add no looks and do not rebuild the cast. Fix only a defect a player sees in play. The [men’s](men-art-pass.md) and [women’s](women-art-pass.md) art passes record the current designs.
+- **Characters.** Players get every look from [part files](design/modular-characters.md), with structure checks only and no Blender run in `quick` or `doctor`. Next, [garments of different outfits mix](design/modular-characters.md#mixing-garments) ([#1](https://github.com/larsboes/mythmeadow/issues/1)). The [men’s](men-art-pass.md) and [women’s](women-art-pass.md) art passes record the current designs.
 - **Walking.** Clean Chromium walks meet the frame budget. Performance work resumes only from a real-device report taken with the [walking comparison](playtest.md#walking-comparison).
 - **Systems wait.** Breeding, legendaries, profiles, shiny boosts and dishes ship thin. Their [expansions](design/system-expansions.md) come after the Lean pipeline milestone.
 
@@ -29,7 +29,7 @@ The World and Features milestones are done, and [chapter two](design/chapter-two
 | [3D world plan](design/world-3d.md) | Work on the Shallot 3D world, its generators or the cutover |
 | [Check cost](design/check-cost.md) | Change the local checks, doctor, the browser test launch or a CI workflow, or need the CPU cost of a gate |
 | [Modular characters](design/modular-characters.md) | Work on character meshes, garments, the rig or generated villagers |
-| [Mesh storage study](design/mesh-storage.md) | Change how today's per-look meshes are stored or decoded. [#1](https://github.com/larsboes/mythmeadow/issues/1) replaces them with garment files |
+| [Mesh storage study](design/mesh-storage.md) | Need the measurements behind the mesh file format and the move to part files |
 | [Browser and engine plan](design/engine-plan.md) | Question the engine choice (historical commands and pins) |
 | [Release readiness](release/readiness.md) | Prepare the public release: name, art, container image, field guide and hosting |
 | [Dependency notices](release/dependency-notices.md) | Check a package licence or a container notice |

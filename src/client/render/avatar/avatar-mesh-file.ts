@@ -1,10 +1,10 @@
 /**
- * The binary file of a fitted look, `art/characters/meshes/<look>.mesh`.
+ * The binary file of packed mesh pieces. The shared shoes use it, `art/characters/meshes/mira-shoes.mesh`.
  *
  * Each piece keeps the exporter's vertex and triangle order. Vertices use the meshoptimizer vertex
  * codec, triangles the index sequence codec. Decoding restores the exact bytes of `pack()` in
- * scripts/export-avatar-mesh.py, which {@link decodeMesh} reads. The look's `.ts` module names the
- * pieces in file order.
+ * scripts/export-avatar-mesh.py, which {@link decodeMesh} reads. The `.ts` module beside the file
+ * names the pieces in file order.
  *
  * Layout, little-endian:
  * - `MMSH`, u32 format version, u32 piece count

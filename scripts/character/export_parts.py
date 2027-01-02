@@ -1,8 +1,9 @@
-"""Export each named part of a generated look as its own packed mesh, offline (modular prototype, #1).
+"""Export each named part of a generated look as its own packed mesh, offline (#1).
 
 Run inside Blender after generate.py: `export_parts.py <look.blend> <look.json> <output dir>`.
 Every part goes through the same evaluation and quantization as export-avatar-mesh.py, so the parts of one
-piece, joined in manifest order, rebuild that piece's packed bytes. Writes `<slug>.part` per part and `parts.json`.
+piece, joined in manifest order, rebuild that piece's packed bytes. Writes `<slug>.part` per part, `parts.json` and
+the look's `detail.webp`.
 """
 
 import importlib.util
@@ -48,6 +49,8 @@ def main():
         parts.append({"name": obj.name, "slug": name, "piece": piece, "role": next(
             role for role, value in config["roles"].items() if all(options.get(k) == v for k, v in value.items())),
             "hairTrim": bool(options.get("hair_trim")), "vertices": vertices, "triangles": triangles})
+    suffix, image = exporter.packed_atlas(paint, detail)
+    (output / f"detail.{suffix}").write_bytes(image)
     (output / "parts.json").write_text(json.dumps({"look": config["name"], "parts": parts}, indent=2) + "\n")
     print(f"{config['name']}: {len(parts)} parts")
 

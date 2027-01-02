@@ -2,11 +2,11 @@
 
 A measurement study of how the fitted looks in `art/characters/meshes/` are stored, sent and decoded, what they cost in Git, and where one `build:avatar --check` spends its time. Nothing in the pipeline changed. Measured on 2026-12-16 on a 12-core Apple Silicon Mac, Blender 5.3.1, meshoptimizer 1.3.0. A long Blender check ran in parallel, so every timing lists the load average (`uptime`) that was current when it ran.
 
-**Status:** [#1](https://github.com/larsboes/mythmeadow/issues/1) replaces per-look meshes with garment files and removes them from the check loop. Until then, this note describes the current format.
+**Status:** superseded. [Part files](modular-characters.md#part-files) replaced the per-look meshes, and no check runs Blender. Only the shared shoes still use the format. The commands and files below belong to the time of the study.
 
 - Recommendation 1, the batched seam color write, is in `surface.py`. All 252 looks reproduce their bytes with it on Blender 5.3.1.
-- Recommendation 2 is done: fitted looks are [mesh files](../../avatar-pipeline.md#fitted-mesh-files) in the `mo-seq` format described here. Recommendation 4 is decided: the wearer-in-outfit combinations stay committed in Git in that format, without LFS or CI artifacts.
-- Recommendation 3 is done: a decoded look keeps packed typed arrays, about 119 instead of 400 bytes per vertex in Bun on 2026-12-16 (`bun scripts/avatar-heap.ts`). See [Fitted mesh files](../../avatar-pipeline.md#fitted-mesh-files).
+- Recommendation 2 is done: [mesh files](../../avatar-pipeline.md#mesh-files-and-decoded-looks) use the `mo-seq` format described here. Recommendation 4 is obsolete: a borrowed look has no mesh of its own.
+- Recommendation 3 is done: a decoded look keeps packed typed arrays, about 119 instead of 400 bytes per vertex in Bun on 2026-12-16 (`bun scripts/avatar-heap.ts`). See [Mesh files and decoded looks](../../avatar-pipeline.md#mesh-files-and-decoded-looks).
 
 The measurement script read the base64 modules and was removed with them. The public history no longer holds those modules, so the numbers cannot be repeated from it.
 

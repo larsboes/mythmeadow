@@ -1,4 +1,4 @@
-// Written by scripts/build-avatar-looks.ts.
+// Written by scripts/build-avatar.ts.
 export const look = "rowan-aviator";
 export const parts = [
     { slug: "complexion", piece: "body", own: true, url: new URL("../own/rowan/complexion-2.part", import.meta.url).href },

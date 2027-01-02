@@ -15,9 +15,8 @@ The [current focus](docs/project/README.md#current-focus) names the active miles
 2. Ship vertical slices. Write the rule in [domain](src/domain) with a unit test. Wire the room and client. Add or extend one browser flow. A slice is done when it plays in `bun run dev` and its browser test passes.
 3. Run `bun run quick` while editing. Run `bun run doctor` once before the push.
 4. For a UI or scene change, take one wide and one `--narrow` `bun run shot` of the changed place. Do the full visual guide only when the change targets layout or scenery.
-5. Character art is [frozen](docs/project/README.md#current-focus) until [#1](https://github.com/larsboes/mythmeadow/issues/1) converts the cast. Do not add looks or rebuild the cast. Fix only a defect a player sees in play.
-6. Do not profile or optimize without a reproducible report from a real device, recorded by the [walking comparison](docs/project/playtest.md#walking-comparison).
-7. End each session with one comment on the issue you worked on: what a player can do now that they could not before.
+5. Do not profile or optimize without a reproducible report from a real device, recorded by the [walking comparison](docs/project/playtest.md#walking-comparison).
+6. End each session with one comment on the issue you worked on: what a player can do now that they could not before.
 
 ## Verification
 
@@ -56,8 +55,7 @@ The [health checks](docs/development.md#project-health) supplement [CI](docs/dev
 | District terrain | `bun run terrain` | [Terrain authoring](docs/checks/terrain-authoring.md) |
 | One avatar look | `bun run review:avatar <character> [--set field=index]` | [Review a character look](docs/avatar-pipeline.md#review-a-character-look) |
 | Cast gallery | `bun run review:cast [character] [--changed] [--jobs N] [--stills]` | [Cast gallery](docs/avatar-pipeline.md#cast-gallery) |
-| Generate or verify meshes | `bun run build:avatar [--trial \| --check] [--changed \| --only <look>]` | [Art trials and review](docs/checks/avatar-creature-art.md) |
-| Tell a changed mesh from platform drift | `bun run compare:avatar <look>` | [Reproducing today's meshes](docs/project/design/modular-characters.md#reproducing-todays-meshes) |
+| Generate an outfit, or check it in motion | `bun run build:avatar [--trial \| --fit] --only <look>` | [Build an outfit](docs/avatar-pipeline.md#build-an-outfit) |
 | Chooser portraits | `bun run bake:portraits [--check]` | [Art trials and review](docs/checks/avatar-creature-art.md) |
 | Load and walk performance | `bun run bench:first-play` | [Scene profiling](docs/checks/scene-perf-check.md) |
 | Prune old review output | `bun run clean:review [--dry]` | [Stage parallel work](docs/development.md#stage-parallel-work) |
