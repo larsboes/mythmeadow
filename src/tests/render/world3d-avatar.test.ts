@@ -13,8 +13,7 @@ import { LEVEL_HEIGHT } from "../../client/world3d/scene-state";
 import type { AvatarTrack } from "../../client/world3d/avatar-motion";
 import { defaultWardrobe } from "../../domain/characters";
 import { times } from "../../domain/valley-events";
-import { avatarGaitFrames, avatarHeight, createAvatarLooks } from "../../client/world3d/avatar-looks";
-import type { SceneKit } from "../../client/world3d/scene-kit";
+import { avatarHeight } from "../../client/world3d/avatar-looks";
 import { avatarShape, modelHeight, posedAvatarShape } from "../../client/world3d/avatar-meshes";
 import { playerOrbit, qualityTiers } from "../../client/world3d/quality";
 import { lightFor, valleyLight } from "../../client/world3d/lighting";
@@ -75,49 +74,6 @@ describe("world3d avatars", () => {
         const reference = avatarShape(walk, 1, dyes, wash);
         expect(packed.color.every((channel, i) => channel === reference.color[i])).toBe(true);
         expect(() => posedAvatarShape([], 1, rest.color)).toThrow();
-    });
-
-    test("loaded looks prepare one step per frame, rest poses before walk frames", async () => {
-        let added = 0;
-        const kit = { meshes: { add: () => added++ } } as unknown as SceneKit;
-        const looks = createAvatarLooks(kit, false);
-        const appearances = [0, 2];
-        await Promise.all(appearances.map((appearance) => loadSignatureMesh(signatureFor(appearance, defaultWardrobe)!)));
-        const shown = appearances.map((appearance) => looks.lookFor(appearance, defaultWardrobe, true));
-        await new Promise((resolve) => setTimeout(resolve, 0));
-        const rests = () => shown.filter((look) => look.poses.has("rest")).length;
-        expect(rests()).toBe(0);
-        // Each look reads its image, then builds its rest pose: four steps, never more than one mesh a frame.
-        const restsByFrame: number[] = [];
-        for (let frame = 0; frame < 4; frame++) {
-            const before = added;
-            looks.buildNext();
-            expect(added - before).toBeLessThanOrEqual(1);
-            restsByFrame.push(rests());
-        }
-        expect(restsByFrame).toEqual([0, 0, 1, 2]);
-        for (let frame = 0; frame < avatarGaitFrames.length * shown.length; frame++) looks.buildNext();
-        for (const look of shown) expect(look.poses.size).toBe(1 + avatarGaitFrames.length);
-    });
-
-    test("a villager look promoted to a player keeps its rest mesh and queues one gait", async () => {
-        let added = 0;
-        const kit = { meshes: { add: () => added++ } } as unknown as SceneKit;
-        await loadSignatureMesh(signatureFor(0, defaultWardrobe)!);
-        for (const promoteEarly of [false, true]) {
-            const looks = createAvatarLooks(kit, false);
-            const first = added;
-            const rest = looks.lookFor(0, defaultWardrobe);
-            const drain = async () => {
-                await new Promise(resolve => setTimeout(resolve, 0));
-                while (!looks.idle()) looks.buildNext();
-            };
-            if (!promoteEarly) await drain();
-            for (let i = 0; i < 2; i++) expect(looks.lookFor(0, defaultWardrobe, true)).toBe(rest);
-            await drain();
-            expect(Number(rest.poses.get("rest"))).toBe(first);
-            expect(added - first).toBe(1 + avatarGaitFrames.length);
-        }
     });
 
     test("rain dims the sun and fill without changing the dry light", () => {

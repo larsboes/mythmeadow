@@ -16,12 +16,11 @@ import { parseArgs } from "node:util";
 import { parseGlb, parseGltf } from "@dylanebert/shallot/gltf";
 import { blender } from "./build-avatar";
 import { lookRequest, savedControls } from "./avatar-inputs";
-import { castStudy, type MeshModule, type Study } from "../src/client/render/avatar/avatar-cast";
+import { castStudy, type Study } from "../src/client/render/avatar/avatar-cast";
 import { decodeMeshFile } from "../src/client/render/avatar/avatar-mesh-file";
 import { packParts, partAttributes, readPacked, readPartGlb, writeGlb, type PackedPart } from "../src/client/render/avatar/avatar-glb";
-import { jointNames, pieceBinding, skeleton, weigh } from "../src/client/render/avatar/avatar-weights";
-
-type PartRecord = { name: string; slug: string; piece: string; role: string; hairTrim: boolean; vertices: number; triangles: number };
+import { jointNames, pieceBinding, skeleton, weigh } from "./avatar-parts/weights";
+import { meshModule, type PartRecord } from "./avatar-parts/committed";
 
 /** Today's look, the neutral figure, or the look's cut on another recipe's body. */
 type Build = { kind: "today" } | { kind: "neutral" } | { kind: "figure"; recipe: string };
@@ -45,7 +44,7 @@ function skin(study: Study, record: PartRecord, part: PackedPart) {
 
 /** Rebuild every committed piece from the part files read back from disk. */
 async function verify(study: Study, records: readonly PartRecord[], dir: string) {
-    const module: MeshModule = await study.load();
+    const module = await meshModule(study.key);
     const committed = await decodeMeshFile(await Bun.file(new URL(module.meshUrl).pathname).bytes());
     const back = new Map<string, ReturnType<typeof readPartGlb>>();
     for (const record of records) {

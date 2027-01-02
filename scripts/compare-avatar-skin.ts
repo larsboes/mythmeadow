@@ -11,9 +11,10 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { checkFit, candidateFit } from "./build-avatar";
 import { readPartGlb } from "../src/client/render/avatar/avatar-glb";
-import { influences, packInfluence } from "../src/client/render/avatar/avatar-weights";
-import { castStudy, type MeshModule, type Study } from "../src/client/render/avatar/avatar-cast";
-import { readLook } from "../src/client/render/avatar/avatar-mesh-codec";
+import { influences, packInfluence } from "./avatar-parts/weights";
+import { meshModule } from "./avatar-parts/committed";
+import { castStudy, type Study } from "../src/client/render/avatar/avatar-cast";
+import { readPieces } from "../src/client/render/avatar/avatar-mesh-codec";
 import { gaitFrames, gaitPose } from "../src/client/render/avatar/avatar-gait";
 import { poseAvatar, type RigJoints, type RigMesh, type RigPose } from "../src/client/render/avatar/avatar-rig";
 import { skinParts, type SkinnedPart } from "../src/client/render/avatar/avatar-skeleton";
@@ -41,8 +42,7 @@ export const skinPoser = (parts: FittedMesh[], pose: RigPose, joints: RigJoints)
 
 /** The committed kit, and a check that the exported files carry the same weights as `withWeights`. */
 async function kitFor(study: Study, dir: string) {
-    const module: MeshModule = await study.load();
-    const encoded = await readLook(module);
+    const encoded = await readPieces(await meshModule(study.key));
     const fit = candidateFit(study, encoded);
     const records = (await Bun.file(join(dir, "parts", "parts.json")).json() as { parts: { slug: string; piece: string }[] }).parts;
     const weighted = withWeights(fit.kit, study.recipe.joints);

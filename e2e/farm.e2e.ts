@@ -112,7 +112,7 @@ for (const [index, actor] of ["player", "villager"].entries()) {
         const stalled = Promise.withResolvers<string>();
         const release = Promise.withResolvers<void>();
         let requests = 0;
-        await page.route("**/*.mesh", async route => {
+        await page.route("**/*.paint", async route => {
             if (requests++ === index) {
                 stalled.resolve(route.request().url());
                 await release.promise;

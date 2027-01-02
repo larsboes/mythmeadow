@@ -3,13 +3,13 @@
  *
  *   bun scripts/compare-avatar-assembly.ts <look>...
  *
- * Uses the same `assemble` and `fitGarment` as the dev-only `?parts=1` loader, and no Blender. For each look it prints
- * whether each committed piece rebuilds byte for byte. For each garment that differs, it prints how it was fitted and the
+ * Uses the game's own loader, and no Blender. For each look it prints
+ * whether each committed piece rebuilds byte for byte. For each part that differs, it prints how it was fitted and the
  * largest vertex offset and paint difference against today's part, when the two have the same vertices.
  */
 import { positionScale } from "../src/client/render/avatar/avatar-glb";
-import { assemble, cutParts, fitGarment, ownParts } from "../src/client/render/avatar/avatar-garments";
-import { committedPieces, garmentSlugs, patternOf, readGarment, readListing, studyFor } from "./avatar-parts/committed";
+import { assembleLook } from "../src/client/render/avatar/avatar-look-loader";
+import { committedPieces, cutParts, garmentSlugs, patternOf, readListing, studyFor } from "./avatar-parts/committed";
 
 /**
  * Compare one look. Returns whether each piece is the same as today's, the garments that differ, and what the
@@ -17,25 +17,20 @@ import { committedPieces, garmentSlugs, patternOf, readGarment, readListing, stu
  */
 export async function compareLook(look: string) {
     const study = studyFor(look);
-    const records = await readListing(look), pattern = patternOf(study);
-    const worn = await garmentSlugs(pattern);
+    const records = await readListing(look), worn = await garmentSlugs(patternOf(study));
     const { module, packed: committed } = await committedPieces(study);
     const today = cutParts(module.pieces, committed, records);
-    const parts = ownParts(study, today, records, worn);
-    const owner = studyFor(pattern).recipe.shape;
-    const garments = new Map(await Promise.all(records.filter(r => worn.has(r.slug)).map(async ({ slug }) =>
-        [slug, fitGarment(await readGarment(pattern, slug), study.character.toLowerCase(), study.recipe.shape, owner)] as const)));
-    const { packed, hairTrim } = assemble(module.pieces, records, parts, garments);
+    const { packed, hairTrim, parts } = await assembleLook(await study.load());
     const pieces = module.pieces.map((piece, i) => ({ piece, same: Buffer.from(packed[piece]!).equals(Buffer.from(committed[i]!)) }));
     let height = 0;
     for (const part of today.values()) for (let o = 1; o < part.positions.length; o += 3) height = Math.max(height, part.positions[o]! / positionScale);
     const differing: string[] = [];
-    for (const [slug, garment] of garments) {
+    for (const [slug, garment] of parts) {
         const part = today.get(slug)!;
         const same = (["positions", "normals", "colors"] as const).every(stream => Buffer.from(garment[stream].buffer).equals(Buffer.from(part[stream].buffer)));
         if (same) continue;
         if (garment.positions.length !== part.positions.length) {
-            differing.push(`${slug} (${garment.fit}): ${garment.positions.length / 3} vertices, ${part.positions.length / 3} today`);
+            differing.push(`${slug} (${garment.fit ?? "own"}): ${garment.positions.length / 3} vertices, ${part.positions.length / 3} today`);
             continue;
         }
         let offset = 0, paint = 0;
@@ -43,9 +38,9 @@ export async function compareLook(look: string) {
             offset = Math.max(offset, Math.hypot(...[0, 1, 2].map(a => (garment.positions[i + a]! - part.positions[i + a]!) / positionScale)));
             for (let a = 0; a < 3; a++) paint = Math.max(paint, Math.abs(garment.colors[i + a]! - part.colors[i + a]!));
         }
-        differing.push(`${slug} (${garment.fit}): offset ${(offset / height * 100).toFixed(3)} % of height, paint ${paint}/255`);
+        differing.push(`${slug} (${garment.fit ?? "own"}): offset ${(offset / height * 100).toFixed(3)} % of height, paint ${paint}/255`);
     }
-    return { look, pieces, differing, hairTrim, hairTrimToday: module.hairTrim ?? [], names: module.pieces, records, worn, today, packed };
+    return { look, pieces, differing, hairTrim, hairTrimToday: module.hairTrim ?? [], names: module.pieces, records, worn, today, packed, parts };
 }
 
 async function main() {

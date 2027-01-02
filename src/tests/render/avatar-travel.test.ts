@@ -4,7 +4,7 @@ import { characters, decodeWardrobe, defaultWardrobe, encodeWardrobe, wardrobe }
 import { limit, steps } from "../../domain/tailoring";
 import { readCloudSave } from "../../domain/cloud-save";
 import { castStudy, fittedLook, offeredLook, signatureWardrobe } from "../../client/render/avatar/avatar-cast";
-import { loadLook } from "../../client/render/avatar/avatar-mesh-codec";
+import { loadLook } from "../../client/render/avatar/avatar-look-loader";
 import { signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { tailorFigure } from "../../client/render/avatar/avatar-tailoring";
 import { excursions, travelLooks } from "../../client/render/avatar/avatar-travel";

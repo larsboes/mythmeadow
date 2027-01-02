@@ -8,7 +8,7 @@ Some of this art was made with an image generator ([NOTICE.md](NOTICE.md)) and m
 
 ## What counts as art
 
-- Everything under `art/`: character turnarounds, projection textures, portraits, GLB models, and the avatar mesh modules in `art/characters/meshes/`.
+- Everything under `art/`: character turnarounds, projection textures, portraits, GLB models, the avatar mesh modules in `art/characters/meshes/`, and the character parts in `art/characters/parts/`.
 - The screenshots under `docs/images/`.
 
 All other files, including the code that builds creatures, terrain, scenery, the opening film and the sound, are code under the [Mozilla Public License 2.0](LICENSE).

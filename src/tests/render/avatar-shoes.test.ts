@@ -4,7 +4,7 @@ import { characters, decodeWardrobe, defaultWardrobe, encodeWardrobe, shoeChoice
 import { limit, steps } from "../../domain/tailoring";
 import { cast, fittedLook, offeredCast } from "../../client/render/avatar/avatar-cast";
 import { fitShoes, loadShoes } from "../../client/render/avatar/avatar-shoes";
-import { loadLook } from "../../client/render/avatar/avatar-mesh-codec";
+import { loadLook } from "../../client/render/avatar/avatar-look-loader";
 import { loadSignatureMesh, signatureFor, signatureParts, withOfflineSignature } from "../../client/render/avatar/avatar-signatures";
 import { tailorFigure } from "../../client/render/avatar/avatar-tailoring";
 import { avatarPoseTransform } from "../../client/render/avatar/avatar-rig";

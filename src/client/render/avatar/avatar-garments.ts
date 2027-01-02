@@ -1,40 +1,56 @@
 /**
- * Fit a garment file to its wearer and assemble a look from parts (#1 modular prototype).
+ * Fit a garment file to its wearer and assemble a look from parts (#1).
  *
  * A garment file (scripts/build-avatar-garments.ts) holds the neutral geometry with skin weights and, per wearer,
  * a finish: `_<CHARACTER>_OFFSET`, `_NORMAL` and `_COLOR`. Fitting applies the figure field for the wearer, then
  * the finish. Without a finish, the field alone fits the part, its normals turn with the field and it keeps the
  * neutral paint. A trim whose topology follows the figure is stored as the owner's bake (`base: "owner"`); another
- * wearer gets the field's difference between the two figures.
+ * wearer gets the field's difference between the two figures. All wearers share the triangles of the file, and a tiny one
+ * can collapse to a line on a smaller figure. Such a triangle has no direction, so the fit leaves it out.
  */
-import type { Study } from "./avatar-cast";
-import { concatBytes, packParts, positionScale, readGlb, readPacked, type PackedPart } from "./avatar-glb";
-import { pieceBinding, weigh } from "./avatar-weights";
+import type { LookPart } from "./avatar-cast";
+import { concatBytes, packParts, positionScale, readGlb, type PackedPart } from "./avatar-glb";
 import { figureNormal, figureOf, figurePoint } from "./avatar-figure";
 import type { Vec3 } from "../mesh";
 
-/** Checked-in part files: `garments/<pattern>/`, and the part listing of each look in `looks/<look>.json`. */
+/** Checked-in part files: `garments/<pattern>/`, `own/<character>/` and the module of each look in `looks/`. */
 export const partsRoot = "art/characters/parts";
 
 type Shape = Readonly<Record<string, unknown>>;
-/** A part with its file's weights. `formula` marks one that keeps the formula rig (avatar-weights.ts). */
-type Skinned = PackedPart & { joints: Uint8Array; weights: Uint8Array; formula?: boolean };
+/** A part with its file's weights. `formula` marks one that keeps the formula rig (scripts/avatar-parts/weights.ts). */
+export type Skinned = PackedPart & { joints: Uint8Array; weights: Uint8Array; formula?: boolean };
 /** How a garment was fitted: its wearer's finish, the field alone, or the owner's bake. */
-type Fit = "finish" | "field" | "owner" | "owner field";
+export type Fit = "finish" | "field" | "owner" | "owner field";
+
+/** The triangles with an area at these positions. */
+function solidFaces(positions: Int16Array, faces: Uint16Array) {
+    const out = new Uint16Array(faces.length);
+    let n = 0;
+    for (let f = 0; f < faces.length; f += 3) {
+        const a = 3 * faces[f]!, b = 3 * faces[f + 1]!, c = 3 * faces[f + 2]!;
+        const ux = positions[b]! - positions[a]!, uy = positions[b + 1]! - positions[a + 1]!, uz = positions[b + 2]! - positions[a + 2]!;
+        const vx = positions[c]! - positions[a]!, vy = positions[c + 1]! - positions[a + 1]!, vz = positions[c + 2]! - positions[a + 2]!;
+        if (uy * vz === uz * vy && uz * vx === ux * vz && ux * vy === uy * vx) continue;
+        out[n++] = faces[f]!;
+        out[n++] = faces[f + 1]!;
+        out[n++] = faces[f + 2]!;
+    }
+    return out.slice(0, n);
+}
 
 /** Fit one garment file to a wearer with these recipe shapes. */
 export function fitGarment(file: Uint8Array, character: string, wearer: Shape, owner: Shape): Skinned & { piece: string; fit: Fit } {
-    const { streams, indices, extras } = readGlb(file);
+    const { stream, has, indices, extras } = readGlb(file);
     const field = extras.field as string, base = extras.base as "neutral" | "owner";
     const key = character.toUpperCase();
     const own = base === "owner" && extras.owner === character;
-    const offset = streams.get(`_${key}_OFFSET`);
+    const offset = has(`_${key}_OFFSET`) ? stream(`_${key}_OFFSET`) : undefined;
     const fit: Fit = base === "owner" ? (own ? "owner" : "owner field") : offset ? "finish" : "field";
-    const rest = new Float32Array(streams.get("POSITION")!.buffer);
-    const restNormals = new Int8Array(streams.get("NORMAL")!.buffer);
+    const rest = new Float32Array(stream("POSITION").buffer);
+    const restNormals = new Int8Array(stream("NORMAL").buffer);
     const n = rest.length / 3;
     const positions = new Int16Array(3 * n);
-    const normals = fit === "finish" ? new Int8Array(streams.get(`_${key}_NORMAL`)!.buffer) : new Int8Array(3 * n);
+    const normals = fit === "finish" ? new Int8Array(stream(`_${key}_NORMAL`).buffer) : new Int8Array(3 * n);
     const deltas = offset && new Int16Array(offset.buffer);
     const figure = figureOf(wearer), source = figureOf(owner);
     for (let i = 0; i < n; i++) {
@@ -54,65 +70,26 @@ export function fitGarment(file: Uint8Array, character: string, wearer: Shape, o
     }
     return {
         piece: extras.piece as string, fit, formula: extras.formula === true, positions, normals,
-        colors: fit === "finish" ? streams.get(`_${key}_COLOR`)! : streams.get("COLOR_0")!,
-        dyes: streams.get("_DYE")!, faces: indices, projection: streams.get("_PROJECTION")!,
-        uvs: new Uint16Array(streams.get("TEXCOORD_0")!.buffer),
-        joints: streams.get("JOINTS_0")!, weights: streams.get("WEIGHTS_0")!,
+        colors: stream(fit === "finish" ? `_${key}_COLOR` : "COLOR_0"),
+        dyes: stream("_DYE"), faces: solidFaces(positions, indices), projection: stream("_PROJECTION"),
+        uvs: new Uint16Array(stream("TEXCOORD_0").buffer),
+        joints: stream("JOINTS_0"), weights: stream("WEIGHTS_0"),
     };
 }
 
-/** One row of a look's part listing, in the export order of scripts/character/export_parts.py. */
-export type PartRecord = { name: string; slug: string; piece: string; role: string; hairTrim: boolean; vertices: number; triangles: number };
-
-/** Cut today's joined pieces into the listed parts. A piece holds its parts in listing order. */
-export function cutParts(names: readonly string[], packed: readonly Uint8Array[], records: readonly PartRecord[]) {
-    const parts = new Map<string, PackedPart>();
-    names.forEach((piece, i) => {
-        const whole = readPacked(packed[i]!);
-        let v = 0, f = 0;
-        for (const { slug, vertices, triangles } of records.filter(r => r.piece === piece)) {
-            const first = v, end = v + vertices, last = f + 3 * triangles;
-            parts.set(slug, {
-                positions: whole.positions.slice(3 * v, 3 * end), normals: whole.normals.slice(3 * v, 3 * end),
-                colors: whole.colors.slice(3 * v, 3 * end), dyes: whole.dyes.slice(3 * v, 3 * end),
-                faces: whole.faces.slice(f, last).map(index => index - first),
-                projection: whole.projection.slice(v, end), uvs: whole.uvs.slice(2 * v, 2 * end),
-            });
-            v = end;
-            f = last;
-        }
-        if (v !== whole.projection.length || f !== whole.faces.length) {
-            throw new Error(`${piece}: the listing covers ${v} of ${whole.projection.length} vertices. Export the parts again.`);
-        }
-    });
-    return parts;
-}
-
 /**
- * The parts that a look does not take from its pattern's garments: head, hair, arms and bare legs, with their weights.
- * They are cuts of today's mesh, so they match it exactly.
+ * Join a look's fitted parts into its pieces, in row order. Returns the packed pieces, their joints and weights, the
+ * pieces that keep the formula rig (any of their parts does) and the body's hair-trim ranges.
  */
-export function ownParts(study: Study, today: ReadonlyMap<string, PackedPart>, records: readonly PartRecord[], worn: ReadonlySet<string>) {
-    return new Map(records.filter(r => !worn.has(r.slug)).map(({ slug, piece }) => {
-        const part = today.get(slug)!;
-        return [slug, { ...part, ...weigh(part, pieceBinding(study, piece), study.recipe.joints) }] as const;
-    }));
-}
-
-/**
- * Join a look's parts into its pieces, in the record order of today's export, with each garment replaced by its
- * fitted file. Returns the packed pieces, their joints and weights, the pieces that keep the formula rig (any of
- * their parts does), the body's hair-trim ranges and each garment's fit.
- */
-export function assemble(pieces: readonly string[], records: readonly PartRecord[], parts: ReadonlyMap<string, Skinned>,
-    garments: ReadonlyMap<string, Skinned & { fit: Fit }> = new Map()) {
-    const chosen = (slug: string) => garments.get(slug) ?? parts.get(slug)!;
-    const of = (piece: string) => records.filter(r => r.piece === piece).map(r => chosen(r.slug));
+export function assemble(rows: readonly Omit<LookPart, "url">[], parts: ReadonlyMap<string, Skinned>) {
+    const pieces = [...new Set(rows.map(row => row.piece))];
+    const of = (piece: string) => rows.filter(row => row.piece === piece).map(row => parts.get(row.slug)!);
     let triangles = 0;
     const hairTrim: [number, number][] = [];
-    for (const record of records.filter(r => r.piece === "body")) {
-        if (record.hairTrim) hairTrim.push([triangles, triangles + record.triangles]);
-        triangles += chosen(record.slug).faces.length / 3;
+    for (const { slug, hairTrim: trim } of rows.filter(row => row.piece === "body")) {
+        const count = parts.get(slug)!.faces.length / 3;
+        if (trim) hairTrim.push([triangles, triangles + count]);
+        triangles += count;
     }
     return {
         packed: Object.fromEntries(pieces.map(piece => [piece, packParts(of(piece))])),
@@ -121,7 +98,6 @@ export function assemble(pieces: readonly string[], records: readonly PartRecord
         }])),
         formula: new Set(pieces.filter(piece => of(piece).some(p => p.formula))),
         hairTrim,
-        fits: Object.fromEntries([...garments].map(([slug, g]) => [slug, g.fit])),
     };
 }
 

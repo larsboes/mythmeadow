@@ -9,9 +9,13 @@
 src/tests/
 # Allow files directly. Allowing an entire parent directory also includes its descendants.
 !art/characters/*.json
-!art/characters/meshes/*.mesh
-!art/characters/meshes/*.ts
+!art/characters/meshes/mira-shoes.mesh
+!art/characters/meshes/mira-shoes.ts
 !art/characters/meshes/*.webp
+!art/characters/parts/garments/*/*.garment
+!art/characters/parts/looks/*.paint
+!art/characters/parts/looks/*.ts
+!art/characters/parts/own/*/*.part
 !art/characters/ui/*.svg
 !art/characters/ui/*.webp
 !art/dialogue/*.webp

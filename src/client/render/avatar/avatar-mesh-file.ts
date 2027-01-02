@@ -127,6 +127,13 @@ export function readMeshFile(file: Uint8Array): EncodedPiece[] {
     return pieces;
 }
 
+/** Fetch a binary avatar file. */
+export async function fetchBytes(url: string) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Avatar file ${url}: HTTP ${response.status}`);
+    return new Uint8Array(await response.arrayBuffer());
+}
+
 type Decoder = typeof import("meshoptimizer/decoder").MeshoptDecoder;
 let decoder: Promise<Decoder> | undefined;
 

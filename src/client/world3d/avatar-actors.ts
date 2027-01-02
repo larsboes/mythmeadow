@@ -142,6 +142,8 @@ export function createAvatarActors(kit: SceneKit, looks: AvatarLooks) {
         const mesh = look.poses.get(poseFor(look, track, x, z, now, still));
         let eid = actors.get(slot);
         if (mesh === undefined) return feet;
+        // The seat changed from a skinned look to one that is not skinned, or not yet.
+        unseat(slot);
         if (eid === undefined) {
             eid = kit.spawn(mesh, kit.material("painted", paintedLook), feet);
             actors.set(slot, eid);
@@ -159,7 +161,12 @@ export function createAvatarActors(kit: SceneKit, looks: AvatarLooks) {
         return feet;
     }
 
-    /** Dev-only modular prototype: a seat with a skinned look draws its own posed instance instead of a prebuilt mesh. */
+    function unseat(slot: number) {
+        seats.get(slot)?.destroy();
+        seats.delete(slot);
+    }
+
+    /** A seat with a skinned look draws its own posed instance instead of a prebuilt mesh. */
     function placeSkinned(slot: number, look: SkinnedLook, feet: readonly [number, number, number], yaw: number, pose: RigPose) {
         const eid = actors.get(slot);
         if (eid !== undefined) {
@@ -225,11 +232,7 @@ export function createAvatarActors(kit: SceneKit, looks: AvatarLooks) {
             actors.delete(slot);
         }
         for (const slot of companions.keys()) if (!present.has(slot)) dismiss(slot);
-        for (const [slot, seat] of seats) {
-            if (present.has(slot)) continue;
-            seat.destroy();
-            seats.delete(slot);
-        }
+        for (const slot of seats.keys()) if (!present.has(slot)) unseat(slot);
     }
 
     /** Whether the seat's look is built and drawn. */

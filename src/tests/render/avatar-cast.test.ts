@@ -1,15 +1,16 @@
 import { expect, test } from "bun:test";
 import { expectSole } from "./sole";
 import { wearsSneakers } from "../../client/render/avatar/avatar-travel";
-import * as scoutModule from "../../../art/characters/meshes/jun-scout";
+import * as scoutModule from "../../../art/characters/parts/looks/jun-scout";
 import scoutRecipe from "../../../art/characters/jun-scout.json";
-import * as orchardModule from "../../../art/characters/meshes/ren-orchard";
+import * as orchardModule from "../../../art/characters/parts/looks/ren-orchard";
 import orchardRecipe from "../../../art/characters/ren-orchard.json";
-import * as keeperModule from "../../../art/characters/meshes/rowan-keeper";
+import * as keeperModule from "../../../art/characters/parts/looks/rowan-keeper";
 import keeperRecipe from "../../../art/characters/rowan-keeper.json";
 import { characters, collectionWardrobe, decodeWardrobe, defaultWardrobe, encodeWardrobe, readWardrobe, styleCollections, wardrobe } from "../../domain/characters";
 import { limit, steps } from "../../domain/tailoring";
-import { decodeLook, loadLook, readLook } from "../../client/render/avatar/avatar-mesh-codec";
+import { loadLook, readLook } from "../../client/render/avatar/avatar-look-loader";
+import { decodeLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { avatarTextureUrl } from "../../client/render/avatar/avatar-projection";
 import { spriteHeight, spriteView, spriteWidth } from "../../client/render/avatar/avatar-bake";
 import { gaitFrames, gaitPose } from "../../client/render/avatar/avatar-gait";
@@ -31,11 +32,13 @@ test("each cast row lists the optional panels in its own export", async () => {
     const core = new Set<string>([...bindings, "skirt"]);
     for (const { key, load, pieces } of cast) {
         const module = await load();
-        const panels = ("pieces" in module ? module.pieces : []).filter(name => !core.has(name));
+        const panels = [...new Set<string>(module.parts.map(part => part.piece))].filter(name => !core.has(name));
         expect(panels.sort(), key).toEqual(Object.keys(pieces).sort());
     }
 });
 
+/** One test per character keeps a walk over the whole cast within the time limit of a test. */
+const names = characters.map(row => row.name);
 const women = cast.filter(({ character }) => ["Mira", "Kit", "Mei", "Linnea"].includes(character));
 
 test("the fitted profiles keep the chin forward and the lower lip behind the upper lip", async () => {
@@ -94,8 +97,8 @@ test("Mira’s and Mei’s fitted layers round into the waist and Mei’s trouse
     }
 });
 
-test("the cast plants both feet with flat trainers, open heels or separate walking boot treads", async () => {
-    for (const study of cast) {
+test.each(names)("%s plants both feet with flat trainers, open heels or separate walking boot treads", async name => {
+    for (const study of cast.filter(row => row.character === name)) {
         const { key } = study;
         const kit = await loadLook(await study.load());
         // The pattern, not the wearer, determines the boot sole and arch.
@@ -179,8 +182,8 @@ test("the Chic hem follows each rising knee while the belt and fasteners stay wi
     }
 });
 
-test("replacing pins with a clip keeps the selected garment’s sleeve fit and dye", async () => {
-    for (const { key, character, dress, pieces } of cast) {
+test.each(names)("replacing %s’s pins with a clip keeps the selected garment’s sleeve fit and dye", async name => {
+    for (const { key, character, dress, pieces } of cast.filter(row => row.character === name)) {
         if (!("pins" in pieces) || !("sleeves" in pieces)) continue;
         const index = characters.findIndex(row => row.name === character);
         const sleeve = (ornament: number) => {

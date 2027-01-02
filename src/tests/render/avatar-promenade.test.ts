@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
-import * as summerModule from "../../../art/characters/meshes/mira-promenade";
+import * as summerModule from "../../../art/characters/parts/looks/mira-promenade";
 import { characters, collectionWardrobe, readWardrobe, styleCollections } from "../../domain/characters";
-import { decodeLook, readLook } from "../../client/render/avatar/avatar-mesh-codec";
+import { readLook } from "../../client/render/avatar/avatar-look-loader";
+import { decodeLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { avatarTextureUrl } from "../../client/render/avatar/avatar-projection";
 import { poseAvatar } from "../../client/render/avatar/avatar-rig";

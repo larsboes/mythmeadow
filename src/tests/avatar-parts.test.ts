@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { parseGlb, parseGltf } from "@dylanebert/shallot/gltf";
 import { packParts, partAttributes, readPacked, readPartGlb, writeGlb, type PackedPart } from "../client/render/avatar/avatar-glb";
-import { influence, influences, jointNames, packInfluence, skeleton, weigh } from "../client/render/avatar/avatar-weights";
+import { influence, influences, jointNames, packInfluence, skeleton, weigh } from "../../scripts/avatar-parts/weights";
 import { gaitFrames, gaitPose } from "../client/render/avatar/avatar-gait";
 import { poseAvatar, rigBands, standardJoints, type RigMesh, type RigPose } from "../client/render/avatar/avatar-rig";
 import { skinParts } from "../client/render/avatar/avatar-skeleton";

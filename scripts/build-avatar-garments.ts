@@ -28,7 +28,7 @@ import type { Study } from "../src/client/render/avatar/avatar-cast";
 import { bodyRecipe, committedParts, committedPieces, garmentDir, listingFile, studyFor, wornExport, wornLooks, type PartListing } from "./avatar-parts/committed";
 import { writeGarmentFile } from "./avatar-parts/garment-encoder";
 import { compareMeshes, verdict } from "./compare-avatar-mesh";
-import { pieceBinding, skeleton, weigh } from "../src/client/render/avatar/avatar-weights";
+import { pieceBinding, skeleton, weigh } from "./avatar-parts/weights";
 
 /** The finish attribute names of a wearer: `_<CHARACTER>_OFFSET`, `_NORMAL` and `_COLOR`. */
 export function finishNames(character: string) {

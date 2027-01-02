@@ -1,5 +1,5 @@
-import { piecesFor, type MeshModule } from "./avatar-cast";
-import { decodeMeshFile } from "./avatar-mesh-file";
+import { piecesFor } from "./avatar-cast";
+import { decodeMeshFile, fetchBytes } from "./avatar-mesh-file";
 import type { FittedMesh } from "./avatar-study";
 import type { Mesh } from "../mesh";
 import { bindings } from "./avatar-rig";
@@ -7,20 +7,14 @@ import { bindings } from "./avatar-rig";
 /** A bound look: one mesh per rig binding, an optional skirt, and the optional pieces of its cast row, as packed bytes. */
 export type BoundLook = Readonly<Record<string, Uint8Array>>;
 
-/** Fetch and decode the binary file of a fitted look into its packed pieces, keyed by the names in its module. */
-export async function readLook(module: MeshModule): Promise<Record<string, Uint8Array>> {
-    const response = await fetch(module.meshUrl);
-    if (!response.ok) throw new Error(`Avatar mesh ${module.meshUrl}: HTTP ${response.status}`);
-    const packed = await decodeMeshFile(new Uint8Array(await response.arrayBuffer()));
-    if (packed.length !== module.pieces.length) throw new Error("Avatar mesh pieces do not match their module");
-    return Object.fromEntries(module.pieces.map((name, i) => [name, packed[i]!]));
-}
+/** The module beside a `.mesh` file: its piece names in file order. */
+type PieceFile = { pieces: readonly string[]; meshUrl: string };
 
-/** Decode a fitted look's binary file. The body carries `hairTrim`. */
-export async function loadLook(module: MeshModule): Promise<FittedMesh[]> {
-    const parts = decodeLook(await readLook(module));
-    if (module.hairTrim) parts[0]!.hairTrim = module.hairTrim;
-    return parts;
+/** Fetch and decode a `.mesh` file into its packed pieces, keyed by the names in its module. */
+export async function readPieces({ pieces, meshUrl }: PieceFile): Promise<Record<string, Uint8Array>> {
+    const packed = await decodeMeshFile(await fetchBytes(meshUrl));
+    if (packed.length !== pieces.length) throw new Error("Avatar mesh pieces do not match their module");
+    return Object.fromEntries(pieces.map((name, i) => [name, packed[i]!]));
 }
 
 /** Validate each complete kit before decoding any of its motion groups. */

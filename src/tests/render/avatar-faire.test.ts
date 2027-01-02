@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test";
-import * as faireModule from "../../../art/characters/meshes/mei-faire";
+import * as faireModule from "../../../art/characters/parts/looks/mei-faire";
 import { joints } from "../../../art/characters/mei-faire.json";
 import { characters, collectionWardrobe, readWardrobe, styleCollections } from "../../domain/characters";
-import { decodeLook, readLook } from "../../client/render/avatar/avatar-mesh-codec";
+import { readLook } from "../../client/render/avatar/avatar-look-loader";
+import { decodeLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { avatarTextureUrl } from "../../client/render/avatar/avatar-projection";
 import { spriteHeight, spriteView, spriteWidth } from "../../client/render/avatar/avatar-bake";
 import { gaitFrames, gaitPose } from "../../client/render/avatar/avatar-gait";

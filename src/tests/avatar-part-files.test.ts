@@ -1,13 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { compareMeshes, driftLimit, verdict } from "../../scripts/compare-avatar-mesh";
 import { compareLook } from "../../scripts/compare-avatar-assembly";
-import { patterns } from "../../scripts/avatar-parts/committed";
-import { cutParts } from "../client/render/avatar/avatar-garments";
+import { cutParts, patternOf, patterns } from "../../scripts/avatar-parts/committed";
+import { cast } from "../client/render/avatar/avatar-cast";
+import { paintBytes, readPaint } from "../client/render/avatar/avatar-look-paint";
 import { writeGarmentFile } from "../../scripts/avatar-parts/garment-encoder";
 import { readGarmentFile } from "../client/render/avatar/avatar-garment-file";
 import { packParts, partAttributes, positionScale, writeGlb, type PackedPart } from "../client/render/avatar/avatar-glb";
 import { standardJoints } from "../client/render/avatar/avatar-rig";
-import { skeleton } from "../client/render/avatar/avatar-weights";
+import { skeleton } from "../../scripts/avatar-parts/weights";
 
 const part = (): PackedPart => ({
     positions: Int16Array.from([0, 0, 0, positionScale, 0, 0, 0, positionScale, 0]),
@@ -58,6 +59,14 @@ test("a committed piece cuts back into its listed parts, and a stale listing fai
     expect(parts.get("a")).toEqual(part());
     expect(parts.get("b")).toEqual(second);
     expect(() => cutParts(["body"], packed, [listed("a")])).toThrow("Export the parts again");
+});
+
+test("a look's paint restores every channel and rejects other parts", () => {
+    const painted = [{ base: Uint8Array.from([0, 255, 9]), colors: Uint8Array.from([255, 0, 9]) },
+        { base: Uint8Array.from([7, 7, 7]), colors: Uint8Array.from([7, 8, 6]) }];
+    const bytes = paintBytes(painted);
+    expect(readPaint(bytes, painted.map(part => part.base))).toEqual(painted.map(part => part.colors));
+    expect(() => readPaint(bytes, [painted[0]!.base])).toThrow("does not match its parts");
 });
 
 test("a garment file restores its glb byte for byte and rejects another file", async () => {
@@ -149,8 +158,21 @@ describe("checked-in part files", () => {
         if (look === "mira-chic") expect(lighter).toBeGreaterThan(0);
     });
 
-    test.each(["jun-in-mira-wayfarer", "mira-in-jun-scout", "jun-in-mira-chic"])("%s keeps its own skin and hair", async look => {
-        const { pieces } = await compareLook(look);
-        expect(pieces.find(p => p.piece === "arm")!.same).toBe(true);
+    // The own parts share shape files between looks, so every look of the cast is compared.
+    test.each(patterns())("the looks that wear %s keep the skin and hair of today's mesh", async pattern => {
+        for (const study of cast.filter(study => patternOf(study) === pattern)) {
+            const { names, records, worn, today, packed, parts, hairTrim, hairTrimToday } = await compareLook(study.key);
+            expect(hairTrim, study.key).toEqual(hairTrimToday.map(range => [...range]));
+            const assembled = cutParts(names, names.map(name => packed[name]!), records.map(record => {
+                const part = parts.get(record.slug)!;
+                return { ...record, vertices: part.projection.length, triangles: part.faces.length / 3 };
+            }));
+            const own = records.filter(r => !worn.has(r.slug)).map(r => r.slug);
+            expect(own.length, study.key).toBeGreaterThan(0);
+            for (const slug of own) {
+                const same = Buffer.from(packParts([assembled.get(slug)!])).equals(Buffer.from(packParts([today.get(slug)!])));
+                expect(same, `${study.key} ${slug}`).toBeTrue();
+            }
+        }
     });
 });
