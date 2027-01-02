@@ -1,4 +1,5 @@
 import mira from "../../../../art/characters/mira-study.json";
+import { shodLook } from "./avatar-borrowed";
 import type { Recipe, Study } from "./avatar-cast";
 import { characters, type Wardrobe } from "../../../domain/characters";
 import { adjustment, dyes } from "../../../domain/tailoring";
@@ -202,8 +203,9 @@ export function tailorFigure(study: Study, kit: FittedMesh[], style: Wardrobe): 
     const sleevePigment = study.sleeve ? recipe.pigments[study.sleeve] : undefined;
     const shirtLight = sleevePigment ? sleevePigment.reduce((sum, c) => sum + c, 0) / 765 : .27;
     const sleeves = adjustableSleeves(study, style);
-    const boots = hasBootShaft(style, study.key);
-    const sneakers = wearsSneakers(style, study.key);
+    const shod = shodLook(study, style);
+    const boots = hasBootShaft(shod.style, shod.study.key);
+    const sneakers = wearsSneakers(shod.style, shod.study.key);
     const shoeLight = sneakers ? .93 : .38;
     return pieces.map(piece => {
         const adjust = reshape || drapeHair && piece.binding === "waves";

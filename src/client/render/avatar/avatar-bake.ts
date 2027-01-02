@@ -5,8 +5,8 @@ import { avatarFaces, avatarRasterProjection, paintFaces, type View } from "./av
 import { avatarPoseTransform, type RigPose, type RigMesh, type RigJoints } from "./avatar-rig";
 import { poseKit } from "./avatar-skeleton";
 import { gaitFrames, gaitPose } from "./avatar-gait";
-import { faceTexture } from "./avatar-face";
-import { faceSource, loadSignatureMesh, rigJoints, signatureFor, spriteFrame, type SignatureName } from "./avatar-signatures";
+import { loadLookTexture, readAvatarTexturePixels } from "./avatar-projection";
+import { loadSignatureMesh, rigJoints, signatureFor, spriteFrame, type SignatureName } from "./avatar-signatures";
 import { vec3At, type Mesh, type Vec3 } from "../mesh";
 import { headingYaw, type Heading } from "./heading";
 
@@ -22,7 +22,7 @@ type SpriteContacts = {
 };
 
 type Heel = readonly [part: number, vertex: number];
-type SpriteModel = { parts: RigMesh[]; joints: RigJoints; heels?: readonly [Heel, Heel]; faceAtlas?: ImageData };
+type SpriteModel = { parts: RigMesh[]; joints: RigJoints; heels?: readonly [Heel, Heel]; texture?: ImageData };
 const models = new Map<string, SpriteModel>();
 
 export function spriteLook(appearance: number, style: Wardrobe) {
@@ -76,16 +76,18 @@ export async function bakeAvatarSprite(
     ctx: RasterContext, job: SpriteJob, loadTexture: (signature: SignatureName) => Promise<ImageData | undefined>,
 ) {
     const signature = signatureFor(job.appearance, job.style);
-    const donor = faceSource(signature, job.style);
-    const [, outfit, portrait] = await Promise.all([loadSignatureMesh(signature, job.style),
-        loadTexture(signature), donor && loadTexture(donor)]);
+    await loadSignatureMesh(signature, job.style);
     let model = models.get(job.look);
     if (!model) {
         model = { parts: avatarModel(job.appearance, job.style), joints: rigJoints(signature, job.style) };
         if (models.size >= 6) models.delete(models.keys().next().value!);
         models.set(job.look, model);
     }
-    const texture = outfit && portrait ? model.faceAtlas ??= faceTexture(outfit, portrait) : outfit;
+    if (!model.texture) {
+        const image = await loadLookTexture(signature, job.style, "preview", loadTexture);
+        model.texture = image && readAvatarTexturePixels(image);
+    }
+    const { texture } = model;
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     const view = spriteView(signature, job.direction);
     const posed = poseKit(model.parts, job.pose, model.joints);

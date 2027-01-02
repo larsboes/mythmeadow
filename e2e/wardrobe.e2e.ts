@@ -97,6 +97,42 @@ test.describe("phone wardrobe", () => {
     });
 });
 
+test("a player wears the bottom of another outfit into the valley", async ({ page }, info) => {
+    const problems: string[] = [];
+    page.on("console", message => { if (/avatar|look unavailable/i.test(message.text())) problems.push(message.text()); });
+    const farm = await startFarmServer();
+    try {
+        await page.goto(farm.url + "?solo=1");
+        await page.getByRole("button", { name: /open wardrobe/i }).click();
+        await page.locator("#wardrobe-tabs").getByText("Clothing", { exact: true }).click();
+        const stage = page.locator("#turntable"), dye = page.locator("#style-trousers");
+        const ready = () => expect(stage).not.toHaveAttribute("aria-busy", "true");
+        const dyes = () => dye.locator("option:not([disabled])").count();
+        await ready();
+        const outfit = await stage.screenshot();
+        await page.getByRole("button", { name: "Tweed skirt", exact: true }).click();
+        await ready();
+        await expect.poll(async () => (await stage.screenshot()).equals(outfit)).toBe(false);
+        expect(await dyes()).toBe(wardrobe.trousers.length);
+        await dye.selectOption({ label: "Forest" });
+        // Trousers of an outfit keep their own color, so the dye goes.
+        await page.getByRole("button", { name: "Cargo trousers", exact: true }).click();
+        await expect(dye).toHaveValue("0");
+        expect(await dyes()).toBe(1);
+        await ready();
+        await page.screenshot({ path: info.outputPath("wayfarer-in-cargo-trousers.png") });
+        await page.locator("#create").click();
+        await expect(page.locator("#place-name")).toHaveAttribute("data-tile", "0:3:4");
+        await page.locator("#game-menu > summary").click();
+        await page.locator("#visit-style-shop").click();
+        await expect(page.locator("#style-bottom")).toHaveValue(String(wardrobe.bottom.indexOf("Cargo trousers")));
+        await expect(page.locator("#style-top")).toHaveValue(String(wardrobe.top.indexOf("Wayfarer")));
+        expect(problems).toEqual([]);
+    } finally {
+        await farm.close();
+    }
+});
+
 test("hover and keyboard previews affect only the mirror until activation", async ({ page }) => {
     const farm = await startFarmServer();
     try {

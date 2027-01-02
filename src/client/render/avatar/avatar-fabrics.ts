@@ -1,6 +1,7 @@
-import { fabricVariants, shoeChoice, type Wardrobe } from "../../../domain/characters";
+import { fabricVariants, outfitBottom, shoeChoice, type Wardrobe } from "../../../domain/characters";
 import { mapVec3s, vec3At, type Vec3 } from "../mesh";
 import { castStudy, type Study, type StudyName } from "./avatar-cast";
+import { lower } from "./avatar-bottom";
 import type { FittedMesh } from "./avatar-study";
 
 // These cuts share construction. Never transfer a donor's head, stance, shoes or rig.
@@ -37,9 +38,11 @@ export function fabricKit(study: Study, parts: FittedMesh[], style: Wardrobe) {
     // The collar, folded cuffs and dark knit share panels. Separate them by the recipe's two tones.
     const light = (color: readonly number[]) => color[0]! + 2 * color[1]! + color[2]!;
     const midtone = (light(from.coat) + light(from.skirt)) / (2 * 255);
+    // A bottom from another outfit keeps its own cloth.
+    const borrowed = outfitBottom(style.bottom);
     return parts.map(part => {
         const { binding, panel, vertexColors, paintMasks } = part;
-        if (!vertexColors || !paintMasks) return part;
+        if (!vertexColors || !paintMasks || borrowed && lower.has(binding)) return part;
         const cloth = panel === "blouse" || panel === "sleeves" || panel === "trench";
         const edge = panel === "scarf" || panel === "stitches";
         const boot = trench && binding === "boot" && !style.shoeDye && !shoeChoice(style.footwear);

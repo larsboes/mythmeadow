@@ -1,5 +1,4 @@
 import { mapVec3s, rgb, vertexCount, type Mesh, type Positions, type Vec3 } from "../render/mesh";
-import { dyePixel, type AvatarDyes } from "../render/avatar/avatar-signatures";
 import { srgbToLinear } from "./color";
 import { FLOATS_PER_VERTEX } from "./terrain-mesh";
 
@@ -15,12 +14,12 @@ export function modelHeight(parts: readonly Mesh[]) {
 
 /**
  * Pack posed avatar parts into one mesh. The model stands on y = 0 and faces +z. `scale` maps model
- * units to world units. Each vertex takes its painted color with the wardrobe dyes applied. With `wash`,
+ * units to world units. Each vertex takes its painted color, which already carries the wardrobe dyes. With `wash`,
  * the look's UV detail image shades each vertex, which draws faces and cloth folds. The detail is only
  * as fine as the mesh.
  */
-export function avatarShape(parts: readonly Mesh[], scale: number, dyes?: AvatarDyes, wash?: ImageData): ColoredShape {
-    return packAvatar(parts, scale, { dyes, wash });
+export function avatarShape(parts: readonly Mesh[], scale: number, wash?: ImageData): ColoredShape {
+    return packAvatar(parts, scale, { wash });
 }
 
 /** Posing changes positions and normals but preserves vertex order, dyes and UVs. */
@@ -29,9 +28,9 @@ export function posedAvatarShape(parts: readonly Mesh[], scale: number, color: F
 }
 
 function packAvatar(parts: readonly Mesh[], scale: number, paint: {
-    dyes?: AvatarDyes; wash?: ImageData; color?: Float32Array;
+    wash?: ImageData; color?: Float32Array;
 }): ColoredShape {
-    const { wash, dyes } = paint;
+    const { wash } = paint;
     const count = parts.reduce((sum, part) => sum + vertexCount(part), 0);
     const indexCount = parts.reduce((sum, part) => sum + part.faces.length, 0);
     const vertices = new Float32Array(count * FLOATS_PER_VERTEX);
@@ -43,7 +42,7 @@ function packAvatar(parts: readonly Mesh[], scale: number, paint: {
     for (const part of parts) {
         const normals = part.normals ?? faceNormals(part);
         const fallback = rgb(part.color);
-        const { vertices: points, vertexColors, paintMasks, detailUVs, faces } = part;
+        const { vertices: points, vertexColors, detailUVs, faces } = part;
         for (let i = 0; i < vertexCount(part); i++) {
             const o = (base + i) * FLOATS_PER_VERTEX, p = 3 * i, c = (base + i) * 4;
             vertices[o] = points[p]! * scale;
@@ -56,9 +55,7 @@ function packAvatar(parts: readonly Mesh[], scale: number, paint: {
             const r = vertexColors ? vertexColors[p]! : fallback[0];
             const g = vertexColors ? vertexColors[p + 1]! : fallback[1];
             const b = vertexColors ? vertexColors[p + 2]! : fallback[2];
-            const dyed: Vec3 = paintMasks && dyes ?
-                dyePixel(r, g, b, paintMasks[p]!, paintMasks[p + 1]!, paintMasks[p + 2]!, dyes) : [r, g, b];
-            const painted = wash && detailUVs ? washed(dyed, wash, detailUVs[2 * i]!, detailUVs[2 * i + 1]!) : dyed;
+            const painted = wash && detailUVs ? washed([r, g, b], wash, detailUVs[2 * i]!, detailUVs[2 * i + 1]!) : [r, g, b] as const;
             color[c] = srgbToLinear(painted[0]);
             color[c + 1] = srgbToLinear(painted[1]);
             color[c + 2] = srgbToLinear(painted[2]);

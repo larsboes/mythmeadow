@@ -5,7 +5,7 @@ import { drawingCanvas } from "../canvas";
 
 import type { Wardrobe } from "../../../domain/characters";
 import { faceTexture } from "./avatar-face";
-import { faceSource, signatures, type SignatureName } from "./avatar-signatures";
+import { bottomSource, faceSource, signatures, type SignatureName } from "./avatar-signatures";
 
 /** The look's UV detail image, which shades its vertex paint. */
 export async function avatarTextureUrl(name: SignatureName) {
@@ -36,14 +36,24 @@ export async function loadAvatarTexture(name: SignatureName) {
 export type LookTexture = HTMLImageElement | ImageData;
 type TextureUse = "preview" | "mesh";
 
-/** Reuse the outfit texture unless a different face needs its own detail panel. */
-export async function loadLookTexture(name: SignatureName, style: Wardrobe, usage: TextureUse = "preview"): Promise<LookTexture | undefined> {
-    const donor = faceSource(name, style);
-    if (!donor) return loadAvatarTexture(name);
-    const [image, portrait] = await Promise.all([loadAvatarTexture(name), loadAvatarTexture(donor)]);
-    const base = image && readAvatarTexturePixels(image, usage);
-    const skin = portrait && readAvatarTexturePixels(portrait, usage);
-    return base && skin ? faceTexture(base, skin) : image;
+/** The detail of a borrowed bottom goes below the outfit's. A missing half would shade the other one wrongly. */
+function bottomTexture(outfit: ImageData | undefined, bottom: ImageData | undefined) {
+    if (!outfit || !bottom) return;
+    const pixels = new ImageData(outfit.width, outfit.height + bottom.height);
+    pixels.data.set(outfit.data);
+    pixels.data.set(bottom.data, outfit.data.length);
+    return pixels;
+}
+
+/** Reuse the outfit texture unless a different face or bottom needs its own detail. */
+export async function loadLookTexture(name: SignatureName, style: Wardrobe, usage: TextureUse = "preview",
+    load: (name: SignatureName) => Promise<LookTexture | undefined> = loadAvatarTexture): Promise<LookTexture | undefined> {
+    const face = faceSource(name, style), bottom = bottomSource(name, style);
+    if (!face && !bottom) return load(name);
+    const [outfit, portrait, lower] = (await Promise.all([load(name), face && load(face), bottom && load(bottom)]))
+        .map(image => image && readAvatarTexturePixels(image, usage));
+    const upper = outfit && portrait ? faceTexture(outfit, portrait) : outfit;
+    return bottom ? bottomTexture(upper, lower) : upper;
 }
 
 const texturePixels = new WeakMap<HTMLImageElement, ImageData>();

@@ -10,7 +10,7 @@ The World and Features milestones are done, and [chapter two](design/chapter-two
 
 - **3D world.** The 3D world is the only world view. The [3D world plan](design/world-3d.md) lists what each phase still misses.
 - **Checks.** Story and quest flows move from browser tests to room-level Bun tests. About 15 browser smoke flows stay ([#2](https://github.com/larsboes/mythmeadow/issues/2)). Remove a browser flow only after a room test covers it.
-- **Characters.** Players get every look from [part files](design/modular-characters.md), with structure checks only and no Blender run in `quick` or `doctor`. Next, [garments of different outfits mix](design/modular-characters.md#mixing-garments) ([#1](https://github.com/larsboes/mythmeadow/issues/1)). The [men’s](men-art-pass.md) and [women’s](women-art-pass.md) art passes record the current designs.
+- **Characters.** Players get every look from [part files](design/modular-characters.md), with structure checks only and no Blender run in `quick` or `doctor`. A top of one outfit mixes with [a bottom of another](design/modular-characters.md#a-bottom-from-another-outfit) ([#1](https://github.com/larsboes/mythmeadow/issues/1)). The [men’s](men-art-pass.md) and [women’s](women-art-pass.md) art passes record the current designs.
 - **Walking.** Clean Chromium walks meet the frame budget. Performance work resumes only from a real-device report taken with the [walking comparison](playtest.md#walking-comparison).
 - **Systems wait.** Breeding, legendaries, profiles, shiny boosts and dishes ship thin. Their [expansions](design/system-expansions.md) come after the Lean pipeline milestone.
 

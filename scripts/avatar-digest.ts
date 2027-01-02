@@ -17,7 +17,7 @@ import { avatarModel } from "../src/client/render/avatar/avatar-models";
 import { poseAvatar, type RigMesh, type RigPose } from "../src/client/render/avatar/avatar-rig";
 import { bakeAvatarSprite, spriteHeight, spriteLook, spriteWidth } from "../src/client/render/avatar/avatar-bake";
 import { packAvatarVertices } from "../src/client/render/avatar/avatar-vertex-buffer";
-import { loadSignatureMesh, rigJoints, signatureDyes, signatureFor } from "../src/client/render/avatar/avatar-signatures";
+import { loadSignatureMesh, rigJoints, signatureFor } from "../src/client/render/avatar/avatar-signatures";
 import { avatarShape } from "../src/client/world3d/avatar-meshes";
 import { villagers, villagerStyle, type Villager } from "../src/client/world3d/villagers";
 import { createTestRasterContext } from "../src/tests/render/raster-fixture";
@@ -153,9 +153,8 @@ async function digestLook(look: Look, texture: ImageData): Promise<Digest> {
         feed(contacts ? [contacts.heels.flat(), contacts.starts.flat()] : "none");
         result[`sprite ${direction} ${pose}`] = digest();
     }
-    const dyes = signatureDyes(signature, look.style);
     for (const pose of ["rest", "walk-4"] as const) {
-        const shape = avatarShape(poseAvatar(parts, pose, joints), 0.3, dyes, texture);
+        const shape = avatarShape(poseAvatar(parts, pose, joints), 0.3, texture);
         const { feed, digest } = hasher();
         feed(shape.vertices);
         feed(shape.indices);

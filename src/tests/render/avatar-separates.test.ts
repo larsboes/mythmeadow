@@ -5,8 +5,11 @@ import { gaitFrames, gaitPose } from "../../client/render/avatar/avatar-gait";
 import { poseAvatar } from "../../client/render/avatar/avatar-rig";
 import { avatarFaces } from "../../client/render/avatar/avatar-render";
 import { loadSignatureMesh, signatureFor, signatureParts } from "../../client/render/avatar/avatar-signatures";
-import { characters, chooseWardrobeItem, defaultWardrobe, wardrobe } from "../../domain/characters";
+import { characters, chooseWardrobeItem, defaultWardrobe, outfitBottoms, wardrobe } from "../../domain/characters";
 import { type Mesh } from "../../client/render/mesh";
+
+// The bottoms drawn in code. avatar-borrowed.test.ts covers those of other outfits.
+const drawnBottoms = wardrobe.bottom.length - outfitBottoms.length;
 
 // Serializing typed arrays as objects repeats every numeric key. Compare the same values in vertex order.
 const positions = (mesh: Mesh) => Array.from(mesh.vertices);
@@ -40,7 +43,7 @@ for (const name of ["Mira", "Kit", "Mei", "Linnea"]) {
         const key = signatureFor(wearer, style)!;
         await loadSignatureMesh(key);
         const kit = signatureParts(key, style);
-        for (let bottom = 1; bottom < wardrobe.bottom.length; bottom++) {
+        for (let bottom = 1; bottom < drawnBottoms; bottom++) {
             const pairs = new Set<string>();
             for (let footwear = 1; footwear < wardrobe.footwear.length; footwear++) {
                 const mix = { ...style, bottom, footwear };
@@ -100,7 +103,7 @@ for (const name of ["Mira", "Kit", "Mei", "Linnea"]) {
             const style = { ...defaultWardrobe };
             study.dress(style);
             chooseWardrobeItem(style, "hairStyle", 3);
-            for (let bottom = 1; bottom < wardrobe.bottom.length; bottom++) {
+            for (let bottom = 1; bottom < drawnBottoms; bottom++) {
                 const mix = { ...style, bottom, footwear: 8, trousers: 4, shoeDye: 2 };
                 expect(study.fits(mix), study.key).toBeTrue();
                 expect(signatureFor(wearer, mix)).toBe(study.key);

@@ -2,6 +2,8 @@ import { describe, expect, spyOn, test } from "bun:test";
 import { castStudy } from "../../client/render/avatar/avatar-cast";
 import { gaitPose } from "../../client/render/avatar/avatar-gait";
 import { loadSignatureMesh, signatureFor } from "../../client/render/avatar/avatar-signatures";
+import { avatarModel } from "../../client/render/avatar/avatar-models";
+import { avatarShape } from "../../client/world3d/avatar-meshes";
 import { syncAvatarTracks } from "../../client/world3d/avatar-tracking";
 import { createAvatarActors } from "../../client/world3d/avatar-actors";
 import { avatarGaitFrames, type AvatarLooks, createAvatarLooks } from "../../client/world3d/avatar-looks";
@@ -12,8 +14,12 @@ import { Zone } from "../../domain/map";
 
 /** A kit that counts its meshes, and a stand-in for the GPU skinning that a test resolves or rejects. */
 function countingLooks() {
-    const count = { meshes: 0 };
-    const kit = { meshes: { add: () => count.meshes++ } } as unknown as SceneKit;
+    const count = { meshes: 0, color: [] as number[] };
+    const add = ({ color }: { color: Float32Array }) => {
+        count.color = [...color];
+        return count.meshes++;
+    };
+    const kit = { meshes: { add } } as unknown as SceneKit;
     const skins: { frames: readonly string[]; result: PromiseWithResolvers<SkinnedLook> }[] = [];
     const looks = createAvatarLooks(kit, false, (...[, , , , , frames]) => {
         const result = Promise.withResolvers<SkinnedLook>();
@@ -92,6 +98,16 @@ describe("the look queue", () => {
             expect(look.skinned).toBeUndefined();
             expect([...look.poses.keys()]).toEqual(["rest", ...avatarGaitFrames.map(frame => gaitPose("walk", frame))]);
         }
+    });
+
+    test("the world shows a dye as strong as the dressing room", async () => {
+        const style = { ...defaultWardrobe, coat: 4, skin: 4 };
+        await loadSignatureMesh(signatureFor(mira, style));
+        const { count, looks } = countingLooks();
+        const look = looks.lookFor(mira, style);
+        await look.loading;
+        build(looks, () => look.poses.has("rest"));
+        expect(count.color).toEqual([...avatarShape(avatarModel(mira, style), 1).color]);
     });
 
     test("a villager look promoted to a player keeps its rest mesh and queues one gait", async () => {

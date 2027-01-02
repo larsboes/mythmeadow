@@ -6,9 +6,16 @@ import { separateLegs } from "./avatar-shoes";
 import { bootLift, hasBootShaft } from "./avatar-travel";
 import type { FittedMesh } from "./avatar-study";
 
+/** The bindings of a figure's lower half: legs, skirt with its hem trim, and shoes. */
+export const lower: ReadonlySet<FittedMesh["binding"]> = new Set(["leg", "skirt", "boot"]);
+
+/** The pieces of a kit that this wardrobe shows. */
+export const shownPieces = (kit: FittedMesh[], style: Wardrobe) =>
+    kit.some(part => part.wear) ? kit.filter(part => !part.wear || part.wear(style)) : kit;
+
 /** Keep the wearer's upper panels and rig. Only the original legs, skirt, hem trim and shoes leave. */
 export function fitBottom(study: Study, kit: FittedMesh[], style: Wardrobe): FittedMesh[] {
-    const parts = kit.filter(m => m.binding !== "leg" && m.binding !== "skirt" && m.binding !== "boot");
+    const parts = kit.filter(m => !lower.has(m.binding));
     const { legs, feet, shaft } = separateLegs(study, kit, style);
     const cuff = hasBootShaft(style, study.key) ? shaft + bootLift(style) : shaft;
     const { stance } = study.recipe.shape;
