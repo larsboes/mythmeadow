@@ -9,7 +9,7 @@ The goal is play from a shared URL. The first test is a private room for up to f
 
 Shallot is a credible starting point for Mythmeadow's hand-drawn sprites in a small 3D scene. Its published examples cover an isometric camera, object interactions, world-space UI, day and night, and save/load. They give us working references for the pieces of the prototype. The team's browser and art workflow still need a hands-on check. [Shallot demos](https://dylanebert.com/shallot/)
 
-The official 0.10.5 demo release predates Shallot's multiplayer entry points. Use the fork's pinned **0.11.0-next.1** code for the prototype. It includes Shallot's rooms, replication, and Bun WebSocket transport. [0.10.5 manifest](https://github.com/dylanebert/shallot/blob/v0.10.5/package.json), [Shallot fork](https://github.com/larsboes/shallot), [Upstream rooms example](https://github.com/dylanebert/shallot/tree/main/examples/rooms)
+The official 0.10.5 demo release predates Shallot's multiplayer entry points. Use the fork's pinned code for the prototype. It includes Shallot's rooms, replication, and Bun WebSocket transport. [0.10.5 manifest](https://github.com/dylanebert/shallot/blob/v0.10.5/package.json), [Shallot fork](https://github.com/larsboes/shallot), [Upstream rooms example](https://github.com/dylanebert/shallot/tree/main/examples/rooms)
 
 Shallot can run CPU-only engine compositions without a WebGPU device. Its fixed update and tick-addressed inputs can drive authoritative tile movement, crop and inventory rules. Check which gameplay edits hot-reload and which restart the scene when comparing iteration speed. [Shallot runtime guidance](https://github.com/dylanebert/shallot/blob/main/CONTRIBUTING.md#runtime)
 

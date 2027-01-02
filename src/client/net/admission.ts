@@ -64,7 +64,7 @@ export function roomRefusal(error: unknown): RoomError {
         case "Room full": return new RoomError("That farm is full. Ask the host when a seat is free.");
         case "Unknown room or invalid intent": return new RoomError("No farm found for that room code. Check the code and try again.");
         case "First seat reserved for creator": return new RoomError("The host hasn't entered this farm yet. Try again in a moment.");
-        case "Room limit reached": return new RoomError("The server is full (room limit reached). Try again later.");
+        case "Server full": return new RoomError("The server is full (room limit reached). Try again later.");
         case invalidCheckpointReason: return new RoomError(invalidCheckpointReason);
         case revokedCohostReason: return new RoomError(`${revokedCohostReason} Ask the farm owner for a new link.`);
         default: return roomUnavailable();
@@ -77,7 +77,9 @@ export async function reserveFarmRoom(): Promise<{ code: string; creator: string
     try {
         const response = await fetch("/rooms", { method: "POST", signal: deadline.signal });
         if (response.status === 503) {
-            if (await response.text() === "Room limit reached") throw new RoomError("The server is full (room limit reached). Try again later.");
+            // The server sends an empty body when only the unclaimed codes are at their limit.
+            const refusal: { error?: unknown } | undefined = await response.json().catch(() => undefined);
+            if (refusal?.error === "server-full") throw new RoomError("The server is full (room limit reached). Try again later.");
             throw new RoomError("The server cannot open another farm right now. Try again later.");
         }
         if (!response.ok) throw roomUnavailable();

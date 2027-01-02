@@ -4,9 +4,9 @@
     "private": true,
     "license": "MPL-2.0",
     "type": "module",
-    "packageManager": "bun@1.4.5",
+    "packageManager": "bun@1.5.0",
     "engines": {
-        "bun": ">=1.4.5"
+        "bun": ">=1.5.0"
     },
     "scripts": {
         "status": "bun scripts/status.ts",
@@ -40,7 +40,7 @@
         "verify:live": "bun scripts/verify-live.ts"
     },
     "dependencies": {
-        "@dylanebert/shallot": "github:larsboes/shallot#07f76c167418bb4a1d99bf195fdfb377505a8dcb",
+        "@dylanebert/shallot": "github:larsboes/shallot#c242a5983af39209f61cbf2adba7c776b80b8565",
         "meshoptimizer": "1.3.0",
         "typegpu": "0.12.12",
         "unplugin-typegpu": "0.12.9",
