@@ -13,12 +13,19 @@ import { portraitKey } from "./portrait-cache";
 import { resolve } from "node:path";
 import { createServer } from "vite";
 import { characters } from "../src/domain/characters";
+import { testResources } from "./test-resources";
 
 const root = resolve(import.meta.dirname, "..");
 const { values: { check, fresh } } = parseArgs({ args: process.argv.slice(2), options: {
     check: { type: "boolean" }, fresh: { type: "boolean" },
 } });
 if (fresh && !check) throw new Error("Use --fresh with --check.");
+/** The sheets that `bakeCards` paints for the whole cast, the longest first. */
+const sharedSheets = ["clothing-cards", "hair-cards", "fitted-portraits", "villagers"];
+/** Each painter keeps more than one core busy, so a fourth on a four-unit budget makes the bake slower. */
+const painters = Math.max(1, testResources().units - 1);
+/** A card creates about 100,000 short-lived faces. A large young generation frees them without copying. */
+const painterLaunch = { ...browserLaunch.software, args: ["--js-flags=--max-semi-space-size=128"] };
 const stamp = Bun.file(resolve(root, "test-results/verified-portraits.txt"));
 
 startJob("background");
@@ -49,18 +56,25 @@ async function bake(cached = false): Promise<Record<string, string>> {
         }
         // Import the baker on a blank document on the Vite origin. Never animate the game behind a bake.
         const blank = new URL("/__portrait_bake", url).href;
-        await page.route(blank, route => route.fulfill({ contentType: "text/html", body: "<!doctype html>" }));
-        // Release decoded meshes and texture pixels between wearers. A sheet needs only its own kits.
         const result: Record<string, string> = {};
-        for (const wearer of ["", ...characters.map(row => row.name)]) {
-            await page.goto(blank);
-            const images = await page.evaluate(async wearer => {
-                const path = "/scripts/outfit-cards.ts";
-                const { bakeCards } = await import(/* @vite-ignore */ path);
-                return bakeCards(wearer);
-            }, wearer);
-            Object.assign(result, images);
+        const jobs = [...sharedSheets, ...characters.map(row => row.name)];
+        async function work() {
+            // One browser draws all its pages on one graphics thread. A browser per worker paints at the same time.
+            const painter = await chromium.launch(painterLaunch);
+            const page = await painter.newPage();
+            await page.route(blank, route => route.fulfill({ contentType: "text/html", body: "<!doctype html>" }));
+            for (let job = jobs.shift(); job; job = jobs.shift()) {
+                // Release decoded meshes and texture pixels between jobs. A sheet needs only its own kits.
+                await page.goto(blank);
+                Object.assign(result, await page.evaluate(async job => {
+                    const path = "/scripts/outfit-cards.ts";
+                    const { bakeCards } = await import(/* @vite-ignore */ path);
+                    return bakeCards(job);
+                }, job));
+            }
+            await painter.close();
         }
+        await Promise.all(Array.from({ length: painters }, work));
         return result;
     } finally {
         await page.close();

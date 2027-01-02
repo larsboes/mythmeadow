@@ -73,13 +73,29 @@ const reverse = { ArrowUp: "ArrowDown", ArrowDown: "ArrowUp", ArrowLeft: "ArrowR
 type ArrowKey = keyof typeof reverse;
 
 /**
+ * Wait for a confirmed tile at `target` or past it in the walking direction. While scenery is built, a page can
+ * freeze for longer than a step. The target then passes unseen, and the avatar would walk on until the timeout.
+ */
+async function waitForReach(page: Page, key: ArrowKey, target: ValleyPosition, timeout: number) {
+    const axis = key === "ArrowUp" || key === "ArrowDown" ? "z" : "x";
+    const sign = key === "ArrowDown" || key === "ArrowRight" ? 1 : -1;
+    const reached = await page.waitForFunction(({ target, axis, sign }) => {
+        const [zone, x, z] = (document.querySelector<HTMLElement>("#place-name")?.dataset.tile ?? "").split(":").map(Number);
+        if (zone === target.zone && ((axis === "x" ? x! : z!) - target[axis]) * sign >= 0) return "reached";
+        return document.querySelector("#walk-feedback")?.textContent?.trim() || false;
+    }, { target, axis, sign } as const, { timeout }).then(result => result.jsonValue(), () => "timeout");
+    // Fail with the walk feedback and the last confirmed tile.
+    if (reached !== "reached") await waitForTile(page, target, 500);
+}
+
+/**
  * Hold `key` until the room confirms `target`, then release it. A step already sent can still
  * confirm one tile past `target`, more often on slow CI runners. So let in-flight steps land,
  * then tap back until the avatar stands on `target` again.
  */
 export async function holdUntil(page: Page, key: ArrowKey, target: ValleyPosition, timeout = 8000) {
     await page.keyboard.down(key);
-    try { await waitForTile(page, target, timeout); }
+    try { await waitForReach(page, key, target, timeout); }
     finally { await page.keyboard.up(key); }
     const tile = `${target.zone}:${target.x}:${target.z}`;
     for (let tries = 0; tries < 3; tries++) {

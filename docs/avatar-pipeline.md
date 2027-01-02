@@ -122,7 +122,7 @@ The [dressing room](../src/client/views/wardrobe-view.ts) moves between the entr
 
 [Bake the pictures](../scripts/outfit-cards.ts) with `bun run bake:portraits` after changing meshes, recipes, presets or ordering. Review the sheets and run `bun run bake:portraits --check`. The client loads the [portraits](../art/characters/ui/fitted-portraits.webp) and [pictures](../src/client/views/outfit-art.ts) without loading the entire cast. [Saved looks](../src/client/views/named-looks.ts) use the same [renderer](../src/client/render/avatar/avatar-card.ts) on demand, with the selected character’s proportions and the saved measurements and dyes.
 
-- The [Studio sheet layout](../src/client/views/outfit-art.ts) gives each wearer a separate sheet. The baker reloads the page between wearers to release decoded meshes and textures. Keep the baker and the card crop on the same layout. **More outfits** shows the Studio card of each offered collection.
+- The [Studio sheet layout](../src/client/views/outfit-art.ts) gives each wearer a separate sheet. The baker reloads the page between sheets to release decoded meshes and textures. Keep the baker and the card crop on the same layout. **More outfits** shows the Studio card of each offered collection.
 - [Hairstyles](../art/characters/ui/hair-cards.webp) and [clothing](../art/characters/ui/clothing-cards.webp) use character rows. Accessories and Boutique tops and trousers share one [item sheet per wearer](../src/client/views/outfit-art.ts#L17). The browser requests that sheet when it shows the cards. The cells follow `detailCells` across each row. These are samples. Check the live preview for the exact outfit, dye and accessories.
 
 ```sh

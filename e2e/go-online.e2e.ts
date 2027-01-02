@@ -81,7 +81,7 @@ test("a solo owner goes online without reloading, five friends join by code, and
             }
             await waitForTile(friend, { zone: Zone.Farm, x: spawn[0], z: spawn[1] }, 8000);
             // The next page loads only after this one has built its 3D world. Builds share one GPU process.
-            await expect(friend.locator(".farm-render")).toHaveAttribute("data-world", "3d");
+            await expect(friend.locator(".farm-render")).toHaveAttribute("data-world", "3d", { timeout: 15_000 });
             farmers.push(friend);
             if (seat === 1) {
                 await friend.getByRole("button", { name: "Valley map", exact: true }).click();
@@ -120,7 +120,8 @@ test("a solo owner goes online without reloading, five friends join by code, and
     }
 });
 
-test("LAN mode invites over the LAN address; a localhost guest plays and a plain-HTTP guest gets the HTTPS hint", async ({ page, browser }) => {
+// Two farms in one browser and a test beside them can hold a click for seconds, so this test runs alone.
+test("LAN mode invites over the LAN address; a localhost guest plays and a plain-HTTP guest gets the HTTPS hint", { tag: "@crowd" }, async ({ page, browser }) => {
     const address = process.env.E2E_LAN_ADDRESS || undefined;
     const server = await startFarmServer({ lan: { address } });
     const context = await browser.newContext({ reducedMotion: "reduce" });

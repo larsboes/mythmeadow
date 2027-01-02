@@ -48,10 +48,10 @@ function wearing(appearance: number, field: WardrobeField, index: number): Wardr
     return undefined;
 }
 
-/** Render the sheets of one wearer, or the shared sheets for an empty `wearer`. */
-export async function bakeCards(wearer: string): Promise<Record<string, string>> {
-    if (wearer) {
-        const appearance = characters.findIndex(c => c.name === wearer);
+/** Render the two sheets of one wearer, or one sheet that the cast shares. */
+export async function bakeCards(job: string): Promise<Record<string, string>> {
+    const appearance = characters.findIndex(c => c.name === job);
+    if (appearance >= 0) {
         const { file, itemFile, cards, columns, rows } = studioSheets[appearance]!;
         const image = await sheet(columns, rows, 144, 240, async (ctx, column, row) => {
             const study = cards[row * columns + column];
@@ -84,8 +84,8 @@ export async function bakeCards(wearer: string): Promise<Record<string, string>>
             }),
         };
     }
-    return {
-        villagers: await sheet(villagerOrder.length, 1, spriteWidth * 2, spriteHeight * 2, async (ctx, column) => {
+    const shared: Record<string, () => Promise<string>> = {
+        villagers: () => sheet(villagerOrder.length, 1, spriteWidth * 2, spriteHeight * 2, async (ctx, column) => {
             const role = villagerOrder[column]!;
             const { appearance, heading: direction, fit } = villagers[role];
             const style = villagerStyle(role);
@@ -97,11 +97,11 @@ export async function bakeCards(wearer: string): Promise<Record<string, string>>
                     return readAvatarTexturePixels(image);
                 });
         }),
-        "fitted-portraits": await sheet(characters.length, 2, ...fittedPortraitCell, async (ctx, id, row) => {
+        "fitted-portraits": () => sheet(characters.length, 2, ...fittedPortraitCell, async (ctx, id, row) => {
             const study = castStudy(signatureFor(id, signatureWardrobe(id)))!;
             await renderFittedPortrait(ctx, study.key, row === 1);
         }),
-        "hair-cards": await sheet(wardrobe.hairStyle.length, characters.length, 136, 136, async (ctx, hairStyle, id) => {
+        "hair-cards": () => sheet(wardrobe.hairStyle.length, characters.length, 136, 136, async (ctx, hairStyle, id) => {
             const style = wearing(id, "hairStyle", hairStyle);
             if (!style) return;
             // Show the tie, bun or ribbon instead of hiding it behind the portrait.
@@ -112,7 +112,7 @@ export async function bakeCards(wearer: string): Promise<Record<string, string>>
                 { yaw, tilt: .02, center: long && hairStyle === 11 ? 2.86 : 2.81, zoom: long && hairStyle ? 1.57 : 1.88 });
         }),
         // Each character wears the garment on their own body; rows follow `characters`.
-        "clothing-cards": await sheet(wearerCells.length, characters.length, 136, 136, async (ctx, column, id) => {
+        "clothing-cards": () => sheet(wearerCells.length, characters.length, 136, 136, async (ctx, column, id) => {
             const { field, index } = wearerCells[column]!;
             const style = wearing(id, field, index);
             if (!style) return;
@@ -121,4 +121,5 @@ export async function bakeCards(wearer: string): Promise<Record<string, string>>
             await renderCard(ctx, id, style, { yaw: .36, tilt: .02, center, zoom: field === "bottom" ? 1.23 : .95 });
         }),
     };
+    return { [job]: await shared[job]!() };
 }

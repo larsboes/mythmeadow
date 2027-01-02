@@ -4,7 +4,7 @@ The functional browser suite now uses 447 CPU seconds on two workers instead of 
 
 **Direction:** story and quest flows move to room-level Bun tests, and about 15 browser smoke flows stay ([#2](https://github.com/larsboes/mythmeadow/issues/2)).
 
-**Status:** steps 1, 2, 3, 5, 6 and 7 are implemented. Step 6 has unit tests. Its effect on wall time is not measured yet (see [Not measured](#not-measured)). Step 1 is not tested on GitHub: no job has started since 2026-12-17. Until CI runs again, `bun run doctor` is the only gate. Step 4 was reviewed and not changed. Two [open questions](../direction.md#open-questions) remain: the functional tests in the 3D world and the first-play budgets on the GPU.
+**Status:** steps 1, 2, 3, 5, 6, 7 and 8 are implemented. Step 6 has unit tests. Its effect on wall time is not measured yet (see [Not measured](#not-measured)). Step 1 is not tested on GitHub: no job has started since 2026-12-17. Until CI runs again, `bun run doctor` is the only gate. Step 4 was reviewed and not changed. Two [open questions](../direction.md#open-questions) remain: the functional tests in the 3D world and the first-play budgets on the GPU.
 
 ## Where the CPU went
 
@@ -135,6 +135,29 @@ Doctor used to rebuild every changed look in Blender and compare the bytes: 9 pa
 
 Considered and not cut: the browser bundle per gate. The shared build takes about 1 s.
 
+### 8. Fewer farm entries and no waiting for the clock
+
+Measured on 2027-01-02 on the Linux host with seven cores and a GTX 1060.
+
+- **Entering a farm is the cost.** A fresh browser compiles the JavaScript and about 50 shaders. One farm settles within 2 s, two at once within about 7 s. Three at once still stutter after 14 s, because the threads wait for a core.
+- **Two workers stay.** With three workers, at least three tests failed before the run was stopped. With four, 10 of 97 failed, and the run took longer than with two. The average CPU use hides this, because the load comes in bursts.
+- **Tests that open the same page share it.** The dialog, focus and Boutique tests make fewer entries and keep their assertions.
+- **A test with several farms runs alone** if a neighbor makes it fail. The LAN test takes 8 s alone and passed 20 of 20 runs. Beside another test it takes 14 to 22 s, and it failed 2 of 16 runs. Mark such a test `@crowd`.
+- **Two tests skip their waiting time.** The petals test moves the clock of a solo room, and the join timeout test moves the clock of the page.
+- **The portrait bake paints with up to three browsers.** One browser draws all its pages on one thread. A larger young generation halves the time that garbage collection costs. The sheets keep their bytes.
+
+| Job | Before | After |
+| --- | ---: | ---: |
+| `test:e2e`, all phases | 438 s | @@E2E@@ |
+| `bake:portraits --check --fresh` | 97 s | 44 s |
+
+The first column has one run each.
+
+Considered and not done:
+
+- **A bundled test server.** It starts about 0.15 s faster.
+- **One file per detail image.** The 267 looks have 116 different images. The browser build and Git already store each one once, so only the checkout would shrink, by 58 MB. The file name of an image also tells the tools which look changed.
+
 ## Reviewed and not changed
 
 - **The five slowest browser tests (step 4).** They are slow because they assert behavior in real time: the Rainmantle test walks the authored routes of a whole chapter with a guest and a server restart, and `hidden-join` waits out the 10.5 s admission deadline. A seeded save would skip the routes they exist to check. The second worker is the lever instead. A faster game clock for tests would need a product change and a design decision.
@@ -149,6 +172,6 @@ Considered and not cut: the browser bundle per gate. The shared build takes abou
 - Why the Mac reached load averages of 34 to 79 on 2026-12-16 ([mesh storage study](mesh-storage.md)). That was before the job lock. Raw `bun test`, direct Playwright commands, development servers and agent sessions still run outside the lock.
 - CPU of `bun run dev` while idle, and of the game in a browser tab. The 3D idle cost is not measured either.
 - First-play budgets on Metal.
-- Three or more functional workers.
-- Linux. All local numbers are from one Mac.
+- Three or more functional workers on a Mac.
+- Linux, except for [step 8](#8-fewer-farm-entries-and-no-waiting-for-the-clock).
 - Step 6 on wall time. The host never had a free slot and a load average below 3 while they were written. Proof to collect, twice each and back to back: a scene shot started during a portrait check (wait before and after).
