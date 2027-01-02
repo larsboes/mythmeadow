@@ -1,7 +1,7 @@
 /** Build a local review book from the same fresh drafts, mesh selectors and draw probe as the game. */
 import { startJob } from "./test-job";
 import { jobBudget } from "./test-resources";
-import { changedPaths } from "./changes";
+import { changedPaths, defaultBase } from "./changes";
 import { copyFile, mkdir, mkdtemp } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -100,20 +100,20 @@ async function review(plan: Entry[], jobs: number, stills: boolean) {
 
 const usage = `Usage: bun run review:cast [character ...] [--changed [--since ref]] [--jobs N] [--stills]
   character    Review only these characters (default: entire cast).
-  --changed    Review only looks whose runtime files differ from --since (default main), plus
+  --changed    Review only looks whose runtime files differ from --since (default: doctor's base), plus
                uncommitted edits. Shared renderer changes select every look.
   --jobs N     Capture up to N looks at once (default 1). Each look still gets a fresh page.
   --stills     Skip portraits and video. Not a final review.`;
 
 if (import.meta.main) {
     const { values, positionals } = parseArgs({ args: process.argv.slice(2), allowPositionals: true, options: {
-        changed: { type: "boolean" }, stills: { type: "boolean" }, since: { type: "string", default: "main" }, jobs: { type: "string", default: "1" }, help: { type: "boolean" },
+        changed: { type: "boolean" }, stills: { type: "boolean" }, since: { type: "string" }, jobs: { type: "string", default: "1" }, help: { type: "boolean" },
     } });
     if (values.help) console.info(usage);
     else {
         startJob("background");
         let plan = castPlan(positionals);
-        if (values.changed) plan = changedPlan(plan, changedPaths(values.since));
+        if (values.changed) plan = changedPlan(plan, changedPaths(values.since ?? defaultBase()));
         if (!plan.length) console.info("No selected look changed. Nothing to review.");
         else await review(plan, jobBudget(Number(values.jobs)), Boolean(values.stills));
     }

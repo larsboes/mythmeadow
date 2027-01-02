@@ -6,6 +6,7 @@ import { closeSync } from "node:fs";
 import { lockJob, niceIncrement } from "../../scripts/test-job";
 import { jobBudget, testResources, testEnv } from "../../scripts/test-resources";
 import { castPlan, changedPlan } from "../../scripts/cast-review";
+import { defaultBase, gitIn } from "../../scripts/changes";
 import { gallery } from "../../scripts/cast-gallery";
 import { matchingChecks, runningChecks } from "../../scripts/status";
 import { activeMs, prunable } from "../../scripts/clean-review";
@@ -21,6 +22,28 @@ const join = (list: readonly (readonly string[])[]) => list.map(gate => gate.joi
 test("doctor runs only repository checks for prose and nothing without changes", () => {
     expect(changedGates([], "main")).toEqual([]);
     expect(join(changedGates(["docs/development.md", "README.md"], "main"))).toEqual(["quick --since main --fresh"]);
+});
+
+test("the default base is origin/main unless a branch starts from unpushed commits on main", async () => {
+    const dir = await mkdtemp(joinPath(tmpdir(), "mythmeadow-base-"));
+    const git = (...args: string[]) => gitIn(dir, ["-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", ...args]);
+    const commit = (message: string) => git("commit", "--quiet", "--allow-empty", "--message", message);
+    try {
+        git("init", "--quiet", "--initial-branch", "main");
+        commit("first");
+        expect(defaultBase(dir)).toBe("main");
+        git("switch", "--quiet", "--create", "topic");
+        commit("merged on the remote");
+        git("update-ref", "refs/remotes/origin/main", "HEAD");
+        expect(defaultBase(dir)).toBe("origin/main");
+        git("switch", "--quiet", "main");
+        commit("not pushed");
+        expect(defaultBase(dir)).toBe("origin/main");
+        git("switch", "--quiet", "topic");
+        expect(defaultBase(dir)).toBe("main");
+    } finally {
+        await rm(dir, { recursive: true, force: true });
+    }
 });
 
 test("site checks follow build inputs without pulling browser game tests into prose edits", () => {

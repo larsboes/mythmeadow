@@ -4,7 +4,7 @@ The functional browser suite now uses 447 CPU seconds on two workers instead of 
 
 **Direction:** story and quest flows move to room-level Bun tests, and about 15 browser smoke flows stay ([#2](https://github.com/larsboes/mythmeadow/issues/2)).
 
-**Status:** steps 1, 2, 3, 5, 6, 7 and 8 are implemented. Step 6 has unit tests. Its effect on wall time is not measured yet (see [Not measured](#not-measured)). Step 1 is not tested on GitHub: no job has started since 2026-12-17. Until CI runs again, `bun run doctor` is the only gate. Step 4 was reviewed and not changed. Two [open questions](../direction.md#open-questions) remain: the functional tests in the 3D world and the first-play budgets on the GPU.
+**Status:** steps 1, 2, 3, 5, 6, 7, 8 and 9 are implemented. Step 6 has unit tests. Its effect on wall time is not measured yet (see [Not measured](#not-measured)). Step 1 is not tested on GitHub: no job has started since 2026-12-17. Until CI runs again, `bun run doctor` is the only gate. Step 4 was reviewed and not changed. Two [open questions](../direction.md#open-questions) remain: the functional tests in the 3D world and the first-play budgets on the GPU.
 
 ## Where the CPU went
 
@@ -142,16 +142,20 @@ Measured on 2027-01-02 on the Linux host with seven cores and a GTX 1060.
 - **Entering a farm is the cost.** A fresh browser compiles the JavaScript and about 50 shaders. One farm settles within 2 s, two at once within about 7 s. Three at once still stutter after 14 s, because the threads wait for a core.
 - **Two workers stay.** With three workers, at least three tests failed before the run was stopped. With four, 10 of 97 failed, and the run took longer than with two. The average CPU use hides this, because the load comes in bursts.
 - **Tests that open the same page share it.** The dialog, focus and Boutique tests make fewer entries and keep their assertions.
-- **A test with several farms runs alone** if a neighbor makes it fail. The LAN test takes 8 s alone and passed 20 of 20 runs. Beside another test it takes 14 to 22 s, and it failed 2 of 16 runs. Mark such a test `@crowd`.
+- **A test with several farms runs alone** if a neighbor makes it fail. The LAN test takes 8 s alone and passed 20 of 20 runs. Beside another test it took 12 to 27 s, and it failed 2 of 16 runs. Mark such a test `@crowd`.
 - **Two tests skip their waiting time.** The petals test moves the clock of a solo room, and the join timeout test moves the clock of the page.
 - **The portrait bake paints with up to three browsers.** One browser draws all its pages on one thread. A larger young generation halves the time that garbage collection costs. The sheets keep their bytes.
 
 | Job | Before | After |
 | --- | ---: | ---: |
-| `test:e2e`, all phases | 438 s | @@E2E@@ |
+| `test:e2e`, all phases | 438 s | 373 s |
 | `bake:portraits --check --fresh` | 97 s | 44 s |
 
-The first column has one run each.
+Each row has one run per column. Four more runs of the browser suite took 372 to 387 s, before the LAN test moved.
+
+### 9. The base follows the remote
+
+On a branch, `quick`, `scan:changed` and `doctor` compared with local `main`. Merges on GitHub do not move that branch. On 2027-01-02 it was 7 commits behind, so a change of 12 files counted as 1,626, and doctor selected every gate. [defaultBase](../../../scripts/changes.ts) now takes `origin/main` when local `main` only lags behind it.
 
 Considered and not done:
 

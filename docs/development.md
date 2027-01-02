@@ -48,7 +48,7 @@ Each Markdown file in `docs/checks/` owns its space-separated [Bun glob patterns
 
 ## Project health
 
-Run `bun run doctor --plan` to see the checks for your diff. Run `bun run doctor` before handoff or push. Both commands use `main` as the base. On `main` itself they use the local `origin/main` ref if available, so they include unpushed commits. They do not fetch. Use `--since <ref>` to select another base. Keep the original branch base for final verification.
+Run `bun run doctor --plan` to see the checks for your diff. Run `bun run doctor` before handoff or push. Both commands use the local `origin/main` ref as the base. On a branch they use `main` instead if it has commits that `origin/main` lacks. They do not fetch, so run `git fetch` first. Use `--since <ref>` to select another base. Keep the original branch base for final verification.
 
 [Doctor](../scripts/doctor.ts) includes staged, unstaged and untracked paths and both sides of renames. No changes means no checks. Prose edits run repository rules. Changes to the [field guide inputs](checks/site.md) also run `bun run site check`, even for Markdown and screenshots. Code changes run `bun run check` and the gates from matching [guides](checks). Doctor combines browser filters into one run. A single unclaimed browser spec selects itself. Shared browser fixtures or a save and co-op gate select both browser projects. Other unclaimed source changes trigger the portrait check and focused browser tests. Changes to avatar scoring also run the Python scoring tests.
 

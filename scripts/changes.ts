@@ -15,11 +15,16 @@ export function changedPaths(base: string) {
     return [...new Set((diff + added).split("\0").filter(Boolean))];
 }
 
-/** On main itself include local commits not yet in the tracking ref. Never fetch during checks. */
-export function defaultBase() {
-    const main = Bun.spawnSync(["git", "branch", "--show-current"]).stdout.toString().trim() === "main";
-    if (main && Bun.spawnSync(["git", "rev-parse", "--verify", "--quiet", "origin/main"]).success) return "origin/main";
-    return "main";
+/**
+ * `origin/main` on main itself, and on a branch when local `main` only lags behind it. Merges on GitHub move the
+ * tracking ref with the next fetch, but nothing moves `main` while work happens in other worktrees. A local `main`
+ * with its own commits stays the base of a branch. Never fetch during checks.
+ */
+export function defaultBase(cwd = process.cwd()) {
+    const git = (...args: string[]) => Bun.spawnSync(["git", "--no-optional-locks", ...args], { cwd });
+    if (!git("rev-parse", "--verify", "--quiet", "origin/main").success) return "main";
+    const onMain = git("branch", "--show-current").stdout.toString().trim() === "main";
+    return onMain || git("merge-base", "--is-ancestor", "main", "origin/main").success ? "origin/main" : "main";
 }
 
 export const prose = /^(docs\/|.*\.md$|LICENSE|NOTICE)/;
