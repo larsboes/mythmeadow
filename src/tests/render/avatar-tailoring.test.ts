@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
 import * as fieldModule from "../../../art/characters/parts/looks/mira-study";
 import * as summerModule from "../../../art/characters/parts/looks/mira-promenade";
-import { readWardrobe, type Wardrobe } from "../../domain/characters";
+import { defaultWardrobe, readWardrobe, type Wardrobe } from "../../domain/characters";
 import { fitFields, limit, steps, tailoring } from "../../domain/tailoring";
 import { spriteLook } from "../../client/render/avatar/avatar-bake";
-import { readLook } from "../../client/render/avatar/avatar-look-loader";
+import { loadLook, readLook } from "../../client/render/avatar/avatar-look-loader";
 import { decodeLook } from "../../client/render/avatar/avatar-mesh-codec";
 import { dressMira } from "../../client/render/avatar/avatar-study";
 import { castStudy, fittedLook } from "../../client/render/avatar/avatar-cast";
@@ -87,4 +87,13 @@ test("extreme fits keep UVs, grounded soles and finite lighting without changing
         }
         expect(source.map(m => m.vertices)).toEqual(before);
     }
+});
+
+test("a skirt that the sliders reshape drops its weights, so its swing follows the new shape", async () => {
+    const study = castStudy("mira-wayfarer")!, kit = await loadLook(await study.load());
+    const weighted = (edit: Partial<Wardrobe>) => Object.fromEntries(
+        tailorFigure(study, kit, { ...defaultWardrobe, ...edit }).map((part, i) => [kit[i]?.panel ?? kit[i]?.binding ?? i, "weights" in part]));
+    expect(weighted({})).toMatchObject({ skirt: true, stitches: true, leg: true, bag: true });
+    expect(weighted({ blouseDye: 3 })).toMatchObject({ skirt: true, stitches: true });
+    expect(weighted({ hem: 1 })).toMatchObject({ skirt: false, leg: true, bag: true });
 });

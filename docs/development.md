@@ -56,8 +56,6 @@ Doctor skips a gate that already passed on the same inputs and reports it as reu
 
 Doctor runs cheaper gates first, by the last recorded duration of the same command, reports failures and continues. It exits nonzero if any gate fails. The report shows elapsed time, CPU time and peak RSS where the host provides them. Peak RSS is not the sum across workers. Doctor uses the default build, not a local avatar override or prebuilt executable. Inspect the [cast gallery](avatar-pipeline.md#cast-gallery), scene and physical devices separately.
 
-`bun run build:avatar --check` skips a look that passed on the same inputs. A [look receipt](../scripts/look-checks.ts) keys the look to its recorded Blender inputs and runtime files in `inputs.json`, the TypeScript modules that `build-avatar.ts` imports, the clearance scripts, `bun.lock`, and the Bun and Blender versions. A stale look is always checked. `doctor --plan` shows how many looks it would reuse. Pass `--fresh` to `build:avatar --check` or to doctor to check every look again.
-
 `bun run bake:portraits --check` reuses a successful byte comparison only when the source, art, output sheets, build inputs and browser fingerprint match. It still tests recovery from a failed sheet request in Chromium. Pass `--check --fresh` to force a new comparison. Wait for asset writers to finish. A check never rewrites a sheet.
 
 ## Stage parallel work
@@ -69,7 +67,7 @@ git worktree add ../mythmeadow-wt/<branch> -b <branch> main
 cd ../mythmeadow-wt/<branch> && bun install --frozen-lockfile
 ```
 
-Keep the main checkout on `main` for integration. Each worktree has its own index, `avatar-review/` and `test-results/`, so builds and galleries do not collide. Coordinate only the shared generated files: [inputs.json](../art/characters/meshes/inputs.json), the chooser and card sheets in [art/characters/ui](../art/characters/ui) and `CHANGELOG.md`. Leave the sheets to the integration on `main`: after merging, run `bun run bake:portraits` and `bun run build:avatar --changed` once, then `bun run doctor`. Remove a merged worktree with `git worktree remove`.
+Keep the main checkout on `main` for integration. Each worktree has its own index, `avatar-review/` and `test-results/`, so builds and galleries do not collide. Coordinate only the shared generated files: the own parts in [art/characters/parts/own](../art/characters/parts/own), the chooser and card sheets in [art/characters/ui](../art/characters/ui) and `CHANGELOG.md`. Leave the sheets to the integration on `main`: after merging, run `bun run bake:portraits` once, then `bun run doctor`. Remove a merged worktree with `git worktree remove`.
 
 Keep one parent session responsible for the roadmap, review and integration. Run workers in sessions a person can watch. Give each implementation a worktree, a base commit, a scoped brief with a pass condition and no overlapping file ownership. Use read-only reviews for planning branches. Worktree isolation is not permission isolation: workers do not need live saves, production credentials or personal integrations. Pause for a maintainer decision instead of granting access or approving an unattended retry.
 
@@ -180,7 +178,7 @@ Avatar facings follow the leg of the tile route being drawn ([avatar-tracking.ts
 
 The dressing room uses WebGL 2 with a Canvas fallback. Run `bun scripts/export-avatars.ts` for portable character models to inspect in Blender. It writes the fresh, Autumn and personal looks as GLBs to `dist/characters/`. The game loads its own meshes, so the repository does not track these exports. Run `bun scripts/export-creatures.ts` for the [creature GLBs](../art/creatures). Pass creature keys to export only those models.
 
-Fitted looks load as binary [mesh files](avatar-pipeline.md#fitted-mesh-files). The [server](../src/server/compression.ts) serves Brotli or gzip. Check `startupPayload.largestAssets` in the [first-play benchmark](#measure-first-play) before changing an asset.
+Fitted looks load as compressed [part files](project/design/modular-characters.md#part-files). The [server](../src/server/compression.ts) serves Brotli or gzip. Check `startupPayload.largestAssets` in the [first-play benchmark](#measure-first-play) before changing an asset.
 
 ## Screenshots and terrain reports
 

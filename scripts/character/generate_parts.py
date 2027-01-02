@@ -12,8 +12,7 @@ look and may carry generate.py's request files (`pattern.json` for a shared look
 Hair casts no seam shadow here: a garment outlives the hairstyle it was designed with, and another wearer or cut
 would show that shadow as a stain. Hair itself stays unshaded, because no file takes hair from these builds.
 
-Writes `shaped.json`: the parts that `shape_figure` receives. Heads are never shaped. This driver keeps
-generate.py unchanged, so the recorded inputs of today's looks stay valid.
+Writes `shaped.json`: the parts that `shape_figure` receives. Heads are never shaped.
 """
 
 import json

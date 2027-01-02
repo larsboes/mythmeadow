@@ -1,4 +1,4 @@
-// Written by scripts/build-avatar-looks.ts.
+// Written by scripts/build-avatar.ts.
 export const look = "ren-in-kit-poppy";
 export const parts = [
     { slug: "complexion", piece: "body", own: true, url: new URL("../own/ren/complexion-3.part", import.meta.url).href },

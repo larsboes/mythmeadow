@@ -1,9 +1,5 @@
 # Spelling check: run `typos` from the repository root.
 
-[files]
-# Generated meshes hold base64 data, not prose.
-extend-exclude = ["art/characters/meshes/"]
-
 [default.extend-words]
 # Short coordinate and vector names in code.
 iy = "iy"

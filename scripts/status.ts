@@ -2,8 +2,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { cast, offeredCast, offeredLook } from "../src/client/render/avatar/avatar-cast";
-import { changedLooks } from "./avatar-inputs";
+import { offeredCast, offeredLook } from "../src/client/render/avatar/avatar-cast";
 import { gitIn } from "./changes";
 import { backgroundSlots, repositorySlots, slotReport } from "./test-job";
 import { cardLook, outfits, outfitsFor } from "../src/client/views/lookbook";
@@ -101,7 +100,6 @@ async function snapshot(paths: string[]) {
         git: { branch: branch!.slice(3), changes, recent: git("log", "-3", "--oneline").trimEnd().split("\n") },
         worktrees: worktrees(), running: runningChecks(),
         slots: process.platform === "darwin" ? slotReport(repositorySlots(), backgroundSlots()) : [],
-        staleMeshes: (await changedLooks(cast, { quiet: true })).map(study => study.key),
         checks: matchingChecks(scope),
         world: { districts: regions.length, species: species.length, npcs: VALLEY_NPCS.length,
             seeds: SEEDS.length, forageSpots: FORAGE_SPOTS.length },
@@ -110,7 +108,7 @@ async function snapshot(paths: string[]) {
     };
 }
 
-function report({ git, worktrees, running, slots, staleMeshes, checks, world, wardrobe, issues }: Awaited<ReturnType<typeof snapshot>>) {
+function report({ git, worktrees, running, slots, checks, world, wardrobe, issues }: Awaited<ReturnType<typeof snapshot>>) {
     const collections = wardrobe.flatMap(row => row.collections);
     const offered = collections.filter(set => set.offered).length;
     const table = [["Character", ...outfits.map(card => card.name), "Collections", "Other Studio looks"],
@@ -127,8 +125,7 @@ function report({ git, worktrees, running, slots, staleMeshes, checks, world, wa
         ...worktrees.map(({ path, branch, changes }) => `- ${branch} · ${changes ?? "?"} local changes · ${path}`),
         ...(running.length ? ["Running checks (may belong to another session):", ...running.map(line => `  ${line}`)] : []),
         ...slots,
-        staleMeshes.length ? `Stale meshes: ${staleMeshes.length} (${staleMeshes.slice(0, 4).join(", ")}${staleMeshes.length > 4 ? ", …" : ""}). Run bun run build:avatar --changed.`
-            : "Meshes match their recorded inputs.", "",
+        "",
         "Verification guides · read before editing",
         ...(checks.length ? checks.flatMap(({ file, matches, gates }) => [`- ${file} (${matches.length} matched)`,
             ...gates.map(gate => `    bun run ${gate}`)]) : ["No path matches. Check AGENTS.md."]),

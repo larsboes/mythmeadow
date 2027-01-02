@@ -1,4 +1,4 @@
-// Written by scripts/build-avatar-looks.ts.
+// Written by scripts/build-avatar.ts.
 export const look = "mira-inlet";
 export const parts = [
     { slug: "complexion", piece: "body", own: true, url: new URL("../own/mira/complexion-2.part", import.meta.url).href },

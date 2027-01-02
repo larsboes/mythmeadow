@@ -1,10 +1,10 @@
 /**
- * Binary glTF for skinned avatar parts and assembled outfits (#1 prototype).
+ * Binary glTF for skinned avatar parts and assembled outfits (#1).
  *
  * `writeGlb` writes one skinned primitive over the shared skeleton. Joints sit at their rest heads and
  * the inverse binds undo that offset, so the file's positions are rest-pose model units; a root scale
  * maps them to world units. Attributes narrower than four bytes use a four-byte stride, as glTF requires.
- * `readPartGlb` reads a part written by scripts/export-avatar-parts.ts back to its packed streams.
+ * `readPartGlb` reads a part written by scripts/avatar-parts/build-looks.ts back to its packed streams.
  */
 import type { Joint } from "./avatar-skeleton";
 
@@ -225,7 +225,7 @@ export function readGlb(file: Uint8Array) {
     };
     const { attributes, indices } = json.meshes[0]!.primitives[0]!;
     return {
-        name: json.nodes[0]!.name, extras: json.extras ?? {}, has: (name: string) => name in attributes,
+        name: json.nodes[0]!.name, extras: json.extras ?? {}, names: Object.keys(attributes), has: (name: string) => name in attributes,
         stream: (name: string) => {
             if (!(name in attributes)) throw new Error(`The glb has no ${name}`);
             return elements(attributes[name]!);

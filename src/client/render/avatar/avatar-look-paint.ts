@@ -7,7 +7,7 @@
  */
 type Painted = { base: Uint8Array; colors: Uint8Array };
 
-/** The file's bytes before gzip. Used by scripts/build-avatar-looks.ts. */
+/** The file's bytes before gzip. Used by scripts/avatar-parts/build-looks.ts. */
 export function paintBytes(parts: readonly Painted[]): Uint8Array<ArrayBuffer> {
     const out = new Uint8Array(parts.reduce((sum, { base }) => sum + base.length, 0));
     let at = 0;

@@ -1,7 +1,7 @@
 /**
  * Load a fitted look from its part files (#1).
  *
- * The look's module in `art/characters/parts/looks/` names its parts in order (scripts/build-avatar-looks.ts). Garments
+ * The look's module in `art/characters/parts/looks/` names its parts in order (scripts/avatar-parts/build-looks.ts). Garments
  * are fitted to the wearer. Own parts take the look's paint. The parts join into one mesh per rig binding or panel, and
  * each piece carries its joints and weights for `poseKit`, except a piece that keeps the formula rig.
  */

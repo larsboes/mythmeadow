@@ -8,6 +8,7 @@ import { fabricKit } from "./avatar-fabrics";
 import { fittedClip } from "./avatar-clip-fit";
 import { hairOrnament } from "./avatar-ornaments";
 import type { RigJoints, RigMesh } from "./avatar-rig";
+import type { SkinnedPart } from "./avatar-skeleton";
 import { bootLift, hasBootShaft, wearsSneakers } from "./avatar-travel";
 import { studyJewelry, type FittedMesh } from "./avatar-study";
 
@@ -169,6 +170,16 @@ function paint(style: Wardrobe, mesh: FittedMesh, shirtLight: number, shoeLight:
     });
 }
 
+/**
+ * A skirt's weights hold its swing at the rest shape of its file. A tailored skirt swings by its new shape, so it drops
+ * them and follows the formula rig. Limbs keep theirs: their joints move with the measurements.
+ */
+function swingByShape(piece: RigMesh, tailored: RigMesh): RigMesh {
+    if (piece.binding !== "skirt" || !tailored.vertices.some((value, i) => value !== piece.vertices[i])) return tailored;
+    const { joints: _, weights: __, ...rest } = tailored as RigMesh & Partial<SkinnedPart>;
+    return rest;
+}
+
 /** Tailor a copy of the decoded kit. The shared rest pose and UVs remain reusable. */
 export function tailorFigure(study: Study, kit: FittedMesh[], style: Wardrobe): RigMesh[] {
     // The wardrobe has already removed optional pieces. Only the selected row identifies the recipe.
@@ -196,7 +207,7 @@ export function tailorFigure(study: Study, kit: FittedMesh[], style: Wardrobe): 
     const shoeLight = sneakers ? .93 : .38;
     return pieces.map(piece => {
         const adjust = reshape || drapeHair && piece.binding === "waves";
-        const mesh = adjust ? shape(style, piece, recipe, boots, sleeves) : piece;
+        const mesh = adjust ? swingByShape(piece, shape(style, piece, recipe, boots, sleeves)) : piece;
         return recolor ? { ...mesh, vertexColors: paint(style, mesh, shirtLight, shoeLight) } : mesh;
     });
 }

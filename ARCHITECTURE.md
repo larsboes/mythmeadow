@@ -125,11 +125,9 @@ Characters and creatures follow different paths. Characters are built offline in
 flowchart LR
     subgraph Offline["Offline: bun run build:avatar"]
         Recipe["Look recipe<br/>art/characters/*.json"] --> Gen["Python generators<br/>scripts/character"]
-        Gen --> Blender["Headless Blender<br/>generate.py, then export-avatar-mesh.py"]
-        Blender --> Assets["Runtime files<br/>art/characters/meshes:<br/>.mesh, -detail.webp, .ts"]
-        Blender --> Checks["Fit and motion checks<br/>check_fit.py"]
-        Assets --> Inputs["Recorded inputs<br/>inputs.json"]
-        Assets --> Split["Part files<br/>art/characters/parts:<br/>.garment, .part, .paint, .ts"]
+        Gen --> Blender["Headless Blender<br/>generate.py, then export_parts.py"]
+        Blender --> Split["Part files<br/>art/characters/parts:<br/>.garment, .part, .paint, .ts"]
+        Split --> Checks["Fit and motion checks<br/>check_fit.py"]
     end
     subgraph Runtime["In the game"]
         Cast["Cast table<br/>avatar-cast.ts"] --> Decode["Fit and join the parts<br/>avatar-look-loader.ts"]
@@ -143,8 +141,8 @@ flowchart LR
 ```
 
 1. **Recipe and generators.** A look's JSON recipe sets pigments, face and body shape, and joints. The [generators](scripts/character/generate.py) build the garments, hair and figure in Blender from that recipe.
-2. **Export.** [export-avatar-mesh.py](scripts/export-avatar-mesh.py) writes a binary mesh, a detail texture and a small module that names the pieces. The mesh file layout is documented in [avatar-mesh-file.ts](src/client/render/avatar/avatar-mesh-file.ts). The [part files](docs/project/design/modular-characters.md#part-files) split a look into garments and own parts.
-3. **Reproducibility.** [inputs.json](art/characters/meshes/inputs.json) records which code and data each look ran. `bun run check` fails when a recorded input changed without a rebuild. `bun run build:avatar --check` rebuilds and compares the bytes ([build only what changed](docs/avatar-pipeline.md#build-only-what-changed)).
+2. **Export.** [export_parts.py](scripts/character/export_parts.py) writes each named part and the detail texture. The [builder](scripts/build-avatar.ts) turns them into [part files](docs/project/design/modular-characters.md#part-files): garments that every wearer shares, and each look's own head, hair and skin.
+3. **Checks.** Unit tests check the structure of the part files: bones, weights, pieces and vertex budget. No check opens Blender, so [rebuild the outfit you edit](docs/avatar-pipeline.md#build-an-outfit).
 4. **Runtime.** The [cast table](src/client/render/avatar/avatar-cast.ts) selects the fitted look for a character and outfit. The [look loader](src/client/render/avatar/avatar-look-loader.ts) fits its garments to the wearer and joins the parts. The game animates the mesh with its own rig and gait in TypeScript. Blender is not needed to play.
 5. **Portraits.** `bun run bake:portraits` renders the chooser sheets in Chromium from the runtime meshes, so the title screen does not load every mesh.
 6. **Creatures.** [creature-models.ts](src/client/render/creature-models.ts) defines each species as colored ellipsoid parts. `bun scripts/export-creatures.ts` writes [GLB copies](art/creatures) to inspect in Blender. The game does not load them.

@@ -2,25 +2,23 @@
 
 How to generate, check and review the Blender looks: trials, fit diagnostics, the cast gallery and per-character review. [Art trials and review](checks/avatar-creature-art.md) is the short checklist; this guide holds the detail.
 
-## Build only what changed
+## Build an outfit
 
-Each look records what it was built from at its last build in [inputs.json](../art/characters/meshes/inputs.json). The [tracer](../scripts/character/trace_inputs.py) records Python code per top-level unit, such as `kit_nordic.py#boulevard`: each function that ran, each class, and the module-level statements (`#<module>`) of every module that ran or whose values were read. Data files that Blender opened are recorded whole. [python-units.ts](../scripts/python-units.ts) cuts a file into the same units; a unit it cannot find counts as its whole file. A change to the tracer makes every record stale. `bun run check` fails when a recorded unit, data file or runtime file changed without a rebuild, and names the looks.
+The game reads checked-in [part files](project/design/modular-characters.md#part-files). No check in `quick`, `check` or `doctor` opens Blender, and nothing reports that a generator is newer than its files. Rebuild what you edit.
 
-Only stale looks are traced; a clean look builds at full speed. An edit inside one function therefore rebuilds only the looks that ran it.
-
-- `bun run build:avatar --changed` rebuilds only those looks. Add `--check` to verify them byte for byte instead.
-- `bun run build:avatar --check --since main` re-verifies the looks rebuilt on a branch.
-- A full `bun run build:avatar --check` still proves that every source reproduces its committed bytes. Run it after a Blender upgrade, because the record does not include the Blender version.
-- Passing looks delete their Blender folder. Failed and trial looks keep it. Add `--keep` to keep all.
+- `bun run build:avatar --only mei-faire` writes the files of that outfit: its garments with a finish for every character who wears it, and the own parts, paint and detail image of each of those looks. Naming a borrowed look builds the same outfit.
+- No runtime file changes before every export has passed. A stopped build keeps its folder. Continue it with `--from <folder>`.
+- Blender on Linux paints a few values 1/255 apart from macOS. A file that [only drifts](../scripts/avatar-parts/drift.ts) keeps its bytes, so `git status` lists real changes.
+- After a change to shared generator code, build every outfit that uses it. Without `--only`, the command builds the whole cast.
 
 ## Trial a fitted look
 
 **Start from the reference, not a copy of the last character.** Compare the [original sheets](../art/characters/archive/illustrated/README.md) at the same angles. Identify what must stay recognizable: proportions, hairline, expression and garment outline. Save a [baseline gallery](#cast-gallery) before editing a live look.
 
 1. Choose the saved outfit and its compatible edits. Register the [Studio preset](../src/client/views/studio.ts), [cast row](../src/client/render/avatar/avatar-cast.ts), recipe and [generator](../scripts/character/generate.py). Select the character’s face explicitly. The dressing room offers the new combinations once the cast row exists. Use separate panels for independently dyed or moving parts. Keep the waistband and hair roots attached. Leave skirt hems and lining open around the legs.
-2. With Blender on `PATH`, run `bun run build:avatar --help` for current IDs. Substitute your ID in `bun run build:avatar --trial --only mei-faire`. Repeat `--only` for several looks. Omit it for a shared generator. For independent looks, use `bun run build:avatar --trial --jobs 2 --only kit-poppy --only mei-camellia`. The [builder](../scripts/build-avatar.ts) keeps each look in its own directory. Each job runs generation, export and the requested checks in order. Trials, fit checks and writes default to one job. By default, `--check` runs serially on macOS and uses [a bounded worker count](../scripts/build-avatar.ts) elsewhere. Run `bun run build:avatar --help` to see the local default. Pass `--jobs 1` for a serial check. Do not edit the inputs during a batch, start another writer for the same assets or benchmark the game alongside Blender. **Without a mode flag, the build replaces runtime assets.**
+2. With Blender on `PATH`, run `bun run build:avatar --help` for current IDs. Substitute your ID in `bun run build:avatar --trial --only mei-faire`. Repeat `--only` for several looks. For independent looks, use `bun run build:avatar --trial --jobs 2 --only kit-poppy --only mei-camellia`. The [builder](../scripts/build-avatar.ts) keeps each look in its own directory. Each job runs generation, export and the requested checks in order. `bun run build:avatar --help` prints the default number of jobs on this host. Pass `--jobs 1` for a serial run. Do not edit the inputs during a batch, start another writer for the same assets or benchmark the game alongside Blender. **Without a mode flag, the build replaces runtime assets.**
 3. A trial builds under `avatar-review/` only. It checks the newly exported mesh against the Studio selection and panel list, decodes its geometry, normals and UVs, then tests [motion pairs](#diagnose-a-fit-failure) where available. Inspect the printed `look.blend` and fix the source, not the generated file. If the trial reports no motion pair or sleeve attachment, inspect the outfit in motion. A skipped check is not a pass.
-4. After the trial passes, coordinate with other asset writers. Run `bun run build:avatar --only mei-faire` to regenerate the runtime files, then `bun run bake:portraits`. Inspect the sheet. Use `bun run build:avatar --check --changed` for reproducibility of what you touched, a full `--check` before a release, and [the health checks](development.md#project-health) for the shipped build.
+4. After the trial passes, coordinate with other asset writers. Run `bun run build:avatar --only mei-faire` to regenerate the runtime files, then `bun run bake:portraits`. Inspect the sheet. Use [the health checks](development.md#project-health) for the shipped build.
 5. The [gallery](#cast-gallery) reads the runtime files, **not** a trial. Compare both profiles, face, back, walk and sprint against the baseline. Verify the fresh card as well as the Studio preset. Check the look in the dressing room and in the 3D world. A passing intersection test says nothing about likeness, fabric detail or whether a curl looks natural.
 
 ## Compare candidate fits
@@ -31,7 +29,7 @@ Start with `bun run optimize:avatar --help`. Choose a fitted cut with a matching
 bun run optimize:avatar mei-faire
 ```
 
-This needs Blender and uv. The first run may download Python packages. Images and training stay local. The [search](../scripts/optimize-avatar.ts) generates separate Blender files, textures and quantized exports under `avatar-review/`. It does not replace runtime assets. It tests the current controls, the base recipe when different, and each applicable control at both bounds. It changes one control at a time, not every combination. See [controlLimits](../scripts/build-avatar.ts) for the ranges.
+This needs Blender and uv. The first run may download Python packages. Images and training stay local. The [search](../scripts/optimize-avatar.ts) generates separate Blender files, textures and quantized exports under `avatar-review/`. It does not replace runtime assets. It tests the current controls, the base recipe when different, and each applicable control at both bounds. It changes one control at a time, not every combination. See [controlLimits](../scripts/avatar-controls.ts) for the ranges.
 
 - `jaw` scales the recipe’s jaw width. `width` and `depth` scale the lower skirt, including its stitches. Values are fractional changes. `sweep` moves the loose hair ends in model units, positive toward the back. The [adjuster](../scripts/character/fit_controls.py) pins the top of each moving group.
 - Open `index.html` in the printed directory. Compare front, profile and back. The game raster shows vertex colors without the detail texture. Rust marks the reference outside the model. Blue marks the model outside the reference. The [score](../scripts/score-avatars.py) combines silhouette overlap, torso and lower garment outlines, hair overlap and visible face width. Hair and face estimates use the painted palette and material masks, not facial landmarks. A hat, lighting or a different pose can change the score.
@@ -48,13 +46,13 @@ For a belted coat, use the [trench generator](../scripts/character/autumn_coat.p
 
 ## Diagnose a fit failure
 
-Run `bun run build:avatar --fit` on existing meshes, or add `--only mei-faire` to isolate a look. The [game rig](../scripts/build-avatar.ts) samples the Studio preset and boundary fits at rest, in dressing poses, walking and sprinting. The [checker](../scripts/character/check_fit.py) compares independent hair against arms, coats and their hardware against legs, skirts against legs, boots, arms and hair, and moving bags against skirts and arms. The `sleeveAnchors` table also requires both sleeve caps to touch their garment throughout the motion. Wayfarer, Creekside and Seed Faire use the blouse panel, Mira’s Chic look the open coat, Jun the tunic, Ren the jacket and Rowan the work shirt in the body mesh. These checks detect a detached sleeve, not an awkward fold.
+Run `bun run build:avatar --fit` on the checked-in looks, or add `--only mei-faire` to isolate a look. The [check](../scripts/avatar-fit.ts) poses each look as the game does. It samples the Studio preset and boundary fits at rest, in dressing poses, walking and sprinting. The [checker](../scripts/character/check_fit.py) compares independent hair against arms, coats and their hardware against legs, skirts against legs, boots, arms and hair, and moving bags against skirts and arms. The `sleeveAnchors` table also requires both sleeve caps to touch their garment throughout the motion. Wayfarer, Creekside and Seed Faire use the blouse panel, Mira’s Chic look the open coat, Jun the tunic, Ren the jacket and Rowan the work shirt in the body mesh. These checks detect a detached sleeve, not an awkward fold.
 
 Open `clearance.json` in the printed look directory. `errors` lists every failed check. Each contact names the panels, affected sample count and pose with the most triangle pairs. `restBounds` locates those triangles on the moving piece in the original rest pose (X across, Y up, Z forward). The triangle count is not penetration depth or a measure of visible damage.
 
 - If long triangles span the skirt or coat, inspect the hem and lining for closed caps before widening it.
 - A `probe` is the smallest **tested** offset that cleared that pair across all samples. The checker holds the upper quarter fixed and tapers the displacement toward the free end. It moves copies of posed vertices, not generator controls. Offsets use model units. A missing solution means the tested moves did not work or the pair has no probe.
-- Apply the idea in the source only if it preserves the design. Regenerate and test again. A suggestion never changes a failed verdict. It cannot certify other contacts, seams, silhouette or untested poses. The [diagnostic tests](../scripts/character/test_fit.py) run under `bun run build:avatar --check`.
+- Apply the idea in the source only if it preserves the design. Regenerate and test again. A suggestion never changes a failed verdict. It cannot certify other contacts, seams, silhouette or untested poses. The [diagnostic tests](../scripts/character/test_fit.py) run before every trial and fit check.
 
 ## Cast gallery
 
@@ -201,7 +199,7 @@ Edit the [face drawing](../art/characters/concepts/mira-study-face.svg) to chang
 ```sh
 face=art/characters/concepts/mira-study-face
 rsvg-convert "$face.svg" -o "$face.png"
-bun run build:avatar
+bun run build:avatar --only mira-study
 ```
 
 If you move a lid, update its trace in `LIDS`. Enter `(x, upper_y, lower_y)` in SVG coordinates from nose to temple. Put the third point on the pupil. The trace shapes the eye opening, guides the lashes and bounds the color sample. Check the gaze from the front, then turn both ways to make sure the fringe clears the near eye.
@@ -226,9 +224,9 @@ The generator bakes soft shadows into vertex colors. It shades each optional pie
 
 Each part has its own texture coordinates (UVs). The sprite renderer and dressing room multiply the dyed vertex colors by the detail image for [Creek Guide](../art/characters/meshes/mira-study-detail.webp) or [Summer Promenade](../art/characters/meshes/mira-promenade-detail.webp). This keeps the folds in place as the limbs bend. If the image fails to load, the model keeps its base colors and shadows.
 
-Use the [trial workflow](#trial-a-fitted-look) before replacing the runtime mesh. Keep the recipe and generator as the source. Commit the reviewed mesh once, not every iteration.
+Use the [trial workflow](#trial-a-fitted-look) before replacing the runtime files. Keep the recipe and generator as the source. Commit the reviewed files once, not every iteration.
 
-Run `bun run build:avatar --check` with the same Blender version. On Linux, some looks [drift in paint](project/design/modular-characters.md#reproducing-todays-meshes). `bun run compare:avatar <look>` tells drift from a change. It rebuilds in a fresh directory and compares each asset byte for byte. It checks iris colors and the seam behind the head with alternate recipes. It does not export the SVG.
+A trial also checks iris colors and the seam behind the head with alternate recipes. It does not export the SVG.
 
 [Check garment clearance](#diagnose-a-fit-failure) and judge the drape and movement by eye.
 
@@ -247,13 +245,13 @@ blender -b --factory-startup --offline-mode --disable-autoexec --python-exit-cod
 
 A manifest lists mesh rules in `parts` and shared settings in `roles`. Each rule picks its Blender meshes with `match` and names a `role`. For a projection atlas, use a packed `atlas` image and set `projection` on the parts that sample it. For UV paint, use a packed `detail` image instead of `atlas`. Each mesh needs an active UV layer. The exporter splits vertices at UV seams and converts Blender’s bottom-left origin to the browser’s top-left origin. It appends the `UV01` coordinates after the projection weights. The [decoder](../src/client/render/avatar/avatar-mesh-codec.ts) also reads older meshes without this section.
 
-For a bound look, give every rule a `piece`. The exporter then writes `<name>.ts` with the piece names, `hairTrim` and `detailUrl`, and `<name>.packed` with the packed pieces. `bun run build:avatar` encodes `<name>.packed` into the runtime `<name>.mesh` (see [Fitted mesh files](#fitted-mesh-files)). Include all [base motion groups](../src/client/render/avatar/avatar-rig.ts). The summer mesh also needs the skirt and all [independently painted and optional pieces](../src/client/render/avatar/avatar-study.ts). The wardrobe selects which pieces to draw. A boot moves as one rigid piece, while a sleeve bends with its arm. Omit `piece` on all rules for a single mesh with spatial weights.
+For a bound look, give every rule a `piece`. The exporter then writes `<name>.ts` with the piece names, `hairTrim` and `detailUrl`, and `<name>.packed` with the packed pieces. A [trial](#trial-a-fitted-look) reads these files. The [part exporter](../scripts/character/export_parts.py) uses the same rules for the runtime files. Include all [base motion groups](../src/client/render/avatar/avatar-rig.ts). The summer mesh also needs the skirt and all [independently painted and optional pieces](../src/client/render/avatar/avatar-study.ts). The wardrobe selects which pieces to draw. A boot moves as one rigid piece, while a sleeve bends with its arm. Omit `piece` on all rules for a single mesh with spatial weights.
 
-### Fitted mesh files
+### Mesh files and decoded looks
 
-Each fitted look is a small `.ts` module and a binary `.mesh` file in [the mesh folder](../art/characters/meshes). The module names the pieces in file order and links the `.mesh` file and the detail image. The game does not load these files, except the shared shoes and the detail images. It loads the [part files](project/design/modular-characters.md#part-files) made from them, and the scripts compare the two. The [file format](../src/client/render/avatar/avatar-mesh-file.ts) stores each piece with the meshoptimizer vertex codec and index sequence codec in the exporter's vertex and triangle order. `hairTrim` ranges, draw order and the clearance pairs depend on that order, so never reorder. [The encoder](../scripts/avatar-mesh-encoder.ts) pins the codec settings, and `package.json` pins the exact `meshoptimizer` version.
+A fitted look is a module with its [part files](project/design/modular-characters.md#part-files). [The mesh folder](../art/characters/meshes) holds the detail image of each look and the shared shoes, a small `.ts` module and a binary `.mesh` file. The module names the pieces in file order. The [file format](../src/client/render/avatar/avatar-mesh-file.ts) stores each piece with the meshoptimizer vertex codec and index sequence codec in the exporter's vertex and triangle order. `hairTrim` ranges, draw order and the clearance pairs depend on that order, so never reorder. [The encoder](../scripts/avatar-mesh-encoder.ts) pins the codec settings, and `package.json` pins the exact `meshoptimizer` version.
 
-The decoder is meshoptimizer's WebAssembly decoder, which the game also uses for part files. It loads on the first worn look. Decoding gives back the exporter's packed bytes, which the [mesh codec](../src/client/render/avatar/avatar-mesh-codec.ts) reads. `bun run build:avatar --check` compares the decoded pieces of each committed file with a fresh export, then the file bytes. A `meshoptimizer` upgrade that changes the encoder output passes the first comparison and fails the second; rewrite every look in one commit then.
+The decoder is meshoptimizer's WebAssembly decoder, which the game also uses for part files. It loads on the first worn look. Decoding gives back the exporter's packed bytes, which the [mesh codec](../src/client/render/avatar/avatar-mesh-codec.ts) reads. A `meshoptimizer` upgrade that changes the encoder output fails a [unit test](../src/tests/render/avatar-mesh-file.test.ts); write the shoes again in the same commit then.
 
 A decoded piece is a [Mesh](../src/client/render/mesh.ts) of packed typed streams: three numbers per vertex for positions, normals, colors and dye masks, two for detail UVs, and three indices per face. The decoder skips the exporter's projection-weight byte per vertex. Decoded positions are a `Float32Array`, which holds the 16-bit fixed point exactly, and decoded faces a `Uint16Array`; computed streams are `Float64Array`, so tailoring and posing round exactly as before. Tailoring, posing, the rasterizer and the 3D view read and write these streams; procedural pieces are built as tuples in a `MeshDraft` and packed once with `packMesh`. Do not keep tuples per vertex for a fitted look: they cost several times the memory.
 

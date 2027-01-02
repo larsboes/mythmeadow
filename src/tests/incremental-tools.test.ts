@@ -37,8 +37,8 @@ test.each(["src/domain/bell.ts", "src/domain/supper.ts", "src/domain/school.ts",
 });
 
 test("doctor --changed follows guide gates, rewrites the base and merges browser runs", () => {
+    expect(join(changedGates(["docs/playing.md"], "dev"))).toContain("quick --since dev --fresh");
     const plan = join(changedGates(["scripts/character/kit_nordic.py"], "dev"));
-    expect(plan).toContain("build:avatar --check --since dev");
     expect(plan.filter(gate => gate.startsWith("test:e2e"))).toHaveLength(1);
     // A full browser suite from one guide replaces focused runs from another.
     expect(join(changedGates(["src/game/actions.ts", "art/characters/linnea-fjord.json"], "main"))).toContain("test:e2e");
@@ -50,14 +50,14 @@ test("doctor --changed falls back to the default gates for code no guide claims"
     expect(plan.find(gate => gate.startsWith("test:e2e"))).toContain("first-play-budget");
 });
 
-test("doctor runs short gates first and the Blender check last, keeping planned order on ties", () => {
+test("doctor runs short gates first, never opens Blender and keeps planned order on ties", () => {
     for (const paths of [["src/server/unclaimed-module.ts"], ["scripts/character/kit_nordic.py", "src/game/actions.ts"]]) {
         const plan = changedGates(paths, "main");
         expect(plan[0]).toEqual(["check"]);
+        expect(plan.some(([name]) => name === "build:avatar")).toBeFalse();
         const minutes = plan.map(([name]) => stageMinutes[name] ?? 0);
         expect(minutes).toEqual([...minutes].sort((a, b) => a - b));
     }
-    expect(changedGates(["scripts/character/kit_nordic.py"], "main").at(-1)).toEqual(["build:avatar", "--check", "--since", "main"]);
     expect(join(byCost([["test:e2e", "a"], ["unlisted"], ["check"], ["test:e2e", "b"]])))
         .toEqual(["check", "test:e2e a", "test:e2e b", "unlisted"]);
     // A recorded pass of the same command replaces the estimate. A focused browser run can be shorter than the unit suite.
@@ -140,7 +140,7 @@ test("doctor times each gate and names failed and unfinished gates after the sum
     const text = summary([
         { label: "bun run check", result: "pass", ms: 48_000 },
         { label: "bun run test:e2e", result: "FAIL", ms: 540_000 },
-        { label: "bun run build:avatar --check", result: "not run" },
+        { label: "bun run bake:portraits --check", result: "not run" },
     ]);
     expect(text).toMatch(/bun run test:e2e\s+FAIL\s+9m 00s/);
     expect(text).toMatch(/Total\s+9m 48s/);
@@ -150,7 +150,7 @@ test("doctor times each gate and names failed and unfinished gates after the sum
     expect(repeat).toContain("Automated: 2/2 gates passed (1 reused from an earlier pass on the same inputs).");
     expect(repeat).not.toContain("Not finished");
     expect(text).toContain("Failed: bun run test:e2e");
-    expect(text).toContain("Not finished: bun run build:avatar --check");
+    expect(text).toContain("Not finished: bun run bake:portraits --check");
 });
 
 test("doctor warns only when the load average already exceeds the cores", () => {
@@ -167,10 +167,13 @@ test("every guide declares gates that name package scripts", () => {
     expect(() => changedGates(samples, "main")).not.toThrow();
 });
 
-test("a changed-only cast review selects looks by runtime mesh, and all looks after renderer changes", () => {
+test("a changed-only cast review selects looks by runtime file, and all looks after renderer changes", () => {
     const plan = castPlan([]);
     expect(changedPlan(plan, ["art/characters/meshes/linnea-boulevard-detail.webp"]).map(entry => entry.mesh))
         .toEqual(["linnea-boulevard"]);
+    // A garment belongs to every look that wears its outfit, so each gallery entry of that outfit is reviewed.
+    expect(new Set(changedPlan(plan, ["art/characters/parts/garments/jun-scout/scout-tunic.garment"]).map(entry => entry.mesh)))
+        .toEqual(new Set(plan.map(entry => entry.mesh).filter(mesh => mesh === "jun-scout" || mesh.endsWith("-in-jun-scout"))));
     expect(changedPlan(plan, ["docs/README.md"])).toEqual([]);
     expect(changedPlan(plan, ["src/client/render/avatar/avatar-rig.ts"])).toHaveLength(plan.length);
 });

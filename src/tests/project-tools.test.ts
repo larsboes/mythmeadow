@@ -1,12 +1,10 @@
 import { expect, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { targets, variations } from "../../scripts/optimize-avatar";
-import { avatarJobs, buildBatch, buildLook, candidateFit, hasClearancePair, type PoseFit } from "../../scripts/build-avatar";
-import { controlLimits, readControls, readInputs } from "../../scripts/avatar-inputs";
-import { lookChecks, lookKey, moduleClosure } from "../../scripts/look-checks";
+import { candidateFit, hasClearancePair, type PoseFit } from "../../scripts/avatar-fit";
+import { avatarJobs, buildBatch, buildTrial } from "../../scripts/build-avatar";
+import { controlLimits, readControls } from "../../scripts/avatar-controls";
 import type { PieceTable } from "../client/render/avatar/avatar-study";
 import { bindings } from "../client/render/avatar/avatar-rig";
 import { readLook } from "../client/render/avatar/avatar-look-loader";
@@ -49,14 +47,13 @@ test("a focused gallery rejects unknown names and identifies failed rows without
     expect(html).not.toContain("evidence.json");
 });
 
-test("avatar checks scale to the host without changing writes or overriding --jobs", () => {
-    expect([1, 4, 6, 12, 32].map(cores => avatarJobs("check", undefined, cores, false))).toEqual([1, 1, 2, 4, 4]);
-    expect(avatarJobs("check", undefined, 12, true)).toBe(1);
-    expect(avatarJobs("check", "2", 12, true)).toBe(2);
-    for (const mode of ["trial", "fit", "write"] as const) expect(avatarJobs(mode, undefined, 12)).toBe(1);
-    expect(avatarJobs("check", "1", 12)).toBe(1);
-    expect(avatarJobs("trial", "3", 4)).toBe(3);
-    expect(() => avatarJobs("check", "0")).toThrow("--jobs");
+test("Blender jobs scale to the host without overriding --jobs", () => {
+    expect([1, 4, 6, 12, 32].map(cores => avatarJobs(undefined, cores, false))).toEqual([1, 1, 2, 4, 4]);
+    expect(avatarJobs(undefined, 12, true)).toBe(1);
+    expect(avatarJobs("2", 12, true)).toBe(2);
+    expect(avatarJobs("1", 12)).toBe(1);
+    expect(avatarJobs("3", 4)).toBe(3);
+    expect(() => avatarJobs("0")).toThrow("--jobs");
 });
 
 test("avatar jobs bound concurrency, run each cut once and wait for active jobs on failure", async () => {
@@ -135,7 +132,7 @@ function expectVariations(fit: PoseFit) {
 }
 
 test("the optimizer rejects invalid controls and cannot substitute a signature for a Studio outfit", async () => {
-    await expect(buildLook("unused", cast[0]!, "write", { jaw: Infinity })).rejects.toThrow("trial-only");
+    await expect(buildTrial("unused", cast[0]!, { jaw: Infinity })).rejects.toThrow("Invalid fit control");
     const sheets = targets();
     expect(sheets.map(row => row.mesh)).toEqual(castPlan([])
         .filter(row => row.sameOutfit).map(row => row.mesh));
@@ -152,37 +149,8 @@ test("doctor verifies generated assets without rewriting them and keeps the budg
     expect(steps).toContainEqual(["check"]);
     expect(steps).toContainEqual(["bake:portraits", "--check"]);
     expect(steps).toContainEqual(["test:avatar-tools"]);
-    expect(steps).toContainEqual(["build:avatar", "--check", "--since", "main"]);
+    expect(steps.some(([name]) => name === "build:avatar")).toBeFalse();
     expect(steps.filter(([name]) => name === "test:e2e")).toEqual([["test:e2e"]]);
     expect(changedGates(["src/server/build-browser.ts"], "main").find(([name]) => name === "test:e2e"))
         .toContain("first-play-budget");
-});
-
-test("a mesh check reuses a look only on the same recorded inputs, runtime files and check code", async () => {
-    const closure = moduleClosure("scripts/build-avatar.ts");
-    expect(closure).toContain("scripts/build-avatar.ts");
-    expect(closure).toContain("src/client/render/avatar/avatar-cast.ts");
-    expect(closure.some(path => path.startsWith("art/characters/meshes/"))).toBeFalse();
-    const study = cast.find(row => row.key === "kit-survey")!;
-    const record = await readInputs();
-    const key = await lookKey(study, record, "tools-a");
-    expect(key).toBeString();
-    expect(await lookKey(study, record, "tools-b")).not.toBe(key);
-    const entry = record[study.key]!;
-    expect(await lookKey(study, { ...record, [study.key]: { ...entry, inputs: "0".repeat(16) } }, "tools-a")).toBeUndefined();
-    expect(await lookKey(study, { ...record, [study.key]: { ...entry, outputs: "0".repeat(16) } }, "tools-a")).toBeUndefined();
-    expect(await lookKey(study, {}, "tools-a")).toBeUndefined();
-
-    const dir = await mkdtemp(join(tmpdir(), "mythmeadow-looks-"));
-    try {
-        const file = join(dir, "looks.json");
-        const checks = await lookChecks({ file, blender: "Blender test" });
-        expect(await checks.passed([study])).toEqual(new Set());
-        expect(await checks.save([{ study, ms: 7000 }])).toBe(1);
-        expect(await (await lookChecks({ file, blender: "Blender test" })).passed([study])).toEqual(new Set([study.key]));
-        expect(await (await lookChecks({ file, blender: "Blender test", fresh: true })).passed([study])).toEqual(new Set());
-        expect(await (await lookChecks({ file, blender: "Blender upgrade" })).passed([study])).toEqual(new Set());
-    } finally {
-        await rm(dir, { recursive: true, force: true });
-    }
 });

@@ -1,4 +1,4 @@
-// Written by scripts/build-avatar-looks.ts.
+// Written by scripts/build-avatar.ts.
 export const look = "jun-in-ren-sunday";
 export const parts = [
     { slug: "complexion", piece: "body", own: true, url: new URL("../own/jun/complexion.part", import.meta.url).href },

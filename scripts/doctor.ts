@@ -4,10 +4,6 @@ import { mkdtemp, mkdir } from "node:fs/promises";
 import { availableParallelism, loadavg } from "node:os";
 import { parseArgs } from "node:util";
 import { scripts } from "../package.json";
-import { cast } from "../src/client/render/avatar/avatar-cast";
-import { rebuiltSince } from "./avatar-inputs";
-import { avatarJobs } from "./build-avatar";
-import { blenderVersion, lookChecks } from "./look-checks";
 import { matchingChecks } from "./status";
 import { changedPaths, defaultBase, gitOutput, prose } from "./changes";
 import { gateKey, readReceipts, recordedMs, saveReceipt, treeState, type Receipt } from "./receipts";
@@ -19,11 +15,11 @@ type Gate = readonly [Script, ...string[]];
 /**
  * Rough minutes per gate script, used until a gate has a recorded pass on this machine.
  * Doctor runs cheap gates first, so that a failure shows before the long ones.
- * From the `bun run doctor --changed` log of 2026-12-16 (367 paths): `check` under 1, `test:e2e` about 9,
- * `build:avatar --check` about 55 for 253 looks on one Blender job. The other values are estimates.
+ * From the `bun run doctor --changed` log of 2026-12-16 (367 paths): `check` under 1, `test:e2e` about 9.
+ * The other values are estimates.
  */
 export const stageMinutes: Readonly<Partial<Record<Script, number>>> = {
-    check: 1, quick: 1, site: 1, "bake:portraits": 2, "test:avatar-tools": 2, shot: 3, "test:e2e": 9, "build:avatar": 55,
+    check: 1, quick: 1, site: 1, "bake:portraits": 2, "test:avatar-tools": 2, shot: 3, "test:e2e": 9,
 };
 /** A gate script without an entry in `stageMinutes` runs after the known short gates and before the long ones. */
 const unknownMinutes = 10;
@@ -75,23 +71,6 @@ export function changedGates(paths: readonly string[], base: string, recorded?: 
     return byCost(browser.length ? [...rest, ["test:e2e", ...specs]] : rest, recorded);
 }
 
-/** Gate details that `--plan` prints after the command, so a long gate shows its size before the run. */
-const planDetails: Partial<Record<Script, (args: string[]) => Promise<string>>> = {
-    "build:avatar": async args => {
-        const { values } = parseArgs({ args, strict: false, options: {
-            only: { type: "string", multiple: true }, since: { type: "string" }, jobs: { type: "string" }, check: { type: "boolean" },
-            fresh: { type: "boolean" },
-        } });
-        const only = new Set(values.only as string[] | undefined);
-        let looks = cast.filter(row => !only.size || only.has(row.key));
-        if (typeof values.since === "string") looks = await rebuiltSince(looks, values.since);
-        const jobs = avatarJobs(values.check ? "check" : "write", values.jobs as string | undefined);
-        const reused = values.check ? (await (await lookChecks({ fresh: values.fresh === true })).passed(looks)).size : 0;
-        return `${looks.length - reused} ${looks.length - reused === 1 ? "look" : "looks"}${reused ? ` (${reused} reused)` : ""}, ` +
-            `${jobs} Blender ${jobs === 1 ? "job" : "jobs"}`;
-    },
-};
-
 /** Elapsed time as `42s`, `9m 03s` or `1h 05m`. */
 export function formatDuration(ms: number) {
     const seconds = Math.round(ms / 1000);
@@ -133,30 +112,25 @@ function label(gate: readonly string[]) {
 /** Gates that read the docs: the repository rules inside the unit suite, and the field guide. */
 const noteGates: ReadonlySet<string> = new Set<Script>(["check", "quick", "site"]);
 
-/** What a gate depends on besides the files: the runtime, the commit behind `--since`, and Blender for mesh checks. */
+/** What a gate depends on besides the files: the runtime, and the commit behind `--since`. */
 function gateContext(gate: Gate) {
     const context = [Bun.version, process.platform, process.arch, process.env.E2E_CPU_THROTTLE ?? ""];
     const since = gate.indexOf("--since");
     if (since >= 0) context.push(gitOutput("rev-parse", "--verify", "--end-of-options", `${gate[since + 1]}^{commit}`).trim());
-    if (gate[0] === "build:avatar") context.push(blenderVersion());
     return context;
 }
 
-/** The job count follows the machine's load, and a mesh check's `--fresh` only skips reuse. Neither changes what a gate verifies. */
 function receiptKey(gate: Gate) {
-    const jobs = gate.indexOf("--jobs");
-    const stable = gate.filter((arg, i) => (gate[0] !== "build:avatar" || arg !== "--fresh") && (jobs < 0 || (i !== jobs && i !== jobs + 1)));
-    return gateKey(stable, treeState(), noteGates.has(gate[0]), gateContext(gate));
+    return gateKey(gate, treeState(), noteGates.has(gate[0]), gateContext(gate));
 }
 
 const when = (receipt: Receipt) => `${receipt.passedAt.slice(0, 16).replace("T", " ")} UTC`;
 
-async function plan(checks: readonly Gate[], fresh: boolean) {
+function plan(checks: readonly Gate[], fresh: boolean) {
     const store = fresh ? {} : readReceipts();
     for (const gate of checks) {
         const prior = store[receiptKey(gate)];
-        const detail = prior ? `reused: passed on the same inputs at ${when(prior)}` : await planDetails[gate[0]]?.(gate.slice(1));
-        console.info(detail ? `${label(gate)}  (${detail})` : label(gate));
+        console.info(prior ? `${label(gate)}  (reused: passed on the same inputs at ${when(prior)})` : label(gate));
     }
     console.info("Plan only. No checks ran.");
 }
@@ -225,16 +199,7 @@ if (import.meta.main) {
     const changed = changedPaths(base);
     const resources = testResources();
     console.info(`${changed.length} paths changed since ${base}. Profile: ${resources.profile}.`);
-    const checks = changedGates(changed, base, recordedMs(readReceipts())).map((gate): Gate => {
-        if (gate[0] !== "build:avatar") return gate;
-        const extra: string[] = [];
-        if (!gate.includes("--jobs") && resources.profile !== "unrestricted") {
-            extra.push("--jobs", String(Math.min(avatarJobs("check"), resources.browsers)));
-        }
-        // A mesh check skips looks that passed on the same inputs. Doctor's --fresh checks every look again.
-        if (values.fresh && gate.includes("--check")) extra.push("--fresh");
-        return [...gate, ...extra];
-    });
+    const checks = changedGates(changed, base, recordedMs(readReceipts()));
     if (!checks.length) {
         console.info("No changed paths. No checks ran.");
         process.exit(0);
@@ -246,7 +211,7 @@ if (import.meta.main) {
     if (checks.some(gate => gate[0] === "test:e2e" && gate.length === 1)) {
         console.info("Integration: a shared browser input or guide selects both browser projects.");
     }
-    if (values.plan) await plan(checks, Boolean(values.fresh));
+    if (values.plan) plan(checks, Boolean(values.fresh));
     else await run(checks, Boolean(values.fresh));
     if (checks.some(([script]) => script === "test:e2e" || script === "shot")) {
         console.info("Manual: follow the matching review guides. See docs/project/playtest.md.");

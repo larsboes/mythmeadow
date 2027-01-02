@@ -4,7 +4,7 @@ The functional browser suite now uses 447 CPU seconds on two workers instead of 
 
 **Direction:** story and quest flows move to room-level Bun tests, and about 15 browser smoke flows stay ([#2](https://github.com/larsboes/mythmeadow/issues/2)).
 
-**Status:** steps 1, 2, 3, 5, 6 and 7 are implemented. Steps 6 and 7 have unit tests; their effect on wall time is not measured yet (see [Not measured](#not-measured)). Step 1 is not tested on GitHub: no job has started since 2026-12-17. Until CI runs again, `bun run doctor` is the only gate. Step 4 was reviewed and not changed. Two [open questions](../direction.md#open-questions) remain: the functional tests in the 3D world and the first-play budgets on the GPU.
+**Status:** steps 1, 2, 3, 5, 6 and 7 are implemented. Step 6 has unit tests. Its effect on wall time is not measured yet (see [Not measured](#not-measured)). Step 1 is not tested on GitHub: no job has started since 2026-12-17. Until CI runs again, `bun run doctor` is the only gate. Step 4 was reviewed and not changed. Two [open questions](../direction.md#open-questions) remain: the functional tests in the 3D world and the first-play budgets on the GPU.
 
 ## Where the CPU went
 
@@ -129,11 +129,9 @@ Before, one lock file allowed one job across all worktrees, and a second command
 
 Considered and not chosen: one slot per resource class (Blender, browser, CPU). A class does not bound the total: a unit run, a browser run and a mesh check together average about 8 cores and more with software rendering. A count of slots bounds the total directly, and the queue serves every class.
 
-### 7. Mesh checks skip looks that passed on the same inputs
+### 7. No check opens Blender
 
-[look-checks.ts](../../../scripts/look-checks.ts) stores a receipt per look after it passes `build:avatar --check`. The key holds the look's `inputs.json` entry, recomputed from the traced Blender inputs and the runtime files, and a digest of the check's own code: the TypeScript modules that `build-avatar.ts` imports, the clearance scripts, `bun.lock`, and the Bun and Blender versions. A look whose sources or outputs no longer match its record is always checked. The tracer's contract is that an unlisted unit cannot change the output, so a look with the same key would rebuild to the same bytes and pass the same clearance check. `--fresh` checks every look again.
-
-How often it applies (estimate, not measured): of the 12 non-merge commits in the 7 days to 2026-12-17 that changed `inputs.json`, 4 left the check's own code unchanged, so only their edited looks would run again. The other 8 changed the cast table or shared avatar code, which re-checks every selected look as before.
+Doctor used to rebuild every changed look in Blender and compare the bytes: 9 passes took 3,180 s on [2026-12-17](#local-gates-over-one-day). The game now reads [part files](modular-characters.md#part-files), and the unit suite checks their structure instead. The rebuild, its input records and its receipts are gone.
 
 Considered and not cut: the browser bundle per gate. The shared build takes about 1 s.
 
@@ -153,4 +151,4 @@ Considered and not cut: the browser bundle per gate. The shared build takes abou
 - First-play budgets on Metal.
 - Three or more functional workers.
 - Linux. All local numbers are from one Mac.
-- Steps 6 and 7 on wall time. The host never had a free slot and a load average below 3 while they were written. Proof to collect, twice each and back to back: a scene shot started during a mesh check (wait before and after), and `bun run doctor` on a branch with rebuilt looks after an edit outside the check's code.
+- Step 6 on wall time. The host never had a free slot and a load average below 3 while they were written. Proof to collect, twice each and back to back: a scene shot started during a portrait check (wait before and after).

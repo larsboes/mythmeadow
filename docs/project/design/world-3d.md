@@ -143,7 +143,7 @@ The general rules are in [Stage parallel work](../../development.md#stage-parall
 | Lane | Owns | Does not touch |
 |---|---|---|
 | 3D world (branch `world/3d-spike`, later `world/*`) | A new `src/client/world3d/` folder, new domain generators, a new verification guide `docs/checks/world-3d.md`, this plan, the Shallot fork | `src/client/render/avatar/`, `art/`, `scripts/*avatar*` |
-| Characters (wardrobe, men's art, portraits) | `art/characters/`, `src/client/render/avatar/`, `scripts/build-avatar.ts`, `scripts/character/`, `inputs.json` | `src/client/world3d/` |
+| Characters (wardrobe, men's art, portraits) | `art/characters/`, `src/client/render/avatar/`, `scripts/build-avatar.ts`, `scripts/character/` | `src/client/world3d/` |
 | UI and play polish | `src/client/views/`, `src/client/ui/`, `src/client/styles/` | `src/client/world3d/` |
 
 ### Contracts where the lanes meet
