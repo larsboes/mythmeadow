@@ -7,15 +7,17 @@
  * neutral paint. A trim whose topology follows the figure is stored as the owner's bake (`base: "owner"`); another
  * wearer gets the field's difference between the two figures.
  */
-import { concatBytes, packParts, positionScale, readGlb, type PackedPart } from "./avatar-glb";
+import type { Study } from "./avatar-cast";
+import { concatBytes, packParts, positionScale, readGlb, readPacked, type PackedPart } from "./avatar-glb";
+import { pieceBinding, weigh } from "./avatar-weights";
 import { figureNormal, figureOf, figurePoint } from "./avatar-figure";
 import type { Vec3 } from "../mesh";
 
-/** Checked-in part files: `garments/<pattern>/` and, for what a look brings itself, `looks/<look>/`. */
+/** Checked-in part files: `garments/<pattern>/`, and the part listing of each look in `looks/<look>.json`. */
 export const partsRoot = "art/characters/parts";
 
 type Shape = Readonly<Record<string, unknown>>;
-/** A part with its file's weights. `formula` marks one that keeps the formula rig (scripts/avatar-parts/skeleton.ts). */
+/** A part with its file's weights. `formula` marks one that keeps the formula rig (avatar-weights.ts). */
 type Skinned = PackedPart & { joints: Uint8Array; weights: Uint8Array; formula?: boolean };
 /** How a garment was fitted: its wearer's finish, the field alone, or the owner's bake. */
 type Fit = "finish" | "field" | "owner" | "owner field";
@@ -59,7 +61,43 @@ export function fitGarment(file: Uint8Array, character: string, wearer: Shape, o
     };
 }
 
-export type PartRecord = { slug: string; piece: string; hairTrim: boolean; triangles: number };
+/** One row of a look's part listing, in the export order of scripts/character/export_parts.py. */
+export type PartRecord = { name: string; slug: string; piece: string; role: string; hairTrim: boolean; vertices: number; triangles: number };
+
+/** Cut today's joined pieces into the listed parts. A piece holds its parts in listing order. */
+export function cutParts(names: readonly string[], packed: readonly Uint8Array[], records: readonly PartRecord[]) {
+    const parts = new Map<string, PackedPart>();
+    names.forEach((piece, i) => {
+        const whole = readPacked(packed[i]!);
+        let v = 0, f = 0;
+        for (const { slug, vertices, triangles } of records.filter(r => r.piece === piece)) {
+            const first = v, end = v + vertices, last = f + 3 * triangles;
+            parts.set(slug, {
+                positions: whole.positions.slice(3 * v, 3 * end), normals: whole.normals.slice(3 * v, 3 * end),
+                colors: whole.colors.slice(3 * v, 3 * end), dyes: whole.dyes.slice(3 * v, 3 * end),
+                faces: whole.faces.slice(f, last).map(index => index - first),
+                projection: whole.projection.slice(v, end), uvs: whole.uvs.slice(2 * v, 2 * end),
+            });
+            v = end;
+            f = last;
+        }
+        if (v !== whole.projection.length || f !== whole.faces.length) {
+            throw new Error(`${piece}: the listing covers ${v} of ${whole.projection.length} vertices. Export the parts again.`);
+        }
+    });
+    return parts;
+}
+
+/**
+ * The parts that a look does not take from its pattern's garments: head, hair, arms and bare legs, with their weights.
+ * They are cuts of today's mesh, so they match it exactly.
+ */
+export function ownParts(study: Study, today: ReadonlyMap<string, PackedPart>, records: readonly PartRecord[], worn: ReadonlySet<string>) {
+    return new Map(records.filter(r => !worn.has(r.slug)).map(({ slug, piece }) => {
+        const part = today.get(slug)!;
+        return [slug, { ...part, ...weigh(part, pieceBinding(study, piece), study.recipe.joints) }] as const;
+    }));
+}
 
 /**
  * Join a look's parts into its pieces, in the record order of today's export, with each garment replaced by its

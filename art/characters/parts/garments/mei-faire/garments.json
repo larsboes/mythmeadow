@@ -1,0 +1,266 @@
+{
+  "look": "mei-faire",
+  "owner": "mei",
+  "garments": [
+    {
+      "slug": "coral-cardigan",
+      "name": "Coral cardigan",
+      "piece": "blouse",
+      "binding": "body",
+      "field": "blouse",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 4298,
+      "bytes": 102336,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "tucked-linen",
+      "name": "Tucked linen",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "owner",
+      "formula": false,
+      "vertices": 4049,
+      "bytes": 31858,
+      "finishes": {
+        "mei": "owner's bake",
+        "mira": "field from the owner",
+        "kit": "field from the owner",
+        "linnea": "field from the owner",
+        "jun": "field from the owner",
+        "ren": "field from the owner",
+        "rowan": "field from the owner"
+      }
+    },
+    {
+      "slug": "brass-buttons",
+      "name": "Brass buttons",
+      "piece": "clasp",
+      "binding": "body",
+      "field": "clasp",
+      "base": "owner",
+      "formula": false,
+      "vertices": 1027,
+      "bytes": 8813,
+      "finishes": {
+        "mei": "owner's bake",
+        "mira": "field from the owner",
+        "kit": "field from the owner",
+        "linnea": "field from the owner",
+        "jun": "field from the owner",
+        "ren": "field from the owner",
+        "rowan": "field from the owner"
+      }
+    },
+    {
+      "slug": "cardigan-wheat",
+      "name": "Cardigan wheat",
+      "piece": "sprigs",
+      "binding": "body",
+      "field": "sprigs",
+      "base": "owner",
+      "formula": false,
+      "vertices": 1760,
+      "bytes": 14653,
+      "finishes": {
+        "mei": "owner's bake",
+        "mira": "field from the owner",
+        "kit": "field from the owner",
+        "linnea": "field from the owner",
+        "jun": "field from the owner",
+        "ren": "field from the owner",
+        "rowan": "field from the owner"
+      }
+    },
+    {
+      "slug": "gathered-sleeves",
+      "name": "Gathered sleeves",
+      "piece": "sleeves",
+      "binding": "arm",
+      "field": "sleeves",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1498,
+      "bytes": 25408,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "scalloped-linen",
+      "name": "Scalloped linen",
+      "piece": "arm",
+      "binding": "arm",
+      "field": "arm",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1622,
+      "bytes": 20363,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "cuff-buttons",
+      "name": "Cuff buttons",
+      "piece": "studs",
+      "binding": "arm",
+      "field": "studs",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 338,
+      "bytes": 5808,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "plum-sash",
+      "name": "Plum sash",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 632,
+      "bytes": 12542,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "fluted-skirt",
+      "name": "Fluted skirt",
+      "piece": "skirt",
+      "binding": "skirt",
+      "field": "skirt",
+      "base": "neutral",
+      "formula": true,
+      "vertices": 3316,
+      "bytes": 50414,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "wheat-border",
+      "name": "Wheat border",
+      "piece": "stitches",
+      "binding": "skirt",
+      "field": "stitches",
+      "base": "neutral",
+      "formula": true,
+      "vertices": 5484,
+      "bytes": 34558,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "curved-heels",
+      "name": "Curved heels",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2060,
+      "bytes": 15258,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "ankle-trim",
+      "name": "Ankle trim",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 860,
+      "bytes": 9758,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "gold-barrettes",
+      "name": "Gold barrettes",
+      "piece": "pins",
+      "binding": "body",
+      "field": "pins",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 150,
+      "bytes": 4067,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    }
+  ]
+}

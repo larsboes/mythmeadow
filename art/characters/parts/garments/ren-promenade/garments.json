@@ -1,0 +1,186 @@
+{
+  "look": "ren-promenade",
+  "owner": "ren",
+  "garments": [
+    {
+      "slug": "cable-knit-sweater",
+      "name": "Cable-knit sweater",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 926,
+      "bytes": 21388,
+      "finishes": {
+        "ren": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "sage-blouson",
+      "name": "Sage blouson",
+      "piece": "jacket",
+      "binding": "body",
+      "field": "jacket",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2352,
+      "bytes": 52319,
+      "finishes": {
+        "ren": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "zip-piping",
+      "name": "Zip piping",
+      "piece": "sprigs",
+      "binding": "body",
+      "field": "sprigs",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 396,
+      "bytes": 12460,
+      "finishes": {
+        "ren": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "zip-pull",
+      "name": "Zip pull",
+      "piece": "clasp",
+      "binding": "body",
+      "field": "clasp",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 220,
+      "bytes": 5652,
+      "finishes": {
+        "ren": "baked",
+        "mira": "220 → 219 vertices",
+        "kit": "220 → 219 vertices",
+        "mei": "220 → 219 vertices",
+        "linnea": "baked",
+        "jun": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "orchard-belt",
+      "name": "Orchard belt",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 438,
+      "bytes": 11905,
+      "finishes": {
+        "ren": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "jacket-sleeves",
+      "name": "Jacket sleeves",
+      "piece": "sleeves",
+      "binding": "arm",
+      "field": "sleeves",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 854,
+      "bytes": 16767,
+      "finishes": {
+        "ren": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "rolled-cuffs",
+      "name": "Rolled cuffs",
+      "piece": "sleeves",
+      "binding": "arm",
+      "field": "sleeves",
+      "base": "owner",
+      "formula": false,
+      "vertices": 804,
+      "bytes": 9055,
+      "finishes": {
+        "ren": "owner's bake",
+        "mira": "field from the owner",
+        "kit": "field from the owner",
+        "mei": "field from the owner",
+        "linnea": "field from the owner",
+        "jun": "field from the owner",
+        "rowan": "field from the owner"
+      }
+    },
+    {
+      "slug": "pressed-twill",
+      "name": "Pressed twill",
+      "piece": "leg",
+      "binding": "leg",
+      "field": "leg",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2756,
+      "bytes": 39634,
+      "finishes": {
+        "ren": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "white-leather-sneakers",
+      "name": "White leather sneakers",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 3368,
+      "bytes": 22968,
+      "finishes": {
+        "ren": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "rowan": "baked"
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{"look":"linnea-in-mei-gallery","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":8379,"triangles":15726},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2502,"triangles":4411},
+{"name":"Center part","slug":"center-part","piece":"body","role":"hair","hairTrim":false,"vertices":9789,"triangles":16343},
+{"name":"Brushed lengths","slug":"brushed-lengths","piece":"tresses","role":"hair","hairTrim":false,"vertices":18152,"triangles":31712},
+{"name":"Draped silk","slug":"draped-silk","piece":"blouse","role":"fixed","hairTrim":false,"vertices":2673,"triangles":5120},
+{"name":"Silk facing","slug":"silk-facing","piece":"sprigs","role":"fixed","hairTrim":false,"vertices":1592,"triangles":2632},
+{"name":"Gathered sleeves","slug":"gathered-sleeves","piece":"sleeves","role":"fixed","hairTrim":false,"vertices":1498,"triangles":2368},
+{"name":"Cuff buttons","slug":"cuff-buttons","piece":"studs","role":"fixed","hairTrim":false,"vertices":338,"triangles":458},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":1996,"triangles":2924},
+{"name":"Aubergine fan skirt","slug":"aubergine-fan-skirt","piece":"skirt","role":"coat","hairTrim":false,"vertices":1164,"triangles":2112},
+{"name":"Woven hem","slug":"woven-hem","piece":"stitches","role":"fixed","hairTrim":false,"vertices":2493,"triangles":3576},
+{"name":"Plum silk waistband","slug":"plum-silk-waistband","piece":"body","role":"coat","hairTrim":false,"vertices":454,"triangles":668},
+{"name":"Gold fan clasp","slug":"gold-fan-clasp","piece":"clasp","role":"fixed","hairTrim":false,"vertices":545,"triangles":758},
+{"name":"Bare legs","slug":"bare-legs","piece":"leg","role":"skin","hairTrim":false,"vertices":1250,"triangles":2168},
+{"name":"leg","slug":"leg","piece":"leg","role":"skin","hairTrim":false,"vertices":576,"triangles":888},
+{"name":"Curved heels","slug":"curved-heels","piece":"boot","role":"fixed","hairTrim":false,"vertices":1766,"triangles":2764},
+{"name":"Ankle trim","slug":"ankle-trim","piece":"boot","role":"fixed","hairTrim":false,"vertices":264,"triangles":342},
+{"name":"Sea glass barrette","slug":"sea-glass-barrette","piece":"pins","role":"fixed","hairTrim":false,"vertices":304,"triangles":435}
+]}

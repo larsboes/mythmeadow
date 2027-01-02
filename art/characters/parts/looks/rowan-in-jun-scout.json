@@ -1,0 +1,17 @@
+{"look":"rowan-in-jun-scout","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":7894,"triangles":14814},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2514,"triangles":4405},
+{"name":"Keeper hair","slug":"keeper-hair","piece":"body","role":"hair","hairTrim":false,"vertices":10126,"triangles":16312},
+{"name":"Scout tunic","slug":"scout-tunic","piece":"tunic","role":"coat","hairTrim":false,"vertices":1577,"triangles":2554},
+{"name":"Undershirt collar","slug":"undershirt-collar","piece":"body","role":"fixed","hairTrim":false,"vertices":196,"triangles":252},
+{"name":"Tunic piping and emblem","slug":"tunic-piping-and-emblem","piece":"sprigs","role":"fixed","hairTrim":false,"vertices":1194,"triangles":1858},
+{"name":"Tunic buttons and compass","slug":"tunic-buttons-and-compass","piece":"clasp","role":"fixed","hairTrim":false,"vertices":1721,"triangles":2395},
+{"name":"Scout sleeves","slug":"scout-sleeves","piece":"sleeves","role":"coat","hairTrim":false,"vertices":1106,"triangles":1864},
+{"name":"Ribbed cuffs","slug":"ribbed-cuffs","piece":"sleeves","role":"fixed","hairTrim":false,"vertices":440,"triangles":568},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":1996,"triangles":2924},
+{"name":"Trail belt and pouch","slug":"trail-belt-and-pouch","piece":"pouch","role":"fixed","hairTrim":false,"vertices":1526,"triangles":2178},
+{"name":"Cargo trousers","slug":"cargo-trousers","piece":"leg","role":"fixed","hairTrim":false,"vertices":4020,"triangles":5714},
+{"name":"Pocket rivets","slug":"pocket-rivets","piece":"leg","role":"fixed","hairTrim":false,"vertices":244,"triangles":304},
+{"name":"Walking boots","slug":"walking-boots","piece":"boot","role":"fixed","hairTrim":false,"vertices":4732,"triangles":6404},
+{"name":"Bootlaces and hardware","slug":"bootlaces-and-hardware","piece":"boot","role":"fixed","hairTrim":false,"vertices":4646,"triangles":5684}
+]}

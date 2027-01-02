@@ -1,8 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { compareMeshes, driftLimit, verdict } from "../../scripts/compare-avatar-mesh";
 import { compareLook } from "../../scripts/compare-avatar-assembly";
-import { cutParts } from "../../scripts/avatar-parts/committed";
-import { packParts, positionScale, type PackedPart } from "../client/render/avatar/avatar-glb";
+import { patterns } from "../../scripts/avatar-parts/committed";
+import { cutParts } from "../client/render/avatar/avatar-garments";
+import { writeGarmentFile } from "../../scripts/avatar-parts/garment-encoder";
+import { readGarmentFile } from "../client/render/avatar/avatar-garment-file";
+import { packParts, partAttributes, positionScale, writeGlb, type PackedPart } from "../client/render/avatar/avatar-glb";
+import { standardJoints } from "../client/render/avatar/avatar-rig";
+import { skeleton } from "../client/render/avatar/avatar-weights";
 
 const part = (): PackedPart => ({
     positions: Int16Array.from([0, 0, 0, positionScale, 0, 0, 0, positionScale, 0]),
@@ -55,24 +60,41 @@ test("a committed piece cuts back into its listed parts, and a stale listing fai
     expect(() => cutParts(["body"], packed, [listed("a")])).toThrow("Export the parts again");
 });
 
+test("a garment file restores its glb byte for byte and rejects another file", async () => {
+    const neutral = { ...part(), name: "sleeve", joints: new Uint8Array(12), weights: new Uint8Array(12).fill(64) };
+    // A finish below and above the neutral paint wraps around a byte in the stored difference.
+    const glb = writeGlb({ name: "sleeve", indices: neutral.faces, attributes: { ...partAttributes(neutral),
+        _JUN_OFFSET: { data: Int16Array.from([0, -1, 1, 300, 0, 0, 0, 0, -300]), type: "VEC3" },
+        _JUN_NORMAL: { data: Int8Array.from([0, 0, -127, 127, 0, 0, 0, 1, 126]), type: "VEC3", normalized: true },
+        _JUN_COLOR: { data: Uint8Array.from([0, 255, 100, 99, 101, 0, 1, 2, 3]), type: "VEC3", normalized: true },
+    } }, skeleton(standardJoints));
+    expect(await readGarmentFile(await writeGarmentFile(glb))).toEqual(glb);
+    await expect(readGarmentFile(Bun.gzipSync(new Uint8Array(glb)))).rejects.toThrow("Not a garment file");
+});
+
 /** How far `shade_seams` in scripts/character/surface.py looks for an occluder: its ray, its start offset and rounding. */
 const shadowReach = .125 + .003 + 2 / positionScale;
 
-/** Whether a surface point lies within the shadow reach of any triangle of these parts. */
-function nearAny(parts: readonly PackedPart[], point: readonly number[]) {
+/** A test whether a surface point lies within the shadow reach of any triangle of these parts. */
+function shadowOf(parts: readonly PackedPart[]) {
     const reach = shadowReach * positionScale;
-    return parts.some(({ positions, faces }) => {
-        for (let f = 0; f < faces.length; f += 3) {
-            const [a, b, c] = [3 * faces[f]!, 3 * faces[f + 1]!, 3 * faces[f + 2]!] as const;
-            let near = true;
-            for (let k = 0; near && k < 3; k++) {
-                const x = positions[a + k]!, y = positions[b + k]!, z = positions[c + k]!;
-                near = point[k]! >= Math.min(x, y, z) - reach && point[k]! <= Math.max(x, y, z) + reach;
-            }
-            if (near && distance(point, [a, b, c].map(o => [...positions.subarray(o, o + 3)])) <= reach) return true;
+    // Triangles by the cells that their reach touches, so a point meets only the triangles of its own cell.
+    const cells = new Map<string, { corners: number[][]; low: number[]; high: number[] }[]>();
+    const cell = (n: number) => Math.floor(n / reach);
+    for (const { positions, faces } of parts) for (let f = 0; f < faces.length; f += 3) {
+        const corners = [0, 1, 2].map(c => [...positions.subarray(3 * faces[f + c]!, 3 * faces[f + c]! + 3)]);
+        const low = [0, 1, 2].map(k => Math.min(corners[0]![k]!, corners[1]![k]!, corners[2]![k]!) - reach);
+        const high = [0, 1, 2].map(k => Math.max(corners[0]![k]!, corners[1]![k]!, corners[2]![k]!) + reach);
+        const [x, y, z] = low.map(cell), [right, top, front] = high.map(cell);
+        for (let i = x!; i <= right!; i++) for (let j = y!; j <= top!; j++) for (let k = z!; k <= front!; k++) {
+            const key = `${i},${j},${k}`, held = cells.get(key);
+            if (held) held.push({ corners, low, high }); else cells.set(key, [{ corners, low, high }]);
         }
-        return false;
-    });
+    }
+    return (point: readonly number[]) =>
+        (cells.get(point.map(cell).join()) ?? []).some(({ corners, low, high }) =>
+        point[0]! >= low[0]! && point[0]! <= high[0]! && point[1]! >= low[1]! && point[1]! <= high[1]!
+        && point[2]! >= low[2]! && point[2]! <= high[2]! && distance(point, corners) <= reach);
 }
 
 /** Distance from a point to a triangle: to its plane when the point projects inside, otherwise to its nearest edge. */
@@ -102,21 +124,22 @@ test("measures the distance to a triangle's face, edge and corner", () => {
 
 describe("checked-in part files", () => {
     // An owner's look equals today's, except that its garments carry no hair shadow.
-    test.each(["mira-wayfarer", "jun-scout", "mira-chic"])("%s assembles to today's mesh without the hair shadow", async look => {
+    test.each(patterns())("%s assembles to today's mesh without the hair shadow", async look => {
         const { names, records, worn, today, packed, hairTrim, hairTrimToday } = await compareLook(look);
         expect(hairTrim).toEqual(hairTrimToday.map(range => [...range]));
         const assembled = cutParts(names, names.map(name => packed[name]!), records);
-        const hair = records.filter(r => r.role === "hair").map(r => today.get(r.slug)!);
+        // The bake leaves out hair and the trims in it, such as Mira's bow.
+        const nearHair = shadowOf(records.filter(r => r.role === "hair" || r.hairTrim).map(r => today.get(r.slug)!));
         const unexplained: string[] = [];
         let lighter = 0;
         for (const { slug } of records) {
             const { colors, ...rest } = assembled.get(slug)!, { colors: before, ...restBefore } = today.get(slug)!;
             expect(rest).toEqual(restBefore);
             for (let i = 0; i < colors.length; i += 3) {
+                if (colors[i] === before[i] && colors[i + 1] === before[i + 1] && colors[i + 2] === before[i + 2]) continue;
                 const change = [0, 1, 2].map(k => colors[i + k]! - before[i + k]!);
-                if (change.every(c => c === 0)) continue;
                 lighter++;
-                if (!worn.has(slug) || change.some(c => c < 0) || !nearAny(hair, [...rest.positions.subarray(i, i + 3)])) {
+                if (!worn.has(slug) || change.some(c => c < 0) || !nearHair([...rest.positions.subarray(i, i + 3)])) {
                     unexplained.push(`${slug} vertex ${i / 3}: ${change}`);
                 }
             }

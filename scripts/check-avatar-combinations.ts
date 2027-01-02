@@ -5,7 +5,7 @@
  *
  * Each combination is a wearer, a hairstyle, a top, a bottom, shoes and, optionally, the coat from the set below. Garments come from
  * `art/characters/parts/garments/<look>/` fitted to the wearer; the wearer's skin parts (head and neck for the top's collar,
- * arms, bare legs) and the hairstyles come from `art/characters/parts/looks/`. Each combination is
+ * arms, bare legs) and the hairstyles are cut from today's meshes. Each combination is
  * tailored to the five slider fits of the clearance check and skinned in its 19 frames. Garments hide the skin they
  * cover (`hideCovered`), as assembly does. Blender counts crossings of
  * skin vertices that show outside each garment, and outside the hair on the head (character/check_parts.py).
@@ -18,8 +18,8 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { blender, checkFit } from "./build-avatar";
 import { decodeMesh } from "../src/client/render/avatar/avatar-mesh-codec";
-import { fitGarment, hideCovered } from "../src/client/render/avatar/avatar-garments";
-import { concatBytes, packParts, positionScale, readPartGlb, type PackedPart } from "../src/client/render/avatar/avatar-glb";
+import { fitGarment, hideCovered, ownParts } from "../src/client/render/avatar/avatar-garments";
+import { concatBytes, packParts, positionScale, type PackedPart } from "../src/client/render/avatar/avatar-glb";
 import { castStudy, type Study } from "../src/client/render/avatar/avatar-cast";
 import { defaultWardrobe } from "../src/domain/characters";
 import { limit, steps } from "../src/domain/tailoring";
@@ -27,8 +27,8 @@ import { fitJoints, tailorFigure } from "../src/client/render/avatar/avatar-tail
 import { gaitFrames, gaitPose } from "../src/client/render/avatar/avatar-gait";
 import { bindings, poseAvatar, type RigMesh, type RigPose } from "../src/client/render/avatar/avatar-rig";
 import { skinParts, type SkinnedPart } from "../src/client/render/avatar/avatar-skeleton";
-import { garmentDir, ownDir, type PartListing } from "./avatar-parts/committed";
-import { pieceBinding } from "./avatar-parts/skeleton";
+import { committedParts, readGarment, readListing, studyFor } from "./avatar-parts/committed";
+import { pieceBinding } from "../src/client/render/avatar/avatar-weights";
 import { faceCount } from "../src/client/render/mesh";
 import type { FittedMesh } from "../src/client/render/avatar/avatar-study";
 
@@ -51,7 +51,7 @@ const hairs: Record<Character, { build: string; parts: readonly string[] }> = {
     mira: { build: "mira-wayfarer", parts: ["festival-updo", "low-french-twist", "pearl-comb"] },
     jun: { build: "jun-scout", parts: ["scout-hair"] },
 };
-/** The set's coat, from Mira's Chic look. It keeps the formula rig (scripts/avatar-parts/skeleton.ts). */
+/** The set's coat, from Mira's Chic look. It keeps the formula rig (avatar-weights.ts). */
 const coat = { look: "mira-chic", wearing: { mira: "mira-chic", jun: "jun-in-mira-chic" }, parts: ["sand-walking-coat", "trench-sleeves"],
     whole: ["travel-dress", "belt-loop", "travel-skirt", "turned-edge", "sand-walking-coat", "trench-sleeves", "tights", "curved-heels", "ankle-trim"] } as const;
 
@@ -63,11 +63,11 @@ type Source = PackedPart & { joints: Uint8Array; weights: Uint8Array; name: stri
 type Part = SkinnedPart & FittedMesh & { name: string; kind: Source["kind"] };
 
 async function ownPart(build: string, slug: string, kind: Source["kind"]): Promise<Source> {
-    const dir = ownDir(build);
-    const { parts } = await Bun.file(join(dir, "parts.json")).json() as PartListing;
-    const { piece } = parts.find(p => p.slug === slug)!;
-    const part = readPartGlb(await Bun.file(join(dir, `${slug}.glb`)).bytes());
-    return { ...part, name: slug, piece, binding: pieceBinding(castStudy(build as Parameters<typeof castStudy>[0])!, piece), kind };
+    const study = studyFor(build);
+    const records = await readListing(build);
+    const { piece } = records.find(p => p.slug === slug)!;
+    const part = ownParts(study, await committedParts(study, records), records, new Set()).get(slug)!;
+    return { ...part, name: slug, piece, binding: pieceBinding(study, piece), kind };
 }
 
 /** Fit hair made for one head scale to another, as figure.py's Part.fit_head scales the crown. */
@@ -90,7 +90,7 @@ async function garment(look: Look, slug: string, wearer: Character): Promise<Sou
 async function fitted(pattern: string, wearing: string, slug: string, wearer: Character): Promise<Source> {
     const owner = castStudy(pattern as Parameters<typeof castStudy>[0])!;
     const recipe = castStudy(wearing as Parameters<typeof castStudy>[0])!.recipe;
-    const file = await Bun.file(join(garmentDir(pattern), `${slug}.glb`)).bytes();
+    const file = await readGarment(pattern, slug);
     const { joints, weights, ...part } = fitGarment(file, wearer, recipe.shape, owner.recipe.shape);
     const binding = pieceBinding(owner, part.piece);
     const skin = part.formula ? {} : { joints, weights };

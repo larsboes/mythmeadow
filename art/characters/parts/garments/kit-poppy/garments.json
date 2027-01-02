@@ -1,0 +1,186 @@
+{
+  "look": "kit-poppy",
+  "owner": "kit",
+  "garments": [
+    {
+      "slug": "bronze-spectacles",
+      "name": "Bronze spectacles",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1651,
+      "bytes": 14304,
+      "finishes": {
+        "kit": "baked",
+        "mira": "1651 → 1657 vertices",
+        "mei": "1651 → 1659 vertices",
+        "linnea": "1651 → 1653 vertices",
+        "jun": "1651 → 1657 vertices",
+        "ren": "1651 → 1654 vertices",
+        "rowan": "1651 → 1653 vertices"
+      }
+    },
+    {
+      "slug": "shirtwaist",
+      "name": "Shirtwaist",
+      "piece": "blouse",
+      "binding": "body",
+      "field": "blouse",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 4555,
+      "bytes": 115428,
+      "finishes": {
+        "kit": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "inset-waist",
+      "name": "Inset waist",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 454,
+      "bytes": 9069,
+      "finishes": {
+        "kit": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "set-in-short-sleeves",
+      "name": "Set-in short sleeves",
+      "piece": "sleeves",
+      "binding": "arm",
+      "field": "sleeves",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2036,
+      "bytes": 41256,
+      "finishes": {
+        "kit": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "dress-fastenings",
+      "name": "Dress fastenings",
+      "piece": "clasp",
+      "binding": "body",
+      "field": "clasp",
+      "base": "owner",
+      "formula": false,
+      "vertices": 1559,
+      "bytes": 13807,
+      "finishes": {
+        "kit": "owner's bake",
+        "mira": "field from the owner",
+        "mei": "field from the owner",
+        "linnea": "field from the owner",
+        "jun": "field from the owner",
+        "ren": "field from the owner",
+        "rowan": "field from the owner"
+      }
+    },
+    {
+      "slug": "bound-edges",
+      "name": "Bound edges",
+      "piece": "scarf",
+      "binding": "body",
+      "field": "scarf",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 867,
+      "bytes": 23972,
+      "finishes": {
+        "kit": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "white-leather-sneakers",
+      "name": "White leather sneakers",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 3368,
+      "bytes": 22980,
+      "finishes": {
+        "kit": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "travel-skirt",
+      "name": "Travel skirt",
+      "piece": "skirt",
+      "binding": "skirt",
+      "field": "skirt",
+      "base": "neutral",
+      "formula": true,
+      "vertices": 822,
+      "bytes": 14162,
+      "finishes": {
+        "kit": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "turned-edge",
+      "name": "Turned edge",
+      "piece": "stitches",
+      "binding": "skirt",
+      "field": "stitches",
+      "base": "neutral",
+      "formula": true,
+      "vertices": 7784,
+      "bytes": 46658,
+      "finishes": {
+        "kit": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    }
+  ]
+}

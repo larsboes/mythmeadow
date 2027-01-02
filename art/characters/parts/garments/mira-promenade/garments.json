@@ -1,0 +1,266 @@
+{
+  "look": "mira-promenade",
+  "owner": "mira",
+  "garments": [
+    {
+      "slug": "ink-jersey",
+      "name": "Ink jersey",
+      "piece": "blouse",
+      "binding": "body",
+      "field": "blouse",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 3165,
+      "bytes": 65465,
+      "finishes": {
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "bound-boat-neck",
+      "name": "Bound boat neck",
+      "piece": "collar",
+      "binding": "body",
+      "field": "collar",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 867,
+      "bytes": 21495,
+      "finishes": {
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "high-waist",
+      "name": "High waist",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1136,
+      "bytes": 28396,
+      "finishes": {
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "enamel-fastening",
+      "name": "Enamel fastening",
+      "piece": "clasp",
+      "binding": "body",
+      "field": "clasp",
+      "base": "owner",
+      "formula": false,
+      "vertices": 371,
+      "bytes": 4982,
+      "finishes": {
+        "mira": "owner's bake",
+        "kit": "field from the owner",
+        "mei": "field from the owner",
+        "linnea": "field from the owner",
+        "jun": "field from the owner",
+        "ren": "field from the owner",
+        "rowan": "field from the owner"
+      }
+    },
+    {
+      "slug": "knife-pleats",
+      "name": "Knife pleats",
+      "piece": "skirt",
+      "binding": "skirt",
+      "field": "skirt",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2547,
+      "bytes": 51527,
+      "finishes": {
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "hem-stitches",
+      "name": "Hem stitches",
+      "piece": "stitches",
+      "binding": "skirt",
+      "field": "stitches",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 616,
+      "bytes": 6787,
+      "finishes": {
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "curved-heels",
+      "name": "Curved heels",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2060,
+      "bytes": 14848,
+      "finishes": {
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "ankle-trim",
+      "name": "Ankle trim",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1540,
+      "bytes": 12246,
+      "finishes": {
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "marigold-bow",
+      "name": "Marigold bow",
+      "piece": "braid",
+      "binding": "body",
+      "field": "braid",
+      "base": "owner",
+      "formula": false,
+      "vertices": 676,
+      "bytes": 6619,
+      "finishes": {
+        "mira": "owner's bake",
+        "kit": "field from the owner",
+        "mei": "field from the owner",
+        "linnea": "field from the owner",
+        "jun": "field from the owner",
+        "ren": "field from the owner",
+        "rowan": "field from the owner"
+      }
+    },
+    {
+      "slug": "ribbed-stockings",
+      "name": "Ribbed stockings",
+      "piece": "stocking",
+      "binding": "leg",
+      "field": "stocking",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1442,
+      "bytes": 12730,
+      "finishes": {
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "tall-riding-boots",
+      "name": "Tall riding boots",
+      "piece": "shaft",
+      "binding": "leg",
+      "field": "shaft",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2054,
+      "bytes": 14289,
+      "finishes": {
+        "mira": "baked",
+        "kit": "triangles differ",
+        "mei": "2054 → 2056 vertices",
+        "linnea": "2054 → 2056 vertices",
+        "jun": "2054 → 2056 vertices",
+        "ren": "2054 → 2056 vertices",
+        "rowan": "2054 → 2056 vertices"
+      }
+    },
+    {
+      "slug": "straw-boater-and-folded-shades",
+      "name": "Straw boater and folded shades",
+      "piece": "hat",
+      "binding": "body",
+      "field": "hat",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 6216,
+      "bytes": 37648,
+      "finishes": {
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "crossbody-bag",
+      "name": "Crossbody bag",
+      "piece": "bag",
+      "binding": "bag",
+      "field": "bag",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1561,
+      "bytes": 29143,
+      "finishes": {
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    }
+  ]
+}

@@ -1,15 +1,14 @@
 /**
- * Write one skinned .glb per garment part of a look, with a finish for each wearer (#1 modular prototype).
+ * Write a pattern's garment files, with a finish for each wearer, and the part listings of the looks that wear it (#1).
  *
- *   bun scripts/build-avatar-garments.ts <look> <recipe>...
+ *   bun scripts/build-avatar-garments.ts <pattern>...
  *
- * Reads three kinds of scripts/export-avatar-parts.ts output: today's look in `avatar-review/parts/<look>/`, the neutral
- * figure in `<look>-neutral/` (`--neutral`) and every wearer in `<look>-as-<recipe>/` (`--figure <recipe>`). The last
- * two bake the paint without hair shadows (character/generate_parts.py).
+ * Reads the exports of scripts/export-avatar-cast.ts: today's look in `avatar-review/parts/<pattern>/`, the neutral
+ * figure in `<pattern>-neutral/` and each wearer in `<pattern>-as-<recipe>/`. The last two bake the paint without hair
+ * shadows (character/generate_parts.py).
  *
- * The owner's recipe is the look's own name. Its finish is the committed mesh, repainted only where the hair shadow
- * falls (`withoutHairShadow`), so a platform's paint drift stays out.
- * Writes `art/characters/parts/garments/<look>/`.
+ * The owner's finish is the committed mesh, repainted only where the hair shadow falls (`withoutHairShadow`), so a
+ * platform's paint drift stays out. Writes `art/characters/parts/garments/<pattern>/` and `looks/<look>.json`.
  *
  * A garment is a part that the figure field shapes and that is neither skin nor hair. Its file holds the neutral
  * geometry with skin weights and, per wearer, a finish: the residual offset after the field, the normals and the
@@ -23,10 +22,13 @@
  */
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
-import { partAttributes, positionScale, readPacked, writeGlb, type PackedPart } from "../src/client/render/avatar/avatar-glb";
+import { packParts, partAttributes, positionScale, readPacked, writeGlb, type PackedPart } from "../src/client/render/avatar/avatar-glb";
 import { figureOf, figurePoint } from "../src/client/render/avatar/avatar-figure";
-import { committedParts, garmentDir, studyFor, type PartListing } from "./avatar-parts/committed";
-import { pieceBinding, skeleton, weigh } from "./avatar-parts/skeleton";
+import type { Study } from "../src/client/render/avatar/avatar-cast";
+import { bodyRecipe, committedParts, committedPieces, garmentDir, listingFile, studyFor, wornExport, wornLooks, type PartListing } from "./avatar-parts/committed";
+import { writeGarmentFile } from "./avatar-parts/garment-encoder";
+import { compareMeshes, verdict } from "./compare-avatar-mesh";
+import { pieceBinding, skeleton, weigh } from "../src/client/render/avatar/avatar-weights";
 
 /** The finish attribute names of a wearer: `_<CHARACTER>_OFFSET`, `_NORMAL` and `_COLOR`. */
 export function finishNames(character: string) {
@@ -78,75 +80,79 @@ function finish(neutral: PackedPart, worn: PackedPart, binding: string, shape: R
     return { offset, largest: largest / positionScale };
 }
 
-async function main() {
-    const [look, ...recipes] = Bun.argv.slice(2);
-    if (!look || !recipes.length) throw new Error("usage: build-avatar-garments.ts <look> <recipe>...");
-    const study = studyFor(look);
-    const { parts: today } = await Bun.file(join("avatar-review", "parts", look, "parts", "parts.json")).json() as PartListing;
-    const neutral = await readParts(join("avatar-review", "parts", `${look}-neutral`));
-    const wearers = await Promise.all(recipes.map(async recipe => ({
-        recipe, character: recipe.split("-")[0]!,
-        shape: (await Bun.file(join("art", "characters", `${recipe}.json`)).json() as { shape: Record<string, unknown> }).shape,
-        packed: (await readParts(join("avatar-review", "parts", `${look}-as-${recipe}`))).packed,
+/** The checked-in listing of a look: the parts of its export, in order. Fails when the export is not today's look. */
+async function writeListing(study: Study) {
+    const dir = join("avatar-review", "parts", study.key, "parts");
+    const { parts } = await Bun.file(join(dir, "parts.json")).json() as PartListing;
+    const rebuilt = new Map(await Promise.all(parts.map(async r =>
+        [r.slug, readPacked(await Bun.file(join(dir, `${r.slug}.part`)).bytes())] as const)));
+    const { module, packed } = await committedPieces(study);
+    const difference = compareMeshes(module.pieces.map(piece => packParts(parts.filter(r => r.piece === piece).map(r => rebuilt.get(r.slug)!))), packed);
+    if (verdict(difference) === "change") throw new Error(`${study.key}: the export is not today's look. Export it again.`);
+    const rows = parts.map(({ name, slug, piece, role, hairTrim, vertices, triangles }) =>
+        JSON.stringify({ name, slug, piece, role, hairTrim, vertices, triangles }));
+    await Bun.write(listingFile(study.key), `{"look":"${study.key}","parts":[\n${rows.join(",\n")}\n]}\n`);
+}
+
+/** Build one pattern's garments and the listings of the looks that wear them. */
+async function build(pattern: string) {
+    const study = studyFor(pattern);
+    const { parts: today } = await Bun.file(join("avatar-review", "parts", pattern, "parts", "parts.json")).json() as PartListing;
+    const neutral = await readParts(join("avatar-review", "parts", `${pattern}-neutral`));
+    const wearers = await Promise.all([study, ...wornLooks(pattern)].map(async worn => ({
+        character: worn.character.toLowerCase(), shape: worn.recipe.shape as Record<string, unknown>,
+        packed: (await readParts(join("avatar-review", "parts", wornExport(pattern, bodyRecipe(worn))))).packed,
     })));
-    const owner = wearers.find(w => w.recipe === look);
-    if (!owner) throw new Error(`List the owner's recipe ${look} among the recipes`);
+    const owner = wearers[0]!;
     const garments = neutral.parts.filter(r => neutral.shaped.has(r.name) && r.role !== "skin" && r.role !== "hair" && !r.hairTrim);
     const committed = await committedParts(study, today);
     for (const { slug } of garments) {
-        const shaded = readPacked(await Bun.file(join("avatar-review", "parts", look, "parts", `${slug}.part`)).bytes());
+        const shaded = readPacked(await Bun.file(join("avatar-review", "parts", pattern, "parts", `${slug}.part`)).bytes());
         owner.packed.set(slug, withoutHairShadow(committed.get(slug)!, shaded, owner.packed.get(slug)!));
     }
-    const out = garmentDir(look);
+    const out = garmentDir(pattern);
     await rm(out, { recursive: true, force: true });
     const bones = skeleton(study.recipe.joints);
     const manifest = [];
-    console.log(`${"garment".padEnd(32)} ${"verts".padStart(6)} ${recipes.map(r => r.split("-")[0]!.padStart(22)).join(" ")}`);
+    let bytes = 0;
     for (const record of garments) {
         const fieldBinding = neutral.shaped.get(record.name)!;
-        const own = owner.packed.get(record.slug);
-        const ownFinish = own && finish(neutral.packed.get(record.slug)!, own, fieldBinding, owner.shape);
+        const own = owner.packed.get(record.slug)!;
         // A part whose topology follows the figure keeps the owner's bake as its base.
-        const base = own && typeof ownFinish === "string" ? "owner" : "neutral";
-        const part = base === "owner" ? own! : neutral.packed.get(record.slug)!;
+        const base = typeof finish(neutral.packed.get(record.slug)!, own, fieldBinding, owner.shape) === "string" ? "owner" : "neutral";
+        const part = base === "owner" ? own : neutral.packed.get(record.slug)!;
         const rigBinding = pieceBinding(study, record.piece);
         const weighed = weigh(part, rigBinding, study.recipe.joints);
         const attributes = partAttributes({ ...part, name: record.slug, ...weighed });
         const finishes: Record<string, string> = {};
-        const cells: string[] = [];
         for (const wearer of wearers) {
             const worn = wearer.packed.get(record.slug);
-            if (base === "owner") {
-                const note = wearer === owner ? "owner's bake" : "field from the owner";
-                finishes[wearer.character] = note;
-                cells.push(note.padStart(22));
-                continue;
-            }
-            const result = worn ? finish(part, worn, fieldBinding, wearer.shape) : "missing";
-            if (typeof result === "string") {
-                finishes[wearer.character] = result;
-                cells.push(result.padStart(22));
-                continue;
-            }
+            const result = base === "owner" ? wearer === owner ? "owner's bake" : "field from the owner"
+                : worn ? finish(part, worn, fieldBinding, wearer.shape) : "missing";
+            finishes[wearer.character] = typeof result === "string" ? result : "baked";
+            if (typeof result === "string") continue;
             const names = finishNames(wearer.character);
             attributes[names.offset] = { data: result.offset, type: "VEC3" };
             attributes[names.normal] = { data: worn!.normals, type: "VEC3", normalized: true };
             attributes[names.color] = { data: worn!.colors, type: "VEC3", normalized: true };
-            finishes[wearer.character] = "baked";
-            cells.push(`residual ${(result.largest * 1000).toFixed(1)} mu`.padStart(22));
         }
-        const file = writeGlb({ name: record.slug, attributes, indices: part.faces, extras: {
-            look, piece: record.piece, binding: rigBinding, field: fieldBinding, role: record.role, base, owner: owner.character, finishes,
+        const file = await writeGarmentFile(writeGlb({ name: record.slug, attributes, indices: part.faces, extras: {
+            look: pattern, piece: record.piece, binding: rigBinding, field: fieldBinding, role: record.role, base, owner: owner.character, finishes,
             formula: weighed.formula,
-        } }, bones);
-        await Bun.write(join(out, `${record.slug}.glb`), file);
+        } }, bones));
+        await Bun.write(join(out, `${record.slug}.garment`), file);
+        bytes += file.length;
         manifest.push({ slug: record.slug, name: record.name, piece: record.piece, binding: rigBinding, field: fieldBinding, base,
             formula: weighed.formula, vertices: part.projection.length, bytes: file.length, finishes });
-        console.log(`${record.slug.padEnd(32)} ${String(part.projection.length).padStart(6)} ${cells.join(" ")}`);
     }
-    await Bun.write(join(out, "garments.json"), JSON.stringify({ look, owner: owner.character, garments: manifest }, null, 2) + "\n");
-    const bytes = manifest.reduce((sum, g) => sum + g.bytes, 0);
-    console.log(`${look}: ${manifest.length} garments, ${bytes} bytes, in ${out}. Residuals in thousandths of a model unit (mu).`);
+    await Bun.write(join(out, "garments.json"), JSON.stringify({ look: pattern, owner: owner.character, garments: manifest }, null, 2) + "\n");
+    for (const look of [study, ...wornLooks(pattern)]) await writeListing(look);
+    const unbaked = manifest.filter(g => Object.values(g.finishes).some(f => f !== "baked" && f !== "owner's bake")).map(g => g.slug);
+    console.log(`${pattern}: ${manifest.length} garments for ${wearers.length} wearers, ${Math.round(bytes / 1024)} KB${unbaked.length ? `; without a finish for every wearer: ${unbaked.join(", ")}` : ""}`);
 }
 
-if (import.meta.main) await main();
+if (import.meta.main) {
+    const names = Bun.argv.slice(2);
+    if (!names.length) throw new Error("usage: build-avatar-garments.ts <pattern>...");
+    for (const name of names) await build(name);
+}

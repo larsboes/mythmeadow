@@ -1,0 +1,16 @@
+{"look":"jun-in-ren-promenade","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":7896,"triangles":14816},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2513,"triangles":4400},
+{"name":"Scout hair","slug":"scout-hair","piece":"body","role":"hair","hairTrim":false,"vertices":8893,"triangles":14332},
+{"name":"Cable-knit sweater","slug":"cable-knit-sweater","piece":"body","role":"fixed","hairTrim":false,"vertices":926,"triangles":1432},
+{"name":"Sage blouson","slug":"sage-blouson","piece":"jacket","role":"coat","hairTrim":false,"vertices":2352,"triangles":3988},
+{"name":"Zip piping","slug":"zip-piping","piece":"sprigs","role":"fixed","hairTrim":false,"vertices":396,"triangles":636},
+{"name":"Zip pull","slug":"zip-pull","piece":"clasp","role":"fixed","hairTrim":false,"vertices":220,"triangles":292},
+{"name":"Orchard belt","slug":"orchard-belt","piece":"body","role":"fixed","hairTrim":false,"vertices":438,"triangles":486},
+{"name":"Jacket sleeves","slug":"jacket-sleeves","piece":"sleeves","role":"coat","hairTrim":false,"vertices":854,"triangles":1400},
+{"name":"Rolled cuffs","slug":"rolled-cuffs","piece":"sleeves","role":"fixed","hairTrim":false,"vertices":804,"triangles":1104},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":1996,"triangles":2924},
+{"name":"Pressed twill","slug":"pressed-twill","piece":"leg","role":"fixed","hairTrim":false,"vertices":2756,"triangles":4724},
+{"name":"Bare legs","slug":"bare-legs","piece":"leg","role":"skin","hairTrim":false,"vertices":458,"triangles":632},
+{"name":"White leather sneakers","slug":"white-leather-sneakers","piece":"boot","role":"fixed","hairTrim":false,"vertices":3368,"triangles":5012}
+]}

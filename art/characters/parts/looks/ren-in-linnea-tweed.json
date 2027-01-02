@@ -1,0 +1,14 @@
+{"look":"ren-in-linnea-tweed","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":7888,"triangles":14806},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2513,"triangles":4407},
+{"name":"Apprentice hair","slug":"apprentice-hair","piece":"body","role":"hair","hairTrim":false,"vertices":7625,"triangles":12052},
+{"name":"Rose tweed jacket","slug":"rose-tweed-jacket","piece":"jacket","role":"coat","hairTrim":false,"vertices":2109,"triangles":3284},
+{"name":"Collar fasteners","slug":"collar-fasteners","piece":"clasp","role":"fixed","hairTrim":false,"vertices":2595,"triangles":3503},
+{"name":"Charcoal tights","slug":"charcoal-tights","piece":"leg","role":"fixed","hairTrim":false,"vertices":396,"triangles":568},
+{"name":"Rose tweed skirt","slug":"rose-tweed-skirt","piece":"skirt","role":"coat","hairTrim":false,"vertices":455,"triangles":768},
+{"name":"Hem braid","slug":"hem-braid","piece":"stitches","role":"fixed","hairTrim":false,"vertices":467,"triangles":776},
+{"name":"Curved heels","slug":"curved-heels","piece":"boot","role":"fixed","hairTrim":false,"vertices":2694,"triangles":4340},
+{"name":"Ankle trim","slug":"ankle-trim","piece":"boot","role":"fixed","hairTrim":false,"vertices":1712,"triangles":2120},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":2416,"triangles":3724},
+{"name":"Trench sleeves","slug":"trench-sleeves","piece":"sleeves","role":"coat","hairTrim":false,"vertices":2336,"triangles":3652}
+]}

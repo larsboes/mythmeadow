@@ -1,0 +1,14 @@
+{"look":"jun-in-mira-wayfarer","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":8387,"triangles":15736},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2513,"triangles":4400},
+{"name":"Scout hair","slug":"scout-hair","piece":"body","role":"hair","hairTrim":false,"vertices":8893,"triangles":14332},
+{"name":"Day bolero","slug":"day-bolero","piece":"blouse","role":"fixed","hairTrim":false,"vertices":7209,"triangles":12436},
+{"name":"Set-in short sleeves","slug":"set-in-short-sleeves","piece":"sleeves","role":"fixed","hairTrim":false,"vertices":2036,"triangles":3404},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":2416,"triangles":3724},
+{"name":"Petal wrap","slug":"petal-wrap","piece":"skirt","role":"coat","hairTrim":false,"vertices":1394,"triangles":2504},
+{"name":"Twin river braid","slug":"twin-river-braid","piece":"stitches","role":"fixed","hairTrim":false,"vertices":1754,"triangles":2722},
+{"name":"Day braid and pearls","slug":"day-braid-and-pearls","piece":"clasp","role":"fixed","hairTrim":false,"vertices":2475,"triangles":3770},
+{"name":"Bare legs","slug":"bare-legs","piece":"leg","role":"skin","hairTrim":false,"vertices":1250,"triangles":2168},
+{"name":"White leather sneakers","slug":"white-leather-sneakers","piece":"boot","role":"fixed","hairTrim":false,"vertices":3368,"triangles":5012},
+{"name":"Crossbody bag","slug":"crossbody-bag","piece":"bag","role":"fixed","hairTrim":false,"vertices":1514,"triangles":2308}
+]}

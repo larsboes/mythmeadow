@@ -1,0 +1,16 @@
+{"look":"mei-camellia","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":8383,"triangles":15730},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2501,"triangles":4397},
+{"name":"Swept part","slug":"swept-part","piece":"body","role":"hair","hairTrim":false,"vertices":17745,"triangles":29022},
+{"name":"Silk lengths","slug":"silk-lengths","piece":"tresses","role":"hair","hairTrim":false,"vertices":12907,"triangles":21472},
+{"name":"Collarless tweed jacket","slug":"collarless-tweed-jacket","piece":"jacket","role":"coat","hairTrim":false,"vertices":3798,"triangles":6858},
+{"name":"Shell fastenings","slug":"shell-fastenings","piece":"clasp","role":"fixed","hairTrim":false,"vertices":900,"triangles":1292},
+{"name":"Charcoal tights","slug":"charcoal-tights","piece":"leg","role":"fixed","hairTrim":false,"vertices":396,"triangles":568},
+{"name":"Rose tweed skirt","slug":"rose-tweed-skirt","piece":"skirt","role":"coat","hairTrim":false,"vertices":520,"triangles":896},
+{"name":"Hem braid","slug":"hem-braid","piece":"stitches","role":"fixed","hairTrim":false,"vertices":467,"triangles":776},
+{"name":"Curved heels","slug":"curved-heels","piece":"boot","role":"fixed","hairTrim":false,"vertices":2694,"triangles":4340},
+{"name":"Ankle trim","slug":"ankle-trim","piece":"boot","role":"fixed","hairTrim":false,"vertices":1712,"triangles":2120},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":2416,"triangles":3724},
+{"name":"Trench sleeves","slug":"trench-sleeves","piece":"sleeves","role":"coat","hairTrim":false,"vertices":1740,"triangles":2956},
+{"name":"Gold barrettes","slug":"gold-barrettes","piece":"pins","role":"fixed","hairTrim":false,"vertices":150,"triangles":208}
+]}

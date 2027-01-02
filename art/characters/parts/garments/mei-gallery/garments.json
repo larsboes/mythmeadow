@@ -1,0 +1,226 @@
+{
+  "look": "mei-gallery",
+  "owner": "mei",
+  "garments": [
+    {
+      "slug": "draped-silk",
+      "name": "Draped silk",
+      "piece": "blouse",
+      "binding": "body",
+      "field": "blouse",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2673,
+      "bytes": 56615,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "silk-facing",
+      "name": "Silk facing",
+      "piece": "sprigs",
+      "binding": "body",
+      "field": "sprigs",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1592,
+      "bytes": 29095,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "triangles differ",
+        "ren": "triangles differ",
+        "rowan": "triangles differ"
+      }
+    },
+    {
+      "slug": "gathered-sleeves",
+      "name": "Gathered sleeves",
+      "piece": "sleeves",
+      "binding": "arm",
+      "field": "sleeves",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1498,
+      "bytes": 26898,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "cuff-buttons",
+      "name": "Cuff buttons",
+      "piece": "studs",
+      "binding": "arm",
+      "field": "studs",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 338,
+      "bytes": 5885,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "aubergine-fan-skirt",
+      "name": "Aubergine fan skirt",
+      "piece": "skirt",
+      "binding": "skirt",
+      "field": "skirt",
+      "base": "neutral",
+      "formula": true,
+      "vertices": 1164,
+      "bytes": 14067,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "woven-hem",
+      "name": "Woven hem",
+      "piece": "stitches",
+      "binding": "skirt",
+      "field": "stitches",
+      "base": "neutral",
+      "formula": true,
+      "vertices": 2493,
+      "bytes": 19490,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "plum-silk-waistband",
+      "name": "Plum silk waistband",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 454,
+      "bytes": 9155,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "gold-fan-clasp",
+      "name": "Gold fan clasp",
+      "piece": "clasp",
+      "binding": "body",
+      "field": "clasp",
+      "base": "owner",
+      "formula": false,
+      "vertices": 542,
+      "bytes": 6948,
+      "finishes": {
+        "mei": "owner's bake",
+        "mira": "field from the owner",
+        "kit": "field from the owner",
+        "linnea": "field from the owner",
+        "jun": "field from the owner",
+        "ren": "field from the owner",
+        "rowan": "field from the owner"
+      }
+    },
+    {
+      "slug": "curved-heels",
+      "name": "Curved heels",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1766,
+      "bytes": 14035,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "ankle-trim",
+      "name": "Ankle trim",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 264,
+      "bytes": 4114,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "gold-barrettes",
+      "name": "Gold barrettes",
+      "piece": "pins",
+      "binding": "body",
+      "field": "pins",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 150,
+      "bytes": 4110,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    }
+  ]
+}

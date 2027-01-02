@@ -1,0 +1,19 @@
+{"look":"ren-in-mei-faire","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":7888,"triangles":14806},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2513,"triangles":4407},
+{"name":"Apprentice hair","slug":"apprentice-hair","piece":"body","role":"hair","hairTrim":false,"vertices":7625,"triangles":12052},
+{"name":"Coral cardigan","slug":"coral-cardigan","piece":"blouse","role":"fixed","hairTrim":false,"vertices":4298,"triangles":7632},
+{"name":"Tucked linen","slug":"tucked-linen","piece":"body","role":"fixed","hairTrim":false,"vertices":4047,"triangles":6100},
+{"name":"Brass buttons","slug":"brass-buttons","piece":"clasp","role":"fixed","hairTrim":false,"vertices":1018,"triangles":1459},
+{"name":"Cardigan wheat","slug":"cardigan-wheat","piece":"sprigs","role":"fixed","hairTrim":false,"vertices":1762,"triangles":2100},
+{"name":"Gathered sleeves","slug":"gathered-sleeves","piece":"sleeves","role":"fixed","hairTrim":false,"vertices":1498,"triangles":2368},
+{"name":"Scalloped linen","slug":"scalloped-linen","piece":"arm","role":"fixed","hairTrim":false,"vertices":1622,"triangles":1960},
+{"name":"Cuff buttons","slug":"cuff-buttons","piece":"studs","role":"fixed","hairTrim":false,"vertices":338,"triangles":458},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":1996,"triangles":2924},
+{"name":"Plum sash","slug":"plum-sash","piece":"body","role":"coat","hairTrim":false,"vertices":632,"triangles":824},
+{"name":"Fluted skirt","slug":"fluted-skirt","piece":"skirt","role":"coat","hairTrim":false,"vertices":3316,"triangles":5912},
+{"name":"Wheat border","slug":"wheat-border","piece":"stitches","role":"fixed","hairTrim":false,"vertices":5484,"triangles":5832},
+{"name":"Legs","slug":"legs","piece":"leg","role":"skin","hairTrim":false,"vertices":596,"triangles":952},
+{"name":"Curved heels","slug":"curved-heels","piece":"boot","role":"fixed","hairTrim":false,"vertices":2060,"triangles":3340},
+{"name":"Ankle trim","slug":"ankle-trim","piece":"boot","role":"fixed","hairTrim":false,"vertices":860,"triangles":1208}
+]}

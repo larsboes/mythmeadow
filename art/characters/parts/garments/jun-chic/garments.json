@@ -1,0 +1,104 @@
+{
+  "look": "jun-chic",
+  "owner": "jun",
+  "garments": [
+    {
+      "slug": "camel-trench-coat",
+      "name": "Camel trench coat",
+      "piece": "trench",
+      "binding": "coat",
+      "field": "trench",
+      "base": "neutral",
+      "formula": true,
+      "vertices": 3370,
+      "bytes": 34018,
+      "finishes": {
+        "jun": "baked"
+      }
+    },
+    {
+      "slug": "burgundy-scarf-and-turtleneck",
+      "name": "Burgundy scarf and turtleneck",
+      "piece": "scarf",
+      "binding": "body",
+      "field": "scarf",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 836,
+      "bytes": 10562,
+      "finishes": {
+        "jun": "baked"
+      }
+    },
+    {
+      "slug": "trench-buttons-and-buckle",
+      "name": "Trench buttons and buckle",
+      "piece": "clasp",
+      "binding": "coat",
+      "field": "clasp",
+      "base": "owner",
+      "formula": true,
+      "vertices": 2334,
+      "bytes": 17444,
+      "finishes": {
+        "jun": "owner's bake"
+      }
+    },
+    {
+      "slug": "trench-sleeves",
+      "name": "Trench sleeves",
+      "piece": "sleeves",
+      "binding": "arm",
+      "field": "sleeves",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2336,
+      "bytes": 22545,
+      "finishes": {
+        "jun": "baked"
+      }
+    },
+    {
+      "slug": "pressed-twill",
+      "name": "Pressed twill",
+      "piece": "leg",
+      "binding": "leg",
+      "field": "leg",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2756,
+      "bytes": 23354,
+      "finishes": {
+        "jun": "baked"
+      }
+    },
+    {
+      "slug": "walking-boots",
+      "name": "Walking boots",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 4008,
+      "bytes": 27062,
+      "finishes": {
+        "jun": "baked"
+      }
+    },
+    {
+      "slug": "bootlaces-and-hardware",
+      "name": "Bootlaces and hardware",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2066,
+      "bytes": 13704,
+      "finishes": {
+        "jun": "baked"
+      }
+    }
+  ]
+}

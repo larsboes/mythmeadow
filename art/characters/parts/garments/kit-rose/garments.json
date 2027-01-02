@@ -1,0 +1,160 @@
+{
+  "look": "kit-rose",
+  "owner": "kit",
+  "garments": [
+    {
+      "slug": "bronze-spectacles",
+      "name": "Bronze spectacles",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1647,
+      "bytes": 14054,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "compass-brooch",
+      "name": "Compass brooch",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "owner",
+      "formula": false,
+      "vertices": 610,
+      "bytes": 6885,
+      "finishes": {
+        "kit": "owner's bake"
+      }
+    },
+    {
+      "slug": "rose-tweed-jacket",
+      "name": "Rose tweed jacket",
+      "piece": "jacket",
+      "binding": "body",
+      "field": "jacket",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2109,
+      "bytes": 19298,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "collar-fasteners",
+      "name": "Collar fasteners",
+      "piece": "clasp",
+      "binding": "body",
+      "field": "clasp",
+      "base": "owner",
+      "formula": false,
+      "vertices": 2600,
+      "bytes": 19803,
+      "finishes": {
+        "kit": "owner's bake"
+      }
+    },
+    {
+      "slug": "charcoal-tights",
+      "name": "Charcoal tights",
+      "piece": "leg",
+      "binding": "leg",
+      "field": "leg",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 396,
+      "bytes": 4587,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "rose-tweed-skirt",
+      "name": "Rose tweed skirt",
+      "piece": "skirt",
+      "binding": "skirt",
+      "field": "skirt",
+      "base": "neutral",
+      "formula": true,
+      "vertices": 455,
+      "bytes": 4634,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "hem-braid",
+      "name": "Hem braid",
+      "piece": "stitches",
+      "binding": "skirt",
+      "field": "stitches",
+      "base": "neutral",
+      "formula": true,
+      "vertices": 467,
+      "bytes": 4429,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "curved-heels",
+      "name": "Curved heels",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2694,
+      "bytes": 16925,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "ankle-trim",
+      "name": "Ankle trim",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1712,
+      "bytes": 12053,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "trench-sleeves",
+      "name": "Trench sleeves",
+      "piece": "sleeves",
+      "binding": "arm",
+      "field": "sleeves",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2336,
+      "bytes": 20341,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "velvet-bow",
+      "name": "Velvet bow",
+      "piece": "clip",
+      "binding": "body",
+      "field": "clip",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 760,
+      "bytes": 7880,
+      "finishes": {
+        "kit": "baked"
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{"look":"jun-in-mei-archivist","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":7896,"triangles":14816},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2513,"triangles":4400},
+{"name":"Scout hair","slug":"scout-hair","piece":"body","role":"hair","hairTrim":false,"vertices":8893,"triangles":14332},
+{"name":"Archivist waistcoat","slug":"archivist-waistcoat","piece":"bodice","role":"coat","hairTrim":false,"vertices":3952,"triangles":7032},
+{"name":"Mandarin blouse","slug":"mandarin-blouse","piece":"body","role":"fixed","hairTrim":false,"vertices":2513,"triangles":3926},
+{"name":"Waistcoat buttons","slug":"waistcoat-buttons","piece":"clasp","role":"fixed","hairTrim":false,"vertices":1176,"triangles":1570},
+{"name":"Botanical sprigs","slug":"botanical-sprigs","piece":"sprigs","role":"fixed","hairTrim":false,"vertices":1884,"triangles":2376},
+{"name":"Gathered sleeves","slug":"gathered-sleeves","piece":"sleeves","role":"fixed","hairTrim":false,"vertices":2582,"triangles":4128},
+{"name":"Cuff buttons","slug":"cuff-buttons","piece":"studs","role":"fixed","hairTrim":false,"vertices":338,"triangles":458},
+{"name":"Coral arm ribbon","slug":"coral-arm-ribbon","piece":"ribbon","role":"fixed","hairTrim":false,"vertices":868,"triangles":1280},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":1996,"triangles":2924},
+{"name":"Pressed twill","slug":"pressed-twill","piece":"leg","role":"fixed","hairTrim":false,"vertices":2944,"triangles":4878},
+{"name":"Curved heels","slug":"curved-heels","piece":"boot","role":"fixed","hairTrim":false,"vertices":2060,"triangles":3340},
+{"name":"Ankle trim","slug":"ankle-trim","piece":"boot","role":"fixed","hairTrim":false,"vertices":666,"triangles":904}
+]}

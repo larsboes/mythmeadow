@@ -1,0 +1,18 @@
+{"look":"linnea-in-ren-orchard","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":7888,"triangles":14806},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2502,"triangles":4411},
+{"name":"Center part","slug":"center-part","piece":"body","role":"hair","hairTrim":false,"vertices":9789,"triangles":16343},
+{"name":"Brushed lengths","slug":"brushed-lengths","piece":"tresses","role":"hair","hairTrim":false,"vertices":18152,"triangles":31712},
+{"name":"Cable-knit sweater","slug":"cable-knit-sweater","piece":"body","role":"fixed","hairTrim":false,"vertices":926,"triangles":1432},
+{"name":"Chore jacket","slug":"chore-jacket","piece":"jacket","role":"coat","hairTrim":false,"vertices":3208,"triangles":5092},
+{"name":"Jacket stitching and pin","slug":"jacket-stitching-and-pin","piece":"sprigs","role":"fixed","hairTrim":false,"vertices":1840,"triangles":2677},
+{"name":"Jacket buttons and buckle","slug":"jacket-buttons-and-buckle","piece":"clasp","role":"fixed","hairTrim":false,"vertices":817,"triangles":1057},
+{"name":"Jacket sleeves","slug":"jacket-sleeves","piece":"sleeves","role":"coat","hairTrim":false,"vertices":854,"triangles":1400},
+{"name":"Rolled cuffs","slug":"rolled-cuffs","piece":"sleeves","role":"fixed","hairTrim":false,"vertices":804,"triangles":1104},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":1996,"triangles":2924},
+{"name":"Orchard belt","slug":"orchard-belt","piece":"body","role":"fixed","hairTrim":false,"vertices":438,"triangles":486},
+{"name":"Cargo trousers","slug":"cargo-trousers","piece":"leg","role":"fixed","hairTrim":false,"vertices":3234,"triangles":4710},
+{"name":"Walking boots","slug":"walking-boots","piece":"boot","role":"fixed","hairTrim":false,"vertices":4398,"triangles":6016},
+{"name":"Bootlaces and hardware","slug":"bootlaces-and-hardware","piece":"boot","role":"fixed","hairTrim":false,"vertices":3682,"triangles":4480},
+{"name":"Sea glass barrette","slug":"sea-glass-barrette","piece":"pins","role":"fixed","hairTrim":false,"vertices":304,"triangles":435}
+]}

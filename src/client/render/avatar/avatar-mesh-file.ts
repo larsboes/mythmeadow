@@ -131,7 +131,7 @@ type Decoder = typeof import("meshoptimizer/decoder").MeshoptDecoder;
 let decoder: Promise<Decoder> | undefined;
 
 /** Load the WebAssembly decoder on first use, so looks that are never worn cost nothing. */
-function meshopt() {
+export function meshopt() {
     decoder ??= import("meshoptimizer/decoder").then(async ({ MeshoptDecoder }) => {
         await MeshoptDecoder.ready;
         return MeshoptDecoder;

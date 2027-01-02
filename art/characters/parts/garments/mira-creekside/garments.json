@@ -1,0 +1,146 @@
+{
+  "look": "mira-creekside",
+  "owner": "mira",
+  "garments": [
+    {
+      "slug": "river-jersey",
+      "name": "River jersey",
+      "piece": "blouse",
+      "binding": "body",
+      "field": "blouse",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 4032,
+      "bytes": 92189,
+      "finishes": {
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "cap-sleeves",
+      "name": "Cap sleeves",
+      "piece": "sleeves",
+      "binding": "arm",
+      "field": "sleeves",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1210,
+      "bytes": 22846,
+      "finishes": {
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "pressed-twill",
+      "name": "Pressed twill",
+      "piece": "leg",
+      "binding": "leg",
+      "field": "leg",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 3262,
+      "bytes": 48279,
+      "finishes": {
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "brass-slider",
+      "name": "Brass slider",
+      "piece": "clasp",
+      "binding": "body",
+      "field": "clasp",
+      "base": "owner",
+      "formula": false,
+      "vertices": 307,
+      "bytes": 4584,
+      "finishes": {
+        "mira": "owner's bake",
+        "kit": "field from the owner",
+        "mei": "field from the owner",
+        "linnea": "field from the owner",
+        "jun": "field from the owner",
+        "ren": "field from the owner",
+        "rowan": "field from the owner"
+      }
+    },
+    {
+      "slug": "cream-leather-sneakers",
+      "name": "Cream leather sneakers",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 3368,
+      "bytes": 22670,
+      "finishes": {
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "crossbody-bag",
+      "name": "Crossbody bag",
+      "piece": "bag",
+      "binding": "bag",
+      "field": "bag",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1561,
+      "bytes": 30209,
+      "finishes": {
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "straw-boater-and-folded-shades",
+      "name": "Straw boater and folded shades",
+      "piece": "hat",
+      "binding": "body",
+      "field": "hat",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 6216,
+      "bytes": 37646,
+      "finishes": {
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    }
+  ]
+}

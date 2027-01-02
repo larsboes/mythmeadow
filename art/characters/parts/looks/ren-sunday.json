@@ -1,0 +1,15 @@
+{"look":"ren-sunday","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":7888,"triangles":14806},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2513,"triangles":4407},
+{"name":"Apprentice hair","slug":"apprentice-hair","piece":"body","role":"hair","hairTrim":false,"vertices":7625,"triangles":12052},
+{"name":"Travel shirt","slug":"travel-shirt","piece":"blouse","role":"coat","hairTrim":false,"vertices":586,"triangles":956},
+{"name":"Fastenings","slug":"fastenings","piece":"clasp","role":"fixed","hairTrim":false,"vertices":684,"triangles":1032},
+{"name":"Waistband","slug":"waistband","piece":"body","role":"fixed","hairTrim":false,"vertices":770,"triangles":1080},
+{"name":"Cricket knit trim","slug":"cricket-knit-trim","piece":"body","role":"fixed","hairTrim":false,"vertices":1684,"triangles":2556},
+{"name":"Shirt sleeves","slug":"shirt-sleeves","piece":"sleeves","role":"coat","hairTrim":false,"vertices":890,"triangles":1412},
+{"name":"Rolled shirt cuffs","slug":"rolled-shirt-cuffs","piece":"sleeves","role":"fixed","hairTrim":false,"vertices":816,"triangles":1252},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":1996,"triangles":2924},
+{"name":"Pressed twill","slug":"pressed-twill","piece":"leg","role":"fixed","hairTrim":false,"vertices":2756,"triangles":4724},
+{"name":"Bare legs","slug":"bare-legs","piece":"leg","role":"skin","hairTrim":false,"vertices":458,"triangles":632},
+{"name":"White leather sneakers","slug":"white-leather-sneakers","piece":"boot","role":"fixed","hairTrim":false,"vertices":3368,"triangles":5012}
+]}

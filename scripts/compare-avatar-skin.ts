@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { checkFit, candidateFit } from "./build-avatar";
 import { readPartGlb } from "../src/client/render/avatar/avatar-glb";
-import { influences, packInfluence } from "./avatar-parts/skeleton";
+import { influences, packInfluence } from "../src/client/render/avatar/avatar-weights";
 import { castStudy, type MeshModule, type Study } from "../src/client/render/avatar/avatar-cast";
 import { readLook } from "../src/client/render/avatar/avatar-mesh-codec";
 import { gaitFrames, gaitPose } from "../src/client/render/avatar/avatar-gait";

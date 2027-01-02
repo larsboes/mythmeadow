@@ -43,13 +43,21 @@ def body_of(name):
 def main():
     output, *figure = sys.argv[sys.argv.index("--") + 1:]
     output = Path(output).resolve()
+    cut = RECIPES.get(output.name, output.name)
+    shirt_on_wearer = output.name == "mira-study" and bool(figure) and figure[0] != cut
     shaped = []
     original = generate.shape_figure
     shade = generate.shade_seams
 
     def record(parts, look):
         shaped.extend({"name": part.name, "binding": part.binding} for part in parts)
+        # As in shared.py: on a wearer, the field shirt's sleeves are a piece that shape_figure rounds over a broad build.
+        sleeves = [part for part in parts if shirt_on_wearer and part.name == "Sleeves"]
+        for part in sleeves:
+            part.binding = "sleeves"
         original(parts, look)
+        for part in sleeves:
+            part.binding = "arm"
 
     def shade_without_hair(parts, surroundings=()):
         garments, others = ([part for part in group if part.dye != "hair" and not part.hair_trim]
@@ -67,7 +75,7 @@ def main():
         look = replace(generate.read_look(spec["recipe"]), **body)
         generate.generate(output, look, pattern=spec["pattern"], wearer=spec["character"])
     else:
-        look = replace(generate.recipe(RECIPES.get(output.name, output.name)), **body)
+        look = replace(generate.recipe(cut), **body)
         generate.generate(output, look)
     (output / "shaped.json").write_text(json.dumps(shaped, indent=2) + "\n")
 

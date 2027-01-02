@@ -1,0 +1,19 @@
+{"look":"kit-in-mira-festival","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":8369,"triangles":15718},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2502,"triangles":4409},
+{"name":"Auburn curls","slug":"auburn-curls","piece":"body","role":"hair","hairTrim":false,"vertices":8882,"triangles":14543},
+{"name":"Loose ringlets","slug":"loose-ringlets","piece":"tresses","role":"hair","hairTrim":false,"vertices":28941,"triangles":51043},
+{"name":"Bronze spectacles","slug":"bronze-spectacles","piece":"body","role":"fixed","hairTrim":false,"vertices":1651,"triangles":2416},
+{"name":"Folded linen","slug":"folded-linen","piece":"bolero","role":"fixed","hairTrim":false,"vertices":1373,"triangles":2172},
+{"name":"Festival bolero","slug":"festival-bolero","piece":"bolero","role":"coat","hairTrim":false,"vertices":5123,"triangles":9116},
+{"name":"Bolero braid","slug":"bolero-braid","piece":"sprigs","role":"fixed","hairTrim":false,"vertices":1963,"triangles":3078},
+{"name":"Bolero buttons","slug":"bolero-buttons","piece":"clasp","role":"fixed","hairTrim":false,"vertices":1220,"triangles":1604},
+{"name":"Bolero 3/4 sleeves","slug":"bolero-3-4-sleeves","piece":"sleeves","role":"coat","hairTrim":false,"vertices":2044,"triangles":3176},
+{"name":"Cuff buttons and piping","slug":"cuff-buttons-and-piping","piece":"studs","role":"fixed","hairTrim":false,"vertices":816,"triangles":1142},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":1996,"triangles":2924},
+{"name":"Crimson festival sash","slug":"crimson-festival-sash","piece":"sash","role":"fixed","hairTrim":false,"vertices":3629,"triangles":4512},
+{"name":"River Festival wrap skirt","slug":"river-festival-wrap-skirt","piece":"skirt","role":"coat","hairTrim":false,"vertices":3008,"triangles":4808},
+{"name":"Bare calves","slug":"bare-calves","piece":"leg","role":"skin","hairTrim":false,"vertices":596,"triangles":952},
+{"name":"Curved heels","slug":"curved-heels","piece":"boot","role":"fixed","hairTrim":false,"vertices":2060,"triangles":3340},
+{"name":"Ankle trim","slug":"ankle-trim","piece":"boot","role":"fixed","hairTrim":false,"vertices":666,"triangles":904}
+]}

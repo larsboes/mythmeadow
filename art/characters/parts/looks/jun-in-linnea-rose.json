@@ -1,0 +1,12 @@
+{"look":"jun-in-linnea-rose","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":7896,"triangles":14816},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2513,"triangles":4400},
+{"name":"Scout hair","slug":"scout-hair","piece":"body","role":"hair","hairTrim":false,"vertices":8893,"triangles":14332},
+{"name":"Rose tweed jacket","slug":"rose-tweed-jacket","piece":"jacket","role":"coat","hairTrim":false,"vertices":2109,"triangles":3284},
+{"name":"Collar fasteners","slug":"collar-fasteners","piece":"clasp","role":"fixed","hairTrim":false,"vertices":2599,"triangles":3508},
+{"name":"Pressed twill","slug":"pressed-twill","piece":"leg","role":"fixed","hairTrim":false,"vertices":2808,"triangles":4790},
+{"name":"Bare legs","slug":"bare-legs","piece":"leg","role":"skin","hairTrim":false,"vertices":458,"triangles":632},
+{"name":"White leather sneakers","slug":"white-leather-sneakers","piece":"boot","role":"fixed","hairTrim":false,"vertices":3368,"triangles":5012},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":2416,"triangles":3724},
+{"name":"Trench sleeves","slug":"trench-sleeves","piece":"sleeves","role":"coat","hairTrim":false,"vertices":2336,"triangles":3652}
+]}

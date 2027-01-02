@@ -1,0 +1,226 @@
+{
+  "look": "mira-festival",
+  "owner": "mira",
+  "garments": [
+    {
+      "slug": "festival-silk-ribbon",
+      "name": "Festival silk ribbon",
+      "piece": "sprigs",
+      "binding": "body",
+      "field": "sprigs",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1245,
+      "bytes": 15489,
+      "finishes": {
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "folded-linen",
+      "name": "Folded linen",
+      "piece": "bolero",
+      "binding": "body",
+      "field": "bolero",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1373,
+      "bytes": 40493,
+      "finishes": {
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "festival-bolero",
+      "name": "Festival bolero",
+      "piece": "bolero",
+      "binding": "body",
+      "field": "bolero",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 5123,
+      "bytes": 97221,
+      "finishes": {
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "bolero-braid",
+      "name": "Bolero braid",
+      "piece": "sprigs",
+      "binding": "body",
+      "field": "sprigs",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1963,
+      "bytes": 50732,
+      "finishes": {
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "bolero-buttons",
+      "name": "Bolero buttons",
+      "piece": "clasp",
+      "binding": "body",
+      "field": "clasp",
+      "base": "owner",
+      "formula": false,
+      "vertices": 1230,
+      "bytes": 10349,
+      "finishes": {
+        "mira": "owner's bake",
+        "kit": "field from the owner",
+        "mei": "field from the owner",
+        "linnea": "field from the owner",
+        "jun": "field from the owner",
+        "ren": "field from the owner",
+        "rowan": "field from the owner"
+      }
+    },
+    {
+      "slug": "bolero-3-4-sleeves",
+      "name": "Bolero 3/4 sleeves",
+      "piece": "sleeves",
+      "binding": "arm",
+      "field": "sleeves",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2044,
+      "bytes": 33418,
+      "finishes": {
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "cuff-buttons-and-piping",
+      "name": "Cuff buttons and piping",
+      "piece": "studs",
+      "binding": "arm",
+      "field": "studs",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 816,
+      "bytes": 14407,
+      "finishes": {
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "crimson-festival-sash",
+      "name": "Crimson festival sash",
+      "piece": "sash",
+      "binding": "body",
+      "field": "sash",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 3629,
+      "bytes": 50999,
+      "finishes": {
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "river-festival-wrap-skirt",
+      "name": "River Festival wrap skirt",
+      "piece": "skirt",
+      "binding": "skirt",
+      "field": "skirt",
+      "base": "neutral",
+      "formula": true,
+      "vertices": 3008,
+      "bytes": 28140,
+      "finishes": {
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "curved-heels",
+      "name": "Curved heels",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2060,
+      "bytes": 15338,
+      "finishes": {
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "ankle-trim",
+      "name": "Ankle trim",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 666,
+      "bytes": 6826,
+      "finishes": {
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    }
+  ]
+}

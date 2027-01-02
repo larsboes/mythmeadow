@@ -1,0 +1,18 @@
+{"look":"kit-in-ren-promenade","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":7878,"triangles":14798},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2502,"triangles":4409},
+{"name":"Auburn curls","slug":"auburn-curls","piece":"body","role":"hair","hairTrim":false,"vertices":8882,"triangles":14543},
+{"name":"Loose ringlets","slug":"loose-ringlets","piece":"tresses","role":"hair","hairTrim":false,"vertices":28941,"triangles":51043},
+{"name":"Bronze spectacles","slug":"bronze-spectacles","piece":"body","role":"fixed","hairTrim":false,"vertices":1651,"triangles":2416},
+{"name":"Cable-knit sweater","slug":"cable-knit-sweater","piece":"body","role":"fixed","hairTrim":false,"vertices":926,"triangles":1432},
+{"name":"Sage blouson","slug":"sage-blouson","piece":"jacket","role":"coat","hairTrim":false,"vertices":2352,"triangles":3988},
+{"name":"Zip piping","slug":"zip-piping","piece":"sprigs","role":"fixed","hairTrim":false,"vertices":396,"triangles":636},
+{"name":"Zip pull","slug":"zip-pull","piece":"clasp","role":"fixed","hairTrim":false,"vertices":219,"triangles":291},
+{"name":"Orchard belt","slug":"orchard-belt","piece":"body","role":"fixed","hairTrim":false,"vertices":438,"triangles":486},
+{"name":"Jacket sleeves","slug":"jacket-sleeves","piece":"sleeves","role":"coat","hairTrim":false,"vertices":854,"triangles":1400},
+{"name":"Rolled cuffs","slug":"rolled-cuffs","piece":"sleeves","role":"fixed","hairTrim":false,"vertices":804,"triangles":1104},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":1996,"triangles":2924},
+{"name":"Pressed twill","slug":"pressed-twill","piece":"leg","role":"fixed","hairTrim":false,"vertices":2756,"triangles":4724},
+{"name":"Bare legs","slug":"bare-legs","piece":"leg","role":"skin","hairTrim":false,"vertices":458,"triangles":632},
+{"name":"White leather sneakers","slug":"white-leather-sneakers","piece":"boot","role":"fixed","hairTrim":false,"vertices":3368,"triangles":5012}
+]}

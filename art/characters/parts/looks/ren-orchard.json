@@ -1,0 +1,16 @@
+{"look":"ren-orchard","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":7888,"triangles":14806},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2513,"triangles":4407},
+{"name":"Apprentice hair","slug":"apprentice-hair","piece":"body","role":"hair","hairTrim":false,"vertices":7625,"triangles":12052},
+{"name":"Cable-knit sweater","slug":"cable-knit-sweater","piece":"body","role":"fixed","hairTrim":false,"vertices":3056,"triangles":4936},
+{"name":"Chore jacket","slug":"chore-jacket","piece":"jacket","role":"coat","hairTrim":false,"vertices":3208,"triangles":5092},
+{"name":"Jacket stitching and pin","slug":"jacket-stitching-and-pin","piece":"sprigs","role":"fixed","hairTrim":false,"vertices":1842,"triangles":2678},
+{"name":"Jacket buttons and buckle","slug":"jacket-buttons-and-buckle","piece":"clasp","role":"fixed","hairTrim":false,"vertices":1608,"triangles":2168},
+{"name":"Jacket sleeves","slug":"jacket-sleeves","piece":"sleeves","role":"coat","hairTrim":false,"vertices":854,"triangles":1400},
+{"name":"Rolled cuffs","slug":"rolled-cuffs","piece":"sleeves","role":"fixed","hairTrim":false,"vertices":804,"triangles":1104},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":1996,"triangles":2924},
+{"name":"Orchard belt","slug":"orchard-belt","piece":"body","role":"fixed","hairTrim":false,"vertices":438,"triangles":486},
+{"name":"Cargo trousers","slug":"cargo-trousers","piece":"leg","role":"fixed","hairTrim":false,"vertices":3490,"triangles":5054},
+{"name":"Walking boots","slug":"walking-boots","piece":"boot","role":"fixed","hairTrim":false,"vertices":4398,"triangles":6016},
+{"name":"Bootlaces and hardware","slug":"bootlaces-and-hardware","piece":"boot","role":"fixed","hairTrim":false,"vertices":3682,"triangles":4480}
+]}

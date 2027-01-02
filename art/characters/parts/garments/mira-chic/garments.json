@@ -11,10 +11,15 @@
       "base": "neutral",
       "formula": false,
       "vertices": 4802,
-      "bytes": 401364,
+      "bytes": 104278,
       "finishes": {
         "mira": "baked",
-        "jun": "baked"
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
       }
     },
     {
@@ -26,10 +31,15 @@
       "base": "owner",
       "formula": true,
       "vertices": 308,
-      "bytes": 20664,
+      "bytes": 4203,
       "finishes": {
         "mira": "owner's bake",
-        "jun": "field from the owner"
+        "kit": "field from the owner",
+        "mei": "field from the owner",
+        "linnea": "field from the owner",
+        "jun": "field from the owner",
+        "ren": "field from the owner",
+        "rowan": "field from the owner"
       }
     },
     {
@@ -41,10 +51,15 @@
       "base": "neutral",
       "formula": true,
       "vertices": 895,
-      "bytes": 80232,
+      "bytes": 14973,
       "finishes": {
         "mira": "baked",
-        "jun": "baked"
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
       }
     },
     {
@@ -56,10 +71,15 @@
       "base": "neutral",
       "formula": true,
       "vertices": 1196,
-      "bytes": 104884,
+      "bytes": 9350,
       "finishes": {
         "mira": "baked",
-        "jun": "baked"
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
       }
     },
     {
@@ -71,10 +91,15 @@
       "base": "owner",
       "formula": true,
       "vertices": 11060,
-      "bytes": 567984,
+      "bytes": 72756,
       "finishes": {
         "mira": "owner's bake",
-        "jun": "field from the owner"
+        "kit": "field from the owner",
+        "mei": "field from the owner",
+        "linnea": "field from the owner",
+        "jun": "field from the owner",
+        "ren": "field from the owner",
+        "rowan": "field from the owner"
       }
     },
     {
@@ -86,10 +111,15 @@
       "base": "neutral",
       "formula": false,
       "vertices": 2336,
-      "bytes": 196672,
+      "bytes": 31467,
       "finishes": {
         "mira": "baked",
-        "jun": "baked"
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
       }
     },
     {
@@ -101,10 +131,15 @@
       "base": "neutral",
       "formula": false,
       "vertices": 1250,
-      "bytes": 109548,
+      "bytes": 13908,
       "finishes": {
         "mira": "baked",
-        "jun": "baked"
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
       }
     },
     {
@@ -116,10 +151,15 @@
       "base": "neutral",
       "formula": false,
       "vertices": 2060,
-      "bytes": 174908,
+      "bytes": 15274,
       "finishes": {
         "mira": "baked",
-        "jun": "baked"
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
       }
     },
     {
@@ -131,10 +171,15 @@
       "base": "neutral",
       "formula": false,
       "vertices": 528,
-      "bytes": 48436,
+      "bytes": 5646,
       "finishes": {
         "mira": "baked",
-        "jun": "baked"
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
       }
     }
   ]

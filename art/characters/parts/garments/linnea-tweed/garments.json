@@ -1,0 +1,177 @@
+{
+  "look": "linnea-tweed",
+  "owner": "linnea",
+  "garments": [
+    {
+      "slug": "rose-tweed-jacket",
+      "name": "Rose tweed jacket",
+      "piece": "jacket",
+      "binding": "body",
+      "field": "jacket",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2109,
+      "bytes": 25353,
+      "finishes": {
+        "linnea": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "jun": "triangles differ",
+        "ren": "triangles differ",
+        "rowan": "triangles differ"
+      }
+    },
+    {
+      "slug": "collar-fasteners",
+      "name": "Collar fasteners",
+      "piece": "clasp",
+      "binding": "body",
+      "field": "clasp",
+      "base": "owner",
+      "formula": false,
+      "vertices": 2605,
+      "bytes": 20473,
+      "finishes": {
+        "linnea": "owner's bake",
+        "mira": "field from the owner",
+        "mei": "field from the owner",
+        "jun": "field from the owner",
+        "ren": "field from the owner",
+        "rowan": "field from the owner"
+      }
+    },
+    {
+      "slug": "charcoal-tights",
+      "name": "Charcoal tights",
+      "piece": "leg",
+      "binding": "leg",
+      "field": "leg",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 396,
+      "bytes": 6573,
+      "finishes": {
+        "linnea": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "rose-tweed-skirt",
+      "name": "Rose tweed skirt",
+      "piece": "skirt",
+      "binding": "skirt",
+      "field": "skirt",
+      "base": "neutral",
+      "formula": true,
+      "vertices": 455,
+      "bytes": 6822,
+      "finishes": {
+        "linnea": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "hem-braid",
+      "name": "Hem braid",
+      "piece": "stitches",
+      "binding": "skirt",
+      "field": "stitches",
+      "base": "neutral",
+      "formula": true,
+      "vertices": 467,
+      "bytes": 4685,
+      "finishes": {
+        "linnea": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "curved-heels",
+      "name": "Curved heels",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2694,
+      "bytes": 19077,
+      "finishes": {
+        "linnea": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "ankle-trim",
+      "name": "Ankle trim",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1712,
+      "bytes": 13421,
+      "finishes": {
+        "linnea": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "trench-sleeves",
+      "name": "Trench sleeves",
+      "piece": "sleeves",
+      "binding": "arm",
+      "field": "sleeves",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2336,
+      "bytes": 30160,
+      "finishes": {
+        "linnea": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "velvet-bow",
+      "name": "Velvet bow",
+      "piece": "clip",
+      "binding": "body",
+      "field": "clip",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 761,
+      "bytes": 7986,
+      "finishes": {
+        "linnea": "baked",
+        "mira": "761 → 762 vertices",
+        "mei": "761 → 760 vertices",
+        "jun": "761 → 760 vertices",
+        "ren": "761 → 760 vertices",
+        "rowan": "761 → 760 vertices"
+      }
+    }
+  ]
+}

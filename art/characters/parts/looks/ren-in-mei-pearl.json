@@ -1,0 +1,12 @@
+{"look":"ren-in-mei-pearl","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":7888,"triangles":14806},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2513,"triangles":4407},
+{"name":"Apprentice hair","slug":"apprentice-hair","piece":"body","role":"hair","hairTrim":false,"vertices":7625,"triangles":12052},
+{"name":"Cashmere pullover","slug":"cashmere-pullover","piece":"tunic","role":"coat","hairTrim":false,"vertices":4554,"triangles":6998},
+{"name":"Collar fasteners","slug":"collar-fasteners","piece":"clasp","role":"fixed","hairTrim":false,"vertices":783,"triangles":1056},
+{"name":"Pressed twill","slug":"pressed-twill","piece":"leg","role":"fixed","hairTrim":false,"vertices":2944,"triangles":4878},
+{"name":"Curved heels","slug":"curved-heels","piece":"boot","role":"fixed","hairTrim":false,"vertices":2060,"triangles":3340},
+{"name":"Ankle trim","slug":"ankle-trim","piece":"boot","role":"fixed","hairTrim":false,"vertices":666,"triangles":904},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":2416,"triangles":3724},
+{"name":"Trench sleeves","slug":"trench-sleeves","piece":"sleeves","role":"coat","hairTrim":false,"vertices":2336,"triangles":3652}
+]}

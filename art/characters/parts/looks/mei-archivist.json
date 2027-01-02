@@ -1,0 +1,18 @@
+{"look":"mei-archivist","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":7892,"triangles":14810},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2501,"triangles":4397},
+{"name":"Swept part","slug":"swept-part","piece":"body","role":"hair","hairTrim":false,"vertices":17745,"triangles":29022},
+{"name":"Silk lengths","slug":"silk-lengths","piece":"tresses","role":"hair","hairTrim":false,"vertices":12907,"triangles":21472},
+{"name":"Archivist waistcoat","slug":"archivist-waistcoat","piece":"bodice","role":"coat","hairTrim":false,"vertices":3952,"triangles":7032},
+{"name":"Mandarin blouse","slug":"mandarin-blouse","piece":"body","role":"fixed","hairTrim":false,"vertices":2512,"triangles":3922},
+{"name":"Waistcoat buttons","slug":"waistcoat-buttons","piece":"clasp","role":"fixed","hairTrim":false,"vertices":1178,"triangles":1572},
+{"name":"Botanical sprigs","slug":"botanical-sprigs","piece":"sprigs","role":"fixed","hairTrim":false,"vertices":1884,"triangles":2376},
+{"name":"Gathered sleeves","slug":"gathered-sleeves","piece":"sleeves","role":"fixed","hairTrim":false,"vertices":2582,"triangles":4128},
+{"name":"Cuff buttons","slug":"cuff-buttons","piece":"studs","role":"fixed","hairTrim":false,"vertices":338,"triangles":458},
+{"name":"Coral arm ribbon","slug":"coral-arm-ribbon","piece":"ribbon","role":"fixed","hairTrim":false,"vertices":868,"triangles":1280},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":1996,"triangles":2924},
+{"name":"Pressed twill","slug":"pressed-twill","piece":"leg","role":"fixed","hairTrim":false,"vertices":2944,"triangles":4878},
+{"name":"Curved heels","slug":"curved-heels","piece":"boot","role":"fixed","hairTrim":false,"vertices":2060,"triangles":3340},
+{"name":"Ankle trim","slug":"ankle-trim","piece":"boot","role":"fixed","hairTrim":false,"vertices":666,"triangles":904},
+{"name":"Gold barrettes","slug":"gold-barrettes","piece":"pins","role":"fixed","hairTrim":false,"vertices":150,"triangles":208}
+]}

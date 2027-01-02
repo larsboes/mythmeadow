@@ -1,0 +1,14 @@
+{"look":"kit-in-mira-ferry","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":8369,"triangles":15718},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2502,"triangles":4409},
+{"name":"Auburn curls","slug":"auburn-curls","piece":"body","role":"hair","hairTrim":false,"vertices":8882,"triangles":14543},
+{"name":"Loose ringlets","slug":"loose-ringlets","piece":"tresses","role":"hair","hairTrim":false,"vertices":28941,"triangles":51043},
+{"name":"Bronze spectacles","slug":"bronze-spectacles","piece":"body","role":"fixed","hairTrim":false,"vertices":1651,"triangles":2416},
+{"name":"Travel dress","slug":"travel-dress","piece":"bodice","role":"coat","hairTrim":false,"vertices":4802,"triangles":8174},
+{"name":"Belt loop","slug":"belt-loop","piece":"clasp","role":"fixed","hairTrim":false,"vertices":308,"triangles":476},
+{"name":"Travel skirt","slug":"travel-skirt","piece":"skirt","role":"coat","hairTrim":false,"vertices":822,"triangles":1400},
+{"name":"Turned edge","slug":"turned-edge","piece":"stitches","role":"fixed","hairTrim":false,"vertices":1196,"triangles":2036},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":2416,"triangles":3724},
+{"name":"Bare legs","slug":"bare-legs","piece":"leg","role":"skin","hairTrim":false,"vertices":1250,"triangles":2168},
+{"name":"Cream leather sneakers","slug":"cream-leather-sneakers","piece":"boot","role":"fixed","hairTrim":false,"vertices":3368,"triangles":5012}
+]}

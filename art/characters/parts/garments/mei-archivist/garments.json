@@ -1,0 +1,226 @@
+{
+  "look": "mei-archivist",
+  "owner": "mei",
+  "garments": [
+    {
+      "slug": "archivist-waistcoat",
+      "name": "Archivist waistcoat",
+      "piece": "bodice",
+      "binding": "body",
+      "field": "bodice",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 3952,
+      "bytes": 93062,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "mandarin-blouse",
+      "name": "Mandarin blouse",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "owner",
+      "formula": false,
+      "vertices": 2512,
+      "bytes": 20416,
+      "finishes": {
+        "mei": "owner's bake",
+        "mira": "field from the owner",
+        "kit": "field from the owner",
+        "linnea": "field from the owner",
+        "jun": "field from the owner",
+        "ren": "field from the owner",
+        "rowan": "field from the owner"
+      }
+    },
+    {
+      "slug": "waistcoat-buttons",
+      "name": "Waistcoat buttons",
+      "piece": "clasp",
+      "binding": "body",
+      "field": "clasp",
+      "base": "owner",
+      "formula": false,
+      "vertices": 1178,
+      "bytes": 10683,
+      "finishes": {
+        "mei": "owner's bake",
+        "mira": "field from the owner",
+        "kit": "field from the owner",
+        "linnea": "field from the owner",
+        "jun": "field from the owner",
+        "ren": "field from the owner",
+        "rowan": "field from the owner"
+      }
+    },
+    {
+      "slug": "botanical-sprigs",
+      "name": "Botanical sprigs",
+      "piece": "sprigs",
+      "binding": "body",
+      "field": "sprigs",
+      "base": "owner",
+      "formula": false,
+      "vertices": 1884,
+      "bytes": 17469,
+      "finishes": {
+        "mei": "owner's bake",
+        "mira": "field from the owner",
+        "kit": "field from the owner",
+        "linnea": "field from the owner",
+        "jun": "field from the owner",
+        "ren": "field from the owner",
+        "rowan": "field from the owner"
+      }
+    },
+    {
+      "slug": "gathered-sleeves",
+      "name": "Gathered sleeves",
+      "piece": "sleeves",
+      "binding": "arm",
+      "field": "sleeves",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2582,
+      "bytes": 40842,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "cuff-buttons",
+      "name": "Cuff buttons",
+      "piece": "studs",
+      "binding": "arm",
+      "field": "studs",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 338,
+      "bytes": 5858,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "coral-arm-ribbon",
+      "name": "Coral arm ribbon",
+      "piece": "ribbon",
+      "binding": "arm",
+      "field": "ribbon",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 868,
+      "bytes": 10476,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "triangles differ",
+        "ren": "triangles differ",
+        "rowan": "triangles differ"
+      }
+    },
+    {
+      "slug": "pressed-twill",
+      "name": "Pressed twill",
+      "piece": "leg",
+      "binding": "leg",
+      "field": "leg",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2944,
+      "bytes": 40611,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "curved-heels",
+      "name": "Curved heels",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2060,
+      "bytes": 15275,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "ankle-trim",
+      "name": "Ankle trim",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 666,
+      "bytes": 6787,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "gold-barrettes",
+      "name": "Gold barrettes",
+      "piece": "pins",
+      "binding": "body",
+      "field": "pins",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 150,
+      "bytes": 4115,
+      "finishes": {
+        "mei": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    }
+  ]
+}

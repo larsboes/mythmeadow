@@ -1,0 +1,132 @@
+{
+  "look": "kit-fjord",
+  "owner": "kit",
+  "garments": [
+    {
+      "slug": "bronze-spectacles",
+      "name": "Bronze spectacles",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1647,
+      "bytes": 14057,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "compass-brooch",
+      "name": "Compass brooch",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "owner",
+      "formula": false,
+      "vertices": 610,
+      "bytes": 6894,
+      "finishes": {
+        "kit": "owner's bake"
+      }
+    },
+    {
+      "slug": "cashmere-pullover",
+      "name": "Cashmere pullover",
+      "piece": "tunic",
+      "binding": "body",
+      "field": "tunic",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 4554,
+      "bytes": 44878,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "collar-fasteners",
+      "name": "Collar fasteners",
+      "piece": "clasp",
+      "binding": "body",
+      "field": "clasp",
+      "base": "owner",
+      "formula": false,
+      "vertices": 781,
+      "bytes": 7548,
+      "finishes": {
+        "kit": "owner's bake"
+      }
+    },
+    {
+      "slug": "pressed-twill",
+      "name": "Pressed twill",
+      "piece": "leg",
+      "binding": "leg",
+      "field": "leg",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2944,
+      "bytes": 25183,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "curved-heels",
+      "name": "Curved heels",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2060,
+      "bytes": 13461,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "ankle-trim",
+      "name": "Ankle trim",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 666,
+      "bytes": 6154,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "trench-sleeves",
+      "name": "Trench sleeves",
+      "piece": "sleeves",
+      "binding": "arm",
+      "field": "sleeves",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2336,
+      "bytes": 20660,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "pearl-clip",
+      "name": "Pearl clip",
+      "piece": "clip",
+      "binding": "body",
+      "field": "clip",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 645,
+      "bytes": 5846,
+      "finishes": {
+        "kit": "baked"
+      }
+    }
+  ]
+}

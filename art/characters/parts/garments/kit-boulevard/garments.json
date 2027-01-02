@@ -1,0 +1,174 @@
+{
+  "look": "kit-boulevard",
+  "owner": "kit",
+  "garments": [
+    {
+      "slug": "bronze-spectacles",
+      "name": "Bronze spectacles",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1647,
+      "bytes": 14087,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "compass-brooch",
+      "name": "Compass brooch",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "owner",
+      "formula": false,
+      "vertices": 610,
+      "bytes": 6914,
+      "finishes": {
+        "kit": "owner's bake"
+      }
+    },
+    {
+      "slug": "camel-walking-coat",
+      "name": "Camel walking coat",
+      "piece": "trench",
+      "binding": "coat",
+      "field": "trench",
+      "base": "neutral",
+      "formula": true,
+      "vertices": 1880,
+      "bytes": 19065,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "brass-fasteners",
+      "name": "Brass fasteners",
+      "piece": "clasp",
+      "binding": "coat",
+      "field": "clasp",
+      "base": "owner",
+      "formula": true,
+      "vertices": 1036,
+      "bytes": 9232,
+      "finishes": {
+        "kit": "owner's bake"
+      }
+    },
+    {
+      "slug": "ivory-roll-neck",
+      "name": "Ivory roll neck",
+      "piece": "scarf",
+      "binding": "body",
+      "field": "scarf",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 582,
+      "bytes": 5713,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "walking-coat-lining",
+      "name": "Walking coat lining",
+      "piece": "trench",
+      "binding": "coat",
+      "field": "trench",
+      "base": "neutral",
+      "formula": true,
+      "vertices": 210,
+      "bytes": 3187,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "structured-saddle-bag",
+      "name": "Structured saddle bag",
+      "piece": "case",
+      "binding": "body",
+      "field": "case",
+      "base": "owner",
+      "formula": false,
+      "vertices": 867,
+      "bytes": 9827,
+      "finishes": {
+        "kit": "owner's bake"
+      }
+    },
+    {
+      "slug": "pressed-twill",
+      "name": "Pressed twill",
+      "piece": "leg",
+      "binding": "leg",
+      "field": "leg",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2944,
+      "bytes": 23829,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "curved-heels",
+      "name": "Curved heels",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2060,
+      "bytes": 13470,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "ankle-trim",
+      "name": "Ankle trim",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 666,
+      "bytes": 6157,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "trench-sleeves",
+      "name": "Trench sleeves",
+      "piece": "sleeves",
+      "binding": "arm",
+      "field": "sleeves",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2336,
+      "bytes": 20607,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "tortoiseshell-barrette",
+      "name": "Tortoiseshell barrette",
+      "piece": "clip",
+      "binding": "body",
+      "field": "clip",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 207,
+      "bytes": 3511,
+      "finishes": {
+        "kit": "baked"
+      }
+    }
+  ]
+}

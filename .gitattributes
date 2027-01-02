@@ -1,4 +1,5 @@
 * text=auto eol=lf
+*.garment binary
 *.glb binary
 *.png binary
 *.webp binary
