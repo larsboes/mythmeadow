@@ -191,7 +191,7 @@ if (import.meta.main) {
         console.info(["Usage: bun run doctor [--since ref] [--plan] [--fresh]",
             "Select gates from changed paths. Skip a gate that already passed on the same file contents and tools.",
             "--fresh runs every selected gate again.",
-            "--since replaces the default base (main, or origin/main on main when available).",
+            "--since replaces the default base (origin/main, or main when it has commits that origin/main lacks).",
             "--plan lists commands without running them. A failed gate does not stop later gates."].join("\n"));
         process.exit(0);
     }

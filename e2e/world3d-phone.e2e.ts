@@ -42,11 +42,16 @@ test("a narrow phone screen starts the 3D world on the phone tier and keeps the 
 });
 
 test("the first golden hour brings petals that stop under reduced motion", async ({ page, farm }) => {
-    test.setTimeout(100_000);
-    await startPhone(page, farm.url);
+    // A solo room keeps its clock in the tab, so the test can skip the first day phase.
+    await page.clock.install();
+    await startPhone(page, `${farm.url}?solo=1`);
     const petals = page.locator(".world-petals span");
     await expect(petals).toHaveCount(0);
-    await expect(page.locator("#time-weather")).toHaveText("Golden hour · Petals", { timeout: 80_000 });
+    await expect(page.locator("#time-weather")).toHaveText("Day · Clear");
+    // The room catches up at most a few ticks per frame, so skip the minute in short jumps.
+    const weather = page.locator("#time-weather");
+    for (let jumps = 0; jumps < 1_200 && await weather.textContent() === "Day · Clear"; jumps++) await page.clock.fastForward(100);
+    await expect(page.locator("#time-weather")).toHaveText("Golden hour · Petals");
     await expect(petals).toHaveCount(showers.petals.count);
     await expect(page.locator(".world-rain")).toHaveCount(0);
     const petal = petals.first();

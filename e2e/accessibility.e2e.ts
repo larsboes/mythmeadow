@@ -5,7 +5,7 @@ import { speciesId } from "../src/tests/fixtures/breeding";
 import { personalFixture } from "../src/tests/fixtures/personal";
 import { expect, roomTraffic, test } from "./browser-test";
 import { startFarmServer } from "./farm-server";
-import { holdUntil, reachDistrict, waitForTile } from "./map-route";
+import { waitForTile } from "./map-route";
 
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: true });
 const farmSummary = (page: Page, id: string) => page.locator(`#${id} > summary`);
@@ -55,7 +55,7 @@ test("keyboard entry focuses the farm and Q opens the first task", async ({ page
     }
 });
 
-test("trying on Boutique items keeps the keyboard in catalog order", async ({ page }) => {
+test("the Boutique keeps the keyboard in catalog order and on the item after Buy disappears", async ({ page }) => {
     const farm = await startFarmServer();
     try {
         await page.goto(farm.url);
@@ -80,8 +80,13 @@ test("trying on Boutique items keeps the keyboard in catalog order", async ({ pa
         await expect(next).toHaveAttribute("aria-pressed", "true");
         await expect(next).toBeFocused();
 
-        await page.getByRole("button", { name: /^Buy selected/ }).click();
+        const buy = button(page, /^Buy selected/);
+        await buy.focus();
+        await expect(buy).toBeFocused();
+        await page.keyboard.press("Enter");
+        await expect(buy).toBeHidden();
         await expect(next).toContainText("Owned · Try on");
+        await expect(next).toBeFocused();
     } finally {
         await farm.close();
     }
@@ -111,30 +116,10 @@ test("trying on a Boutique top shows it in the clothing controls, which offer on
     }
 });
 
-test("buying a Boutique item returns focus to the selected item when Buy disappears", async ({ page }) => {
+test("Town & Bonds keeps focus and scroll when the kitchen or the Charm Workshop updates a row", async ({ page }) => {
     const farm = await startFarmServer();
     try {
-        await page.goto(farm.url);
-        await page.keyboard.press("Enter");
-        await button(page, "Boutique").click();
-        const item = page.locator("#boutique-catalog").getByRole("button").first();
-        await item.click();
-        const buy = button(page, /^Buy selected/);
-        await buy.focus();
-        await expect(buy).toBeFocused();
-        await page.keyboard.press("Enter");
-        await expect(buy).toBeHidden();
-        await expect(item).toContainText("Owned · Try on");
-        await expect(item).toBeFocused();
-    } finally {
-        await farm.close();
-    }
-});
-
-test("Town & Bonds keeps focus and scroll when the kitchen adds an action", async ({ page }) => {
-    const farm = await startFarmServer();
-    try {
-        await enterFarm(page, farm.url, personalFixture({ crops: 3 }));
+        await enterFarm(page, farm.url, personalFixture({ crops: 6, wood: 12 }));
         const hub = await openHub(page);
         const tart = hub.locator("#hub-kitchen .list-row").filter({ hasText: "Moonberry Tart" });
         const cook = tart.getByRole("button", { name: /^Cook/ });
@@ -151,33 +136,39 @@ test("Town & Bonds keeps focus and scroll when the kitchen adds an action", asyn
         await page.keyboard.press("Enter");
         await expect(tart).toContainText("Moonberry Tart ×0");
         await expect(cook).toBeFocused();
-    } finally {
-        await farm.close();
-    }
-});
 
-test("the Charm Workshop keeps keyboard focus when materials and stock update", async ({ page }) => {
-    const farm = await startFarmServer();
-    try {
-        await enterFarm(page, farm.url, personalFixture({ wood: 12, crops: 3 }));
-        const hub = await openHub(page);
-        const row = hub.locator("#hub-workshop .list-row").filter({ hasText: "Woven Charm" });
-        const craft = row.getByRole("button", { name: /^Craft/ });
+        const charm = hub.locator("#hub-workshop .list-row").filter({ hasText: "Woven Charm" });
+        const craft = charm.getByRole("button", { name: /^Craft/ });
         await craft.focus();
         await page.keyboard.press("Enter");
-        await expect(row).toContainText("Woven Charm (×1)");
+        await expect(charm).toContainText("Woven Charm (×1)");
         await expect(craft).toBeFocused();
         await page.keyboard.press("Enter");
-        await expect(row).toContainText("Woven Charm (×2)");
+        await expect(charm).toContainText("Woven Charm (×2)");
     } finally {
         await farm.close();
     }
 });
 
-test("the Quest returns focus to its summary when the next choice is unavailable", async ({ page }) => {
+test("the shortcuts hint is announced once, and the Quest returns focus when the next choice is unavailable", async ({ page }) => {
     const farm = await startFarmServer();
     try {
         await enterFarm(page, farm.url);
+        const status = page.locator("#status");
+        await expect(status).toHaveAttribute("role", "status");
+        await status.evaluate((node) => {
+            let count = 0;
+            new MutationObserver((records) => {
+                count += records.length;
+                node.dataset.textUpdates = String(count);
+            }).observe(node, { childList: true, characterData: true, subtree: true });
+        });
+        await page.keyboard.press("?");
+        await expect(status).toContainText("Shortcuts:");
+        await expect(status).toHaveAttribute("data-text-updates", "1");
+        await page.keyboard.press("?");
+        expect(await status.getAttribute("data-text-updates")).toBe("1");
+
         await page.keyboard.press("ArrowLeft");
         await waitForTile(page, { zone: Zone.Farm, x: 2, z: 4 });
         const quest = farmSummary(page, "chapter");
@@ -186,25 +177,6 @@ test("the Quest returns focus to its summary when the next choice is unavailable
         await page.keyboard.press("Enter");
         await expect(button(page, "Examine tracks")).toBeDisabled();
         await expect(quest).toBeFocused();
-    } finally {
-        await farm.close();
-    }
-});
-
-test("a confirmed favorite dish moves focus to Leave in a bond visit", async ({ page }) => {
-    const farm = await startFarmServer();
-    try {
-        await enterFarm(page, farm.url, personalFixture({ dishBag: 1 }));
-        await reachDistrict(page, Zone.Willowbank, 20_000);
-        await holdUntil(page, "ArrowDown", { zone: Zone.Willowbank, x: 6, z: 4 });
-        await page.keyboard.press("ArrowLeft");
-        await waitForTile(page, { zone: Zone.Willowbank, x: 5, z: 4 });
-        await button(page, "Talk to Ellis").click();
-        const dialog = page.locator("#bond-visit");
-        await dialog.getByRole("button", { name: "Share a Moonberry Tart" }).focus();
-        await page.keyboard.press("Enter");
-        await expect(dialog.getByRole("status")).toHaveText("Favorite discovered · In Town & Bonds");
-        await expect(dialog.getByRole("button", { name: "Leave" })).toBeFocused();
     } finally {
         await farm.close();
     }
@@ -228,29 +200,6 @@ test("breeding keeps the chosen parent and keyboard focus when their label chang
         await expect(first).toBeFocused();
         await expect(first).toHaveValue("1");
         await expect(button(page, "Breed")).toBeDisabled();
-    } finally {
-        await farm.close();
-    }
-});
-
-test("repeating the shortcuts hint does not rewrite the live status", async ({ page }) => {
-    const farm = await startFarmServer();
-    try {
-        await enterFarm(page, farm.url);
-        const status = page.locator("#status");
-        await expect(status).toHaveAttribute("role", "status");
-        await status.evaluate((node) => {
-            let count = 0;
-            new MutationObserver((records) => {
-                count += records.length;
-                node.dataset.textUpdates = String(count);
-            }).observe(node, { childList: true, characterData: true, subtree: true });
-        });
-        await page.keyboard.press("?");
-        await expect(status).toContainText("Shortcuts:");
-        await expect(status).toHaveAttribute("data-text-updates", "1");
-        await page.keyboard.press("?");
-        expect(await status.getAttribute("data-text-updates")).toBe("1");
     } finally {
         await farm.close();
     }

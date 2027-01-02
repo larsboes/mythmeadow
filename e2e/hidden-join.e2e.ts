@@ -72,11 +72,17 @@ test("an unresponsive room still times out while the tab is visible", async ({ p
     try {
         let sockets = 0;
         await page.routeWebSocket(/\/game\?/u, () => { sockets++; }); // Opens, but never sends a room snapshot.
+        await page.clock.install();
         await page.goto(`${farm.url}?room=0123456789`);
         await page.getByRole("button", { name: /^Choose your character to join/ }).click();
         await page.getByRole("button", { name: "Join farm", exact: true }).click();
         await expect(page.locator("#status")).toHaveText("Joining the farm…");
-        await expect(page.locator("#status")).toHaveText("Could not reach the room server. Please try again.", { timeout: 15_000 });
+        await expect.poll(() => sockets).toBe(1);
+        // The deadline is 10 s. Stop short of it first, so a shorter deadline fails the test.
+        await page.clock.fastForward(8_000);
+        await expect(page.locator("#status")).toHaveText("Joining the farm…");
+        await page.clock.fastForward(2_000);
+        await expect(page.locator("#status")).toHaveText("Could not reach the room server. Please try again.");
         expect(sockets).toBe(1);
         await expect(page.getByRole("button", { name: "Join farm", exact: true })).toBeEnabled();
     } finally {
