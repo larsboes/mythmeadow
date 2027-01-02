@@ -19,7 +19,7 @@ NOTICE = re.compile(
 NOTICE_DIRS = {"licenses", "licences", "notices"}
 NOTICE_SUFFIXES = {"", ".htm", ".html", ".lic", ".license", ".md", ".notice", ".pdf", ".rst",
                    ".spdx", ".text", ".txt"}
-MEDIA = {".avif", ".bin", ".gif", ".glb", ".gltf", ".ico", ".jpg", ".jpeg", ".ktx", ".ktx2",
+MEDIA = {".avif", ".bin", ".garment", ".gif", ".glb", ".gltf", ".ico", ".jpg", ".jpeg", ".ktx", ".ktx2",
          ".mp3", ".ogg", ".otf", ".png", ".rgba", ".svg", ".ttf", ".wav", ".webm", ".webp",
          ".woff", ".woff2", ".zip"}
 BUN = "usr/local/bin/bun"

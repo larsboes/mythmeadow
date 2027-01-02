@@ -1,0 +1,21 @@
+{"look":"mira-in-kit-survey","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":7886,"triangles":14806},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2501,"triangles":4399},
+{"name":"Swept hair","slug":"swept-hair","piece":"body","role":"hair","hairTrim":false,"vertices":14537,"triangles":23330},
+{"name":"Braid","slug":"braid","piece":"body","role":"hair","hairTrim":false,"vertices":2783,"triangles":4740},
+{"name":"Marigold bow","slug":"marigold-bow","piece":"body","role":"fixed","hairTrim":true,"vertices":676,"triangles":940},
+{"name":"Checked waistcoat","slug":"checked-waistcoat","piece":"vest","role":"coat","hairTrim":false,"vertices":1291,"triangles":2072},
+{"name":"Wine piping","slug":"wine-piping","piece":"sprigs","role":"fixed","hairTrim":false,"vertices":1466,"triangles":2059},
+{"name":"Vest buttons","slug":"vest-buttons","piece":"clasp","role":"fixed","hairTrim":false,"vertices":2436,"triangles":3284},
+{"name":"Linen and cravat","slug":"linen-and-cravat","piece":"body","role":"fixed","hairTrim":false,"vertices":1146,"triangles":1578},
+{"name":"Compass brooch","slug":"compass-brooch","piece":"body","role":"fixed","hairTrim":false,"vertices":610,"triangles":760},
+{"name":"Gathered sleeves","slug":"gathered-sleeves","piece":"sleeves","role":"fixed","hairTrim":false,"vertices":1498,"triangles":2368},
+{"name":"Cuff buttons","slug":"cuff-buttons","piece":"studs","role":"fixed","hairTrim":false,"vertices":338,"triangles":458},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":1996,"triangles":2924},
+{"name":"Diagonal harness","slug":"diagonal-harness","piece":"body","role":"fixed","hairTrim":false,"vertices":1786,"triangles":2988},
+{"name":"Leather map case","slug":"leather-map-case","piece":"case","role":"fixed","hairTrim":false,"vertices":860,"triangles":1002},
+{"name":"Cargo trousers","slug":"cargo-trousers","piece":"leg","role":"fixed","hairTrim":false,"vertices":2960,"triangles":4414},
+{"name":"Bare ankles","slug":"bare-ankles","piece":"leg","role":"skin","hairTrim":false,"vertices":248,"triangles":312},
+{"name":"Curved heels","slug":"curved-heels","piece":"boot","role":"fixed","hairTrim":false,"vertices":2060,"triangles":3340},
+{"name":"Ankle trim","slug":"ankle-trim","piece":"boot","role":"fixed","hairTrim":false,"vertices":1540,"triangles":1888}
+]}

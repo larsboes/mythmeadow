@@ -1,0 +1,139 @@
+{
+  "look": "linnea-fjord",
+  "owner": "linnea",
+  "garments": [
+    {
+      "slug": "cashmere-pullover",
+      "name": "Cashmere pullover",
+      "piece": "tunic",
+      "binding": "body",
+      "field": "tunic",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 4554,
+      "bytes": 63318,
+      "finishes": {
+        "linnea": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "jun": "triangles differ",
+        "ren": "triangles differ",
+        "rowan": "triangles differ"
+      }
+    },
+    {
+      "slug": "collar-fasteners",
+      "name": "Collar fasteners",
+      "piece": "clasp",
+      "binding": "body",
+      "field": "clasp",
+      "base": "owner",
+      "formula": false,
+      "vertices": 780,
+      "bytes": 7681,
+      "finishes": {
+        "linnea": "owner's bake",
+        "mira": "field from the owner",
+        "mei": "field from the owner",
+        "jun": "field from the owner",
+        "ren": "field from the owner",
+        "rowan": "field from the owner"
+      }
+    },
+    {
+      "slug": "pressed-twill",
+      "name": "Pressed twill",
+      "piece": "leg",
+      "binding": "leg",
+      "field": "leg",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2944,
+      "bytes": 40898,
+      "finishes": {
+        "linnea": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "curved-heels",
+      "name": "Curved heels",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2060,
+      "bytes": 15050,
+      "finishes": {
+        "linnea": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "ankle-trim",
+      "name": "Ankle trim",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 666,
+      "bytes": 6782,
+      "finishes": {
+        "linnea": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "trench-sleeves",
+      "name": "Trench sleeves",
+      "piece": "sleeves",
+      "binding": "arm",
+      "field": "sleeves",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2336,
+      "bytes": 31086,
+      "finishes": {
+        "linnea": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "pearl-clip",
+      "name": "Pearl clip",
+      "piece": "clip",
+      "binding": "body",
+      "field": "clip",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 646,
+      "bytes": 5836,
+      "finishes": {
+        "linnea": "baked",
+        "mira": "646 → 642 vertices",
+        "mei": "646 → 644 vertices",
+        "jun": "646 → 642 vertices",
+        "ren": "646 → 645 vertices",
+        "rowan": "646 → 647 vertices"
+      }
+    }
+  ]
+}

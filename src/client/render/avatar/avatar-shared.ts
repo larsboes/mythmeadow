@@ -4,7 +4,8 @@ import type { MeshModule, Recipe } from "./avatar-cast";
 import { excursion, fairePieces, summerPieces, type PieceTable } from "./avatar-study";
 import { borrowed, excursions, travelLooks } from "./avatar-travel";
 
-const wearers = {
+/** The look whose recipe gives each character's body, face and hair in a shared look. */
+export const wearers = {
     Mira: "mira-inlet", Kit: "kit-poppy", Mei: "mei-tea", Linnea: "linnea-coastal",
     Jun: "jun-scout", Ren: "ren-orchard", Rowan: "rowan-aviator",
 } as const;

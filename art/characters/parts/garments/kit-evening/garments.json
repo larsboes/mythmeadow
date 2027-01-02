@@ -1,0 +1,202 @@
+{
+  "look": "kit-evening",
+  "owner": "kit",
+  "garments": [
+    {
+      "slug": "bronze-spectacles",
+      "name": "Bronze spectacles",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1479,
+      "bytes": 12946,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "checked-waistcoat",
+      "name": "Checked waistcoat",
+      "piece": "vest",
+      "binding": "body",
+      "field": "vest",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1291,
+      "bytes": 13117,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "wine-piping",
+      "name": "Wine piping",
+      "piece": "sprigs",
+      "binding": "body",
+      "field": "sprigs",
+      "base": "owner",
+      "formula": false,
+      "vertices": 1467,
+      "bytes": 15058,
+      "finishes": {
+        "kit": "owner's bake"
+      }
+    },
+    {
+      "slug": "vest-buttons",
+      "name": "Vest buttons",
+      "piece": "clasp",
+      "binding": "body",
+      "field": "clasp",
+      "base": "owner",
+      "formula": false,
+      "vertices": 2440,
+      "bytes": 18803,
+      "finishes": {
+        "kit": "owner's bake"
+      }
+    },
+    {
+      "slug": "linen-and-cravat",
+      "name": "Linen and cravat",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "owner",
+      "formula": false,
+      "vertices": 1145,
+      "bytes": 12716,
+      "finishes": {
+        "kit": "owner's bake"
+      }
+    },
+    {
+      "slug": "compass-brooch",
+      "name": "Compass brooch",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "owner",
+      "formula": false,
+      "vertices": 610,
+      "bytes": 6911,
+      "finishes": {
+        "kit": "owner's bake"
+      }
+    },
+    {
+      "slug": "gathered-sleeves",
+      "name": "Gathered sleeves",
+      "piece": "sleeves",
+      "binding": "arm",
+      "field": "sleeves",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1498,
+      "bytes": 16166,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "cuff-buttons",
+      "name": "Cuff buttons",
+      "piece": "studs",
+      "binding": "arm",
+      "field": "studs",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 338,
+      "bytes": 3843,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "diagonal-harness",
+      "name": "Diagonal harness",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1786,
+      "bytes": 23335,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "leather-map-case",
+      "name": "Leather map case",
+      "piece": "case",
+      "binding": "body",
+      "field": "case",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 860,
+      "bytes": 8669,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "cargo-trousers",
+      "name": "Cargo trousers",
+      "piece": "leg",
+      "binding": "leg",
+      "field": "leg",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2960,
+      "bytes": 22478,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "curved-heels",
+      "name": "Curved heels",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2060,
+      "bytes": 13422,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "ankle-trim",
+      "name": "Ankle trim",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1540,
+      "bytes": 11182,
+      "finishes": {
+        "kit": "baked"
+      }
+    },
+    {
+      "slug": "gold-barrettes",
+      "name": "Gold barrettes",
+      "piece": "pins",
+      "binding": "body",
+      "field": "pins",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 334,
+      "bytes": 4085,
+      "finishes": {
+        "kit": "baked"
+      }
+    }
+  ]
+}

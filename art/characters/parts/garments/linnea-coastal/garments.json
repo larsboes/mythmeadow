@@ -1,0 +1,159 @@
+{
+  "look": "linnea-coastal",
+  "owner": "linnea",
+  "garments": [
+    {
+      "slug": "shirtwaist",
+      "name": "Shirtwaist",
+      "piece": "blouse",
+      "binding": "body",
+      "field": "blouse",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 3165,
+      "bytes": 53295,
+      "finishes": {
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "inset-waist",
+      "name": "Inset waist",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 454,
+      "bytes": 8124,
+      "finishes": {
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "set-in-short-sleeves",
+      "name": "Set-in short sleeves",
+      "piece": "sleeves",
+      "binding": "arm",
+      "field": "sleeves",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2036,
+      "bytes": 39233,
+      "finishes": {
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "dress-fastenings",
+      "name": "Dress fastenings",
+      "piece": "clasp",
+      "binding": "body",
+      "field": "clasp",
+      "base": "owner",
+      "formula": false,
+      "vertices": 652,
+      "bytes": 6945,
+      "finishes": {
+        "linnea": "owner's bake",
+        "jun": "field from the owner",
+        "ren": "field from the owner",
+        "rowan": "field from the owner"
+      }
+    },
+    {
+      "slug": "shoulder-knit",
+      "name": "Shoulder knit",
+      "piece": "scarf",
+      "binding": "body",
+      "field": "scarf",
+      "base": "owner",
+      "formula": false,
+      "vertices": 2929,
+      "bytes": 28236,
+      "finishes": {
+        "linnea": "owner's bake",
+        "jun": "field from the owner",
+        "ren": "field from the owner",
+        "rowan": "field from the owner"
+      }
+    },
+    {
+      "slug": "white-leather-sneakers",
+      "name": "White leather sneakers",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 3368,
+      "bytes": 21828,
+      "finishes": {
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "travel-skirt",
+      "name": "Travel skirt",
+      "piece": "skirt",
+      "binding": "skirt",
+      "field": "skirt",
+      "base": "neutral",
+      "formula": true,
+      "vertices": 1054,
+      "bytes": 16929,
+      "finishes": {
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "turned-edge",
+      "name": "Turned edge",
+      "piece": "stitches",
+      "binding": "skirt",
+      "field": "stitches",
+      "base": "neutral",
+      "formula": true,
+      "vertices": 1196,
+      "bytes": 9983,
+      "finishes": {
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "sea-glass-barrette",
+      "name": "Sea glass barrette",
+      "piece": "pins",
+      "binding": "body",
+      "field": "pins",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 304,
+      "bytes": 4764,
+      "finishes": {
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    }
+  ]
+}

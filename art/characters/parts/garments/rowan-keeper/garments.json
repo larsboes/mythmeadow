@@ -1,0 +1,226 @@
+{
+  "look": "rowan-keeper",
+  "owner": "rowan",
+  "garments": [
+    {
+      "slug": "straw-sun-hat",
+      "name": "Straw sun hat",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2278,
+      "bytes": 30614,
+      "finishes": {
+        "rowan": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked"
+      }
+    },
+    {
+      "slug": "work-shirt",
+      "name": "Work shirt",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1726,
+      "bytes": 30137,
+      "finishes": {
+        "rowan": "baked",
+        "mira": "triangles differ",
+        "kit": "triangles differ",
+        "mei": "triangles differ",
+        "linnea": "triangles differ",
+        "jun": "baked",
+        "ren": "baked"
+      }
+    },
+    {
+      "slug": "garden-overalls",
+      "name": "Garden overalls",
+      "piece": "overalls",
+      "binding": "body",
+      "field": "overalls",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 3850,
+      "bytes": 95456,
+      "finishes": {
+        "rowan": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked"
+      }
+    },
+    {
+      "slug": "botanical-embroidery",
+      "name": "Botanical embroidery",
+      "piece": "sprigs",
+      "binding": "body",
+      "field": "sprigs",
+      "base": "owner",
+      "formula": false,
+      "vertices": 2323,
+      "bytes": 21138,
+      "finishes": {
+        "rowan": "owner's bake",
+        "mira": "field from the owner",
+        "kit": "field from the owner",
+        "mei": "field from the owner",
+        "linnea": "field from the owner",
+        "jun": "field from the owner",
+        "ren": "field from the owner"
+      }
+    },
+    {
+      "slug": "overalls-hardware",
+      "name": "Overalls hardware",
+      "piece": "clasp",
+      "binding": "body",
+      "field": "clasp",
+      "base": "owner",
+      "formula": false,
+      "vertices": 2054,
+      "bytes": 19142,
+      "finishes": {
+        "rowan": "owner's bake",
+        "mira": "field from the owner",
+        "kit": "field from the owner",
+        "mei": "field from the owner",
+        "linnea": "field from the owner",
+        "jun": "field from the owner",
+        "ren": "field from the owner"
+      }
+    },
+    {
+      "slug": "shirt-sleeves",
+      "name": "Shirt sleeves",
+      "piece": "sleeves",
+      "binding": "arm",
+      "field": "sleeves",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 890,
+      "bytes": 18271,
+      "finishes": {
+        "rowan": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked"
+      }
+    },
+    {
+      "slug": "rolled-shirt-cuffs",
+      "name": "Rolled shirt cuffs",
+      "piece": "sleeves",
+      "binding": "arm",
+      "field": "sleeves",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 816,
+      "bytes": 16134,
+      "finishes": {
+        "rowan": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked"
+      }
+    },
+    {
+      "slug": "tool-belt-and-holster",
+      "name": "Tool belt and holster",
+      "piece": "holster",
+      "binding": "body",
+      "field": "holster",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1606,
+      "bytes": 25165,
+      "finishes": {
+        "rowan": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked"
+      }
+    },
+    {
+      "slug": "cargo-trousers",
+      "name": "Cargo trousers",
+      "piece": "leg",
+      "binding": "leg",
+      "field": "leg",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 3912,
+      "bytes": 57950,
+      "finishes": {
+        "rowan": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked"
+      }
+    },
+    {
+      "slug": "walking-boots",
+      "name": "Walking boots",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 4262,
+      "bytes": 33601,
+      "finishes": {
+        "rowan": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked"
+      }
+    },
+    {
+      "slug": "bootlaces-and-hardware",
+      "name": "Bootlaces and hardware",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 5074,
+      "bytes": 28186,
+      "finishes": {
+        "rowan": "baked",
+        "mira": "5074 → 5070 vertices",
+        "kit": "triangles differ",
+        "mei": "baked",
+        "linnea": "5074 → 5078 vertices",
+        "jun": "baked",
+        "ren": "triangles differ"
+      }
+    }
+  ]
+}

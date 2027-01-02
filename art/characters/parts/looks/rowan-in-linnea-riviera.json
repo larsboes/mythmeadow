@@ -1,0 +1,15 @@
+{"look":"rowan-in-linnea-riviera","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":8385,"triangles":15734},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2514,"triangles":4405},
+{"name":"Keeper hair","slug":"keeper-hair","piece":"body","role":"hair","hairTrim":false,"vertices":10126,"triangles":16312},
+{"name":"Shirtwaist","slug":"shirtwaist","piece":"blouse","role":"fixed","hairTrim":false,"vertices":3165,"triangles":5672},
+{"name":"Inset waist","slug":"inset-waist","piece":"body","role":"coat","hairTrim":false,"vertices":454,"triangles":668},
+{"name":"Set-in short sleeves","slug":"set-in-short-sleeves","piece":"sleeves","role":"fixed","hairTrim":false,"vertices":1962,"triangles":3260},
+{"name":"Dress fastenings","slug":"dress-fastenings","piece":"clasp","role":"fixed","hairTrim":false,"vertices":309,"triangles":477},
+{"name":"Bound edges","slug":"bound-edges","piece":"scarf","role":"fixed","hairTrim":false,"vertices":867,"triangles":1422},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":2416,"triangles":3724},
+{"name":"White leather sneakers","slug":"white-leather-sneakers","piece":"boot","role":"fixed","hairTrim":false,"vertices":3368,"triangles":5012},
+{"name":"Travel skirt","slug":"travel-skirt","piece":"skirt","role":"coat","hairTrim":false,"vertices":822,"triangles":1400},
+{"name":"Turned edge","slug":"turned-edge","piece":"stitches","role":"fixed","hairTrim":false,"vertices":1196,"triangles":2036},
+{"name":"Bare legs","slug":"bare-legs","piece":"leg","role":"skin","hairTrim":false,"vertices":1250,"triangles":2168}
+]}

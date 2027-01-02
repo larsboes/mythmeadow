@@ -1,0 +1,16 @@
+{"look":"linnea-in-kit-harbour","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":8379,"triangles":15726},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2502,"triangles":4411},
+{"name":"Center part","slug":"center-part","piece":"body","role":"hair","hairTrim":false,"vertices":9789,"triangles":16343},
+{"name":"Brushed lengths","slug":"brushed-lengths","piece":"tresses","role":"hair","hairTrim":false,"vertices":18152,"triangles":31712},
+{"name":"Mariner knit","slug":"mariner-knit","piece":"blouse","role":"coat","hairTrim":false,"vertices":2673,"triangles":5120},
+{"name":"Breton stripes","slug":"breton-stripes","piece":"scarf","role":"fixed","hairTrim":false,"vertices":2410,"triangles":3098},
+{"name":"Compass brooch","slug":"compass-brooch","piece":"body","role":"fixed","hairTrim":false,"vertices":610,"triangles":760},
+{"name":"Cap sleeves","slug":"cap-sleeves","piece":"sleeves","role":"coat","hairTrim":false,"vertices":1210,"triangles":1960},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":2416,"triangles":3724},
+{"name":"Pressed twill","slug":"pressed-twill","piece":"leg","role":"fixed","hairTrim":false,"vertices":3526,"triangles":5804},
+{"name":"Brass belt loop","slug":"brass-belt-loop","piece":"clasp","role":"fixed","hairTrim":false,"vertices":307,"triangles":475},
+{"name":"Bare legs","slug":"bare-legs","piece":"leg","role":"skin","hairTrim":false,"vertices":458,"triangles":632},
+{"name":"White leather sneakers","slug":"white-leather-sneakers","piece":"boot","role":"fixed","hairTrim":false,"vertices":3368,"triangles":5012},
+{"name":"Sea glass barrette","slug":"sea-glass-barrette","piece":"pins","role":"fixed","hairTrim":false,"vertices":304,"triangles":435}
+]}

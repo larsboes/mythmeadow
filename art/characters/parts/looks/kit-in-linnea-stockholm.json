@@ -1,0 +1,15 @@
+{"look":"kit-in-linnea-stockholm","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":7878,"triangles":14798},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2502,"triangles":4409},
+{"name":"Auburn curls","slug":"auburn-curls","piece":"body","role":"hair","hairTrim":false,"vertices":8882,"triangles":14543},
+{"name":"Loose ringlets","slug":"loose-ringlets","piece":"tresses","role":"hair","hairTrim":false,"vertices":28941,"triangles":51043},
+{"name":"Bronze spectacles","slug":"bronze-spectacles","piece":"body","role":"fixed","hairTrim":false,"vertices":1651,"triangles":2416},
+{"name":"Rose tweed jacket","slug":"rose-tweed-jacket","piece":"jacket","role":"coat","hairTrim":false,"vertices":2109,"triangles":3284},
+{"name":"Collar fasteners","slug":"collar-fasteners","piece":"clasp","role":"fixed","hairTrim":false,"vertices":2599,"triangles":3502},
+{"name":"Travel skirt","slug":"travel-skirt","piece":"skirt","role":"fixed","hairTrim":false,"vertices":822,"triangles":1400},
+{"name":"Turned edge","slug":"turned-edge","piece":"stitches","role":"fixed","hairTrim":false,"vertices":1196,"triangles":2036},
+{"name":"Tights","slug":"tights","piece":"leg","role":"fixed","hairTrim":false,"vertices":1250,"triangles":2168},
+{"name":"White leather sneakers","slug":"white-leather-sneakers","piece":"boot","role":"fixed","hairTrim":false,"vertices":3368,"triangles":5012},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":2416,"triangles":3724},
+{"name":"Trench sleeves","slug":"trench-sleeves","piece":"sleeves","role":"coat","hairTrim":false,"vertices":2336,"triangles":3652}
+]}

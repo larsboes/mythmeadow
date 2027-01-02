@@ -1,0 +1,15 @@
+{"look":"rowan-in-mira-chic","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":8385,"triangles":15734},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2514,"triangles":4405},
+{"name":"Keeper hair","slug":"keeper-hair","piece":"body","role":"hair","hairTrim":false,"vertices":10126,"triangles":16312},
+{"name":"Travel dress","slug":"travel-dress","piece":"bodice","role":"fixed","hairTrim":false,"vertices":4802,"triangles":8174},
+{"name":"Belt loop","slug":"belt-loop","piece":"clasp","role":"fixed","hairTrim":false,"vertices":309,"triangles":477},
+{"name":"Travel skirt","slug":"travel-skirt","piece":"skirt","role":"fixed","hairTrim":false,"vertices":895,"triangles":1544},
+{"name":"Turned edge","slug":"turned-edge","piece":"stitches","role":"fixed","hairTrim":false,"vertices":1196,"triangles":2036},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":2416,"triangles":3724},
+{"name":"Sand walking coat","slug":"sand-walking-coat","piece":"trench","role":"coat","hairTrim":false,"vertices":11058,"triangles":20002},
+{"name":"Trench sleeves","slug":"trench-sleeves","piece":"sleeves","role":"coat","hairTrim":false,"vertices":2336,"triangles":3652},
+{"name":"Tights","slug":"tights","piece":"leg","role":"fixed","hairTrim":false,"vertices":1250,"triangles":2168},
+{"name":"Curved heels","slug":"curved-heels","piece":"boot","role":"fixed","hairTrim":false,"vertices":2060,"triangles":3340},
+{"name":"Ankle trim","slug":"ankle-trim","piece":"boot","role":"fixed","hairTrim":false,"vertices":528,"triangles":648}
+]}

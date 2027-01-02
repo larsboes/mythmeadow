@@ -1,0 +1,15 @@
+{"look":"linnea-in-mei-chic","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":7888,"triangles":14806},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2502,"triangles":4411},
+{"name":"Center part","slug":"center-part","piece":"body","role":"hair","hairTrim":false,"vertices":9789,"triangles":16343},
+{"name":"Brushed lengths","slug":"brushed-lengths","piece":"tresses","role":"hair","hairTrim":false,"vertices":18152,"triangles":31712},
+{"name":"Camel trench coat","slug":"camel-trench-coat","piece":"trench","role":"coat","hairTrim":false,"vertices":6597,"triangles":11240},
+{"name":"Burgundy scarf and turtleneck","slug":"burgundy-scarf-and-turtleneck","piece":"scarf","role":"fixed","hairTrim":false,"vertices":836,"triangles":1208},
+{"name":"Trench buttons and buckle","slug":"trench-buttons-and-buckle","piece":"clasp","role":"fixed","hairTrim":false,"vertices":2335,"triangles":3119},
+{"name":"Trench sleeves","slug":"trench-sleeves","piece":"sleeves","role":"coat","hairTrim":false,"vertices":2336,"triangles":3652},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":2416,"triangles":3724},
+{"name":"Pressed twill","slug":"pressed-twill","piece":"leg","role":"fixed","hairTrim":false,"vertices":2944,"triangles":4878},
+{"name":"Curved heels","slug":"curved-heels","piece":"boot","role":"fixed","hairTrim":false,"vertices":2060,"triangles":3340},
+{"name":"Ankle trim","slug":"ankle-trim","piece":"boot","role":"fixed","hairTrim":false,"vertices":528,"triangles":648},
+{"name":"Sea glass barrette","slug":"sea-glass-barrette","piece":"pins","role":"fixed","hairTrim":false,"vertices":304,"triangles":435}
+]}

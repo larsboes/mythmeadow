@@ -1,0 +1,15 @@
+{"look":"jun-in-linnea-boulevard","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":7896,"triangles":14816},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2513,"triangles":4400},
+{"name":"Scout hair","slug":"scout-hair","piece":"body","role":"hair","hairTrim":false,"vertices":8893,"triangles":14332},
+{"name":"Camel walking coat","slug":"camel-walking-coat","piece":"trench","role":"coat","hairTrim":false,"vertices":1880,"triangles":3154},
+{"name":"Brass fasteners","slug":"brass-fasteners","piece":"clasp","role":"fixed","hairTrim":false,"vertices":1042,"triangles":1406},
+{"name":"Ivory roll neck","slug":"ivory-roll-neck","piece":"scarf","role":"fixed","hairTrim":false,"vertices":582,"triangles":860},
+{"name":"Walking coat lining","slug":"walking-coat-lining","piece":"trench","role":"fixed","hairTrim":false,"vertices":210,"triangles":360},
+{"name":"Structured saddle bag","slug":"structured-saddle-bag","piece":"case","role":"fixed","hairTrim":false,"vertices":867,"triangles":1287},
+{"name":"Pressed twill","slug":"pressed-twill","piece":"leg","role":"fixed","hairTrim":false,"vertices":2944,"triangles":4878},
+{"name":"Curved heels","slug":"curved-heels","piece":"boot","role":"fixed","hairTrim":false,"vertices":2060,"triangles":3340},
+{"name":"Ankle trim","slug":"ankle-trim","piece":"boot","role":"fixed","hairTrim":false,"vertices":666,"triangles":904},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":2416,"triangles":3724},
+{"name":"Trench sleeves","slug":"trench-sleeves","piece":"sleeves","role":"coat","hairTrim":false,"vertices":2336,"triangles":3652}
+]}

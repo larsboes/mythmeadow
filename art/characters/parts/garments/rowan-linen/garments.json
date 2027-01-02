@@ -1,0 +1,166 @@
+{
+  "look": "rowan-linen",
+  "owner": "rowan",
+  "garments": [
+    {
+      "slug": "straw-sun-hat",
+      "name": "Straw sun hat",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2278,
+      "bytes": 31355,
+      "finishes": {
+        "rowan": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked"
+      }
+    },
+    {
+      "slug": "travel-shirt",
+      "name": "Travel shirt",
+      "piece": "blouse",
+      "binding": "body",
+      "field": "blouse",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2006,
+      "bytes": 51093,
+      "finishes": {
+        "rowan": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked"
+      }
+    },
+    {
+      "slug": "fastenings",
+      "name": "Fastenings",
+      "piece": "clasp",
+      "binding": "body",
+      "field": "clasp",
+      "base": "owner",
+      "formula": false,
+      "vertices": 1181,
+      "bytes": 10340,
+      "finishes": {
+        "rowan": "owner's bake",
+        "mira": "field from the owner",
+        "kit": "field from the owner",
+        "mei": "field from the owner",
+        "linnea": "field from the owner",
+        "jun": "field from the owner",
+        "ren": "field from the owner"
+      }
+    },
+    {
+      "slug": "waistband",
+      "name": "Waistband",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 770,
+      "bytes": 13813,
+      "finishes": {
+        "rowan": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked"
+      }
+    },
+    {
+      "slug": "shirt-sleeves",
+      "name": "Shirt sleeves",
+      "piece": "sleeves",
+      "binding": "arm",
+      "field": "sleeves",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 890,
+      "bytes": 19557,
+      "finishes": {
+        "rowan": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked"
+      }
+    },
+    {
+      "slug": "rolled-shirt-cuffs",
+      "name": "Rolled shirt cuffs",
+      "piece": "sleeves",
+      "binding": "arm",
+      "field": "sleeves",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 816,
+      "bytes": 16207,
+      "finishes": {
+        "rowan": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked"
+      }
+    },
+    {
+      "slug": "pressed-twill",
+      "name": "Pressed twill",
+      "piece": "leg",
+      "binding": "leg",
+      "field": "leg",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2756,
+      "bytes": 39230,
+      "finishes": {
+        "rowan": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked"
+      }
+    },
+    {
+      "slug": "white-leather-sneakers",
+      "name": "White leather sneakers",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 3368,
+      "bytes": 22813,
+      "finishes": {
+        "rowan": "baked",
+        "mira": "baked",
+        "kit": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked"
+      }
+    }
+  ]
+}

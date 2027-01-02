@@ -1,0 +1,15 @@
+{"look":"kit-in-mira-creekside","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":8369,"triangles":15718},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2502,"triangles":4409},
+{"name":"Auburn curls","slug":"auburn-curls","piece":"body","role":"hair","hairTrim":false,"vertices":8882,"triangles":14543},
+{"name":"Loose ringlets","slug":"loose-ringlets","piece":"tresses","role":"hair","hairTrim":false,"vertices":28941,"triangles":51043},
+{"name":"Bronze spectacles","slug":"bronze-spectacles","piece":"body","role":"fixed","hairTrim":false,"vertices":1651,"triangles":2416},
+{"name":"River jersey","slug":"river-jersey","piece":"blouse","role":"coat","hairTrim":false,"vertices":4032,"triangles":7094},
+{"name":"Cap sleeves","slug":"cap-sleeves","piece":"sleeves","role":"coat","hairTrim":false,"vertices":1210,"triangles":1960},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":2416,"triangles":3724},
+{"name":"Pressed twill","slug":"pressed-twill","piece":"leg","role":"fixed","hairTrim":false,"vertices":3262,"triangles":5458},
+{"name":"Brass slider","slug":"brass-slider","piece":"clasp","role":"fixed","hairTrim":false,"vertices":310,"triangles":478},
+{"name":"Bare legs","slug":"bare-legs","piece":"leg","role":"skin","hairTrim":false,"vertices":458,"triangles":632},
+{"name":"Cream leather sneakers","slug":"cream-leather-sneakers","piece":"boot","role":"fixed","hairTrim":false,"vertices":3368,"triangles":5012},
+{"name":"Crossbody bag","slug":"crossbody-bag","piece":"bag","role":"fixed","hairTrim":false,"vertices":1561,"triangles":2364}
+]}

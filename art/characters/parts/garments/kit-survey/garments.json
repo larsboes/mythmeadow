@@ -1,0 +1,306 @@
+{
+  "look": "kit-survey",
+  "owner": "kit",
+  "garments": [
+    {
+      "slug": "bronze-spectacles",
+      "name": "Bronze spectacles",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1479,
+      "bytes": 12995,
+      "finishes": {
+        "kit": "baked",
+        "mira": "1479 → 1485 vertices",
+        "mei": "1479 → 1487 vertices",
+        "linnea": "1479 → 1481 vertices",
+        "jun": "1479 → 1485 vertices",
+        "ren": "1479 → 1482 vertices",
+        "rowan": "1479 → 1481 vertices"
+      }
+    },
+    {
+      "slug": "checked-waistcoat",
+      "name": "Checked waistcoat",
+      "piece": "vest",
+      "binding": "body",
+      "field": "vest",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1291,
+      "bytes": 18853,
+      "finishes": {
+        "kit": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "triangles differ",
+        "ren": "triangles differ",
+        "rowan": "triangles differ"
+      }
+    },
+    {
+      "slug": "wine-piping",
+      "name": "Wine piping",
+      "piece": "sprigs",
+      "binding": "body",
+      "field": "sprigs",
+      "base": "owner",
+      "formula": false,
+      "vertices": 1467,
+      "bytes": 15106,
+      "finishes": {
+        "kit": "owner's bake",
+        "mira": "field from the owner",
+        "mei": "field from the owner",
+        "linnea": "field from the owner",
+        "jun": "field from the owner",
+        "ren": "field from the owner",
+        "rowan": "field from the owner"
+      }
+    },
+    {
+      "slug": "vest-buttons",
+      "name": "Vest buttons",
+      "piece": "clasp",
+      "binding": "body",
+      "field": "clasp",
+      "base": "owner",
+      "formula": false,
+      "vertices": 2440,
+      "bytes": 18845,
+      "finishes": {
+        "kit": "owner's bake",
+        "mira": "field from the owner",
+        "mei": "field from the owner",
+        "linnea": "field from the owner",
+        "jun": "field from the owner",
+        "ren": "field from the owner",
+        "rowan": "field from the owner"
+      }
+    },
+    {
+      "slug": "linen-and-cravat",
+      "name": "Linen and cravat",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "owner",
+      "formula": false,
+      "vertices": 1145,
+      "bytes": 12762,
+      "finishes": {
+        "kit": "owner's bake",
+        "mira": "field from the owner",
+        "mei": "field from the owner",
+        "linnea": "field from the owner",
+        "jun": "field from the owner",
+        "ren": "field from the owner",
+        "rowan": "field from the owner"
+      }
+    },
+    {
+      "slug": "compass-brooch",
+      "name": "Compass brooch",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "owner",
+      "formula": false,
+      "vertices": 610,
+      "bytes": 6955,
+      "finishes": {
+        "kit": "owner's bake",
+        "mira": "field from the owner",
+        "mei": "field from the owner",
+        "linnea": "field from the owner",
+        "jun": "field from the owner",
+        "ren": "field from the owner",
+        "rowan": "field from the owner"
+      }
+    },
+    {
+      "slug": "gathered-sleeves",
+      "name": "Gathered sleeves",
+      "piece": "sleeves",
+      "binding": "arm",
+      "field": "sleeves",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1498,
+      "bytes": 27310,
+      "finishes": {
+        "kit": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "cuff-buttons",
+      "name": "Cuff buttons",
+      "piece": "studs",
+      "binding": "arm",
+      "field": "studs",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 338,
+      "bytes": 5880,
+      "finishes": {
+        "kit": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "diagonal-harness",
+      "name": "Diagonal harness",
+      "piece": "body",
+      "binding": "body",
+      "field": "body",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1786,
+      "bytes": 33418,
+      "finishes": {
+        "kit": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "triangles differ",
+        "ren": "triangles differ",
+        "rowan": "triangles differ"
+      }
+    },
+    {
+      "slug": "leather-map-case",
+      "name": "Leather map case",
+      "piece": "case",
+      "binding": "body",
+      "field": "case",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 860,
+      "bytes": 14637,
+      "finishes": {
+        "kit": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "cargo-trousers",
+      "name": "Cargo trousers",
+      "piece": "leg",
+      "binding": "leg",
+      "field": "leg",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2960,
+      "bytes": 37862,
+      "finishes": {
+        "kit": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "curved-heels",
+      "name": "Curved heels",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 2060,
+      "bytes": 15257,
+      "finishes": {
+        "kit": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "ankle-trim",
+      "name": "Ankle trim",
+      "piece": "boot",
+      "binding": "boot",
+      "field": "boot",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1540,
+      "bytes": 12374,
+      "finishes": {
+        "kit": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "plum-field-cap",
+      "name": "Plum field cap",
+      "piece": "hat",
+      "binding": "body",
+      "field": "hat",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1252,
+      "bytes": 15432,
+      "finishes": {
+        "kit": "baked",
+        "mira": "baked",
+        "mei": "triangles differ",
+        "linnea": "triangles differ",
+        "jun": "baked",
+        "ren": "triangles differ",
+        "rowan": "baked"
+      }
+    },
+    {
+      "slug": "cap-trim",
+      "name": "Cap trim",
+      "piece": "hat",
+      "binding": "body",
+      "field": "hat",
+      "base": "neutral",
+      "formula": false,
+      "vertices": 1424,
+      "bytes": 20316,
+      "finishes": {
+        "kit": "baked",
+        "mira": "baked",
+        "mei": "baked",
+        "linnea": "baked",
+        "jun": "baked",
+        "ren": "baked",
+        "rowan": "baked"
+      }
+    }
+  ]
+}

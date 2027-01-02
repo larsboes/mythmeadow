@@ -19,7 +19,7 @@ import { lookRequest, savedControls } from "./avatar-inputs";
 import { castStudy, type MeshModule, type Study } from "../src/client/render/avatar/avatar-cast";
 import { decodeMeshFile } from "../src/client/render/avatar/avatar-mesh-file";
 import { packParts, partAttributes, readPacked, readPartGlb, writeGlb, type PackedPart } from "../src/client/render/avatar/avatar-glb";
-import { jointNames, pieceBinding, skeleton, weigh } from "./avatar-parts/skeleton";
+import { jointNames, pieceBinding, skeleton, weigh } from "../src/client/render/avatar/avatar-weights";
 
 type PartRecord = { name: string; slug: string; piece: string; role: string; hairTrim: boolean; vertices: number; triangles: number };
 

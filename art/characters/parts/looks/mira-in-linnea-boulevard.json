@@ -1,0 +1,17 @@
+{"look":"mira-in-linnea-boulevard","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":7886,"triangles":14806},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2501,"triangles":4399},
+{"name":"Swept hair","slug":"swept-hair","piece":"body","role":"hair","hairTrim":false,"vertices":14537,"triangles":23330},
+{"name":"Braid","slug":"braid","piece":"body","role":"hair","hairTrim":false,"vertices":2783,"triangles":4740},
+{"name":"Marigold bow","slug":"marigold-bow","piece":"body","role":"fixed","hairTrim":true,"vertices":676,"triangles":940},
+{"name":"Camel walking coat","slug":"camel-walking-coat","piece":"trench","role":"coat","hairTrim":false,"vertices":1880,"triangles":3154},
+{"name":"Brass fasteners","slug":"brass-fasteners","piece":"clasp","role":"fixed","hairTrim":false,"vertices":1038,"triangles":1402},
+{"name":"Ivory roll neck","slug":"ivory-roll-neck","piece":"scarf","role":"fixed","hairTrim":false,"vertices":582,"triangles":860},
+{"name":"Walking coat lining","slug":"walking-coat-lining","piece":"trench","role":"fixed","hairTrim":false,"vertices":210,"triangles":360},
+{"name":"Structured saddle bag","slug":"structured-saddle-bag","piece":"case","role":"fixed","hairTrim":false,"vertices":869,"triangles":1289},
+{"name":"Pressed twill","slug":"pressed-twill","piece":"leg","role":"fixed","hairTrim":false,"vertices":2944,"triangles":4878},
+{"name":"Curved heels","slug":"curved-heels","piece":"boot","role":"fixed","hairTrim":false,"vertices":2060,"triangles":3340},
+{"name":"Ankle trim","slug":"ankle-trim","piece":"boot","role":"fixed","hairTrim":false,"vertices":666,"triangles":904},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":2416,"triangles":3724},
+{"name":"Trench sleeves","slug":"trench-sleeves","piece":"sleeves","role":"coat","hairTrim":false,"vertices":2336,"triangles":3652}
+]}

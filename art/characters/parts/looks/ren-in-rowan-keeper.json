@@ -1,0 +1,16 @@
+{"look":"ren-in-rowan-keeper","parts":[
+{"name":"Complexion","slug":"complexion","piece":"body","role":"skin","hairTrim":false,"vertices":7888,"triangles":14806},
+{"name":"Eyes and expression","slug":"eyes-and-expression","piece":"body","role":"fixed","hairTrim":false,"vertices":2513,"triangles":4407},
+{"name":"Apprentice hair","slug":"apprentice-hair","piece":"body","role":"hair","hairTrim":false,"vertices":7625,"triangles":12052},
+{"name":"Work shirt","slug":"work-shirt","piece":"body","role":"coat","hairTrim":false,"vertices":1726,"triangles":2668},
+{"name":"Garden overalls","slug":"garden-overalls","piece":"overalls","role":"fixed","hairTrim":false,"vertices":3850,"triangles":6010},
+{"name":"Botanical embroidery","slug":"botanical-embroidery","piece":"sprigs","role":"fixed","hairTrim":false,"vertices":2325,"triangles":2838},
+{"name":"Overalls hardware","slug":"overalls-hardware","piece":"clasp","role":"fixed","hairTrim":false,"vertices":2044,"triangles":2706},
+{"name":"Shirt sleeves","slug":"shirt-sleeves","piece":"sleeves","role":"coat","hairTrim":false,"vertices":890,"triangles":1412},
+{"name":"Rolled shirt cuffs","slug":"rolled-shirt-cuffs","piece":"sleeves","role":"fixed","hairTrim":false,"vertices":816,"triangles":1252},
+{"name":"Arms and hands","slug":"arms-and-hands","piece":"arm","role":"skin","hairTrim":false,"vertices":1996,"triangles":2924},
+{"name":"Tool belt and holster","slug":"tool-belt-and-holster","piece":"holster","role":"fixed","hairTrim":false,"vertices":1606,"triangles":2566},
+{"name":"Cargo trousers","slug":"cargo-trousers","piece":"leg","role":"fixed","hairTrim":false,"vertices":3912,"triangles":5650},
+{"name":"Walking boots","slug":"walking-boots","piece":"boot","role":"fixed","hairTrim":false,"vertices":4262,"triangles":5816},
+{"name":"Bootlaces and hardware","slug":"bootlaces-and-hardware","piece":"boot","role":"fixed","hairTrim":false,"vertices":5074,"triangles":6208}
+]}
