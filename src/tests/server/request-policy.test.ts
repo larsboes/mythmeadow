@@ -65,7 +65,7 @@ test("the Shallot boundary rejects room reservations before taking the only room
         expect(allowed.status).toBe(201);
         const full = await fetch(`${base}/rooms`, { method: "POST", headers: { Origin: base } });
         expect(full.status).toBe(503);
-        expect(await full.text()).toBe("Room limit reached");
+        expect(await full.json()).toEqual({ error: "server-full" });
     } finally {
         server.stop();
     }
