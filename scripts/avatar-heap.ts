@@ -13,7 +13,7 @@ import { readLook } from "../src/client/render/avatar/avatar-look-loader";
 import { decodeLook } from "../src/client/render/avatar/avatar-mesh-codec";
 import { avatarModel } from "../src/client/render/avatar/avatar-models";
 import { poseAvatar } from "../src/client/render/avatar/avatar-rig";
-import { loadSignatureMesh, rigJoints, signatureDyes, signatureFor } from "../src/client/render/avatar/avatar-signatures";
+import { loadSignatureMesh, rigJoints, signatureFor } from "../src/client/render/avatar/avatar-signatures";
 import { avatarShape, modelHeight } from "../src/client/world3d/avatar-meshes";
 import { villagers, villagerStyle, type Villager } from "../src/client/world3d/villagers";
 import { vertexCount } from "../src/client/render/mesh";
@@ -75,7 +75,7 @@ const signature = signatureFor(appearance, style)!;
 const ready = () => {
     const parts = avatarModel(appearance, style);
     const rest = poseAvatar(parts, "rest", rigJoints(signature, style));
-    return avatarShape(rest, 0.9 / modelHeight(rest), signatureDyes(signature, style));
+    return avatarShape(rest, 0.9 / modelHeight(rest));
 };
 const modelMs = mean(() => avatarModel(appearance, style));
 const readyMs = mean(ready);

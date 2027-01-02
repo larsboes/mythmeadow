@@ -6,7 +6,7 @@ import { poseAvatar, type RigMesh, type RigPose } from "../render/avatar/avatar-
 import { poseKit } from "../render/avatar/avatar-skeleton";
 import { skinnedLook, type SkinnedLook } from "./avatar-skinned";
 import { loadLookTexture, readAvatarTexturePixels } from "../render/avatar/avatar-projection";
-import { loadLookMeshes, rigJoints, signatureDyes, signatureFor, type SignatureMeshes } from "../render/avatar/avatar-signatures";
+import { loadLookMeshes, rigJoints, signatureFor, type SignatureMeshes } from "../render/avatar/avatar-signatures";
 import { avatarShape, modelHeight, posedAvatarShape, type ColoredShape } from "./avatar-meshes";
 import type { SceneKit } from "./scene-kit";
 
@@ -49,14 +49,13 @@ export function createAvatarLooks(kit: SceneKit, detail: boolean, skin = skinned
         const signature = signatureFor(appearance, style);
         const parts: RigMesh[] = avatarModel(appearance, style, sources);
         const joints = rigJoints(signature, style);
-        const dyes = signatureDyes(signature, style, sources);
         const rest = poseAvatar(parts, "rest", joints);
         const scale = avatarHeight / (modelHeight(rest) || 1);
         const add = (pose: RigPose, shape: ColoredShape) => {
             const handle = kit.meshes.add({ name: `avatar ${appearance} ${pose}`, ...shape });
             look.poses.set(pose, handle);
         };
-        const shape = avatarShape(rest, scale, dyes, wash);
+        const shape = avatarShape(rest, scale, wash);
         if (!look.poses.has("rest")) add("rest", shape);
         if (!look.walks) return;
         // The queue alone owns the paint and rig. The last walk step releases both.

@@ -9,6 +9,10 @@ Player-facing changes for each tagged release. The format follows [Keep a Change
 - Characters now load as separate garments, hair and heads. In a few borrowed outfits a fold, a stripe or a badge looks slightly different. Mira, Kit, Mei and Linnea wear **Trail Scout**, **Orchard Chore** and **Orchard Keeper** in the cut of the original.
 - **Market Promenade** now has a forest green skirt and no hat. A look you saved earlier keeps its colors and hat. The boater is still in the Boutique.
 
+### Fixed
+
+- Dyed clothes and skin tones looked stronger in the valley than in the mirror. Now both show the same color.
+
 ## [0.6.0] - 2026-12-22
 
 ### Added

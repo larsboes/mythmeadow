@@ -1,7 +1,7 @@
 /**
  * One GPU-skinned mesh per look (#1).
  *
- * The look's rest pose takes the paint of its rest mesh (`avatarShape`: dyes, detail wash, face
+ * The look's rest pose takes the paint of its rest mesh (`avatarShape`: detail wash, face
  * orientation) and is written as an in-memory glTF over the shared skeleton and loaded with
  * Shallot's glTF skinning. Each frame of the clip holds the joint pose of one rig frame. A seat spawns
  * its own instance and poses it by frame index, so walking builds no new meshes.

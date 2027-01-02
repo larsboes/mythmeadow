@@ -22,7 +22,7 @@ import { avatarModel } from "../../client/render/avatar/avatar-models";
 import { framePolicy, fullShadows, needsWideView, shadowRange } from "../../client/world3d/frame-policy";
 import { gaitPose } from "../../client/render/avatar/avatar-gait";
 import { poseAvatar } from "../../client/render/avatar/avatar-rig";
-import { loadSignatureMesh, rigJoints, signatureDyes, signatureFor } from "../../client/render/avatar/avatar-signatures";
+import { loadSignatureMesh, rigJoints, signatureFor } from "../../client/render/avatar/avatar-signatures";
 import { ellipsoid, packFaces, type Mesh } from "../../client/render/mesh";
 import { tris, v3 } from "./mesh-tuples";
 
@@ -65,13 +65,12 @@ describe("world3d avatars", () => {
         const signature = signatureFor(0, defaultWardrobe)!;
         await loadSignatureMesh(signature);
         const parts = avatarModel(0, defaultWardrobe);
-        const dyes = signatureDyes(signature, defaultWardrobe);
         const wash = { width: 1, height: 1, data: new Uint8ClampedArray([80, 90, 110, 255]) } as ImageData;
-        const rest = avatarShape(parts, 1, dyes, wash);
+        const rest = avatarShape(parts, 1, wash);
         const walk = poseAvatar(parts, gaitPose("walk", 2), rigJoints(signature, defaultWardrobe));
         const packed = posedAvatarShape(walk, 1, rest.color);
         expect(packed.color).toBe(rest.color);
-        const reference = avatarShape(walk, 1, dyes, wash);
+        const reference = avatarShape(walk, 1, wash);
         expect(packed.color.every((channel, i) => channel === reference.color[i])).toBe(true);
         expect(() => posedAvatarShape([], 1, rest.color)).toThrow();
     });
